@@ -5,7 +5,7 @@
     {"path": "/Users/kimgranlund/Projects/nonoun/agent-ui", "name": "agent-ui", "factory": "agent-ui", "status": "active"},
     {"path": "/Users/kimgranlund/Projects/adia/ui-kit/main", "name": "gen-ui-kit", "factory": "gen-ui-kit", "status": "active"},
     {"path": "/Users/kimgranlund/Projects/nonoun/ultimate-tokens", "name": "ultimate-tokens", "factory": "ultimate-tokens", "status": "active"},
-    {"path": "/Users/kimgranlund/Projects/nonoun/sdlc-lite", "name": "sdlc-lite", "factory": "sdlc-lite", "status": "active"},
+    {"path": "/Users/kimgranlund/Projects/nonoun/nonoun-work", "name": "nonoun-work", "factory": "sdlc-lite", "status": "active"},
     {"path": "/Users/kimgranlund/Projects/nonoun/maison-testing", "name": "maison-testing", "factory": "maison-testing", "status": "excluded", "reason": "excluded by the user on 2026-10-06", "date": "2026-10-06"},
     {"path": "/Users/kimgranlund/Projects/nonoun/native-dom-charts", "name": "native-dom-charts", "factory": "native-dom-charts", "status": "excluded", "reason": "excluded by the user on 2026-10-06", "date": "2026-10-06"}
   ]
