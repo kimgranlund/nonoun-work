@@ -22,7 +22,7 @@ This folder holds SDLC Lite `config`, this router, and the git-ignored `runtime/
   - T-0819 Rename sdlc-lite to sdlc, conductor to factory, direct to live; marketplace nonoun (docs/work/.0819-rename-sdlc-plugin), claimed by sdlc-lite-author 2026-10-30, branch lane/T-0819-t0819
 - paused: 0
 - blocked: 1
-  - T-0611 Rehearse a Pi host working tickets beside Claude and Codex (docs/work/0611-pi-host-rehearsal)
+  - T-0611 Rehearse a Pi host working tickets beside Claude and Codex (docs/work/.0611-pi-host-rehearsal)
 - done: 777
 - dropped: 30
 
