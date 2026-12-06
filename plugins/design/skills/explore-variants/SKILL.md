@@ -96,8 +96,8 @@ button in each variant's header.
 Compare opens a modal dialog over the page. It holds every section with the chosen moment, from every round, as
 cards in one track that scrolls without paging. Each card shows the variant's name, its round and its verdict, and
 the variant stays live: the module moves the variant's `.stage` into the card and puts it back on close, leaving a
-placeholder of the same height, so the page under the dialog does not move (an `iframe` in a stage reloads when it
-is moved). The dialog's header has a moment picker, filters for round and verdict, a fit/natural size toggle
+placeholder of the same height, so the page under the dialog does not move (an `iframe` in a stage reloads each time it
+is moved: on open, on close and at every change of a copied control, a dragged range's every step included). The dialog's header has a moment picker, filters for round and verdict, a fit/natural size toggle
 (natural by default, so nothing is judged scaled; a fitted card says how far it is scaled), and a copy of each
 `data-fb-control` and `data-fb-control-group`, bound to the page's controls, so the stress applies in the dialog
 too: while a copy drives the page's control, the module puts every moved stage back in its section and returns it
