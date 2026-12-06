@@ -247,6 +247,7 @@ def emit_plugin(corpus, out, brand, linked, version, *, stage, provenance=True):
     }
     if linked:
         pj["userConfig"] = {"corpus_dir": {
+            "title": f"{brand} brand corpus folder",
             "type": "directory",
             "description": f"Path to the {brand} brand corpus directory.",
             "sensitive": False}}
@@ -497,6 +498,12 @@ def verify(root, form):
             for k in ("name", "version", "description"):
                 if pj is not None and not pj.get(k):
                     p.append(f"plugin.json missing '{k}'")
+            uc = pj.get("userConfig") if isinstance(pj, dict) else None
+            if isinstance(uc, dict):  # Claude Code refuses an install whose userConfig entry lacks one of these
+                for key, ent in uc.items():
+                    for k in ("title", "type", "description"):
+                        if not (isinstance(ent, dict) and isinstance(ent.get(k), str) and ent[k].strip()):
+                            p.append(f"plugin.json userConfig.{key} missing non-empty '{k}'")
         need(".mcp.json", "MCP wiring")
         if has(".mcp.json"):
             good_json(".mcp.json")
@@ -568,7 +575,8 @@ def verify(root, form):
 def selftest():
     """Stamp the stamp-smoke corpus in all four forms, verify each is clean, and confirm verify catches a
     representative defect per form (an MCP leak in the cloud form, a broken plugin.json, a drifted MCP
-    copy, a missing liaison agent in the project form, a removed or wrong provenance record). Each form is
+    copy, a missing liaison agent in the project form, a removed or wrong provenance record, a --linked plugin
+    userConfig entry lacking title, type or description). Each form is
     also stamped without its provenance record and compared: the record must be the only difference. Every
     form records its --stage as corpus_stage; per form, verify catches a removed and a wrong corpus_stage,
     and the CLI exits 2 on a missing or out-of-range --stage. A fixture corpus holding critic name maps and
@@ -649,6 +657,17 @@ def selftest():
         lr, _ = emit_mcp(corpus, os.path.join(d, "linked"), "smoke", True, stage=0)
         expect(json.load(open(os.path.join(lr, PROVENANCE)))["stamped_with"]["flags"] == ["--linked"],
                "the mcp --linked stamp did not record its --linked flag")
+        lpr, _ = emit_plugin(corpus, os.path.join(d, "linked-plugin"), "smoke", True, "0.1.0", stage=1)
+        expect(verify(lpr, "plugin") == [], f"a freshly stamped --linked plugin failed verify: {verify(lpr, 'plugin')}")
+        lpj_path = os.path.join(lpr, ".claude-plugin", "plugin.json")
+        lpj = json.load(open(lpj_path, encoding="utf-8"))
+        expect(bool(lpj["userConfig"]["corpus_dir"].get("title")), "the --linked plugin stamp has no userConfig.corpus_dir title")
+        for k in ("title", "type", "description"):  # negative control: a userConfig entry lacking a field
+            bad = json.loads(json.dumps(lpj))
+            del bad["userConfig"]["corpus_dir"][k]
+            _write_json(lpj_path, bad)
+            expect(any(f"userConfig.corpus_dir missing non-empty '{k}'" in x for x in verify(lpr, "plugin")),
+                   f"verify missed a --linked plugin userConfig.corpus_dir without '{k}'")
         os.remove(os.path.join(sr, PROVENANCE))  # negative control: record removed
         expect(any(PROVENANCE in x and "missing" in x for x in verify(sr, "skill")),
                "verify missed a removed provenance record in the skill form")
@@ -772,7 +791,7 @@ def selftest():
             sys.stderr.write(f"  - {m}\n")
         return 1
     print("brand-stamp selftest: OK (all four forms stamp + verify clean; an MCP leak in the cloud form, a "
-          "broken plugin.json, a drifted bundled MCP, a missing project-form liaison agent, and a removed or wrong "
+          "broken plugin.json, a drifted bundled MCP, a missing project-form liaison agent, a --linked userConfig entry lacking title, type or description, and a removed or wrong "
           "provenance record are each caught; the record is the only difference from a record-free stamp; every "
           "form records --stage as corpus_stage, verify catches a removed or wrong one, and a missing or "
           "out-of-range --stage exits 2; name maps and client notes are named on stderr, never copied, and a "
