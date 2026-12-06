@@ -4,6 +4,17 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `brand-design`: the `brand-corpus` MCP finds the corpus from the project it runs in (the nearest `00-meta/corpus.json` or `00-meta--corpus.json`, also under `brand/`); `corpus_dir` becomes an optional override (T-0948, #107).
+- `brand-design`: `brand_stamp.py` carries the project's own skills and agents named in the corpus manifest's `include` key into the plugin and skill forms, skipping git-ignored files; `brand_lint.py` checks the key (T-0950, #109).
+
+### Fixed
+
+- `brand-design`: a stamped linked plugin installs: its `userConfig.corpus_dir` has a `title`, and `verify` rejects a `userConfig` entry without `title`, `type` or `description` (T-0947, #106).
+- `brand-design`: `roster_check.py` resolves a project-local council's role agents against brand-design's own agents (bare or `brand-design:` names); `make-council` says how to mint a project-local instance (T-0949, #108).
+- `design`: `explore-variants` Compare's copied scenario controls redraw the cards, Close is an X icon on the title row, and each variant has a Notes field under its specimen shared with its Compare card (T-0951, #110).
+
 ## [1.0.26] - 2026-12-05
 
 Report: [docs/reports/2026-12-05-release-1-0-26.md](docs/reports/2026-12-05-release-1-0-26.md). Marketplace release: `sdlc` 1.5.0, `brand-design` 0.15.2 and `rsi` 0.2.10; `context` 0.9.0, `dev-tools` 0.1.3 and `design` 0.10.2 are unchanged.
