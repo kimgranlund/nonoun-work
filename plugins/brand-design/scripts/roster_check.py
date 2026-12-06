@@ -265,11 +265,10 @@ def check_roster(roster_dir):
             )
             violations.append(f"'## Role agents' names '{role}' as a key, but {reason}")
             continue
-        agent_path = os.path.join(agents_dir, f"{handle}.md")
-        if not os.path.isfile(agent_path):
+        if not _agent_resolves(handle, agents_dir):
             violations.append(
                 f"'## Role agents' entry '{role}' -> '{handle}' has no matching "
-                f"agents/{handle}.md file"
+                f"agents/{handle}.md file (beside the roster or in brand-design's own agents/)"
             )
     for role in sorted(known_roles - set(mapping.keys())):
         warnings.append(
@@ -279,8 +278,27 @@ def check_roster(roster_dir):
     return violations, warnings, infos
 
 
+PLUGIN_NAME = "brand-design"
+PLUGIN_AGENTS_DIR = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "agents")
+)
+
+
+def _agent_resolves(handle, agents_dir):
+    """A '## Role agents' handle resolves beside the roster first (<roster>/../../agents), then
+    in this plugin's own agents/ (a project-local council reusing brand-design's agents). The
+    plugin fallback accepts a bare handle or the 'brand-design:<handle>' qualified name; a
+    handle with any other prefix or a path separator is looked up locally only."""
+    if os.path.isfile(os.path.join(agents_dir, f"{handle}.md")):
+        return True
+    bare = handle[len(PLUGIN_NAME) + 1:] if handle.startswith(PLUGIN_NAME + ":") else handle
+    if not bare or ":" in bare or "/" in bare or os.sep in bare:
+        return False
+    return os.path.isfile(os.path.join(PLUGIN_AGENTS_DIR, f"{bare}.md"))
+
+
 def main(argv):
-    if argv and argv[0] == "selftest":
+    if argv and argv[0] in ("selftest", "--selftest"):
         return selftest()
     if len(argv) != 1:
         sys.stderr.write("usage: roster_check.py <council-skill-dir>|selftest\n")
@@ -535,6 +553,30 @@ def selftest():
         expect(any("marketing" in v and "neither 'chair' nor" in v for v in violations),
                f"'## Role agents' naming an undeclared role not caught: {violations}")
 
+    # project-local council: handles absent beside the roster resolve against brand-design's own
+    # agents/ (bare or 'brand-design:'-qualified); a handle found nowhere still FAILs
+    for qualified in ("council-chair-agent", "brand-design:council-chair-agent"):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = make_council(
+                tmp, valid_roster.replace("- chair: demo-chair-agent", f"- chair: {qualified}"),
+                ["a-b", "c-d", "e-f"],
+                agent_files=("demo-strategy-agent", "demo-design-agent"),
+            )
+            violations, _, _ = check_roster(d)
+            expect(not any("Role agents" in v for v in violations),
+                   f"plugin agent '{qualified}' did not resolve for a project-local roster: "
+                   f"{violations}")
+    for bogus in ("no-such-agent", "brand-design:no-such-agent", "other-plugin:council-chair-agent"):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = make_council(
+                tmp, valid_roster.replace("- chair: demo-chair-agent", f"- chair: {bogus}"),
+                ["a-b", "c-d", "e-f"],
+                agent_files=("demo-strategy-agent", "demo-design-agent"),
+            )
+            violations, _, _ = check_roster(d)
+            expect(any(bogus in v and "no matching" in v for v in violations),
+                   f"unresolvable role agent '{bogus}' not caught: {violations}")
+
     # usage-error path: missing roster.md / missing critics dir -> exit 2
     with tempfile.TemporaryDirectory() as tmp:
         empty_dir = os.path.join(tmp, "nope")
@@ -555,7 +597,7 @@ def selftest():
           "'full', dangling group handle, unknown role/status, double-lead, VACANT-is-warning-"
           "not-failure, zero-advisor-is-info-not-failure, advisory<->advisor exact pairing both "
           "directions, empty-ordinary-sub-council-is-warning, '## Role agents' mapping "
-          "(dangling handle FAIL, unmapped role WARNING incl. section-absent, reserved-name and "
+          "(dangling handle FAIL, plugin-agent fallback bare and brand-design:-qualified, unmapped role WARNING incl. section-absent, reserved-name and "
           "undeclared-key FAIL), and both usage-error paths all correctly caught)")
     return 0
 

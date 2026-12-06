@@ -107,6 +107,16 @@ diffs"`, `product-copy "marketing landing pages"`.
     role agent minted, confirmation `council-chair-agent` was reused unchanged, the calibration
     fixture's location/promotion state, and every checker's verdict.
 
+## Project-local instance
+
+To mint an instance for a user's own project, write the new convening skill, `roster.md` and critics
+into that project, never into this plugin, and keep nothing project-specific in the plugin. Reuse
+brand-design's `brand-judge` as the critic shell and `council-chair-agent` as the Chair rather than
+copying them: map them in `## Role agents` by plugin-qualified name
+(`chair: brand-design:council-chair-agent`). `roster_check.py` resolves a handle beside the roster
+first, then in brand-design's own `agents/` (bare or `brand-design:`-qualified); only a handle found
+in neither place fails.
+
 ## What this procedure does NOT do
 
 It does not run the new council (the new convening skill's own job, once minted). It does not
