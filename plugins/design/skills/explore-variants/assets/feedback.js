@@ -1,13 +1,16 @@
 // Feedback capture for an exploration page. Vanilla, no dependencies.
-// Finds every `section[data-variant]`, adds a verdict, "works" and "does not work" choices and a note to each, adds an
-// overall block after the last section of `[data-explore]`, and copies one JSON object the reader pastes back in chat.
+// Finds every `section[data-variant]`, adds a verdict, "works" and "does not work" choices to each and a Notes field
+// directly after its `.stage` (inside the form when it has none), adds an overall block after the last section of
+// `[data-explore]`, and copies one JSON object the reader pastes back in chat.
 // Reads from `[data-explore]`: data-question, data-round, data-aspects (comma list; a section or a wrapper around a
 // moment's sections may carry its own, and the nearest wins). Controls marked `data-fb-control`
 // (a width slider, a time scrubber) are recorded with their current values, so the feedback says what was on screen.
 // Compare: each section may carry data-moment (the one decision it answers) and, when kept from an earlier
 // round, its own data-round. A corner button, the key C and a "Compare all" button in each variant open a modal dialog
 // that holds every variant of one moment side by side, live: the variant's `.stage` is moved into its card and put back
-// on close, with a placeholder of the same height left in the page. Compare is a view; the JSON gains nothing.
+// on close, with a placeholder of the same height left in the page. While a copied control drives the page's own, every
+// stage goes back into its section, so a handler that redraws through the section finds it. Each card has a Notes
+// field written through the page's. Compare is a view; the JSON gains nothing.
 // Rounds: when the page holds anything marked with a data-round lower than the container's (a variant kept from an
 // earlier round, or that round's table or reading), a control above the first variant shows the current round only,
 // or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
@@ -37,6 +40,7 @@
   try { state = JSON.parse(localStorage.getItem(KEY)) || state; } catch (e) { /* no storage: start empty */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
   const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
+  const noteOut = {}; // variant id -> its Compare card's Notes field, once Compare has built it
 
   const pill = (type, name, value, label, checked) =>
     `<label class="fb-pill"><input type="${type}" name="${name}" value="${value}" id="${name}-${slug(value)}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
@@ -55,8 +59,7 @@
     f.innerHTML =
       `<div class="fb-row"><span class="fb-l">Verdict</span><div class="fb-set">${VERDICTS.map(([k, l]) => pill('radio', `fb-${id}-verdict`, k, l, v.verdict === k)).join('')}</div></div>` +
       `<div class="fb-row"><span class="fb-l">Works</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-works`, a, a, v.works.includes(a))).join('')}</div></div>` +
-      `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>` +
-      `<div class="fb-row"><label class="fb-l" for="fb-${id}-note">Note</label><textarea id="fb-${id}-note" rows="2" placeholder="What to change, keep or try">${(v.note || '').replace(/</g, '&lt;')}</textarea></div>`;
+      `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>`;
     f.addEventListener('submit', (e) => e.preventDefault());
     f.addEventListener('input', (e) => {
       v.verdict = (f.querySelector(`[name="fb-${id}-verdict"]:checked`) || {}).value || null;
@@ -70,10 +73,20 @@
       }
       v.works = [...f.querySelectorAll(`[name="fb-${id}-works"]:checked`)].map((i) => i.value);
       v.doesnt = [...f.querySelectorAll(`[name="fb-${id}-doesnt"]:checked`)].map((i) => i.value);
-      v.note = f.querySelector('textarea').value;
       save();
     });
     s.appendChild(f);
+    // Notes: under the specimen, so the reader writes while looking at it. One draft: the variant's `note`.
+    const nb = document.createElement('div');
+    nb.className = 'fb-notes';
+    nb.innerHTML = `<label class="fb-l" for="fb-${id}-note">Notes</label><textarea id="fb-${id}-note" rows="2" placeholder="What to change, keep or try">${(v.note || '').replace(/</g, '&lt;')}</textarea>`;
+    const ta = nb.querySelector('textarea'), stage = s.querySelector('.stage');
+    if (stage) stage.after(nb); else f.appendChild(nb);
+    ta.addEventListener('input', () => {
+      v.note = ta.value;
+      const k = noteOut[id]; if (k && k.value !== ta.value) k.value = ta.value;
+      save();
+    });
   }
 
   const o = state.overall = Object.assign({ next: null, note: '' }, state.overall);
@@ -129,7 +142,7 @@
   box.querySelector('.fb-clear').addEventListener('click', (e) => {
     if (!armed) { armed = true; e.target.textContent = 'Clear everything?'; setTimeout(() => { armed = false; e.target.textContent = 'Clear'; }, 3000); return; }
     try { localStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
-    root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); root.querySelectorAll('.fb textarea').forEach((t) => { t.value = ''; });
+    root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); document.querySelectorAll('.fb textarea, .fb-notes textarea').forEach((t) => { t.value = ''; });
     for (const k of Object.keys(state.variants)) state.variants[k] = { verdict: null, works: [], doesnt: [], note: '' };
     o.next = null; o.note = ''; armed = false; e.target.textContent = 'Clear'; status.textContent = 'Cleared.'; refresh();
   });
@@ -181,15 +194,17 @@
 
   const dlg = document.createElement('dialog');
   dlg.className = 'fb-cmp'; dlg.setAttribute('aria-labelledby', 'fb-cmp-title');
+  // The header is a grid: the tools wrap in the first column, Close holds the first row's trailing end. Close stays
+  // last in the DOM, so showModal() does not focus it first.
   dlg.innerHTML =
-    `<header class="fb-cmp-head"><h2 id="fb-cmp-title">Compare</h2>` +
+    `<header class="fb-cmp-head"><div class="fb-cmp-tools"><h2 id="fb-cmp-title">Compare</h2>` +
     `<label${moments.length > 1 ? '' : ' hidden'}>Moment <select class="fb-cmp-moment">${moments.map((m) => opt(m, momentName(m))).join('')}</select></label>` +
     `<label${rounds.length > 1 ? '' : ' hidden'}>Round <select class="fb-cmp-round">${opt('', 'All')}${rounds.map((r) => opt(r, r)).join('')}</select></label>` +
     `<label>Verdict <select class="fb-cmp-verdict">${opt('', 'All')}${VERDICTS.map(([k, l]) => opt(k, l)).join('')}${opt('none', 'Not judged')}</select></label>` +
     `<button type="button" class="fb-cmp-fit" aria-pressed="false">Fit to width</button>` +
     `<span class="fb-cmp-controls"></span>` +
-    `<label class="fb-cmp-key"><input type="checkbox"> Key C opens Compare</label>` +
-    `<button type="button" class="fb-cmp-close">Close</button></header>` +
+    `<label class="fb-cmp-key"><input type="checkbox"> Key C opens Compare</label></div>` +
+    `<button type="button" class="fb-cmp-close" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" fill="none"/></svg></button></header>` +
     `<p class="fb-cmp-count" role="status"></p>` +
     `<div class="fb-cmp-track" tabindex="0" role="group" aria-label="Variants side by side"></div>`;
   document.body.appendChild(dlg);
@@ -197,12 +212,15 @@
   const mSel = q('.fb-cmp-moment'), rSel = q('.fb-cmp-round'), vSel = q('.fb-cmp-verdict'), fitBtn = q('.fb-cmp-fit');
   const track = q('.fb-cmp-track'), count = q('.fb-cmp-count'), keyBox = q('.fb-cmp-key input'), mirror = q('.fb-cmp-controls');
 
-  // One card per variant, built once. A verdict chosen on a card is written through the variant's own form.
+  // One card per variant, built once. A verdict or a note written on a card is written through the variant's own field.
   const cards = sections.map((s) => {
     const id = s.dataset.variant, el = document.createElement('article');
     el.className = 'fb-cmp-card'; el.setAttribute('aria-label', nameOf(s).trim());
     el.innerHTML = `<header><b>${esc(nameOf(s).trim())}</b><span class="fb-cmp-meta"></span>` +
-      `<div class="fb-set" role="group" aria-label="Verdict">${VERDICTS.map(([k, l]) => pill('radio', `cmp-${id}-verdict`, k, l, false)).join('')}</div></header><div class="fb-cmp-body"></div>`;
+      `<div class="fb-set" role="group" aria-label="Verdict">${VERDICTS.map(([k, l]) => pill('radio', `cmp-${id}-verdict`, k, l, false)).join('')}</div></header><div class="fb-cmp-body"></div>` +
+      `<div class="fb-notes"><label class="fb-l" for="cmp-${id}-note">Notes</label><textarea id="cmp-${id}-note" rows="2" placeholder="What to change, keep or try"></textarea></div>`;
+    const k = noteOut[id] = el.querySelector('.fb-notes textarea'), page = document.getElementById(`fb-${id}-note`);
+    k.addEventListener('input', () => { if (page) { page.value = k.value; page.dispatchEvent(new Event('input', { bubbles: true })); } });
     el.addEventListener('input', (e) => {
       if (!e.target.matches('[type=radio]')) return;
       const i = [...s.querySelectorAll('.fb [type=radio]')].find((r) => r.name === `fb-${id}-verdict` && r.value === e.target.value);
@@ -212,7 +230,9 @@
     return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), stage: s.querySelector('.stage'), hold: null };
   });
   const mount = (c) => {
-    if (c.hold || !c.stage) return;
+    if (c.hold) return;
+    c.stage = c.s.querySelector('.stage') || c.stage; // follow a page that replaced its stage
+    if (!c.stage) return;
     c.hold = document.createElement('div'); c.hold.className = 'fb-cmp-hold'; c.hold.setAttribute('aria-hidden', 'true');
     c.hold.style.height = c.stage.getBoundingClientRect().height + 'px';
     c.stage.replaceWith(c.hold); c.body.style.minWidth = c.body.style.minHeight = ''; c.body.appendChild(c.stage);
@@ -241,6 +261,7 @@
       const verdict = (state.variants[c.id] || {}).verdict || null;
       c.el.hidden = !(momentOf(c.s) === m && (!r || roundOf(c.s) === r) && (!v || (v === 'none' ? !verdict : verdict === v)));
       c.el.querySelectorAll('header [type=radio]').forEach((i) => { i.checked = i.value === verdict; });
+      noteOut[c.id].value = (state.variants[c.id] || {}).note || '';
       c.meta.textContent = `Round ${roundOf(c.s)}`;
       if (c.el.hidden) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }
     }
@@ -254,26 +275,32 @@
     fit();
   }
 
-  // A copy of each shared control, bound to the page's own, so the stress applies in the dialog too.
+  // A copy of each shared control, bound to the page's own, so the stress applies in the dialog too. A page's handler
+  // often redraws through the section (`sec.querySelector(...)`), so while a copy drives the page's control every
+  // card-held stage goes back into its section; then the stages return to their cards and the copies re-read the page.
   const pulls = [];
+  const drive = (act) => {
+    const held = cards.filter((c) => c.hold);
+    for (const c of held) unmount(c);
+    try { act(); } finally { for (const c of held) mount(c); pulls.forEach((p) => p()); fit(); }
+  };
   document.querySelectorAll('[data-fb-control]').forEach((c) => {
     if (!/^(INPUT|SELECT)$/.test(c.tagName) || c.type === 'radio') return;
     const k = c.cloneNode(true), lab = c.id && document.querySelector(`label[for="${c.id}"]`), wrap = document.createElement('label');
     k.removeAttribute('id'); k.removeAttribute('data-fb-control');
     wrap.append((lab ? lab.textContent.trim() : c.dataset.fbControl || c.id) + ' ', k); mirror.appendChild(wrap);
     const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; };
-    k.addEventListener('input', () => {
+    k.addEventListener('input', () => drive(() => {
       if (c.type === 'checkbox') c.checked = k.checked; else c.value = k.value;
       c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true }));
-      requestAnimationFrame(fit);
-    });
+    }));
     c.addEventListener('input', pull); pulls.push(pull);
   });
   document.querySelectorAll('[data-fb-control-group]').forEach((g) => {
     const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
     g.querySelectorAll('button').forEach((b) => {
       const k = document.createElement('button'); k.type = 'button'; k.textContent = b.textContent.trim();
-      k.addEventListener('click', () => { b.click(); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
+      k.addEventListener('click', () => drive(() => b.click()));
       pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k);
     });
     mirror.appendChild(wrap);

@@ -5,9 +5,9 @@
 //
 // The project path only supplies Playwright (or playwright-core) and its browsers. Each check runs twice per engine:
 // against assets/feedback.js and feedback.css as they are, where it must pass, and against a copy with one behaviour
-// removed by a text edit, where it must fail (the negative control). An edit whose pattern no longer matches is an
-// error, so a control can never silently remove nothing. Input is real clicks; the JSON is read from the module's own
-// preview. The last check runs scripts/inline.mjs twice on a copy of the fixture; it has no control.
+// removed by a text edit, where it must fail (the negative control). An edit whose pattern no longer matches is
+// reported BAD, so a control can never silently remove nothing. Input is real clicks and keys; the JSON is read from
+// the module's own preview. The last check runs scripts/inline.mjs twice on a copy of the fixture; it has no control.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -39,6 +39,9 @@ const verdict = (p, id, v) => p.locator(`section[data-variant="${id}"] input[nam
 const offered = (p, id) => p.evaluate((i) => [...document.querySelectorAll(`input[name="fb-${i}-works"]`)].map((x) => x.value), id)
 const shown = (p, sel) => p.evaluate((s) => document.querySelector(s).getClientRects().length > 0, sel)
 const by = (j) => Object.fromEntries(j.variants.map((v) => [v.id, v]))
+// the dialog's close event is queued after Escape, so wait for its effect instead of reading at once
+const until = (p, fn) => p.waitForFunction(fn, null, { timeout: 2000 }).then(() => true, () => false)
+const card = (p, name) => p.locator(`dialog.fb-cmp .fb-cmp-card[aria-label="${name}"] textarea`)
 const OWN = (s) => s.replace('data-round="2"', 'data-round="2" data-verdicts="keep:Keep,revert:Go back"')
 
 // name, what the control removes, and fn(page, errors) -> true when the behaviour is there
@@ -84,6 +87,47 @@ const CHECKS = [
   { name: 'the draft survives a reload',
     control: { js: (s) => edit(s, 'localStorage.setItem(KEY, JSON.stringify(state))', 'void 0') },
     fn: async (p) => { await verdict(p, 't-b', 'drop'); await p.reload(); return by(await json(p))['t-b'].verdict === 'drop' } },
+  { name: 'Compare: copied controls redraw the cards when the page redraws through the section',
+    control: { js: (s) => edit(s, 'for (const c of held) unmount(c);', '') },
+    fn: async (p, errors) => { await p.locator('.fb-cmp-open').click()
+      const d = p.locator('dialog.fb-cmp')
+      await d.locator('.fb-cmp-group button', { hasText: 'Dark' }).click()
+      await d.locator('.fb-cmp-controls input[type=range]').fill('3')
+      const cards = await p.evaluate(() => [...document.querySelectorAll('dialog.fb-cmp .fb-cmp-card:not([hidden]) .fb-cmp-body .ink')].map((e) => e.textContent))
+      await p.keyboard.press('Escape')
+      const back = await until(p, () => [...document.querySelectorAll('section[data-variant]')].every((s) => s.querySelector(':scope > .stage .ink')?.textContent === 'Dark 3'))
+      const j = await json(p)
+      return errors.length === 0 && eq(cards, ['Dark 3', 'Dark 3', 'Dark 3']) && back && j.controls.ground === 'Dark' && j.controls.width === '3' } },
+  { name: 'Compare: Close is an X icon at the trailing end of the title row, and Escape returns focus',
+    control: { css: (s) => edit(s, '.fb-cmp-head { display: grid;', '.fb-cmp-head { display: block;') },
+    fn: async (p) => { await p.setViewportSize({ width: 640, height: 800 })
+      await p.locator('.fb-cmp-open').focus(); await p.keyboard.press('Enter')
+      const d = p.locator('dialog.fb-cmp'), close = d.getByRole('button', { name: 'Close', exact: true })
+      if (await close.count() !== 1) return false
+      const r = await close.evaluate((b) => { const dlg = b.closest('dialog'), c = b.getBoundingClientRect(), t = dlg.querySelector('h2').getBoundingClientRect(), e = dlg.getBoundingClientRect()
+        return { open: dlg.open, svg: !!b.querySelector('svg'), text: b.textContent.trim(), row: c.top < t.bottom && c.bottom > t.top, after: c.left > t.right, edge: e.right - c.right, focused: document.activeElement === b } })
+      await p.keyboard.press('Escape')
+      const back = await until(p, () => !document.querySelector('dialog.fb-cmp').open && document.activeElement === document.querySelector('.fb-cmp-open'))
+      return r.open && r.svg && r.text === '' && r.row && r.after && r.edge <= 24 && !r.focused && back } },
+  { name: 'Notes: one field directly under each stage, shared with the Compare card, kept in the draft',
+    control: { js: (s) => edit(s, 'if (stage) stage.after(nb); else f.appendChild(nb);', 'f.appendChild(nb);') },
+    fn: async (p) => { const placed = await p.evaluate(() => [...document.querySelectorAll('section[data-variant]')].every((s) => {
+        const t = s.querySelectorAll('textarea'), n = s.querySelector('.stage').nextElementSibling
+        return t.length === 1 && !!n && (n === t[0] || (n.contains(t[0]) && !n.querySelector('input, select, button'))) }))
+      if (!placed) return false
+      await p.locator('.fb-cmp-open').click()
+      if (await card(p, 'Meter A').count() !== 1) return false
+      await card(p, 'Meter A').fill('from card')
+      const pageA = await p.locator('section[data-variant="m-a"] textarea').inputValue()
+      await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold'))
+      await p.locator('section[data-variant="m-b"] textarea').fill('from page')
+      await p.locator('.fb-cmp-open').click()
+      const cardB = await card(p, 'Meter B').inputValue()
+      await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold'))
+      const j = by(await json(p))
+      await p.reload()
+      const k = by(await json(p)), kept = await p.locator('section[data-variant="m-a"] textarea').inputValue()
+      return pageA === 'from card' && cardB === 'from page' && j['m-a'].note === 'from card' && j['m-b'].note === 'from page' && k['m-a'].note === 'from card' && kept === 'from card' } },
 ]
 
 let bad = 0
@@ -91,7 +135,9 @@ const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '}
 for (const name of engines) {
   const browser = await pw[name].launch()
   for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
-    const url = build({ page: c.page, ...(run === 'control' ? c.control : {}) })
+    let url
+    // a control whose edit no longer matches is reported BAD, never counted as failing for the right reason
+    try { url = build({ page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
     const ctx = await browser.newContext(), p = await ctx.newPage(), errors = []
     p.on('pageerror', (e) => errors.push(String(e)))
     let got = false, note = ''
