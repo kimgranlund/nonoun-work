@@ -1,5 +1,6 @@
 // Feedback capture for an exploration page. Vanilla, no dependencies.
-// Finds every `section[data-variant]`, adds a verdict, "works" and "does not work" choices and a note to each, adds an
+// Finds every `section[data-variant]`, adds a verdict, "works" and "does not work" choices and a note to each (the note,
+// "Notes", directly under the variant's `.stage` when it has one, else in its form), adds an
 // overall block after the last section of `[data-explore]`, and copies one JSON object the reader pastes back in chat.
 // Reads from `[data-explore]`: data-question, data-round, data-aspects (comma list; a section or a wrapper around a
 // moment's sections may carry its own, and the nearest wins). Controls marked `data-fb-control`
@@ -7,7 +8,10 @@
 // Compare: each section may carry data-moment (the one decision it answers) and, when kept from an earlier
 // round, its own data-round. A corner button, the key C and a "Compare all" button in each variant open a modal dialog
 // that holds every variant of one moment side by side, live: the variant's `.stage` is moved into its card and put back
-// on close, with a placeholder of the same height left in the page. Compare is a view; the JSON gains nothing.
+// on close, with a placeholder of the same height left in the page. While a copied control in the dialog drives the
+// page's own, the moved stages are put back in their sections, so a page script that finds a stage through its section
+// redraws it; then they return to their cards. Each card shows the variant's note, the same draft as the page's.
+// Its Close is an X icon at the trailing end of the header. Compare is a view; the JSON gains nothing new.
 // Rounds: when the page holds anything marked with a data-round lower than the container's (a variant kept from an
 // earlier round, or that round's table or reading), a control above the first variant shows the current round only,
 // or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
@@ -55,8 +59,7 @@
     f.innerHTML =
       `<div class="fb-row"><span class="fb-l">Verdict</span><div class="fb-set">${VERDICTS.map(([k, l]) => pill('radio', `fb-${id}-verdict`, k, l, v.verdict === k)).join('')}</div></div>` +
       `<div class="fb-row"><span class="fb-l">Works</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-works`, a, a, v.works.includes(a))).join('')}</div></div>` +
-      `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>` +
-      `<div class="fb-row"><label class="fb-l" for="fb-${id}-note">Note</label><textarea id="fb-${id}-note" rows="2" placeholder="What to change, keep or try">${(v.note || '').replace(/</g, '&lt;')}</textarea></div>`;
+      `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>`;
     f.addEventListener('submit', (e) => e.preventDefault());
     f.addEventListener('input', (e) => {
       v.verdict = (f.querySelector(`[name="fb-${id}-verdict"]:checked`) || {}).value || null;
@@ -70,10 +73,17 @@
       }
       v.works = [...f.querySelectorAll(`[name="fb-${id}-works"]:checked`)].map((i) => i.value);
       v.doesnt = [...f.querySelectorAll(`[name="fb-${id}-doesnt"]:checked`)].map((i) => i.value);
-      v.note = f.querySelector('textarea').value;
       save();
     });
     s.appendChild(f);
+    // The variant's one note, "Notes", under its specimen so it is written while looking at it; in the form when the
+    // variant has no stage. Compare's card shows the same draft.
+    const note = document.createElement('div');
+    note.className = 'fb-note';
+    note.innerHTML = `<label class="fb-l" for="fb-${id}-note">Notes</label><textarea id="fb-${id}-note" rows="2" placeholder="What to change, keep or try">${(v.note || '').replace(/</g, '&lt;')}</textarea>`;
+    const stage = s.querySelector('.stage');
+    if (stage) stage.after(note); else { note.className = 'fb-row fb-note'; f.appendChild(note); }
+    note.querySelector('textarea').addEventListener('input', (e) => { v.note = e.target.value; save(); });
   }
 
   const o = state.overall = Object.assign({ next: null, note: '' }, state.overall);
@@ -129,7 +139,7 @@
   box.querySelector('.fb-clear').addEventListener('click', (e) => {
     if (!armed) { armed = true; e.target.textContent = 'Clear everything?'; setTimeout(() => { armed = false; e.target.textContent = 'Clear'; }, 3000); return; }
     try { localStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
-    root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); root.querySelectorAll('.fb textarea').forEach((t) => { t.value = ''; });
+    root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); root.querySelectorAll('.fb textarea, .fb-note textarea').forEach((t) => { t.value = ''; });
     for (const k of Object.keys(state.variants)) state.variants[k] = { verdict: null, works: [], doesnt: [], note: '' };
     o.next = null; o.note = ''; armed = false; e.target.textContent = 'Clear'; status.textContent = 'Cleared.'; refresh();
   });
@@ -182,14 +192,15 @@
   const dlg = document.createElement('dialog');
   dlg.className = 'fb-cmp'; dlg.setAttribute('aria-labelledby', 'fb-cmp-title');
   dlg.innerHTML =
-    `<header class="fb-cmp-head"><h2 id="fb-cmp-title">Compare</h2>` +
+    `<header class="fb-cmp-head"><div class="fb-cmp-tools"><h2 id="fb-cmp-title">Compare</h2>` +
     `<label${moments.length > 1 ? '' : ' hidden'}>Moment <select class="fb-cmp-moment">${moments.map((m) => opt(m, momentName(m))).join('')}</select></label>` +
     `<label${rounds.length > 1 ? '' : ' hidden'}>Round <select class="fb-cmp-round">${opt('', 'All')}${rounds.map((r) => opt(r, r)).join('')}</select></label>` +
     `<label>Verdict <select class="fb-cmp-verdict">${opt('', 'All')}${VERDICTS.map(([k, l]) => opt(k, l)).join('')}${opt('none', 'Not judged')}</select></label>` +
     `<button type="button" class="fb-cmp-fit" aria-pressed="false">Fit to width</button>` +
     `<span class="fb-cmp-controls"></span>` +
-    `<label class="fb-cmp-key"><input type="checkbox"> Key C opens Compare</label>` +
-    `<button type="button" class="fb-cmp-close">Close</button></header>` +
+    `<label class="fb-cmp-key"><input type="checkbox"> Key C opens Compare</label></div>` +
+    // last in the DOM, so showModal() does not focus it first; the grid puts it at the end of the title's row
+    `<button type="button" class="fb-cmp-close" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>` +
     `<p class="fb-cmp-count" role="status"></p>` +
     `<div class="fb-cmp-track" tabindex="0" role="group" aria-label="Variants side by side"></div>`;
   document.body.appendChild(dlg);
@@ -202,17 +213,23 @@
     const id = s.dataset.variant, el = document.createElement('article');
     el.className = 'fb-cmp-card'; el.setAttribute('aria-label', nameOf(s).trim());
     el.innerHTML = `<header><b>${esc(nameOf(s).trim())}</b><span class="fb-cmp-meta"></span>` +
-      `<div class="fb-set" role="group" aria-label="Verdict">${VERDICTS.map(([k, l]) => pill('radio', `cmp-${id}-verdict`, k, l, false)).join('')}</div></header><div class="fb-cmp-body"></div>`;
+      `<div class="fb-set" role="group" aria-label="Verdict">${VERDICTS.map(([k, l]) => pill('radio', `cmp-${id}-verdict`, k, l, false)).join('')}</div></header><div class="fb-cmp-body"></div>` +
+      `<div class="fb-cmp-notes"><label class="fb-l" for="cmp-${id}-note">Notes</label><textarea id="cmp-${id}-note" class="fb-cmp-note" rows="2" placeholder="What to change, keep or try"></textarea></div>`;
+    const pageNote = s.querySelector(`#fb-${id}-note`);
     el.addEventListener('input', (e) => {
-      if (!e.target.matches('[type=radio]')) return;
+      // the note is written through the page's own field, so both show one draft
+      if (e.target.matches('.fb-cmp-note')) { if (pageNote) { pageNote.value = e.target.value; pageNote.dispatchEvent(new Event('input', { bubbles: true })); } return; }
+      if (!e.target.matches('[type=radio]') || !e.target.closest('header')) return;
       const i = [...s.querySelectorAll('.fb [type=radio]')].find((r) => r.name === `fb-${id}-verdict` && r.value === e.target.value);
       if (i) { i.checked = true; i.dispatchEvent(new Event('input', { bubbles: true })); }
     });
     track.appendChild(el);
-    return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), stage: s.querySelector('.stage'), hold: null };
+    return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), note: el.querySelector('.fb-cmp-note'), stage: s.querySelector('.stage'), hold: null };
   });
   const mount = (c) => {
-    if (c.hold || !c.stage) return;
+    if (c.hold) return;
+    c.stage = c.s.querySelector('.stage') || c.stage; // a page may have replaced its stage since
+    if (!c.stage) return;
     c.hold = document.createElement('div'); c.hold.className = 'fb-cmp-hold'; c.hold.setAttribute('aria-hidden', 'true');
     c.hold.style.height = c.stage.getBoundingClientRect().height + 'px';
     c.stage.replaceWith(c.hold); c.body.style.minWidth = c.body.style.minHeight = ''; c.body.appendChild(c.stage);
@@ -242,6 +259,7 @@
       c.el.hidden = !(momentOf(c.s) === m && (!r || roundOf(c.s) === r) && (!v || (v === 'none' ? !verdict : verdict === v)));
       c.el.querySelectorAll('header [type=radio]').forEach((i) => { i.checked = i.value === verdict; });
       c.meta.textContent = `Round ${roundOf(c.s)}`;
+      if (document.activeElement !== c.note) c.note.value = (state.variants[c.id] || {}).note || '';
       if (c.el.hidden) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }
     }
     const live = cards.filter((c) => !c.el.hidden);
@@ -256,24 +274,31 @@
 
   // A copy of each shared control, bound to the page's own, so the stress applies in the dialog too.
   const pulls = [];
+  // Run a page control with every moved stage back in its section, so a page script that finds a stage through its
+  // section (section.querySelector('.stage …')) redraws it; then return them to their cards. A page that redraws
+  // later (in a frame or a timeout) must find its stage by id or keep a reference to it.
+  const drive = (act) => {
+    const was = dlg.open ? cards.filter((c) => c.hold) : [];
+    for (const c of was) unmount(c);
+    try { act(); } finally { for (const c of was) mount(c); pulls.forEach((p) => p()); fit(); }
+  };
   document.querySelectorAll('[data-fb-control]').forEach((c) => {
     if (!/^(INPUT|SELECT)$/.test(c.tagName) || c.type === 'radio') return;
     const k = c.cloneNode(true), lab = c.id && document.querySelector(`label[for="${c.id}"]`), wrap = document.createElement('label');
     k.removeAttribute('id'); k.removeAttribute('data-fb-control');
     wrap.append((lab ? lab.textContent.trim() : c.dataset.fbControl || c.id) + ' ', k); mirror.appendChild(wrap);
     const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; };
-    k.addEventListener('input', () => {
+    k.addEventListener('input', () => drive(() => {
       if (c.type === 'checkbox') c.checked = k.checked; else c.value = k.value;
       c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true }));
-      requestAnimationFrame(fit);
-    });
+    }));
     c.addEventListener('input', pull); pulls.push(pull);
   });
   document.querySelectorAll('[data-fb-control-group]').forEach((g) => {
     const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
     g.querySelectorAll('button').forEach((b) => {
       const k = document.createElement('button'); k.type = 'button'; k.textContent = b.textContent.trim();
-      k.addEventListener('click', () => { b.click(); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
+      k.addEventListener('click', () => { drive(() => b.click()); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
       pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k);
     });
     mirror.appendChild(wrap);

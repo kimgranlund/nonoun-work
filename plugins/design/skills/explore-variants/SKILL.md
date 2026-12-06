@@ -52,7 +52,8 @@ after any change to the module).
    the problem hard, applied to every variant at once, so the reader sees where each gives out. Add a second
    control only when round 2 needs it. Mark each with `data-fb-control="<name>"`, or a group of buttons with
    `data-fb-control-group="<name>"` where the chosen button carries `aria-pressed="true"`, so the feedback records
-   what was on screen.
+   what was on screen. The control's handler redraws in the same task, finding each stage through its section or by
+   id; one that redraws later (in a frame or a timeout) must find the stage by id, since Compare may hold it then.
 6. **Show the thing, not a description of it.** Each variant is the answer itself at small scale, made from the
    fixture. A description of an answer hides its cost.
 7. **Three facts per variant:** Keeps, Gives up, Breaks when. One sentence each. The cost is stated as plainly
@@ -98,13 +99,17 @@ the variant stays live: the module moves the variant's `.stage` into the card an
 placeholder of the same height, so the page under the dialog does not move (an `iframe` in a stage reloads when it
 is moved). The dialog's header has a moment picker, filters for round and verdict, a fit/natural size toggle
 (natural by default, so nothing is judged scaled; a fitted card says how far it is scaled), and a copy of each
-`data-fb-control`, bound to the page's controls, so the stress applies in the dialog too. The verdict on a card
-writes the same draft as the form. Escape closes only the dialog and focus returns to the control that opened it;
-a layer inside a variant that takes Escape first must cancel the keydown. Beyond 24 cards only those near the view
-hold their stage. Compare is a view: the JSON gains nothing.
+`data-fb-control` and `data-fb-control-group`, bound to the page's controls, so the stress applies in the dialog
+too: while a copy drives the page's control, the module puts every moved stage back in its section and returns it
+to its card after, so the page's own handler redraws what the cards show. Close is an X icon button at the trailing
+end of the header's first row. The verdict and the Notes field on a card write the same draft as the page. Escape
+closes only the dialog and focus returns to the control that opened it; a layer inside a variant that takes Escape
+first must cancel the keydown. Beyond 24 cards only those near the view hold their stage. Compare is a view: the
+JSON gains nothing new.
 
 The module adds to each variant: a verdict (Pursue, Keep parts, Drop), "Works" and "Does not" choices from the
-aspects, and a note. At the end of the container it adds "Send feedback": what to do next (Refine the picks, Combine
+aspects, and a note: a "Notes" field directly under the variant's `.stage` (in its form when it has no stage), so
+the reader writes it while looking at the specimen, carried in the JSON as the variant's `note`. At the end of the container it adds "Send feedback": what to do next (Refine the picks, Combine
 the picks, Explore further, Build it), an overall note, **Copy feedback JSON**, and a preview. Answers are kept
 as a draft in the reader's browser. Where the clipboard is refused, the JSON is selected for copying by hand.
 

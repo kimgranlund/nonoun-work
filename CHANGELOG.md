@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `design`: `explore-variants` Compare: a copied scenario button group or range now redraws the cards (the module puts each moved stage back in its section while the page's control runs), Close is an X icon at the end of the header row, and each variant's note is a "Notes" field under its specimen, shown on its Compare card as the same draft; three new checks with negative controls.
+
 ## [1.0.26] - 2026-12-05
 
 Report: [docs/reports/2026-12-05-release-1-0-26.md](docs/reports/2026-12-05-release-1-0-26.md). Marketplace release: `sdlc` 1.5.0, `brand-design` 0.15.2 and `rsi` 0.2.10; `context` 0.9.0, `dev-tools` 0.1.3 and `design` 0.10.2 are unchanged.

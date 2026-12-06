@@ -81,6 +81,44 @@ const CHECKS = [
       return eq(first, ['pursue', 'drop', 'drop']) && radio === 'drop' && eq([j['m-a'].verdict, j['m-b'].verdict, j['m-c'].verdict], ['drop', 'pursue', 'parts']) } },
   { name: 'pick one: a moment without it is left alone',
     fn: async (p) => { await verdict(p, 't-a', 'pursue'); return by(await json(p))['t-b'].verdict === null } },
+  { name: 'compare: a copied button group and range drive the page, and the cards show what it redraws',
+    control: { js: (s) => edit(s, 'const drive = (act) => {', 'const drive = (act) => { return act();') },
+    fn: async (p, errors) => {
+      const paint = (id, where) => p.evaluate(([i, w]) => (w === 'card' ? [...document.querySelectorAll('.fb-cmp-card')].find((c) => c.getAttribute('aria-label') === i)?.querySelector('.fb-cmp-body .paint') : document.querySelector(`section[data-variant="${i}"] > .stage .paint`))?.textContent, [id, where])
+      await p.locator('section[data-variant="m-a"] .fb-cmp-all').click()
+      await p.locator('.fb-cmp .fb-cmp-group button', { hasText: 'Dark' }).click()
+      const afterGroup = await paint('Meter A', 'card'), pressed = await p.locator('.fb-cmp .fb-cmp-group button', { hasText: 'Dark' }).getAttribute('aria-pressed')
+      await p.locator('.fb-cmp-controls input[type=range]').press('ArrowRight')
+      const afterRange = await paint('Meter B', 'card')
+      await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.fb-cmp-hold'))
+      return errors.length === 0 && afterGroup === 'm-a dark 2' && pressed === 'true' && afterRange === 'm-b dark 3' && await paint('m-c', 'page') === 'm-c dark 3' && (await json(p)).controls.ground === 'Dark' } },
+  { name: 'compare: Close is an X icon named Close at the trailing end of the title’s row, and Escape returns focus',
+    control: { css: (s) => edit(s, 'grid-template-columns: minmax(0, 1fr) auto;', 'grid-template-columns: minmax(0, 1fr);') },
+    fn: async (p) => {
+      await p.setViewportSize({ width: 640, height: 700 })
+      // opened from the keyboard: a click does not focus a button in WebKit, so there would be no focus to return
+      const opener = p.locator('section[data-variant="t-a"] .fb-cmp-all'); await opener.focus(); await p.keyboard.press('Enter')
+      const close = p.getByRole('button', { name: 'Close', exact: true })
+      const r = await p.evaluate(() => { const d = document.querySelector('.fb-cmp'), h = d.querySelector('#fb-cmp-title').getBoundingClientRect(), b = d.querySelector('.fb-cmp-close'), c = b.getBoundingClientRect(), dr = d.getBoundingClientRect()
+        return { svg: !!b.querySelector('svg'), text: b.textContent.trim(), sameRow: c.top < h.bottom && c.bottom > h.top, trailing: dr.right - c.right < 24 } })
+      await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.fb-cmp').open)
+      const back = await opener.evaluate((b) => document.activeElement === b)
+      await opener.click(); await close.click()
+      return r.svg && r.text === '' && r.sameRow && r.trailing && back && !(await p.locator('.fb-cmp').evaluate((d) => d.open)) } },
+  { name: 'notes: one Notes field under each specimen, the same draft on its Compare card, carried as the variant’s note',
+    control: { js: (s) => edit(s, 'pageNote.value = e.target.value;', '') },
+    fn: async (p) => {
+      const placed = await p.evaluate(() => [...document.querySelectorAll('section[data-variant]')].every((s) => { const n = s.querySelector('.stage').nextElementSibling
+        return n && n.matches('.fb-note') && n.querySelector('label').textContent.trim() === 'Notes' && s.querySelectorAll('textarea').length === 1 }))
+      await p.locator('section[data-variant="m-a"] .fb-cmp-all').click()
+      await p.getByRole('article', { name: 'Meter B' }).getByLabel('Notes').fill('from the card')
+      await p.keyboard.press('Escape')
+      const j1 = by(await json(p)), pageSide = await p.locator('section[data-variant="m-b"] .fb-note textarea').inputValue()
+      await p.locator('section[data-variant="m-c"] .fb-note textarea').fill('from the page')
+      await p.locator('section[data-variant="m-a"] .fb-cmp-all').click()
+      const cardSide = await p.getByRole('article', { name: 'Meter C' }).getByLabel('Notes').inputValue()
+      await p.keyboard.press('Escape'); await p.reload()
+      return placed && j1['m-b'].note === 'from the card' && pageSide === 'from the card' && cardSide === 'from the page' && by(await json(p))['m-c'].note === 'from the page' } },
   { name: 'the draft survives a reload',
     control: { js: (s) => edit(s, 'localStorage.setItem(KEY, JSON.stringify(state))', 'void 0') },
     fn: async (p) => { await verdict(p, 't-b', 'drop'); await p.reload(); return by(await json(p))['t-b'].verdict === 'drop' } },
