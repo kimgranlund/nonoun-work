@@ -2,7 +2,7 @@
 id: T-0950
 title: "brand_stamp includes project-authored skills and agents (#109)"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-0947]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,14 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Constraints
 - No em dashes. Never read or copy `.name-map.md` contents.
+
+## Outcome
+
+2026-12-06 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3cb082b37b1f
+- Changed: see commits
+- Commits: 2ff85a6 T-0950: brand_stamp includes project-authored skills and agents (#109); fe90135 T-0950: record lane T-0950-t0950
+- Check: 1 brand_stamp.py self-test passes with the new cases, and the ignored-file case fails when the git-...: pass
+- Check: 2 brand_lint.py self-test passes with a case for a bad include path: pass
+- Check: 3 check-packaging, check.sh --changed, git diff --check: pass
+- Check: 4 Do items 1 to 5 (behavior): pass
+- Follow-up: note: the Do asks that the skill form "say in the output report" that... -> notes.md

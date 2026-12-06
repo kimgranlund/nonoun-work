@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0950 | [0950-stamp-project-skills](0950-stamp-project-skills/handoff.md) | brand_stamp includes project-authored skills and agents (#109) | feature | L2 | P2 | T-0947 | 🟡 claimed (branch lane/T-0950-t0950) |
 
-Closed: 912 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 913 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

@@ -1396,3 +1396,7 @@
 ## T-0951: explore-variants Compare redraw, Close icon, Notes field (#110) (2026-12-06)
 
 - note: `plugins/design/skills/explore-variants/scripts/check.mjs` new checks fail on the base module as "holds" BAD (the harness reports a failing run as BAD), which is the expected red; I did not print the individual page error text per check.
+
+## T-0950: brand_stamp includes project-authored skills and agents (#109) (2026-12-06)
+
+- note: the Do asks that the skill form "say in the output report" that agents are not part of a skill bundle. The build writes that note to stderr (brand_stamp.py `emit_skill`), which the selftest asserts. This matches how the stamp already reports skipped private files.
