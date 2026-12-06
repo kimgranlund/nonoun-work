@@ -25,7 +25,7 @@ Corpus directory: `$ARGUMENTS` (default `./brand-corpus`, the same default `file
 
 ## Procedure
 
-1. **Inventory first.** Invoke the `brand-corpus` skill (and the corpus MCP if `corpus_dir` is
+1. **Inventory first.** Invoke the `brand-corpus` skill (and the corpus MCP if a corpus is
    configured) to read the real layers (`01-foundation` … `08-evaluation`) — work from what's on
    disk, not memory.
 2. **Build the Stack**, following

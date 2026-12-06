@@ -16,9 +16,13 @@ An MCP server is a **wire contract**, not a source-file format: JSON-RPC 2.0 ove
 
 It is **read-only and path-guarded** (no tool writes/deletes/executes; every path resolves under the corpus root, rejecting `..`/symlink escape) and **scoped to one directory** via an env var — a curated perimeter, not a 1:1 filesystem wrapper. Any language that reads stdin, writes stdout, and parses JSON satisfies this identically; the host cannot tell a Python server from a Node one. **Standardize the contract; pick the language by how you ship it.**
 
-## Canonical corpus-root env var
+## How the server finds the corpus
 
-- **`BRAND_CORPUS_DIR`** — canonical. Set to the corpus root (a folder-convention dir, e.g. `…/<brand>/brand`).
+The bundled server discovers the corpus from the project it runs in, so no project path has to live in user-scope configuration. It starts at `CLAUDE_PROJECT_DIR` (Claude Code sets it, and the server's working directory, to the project) or else its working directory, walks up to the filesystem root, and at each directory takes the first of `00-meta/corpus.json`, `00-meta--corpus.json`, `brand/00-meta/corpus.json`, `brand/00-meta--corpus.json`. The folder holding `00-meta` is the corpus root. A set `BRAND_CORPUS_DIR` overrides discovery; an empty value or an unexpanded placeholder such as `${user_config.corpus_dir}` counts as unset. With nothing found, the tools answer with what was searched and how to override.
+
+## Override env var
+
+- **`BRAND_CORPUS_DIR`**: canonical override. Set to the corpus root (a folder-convention dir, e.g. `…/<brand>/brand`).
 - **`BRAND_CORPUS_ROOT`** — accepted as a back-compat alias (hand-wired Node builds have used it). Emit `BRAND_CORPUS_DIR` in anything you generate.
 
 ## Choosing the implementation language (default + two gates)
@@ -35,7 +39,7 @@ The stamp flow assumes Python and asks only two yes/no questions — "does this 
 
 ## The three registration contexts
 
-**1 — Bundled in a plugin** (`.mcp.json` at the plugin root), corpus from `userConfig`:
+**1. Bundled in a plugin** (`.mcp.json` at the plugin root), with an optional `userConfig` override (unset, the server discovers the corpus from the project):
 
 ```json
 { "mcpServers": { "brand-corpus": {
@@ -45,7 +49,7 @@ The stamp flow assumes Python and asks only two yes/no questions — "does this 
 } } }
 ```
 
-**2 — Standalone, user-scoped** (available in all projects) via the CLI:
+**2. Standalone, user-scoped** (available in all projects) via the CLI:
 
 ```bash
 claude mcp add brand-corpus -s user -e BRAND_CORPUS_DIR="/path/to/<brand>/brand" \
@@ -53,7 +57,7 @@ claude mcp add brand-corpus -s user -e BRAND_CORPUS_DIR="/path/to/<brand>/brand"
 # a Node build instead:  -- node /path/to/brand-corpus-mcp/dist/server.js
 ```
 
-**3 — Published standalone** (no local clone), once packaged:
+**3. Published standalone** (no local clone), once packaged:
 
 ```bash
 claude mcp add brand-corpus -s user -e BRAND_CORPUS_DIR="/path/to/<brand>/brand" -- npx -y @scope/brand-corpus-mcp

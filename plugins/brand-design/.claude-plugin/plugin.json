@@ -20,7 +20,7 @@
     "corpus_dir": {
       "title": "Brand corpus directory",
       "type": "directory",
-      "description": "Path to this brand's corpus (documents, tokens, strategy files) for the brand-corpus MCP. Optional \u2014 leave unset to run methodology, evaluation, and council without live corpus retrieval.",
+      "description": "Optional override for the brand-corpus MCP. Leave unset: the server finds the corpus from the project (a 00-meta manifest in the project, a parent folder, or a brand/ subfolder). Set it only to point at a corpus outside the project.",
       "sensitive": false
     }
   }

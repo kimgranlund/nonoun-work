@@ -3,8 +3,10 @@
 
 The live-data complement to the `brand-corpus` skill (which teaches corpus structure). It demonstrates
 the MCP-as-curated-perimeter pattern: a small set of TASK-LEVEL, read-only tools scoped to one
-directory (canonical env BRAND_CORPUS_DIR, alias BRAND_CORPUS_ROOT) — not a 1:1 filesystem wrapper. Point it at a brand's corpus via the
-plugin's `corpus_dir` userConfig; unset, the tools return a clear "configure corpus_dir" message
+directory, not a 1:1 filesystem wrapper. The corpus is found from the project the server runs in: walk up from
+CLAUDE_PROJECT_DIR (else the working directory) to the first `00-meta` corpus manifest, also under a `brand/`
+subfolder (`_resolve_corpus`). BRAND_CORPUS_DIR (alias BRAND_CORPUS_ROOT, or the plugin's optional `corpus_dir`
+userConfig) overrides discovery. With no corpus found, the tools return a clear "not configured" message
 rather than failing.
 
 Protocol: JSON-RPC 2.0 over newline-delimited stdin/stdout (initialize / tools/list / tools/call / ping).
@@ -24,9 +26,48 @@ import sys
 
 NAME, VERSION = "brand-corpus", "0.1.0"
 # Canonical corpus-root env var is BRAND_CORPUS_DIR; BRAND_CORPUS_ROOT is accepted as a back-compat
-# alias (some hand-wired servers — e.g. an earlier Node build — used the ROOT name). See
+# alias (some hand-wired servers, e.g. an earlier Node build, used the ROOT name). See
 # skills/brand-corpus/references/mcp-wiring.md.
-CORPUS = (os.environ.get("BRAND_CORPUS_DIR") or os.environ.get("BRAND_CORPUS_ROOT") or "").strip()
+OVERRIDE_VARS = ("BRAND_CORPUS_DIR", "BRAND_CORPUS_ROOT")
+# Discovery manifests, checked in this order at each directory walking up; the corpus root is the folder
+# holding `00-meta` (T-0937 folder convention, T-0944 flat form).
+MANIFESTS = ("00-meta/corpus.json", "00-meta--corpus.json", "brand/00-meta/corpus.json", "brand/00-meta--corpus.json")
+PLACEHOLDER = re.compile(r"\$\{[^}]*\}")
+
+
+def _override(env):
+    """The explicit corpus override, or "". Empty values and unexpanded placeholders such as
+    `${user_config.corpus_dir}` (a host that passes the token through literally) count as unset."""
+    for var in OVERRIDE_VARS:
+        val = (env.get(var) or "").strip()
+        if val and not PLACEHOLDER.search(val):
+            return val
+    return ""
+
+
+def _resolve_corpus(env=None, cwd=None):
+    """Return (corpus_root, start_dir). An override wins; otherwise walk up from CLAUDE_PROJECT_DIR (else
+    `cwd`, else the process working directory) to the filesystem root and take the first directory holding a
+    manifest in MANIFESTS. corpus_root is "" when nothing is found."""
+    env = os.environ if env is None else env
+    explicit = _override(env)
+    if explicit:
+        return (explicit, "")
+    start = (env.get("CLAUDE_PROJECT_DIR") or "").strip()
+    if not start or PLACEHOLDER.search(start):
+        start = cwd or os.getcwd()
+    d = os.path.abspath(start)
+    while True:
+        for rel in MANIFESTS:
+            if os.path.isfile(os.path.join(d, rel)):
+                return (os.path.join(d, "brand") if rel.startswith("brand/") else d, start)
+        parent = os.path.dirname(d)
+        if parent == d:
+            return ("", start)
+        d = parent
+
+
+CORPUS, SEARCHED_FROM = _resolve_corpus()
 
 # The private layers (maintainer decision 2026-12-03): matched on NAMES only, never by opening a file.
 FLAT_DOC = re.compile(r"^(\d\d-[a-z][a-z0-9-]*)--(.+)\.md$")
@@ -67,7 +108,13 @@ TOOLS = [
 
 
 def _no_corpus():
-    return "brand-corpus is not configured. Set the plugin's `corpus_dir` userConfig to a brand corpus directory."
+    if CORPUS:
+        return (f"brand-corpus is not configured: the override corpus directory {CORPUS} does not exist. "
+                "Fix BRAND_CORPUS_DIR (the plugin's `corpus_dir` option) or unset it to discover the corpus from the project.")
+    return (f"brand-corpus is not configured: no corpus manifest found walking up from {SEARCHED_FROM or '(unknown)'} "
+            f"(looked for {', '.join(MANIFESTS)} in each directory). "
+            "Add a corpus with a 00-meta manifest to the project, or set BRAND_CORPUS_DIR "
+            "(the plugin's optional `corpus_dir` option) to a corpus directory to override discovery.")
 
 
 def _safe(path):
@@ -240,12 +287,12 @@ def main():
 
 def selftest():
     """Exercise the path guard (`_safe`/`_md_files`) against traversal, absolute-path, symlink, and
-    prefix-sibling escape, plus a tools smoke and a provenance-frontmatter parse. This server is copied verbatim into every stamped
+    prefix-sibling escape, plus a tools smoke, a provenance-frontmatter parse and corpus discovery. This server is copied verbatim into every stamped
     artifact (brand-stamp `_copy_mcp`), so this test travels with the hand-rolled guard and catches
     divergence across copies. No external corpus needed. Exit 0 = pass, 1 = fail."""
     import tempfile
     import shutil
-    global CORPUS
+    global CORPUS, SEARCHED_FROM
     fails = []
     def check(cond, label):
         if not cond:
@@ -361,6 +408,40 @@ def selftest():
             check(_is_private(nm), f"_is_private missed {nm}")
         for nm in ("privateer", "05-notes-review", "01-foundation", "01-foundation--notes.md", "denotes", "08-evaluation"):
             check(not _is_private(nm), f"_is_private caught the public name {nm}")
+
+        # T-0948: discovery from the project, override, placeholder, nothing found
+        def mk(rel):
+            full = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            open(full, "w", encoding="utf-8").write("{}\n")
+            return full
+        def root_of(env, cwd):
+            r = _resolve_corpus(env, cwd)[0]
+            return os.path.realpath(r) if r else ""
+        mk("proj/00-meta/corpus.json")
+        nested = os.path.join(tmp, "proj", "a", "b")
+        os.makedirs(nested)
+        want = os.path.realpath(os.path.join(tmp, "proj"))
+        check(root_of({}, nested) == want, "discovery: nested working directory did not find the 00-meta manifest")
+        check(root_of({"CLAUDE_PROJECT_DIR": nested}, outside) == want,
+              "discovery: CLAUDE_PROJECT_DIR was not the start directory")
+        mk("withbrand/brand/00-meta/corpus.json")
+        os.makedirs(os.path.join(tmp, "withbrand", "src"))
+        check(root_of({}, os.path.join(tmp, "withbrand", "src")) == os.path.realpath(os.path.join(tmp, "withbrand", "brand")),
+              "discovery: brand/ subfolder corpus not found")
+        mk("flat/00-meta--corpus.json")
+        check(root_of({}, os.path.join(tmp, "flat")) == os.path.realpath(os.path.join(tmp, "flat")),
+              "discovery: flat 00-meta--corpus.json manifest not found")
+        check(_resolve_corpus({"BRAND_CORPUS_DIR": outside}, nested)[0] == outside, "override: BRAND_CORPUS_DIR did not win")
+        check(_resolve_corpus({"BRAND_CORPUS_ROOT": outside}, nested)[0] == outside, "override: BRAND_CORPUS_ROOT alias did not win")
+        for raw in ("${user_config.corpus_dir}", "  ", ""):
+            check(root_of({"BRAND_CORPUS_DIR": raw}, nested) == want, f"override: {raw!r} was not treated as unset")
+        nowhere = os.path.join(tmp, "nowhere", "deep")
+        os.makedirs(nowhere)
+        CORPUS, SEARCHED_FROM = _resolve_corpus({}, nowhere)
+        txt, err = call("list_brand_documents", {})
+        check(CORPUS == "" and err and "not configured" in txt and nowhere in txt and "BRAND_CORPUS_DIR" in txt,
+              f"nothing found: expected the not-configured message naming the search start, got {txt!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -374,7 +455,7 @@ def selftest():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "selftest":
+    if len(sys.argv) > 1 and sys.argv[1] in ("selftest", "--selftest"):
         sys.exit(selftest())
     try:
         sys.exit(main())

@@ -30,14 +30,14 @@ Repo-only files: this `AGENTS.md`, `CLAUDE.md`, `.codex-mcp.json` (above), and `
 | Knowledge skills | `brand-methodology-rules`, `brand-rubrics`, `brand-corpus`, `brand-guidelines`, `council-rules`, `brand-strategy-facts`, `brand-identity-facts`, `brand-voice-facts`, `brand-advertising-facts` |
 | Agents (Claude Code only, `brand-design:<name>`) | `brand-writer` (`model: opus`), `brand-judge` (`model: fable`), `council-chair-agent`, `muse-agent`, `strategy-convener`, `design-convener`, `creative-convener`, `voice-convener` (`model: sonnet`) |
 | Scripts | 16 standard-library Python scripts in `scripts/`, each with a `selftest`; six more `.py` helpers ship as skill assets (`check-brand-council/assets/calibration/`, `make-brand-guidelines/assets/calibration/`, `file-brand-corpus/assets/corpus-reader/`) |
-| MCP | `brand-corpus`. Claude Code reads `.mcp.json`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/brand_corpus_mcp.py`, with `BRAND_CORPUS_DIR` from the optional `userConfig.corpus_dir`. Codex reads `.codex-mcp.json`: `python3 scripts/brand_corpus_mcp.py` from the plugin root, with `BRAND_CORPUS_DIR` from the environment. Unset, the server still starts without a corpus |
+| MCP | `brand-corpus`. Claude Code reads `.mcp.json`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/brand_corpus_mcp.py`, with the corpus discovered from the project (`CLAUDE_PROJECT_DIR` or the working directory, walking up to a `00-meta` manifest, also under `brand/`) and `BRAND_CORPUS_DIR` from the optional `userConfig.corpus_dir` as an override. Codex reads `.codex-mcp.json`: `python3 scripts/brand_corpus_mcp.py` from the plugin root, with `BRAND_CORPUS_DIR` from the environment. With no corpus found, the server still starts and its tools say what was searched |
 
 The 20 skills all set `user-invocable: true`. The `model:` lines in the agents are user decisions; keep them.
 
 ## Host scope
 
 - Claude Code: skills, agents and the `brand-corpus` MCP.
-- Codex: skills through `skills: ./skills/` and the `brand-corpus` MCP through `.codex-mcp.json`. [V] Codex CLI 0.166.0 starts it from the installed plugin and it answers `tools/list` and a tool call (T-0903, evidence in [plugin compatibility](../../docs/references/plugin-compatibility.md)). To give it a corpus, set `BRAND_CORPUS_DIR` in the environment Codex starts from; Codex has no `userConfig` prompt. Codex has no brand-design agents.
+- Codex: skills through `skills: ./skills/` and the `brand-corpus` MCP through `.codex-mcp.json`. [V] Codex CLI 0.166.0 starts it from the installed plugin and it answers `tools/list` and a tool call (T-0903, evidence in [plugin compatibility](../../docs/references/plugin-compatibility.md)). To give it a corpus, set `BRAND_CORPUS_DIR` in the environment Codex starts from; Codex has no `userConfig` prompt, and project discovery does not apply there because `.codex-mcp.json` starts the server from the plugin root and passes no `CLAUDE_PROJECT_DIR` (inferred from the config, not observed). Codex has no brand-design agents.
 - Skill bodies use `${CLAUDE_PLUGIN_ROOT}` for script paths and `$ARGUMENTS` for the invocation text. Both are Claude Code tokens; how Codex resolves them is unverified.
 
 ## Known limitation
