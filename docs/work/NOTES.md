@@ -1386,3 +1386,9 @@
 
 - note: this build has no builder report (solo lane), so I took no claims from one and checked the diff and criteria directly.
 - note: the diff has one added line containing an em dash (the mermaid paragraph in a README or doc, old and new line identical apart from the rename). It is a pre-existing em dash, so the rename did not introduce it.
+
+## T-0948: brand-corpus MCP finds the corpus from the project (#107) (2026-12-06)
+
+- note: No builder-*.md report exists in the artifacts dir, so the handoff's request to state what Claude Code passes to a plugin MCP server was not met in a report. I observed it: three running brand-corpus MCP processes from other sessions (`ps eww`, `lsof -d cwd`) each have cwd and `CLAUDE_PROJECT_DIR` equal to their project directory, and `BRAND_CORPUS_DIR=` empty when `corpus_dir` is unset. This supports the claims in mcp-wiring.md:21 and the selftest assumptions.
+- note: Stamped `--linked` plugins ship this same server (copied verbatim) with `BRAND_CORPUS_DIR=${user_config.corpus_dir}`, so when unset they now also discover from the project. That follows from the server copy, not from a brand_stamp.py change, and is consistent with the non-goal.
+- note: plugins/brand-design/README.md:34 still says "~160-line" for a script now about 460 lines (stale before this change too).

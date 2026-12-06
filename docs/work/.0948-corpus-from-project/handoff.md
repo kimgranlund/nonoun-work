@@ -2,7 +2,7 @@
 id: T-0948
 title: "brand-corpus MCP finds the corpus from the project (#107)"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,15 @@ brand-design's `brand-corpus` MCP finds the corpus from the project it runs in, 
 
 ## Constraints
 - No em dashes. Read-only MCP stays read-only, and private layers stay unreadable (`_readable`, `_is_private`).
+
+## Outcome
+
+2026-12-06 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: e89f9296ab1b
+- Changed: see commits
+- Commits: c4a1a30 T-0948: brand-corpus MCP finds the corpus from the project (#107); 945f217 T-0948: record lane T-0948-t0948
+- Check: 1 selftest exits 0 with the new cases: pass
+- Check: 2 one new case fails when discovery is removed: pass
+- Check: 3 packaging, check.sh --changed, diff --check: pass
+- Follow-up: note: No builder-.md report exists in the artifacts dir, so the handoff's... -> notes.md
+- Follow-up: note: Stamped --linked plugins ship this same server copied verbatim with... -> notes.md
+- Follow-up: note: plugins/brand-design/README.md:34 still says "~160-line" for a... -> notes.md
