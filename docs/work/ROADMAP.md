@@ -7,7 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-0948 | [0948-corpus-from-project](0948-corpus-from-project/handoff.md) | brand-corpus MCP finds the corpus from the project (#107) | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-0948-t0948) |
 | T-0949 | [0949-roster-plugin-agents](0949-roster-plugin-agents/handoff.md) | roster_check maps plugin agents for a project-local council (#108) | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0949-t0949) |
-| T-0950 | [0950-stamp-project-skills](0950-stamp-project-skills/handoff.md) | brand_stamp includes project-authored skills and agents (#109) | feature | L2 | P2 | T-0947 | 🟡 claimed |
+| T-0950 | [0950-stamp-project-skills](0950-stamp-project-skills/handoff.md) | brand_stamp includes project-authored skills and agents (#109) | feature | L2 | P2 | T-0947 | 🟡 claimed (branch lane/T-0950-t0950) |
 | T-0951 | [0951-explore-variants-compare](0951-explore-variants-compare/handoff.md) | explore-variants Compare redraw, Close icon, Notes field (#110) | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0951-t0951) |
 
 Closed: 909 done, 31 dropped (git log or .NNNN-* folders)
