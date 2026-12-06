@@ -6,9 +6,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0950 | [0950-stamp-project-skills](0950-stamp-project-skills/handoff.md) | brand_stamp includes project-authored skills and agents (#109) | feature | L2 | P2 | T-0947 | 🟡 claimed (branch lane/T-0950-t0950) |
-| T-0951 | [0951-explore-variants-compare](0951-explore-variants-compare/handoff.md) | explore-variants Compare redraw, Close icon, Notes field (#110) | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0951-t0951) |
 
-Closed: 911 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 912 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

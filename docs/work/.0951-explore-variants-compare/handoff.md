@@ -2,7 +2,7 @@
 id: T-0951
 title: "explore-variants Compare redraw, Close icon, Notes field (#110)"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,13 @@ In the `explore-variants` feedback module, Compare's copied scenario controls re
 
 ## Constraints
 - No em dashes. Keep the feedback JSON shape unchanged apart from values.
+
+## Outcome
+
+2026-12-06 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d513c54a81ed
+- Changed: see commits
+- Commits: 0cda279 T-0951: explore-variants Compare redraw, Close icon, Notes field (#110); de387fd T-0951: record lane T-0951-t0951
+- Check: 1 `node scripts/check.mjs <scratch>` passes in Chromium and WebKit with the three new checks (a red...: pass
+- Check: 2 Each new check fails on the unchanged module: pass
+- Check: 3 `python3 scripts/check-packaging.py` exits 0 and `git diff --check` is clean: pass
+- Follow-up: note: plugins/design/skills/explore-variants/scripts/check.mjs new checks... -> notes.md

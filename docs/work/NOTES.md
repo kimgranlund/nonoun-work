@@ -1392,3 +1392,7 @@
 - note: No builder-*.md report exists in the artifacts dir, so the handoff's request to state what Claude Code passes to a plugin MCP server was not met in a report. I observed it: three running brand-corpus MCP processes from other sessions (`ps eww`, `lsof -d cwd`) each have cwd and `CLAUDE_PROJECT_DIR` equal to their project directory, and `BRAND_CORPUS_DIR=` empty when `corpus_dir` is unset. This supports the claims in mcp-wiring.md:21 and the selftest assumptions.
 - note: Stamped `--linked` plugins ship this same server (copied verbatim) with `BRAND_CORPUS_DIR=${user_config.corpus_dir}`, so when unset they now also discover from the project. That follows from the server copy, not from a brand_stamp.py change, and is consistent with the non-goal.
 - note: plugins/brand-design/README.md:34 still says "~160-line" for a script now about 460 lines (stale before this change too).
+
+## T-0951: explore-variants Compare redraw, Close icon, Notes field (#110) (2026-12-06)
+
+- note: `plugins/design/skills/explore-variants/scripts/check.mjs` new checks fail on the base module as "holds" BAD (the harness reports a failing run as BAD), which is the expected red; I did not print the individual page error text per check.
