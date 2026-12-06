@@ -95,16 +95,22 @@ button in each variant's header.
 Compare opens a modal dialog over the page. It holds every section with the chosen moment, from every round, as
 cards in one track that scrolls without paging. Each card shows the variant's name, its round and its verdict, and
 the variant stays live: the module moves the variant's `.stage` into the card and puts it back on close, leaving a
-placeholder of the same height, so the page under the dialog does not move (an `iframe` in a stage reloads when it
-is moved). The dialog's header has a moment picker, filters for round and verdict, a fit/natural size toggle
-(natural by default, so nothing is judged scaled; a fitted card says how far it is scaled), and a copy of each
-`data-fb-control`, bound to the page's controls, so the stress applies in the dialog too. The verdict on a card
-writes the same draft as the form. Escape closes only the dialog and focus returns to the control that opened it;
+placeholder of the same height, so the page under the dialog does not move. The dialog's header has a moment
+picker, filters for round and verdict, a fit/natural size toggle (natural by default, so nothing is judged scaled; a
+fitted card says how far it is scaled), and a copy of each `data-fb-control` and `data-fb-control-group`, bound to
+the page's controls, so the stress applies in the dialog too. While a copy drives the page's control, every stage
+goes back into its section, the page's handler runs, and the stages return to their cards, so a handler that redraws
+through the section (`sec.querySelector(...)`) works. A handler that redraws later (in a frame or a timeout) must
+find its stage by id. An `iframe` in a stage reloads each time it is moved: when Compare opens and closes, and at
+every change of a copied control, every step of a dragged range included (scroll, animation and focus inside it reset
+the same way). Close is an X icon at the trailing end of the header's first row. The verdict and the Notes field on a
+card write the same draft as the page. Escape closes only the dialog and focus returns to the control that opened it;
 a layer inside a variant that takes Escape first must cancel the keydown. Beyond 24 cards only those near the view
 hold their stage. Compare is a view: the JSON gains nothing.
 
 The module adds to each variant: a verdict (Pursue, Keep parts, Drop), "Works" and "Does not" choices from the
-aspects, and a note. At the end of the container it adds "Send feedback": what to do next (Refine the picks, Combine
+aspects, and a Notes field directly under its `.stage` (inside the form when the variant has no stage), stored as the
+variant's `note`. At the end of the container it adds "Send feedback": what to do next (Refine the picks, Combine
 the picks, Explore further, Build it), an overall note, **Copy feedback JSON**, and a preview. Answers are kept
 as a draft in the reader's browser. Where the clipboard is refused, the JSON is selected for copying by hand.
 
