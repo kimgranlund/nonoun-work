@@ -15,6 +15,16 @@ Two kinds of corpus material are private and stay in the maintainer's own worksp
 
 The rule is mechanical and matched on names only. `brand_stamp.py` skips every such path in all four forms, names each one on stderr (`skipped private path …`), and still completes the stamp. `verify` fails any stamp that holds one: the whole output root for `plugin`/`skill`/`mcp`, and `.claude/` for `project` (the repo root keeps its live corpus, private layers included). A linked form copies nothing, so it has nothing to refuse; the MCP server it points at reads the live corpus dir but never lists, searches, or reads a private path (a read answers "not found"). The rule has one home, `_is_private` in `brand_corpus_mcp.py`, which `brand_stamp.py` imports.
 
+## Project-authored skills and agents (`include`)
+
+A project that authored its own brand skills and agents (a project-local council from `make-council`, its role agents, critic personas) names them in the corpus manifest's optional `include` key (see `corpus-architecture.md` § The corpus manifest): `"include": {"skills": [".claude/skills/house-council"], "agents": [".claude/agents/house-chair.md"]}`, paths relative to the project root (the nearest `.git` above the corpus, else the corpus's parent). The project owns them; brand-design stores nothing of them.
+
+- **plugin**: each skill folder is copied to `skills/<name>/` and each agent file to `agents/<name>.md`.
+- **skill**: each skill folder is copied to `skills/<name>/` inside the bundle. Agents are not part of a skill bundle: the stamp leaves them out and says so on stderr.
+- `mcp` and `project` ignore `include`.
+
+Files git ignores in the project (`git check-ignore`) and every `.name-map*` file (ignored or not, in a git repo or not) are never copied, and each is named on stderr. A skill named like the generated `<brand>-brand` skill, two includes with one name, a missing path, or an absolute or `..` path stops the stamp before it writes anything. `verify` checks that every `skills/*/SKILL.md` and `agents/*.md` in the output has `name` and `description` frontmatter.
+
 ## The form is the user's choice — always ask
 
 `file-brand` **always asks** which form; it never defaults. The four target different hosts and runtimes, so a wrong guess wastes the stamp.
