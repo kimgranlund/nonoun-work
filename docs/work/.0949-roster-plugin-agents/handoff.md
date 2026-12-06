@@ -2,7 +2,7 @@
 id: T-0949
 title: "roster_check maps plugin agents for a project-local council (#108)"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,11 @@ A council minted inside a user's project can map its `## Role agents` to brand-d
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-06 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: f6e0c595a5ce
+- Changed: see commits
+- Commits: 771a6c7 T-0949: roster_check maps plugin agents for a project-local council (#108); c16e139 T-0949: record lane T-0949-t0949
+- Check: 1 `python3 plugins/brand-design/scripts/roster_check.py --selftest` exits 0 with the new cases; the...: pass
+- Check: 2 `python3 scripts/check-packaging.py` exits 0 and `git diff --check` is clean: pass
