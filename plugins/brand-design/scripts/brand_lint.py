@@ -19,7 +19,9 @@ Usage:
 
 The corpus manifest is one small JSON file in the 00-meta layer: 00-meta/corpus.json (folder) or
 00-meta--corpus.json (flat). It records the corpus layout version, its convention, and the
-brand-design kit version that created it (skills/brand-corpus/references/corpus-architecture.md).
+brand-design kit version that created it, plus an optional `include` object (`skills` and `agents`
+arrays of project-root-relative paths that brand_stamp.py carries into the plugin and skill forms;
+an absolute or `..` path is malformed) (skills/brand-corpus/references/corpus-architecture.md).
 Stdlib only (Python 3.8+).
 """
 import datetime
@@ -114,6 +116,30 @@ def corpus_init(corpus, convention):
     return 0
 
 
+INCLUDE_KINDS = ("skills", "agents")
+
+
+def include_problems(inc):
+    """Problems with a manifest's optional `include` object ([] = ok): `skills` and `agents` arrays of
+    paths relative to the project root, which brand_stamp.py copies into the plugin and skill forms."""
+    if not isinstance(inc, dict):
+        return [f"include must be an object with skills and agents arrays, got {inc!r}"]
+    bad = [f"include has an unknown key {k!r} (expected skills, agents)" for k in inc if k not in INCLUDE_KINDS]
+    for kind in INCLUDE_KINDS:
+        paths = inc.get(kind, [])
+        if not isinstance(paths, list):
+            bad.append(f"include.{kind} must be a list of paths, got {paths!r}")
+            continue
+        for p in paths:
+            if not isinstance(p, str) or not p.strip():
+                bad.append(f"include.{kind} entries must be non-empty path strings, got {p!r}")
+            elif os.path.isabs(p) or p.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", p):
+                bad.append(f"include.{kind} path must be relative to the project root, got {p!r}")
+            elif ".." in re.split(r"[\\/]", p):
+                bad.append(f"include.{kind} path must not climb out with '..', got {p!r}")
+    return bad
+
+
 def lint_corpus(corpus):
     """Findings for the corpus manifest: [(code, rel_path, message)]. Empty means present and well formed."""
     present = [c for c, rel in MANIFEST.items() if os.path.isfile(os.path.join(corpus, rel))]
@@ -150,6 +176,8 @@ def lint_corpus(corpus):
             bad.append(f"kit.plugin must be a non-empty string, got {kit.get('plugin')!r}")
         if not isinstance(kit.get("version"), str) or not VERSION_RE.match(kit["version"]):
             bad.append(f"kit.version must be a version string, got {kit.get('version')!r}")
+    if "include" in m:
+        bad += include_problems(m["include"])
     return [("CORPUS-MANIFEST-MALFORMED", rel, b) for b in bad]
 
 
@@ -321,11 +349,20 @@ def selftest():
             "bad kit.version": json.dumps(dict(written, kit={"plugin": "brand-design", "version": "latest"})),
             "bool layout_version": json.dumps(dict(written, layout_version=True)),
             "wrong convention": json.dumps(dict(written, convention="flat")),
+            "include not an object": json.dumps(dict(written, include=["skills/x"])),
+            "include.skills not a list": json.dumps(dict(written, include={"skills": "skills/x"})),
+            "absolute include path": json.dumps(dict(written, include={"agents": ["/etc/agent.md"]})),
+            "include path with ..": json.dumps(dict(written, include={"skills": [".claude/skills/../../x"]})),
+            "unknown include key": json.dumps(dict(written, include={"commands": []})),
         }
         for label, body in malformed.items():
             open(mpath, "w", encoding="utf-8").write(body)
             expect(codes(folder) == {"CORPUS-MANIFEST-MALFORMED"}, f"malformed manifest ({label}) not flagged")
             expect(quiet(["--corpus", folder])[0] == 1, f"--corpus on a malformed manifest ({label}) did not exit 1")
+        # a well-formed include lints clean
+        open(mpath, "w", encoding="utf-8").write(json.dumps(dict(written, include={
+            "skills": [".claude/skills/council"], "agents": [".claude/agents/chair.md"]})))
+        expect(lint_corpus(folder) == [], f"a good include was flagged: {lint_corpus(folder)}")
         # flat convention: the manifest is 00-meta--corpus.json at the corpus root
         flat = os.path.join(td, "flat")
         os.makedirs(flat)
@@ -344,7 +381,8 @@ def selftest():
           "--hook mode is always advisory (exit 0) on smelly/clean/non-prose/malformed input; "
           "main() file mode exits 1/0 correctly and survives an unreadable path; "
           "corpus manifest: corpus-init writes one that lints clean and keeps an existing one, "
-          "missing and six malformed cases each flagged with exit 1)")
+          "missing and eleven malformed cases (five of them a bad include) each flagged with exit 1, "
+          "a good include lints clean)")
     return 0
 
 

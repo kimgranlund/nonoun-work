@@ -32,6 +32,13 @@ client-notes, private and notes layers (layer slugs `client-notes`, `private`, `
 stderr and skipped (the stamp still succeeds), and `verify` fails a stamp that holds one. The rule
 (`_is_private`) lives in brand_corpus_mcp.py, imported here, so the linked forms' MCP applies it too.
 
+Project-authored skills and agents named in the corpus manifest's optional `include` key
+(00-meta/corpus.json or 00-meta--corpus.json: {"skills": [...], "agents": [...]}, paths relative to the
+project root) are copied into the plugin form (skills/<name>/, agents/<name>.md) and, skills only, the
+skill form (skills/<name>/). Files git ignores and every `.name-map*` file are left out;
+a name clash with the generated skill or between includes stops the stamp; `verify` checks their
+name and description frontmatter.
+
 A bundled corpus is a baked SNAPSHOT — the editable source-of-truth lives in the consumer's workspace,
 never here. Mechanical scaffolding only; readiness/quality judgment lives in /file-brand + the
 brand-corpus skill. Stdlib only (Python 3.8+). The plugin form is built to pass plugins-factory's
@@ -43,6 +50,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 import importlib.util
@@ -64,6 +72,18 @@ def _load_mcp():
 # as a single file into every stamped artifact; the stamp and the server apply the same `_is_private`.
 _MCP = _load_mcp()
 FLAT_DOC, _is_private = _MCP.FLAT_DOC, _MCP._is_private
+
+
+def _load_lint():
+    """Load the sibling brand_lint.py by path: the corpus manifest's location and its `include` rule live there."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_lint.py")
+    spec = importlib.util.spec_from_file_location("brand_lint", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_LINT = _load_lint()
 
 
 def _private_paths(root):
@@ -227,6 +247,7 @@ def emit_plugin(corpus, out, brand, linked, version, *, stage, provenance=True):
     name = f"{_kebab(brand)}-brand"
     root = os.path.join(out, "plugin", name)
     docs, extras = read_corpus(corpus)
+    inc = _includes(corpus, name)
     os.makedirs(os.path.join(root, ".claude-plugin"), exist_ok=True)
     os.makedirs(os.path.join(root, "bin"), exist_ok=True)
     os.makedirs(os.path.join(root, "skills", name), exist_ok=True)
@@ -260,6 +281,7 @@ def emit_plugin(corpus, out, brand, linked, version, *, stage, provenance=True):
         brand, docs,
         "Query the bundled `brand-corpus` MCP (`list_brand_documents` / `search_brand` / "
         "`fetch_brand_section` / `outline_brand_document` / `get_brand_tokens`) to read the documents."))
+    _copy_includes(inc, root, ("skills", "agents"))
     if provenance:
         _write_provenance(root, "plugin", (["--linked"] if linked else []) + [f"--version={version}"], stage)
     return root, len(docs)
@@ -269,6 +291,10 @@ def emit_skill(corpus, out, brand, *, stage, provenance=True):
     name = f"{_kebab(brand)}-brand"
     root = os.path.join(out, "skill", name)
     docs, extras = read_corpus(corpus)
+    inc = _includes(corpus, name)
+    if inc["agents"]:  # a skill bundle has no agents/ surface
+        sys.stderr.write(f"brand-stamp: skill form: {len(inc['agents'])} included agent(s) left out; agents are "
+                         f"not part of a skill bundle (stamp the plugin form to carry them)\n")
     os.makedirs(os.path.join(root, "references"), exist_ok=True)
     _write_folder_corpus(os.path.join(root, "references"), docs, extras, brand)   # corpus bundled INSIDE the skill
     open(os.path.join(root, "SKILL.md"), "w", encoding="utf-8").write(_thin_skill(
@@ -276,6 +302,7 @@ def emit_skill(corpus, out, brand, *, stage, provenance=True):
         "The brand's documents are bundled in this skill's `references/` (one folder per layer; start from "
         "`references/INDEX.md`) — read them directly, by layer. (The cloud form ships no MCP or scripts; the "
         "corpus travels with the skill.)"))
+    _copy_includes(inc, root, ("skills",))
     if provenance:
         _write_provenance(root, "skill", [], stage)
     return root, len(docs)
@@ -330,6 +357,95 @@ def _derive_repo_root(corpus):
         if parent == cur:
             return os.path.dirname(os.path.abspath(corpus))
         cur = parent
+
+
+# --- project-authored skills and agents (the corpus manifest's optional `include`) ------------------
+
+def _git_ignored(repo, rels):
+    """The subset of rels (paths relative to repo) that git ignores, or None when repo is not a git work
+    tree. Any other git failure stops the stamp: an unknown ignore state must not ship a file."""
+    try:
+        inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=repo,
+                                capture_output=True, text=True)
+    except OSError:
+        return None
+    if inside.returncode != 0 or inside.stdout.strip() != "true":
+        return None
+    if not rels:
+        return set()
+    r = subprocess.run(["git", "check-ignore", "--stdin", "-z"], cwd=repo, capture_output=True, text=True,
+                       input="\0".join(rels) + "\0")
+    if r.returncode not in (0, 1):  # 0: some ignored, 1: none ignored, else an error
+        sys.exit(f"brand-stamp: git check-ignore failed in {repo}: {r.stderr.strip()}")
+    return {x for x in r.stdout.split("\0") if x}
+
+
+def _shippable(repo, rels):
+    """rels minus what must stay home: files git ignores (in a git repo) and every `.name-map*` file
+    (always, since git says nothing of a tracked or unignored one). Decided from names only, before any
+    file is opened."""
+    ignored = (_git_ignored(repo, rels) or set()) | {
+        r for r in rels if os.path.basename(r).lower().startswith(".name-map")}
+    for r in sorted(ignored):
+        sys.stderr.write(f"brand-stamp: skipped ignored file in an included item: {r}\n")
+    return [r for r in rels if r not in ignored]
+
+
+def _includes(corpus, reserved):
+    """Resolve the manifest's `include` into {"skills": [(name, repo, src, [rel files])], "agents": [...]},
+    paths relative to the project root (the repo root _derive_repo_root finds). Everything is checked
+    before anything is written: a malformed entry, a missing path, or a name clash (with the generated
+    skill `reserved`, or between two includes) stops the stamp."""
+    present = [rel for rel in _LINT.MANIFEST.values() if os.path.isfile(os.path.join(corpus, rel))]
+    out = {"skills": [], "agents": []}
+    if not present:
+        return out
+    try:
+        m = json.load(open(os.path.join(corpus, present[0]), encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        sys.exit(f"brand-stamp: cannot read the corpus manifest {present[0]}: {e}")
+    if not isinstance(m, dict) or "include" not in m:
+        return out
+    probs = _LINT.include_problems(m["include"])
+    if probs:
+        sys.exit("brand-stamp: bad include in the corpus manifest: " + "; ".join(probs))
+    repo = _derive_repo_root(corpus)
+    taken = {reserved}
+    for kind in ("skills", "agents"):
+        for rel in m["include"].get(kind, []):
+            src = os.path.normpath(os.path.join(repo, rel))
+            if kind == "skills":
+                if not os.path.isfile(os.path.join(src, "SKILL.md")):
+                    sys.exit(f"brand-stamp: included skill {rel} is not a folder holding SKILL.md")
+                name = os.path.basename(src)
+                files = sorted(os.path.relpath(os.path.join(dp, f), repo)
+                               for dp, _, fs in os.walk(src) for f in fs)
+            else:
+                if not (os.path.isfile(src) and src.endswith(".md")):
+                    sys.exit(f"brand-stamp: included agent {rel} is not a .md file")
+                name = os.path.basename(src)[:-3]
+                files = [os.path.relpath(src, repo)]
+            key = (kind, name) if kind == "agents" else name
+            if key in taken:
+                sys.exit(f"brand-stamp: included {kind[:-1]} name {name!r} clashes with "
+                         f"{'the generated skill' if name == reserved and kind == 'skills' else 'another include'}")
+            taken.add(key)
+            out[kind].append((name, repo, src, files))
+    return out
+
+
+def _copy_includes(inc, root, kinds):
+    """Copy resolved includes into root: skills to skills/<name>/, agents to agents/<name>.md. Ignored
+    files are dropped before copying, so they are never opened."""
+    for kind in kinds:
+        for name, repo, src, files in inc[kind]:
+            for rel in _shippable(repo, files):
+                if kind == "skills":
+                    dst = os.path.join(root, "skills", name, os.path.relpath(os.path.join(repo, rel), src))
+                else:
+                    dst = os.path.join(root, "agents", f"{name}.md")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(os.path.join(repo, rel), dst)
 
 
 def _facts_skill(brand, docs, corpus_rel):
@@ -484,6 +600,22 @@ def verify(root, form):
         if not has(rel):
             p.append(f"missing {rel} ({why})")
 
+    def need_fm(rel):  # a skill or agent entry: frontmatter with a name and a description
+        keys = _frontmatter_keys(os.path.join(root, rel))
+        for k in ("name", "description"):
+            if k not in keys:
+                p.append(f"{rel} has no `{k}` frontmatter")
+
+    def entries(sub, pick):  # sorted relative paths of skills/*/SKILL.md or agents/*.md under root
+        base = os.path.join(root, sub)
+        return [os.path.join(sub, x) for x in (sorted(os.listdir(base)) if os.path.isdir(base) else []) if pick(base, x)]
+
+    def skill_md(base, x):
+        return os.path.isfile(os.path.join(base, x, "SKILL.md"))
+
+    def agent_md(base, x):
+        return x.endswith(".md") and os.path.isfile(os.path.join(base, x))
+
     def good_json(rel):
         try:
             return json.load(open(os.path.join(root, rel), encoding="utf-8"))
@@ -508,20 +640,19 @@ def verify(root, form):
         if has(".mcp.json"):
             good_json(".mcp.json")
         need("bin/brand-corpus-mcp.py", "bundled MCP server")
-        sk = os.path.join(root, "skills")
-        found = [os.path.join("skills", d, "SKILL.md") for d in (sorted(os.listdir(sk)) if os.path.isdir(sk) else [])
-                 if os.path.isfile(os.path.join(sk, d, "SKILL.md"))]
+        found = entries("skills", skill_md)
         if not found:
             p.append("missing skills/<name>/SKILL.md")
-        elif "name" not in _frontmatter_keys(os.path.join(root, found[0])):
-            p.append(f"{found[0]} has no `name` frontmatter")
+        for d in found:  # the generated skill and every included one
+            need_fm(os.path.join(d, "SKILL.md"))
+        for a in entries("agents", agent_md):  # included agents
+            need_fm(a)
     elif form == "skill":
         need("SKILL.md", "cloud skill entry")
         if has("SKILL.md"):
-            keys = _frontmatter_keys(os.path.join(root, "SKILL.md"))
-            for k in ("name", "description"):
-                if k not in keys:
-                    p.append(f"SKILL.md has no `{k}` frontmatter")
+            need_fm("SKILL.md")
+        for d in entries("skills", skill_md):  # included skills
+            need_fm(os.path.join(d, "SKILL.md"))
         need("references", "bundled corpus")
         if os.path.isdir(os.path.join(root, "references")) and not os.listdir(os.path.join(root, "references")):
             p.append("references/ is empty (no corpus bundled)")
@@ -782,6 +913,99 @@ def selftest():
         # the project repo's own live corpus keeps its private files and still verifies (scan is .claude/ only)
         expect(os.path.isfile(os.path.join(pc, ".name-map.md")) and verify(priv_repo, "project") == [],
                f"a project stamp failed verify over private files in its live corpus: {verify(priv_repo, 'project')}")
+
+        # project-authored includes: a real git repo whose corpus manifest names one skill and one agent
+        inc_repo = os.path.join(d, "include-repo")
+        ic = os.path.join(inc_repo, "corpus")
+        shutil.copytree(corpus, ic)
+        subprocess.run(["git", "init", "-q", inc_repo], check=True)
+        open(os.path.join(inc_repo, ".gitignore"), "w").write(".name-map.md\n*.scratch\n")
+        skill_dir = os.path.join(inc_repo, ".claude", "skills", "house-council")
+        os.makedirs(os.path.join(skill_dir, "references"))
+        open(os.path.join(skill_dir, "SKILL.md"), "w").write(
+            "---\nname: house-council\ndescription: Convenes the house council.\n---\n\n# house-council\n")
+        open(os.path.join(skill_dir, "references", "critic.md"), "w").write("# fixture critic persona\n")
+        open(os.path.join(skill_dir, ".name-map.md"), "w").write("# fixture\n")      # git-ignored
+        open(os.path.join(skill_dir, "draft.scratch"), "w").write("# fixture\n")     # git-ignored, ordinary name
+        open(os.path.join(skill_dir, ".name-map-critics.md"), "w").write("# fixture\n")  # not ignored: name rule
+        agent_dir = os.path.join(inc_repo, ".claude", "agents")
+        os.makedirs(agent_dir)
+        open(os.path.join(agent_dir, "house-chair.md"), "w").write(
+            "---\nname: house-chair\ndescription: Chairs the house council.\n---\n\n# house-chair\n")
+        mpath = os.path.join(ic, "00-meta--corpus.json")
+        base_manifest = json.load(open(mpath, encoding="utf-8"))
+
+        def set_include(inc):
+            _write_json(mpath, dict(base_manifest, include=inc))
+
+        def refused(fn, *a, **kw):
+            try:
+                stamp(fn, *a, **kw)
+            except SystemExit as e:
+                return str(e.code)
+            return None
+
+        good_inc = {"skills": [".claude/skills/house-council"], "agents": [".claude/agents/house-chair.md"]}
+        set_include(good_inc)
+        io_ = os.path.join(d, "inc-out")
+        for attempt in ("first", "re-stamp"):  # a re-stamp into the same output keeps them
+            ipr, err = stamp(emit_plugin, ic, io_, "house", False, "0.1.0", stage=3)
+            expect(os.path.isfile(os.path.join(ipr, "skills", "house-council", "SKILL.md"))
+                   and os.path.isfile(os.path.join(ipr, "skills", "house-council", "references", "critic.md")),
+                   f"plugin form ({attempt}) did not carry the included skill")
+            expect(os.path.isfile(os.path.join(ipr, "agents", "house-chair.md")),
+                   f"plugin form ({attempt}) did not carry the included agent")
+            expect(verify(ipr, "plugin") == [], f"plugin form with includes failed verify: {verify(ipr, 'plugin')}")
+        for ignored in (".name-map.md", "draft.scratch", ".name-map-critics.md"):  # stay home, named on stderr
+            expect(not os.path.exists(os.path.join(ipr, "skills", "house-council", ignored)),
+                   f"plugin form copied the git-ignored {ignored} from an included skill")
+            expect(f"skipped ignored file in an included item: .claude/skills/house-council/{ignored}\n" in err,
+                   f"plugin form did not name the skipped {ignored} on stderr")
+        isr, err = stamp(emit_skill, ic, io_, "house", stage=3)
+        expect(os.path.isfile(os.path.join(isr, "skills", "house-council", "SKILL.md")),
+               "skill form did not carry the included skill under skills/")
+        expect(not os.path.exists(os.path.join(isr, "agents")) and "not part of a skill bundle" in err,
+               "skill form did not leave agents out with a note")
+        expect(not os.path.exists(os.path.join(isr, "skills", "house-council", "draft.scratch")),
+               "skill form copied a git-ignored file")
+        expect(verify(isr, "skill") == [], f"skill form with includes failed verify: {verify(isr, 'skill')}")
+        # negative controls: broken frontmatter on an included agent or skill fails verify
+        chair = os.path.join(ipr, "agents", "house-chair.md")
+        open(chair, "w").write("---\nname: house-chair\n---\n\n# no description\n")
+        expect(any("agents/house-chair.md has no `description`" in x for x in verify(ipr, "plugin")),
+               "verify missed an included agent without a description")
+        open(chair, "w").write("# no frontmatter at all\n")
+        expect(any("agents/house-chair.md has no `name`" in x for x in verify(ipr, "plugin")),
+               "verify missed an included agent without frontmatter")
+        open(os.path.join(isr, "skills", "house-council", "SKILL.md"), "w").write("# no frontmatter\n")
+        expect(any("house-council/SKILL.md has no `name`" in x for x in verify(isr, "skill")),
+               "verify missed an included skill without frontmatter in the skill form")
+        # refusals, before anything is written: a clash with the generated skill, a duplicate, a bad path
+        clash = os.path.join(inc_repo, ".claude", "skills", "house-brand")
+        os.makedirs(clash)
+        open(os.path.join(clash, "SKILL.md"), "w").write("---\nname: house-brand\ndescription: x\n---\n")
+        for label, inc, needle in (
+                ("a clash with the generated skill", {"skills": [".claude/skills/house-brand"]}, "the generated skill"),
+                ("two agents with one name", {"agents": [".claude/agents/house-chair.md"] * 2}, "another include"),
+                ("a '..' path", {"skills": ["../outside"]}, "bad include"),
+                ("a missing skill", {"skills": [".claude/skills/absent"]}, "not a folder holding SKILL.md")):
+            set_include(inc)
+            out_dir = os.path.join(d, "refused")
+            for fn, a in ((emit_plugin, (ic, out_dir, "house", False, "0.1.0")), (emit_skill, (ic, out_dir, "house"))):
+                why = refused(fn, *a, stage=3)
+                expect(why is not None and needle in why, f"{fn.__name__} did not refuse {label}: {why!r}")
+            expect(not os.path.exists(out_dir), f"a stamp refused for {label} still wrote output")
+        # outside a git repo only `.name-map*` files are skipped
+        nogit = os.path.join(d, "nogit-repo")
+        shutil.copytree(inc_repo, nogit, ignore=shutil.ignore_patterns(".git"))
+        _write_json(os.path.join(nogit, "corpus", "00-meta--corpus.json"), dict(base_manifest, include=good_inc))
+        ngr, _ = stamp(emit_plugin, os.path.join(nogit, "corpus"), os.path.join(d, "nogit-out"), "house", False,
+                       "0.1.0", stage=3)
+        ng_skill = os.path.join(ngr, "skills", "house-council")
+        expect(not os.path.exists(os.path.join(ng_skill, ".name-map.md"))
+               and not os.path.exists(os.path.join(ng_skill, ".name-map-critics.md"))
+               and os.path.isfile(os.path.join(ng_skill, "draft.scratch")),
+               "outside a git repo the stamp did not skip exactly the .name-map file")
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -795,7 +1019,9 @@ def selftest():
           "provenance record are each caught; the record is the only difference from a record-free stamp; every "
           "form records --stage as corpus_stage, verify catches a removed or wrong one, and a missing or "
           "out-of-range --stage exits 2; name maps and client notes are named on stderr, never copied, and a "
-          "stamp holding one fails verify)")
+          "stamp holding one fails verify; the manifest's include carries project skills and agents into "
+          "the plugin form and skills into the skill form, git-ignored files stay out, broken included "
+          "frontmatter fails verify, and a name clash, a duplicate or a bad path is refused)")
     return 0
 
 
