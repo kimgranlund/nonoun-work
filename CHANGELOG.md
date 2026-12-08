@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.27] - 2026-12-07
+
+Report: [docs/reports/2026-12-07-release-1-0-27.md](docs/reports/2026-12-07-release-1-0-27.md). Marketplace release: `brand-design` 0.16.0 and `design` 0.10.3; `sdlc` 1.5.0, `context` 0.9.0, `dev-tools` 0.1.3 and `rsi` 0.2.10 are unchanged. It closes GitHub issues #106 to #110.
+
 ### Added
 
 - `brand-design`: the `brand-corpus` MCP finds the corpus from the project it runs in (the nearest `00-meta/corpus.json` or `00-meta--corpus.json`, also under `brand/`); `corpus_dir` becomes an optional override (T-0948, #107).
