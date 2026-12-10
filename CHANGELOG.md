@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `context` and `rsi`: the `council-system` skill names the `capped` and `split` verdicts, the "Check that refuses" column and a filled roster example; the council engine spec cites the right skill lines; the `rsi` README installs `rsi@nonoun-work` from `kimgranlund/nonoun-work` and names `adapters/claude/hooks.json` (T-0961).
 - Repository: the root README says the `brand-corpus` MCP runs under Claude Code and Codex, where Codex needs `BRAND_CORPUS_DIR`; it no longer calls the MCP Claude Code only (T-0962).
 
 ## [1.0.32] - 2026-12-10
