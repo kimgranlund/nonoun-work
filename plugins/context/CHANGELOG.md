@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
+### Added
+
+- `context-system`: the `public-front-door` reference for what a published repository shows people and agents (README, `llms.txt`, the agent entry, the repo page, release wording) and the checks that keep it true, synced from the MacBook copy; `profile.json` hashes refreshed (T-0953). Released in marketplace 1.0.29. Context 0.9.0 is recorded in the root changelog under 1.0.23.
+
 ## [0.8.1] - 2026-11-27
 
 ### Fixed
