@@ -34,7 +34,7 @@ User-supplied requests change what the sheet shows, never its structure: recompu
 | Ramps | 12-step light ramps (all accent families + neutral) · 12-step dark ramps · step-use legend (bg / fill / border / solid / text bands) |
 | Neutral & surfaces | neutral ramp with its tint source · page/surface ladder (bg → bg-subtle → bg-muted) · control fills (rest / hover / active). With `neutrals`: the three families (ground, surface, ink) · a card on the page per shown mode · control fills on the surface |
 | Roles | primary and secondary solids on their own label, light and dark, with APCA Lc · status roles (critical, warning, success, info) as solid on its own label + subtle + border + fg, fg Lc on bg · focus ring on a solid and on a surface |
-| Transparency | alpha a1–a12 over the page · the same alpha over a contrasting surface (shows the tint) · backdrop over content |
+| Transparency | alpha a1–a12 over white (light) or the page (dark) · the same alpha over a contrasting surface (shows the tint) · backdrop over content |
 | Modes | the same mini UI card in light · dark · one extra mode |
 | Brand | anchor report (requested vs pinned step, Lc vs target, ΔE, order) or a "no anchors" state · ground and ink if anchored, else the page and ink endpoints · P3 vs sRGB fallback pairs for the widest-gamut steps (Display P3 target), else an sRGB-only note |
 | Data | six series bars with labels · the same bars under simulated deuteranopia and protanopia with their minimum ΔE · sequential and (if enabled) diverging ramps, else sequential only, noted |
@@ -67,7 +67,7 @@ Label every group and each of its three specimens. State and mode comparisons ar
 | Solids | per mode (light, dark): primary and secondary solid and solid-hover with their own `<role>-on-solid` text; each role's family, label (light or dark) and APCA Lc on solid / hover |
 | Status roles | each status role's solid chip with its `<role>-on-solid` text, a subtle chip with its border and fg text, and fg-on-bg APCA Lc |
 | Focus ring | focus-ring outline (2px, offset 2px) around a solid and around a surface |
-| Alpha over the page | a1–a12 of the primary family and gray on the page |
+| Alpha over the page | a1–a12 of the primary family and gray on the page (light: white, where they are solved) |
 | Over a contrasting surface | the same rows on bg-inverse |
 | Backdrop | bg-backdrop over page content with a dialog above it |
 | Mode cards | one identical card (title, status chip, body, field, list with a selected row, alert, six-series chart, primary and neutral buttons, hint text) per shown mode, on `bg-subtle` (on `surface` with `neutrals`) |

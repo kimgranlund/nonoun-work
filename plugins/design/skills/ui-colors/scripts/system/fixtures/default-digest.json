@@ -1,5 +1,5 @@
 {
   "$description": "sha256 of system.css and system.json for the request {} (check.mjs › byte-identical default). Refresh with check.mjs --update-digest after a deliberate change to the default output.",
-  "system.css": "02b4212a78be683687398fa1dda3df9f0940525769ac002bb5fd9672f2b44e4a",
-  "system.json": "00427f06e157ac23d78d6780428d609b38a4813a8ffbbc2b9ad65748aff7c1d9"
+  "system.css": "35ba4e4fadd15616728c306ead2d17ff8d5ba3fac3ae1fabc3fd1ffc4db1b9e8",
+  "system.json": "6ba784bb5fe526b6f27de5fe0e9cbecf674c7a59f69142260296067524983209"
 }

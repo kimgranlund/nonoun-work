@@ -226,7 +226,7 @@
       "id": "alpha-step",
       "term": "Alpha step (a1–a12)",
       "layer": "system",
-      "definition": "A translucent twin of a step, solved per mode so that over ground 1 it equals its solid step.",
+      "definition": "A translucent twin of a step, solved per mode so that over its backdrop (white in a light scheme, ground 1 in a dark one) it equals its solid step.",
       "intent": "Fills that sit on more than one background.",
       "names": [
         "--colors-<family>-a<n>"
