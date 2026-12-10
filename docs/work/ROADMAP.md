@@ -6,6 +6,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0986 | [0986-alpha-light-over-white](0986-alpha-light-over-white/handoff.md) | ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0986-t0986) |
-| T-0987 | [0987-changed-base-from-env](0987-changed-base-from-env/handoff.md) | check.sh --changed with no base uses SDLC_BASE_SHA when it is set | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0987-t0987) |
 
-Closed: 947 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 948 done, 31 dropped (git log or .NNNN-* folders)

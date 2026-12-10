@@ -331,3 +331,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/sdlc/skills/charter/SKILL.md:5` `allowed-tools` lists only `Bash(python3:*)` and `Bash(git log:*)`, but Method step 4 and 5 run any read-only measure command, such as `npm` or `gh`. Those will prompt for permission. Acceptable.
 - note: Criterion 1 has no live AskUserQuestion run, because a sub-agent cannot make one. The first real use is the only live evidence for the question rounds.
+
+## T-0987: check.sh --changed with no base uses SDLC_BASE_SHA when it is set (2026-12-10)
+
+- note: plugins/sdlc/scripts/check.sh:14 the usage comment line now exceeds the surrounding width; cosmetic only.

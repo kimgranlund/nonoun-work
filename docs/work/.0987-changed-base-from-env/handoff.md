@@ -2,7 +2,7 @@
 id: T-0987
 title: "check.sh --changed with no base uses SDLC_BASE_SHA when it is set"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. No changelog, no version bump.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 183748e7ac86
+- Changed: see commits
+- Commits: 811cc83 T-0987: check.sh --changed base from SDLC_BASE_SHA; 7ed6f41 T-0987: record lane T-0987-t0987
+- Check: 1 The new regression case passes, and fails with the check.sh change reverted: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed <base sha>` exits 0; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/scripts/check.sh:14 the usage comment line now exceeds... -> notes.md
