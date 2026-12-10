@@ -41,7 +41,7 @@ These hold for every rule in `references/spec.json`, and `node scripts/spec.mjs 
 3. **Test with real input** (`testing.real-input`): page.mouse, CDP touch events with touch emulation, the browser's hit test, the live region's text.
 4. **Run each new check against the old code** and see it fail (`testing.negative-control`). A check that passes there is rewritten.
 5. **Report** each MUST as met (with its test), not met, or not applicable, and each SHOULD you departed from, with why.
-6. **Write back.** For each rule a test now proves, add a validation record (`on`, `where`, `finding`, `check`) and set status validated; for a new lesson (a bug found, a browser quirk), add a rule with its evidence; for a measured result that contradicts a source, record it and say which to follow. Then run `node scripts/spec.mjs` and `node --test scripts/`.
+6. **Write back.** For each rule a test now proves, add a validation record (`on`, `where`, `finding`, `check`) and set status validated; for a new lesson (a bug found, a browser quirk), add a rule with its evidence; for a measured result that contradicts a source, record it and say which to follow. Then run `node scripts/spec.mjs` and `node --test`.
 
 ## Core rules
 
@@ -63,7 +63,7 @@ The rules most often missed; the full set is in `references/spec.md`.
 - `node scripts/spec.mjs`: validate the spec and write `references/spec.md`.
 - `node scripts/spec.mjs --check`: exit 1 on an invalid rule or a stale spec.md.
 - `node scripts/spec.mjs --area <area> [--status validated|sourced|contested]`: print the rules that match.
-- `node --test scripts/`: the spec's rules, each with a negative control, and this file's routes.
+- `node --test`: the spec's rules, each with a negative control, and this file's routes.
 
 ## Files
 
