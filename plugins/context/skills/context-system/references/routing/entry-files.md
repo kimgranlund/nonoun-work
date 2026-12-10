@@ -1,6 +1,6 @@
 # Entry files
 
-Load when writing, restructuring or reviewing a file an agent or person opens first: a repository's `AGENTS.md`, `CLAUDE.md` or `README.md`, a package's local entry, an `AUTHORING.md`, or a skill's `SKILL.md`. The principles behind it are in [the tier model](tier-model.md#entry-intent-and-ownership); the fill-in skeleton is [the local entry template](../../templates/local-entry.md).
+Load when writing, restructuring or reviewing a file an agent or person opens first: a repository's `AGENTS.md`, `CLAUDE.md` or `README.md`, a package's local entry, an `AUTHORING.md`, or a skill's `SKILL.md`. The principles behind it are in [the tier model](tier-model.md#entry-intent-and-ownership); the fill-in skeleton is [the local entry template](../../templates/local-entry.md). A published repository's README, `llms.txt` and repo page: [public front door](public-front-door.md).
 
 Contents: [Shape](#shape) · [Route table](#route-table) · [Contents line](#contents-line) · [Budgets](#budgets) · [Host and skill entries](#host-and-skill-entries) · [Folder contracts](#folder-contracts) · [Placement](#placement) · [Anti-patterns](#anti-patterns) · [Enforcement ladder](#enforcement-ladder) · [Checks](#checks)
 

@@ -5,6 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-0953 | [0953-context-system-macbook-sync-front-door](0953-context-system-macbook-sync-front-door/handoff.md) | context-system: sync the MacBook copy (public front door reference) | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-0953-t0953) |
 
 Closed: 914 done, 31 dropped (git log or .NNNN-* folders)
 

@@ -9,7 +9,7 @@
       "kind": "entry",
       "summary": "Route table, layers, invariants, procedure and tools",
       "revision": "1",
-      "sha256": "20f1f5aabf8125f475b0a0f3964755efec515ada65eb8991c6efcb164f3a3a6d"
+      "sha256": "42f890b9efdc07d7ceaed202a0e260293e5c4599697e72e3512c3d81695f1707"
     },
     {
       "id": "vocabulary-guide",
@@ -54,7 +54,7 @@
       "kind": "reference",
       "summary": "How to structure a file readers open first",
       "revision": "1",
-      "sha256": "eb19fcef6715e24c5e0ca4fdf7bf9c373e2249d980c707bee27cd821997ce4b9"
+      "sha256": "670174b2753297801d5fe6265b3ffb6837da8d483794e387a5587b4adf094840"
     },
     {
       "id": "routing-guide",
@@ -62,7 +62,7 @@
       "kind": "guide",
       "summary": "Why a task misses its governing context and how to repair the route",
       "revision": "1",
-      "sha256": "ca114bd01782268ac7bc5bc84c79916f7a3ac9d21f015c4760bc311a74d941f5"
+      "sha256": "769322eb5f1bb10ac0cb8bec8b1034f4ac925bc8c57a9e77b2fcfa4cf85e52ff"
     },
     {
       "id": "routing-contracts",
