@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `dispatch.py record --update` accepts only a resumed builder, ui-designer or solo, so a recorded verifier result can no longer be replaced (T-0972).
 - `sdlc`: `onboard.py setup --init` in a repo whose own `docs/layout.md` names no `tickets/` home writes `work_root: docs/work`, so `docs_check` stays green (T-0980).
 - `sdlc`: `fanout.py land` ignores a verifier pass in the main checkout that is older than the lane branch, so a pass left from an earlier attempt no longer lands a fresh lane (T-0974).
 - `sdlc`: `lanes.py finish` counts a root path as named only from the handoff scope lines (`Do:`, `Scope:`, `Files:`, `### Do`), not from Context (T-0983).
