@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:caa1651ccb95 -->
+<!-- sdlc:managed:start v1 sha256:628ba8f585a8 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -16,20 +16,19 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 
 - proposed: 0
 - ready: 0
-- claimed: 10
+- claimed: 9
   - T-0972 dispatch.py record --update accepts only a resumed builder or solo (docs/work/0972-record-update-scope), claimed by nonoun-author 2026-12-10, branch lane/T-0972-t0972
   - T-0973 steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line (docs/work/0973-amend-base-from-dispatch), claimed by nonoun-author 2026-12-10, branch lane/T-0973-t0973
   - T-0974 fanout.py land never accepts a verifier pass left from an earlier attempt (docs/work/0974-branch-verdict-stale-pass), claimed by nonoun-author 2026-12-10, branch lane/T-0974-t0974
   - T-0975 skips.md readers fall back to the main checkout when the lane twin lacks the file (docs/work/0975-skips-path-main-fallback), claimed by nonoun-author 2026-12-10, branch lane/T-0975-t0975
   - T-0976 messages.py list skips a message it cannot read instead of failing the whole mailbox (docs/work/0976-mailbox-old-reader-skip), claimed by nonoun-author 2026-12-10, branch lane/T-0976-t0976
   - T-0977 tickets.py close strips only real file paths before matching follow-ups to tickets (docs/work/0977-close-path-skip-regex), claimed by nonoun-author 2026-12-10, branch lane/T-0977-t0977
-  - T-0978 dispatch.py record --no-result leaves a durable failed state (docs/work/0978-no-result-failed-row), claimed by nonoun-author 2026-12-10, branch lane/T-0978-t0978
   - T-0979 dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does (docs/work/0979-wait-closed-ticket-state), claimed by nonoun-author 2026-12-10, branch lane/T-0979-t0979
   - T-0980 onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md (docs/work/0980-onboard-work-root-layout), claimed by nonoun-author 2026-12-10, branch lane/T-0980-t0980
   - T-0983 lanes.py finish counts a root path as named only from the handoff scope lines (docs/work/0983-root-scope-from-scope-lines), claimed by nonoun-author 2026-12-10, branch lane/T-0983-t0983
 - paused: 0
 - blocked: 0
-- done: 936
+- done: 937
 - dropped: 31
 
 ## Procedures
