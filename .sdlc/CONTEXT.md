@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:5f700fe8edcb -->
+<!-- sdlc:managed:start v1 sha256:a0c59cbd74b4 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -29,7 +29,7 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-0981 The repo-onboarding spec says how a hub links a child home that has a README (docs/work/0981-onboarding-spec-hub-links), claimed by nonoun-author 2026-12-10, branch lane/T-0981-t0981
   - T-0982 ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 (docs/work/0982-design-node-test-form), claimed by nonoun-author 2026-12-10, branch lane/T-0982-t0982
   - T-0983 lanes.py finish counts a root path as named only from the handoff scope lines (docs/work/0983-root-scope-from-scope-lines), claimed by nonoun-author 2026-12-10, branch lane/T-0983-t0983
-  - T-0984 corpus_upgrade.py recovers from a failed removal instead of leaving a half-upgraded corpus (docs/work/0984-corpus-upgrade-remove-failure), claimed by nonoun-author 2026-12-10
+  - T-0984 corpus_upgrade.py recovers from a failed removal instead of leaving a half-upgraded corpus (docs/work/0984-corpus-upgrade-remove-failure), claimed by nonoun-author 2026-12-10, branch lane/T-0984-t0984
 - paused: 0
 - blocked: 0
 - done: 933
