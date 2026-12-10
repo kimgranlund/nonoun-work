@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:a2ebfa0b13a1 -->
+<!-- sdlc:managed:start v1 sha256:89d348500b26 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -24,7 +24,7 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-0967 explore-variants: the template page is wide enough for specimens (docs/work/0967-explore-variants-wide-page), claimed by nonoun-author 2026-12-10, branch lane/T-0967-t0967
   - T-0968 explore-variants: every variant reads the shared stress controls (docs/work/0968-explore-variants-later-round-controls), claimed by nonoun-author 2026-12-10, branch lane/T-0968-t0968
   - T-0969 explore-variants: a base-size stress drives the system root, and text size is measured (docs/work/0969-explore-variants-root-size-stress), claimed by nonoun-author 2026-12-10, branch lane/T-0969-t0969
-  - T-0970 explore-variants: prototype CSS cannot restyle an as-built specimen (docs/work/0970-explore-variants-helper-css-scope), claimed by nonoun-author 2026-12-10
+  - T-0970 explore-variants: prototype CSS cannot restyle an as-built specimen (docs/work/0970-explore-variants-helper-css-scope), claimed by nonoun-author 2026-12-10, branch lane/T-0970-t0970
 - paused: 0
 - blocked: 0
 - done: 925
