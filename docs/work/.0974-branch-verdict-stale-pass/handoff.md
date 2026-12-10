@@ -2,14 +2,12 @@
 id: T-0974
 title: "fanout.py land never accepts a verifier pass left from an earlier attempt"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
 claimed_by: nonoun-author 2026-12-10
-branch: lane/T-0974-t0974
-worktree: ../nonoun-work.worktrees/T-0974-t0974
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -34,3 +32,12 @@ fanout.py land never accepts a verifier pass left from an earlier attempt.
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: bb1d8b824ce6
+- Changed: see commits
+- Commits: b7016ec T-0974: fanout land refuses a stale verifier pass; 3046caf T-0974: record lane T-0974-t0974
+- Check: 1 Selftest of the changed script passes, and the new case fails on the unchanged code: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/scripts/fanout.py:2567 branch_born returns None when... -> notes.md

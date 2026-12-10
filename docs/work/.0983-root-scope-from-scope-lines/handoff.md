@@ -2,11 +2,12 @@
 id: T-0983
 title: "lanes.py finish counts a root path as named only from the handoff scope lines"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
+claimed_by: nonoun-author 2026-12-10
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -31,3 +32,12 @@ lanes.py finish counts a root path as named only from the handoff scope lines.
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 5b7366ff38eb
+- Changed: see commits
+- Commits: f6e1569 T-0983: root scope counted only from handoff scope lines; 20483a9 T-0983: record lane T-0983-t0983
+- Check: 1 `python3 plugins/sdlc/scripts/lanes.py selftest` passes, and the new case fails on the unchanged ...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:223 the edited docstring line is... -> notes.md

@@ -4,6 +4,17 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `dispatch.py record --update` accepts only a resumed builder, ui-designer or solo, so a recorded verifier result can no longer be replaced (T-0972).
+- `sdlc`: `onboard.py setup --init` in a repo whose own `docs/layout.md` names no `tickets/` home writes `work_root: docs/work`, so `docs_check` stays green (T-0980).
+- `sdlc`: `fanout.py land` ignores a verifier pass in the main checkout that is older than the lane branch, so a pass left from an earlier attempt no longer lands a fresh lane (T-0974).
+- `sdlc`: `lanes.py finish` counts a root path as named only from the handoff scope lines (`Do:`, `Scope:`, `Files:`, `### Do`), not from Context (T-0983).
+- `sdlc`: `messages.py list` skips a message it cannot read and names it on stderr, instead of failing the whole mailbox (T-0976).
+- `sdlc`: `steps.py` amend and swap refuse a retag base that `dispatch.py` did not record, so a forged `base:` line or `base-sha` no longer passes (T-0973).
+- `sdlc`: `dispatch.py record --no-result` on a solo leaves its `runs.jsonl` row as `status: failed` with `exit_code: 1` (T-0978).
+- `design`: `ui-interaction-dev`, `ui-showcase-bento` and `ui-geometry` give `node --test` as the test command, which runs on Node 24 (T-0982).
+
 ## [1.0.33] - 2026-12-10
 
 Report: [docs/reports/2026-12-10-release-1-0-33.md](docs/reports/2026-12-10-release-1-0-33.md). Marketplace release: `sdlc` 1.5.3, `context` 0.10.4, `design` 0.11.0 and `rsi` 0.2.12; `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It fixes the live defects found by the `T-0957` NOTES triage and builds GitHub issues #112 to #116.

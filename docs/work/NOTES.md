@@ -118,7 +118,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0920: ICM T4: onboard writes CONTEXT.md in a declared repo; v2 folder-contract template set (2026-12-02)
 
-- decide: `plugins/sdlc/scripts/onboard.py:810` in a declared repo `docs/CONTEXT.md` links a home that has a `README.md` to that README (observed `- [guides/](guides/README.md)`), so `docs/guides/CONTEXT.md` has no link from the top hub. `docs/references/layered-context-pattern.md:55` now states this, but `docs/specs/repo-onboarding/design.md:84` still lists "each hub's Contents linking its children" as a way in. Raised at attempt 1; T-0921 does not cover it. -> T-0981
 
 ## T-0921: ICM T5: onboard.py migrate-context (copy, verify, remove) (2026-12-02)
 
@@ -190,7 +189,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0936: brand-design: an upgrade command for a corpus on an older layout (2026-12-03)
 
-- decide: plugins/brand-design/scripts/corpus_upgrade.py:228 an `os.remove` failure in the removal phase is not caught. The run ends in a traceback with some originals removed and the manifest still on the old layout, and a re-run refuses (`the upgrade would write 09-review/audit-q2.md, which already exists or is planned twice`), so recovery is by hand. No bytes are lost, and no shipped step moves files yet. -> T-0984
 - note: plugins/brand-design/scripts/corpus_upgrade.py:223 the cleanup after a failed verify also removes an empty target directory that existed before the run (`09-review/` in the probe), so the corpus is not exactly as it was in that case.
 - note: plugins/brand-design/scripts/corpus_upgrade.py:377 the selftest cannot tell "manifest last" from "manifest written between verify and removal": that mutation stays green. The built order was confirmed by the trace only.
 - note: plugins/brand-design/scripts/corpus_upgrade.py:110 for a folder corpus with no manifest, `corpus_migrate.detect` counts `08-evaluation/.name-map.md` as a layer asset when it works out the convention, and stats it (name and stat, never opened), which is slightly short of the docstring's "never listed".
@@ -292,3 +290,27 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0966: fanout and dispatch print accurate lines and stream the gate log (2026-12-10)
 
 - note: plugins/sdlc/scripts/fanout.py:3564 cover_at also switched to log_tail, a third read site beyond the two named; same intent, builder reported it.
+
+## T-0982: ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 (2026-12-10)
+
+- note: plugins/design/AGENTS.md:10 the ui-geometry row is synced from source but its differs-from-source list does not record the T-0982 `node --test` change to ui-geometry/SKILL.md:123.
+
+## T-0973: steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line (2026-12-10)
+
+- note: plugins/sdlc/scripts/steps.py:4615 When no dispatch record exists (run.sh-only flow), a `base:` line or base-sha file is still trusted. The builder disclosed this, and the selftest covers it as intended behaviour.
+
+## T-0976: messages.py list skips a message it cannot read instead of failing the whole mailbox (2026-12-10)
+
+- note: plugins/sdlc/scripts/messages.py `cmd_list`: only `list` skips; `read`, `ack`, `reply`, `expire`, `findings` and `count` still refuse an invalid file, as the builder stated and the doc paragraph says.
+
+## T-0983: lanes.py finish counts a root path as named only from the handoff scope lines (2026-12-10)
+
+- note: plugins/sdlc/scripts/lanes.py:223 the edited docstring line is longer than the lines around it.
+
+## T-0974: fanout.py land never accepts a verifier pass left from an earlier attempt (2026-12-10)
+
+- note: plugins/sdlc/scripts/fanout.py:2567 branch_born returns None when the lane branch has no reflog, so the stale-pass bound is skipped in that case (the builder reports it as still open).
+
+## T-0972: dispatch.py record --update accepts only a resumed builder or solo (2026-12-10)
+
+- note: plugins/sdlc/scripts/dispatch.py:7 the usage line for record --update now exceeds the column width of its neighbours.

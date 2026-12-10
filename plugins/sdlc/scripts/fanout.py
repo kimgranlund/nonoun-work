@@ -2564,6 +2564,13 @@ def branch_names(cwd, ref, prefix):
     return {pathlib.PurePosixPath(x).name for x in p.stdout.splitlines() if x} if p.returncode == 0 else set()
 
 
+def branch_born(cwd, ref):
+    """Epoch seconds of the oldest reflog entry of ref (the lane branch's creation), or None when it keeps no reflog."""
+    p = git(cwd, 'reflog', 'show', '--format=%ct', ref)
+    out = p.stdout.split() if p.returncode == 0 else []
+    return int(out[-1]) if out and out[-1].isdigit() else None
+
+
 def branch_verdict(ctx, ref, t, with_held=False, primary=None):
     """'pass', 'fail', ... or None: the newest verifier result in the integration worktree's runtime records dir for
     the ticket (runtime_records, the copy land_ticket made from the lane worktree's records dir); when it holds none,
@@ -2572,10 +2579,13 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
     the main checkout's, where `dispatch.py prepare --tree <lane>` records a verifier of a primary-checkout handoff
     (T-0720). With with_held, the pair (verdict, held): held is the subjects or owners of a `fail` result's `deferred:`
     or `unmet-dependency:` note (steps.held_note, T-0408), else ''. A held-only `deferred:` fail whose every hold its
-    owner settled (steps.owner_settled_hold, T-0684) reads as 'pass'."""
-    def in_dir(rd):
+    owner settled (steps.owner_settled_hold, T-0684) reads as 'pass'. The primary fallback skips a result older than
+    the branch (branch_born: the first reflog entry of ref), so a pass an earlier attempt left in the main checkout
+    never lands a fresh lane (T-0974)."""
+    def in_dir(rd, born=None):
         try:
-            local = {f.name for f in rd.iterdir() if re.fullmatch(r'verifier-L\d+(-\d+)?\.md', f.name)}
+            local = {f.name for f in rd.iterdir() if re.fullmatch(r'verifier-L\d+(-\d+)?\.md', f.name)
+                     and (born is None or int((rd / f.name).stat().st_mtime) >= born)}
         except OSError:
             return None
         if not local:
@@ -2592,7 +2602,7 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
     new = sorted(n for n in on_ref - branch_names(ctx['cwd'], ctx['integration'], prefix)
                  if re.fullmatch(r'verifier-L\d+(-\d+)?\.md', n))
     if not new:
-        got = in_dir(pathlib.Path(primary)) if primary else None
+        got = in_dir(pathlib.Path(primary), branch_born(ctx['cwd'], ref)) if primary else None
         return got if got is not None else ((None, '') if with_held else None)
     with tempfile.TemporaryDirectory() as td:
         for n in new + (['runs.jsonl'] if 'runs.jsonl' in on_ref else []):
@@ -5698,6 +5708,14 @@ def selftest(spec=None, listing=False):
         # T-0720 (#55): `dispatch.py prepare --tree <lane> verifier L3 <primary handoff>` records the result in the
         # primary checkout's records dir (order.records_dir of the handoff dir), not the lane's; land reads it there
         prd = records_dir_(lw / '.sdlc' / 't2', create=True)
+        # T-0974: a pass an earlier attempt left in the primary records dir (older than the lane branch) is not accepted
+        (prd / 'verifier-L3.md').write_text(vhead + '## Verdict\npass\n', encoding='utf-8')
+        stale = time.time() - 7200
+        os.utime(prd / 'verifier-L3.md', (stale, stale))
+        lw3s = verb(lw, 'land', 'worktree-agent-w2', '--ticket', 'T-0002', *lw_pin, '--gate', 'test -e w2.txt')
+        expect(f'case 23 land stale primary pass (T-0974): a pass older than the lane branch is refused, got '
+               f'rc={lw3s.returncode} out={lw3s.stdout[-300:]!r}', lw3s.returncode == 1 and 'no verifier result' in lw3s.stdout
+               and sh(lw, 'cat-file', '-e', 'fanout/w:w2.txt').returncode != 0)
         (prd / 'verifier-L3.md').write_text(vhead + '## Verdict\npass\n', encoding='utf-8')
         lw3 = verb(lw, 'land', 'worktree-agent-w2', '--ticket', 'T-0002', *lw_pin, '--gate', 'test -e w2.txt')
         expect(f'case 23 land prepare --tree (T-0720): a verifier result in the primary checkout records dir is read, got '

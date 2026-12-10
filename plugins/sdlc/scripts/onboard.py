@@ -1180,6 +1180,23 @@ SDLC_CONFIG_PATH = '.sdlc/config'
 ONBOARD_CONFIG_LINE = 'work_root: docs/tickets'  # T-0857: the config a newly onboarded repo gets
 
 
+KEPT_CONFIG_LINE = 'work_root: docs/work'  # T-0980: the config a new repo with its own docs/layout.md gets
+
+
+def onboard_config_line(root):
+    """T-0980: ONBOARD_CONFIG_LINE, except in a repo whose docs/layout.md already exists, parses and names no
+    `tickets/` home: setup keeps that layout's `work/` home, so the line is KEPT_CONFIG_LINE and docs_check.py
+    reports no D-1 or D-12 error for docs/tickets/."""
+    full = os.path.join(root, 'docs', 'layout.md')
+    if not os.path.isfile(full):
+        return ONBOARD_CONFIG_LINE
+    try:
+        homes = parse_layout(full).homes
+    except (LayoutError, UnicodeDecodeError):
+        return ONBOARD_CONFIG_LINE
+    return ONBOARD_CONFIG_LINE if 'tickets/' in homes else KEPT_CONFIG_LINE
+
+
 def ticket_root_change(root):
     """T-0857 (was T-0814): .sdlc/config as a Change (row None). With no config file in a new repo
     (tickets.new_repo: no ticket folder, no refs/sdlc/ids/ ref) it is planned as ONBOARD_CONFIG_LINE, label
@@ -1191,7 +1208,7 @@ def ticket_root_change(root):
         return Change(SDLC_CONFIG_PATH, None, 'none', 'present', _read(full), None, [])
     if not tickets.new_repo(pathlib.Path(root, '.sdlc')):
         return Change(SDLC_CONFIG_PATH, None, 'none', 'present', None, None, [])
-    return Change(SDLC_CONFIG_PATH, None, 'create', 'missing', None, ONBOARD_CONFIG_LINE + '\n', [])
+    return Change(SDLC_CONFIG_PATH, None, 'create', 'missing', None, onboard_config_line(root) + '\n', [])
 
 
 def legacy_tree(root):
@@ -1427,7 +1444,7 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
         if init:
             todo.append(config)
         else:
-            err.write('--init would set %s in %s\n' % (ONBOARD_CONFIG_LINE, config.path))
+            err.write('--init would set %s in %s\n' % (config.new.strip(), config.path))
     if os.environ.get('SDLC_BACKEND', 'claude') == 'codex':
         err.write(CODEX_AGENT_NOTE + '\n')
     else:
@@ -3269,6 +3286,22 @@ def gate_ticket_root(impl):
         expect(rc == 0 and '| `work/` | Ticket and task folders' in docs
                and '`records/`' not in docs and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
                'work_root: docs/records with a kept layout: docs/CONTEXT.md does not follow the layout work/ home')
+    with _fixture({LAYOUT_PATH: LAYOUT_TEMPLATE}) as root:  # T-0980: a layout with the work/ home and no config
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        expect(rc == 0 and _text(root, config) == KEPT_CONFIG_LINE + '\n' and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
+               'own layout, no config: --init did not set %s and keep the layout: %r %r'
+               % (KEPT_CONFIG_LINE, out, err))
+        rc, out, err = _tickets_new(root)
+        expect(rc == 0 and os.path.isfile(os.path.join(root, 'docs', 'work', 'x', 'handoff.md')),
+               'own layout, no config: tickets.py new did not file under docs/work/: rc=%d %r %r' % (rc, out, err))
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs_check.py')
+        p = subprocess.run([sys.executable, script, '--root', root], capture_output=True, text=True)
+        expect(p.returncode == 0 and ' 0 errors' in p.stdout + p.stderr,
+               'own layout, no config: docs_check reports errors after a ticket: %r' % (p.stdout + p.stderr))
+    with _fixture({LAYOUT_PATH: _rename_work_home(LAYOUT_TEMPLATE, 'docs/tickets/')}) as root:
+        rc, out, err = _call(run_setup, root, impl, init=True)  # a layout that already names tickets/ keeps it
+        expect(rc == 0 and _text(root, config) == line + '\n',
+               'own layout with a tickets/ home: --init did not set %s: %r %r' % (line, out, err))
     for label, files in (('config without work_root', {config: 'claim_days: 9'}),
                          ('config with work_root', {config: 'work_root: docs/work\n'}),
                          ('empty config', {config: ''}),

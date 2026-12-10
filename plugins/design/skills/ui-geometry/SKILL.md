@@ -120,7 +120,7 @@ To find the system an existing project follows, read `references/fit.md`. In sho
 
 Run from this folder. Done means all three are green.
 
-- `node --test scripts/`: the identities, the calculator, the fitter, terms and the generated blocks.
+- `node --test`: the identities, the calculator, the fitter, terms and the generated blocks.
 - `node scripts/docs.mjs --check`: the generated tables in `references/` match their sources (`node scripts/docs.mjs` rewrites them).
 - `node scripts/terms.mjs --check`: every symbol and role the scripts emit has one entry in `references/terms.json`, and no doc uses a phrase it bans outright (`avoidExact`).
 

@@ -1,4 +1,4 @@
-// node --test scripts/   The spec's rules, each with a negative control: a mutated spec that must fail.
+// node --test   The spec's rules, each with a negative control: a mutated spec that must fail.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
