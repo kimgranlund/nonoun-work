@@ -302,3 +302,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0976: messages.py list skips a message it cannot read instead of failing the whole mailbox (2026-12-10)
 
 - note: plugins/sdlc/scripts/messages.py `cmd_list`: only `list` skips; `read`, `ack`, `reply`, `expire`, `findings` and `count` still refuse an invalid file, as the builder stated and the doc paragraph says.
+
+## T-0983: lanes.py finish counts a root path as named only from the handoff scope lines (2026-12-10)
+
+- note: plugins/sdlc/scripts/lanes.py:223 the edited docstring line is longer than the lines around it.

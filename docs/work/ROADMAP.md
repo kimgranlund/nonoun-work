@@ -11,6 +11,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0977 | [0977-close-path-skip-regex](0977-close-path-skip-regex/handoff.md) | tickets.py close strips only real file paths before matching follow-ups to tickets | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0977-t0977) |
 | T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0979-t0979) |
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
-| T-0983 | [0983-root-scope-from-scope-lines](0983-root-scope-from-scope-lines/handoff.md) | lanes.py finish counts a root path as named only from the handoff scope lines | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0983-t0983) |
 
-Closed: 939 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 940 done, 31 dropped (git log or .NNNN-* folders)
