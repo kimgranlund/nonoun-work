@@ -284,3 +284,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/design/AGENTS.md` "differs from source" should gain that `references/ui.md` has a size-stress section from issue #114 (drive the base size through the root or the system's token, measure text size with the box, turn off a fluid scale). The conductor records this after the wave lands.
 - note: criterion #3's check cannot go red from this change, since only a reference doc changed and no check case covers it. That matches the handoff's "item 4 not applied" branch.
+
+## T-0967: explore-variants: the template page is wide enough for specimens (2026-12-10)
+
+- note: no SKILL.md or reference line states 780px (grep for 780 under explore-variants finds only the check control), so Do item 4 needed no edit.

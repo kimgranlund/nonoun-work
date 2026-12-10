@@ -2,7 +2,7 @@
 id: T-0967
 title: "explore-variants: the template page is wide enough for specimens"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -40,3 +40,13 @@ Issue #116: `assets/template.html` sets `.page { max-width: 780px }`, a reading 
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: b93bd5c5ee80
+- Changed: see commits
+- Commits: 80ead49 T-0967: explore-variants template page is wide for specimens, prose at 66ch; stress slider reaches the new width (#116); 6cd0a86 T-0967: record lane T-0967-t0967
+- Check: 1 grep max-width shows wide `.page` and reading measure on p, .lede, facts: pass
+- Check: 2 check.mjs passes in Chromium and WebKit: pass
+- Check: 3 check-packaging exits 0, git diff --check clean: pass
+- Follow-up: note: no SKILL.md or reference line states 780px grep for 780 under... -> notes.md
