@@ -293,3 +293,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0971: design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON (2026-12-10)
 
 - note: `.sdlc/runtime/tasks/0971-fill-worksheet-skill/0971-solo-L3.md` says the root README and design `plugin.json` descriptions were left unchanged as a follow-up, but the diff shows they were edited (README.md:9, both plugin.json descriptions). The report is stale; the code is fine.
+
+## T-0966: fanout and dispatch print accurate lines and stream the gate log (2026-12-10)
+
+- note: plugins/sdlc/scripts/fanout.py:3564 cover_at also switched to log_tail, a third read site beyond the two named; same intent, builder reported it.

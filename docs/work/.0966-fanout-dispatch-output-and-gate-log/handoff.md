@@ -2,7 +2,7 @@
 id: T-0966
 title: "fanout and dispatch print accurate lines and stream the gate log"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,12 @@ Three small output defects in the sdlc scripts are fixed: a misleading roll mess
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 702e0e279a10
+- Changed: see commits
+- Commits: 6462109 T-0966: roll names what it does, record summarizes unmarked folders, gate logs read by tail; ad87022 T-0966: record lane T-0966-t0966
+- Check: 1 `python3 plugins/sdlc/scripts/fanout.py selftest` and `python3 plugins/sdlc/scripts/dispatch.py s...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/scripts/fanout.py:3564 cover_at also switched to... -> notes.md
