@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.34] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-34.md](docs/reports/2026-12-10-release-1-0-34.md). Marketplace release: `sdlc` 1.6.0 and `design` 0.11.1; `context` 0.10.4, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It adds `/sdlc:charter`, fixes the NOTES decisions T-0972 to T-0983 and GitHub issue #117.
+
 ### Added
 
 - `sdlc`: `/sdlc:charter` asks for a repo's mission, principles, goals and KPIs in grounded question rounds and writes `docs/goals` and `docs/kpi` files that pass `docs_check` G-1 to G-5 (T-0985).

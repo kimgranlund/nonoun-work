@@ -4,6 +4,13 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-10
+
+### Fixed
+
+- `ui-colors`: light alpha steps are solved over white, as Radix does, so light `a1` to `a8` stay translucent and rise step by step; dark steps keep their page. The default output digest changed (issue #117, T-0986). Released in marketplace 1.0.34.
+- `ui-interaction-dev`, `ui-showcase-bento`, `ui-geometry`: the test command is `node --test`, which runs on Node 24 (T-0982).
+
 ## [0.11.0] - 2026-12-10
 
 ### Added
