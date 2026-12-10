@@ -206,7 +206,8 @@ def cmd_record(target, attempt_id='', timeout=steps.DEFAULT_GUARD_TIMEOUT):
     at = (git_lines(top, 'rev-parse', 'HEAD') or [None])[0] if top else None
     aid, sha = attempt_of(d, attempt_id), sha256(handoff)
     got = []
-    refusals = steps.red_first([(None, span, timeout) for _, span in items], top, top or str(d), base, got)
+    with steps.span_tmp(top) as tmp:
+        refusals = steps.red_first([(None, span, timeout) for _, span in items], top, top or str(d), base, got, tmp)
     for (crit, span), (_, _, rc) in zip(items, got):
         result = 'timeout' if rc is None else 'green' if rc == 0 else 'red'
         append(d, dict(type='control', ts=now(), attempt_id=aid, handoff_sha256=sha, criterion_sha256=criterion_hash(crit, span), base_sha=base, at_sha=at, tree=top, criterion=crit, span=span,
