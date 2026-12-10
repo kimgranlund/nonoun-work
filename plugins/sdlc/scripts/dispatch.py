@@ -4,7 +4,7 @@
   dispatch.py prepare [--dry-run] [--approved "<who: why>"] <role> <level> <handoff.md>
   dispatch.py record [--no-result] [--agent-id ID] [--tokens N] [--tool-uses N] [--duration-ms N] <dispatch.json>
   dispatch.py record --update <dispatch.json>   re-record a completed attempt whose agent was resumed by SendMessage and rewrote its
-                                          report (a ui-designer changes-required review): re-add the header, validate, store the new
+                                          report (a ui-designer changes-required review; builder, ui-designer and solo only): re-add the header, validate, store the new
                                           result_sha256, and for a builder rewrite end-sha so the verifier's Diff range ends at the fix;
                                           no runs.jsonl line (T-0714). Exit 0 ok, 2 an attempt not completed or no result file, 3 invalid
   dispatch.py advance [record flags] <dispatch.json>   record, then drop a pruned role from the queue (prints TaskStop task_id=<name>),
@@ -2086,6 +2086,9 @@ def write_header(d, result, text):
     return body
 
 
+RERECORD_ROLES = ('builder', 'ui-designer', 'solo')  # the roles a factory resumes by SendMessage (T-0714, T-0972)
+
+
 def rerecord(dispatch_file, validate=validate_result):
     """record --update (T-0714): after a recorded agent is resumed by SendMessage (a ui-designer changes-required review)
     and rewrites its report, re-add the header, validate, store the new result_sha256, and for a builder refresh end-sha
@@ -2097,6 +2100,9 @@ def rerecord(dispatch_file, validate=validate_result):
     missing = [k for k in RECORD_KEYS if not isinstance(d, dict) or k not in d]
     if missing:
         raise Refuse(2, 'dispatch.py: %s is not a dispatch file (missing %s)' % (dispatch_file, ', '.join(missing)))
+    if d.get('role') not in RERECORD_ROLES:  # T-0972: a verifier or reviewer verdict rewritten by hand is not re-recorded as a fresh pass
+        raise Refuse(2, 'dispatch.py: record --update re-records only a resumed %s, not a %s; record the result once, or prepare a new attempt'
+                     % (', '.join(RERECORD_ROLES), d.get('role')))
     result, attempt_path = Path(d['result']), Path(d['attempt_file'])
     if result.parent != Path(d['artifacts_dir']) or attempt_path.parent != result.parent:
         raise Refuse(2, 'dispatch.py: result and attempt record must sit in the artifacts dir %s' % d['artifacts_dir'])
@@ -4855,6 +4861,18 @@ def selftest(spec=None, listing=False):
         up = script('dispatch.py', 'record', '--update', eg5['dispatch_file'], cwd=re_)
         case('(d) record --update refuses an attempt that is still running and writes no header',
              up.returncode == 2 and 'not completed' in up.stderr and not Path(eg5['result']).read_text().startswith('<!--'))
+        # T-0972: a recorded verifier verdict rewritten by hand is not re-recorded: --update refuses a role that is not resumed.
+        put(re_ / '.sdlc' / 'e6' / 'handoff.md')
+        _, ev, _ = prep(re_, 'verifier', 'L1', '.sdlc/e6/handoff.md', SDLC_DISPATCH_PARENT_PID=live_pid)
+        Path(ev['result']).write_text(BODY['verifier'].replace('pass', 'fail', 1), encoding='utf-8')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            vrec = record(ev['dispatch_file'])
+        sha_v = attempt_of(ev).get('result_sha256')
+        Path(ev['result']).write_text(BODY['verifier'], encoding='utf-8')
+        up = script('dispatch.py', 'record', '--update', ev['dispatch_file'], cwd=re_)
+        case('(d) record --update refuses a recorded verifier (T-0972): exit 2 naming the roles, the attempt keeps its original result_sha256',
+             vrec == 0 and sha_v and up.returncode == 2 and 'only a resumed builder, ui-designer, solo' in up.stderr
+             and attempt_of(ev)['result_sha256'] == sha_v and 'rerecorded_at' not in attempt_of(ev))
 
         # Guards on a tampered dispatch file: nothing outside the tmp root is removed, nothing outside the artifacts dir is written.
         keep = tmp / 'keep-me'
