@@ -24,13 +24,14 @@ const engines = (args[1] || 'chromium,webkit').split(',')
 const CSS = readFileSync(path.join(here, '../assets/feedback.css'), 'utf8')
 const JS = readFileSync(path.join(here, '../assets/feedback.js'), 'utf8')
 const SRC = readFileSync(path.join(here, 'check.page.html'), 'utf8')
+const TEMPLATE = readFileSync(path.join(here, '../assets/template.html'), 'utf8')
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'explore-check-'))
 
 const edit = (text, from, to) => { if (!text.includes(from)) throw new Error(`negative control: the module no longer holds ${JSON.stringify(from)}`); return text.replace(from, to) }
 let n = 0
-const build = ({ page = (s) => s, js = (s) => s, css = (s) => s } = {}) => {
+const build = ({ src = SRC, page = (s) => s, js = (s) => s, css = (s) => s } = {}) => {
   const f = path.join(tmp, `p${n++}.html`)
-  writeFileSync(f, page(SRC).replace('/*@feedback.css*/', () => css(CSS)).replace('/*@feedback.js*/', () => js(JS)))
+  writeFileSync(f, page(src).replace('/*@feedback.css*/', () => css(CSS)).replace('/*@feedback.js*/', () => js(JS)))
   return 'file://' + f
 }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -137,6 +138,12 @@ const CHECKS = [
           copy = [...document.querySelectorAll('dialog.fb-cmp .fb-cmp-group[aria-label="side"] button')].map((b) => b.getAttribute('aria-pressed'))
         return page.join() === 'false,true' && copy.join() === page.join() }
       return await until(p, same) } },
+  { name: 'template: the page is wide for specimens, prose and facts keep a reading measure, a stage takes the page width',
+    src: TEMPLATE, control: { page: (s) => edit(s, '.page { max-width: min(1280px, 100%);', '.page { max-width: 780px;') },
+    fn: async (p) => { await p.setViewportSize({ width: 1500, height: 900 })
+      const r = await p.evaluate(() => { const w = (s) => document.querySelector(s).getBoundingClientRect().width, page = w('.page')
+        return { page, stage: w('.stage'), lede: w('.lede'), fact: w('.facts span'), fb: parseFloat(getComputedStyle(document.querySelector('.facts span')).fontSize) } })
+      return r.page >= 1200 && r.page <= 1280 && Math.abs(r.stage - (r.page)) < 1 && r.lede < r.page * 0.8 && r.fact <= 66 * r.fb } },
 ]
 
 let bad = 0
@@ -146,7 +153,7 @@ for (const name of engines) {
   for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
     let url
     // a control whose edit no longer matches is reported BAD, never counted as failing for the right reason
-    try { url = build({ page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
+    try { url = build({ src: c.src, page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
     const ctx = await browser.newContext(), p = await ctx.newPage(), errors = []
     p.on('pageerror', (e) => errors.push(String(e)))
     let got = false, note = ''
