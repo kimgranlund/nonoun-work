@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:abdb6fd6dee9 -->
+<!-- sdlc:managed:start v1 sha256:515473160d24 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -15,16 +15,16 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 ## Stages
 
 - proposed: 0
-- ready: 4
-  - T-0968 explore-variants: every variant reads the shared stress controls (docs/work/0968-explore-variants-later-round-controls)
+- ready: 3
   - T-0969 explore-variants: a base-size stress drives the system root, and text size is measured (docs/work/0969-explore-variants-root-size-stress)
   - T-0970 explore-variants: prototype CSS cannot restyle an as-built specimen (docs/work/0970-explore-variants-helper-css-scope)
   - T-0971 design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON (docs/work/0971-fill-worksheet-skill)
-- claimed: 4
+- claimed: 5
   - T-0963 fanout.py handoff pathspec matches only direct task folders (docs/work/0963-fanout-handoff-pathspec-nested), claimed by nonoun-author 2026-12-10, branch lane/T-0963-t0963
   - T-0965 dispatch.py prune_solo_name orders as plugins/sdlc/AGENTS.md says (docs/work/0965-prune-solo-name-order), claimed by nonoun-author 2026-12-10, branch lane/T-0965-t0965
   - T-0966 fanout and dispatch print accurate lines and stream the gate log (docs/work/0966-fanout-dispatch-output-and-gate-log), claimed by nonoun-author 2026-12-10, branch lane/T-0966-t0966
   - T-0967 explore-variants: the template page is wide enough for specimens (docs/work/0967-explore-variants-wide-page), claimed by nonoun-author 2026-12-10, branch lane/T-0967-t0967
+  - T-0968 explore-variants: every variant reads the shared stress controls (docs/work/0968-explore-variants-later-round-controls), claimed by nonoun-author 2026-12-10
 - paused: 0
 - blocked: 0
 - done: 925
