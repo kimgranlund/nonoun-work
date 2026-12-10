@@ -217,7 +217,7 @@ Should do:
 
 Optional, each one `.sdlc/config` line:
 
-- `lanes_root: ../lanes` moves lanes outside the checkout. Then also add `lane_setup: <cmd>`, which `open` runs in the new tree, because a sibling lane borrows no `node_modules`. A failed setup keeps the lane and records `setup: failed rc=<n>` in the record and the solo brief.
+- `lanes_root: ../lanes` moves lanes outside the checkout. Then also add `lane_setup: <cmd>`, which `open` runs in the new tree, because a sibling lane borrows no `node_modules`. A failed setup keeps the lane and records `setup: failed rc=<n> (<cmd>)` in the record and the solo brief.
 - `lane_ports: <lo>-<hi>` for lanes that run a dev server or browser probe; gates read `$SDLC_LANE_PORT` or call `lanes.py port`.
 - `lane_stale_days: <n>` and `lane_sweep: off`.
 - No config line for auto-merge: it is a per-PR `--auto-merge <method>` flag (section 9, 17.8).

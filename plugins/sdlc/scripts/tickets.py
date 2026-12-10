@@ -3819,7 +3819,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     ack_warnings (not None, filer route only): pass the open-warnings gate with a recorded reason instead of force;
     each Warnings line becomes a Deviation line `acknowledged warning (<why>): <line>`. It refuses with force, with
     reason, without filer, when empty, and when the filer's Warnings is None.
-    After writing the handoff, move_skips moves a task-folder skips.md into the records dir (T-0560), and move_records
+    After writing the handoff, move_skips moves an untracked task-folder skips.md into the records dir (T-0560; a tracked one stays, T-0797), and move_records
     its untracked run records, then any untracked file left in an undotted folder after the rename (T-0669).
     Numbered mode archives a NNNN-<slug> folder: after writing, rename it to .NNNN-<slug>, then the roadmap.
     Before archiving, outside_refs lists files outside the folder that reference it, as the literal <rel>/<slug>
