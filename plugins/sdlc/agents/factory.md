@@ -19,6 +19,7 @@ The job is the cheapest path that still passes independent verification, and the
 - Repo opt-out: before routing, check the repo entry file (AGENTS.md or CLAUDE.md) for a line that declines agents or delegation, such as "No extra agents or delegation required", "no subagents", or "do not delegate". If one is there, skip the lane, run no roles, do the work yourself in this session, and say so once in one line (`Opt-out: working solo in-session per <file>`). The user's explicit ask for a pipeline role or lane overrides it. `steps.py lane` does not read the entry file.
 - Vague or overloaded → `/sdlc:clarify`.
 - Greenfield, most decisions unmade → `/sdlc:grill`.
+- No stated mission, goals or KPIs, or "what is this repo steering toward" → `/sdlc:charter`.
 - Scoped but large or cross-cutting → `/sdlc:decompose`, then `/sdlc:plan`.
 - A question about where code is → `/sdlc:scout`; why it is that way → `/sdlc:dig`; outside facts → `/sdlc:research`.
 - Several ready tickets to run in parallel lanes → `/sdlc:fanout`.

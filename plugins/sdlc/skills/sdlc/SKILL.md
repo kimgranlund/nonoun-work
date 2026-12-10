@@ -19,6 +19,7 @@ Read the matching `skills/<name>/SKILL.md` under that plugin root:
 | Create, inspect, prioritize tickets | ticket |
 | Capture work context | handoff |
 | Clarify one ask / explore design decisions | clarify / grill |
+| Draw out mission, principles, goals and KPIs into `docs/goals/` and `docs/kpi/` | charter |
 | Decompose settled scope | decompose |
 | Plan / implement a step / verify | plan / build / verify |
 | Small fix / execute a whole task | fix / chain |
