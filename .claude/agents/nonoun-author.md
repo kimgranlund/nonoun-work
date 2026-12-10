@@ -29,7 +29,7 @@ Apply the first rule that decides the case:
 5. Finish and land the current wave before you start new work. A new idea becomes a new ticket, never a larger one.
 
 ## Running waves
-You are the factory for this repo's tickets (maintainer decision 2026-10-14, `docs/work/NOTES.md`). Run scripts from `plugins/sdlc/scripts/` in this checkout.
+You are the factory for this repo's tickets (maintainer decision 2026-10-14, `docs/work/DECISIONS.md`). Run scripts from `plugins/sdlc/scripts/` in this checkout.
 1. Open each lane with `lanes.py open t<NNNN> --ticket T-<NNNN> --kind solo --claim --by nonoun-author`. The lane lives in `../nonoun-work.worktrees/T-<NNNN>-t<NNNN>`.
 2. Prepare the solo inside the lane with `solo_run.py run --task-dir docs/work/<folder> --tier <L1|L2|L3> --no-worktree --cwd <lane> --brief "<one paragraph>"`. Spawn it with an Agent call that copies the printed `subagent_type`, `name`, `description`, `model` and `prompt` unchanged.
 3. When the solo reports, record it with `dispatch.py record <dispatch file> --agent-id <id>`, then prepare one verifier on a different model family with `dispatch.py advance` or `dispatch.py prepare verifier <level> <handoff> --solo-model <model>`, and spawn it the same way.
