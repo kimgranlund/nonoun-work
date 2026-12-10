@@ -5,7 +5,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0675: close drops follow-ups whose leading file path matches a filed ticket's slug (2026-10-20)
 
-- decide: plugins/sdlc-lite/scripts/tickets.py:3777 the path-skip regex also strips a leading word like `Node.js`, and the shorter key (e.g. `src/x.py: fix bug` -> `fix-bug`) can now match an unrelated ticket folder slugged `fix-bug`; narrow, but a new false-duplicate path.
+- decide: plugins/sdlc-lite/scripts/tickets.py:3777 the path-skip regex also strips a leading word like `Node.js`, and the shorter key (e.g. `src/x.py: fix bug` -> `fix-bug`) can now match an unrelated ticket folder slugged `fix-bug`; narrow, but a new false-duplicate path. -> T-0977
 
 ## T-0680: lanes.py open --into an integration branch writes the claim and lane record there, not on main (2026-10-20)
 
@@ -21,7 +21,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0714: Review-fix resume refreshes the recorded end tree and keeps the report header (2026-10-22)
 
-- decide: plugins/sdlc-lite/scripts/dispatch.py:1868: decide: `record --update` accepts any completed attempt of any role, not only a resumed builder or ui-designer, and checks only report format; a hand-edited verifier fail rewritten to pass would be accepted and get a fresh `result_sha256` in the attempt (runs.jsonl keeps the original sha, and nothing compares the sha to the file today, so this adds no new capability over editing the file). Consider restricting `--update` to builder and solo, or leaving the old sha in the attempt.
+- decide: plugins/sdlc-lite/scripts/dispatch.py:1868: decide: `record --update` accepts any completed attempt of any role, not only a resumed builder or ui-designer, and checks only report format; a hand-edited verifier fail rewritten to pass would be accepted and get a fresh `result_sha256` in the attempt (runs.jsonl keeps the original sha, and nothing compares the sha to the file today, so this adds no new capability over editing the file). Consider restricting `--update` to builder and solo, or leaving the old sha in the attempt. -> T-0972
 
 ## T-0715: Plan review lines in a tracked handoff use repo-relative paths (2026-10-22)
 
@@ -29,15 +29,14 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0719: dispatch.py record --no-result closes a stalled solo as failed (2026-10-22)
 
-- decide: plugins/sdlc-lite/scripts/dispatch.py:972 (conductor check): the closed solo attempt does not show `failed` in `dispatch.py status`. `status` lists only `*.attempt.json` files, and a solo dispatch has none (T-0350). So the live probe printed `no attempts in <dir>` before and after, on both the base and built trees. The solo's runs.jsonl row also still reads `exit_code: 0` and `cost_usd: null` after the `--no-result` close. The only record of "failed" is exit 1 plus the stdout and stderr text. The ticket's criteria do not require a durable failed state, so this is a follow-up, not a fail.
+- decide: plugins/sdlc-lite/scripts/dispatch.py:972 (conductor check): the closed solo attempt does not show `failed` in `dispatch.py status`. `status` lists only `*.attempt.json` files, and a solo dispatch has none (T-0350). So the live probe printed `no attempts in <dir>` before and after, on both the base and built trees. The solo's runs.jsonl row also still reads `exit_code: 0` and `cost_usd: null` after the `--no-result` close. The only record of "failed" is exit 1 plus the stdout and stderr text. The ticket's criteria do not require a durable failed state, so this is a follow-up, not a fail. -> T-0978
 
 ## T-0720: fanout.py land finds a verifier result recorded by prepare --tree (2026-10-22)
 
-- decide: plugins/sdlc-lite/scripts/fanout.py:2550: decide: the new main-checkout fallback in branch_verdict is bound to the ticket slug but not to the current build (no sha or timestamp check). A pass left in main's records dir by an earlier attempt (for example a land that carried a pass into main and then failed its gate) is accepted when a fresh lane for the same ticket holds no verifier and none is committed on the branch. A newer lane-copy or branch result outranks it, a different ticket cannot collide, and the other fallbacks have the same property inside one lane, so it matches the criteria but is the stale-result window the conductor asked about.
+- decide: plugins/sdlc-lite/scripts/fanout.py:2550: decide: the new main-checkout fallback in branch_verdict is bound to the ticket slug but not to the current build (no sha or timestamp check). A pass left in main's records dir by an earlier attempt (for example a land that carried a pass into main and then failed its gate) is accepted when a fresh lane for the same ticket holds no verifier and none is committed on the branch. A newer lane-copy or branch result outranks it, a different ticket cannot collide, and the other fallbacks have the same property inside one lane, so it matches the criteria but is the stale-result window the conductor asked about. -> T-0974
 
 ## T-0723: land drops a lane's stale open folder of a ticket closed on integration (2026-10-22)
 
-- decide: plugins/sdlc/scripts/fanout.py:1807 the `ls-files` pathspec `{trel}/*/handoff.md` matches across slashes and the code keys on `parent.name` only, so a nested closed folder (for example under `archive/`) can make an unrelated open folder read as stale.
 
 ## T-0726: steps.py split sets SDLC_TMP_WORKTREES for guard and red spans (2026-10-22)
 
@@ -53,11 +52,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0764: prep and record print no sweep lines for other repos (2026-10-24)
 
-- decide: plugins/sdlc/scripts/dispatch.py:1626 `record` still prints one `unmarked:` line per own-repo folder, with no summary line; the T-0764 Goal asked for at most one summary line for this repo.
+- decide: plugins/sdlc/scripts/dispatch.py:1626 `record` still prints one `unmarked:` line per own-repo folder, with no summary line; the T-0764 Goal asked for at most one summary line for this repo. -> T-0966
 
 ## T-0765: steps.py amend and swap can retag a red-at-base criterion to guard (2026-10-24)
 
-- decide: plugins/sdlc-lite/scripts/steps.py:1106 (base_sha) with :4512 (red_green_at_base): decide: the base the proof runs at is still builder-writable. Observed: a step handoff `base:` line naming an older ancestor (or a rewritten `base-sha` file) is accepted by base_sha when it is an ancestor of HEAD, and no hook protects either file (warn-handoff-edit.sh only warns; block-role-write.sh exempts the builder). In a scratch repo where `flag.txt` exists at ancestor A, is deleted at the real base B and restored by the build, `test -f flag.txt` is red at B (an honest run refuses: "not green at base ... (exit 1)"), but with `base: A` added to the step handoff `steps.py amend` retagged it to `(guard)` and exited 0. What stops it: only that the retagged span must also be green now (a forged base with a span red now is refused as "(guard) red now"), so the forgery needs a span that is red at the real base, green at an older commit and green after the build, and the `base:` line already governs every span's SDLC_BASE_SHA at the same trust level. A cheap hardening, if wanted: take the retag base only from the dispatch-recorded base-sha, or require the named base to equal it.
+- decide: plugins/sdlc-lite/scripts/steps.py:1106 (base_sha) with :4512 (red_green_at_base): decide: the base the proof runs at is still builder-writable. Observed: a step handoff `base:` line naming an older ancestor (or a rewritten `base-sha` file) is accepted by base_sha when it is an ancestor of HEAD, and no hook protects either file (warn-handoff-edit.sh only warns; block-role-write.sh exempts the builder). In a scratch repo where `flag.txt` exists at ancestor A, is deleted at the real base B and restored by the build, `test -f flag.txt` is red at B (an honest run refuses: "not green at base ... (exit 1)"), but with `base: A` added to the step handoff `steps.py amend` retagged it to `(guard)` and exited 0. What stops it: only that the retagged span must also be green now (a forged base with a span red now is refused as "(guard) red now"), so the forgery needs a span that is red at the real base, green at an older commit and green after the build, and the `base:` line already governs every span's SDLC_BASE_SHA at the same trust level. A cheap hardening, if wanted: take the retag base only from the dispatch-recorded base-sha, or require the named base to equal it. -> T-0973
 
 ## T-0768: fanout.py land names the gate log and failing line on red (2026-10-24)
 
@@ -77,11 +76,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0787: steps.py lane writes skips.md in the tree that owns the ticket (2026-10-25)
 
-- decide: plugins/sdlc-lite/scripts/steps.py:1110-1120: decide: readers do not find skips.md lines written in the old location. `skips_path` returns the lane twin whenever its folder exists, not when the file exists. A probe (main checkout plus a lane listing T-0004, main's `skips.md` holding `- lane: full ...`, `step cap approved: plan.md: me: why`, `lane override: solo`, uncommitted, none in the lane) printed `step_cap_approved ... False`, and `steps.py lane` ignored the old override and wrote only to the lane's `skips.md`. This affects only in-flight tickets whose old lines are uncommitted in main (committed ones are in the lane's copy too); the effect is a re-decided lane or a re-asked approval, not data loss. A fallback to the main file when the lane twin lacks it, for reads, would close it.
+- decide: plugins/sdlc-lite/scripts/steps.py:1110-1120: decide: readers do not find skips.md lines written in the old location. `skips_path` returns the lane twin whenever its folder exists, not when the file exists. A probe (main checkout plus a lane listing T-0004, main's `skips.md` holding `- lane: full ...`, `step cap approved: plan.md: me: why`, `lane override: solo`, uncommitted, none in the lane) printed `step_cap_approved ... False`, and `steps.py lane` ignored the old override and wrote only to the lane's `skips.md`. This affects only in-flight tickets whose old lines are uncommitted in main (committed ones are in the lane's copy too); the effect is a re-decided lane or a re-asked approval, not data loss. A fallback to the main file when the lane twin lacks it, for reads, would close it. -> T-0975
 
 ## T-0796: interrupted and stale-running attempts go unnoticed until a person looks (2026-10-28)
 
-- decide: plugins/sdlc-lite/scripts/dispatch.py:1099 and :1167: `wait` and the agent-name state lookup still use `attempt_state`, so a closed-ticket running attempt reads running there. note: outside the ticket's stated scope (`status`, `recover`, over-budget lines).
+- decide: plugins/sdlc-lite/scripts/dispatch.py:1099 and :1167: `wait` and the agent-name state lookup still use `attempt_state`, so a closed-ticket running attempt reads running there. note: outside the ticket's stated scope (`status`, `recover`, over-budget lines). -> T-0979
 
 ## T-0797: tickets.py close deletes skips.md and other ticket-folder files (#83) (2026-10-28)
 
@@ -90,11 +89,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0853: Import six ui-* skills into design (2026-11-15)
 
-- decide: plugins/design/skills/ui-interaction-dev/SKILL.md and ui-showcase-bento/SKILL.md: note: say `node --test scripts/`, which exits 1 on Node 24; plain `node --test` is green; imported text left as authored, the builder named the working form in AGENTS.md.
+- decide: plugins/design/skills/ui-interaction-dev/SKILL.md and ui-showcase-bento/SKILL.md: note: say `node --test scripts/`, which exits 1 on Node 24; plain `node --test` is green; imported text left as authored, the builder named the working form in AGENTS.md. -> T-0982
 
 ## T-0857: New repos keep tickets in docs/tickets (2026-11-19)
 
-- decide: plugins/sdlc/scripts/onboard.py (`ticket_root_change`): a repo that already has docs/layout.md with the default `work/` home but no `.sdlc/config` gets `work_root: docs/tickets`; observed in scratch repo r2, `docs_check.py` then reports `D-1 docs/tickets/` and `D-12 docs/tickets/ROADMAP.md` errors after the first ticket. The builder flagged this as an untested edge; no criterion covers it.
+- decide: plugins/sdlc/scripts/onboard.py (`ticket_root_change`): a repo that already has docs/layout.md with the default `work/` home but no `.sdlc/config` gets `work_root: docs/tickets`; observed in scratch repo r2, `docs_check.py` then reports `D-1 docs/tickets/` and `D-12 docs/tickets/ROADMAP.md` errors after the first ticket. The builder flagged this as an untested edge; no criterion covers it. -> T-0980
 
 ## T-0870: Live mode's documented lane flow works without a ticket: open a registered lane, see it in overlap and list, m (2026-11-20)
 
@@ -120,41 +119,31 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0920: ICM T4: onboard writes CONTEXT.md in a declared repo; v2 folder-contract template set (2026-12-02)
 
-- decide: `plugins/sdlc/scripts/onboard.py:810` in a declared repo `docs/CONTEXT.md` links a home that has a `README.md` to that README (observed `- [guides/](guides/README.md)`), so `docs/guides/CONTEXT.md` has no link from the top hub. `docs/references/layered-context-pattern.md:55` now states this, but `docs/specs/repo-onboarding/design.md:84` still lists "each hub's Contents linking its children" as a way in. Raised at attempt 1; T-0921 does not cover it.
+- decide: `plugins/sdlc/scripts/onboard.py:810` in a declared repo `docs/CONTEXT.md` links a home that has a `README.md` to that README (observed `- [guides/](guides/README.md)`), so `docs/guides/CONTEXT.md` has no link from the top hub. `docs/references/layered-context-pattern.md:55` now states this, but `docs/specs/repo-onboarding/design.md:84` still lists "each hub's Contents linking its children" as a way in. Raised at attempt 1; T-0921 does not cover it. -> T-0981
 
 ## T-0921: ICM T5: onboard.py migrate-context (copy, verify, remove) (2026-12-02)
 
-- decide: plugins/sdlc/scripts/onboard.py:1962 with a hand-edited root block, `migrate-context --apply` exits 0, declares the layout and removes `docs/AGENTS.md`, but leaves the v1 root block (stderr `edited AGENTS.md: the managed block was edited by hand; left unchanged`). `check` then exits 1 with `edited AGENTS.md` and `broken-link AGENTS.md: docs/AGENTS.md`. It already exited 1 (`edited AGENTS.md`) before the run. Decide whether apply should refuse up front or exit 1 here.
 
 ## T-0924: ICM T8: Migrate this repo's docs/ (2026-12-03)
 
-- decide: docs/work/CONTEXT.md:1 a legacy `sdlc-lite:managed` v1 block (lines 1 to 7) with stale stage counts still stands above the generated block. -> T-0956
-- decide: .sdlc/CONTEXT.md:74 the hand line names `plugins/sdlc-lite/scripts/run.sh` and `plugins/sdlc-lite/adapters/codex/models.json`; no `plugins/sdlc-lite` folder exists.
 
 ## T-0925: ICM T9: Rename the .sdlc router to .sdlc/CONTEXT.md with a forwarding AGENTS.md (2026-12-02)
 
-- decide: plugins/sdlc/scripts/onboard.py:445 the shipped root block says "The `.sdlc/AGENTS.md` Folder layout lists what may sit at the top"; in a declared repo that file is the forwarder and the Folder layout section is in `.sdlc/CONTEXT.md`. It still resolves through the forwarder link; changing it bumps a template set.
-- decide: plugins/sdlc/scripts/tickets.py:7075 on the switch to declared, hand-written text in `.sdlc/AGENTS.md` stays in the forwarder and is not carried into `.sdlc/CONTEXT.md` (observed). This repo's `.sdlc/AGENTS.md` has hand text that T8 lists as a referrer, so T8 or the maintainer decides whether it moves.
 - note: plugins/sdlc/scripts/tickets.py:3269 declaring folder contracts makes `tickets.py check` exit 1 (`CONTEXT.md: router block missing`, `AGENTS.md: forwarder block stale`, `by-hand.md: router block stale`) until one `tickets.py roadmap` or another writer command runs; observed in all four declared fixtures. T8's `tickets.py check` clean needs that run after the migration writes the layout line.
-- decide: plugins/sdlc/scripts/tickets.py:3086 under `layout: topics` in a declared repo the legacy `.sdlc/work/` and `.sdlc/notes/` `AGENTS.md` and `CLAUDE.md` pairs stay on disk with their old managed blocks and are no longer checked (observed: both forms present, `check` rc 0). Nothing removes them, since `migrate-context` covers `docs/`.
 
 ## T-0926: ICM T10: Move the mailbox protocol and the supervisor pair to CONTEXT.md with a forwarder (2026-12-02)
 
-- decide: plugins/sdlc/scripts/messages.py:876 `protocol_of` follows the declaration, not the files on disk. In a repo declared after its mailbox exists, an `expire` no-reply notice (`messages.py:1366`) is stamped `.sdlc/messages/CONTEXT.md` before any send, reply or roadmap has written that file. Observed: the notice in `new/alice/` held `protocol: .sdlc/messages/CONTEXT.md` while `ls .sdlc/messages/CONTEXT.md` said no such file. By code, not by a watcher run, the wake prompt at `plugins/sdlc/scripts/supervisor.py:1110` names the same missing file in that window. The next send or reply closes it.
-- decide: plugins/sdlc/scripts/messages.py:621 a reader one release back refuses a `CONTEXT.md`-stamped message, and its `list` then fails for the whole mailbox (observed: pre-build `messages.py list` on the declared mailbox printed `protocol is not .sdlc/messages/AGENTS.md`). The design's skew rule (docs/specs/repo-onboarding/icm-layout.md:173) asks only for the dual-read release (T1 to T3), which does not read the new value, so a shared mailbox needs every host on this release before the repo is declared.
+- decide: plugins/sdlc/scripts/messages.py:621 a reader one release back refuses a `CONTEXT.md`-stamped message, and its `list` then fails for the whole mailbox (observed: pre-build `messages.py list` on the declared mailbox printed `protocol is not .sdlc/messages/AGENTS.md`). The design's skew rule (docs/specs/repo-onboarding/icm-layout.md:173) asks only for the dual-read release (T1 to T3), which does not read the new value, so a shared mailbox needs every host on this release before the repo is declared. -> T-0976
 - note: plugins/sdlc/skills/agent/SKILL.md:31 and plugins/sdlc/scripts/tickets.py:2933 still name `messages/AGENTS.md`; in a declared repo that path is the forwarder, so both resolve (tickets.py belongs to T-0930).
 - note: plugins/sdlc/scripts/supervisor.py:384 a legacy `.sdlc/supervisor/` pair in a repo that becomes declared is kept and no longer refreshed, with no forwarder (the design names a forwarder for the mailbox only), so the old `AGENTS.md` goes stale beside `CONTEXT.md`.
 - note: .sdlc/runtime/tasks/0926-icm-t10-move-the-mailbox-protocol-and-the-superv/0926-solo-L3.dispatch.json:1 the artifacts dir held no builder or solo result file, so this verdict rests on the diff against base 249242a1 and the runs above; `redck.py deviations` printed nothing.
 
 ## T-0921: ICM T5: onboard.py migrate-context (copy, verify, remove) (2026-12-02)
 
-- decide: plugins/sdlc/scripts/onboard.py:1962 with a hand-edited root block, `migrate-context --apply` exits 0, declares the layout and removes `docs/AGENTS.md`, but leaves the v1 root block (stderr `edited AGENTS.md: the managed block was edited by hand; left unchanged`). `check` then exits 1 with `edited AGENTS.md` and `broken-link AGENTS.md: docs/AGENTS.md`. It already exited 1 (`edited AGENTS.md`) before the run. Decide whether apply should refuse up front or exit 1 here.
-- decide: plugins/sdlc/scripts/onboard.py:1825 a `CLAUDE.md` that is a symbolic link to `AGENTS.md` is left dangling after the move, with no line in the plan or on stderr, and `check` stops reporting it (observed: apply rc 0, link target gone, check rc 0).
 - fix-now: plugins/sdlc/scripts/onboard.py:3389 the gate asserts the kept text of `docs/guides/CLAUDE.md` but not the stderr line `kept docs/guides/CLAUDE.md: it holds other text; removed only its @AGENTS.md import` (design step 4, Remove: "and is reported"); the CLI run printed it, so one assertion closes this.
 - note: plugins/sdlc/scripts/onboard.py:1687 `_verify` accepts a link to another folder's `CONTEXT.md` in place of any old link into that folder, which is looser than the design's "every link target in the old file is linked in the new one". Hand-written links stay covered by the hash check, so only old block links take this path.
 - note: plugins/sdlc/scripts/onboard.py:1213 a v1 repo whose `docs/layout.md` was deleted still gets the hint, but the named command exits 1 with `docs/layout.md is missing; run onboard.py setup --init first` (check already exits 1 there).
 - note: plugins/sdlc/scripts/onboard.py:1895 the dry run prints the carried text as a byte count and a hash, not the text; design step 3 says "the hand-written bytes to carry".
-- decide: plugins/sdlc/scripts/onboard.py:1518 `DUAL_READ_AFTER = '1.2.0'` is hard-coded; confirm the minimum-version wording at release (the builder's open item).
 - decide: plugins/sdlc/scripts/onboard.py:1953 on this repo the dry run lists 14 Markdown referrers that `--rewrite-refs` would rewrite; the builder reports they include CHANGELOG.md release entries and spec prose that describes v1 paths. T8 should review that diff.
 
 ## T-0923: ICM T7: Standing authorization and onboard skill text (2026-12-02)
@@ -218,11 +207,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0924: ICM T8: Migrate this repo's docs/ (2026-12-03)
 
 - decide: docs/goals/CONTEXT.md:10 the v2 Contents block repeats the hand list at lines 7 to 9, and docs/kpi/CONTEXT.md:12 does the same; in docs/other/CONTEXT.md:12 it repeats the legacy `sdlc-lite:managed` block at lines 5 to 11. Replan 1 left these out. Trim them?
-- decide: docs/work/CONTEXT.md:1 a legacy `sdlc-lite:managed` block (lines 1 to 7) still stands above the generated one, with stale stage counts (`done 777` at line 6, `done 902` at line 13). It is the same kind of block replan 1 removed from `.sdlc/by-hand.md`. Remove it?
 - note: docs/specs/doc-standards/CONTEXT.md:6 the hand line for `plugins.md` now sits above the block, after an extra blank line at 5, and the v2 block lists `plugins.md` too, so the hand line repeats it.
 - note: docs/work/0924-icm-t8-migrate-this-repo-s-docs/handoff.md:44 in the Claude Code shell `grep` is a function that runs ugrep 7.8.4, and `grep -v -E ... >/dev/null` returned 1 on input with selected lines, so the negated span with grep's stdout discarded exited 0 on a tree that printed `missing`. As written, and under `command grep`, the span exits 1 there. Run it as written.
 - note: docs/work/0924-icm-t8-migrate-this-repo-s-docs/handoff.md:1 `tickets.py check` warns that T-0924 is open while commit 492639fd on origin/main starts with `T-0924:` and suggests closing it as delivered. That commit is `T-0924: record the post-T-0931 dry run`, a handoff edit, not this build.
-- decide: .sdlc/CONTEXT.md:74 the hand line names `plugins/sdlc-lite/scripts/run.sh` and `plugins/sdlc-lite/adapters/codex/models.json`, and no `plugins/sdlc-lite` folder exists (the plugin is `plugins/sdlc`). The path predates this build, which changed only the evals link on that line. Fix the path?
 
 ## T-0943: docs: drop hand lists the generated Contents now repeat (2026-12-04)
 
