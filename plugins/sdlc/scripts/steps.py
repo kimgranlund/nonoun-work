@@ -1125,6 +1125,14 @@ def skips_path(task):
     return own if own.parent.is_dir() and os.path.realpath(own) != os.path.realpath(p) else p
 
 
+def skips_read_path(task):
+    """The skips.md a reader reads (T-0975): skips_path, or the task folder's own file in the main checkout when the
+    lane twin folder exists but holds no skips.md yet (an uncommitted line written before T-0787). Writes keep skips_path."""
+    p = skips_path(task)
+    own = pathlib.Path(task) / 'skips.md'
+    return own if not p.is_file() and own.is_file() else p
+
+
 def base_sha(top, step_dir=None):
     """SDLC_BASE_SHA for a span (T-0381), in this order: a base the step handoff names (a line `base: <sha>`), else the
     first line of <step dir>/base-sha recorded at the first dispatch, else HEAD at top; None outside git. top is the
@@ -2642,7 +2650,7 @@ APPROVAL_RE = re.compile(r'[^:]*[^\s:][^:]*:\s*\S')  # "<who: why>": a name, a c
 
 def step_cap_approved(task_dir, plan):
     """True when the task folder's skips.md holds `step cap approved: <plan file name>: ...`."""
-    f = skips_path(task_dir)
+    f = skips_read_path(task_dir)
     head = f'step cap approved: {os.path.basename(plan)}: '
     try:
         return any(x.startswith(head) for x in f.read_text(encoding='utf-8').splitlines())
@@ -4261,7 +4269,7 @@ def lane_action(task):
     t = task_of(task)
     if not t.is_dir():
         raise Fail(f'steps lane: no such directory: {t}')
-    h, skips = t / 'handoff.md', skips_path(t)
+    h, skips = t / 'handoff.md', skips_read_path(t)
     read = []
     size, review_line, ticket_k = None, False, 0
     if h.is_file():
@@ -7348,6 +7356,25 @@ def selftest():
         check('owner tree (T-0787): lane on the main task folder appends the lane line to the lane twin\'s skips.md, '
               'main untouched', rc == 0 and not (main_r / 'sdlc' / '0004-skips' / 'skips.md').exists()
               and lane_sk.is_file() and '- lane: ' in lane_sk.read_text(encoding='utf-8'))
+        # T-0975: a reader falls back to the main checkout's skips.md when the lane twin folder exists but holds no
+        # skips.md, so an uncommitted lane or step cap approval in main is honoured; the writes stay in the lane twin
+        (lane_r / '.lane.json').write_text(json.dumps({'lane': 'sb-lane', 'kind': 'solo', 'tickets': ['T-0005'],
+                                                       'into': 'main'}), encoding='utf-8')
+        for where in (main_r, lane_r):
+            (where / 'sdlc' / '0005-fall').mkdir(parents=True)
+            (where / 'sdlc' / '0005-fall' / 'handoff.md').write_text(
+                '---\nid: T-0005\ntitle: fall\nsize: L1\n---\n\n## Goal\nx\n', encoding='utf-8')
+        fall_main, fall_lane = main_r / 'sdlc' / '0005-fall', lane_r / 'sdlc' / '0005-fall'
+        (fall_main / 'skips.md').write_text('# Skips\n\n## Lane\n- lane: full; point: before planning; reasons: r\n'
+                                            'step cap approved: plan.md: me: why\n', encoding='utf-8')
+        check('owner tree (T-0975): a lane twin folder without skips.md falls back to the main file for reads: the step cap '
+              'approval is found and the full lane is sticky',
+              step_cap_approved(fall_main, 'plan.md') and lane_action(fall_main)[0] == 'full'
+              and os.path.realpath(skips_path(fall_main)) == os.path.realpath(fall_lane / 'skips.md'))
+        (fall_lane / 'skips.md').write_text('# Skips\n', encoding='utf-8')
+        check('owner tree (T-0975): a lane twin skips.md wins over the main file',
+              not step_cap_approved(fall_main, 'plan.md') and lane_action(fall_main)[0] == 'solo')
+        (fall_lane / 'skips.md').unlink()
         # T-0776: a solo ticket whose lane owns the records: the ticket handoff (size, no level line) stays in the main
         # checkout's .sdlc/<task>, the solo report, its dispatch record and the verifier are in the lane's records dir
         # (a lane records dir counts as holding records once it has a result file or runs.jsonl, records_of)
