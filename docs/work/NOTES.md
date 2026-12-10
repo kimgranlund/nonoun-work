@@ -1408,3 +1408,8 @@
 ## T-0955: Repo and plugins say how to file an Issue or open a PR (2026-12-10)
 
 - note: plugins/brand-design/README.md: claude plugin validate advises adding a marketplace install line (pre-existing, advisory only).
+
+## T-0959: Link checks cover live docs only and block; .sdlc leftovers cleared (2026-12-10)
+
+- note: `.sdlc/.codex-scout-luna` in the main checkout was kept although the ticket lists `codex-*`; it is unreferenced in plugins/ and scripts/ and is dot-prefixed, so the maintainer may want it removed too (`.onboard-digest-gate` is likewise unreferenced and kept).
+- note: item 3 (refresh_profile check) was not added; the builder reported no context-plugin job exists in check.sh and named the placement beside the `docs-repo` job at plugins/sdlc/scripts/check.sh:117. The ticket allows that outcome and no criterion covers it.

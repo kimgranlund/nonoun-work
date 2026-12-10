@@ -2,7 +2,7 @@
 id: T-0959
 title: "Link checks cover live docs only and block; .sdlc leftovers cleared"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,15 @@ A broken link in a live document fails a check, while history (closed ticket fol
 
 ## Constraints
 - No em dashes. Removing ignored files is local only; nothing tracked is deleted outside the listed live-doc link fixes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 0f219c2efa59
+- Changed: see commits
+- Commits: 37205d3 T-0959: docs_check reads links outside code spans and can raise live-doc D-10 to an error; this repo opts in; 0ffd517 T-0959: record lane T-0959-t0959
+- Check: 1 `docs_check.py` exits 0 with no D-10 line outside `docs/reports/` and `docs/work/.` folders: pass
+- Check: 2 Planted broken link makes `docs_check.py` fail, and the selftest passes: pass
+- Check: 3 `git status --short --ignored .sdlc | grep -v -e runtime -e messages` lists none of the removed n...: pass
+- Check: 4 `check.sh --changed` passes and `git diff --check` is clean: pass
+- Follow-up: note: .sdlc/.codex-scout-luna in the main checkout was kept although the... -> notes.md
+- Follow-up: note: item 3 refresh_profile check was not added; the builder reported no... -> notes.md
