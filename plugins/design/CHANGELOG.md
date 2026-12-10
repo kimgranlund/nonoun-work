@@ -4,6 +4,17 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
+### Added
+
+- `fill-worksheet`: a new skill that builds one self-contained worksheet page from a spec, for approving, editing or writing many facts and short copy fields, and copies back one feedback JSON object (issue #112, T-0971). Released in marketplace 1.0.33.
+- `explore-variants`: the template page is up to 1280px wide for specimens, with prose at 66ch (issue #116, T-0967).
+
+### Fixed
+
+- `explore-variants`: every variant reads every shared control or names it in `data-fb-ignores`, checked by `check.mjs` and `check.mjs --page` (issue #113, T-0968); a base-size stress drives the system root and text size is measured (issue #114, T-0969); prototype CSS is scoped to its variant and an in-page check flags a restyled as-built specimen (issue #115, T-0970).
+
 ## [0.10.2] - 2026-11-28
 
 ### Added

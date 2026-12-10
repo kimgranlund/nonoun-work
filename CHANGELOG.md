@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.33] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-33.md](docs/reports/2026-12-10-release-1-0-33.md). Marketplace release: `sdlc` 1.5.3, `context` 0.10.4, `design` 0.11.0 and `rsi` 0.2.12; `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It fixes the live defects found by the `T-0957` NOTES triage and builds GitHub issues #112 to #116.
+
 ### Added
 
 - `design`: a new `fill-worksheet` skill builds one self-contained page from a worksheet spec, where a reader approves, edits or writes many small facts and short copy fields (sourced candidates only for facts, up to three marked drafts for copy, dictionaries with autocomplete, rules checked live) and copies back one feedback JSON object; a browser check covers it in Chromium and WebKit (issue #112, T-0971).

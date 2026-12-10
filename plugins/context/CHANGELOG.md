@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-10
+
+### Fixed
+
+- `council-system`: the dissent record names the `capped` and `split` verdicts, the enforcement matrix names its "Check that refuses" column, and the roster template is called a filled example (T-0961). Released in marketplace 1.0.33.
+
 ## [0.10.3] - 2026-12-10
 
 ### Fixed
