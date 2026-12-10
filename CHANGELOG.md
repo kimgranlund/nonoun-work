@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `design`: `ui-colors` solves light alpha steps over white, as Radix does, so light `a1` to `a8` stay translucent and rise step by step; dark steps keep their page (issue #117, T-0986).
 - `sdlc`: `check.sh --changed` with no base argument diffs against `$SDLC_BASE_SHA` when it is set, so a committed lane is no longer checked against itself and passed with nothing run (T-0987).
 - `sdlc`: `dispatch.py` `wait`, `resume` and `prune --add` read a closed ticket attempt as `status` does (T-0979).
 - `sdlc`: `skips.md` readers in `steps.py` and `dispatch.py` fall back to the main task folder when the lane twin has no `skips.md` (T-0975).
