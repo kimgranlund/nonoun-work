@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-10
+
+### Added
+
+- Manifests carry `homepage` and `repository` (https://github.com/kimgranlund/nonoun-work) (T-0955). Released in marketplace 1.0.31.
+
 ## [0.10.1] - 2026-12-10
 
 ### Added

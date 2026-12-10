@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.31] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-31.md](docs/reports/2026-12-10-release-1-0-31.md). Marketplace release: `sdlc` 1.5.1, `context` 0.10.2, `design` 0.10.5, `dev-tools` 0.1.4, `brand-design` 0.16.1 and `rsi` 0.2.11; every plugin's manifests now link the repository.
+
 ### Added
 
 - Repository: issue forms for bugs and feature requests, a pull request template and `CONTRIBUTING.md`; the root README links them, and all six plugins' Claude and Codex manifests carry `homepage` and `repository` (T-0955).
