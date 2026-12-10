@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `dispatch.py record --no-result` on a solo leaves its `runs.jsonl` row as `status: failed` with `exit_code: 1` (T-0978).
 - `design`: `ui-interaction-dev`, `ui-showcase-bento` and `ui-geometry` give `node --test` as the test command, which runs on Node 24 (T-0982).
 
 ## [1.0.33] - 2026-12-10
