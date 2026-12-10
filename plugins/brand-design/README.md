@@ -382,3 +382,5 @@ this README's "Provenance and disposition" section. Structural/breaking path mov
 
 v0.1.0 · 2026-08-19 · initial migration from brand-forge, full Phase 0-4 overhaul (council
 restructure, knowledge-pack modernization, eval suites, routing-proof fix)
+
+Issues and pull requests: see [CONTRIBUTING.md](https://github.com/kimgranlund/nonoun-work/blob/main/CONTRIBUTING.md).

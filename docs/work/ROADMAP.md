@@ -5,6 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-0955 | [0955-issues-and-prs-route](0955-issues-and-prs-route/handoff.md) | Repo and plugins say how to file an Issue or open a PR | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-0955-t0955) |
 
 Closed: 916 done, 31 dropped (git log or .NNNN-* folders)
 

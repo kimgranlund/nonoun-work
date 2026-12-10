@@ -21,6 +21,10 @@ Claude Code: `/plugin marketplace add /absolute/path/to/sdlc-lite`, then install
 
 Start a fresh chat after installation. No plugin installs itself or modifies your user configuration.
 
+## Issues and pull requests
+
+Report a bug or ask for a feature with the [issue forms](https://github.com/kimgranlund/nonoun-work/issues/new/choose). To contribute a change, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Development
 
 - Run `bash plugins/sdlc/scripts/check.sh` for the SDLC regression suite, or `check.sh --fast` for its quick tier.

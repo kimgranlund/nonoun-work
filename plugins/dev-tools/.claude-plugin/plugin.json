@@ -4,5 +4,7 @@
   "description": "Machine, repo and harness care: bounded verification loops, flaky gates, stale dev servers, bare-repo setup, macOS builds, cross-harness plugins and skill report cards.",
   "author": {
     "name": "Kim Granlund"
-  }
+  },
+  "homepage": "https://github.com/kimgranlund/nonoun-work",
+  "repository": "https://github.com/kimgranlund/nonoun-work"
 }
