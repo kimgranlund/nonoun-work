@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `skips.md` readers in `steps.py` and `dispatch.py` fall back to the main task folder when the lane twin has no `skips.md` (T-0975).
 - `sdlc`: `tickets.py close` treats a word as a path only when it holds a `/` or is a bare `name.ext:`, so `Node.js` stays a word and a short leftover no longer matches an unrelated ticket (T-0977).
 - `sdlc`: `dispatch.py record --update` accepts only a resumed builder, ui-designer or solo, so a recorded verifier result can no longer be replaced (T-0972).
 - `sdlc`: `onboard.py setup --init` in a repo whose own `docs/layout.md` names no `tickets/` home writes `work_root: docs/work`, so `docs_check` stays green (T-0980).
