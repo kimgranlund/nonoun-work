@@ -16,7 +16,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
 | T-0981 | [0981-onboarding-spec-hub-links](0981-onboarding-spec-hub-links/handoff.md) | The repo-onboarding spec says how a hub links a child home that has a README | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0981-t0981) |
 | T-0982 | [0982-design-node-test-form](0982-design-node-test-form/handoff.md) | ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0982-t0982) |
-| T-0983 | [0983-root-scope-from-scope-lines](0983-root-scope-from-scope-lines/handoff.md) | lanes.py finish counts a root path as named only from the handoff scope lines | bug | L1 | P2 | none | 🔵 ready |
+| T-0983 | [0983-root-scope-from-scope-lines](0983-root-scope-from-scope-lines/handoff.md) | lanes.py finish counts a root path as named only from the handoff scope lines | bug | L1 | P2 | none | 🟡 claimed |
 | T-0984 | [0984-corpus-upgrade-remove-failure](0984-corpus-upgrade-remove-failure/handoff.md) | corpus_upgrade.py recovers from a failed removal instead of leaving a half-upgraded corpus | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 933 done, 31 dropped (git log or .NNNN-* folders)
