@@ -1,6 +1,8 @@
 // Alpha ramps (Radix's transparent scales): for every family and step, the most transparent color that,
-// composited over the scheme's page (neutral step 1), reproduces the solid step exactly. Over the page it
-// is identical to the solid; over anything else it tints. Solved per channel in gamma-encoded sRGB, the
+// composited over its backdrop, reproduces the solid step exactly. The backdrop is white in a light scheme (so
+// a1 to a8 stay translucent and rise step by step; over the tinted page the lowest steps would solve to opaque)
+// and the scheme's page (neutral step 1) in a dark one. Over the backdrop it is identical to the solid; over
+// anything else it tints. Solved per channel in gamma-encoded sRGB, the
 // space browsers composite in: each channel moves toward 0 or 1, the alpha is the largest any channel
 // needs (rounded up to 1/1000), and the color is then solved for that alpha.
 const cbrt3 = (x) => x * x * x;
@@ -21,10 +23,10 @@ export function alphaOver(target, bg) {
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 export const alphaCss = ({ rgb, alpha }) => 'color(srgb ' + rgb.map(r4).join(' ') + ' / ' + alpha + ')';
 /** { light: { family: [12 × { rgb, alpha, css }] }, dark: {…} } */
-export function alphaRamps(data, page = 'neutral') {
+export function alphaRamps(data, page = 'neutral', backdrops = { light: [1, 1, 1] }) {
     const out = {};
     for (const mode of ['light', 'dark']) {
-        const sc = data.schemes[mode], bg = oklchToSrgb(sc[page][0].oklch);
+        const sc = data.schemes[mode], bg = backdrops[mode] || oklchToSrgb(sc[page][0].oklch);
         out[mode] = Object.fromEntries(Object.entries(sc).map(([f, ramp]) => [f, ramp.map((sw) => { const x = alphaOver(oklchToSrgb(sw.oklch), bg); return { ...x, css: alphaCss(x) }; })]));
     }
     return out;

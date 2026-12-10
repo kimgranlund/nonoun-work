@@ -4,7 +4,7 @@
 
 **Per mode** (default: `light`, `dark`, `light-contrast`, `dark-contrast`, `dim`), each generated for its own scheme, never inverted from another:
 - a 12-step ramp per family (twelve hues even in CAM16 hue quadrature, or the Radix 25, plus a tinted neutral), each step at its APCA Lc against that mode's page;
-- transparent steps a1–a12 that reproduce each solid over the page;
+- transparent steps a1–a12 that reproduce each solid over white in a light scheme and over the page (neutral step 1) in a dark one, so light a1 to a8 stay translucent and rise step by step;
 - semantic roles, anchors and endpoints;
 - solids that take a white label first (Radix-style), else a dark one, kept exactly wherever they already reach the APCA floor; a key run 9→12 spaced evenly in APCA Lc; a control border held above the APCA non-text floor (Contrast model);
 - a data series and a sequential ramp (opt-in: a diverging ramp);
@@ -175,7 +175,7 @@ The engine makes one tinted neutral per run, so each distinct spec is one more e
 
 ### Variables and roles
 
-Ramps `--colors-ground-1…12`, `--colors-surface-1…12` and `--colors-ink-1…12` in every mode (with `alpha`, `-a1…a12` too, solved over ground 1). `--colors-gray-*` and `--colors-gray-a*` stay, as aliases: `--colors-gray-5: var(--colors-ink-5)`, so CSS written against the one-neutral system keeps working and reads the ink. The `neutral` role (`--colors-neutral-*`, `neutral-solid`…) follows gray, i.e. the ink.
+Ramps `--colors-ground-1…12`, `--colors-surface-1…12` and `--colors-ink-1…12` in every mode (with `alpha`, `-a1…a12` too, solved over white in a light scheme and over ground 1 in a dark one). `--colors-gray-*` and `--colors-gray-a*` stay, as aliases: `--colors-gray-5: var(--colors-ink-5)`, so CSS written against the one-neutral system keeps working and reads the ink. The `neutral` role (`--colors-neutral-*`, `neutral-solid`…) follows gray, i.e. the ink.
 
 | Role | Family and step | One-neutral system |
 |---|---|---|
@@ -200,7 +200,7 @@ Ramps `--colors-ground-1…12`, `--colors-surface-1…12` and `--colors-ink-1…
 | labels of solids | light label ground 1 of light mode (the page); dark label ink 12 of light mode | gray 1 / gray 12 |
 | `focus-ring`, `data-*`, scale roles | unchanged | |
 
-Ink 1–2 exist (every family has twelve steps) but no role puts them under content. The light label stays the page (ground 1) rather than the card (surface 1): it is the color the one-neutral system used, it keeps every solid's white-first decision on the page it sits on, and a white card would raise every light-label Lc only a little. The selection fill moves to surface 4 because the one-neutral choice (gray 1, a raised row on a bg-subtle panel) would vanish on a surface-1 card. The data series sit on `bg-subtle` (ground 2), the alpha steps over ground 1 and the diverging midpoint on ink 3.
+Ink 1–2 exist (every family has twelve steps) but no role puts them under content. The light label stays the page (ground 1) rather than the card (surface 1): it is the color the one-neutral system used, it keeps every solid's white-first decision on the page it sits on, and a white card would raise every light-label Lc only a little. The selection fill moves to surface 4 because the one-neutral choice (gray 1, a raised row on a bg-subtle panel) would vanish on a surface-1 card. The data series sit on `bg-subtle` (ground 2), the alpha steps over white (light) or ground 1 (dark) and the diverging midpoint on ink 3.
 
 ### Anchors
 
@@ -365,7 +365,7 @@ A `ground` or `ink` anchor pins the neutral's ends, but every accent ramp is gen
 - Step 9 (the solid), 10–12, any anchored step and the neutral families stay as they were.
 - The accents are placed against the anchored page's tone: `toneMax` follows a `ground` anchor and `darkTone` an `ink` anchor's dark page (its `dark`, else its `value`), each rounded to its 0.5 grid and held in its range (a page outside it is placed at the range end, with a `WARNING`). This overrides an explicit `toneMax` or `darkTone` and re-places the neutral; `modes.<id>.settings` shows the tones used. A dark mode whose own definition sets `darkTone` (`dim`'s 14, or `modes.dim.settings.darkTone`) keeps that tone: its page is the `ink` anchor's dark page moved to that tone at the same OKLCH hue and chroma, so `dim` stays lighter than `dark` and its accents re-base on its own page. A light page under tone 84 fails generation (exit 1), as that `toneMax` does without `pageTint`; a dark page over tone 20 is placed at 20, so its steps 2–3 can sit darker than the page (the warning says so).
 - It runs per mode at that mode's settings, contrast modes included, so `modes.<id>.settings.pageTint` sets a mode's own value. A scheme whose page has no anchor (a `ground` anchor alone leaves the dark page generated) is re-based on its generated page.
-- Everything after it re-solves from the moved ramps: solids and labels, alpha steps (an accent's a1 is transparent, since step 1 is the page), the series, the contrast matrix and the tonal map. The tonal scale is seeded from the solids and does not move, so `tonalRoles` stops do not carry the page tint.
+- Everything after it re-solves from the moved ramps: solids and labels, alpha steps (an accent's a1 is transparent: in a light scheme it is solved over white, in a dark one over the page), the series, the contrast matrix and the tonal map. The tonal scale is seeded from the solids and does not move, so `tonalRoles` stops do not carry the page tint.
 
 Without `pageTint`, a mode whose anchored page tone is more than 0.5 off `toneMax` / `darkTone` prints `WARNING anchor ground (#fff3e4): light page tone 96.39, but the accents are placed against toneMax 97.5; …` and nothing else changes.
 

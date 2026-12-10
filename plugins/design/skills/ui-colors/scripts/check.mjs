@@ -673,6 +673,21 @@ function checkEntry(files, exists) {
 // for that mode's scheme, on the base the request names, and reported in system.json; a system without the key has none.
 const BAD_TRANSLUCENT = [[], { Bad: { of: 'bg', alpha: 0.5 } }, { x: { of: 'bg' } }, { x: { of: 'bg', alpha: 2 } }, { x: { of: 'nope', alpha: 0.5 } }, { bg: { of: 'fg', alpha: 0.5 } },
   { x: { of: 'shadow', alpha: 0.5 } }, { x: { of: '#fff', alpha: 0.5 } }, { x: { of: 'bg', alpha: 0.5, extra: 1 } }, { x: { of: 'bg', alpha: 0.5, darkAlpha: -0.1 } }].map((translucent) => ({ translucent }));
+// Alpha steps in a light mode are solved over white, so a1 to a8 stay translucent and rise step by step (never over the page, which makes a1 to a4 opaque); over white each reproduces its solid step.
+function checkLightAlpha(j) {
+  const f = [], enc = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  for (const id of ['light', 'light-contrast']) {
+    const M = j.modes[id];
+    for (const fam of ['blue', 'crimson', 'red']) {
+      const a = M.alpha[fam].map((css) => nums(css.replace(/^color\(srgb/, ''))), solid = M.ramps[fam].map((r) => lin(r.oklch).map(enc));
+      for (let i = 0; i < 8; i++) if (!(a[i][3] < 1)) f.push(`${id} ${fam} a${i + 1} is opaque (alpha ${a[i][3]})`);
+      for (let i = 1; i < 4; i++) if (!(a[i][3] > a[i - 1][3])) f.push(`${id} ${fam} a${i + 1} alpha ${a[i][3]} does not rise above a${i} (${a[i - 1][3]})`);
+      a.forEach((x, i) => { const got = x.slice(0, 3).map((c) => c * x[3] + (1 - x[3])); if (got.some((c, k) => Math.abs(c - solid[i][k]) > 0.003)) f.push(`${id} ${fam} a${i + 1} over white is not its solid step`); });
+    }
+  }
+  return f;
+}
+
 function checkTranslucent(j, css, spec, plain) {
   const f = [], num = (s) => s.match(/-?[\d.]+/g).map(Number), isColour = (s) => /^#|\(/.test(s), TOL = [1e-4, 1e-4, 6e-3];
   for (const [id, M] of Object.entries(j.modes)) {
@@ -1191,6 +1206,7 @@ try {
     'neutrals: showcase (24 specimens, flags incl. separation, panels, colours) and its Neutral & surfaces group': () => [...checkShowcase(out6, j6), ...checkShowcase(out8, j8), ...checkShowcaseNeutrals(sc6, j6), ...checkShowcaseNeutrals(sc8, j8)],
     'neutrals: bad values exit 2': () => checkBadRequests(BAD_NEUTRALS),
     'translucent: requested roles emitted in every mode at the requested alpha and base; none without the key': () => checkTranslucent(jT, cssT, TR.translucent, j1),
+    'alpha: light a1 to a8 translucent and rising, each over white its solid step': () => { const o = join(tmp, 'light-alpha'); runSystem({ tonal: false, series: false, dtcg: false, settings: { hueSet: 'radix' } }, o); return checkLightAlpha(readJson(join(o, 'system.json'))); },
     'translucent: bad values exit 2': () => checkBadRequests(BAD_TRANSLUCENT),
     'brand colours: accents exact at step 9 in every mode (brandExact), no auto-dark block, no data roles, a renamed family, anchored families off the cusp': () => checkBrand(jB, cssB, jBL),
     'brand colours: bad roles, anchor steps, autoDark and familyNames exit 2': () => checkBadRequests(BAD_BRAND),
