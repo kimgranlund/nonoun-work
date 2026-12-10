@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `lanes.py finish` counts a root path as named only from the handoff scope lines (`Do:`, `Scope:`, `Files:`, `### Do`), not from Context (T-0983).
 - `sdlc`: `messages.py list` skips a message it cannot read and names it on stderr, instead of failing the whole mailbox (T-0976).
 - `sdlc`: `steps.py` amend and swap refuse a retag base that `dispatch.py` did not record, so a forged `base:` line or `base-sha` no longer passes (T-0973).
 - `sdlc`: `dispatch.py record --no-result` on a solo leaves its `runs.jsonl` row as `status: failed` with `exit_code: 1` (T-0978).
