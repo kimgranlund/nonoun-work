@@ -298,3 +298,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0973: steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line (2026-12-10)
 
 - note: plugins/sdlc/scripts/steps.py:4615 When no dispatch record exists (run.sh-only flow), a `base:` line or base-sha file is still trusted. The builder disclosed this, and the selftest covers it as intended behaviour.
+
+## T-0976: messages.py list skips a message it cannot read instead of failing the whole mailbox (2026-12-10)
+
+- note: plugins/sdlc/scripts/messages.py `cmd_list`: only `list` skips; `read`, `ack`, `reply`, `expire`, `findings` and `count` still refuse an invalid file, as the builder stated and the doc paragraph says.
