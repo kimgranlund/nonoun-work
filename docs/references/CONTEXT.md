@@ -11,6 +11,7 @@ Lookup material: runner, hook and host references. Read the file for the compone
 - [glossary.md](glossary.md)
 - [layered-context-pattern.md](layered-context-pattern.md)
 - [plugin-compatibility.md](plugin-compatibility.md)
+- [release.md](release.md)
 - [sdlc-internals.md](sdlc-internals.md)
 - [subagent-list-style.md](subagent-list-style.md)
 - [visual-anchors.md](visual-anchors.md)

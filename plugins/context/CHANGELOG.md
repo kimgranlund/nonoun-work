@@ -20,7 +20,19 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ### Added
 
-- `context-system`: the `public-front-door` reference for what a published repository shows people and agents (README, `llms.txt`, the agent entry, the repo page, release wording) and the checks that keep it true, synced from the MacBook copy; `profile.json` hashes refreshed (T-0953). Released in marketplace 1.0.29. Context 0.9.0 is recorded in the root changelog under 1.0.23.
+- `context-system`: the `public-front-door` reference for what a published repository shows people and agents (README, `llms.txt`, the agent entry, the repo page, release wording) and the checks that keep it true, synced from the MacBook copy; `profile.json` hashes refreshed (T-0953). Released in marketplace 1.0.29. Context 0.9.0 is recorded below.
+
+## [0.9.0] - 2026-12-03
+
+### Added
+
+- New `council-system` skill for authoring a council system: intake, seats, the roster as data, protocols, convergence, dissent, the trust boundary, enforcement, calibration, hosts and workflows, with roster and council templates (T-0912).
+- New `corpus-kit` kit-authoring skill for plugins that build, evaluate and export a managed corpus: intake, the corpus model, the kit's jobs, the result home, stamping with provenance, hosts, upgrades and a review checklist (T-0916).
+- `context-system`: `entry-files.md` states the Full ICM folder-contract rule once: one root entry, a `CONTEXT.md` per working and hub folder, no nested entry files except plugin roots, and a route row to every `CONTEXT.md`; `icm-architect` cites it (T-0914).
+
+### Changed
+
+- `context-fog-of-war` counts a `CONTEXT.md` folder contract as guidance in its static audit and routing diagnostics, and its skill-internal notes are `CONTEXT.md` files (T-0927, T-0928). Released in marketplace 1.0.23.
 
 ## [0.8.1] - 2026-11-27
 
