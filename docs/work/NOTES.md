@@ -314,3 +314,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0972: dispatch.py record --update accepts only a resumed builder or solo (2026-12-10)
 
 - note: plugins/sdlc/scripts/dispatch.py:7 the usage line for record --update now exceeds the column width of its neighbours.
+
+## T-0977: tickets.py close strips only real file paths before matching follow-ups to tickets (2026-12-10)
+
+- note: plugins/sdlc/scripts/tickets.py:4112 a bare filename with no trailing colon (`x.py fix bug`) is no longer stripped as a path; the builder says this is narrower on purpose.
