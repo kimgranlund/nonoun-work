@@ -2,7 +2,7 @@
 id: T-0954
 title: "context-system: public front door covers npmjs.com and GitHub README rendering"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Constraints
 - No em dashes. The reference stays under the packaging size limit.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L1 (opus) · base: 25b6f06b7c0a
+- Changed: see commits
+- Commits: 7d3b134 T-0954: public front door says how npmjs.com and GitHub render a README and package page; fac6ede T-0954: record lane T-0954-t0954
+- Check: 1 heading and Contents link: pass
+- Check: 2 section names npm pack, repository, keywords, CONTRIBUTING.md and links docs.npmjs.com and docs.g...: pass
+- Check: 3 checks: pass
+- Check: 4 diff scope: pass
