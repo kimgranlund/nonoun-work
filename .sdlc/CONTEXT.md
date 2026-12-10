@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:12f607d690f1 -->
+<!-- sdlc:managed:start v1 sha256:e8fa5599c022 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -29,7 +29,7 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-0979 dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does (docs/work/0979-wait-closed-ticket-state), claimed by nonoun-author 2026-12-10, branch lane/T-0979-t0979
   - T-0980 onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md (docs/work/0980-onboard-work-root-layout), claimed by nonoun-author 2026-12-10, branch lane/T-0980-t0980
   - T-0981 The repo-onboarding spec says how a hub links a child home that has a README (docs/work/0981-onboarding-spec-hub-links), claimed by nonoun-author 2026-12-10, branch lane/T-0981-t0981
-  - T-0982 ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 (docs/work/0982-design-node-test-form), claimed by nonoun-author 2026-12-10
+  - T-0982 ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 (docs/work/0982-design-node-test-form), claimed by nonoun-author 2026-12-10, branch lane/T-0982-t0982
 - paused: 0
 - blocked: 0
 - done: 933
