@@ -70,6 +70,7 @@
 - [Release 1.0.15](reports/2026-11-27-release-1-0-15.md): `sdlc` 1.1.1, `context` 0.8.1 and `design` 0.8.1, with skill descriptions inside the claude.ai limits and a packaging gate for them.
 - [Release 1.0.16](reports/2026-11-27-release-1-0-16.md): `design` 0.9.0 with the `ui-colors` named-color DTCG reference.
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
+- [Release 1.0.32](reports/2026-12-10-release-1-0-32.md): fixes from a `context-system` review: `sdlc` 1.5.2 drops stale router blocks and gates broken live-doc links, a release runbook, `docs/work/DECISIONS.md` and a triaged `NOTES.md`.
 - [Release 1.0.31](reports/2026-12-10-release-1-0-31.md): issue forms, a pull request template and `CONTRIBUTING.md`; every plugin's manifests link the repository (patch bumps for all six plugins).
 - [Release 1.0.30](reports/2026-12-10-release-1-0-30.md): `context` 0.10.1 says how npmjs.com and GitHub render a README and package page.
 - [Release 1.0.29](reports/2026-12-10-release-1-0-29.md): `context` 0.10.0 adds the `context-system` public front door reference, synced from the MacBook copy.

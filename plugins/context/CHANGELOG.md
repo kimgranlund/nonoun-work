@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-10
+
+### Fixed
+
+- This changelog gains its missing 0.9.0 section (T-0958). Released in marketplace 1.0.32.
+
 ## [0.10.2] - 2026-12-10
 
 ### Added

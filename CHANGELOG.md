@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.32] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-32.md](docs/reports/2026-12-10-release-1-0-32.md). Marketplace release: `sdlc` 1.5.2, `context` 0.10.3 and `brand-design` 0.16.2; `design` 0.10.5, `dev-tools` 0.1.4 and `rsi` 0.2.11 are unchanged. The fixes come from a `context-system` review of this repository.
+
 ### Fixed
 
 - `sdlc`: `tickets.py roadmap` drops a leftover `sdlc-lite:managed` router block when it refreshes a router and refuses, writing nothing, on a malformed one; this repo's `.sdlc/CONTEXT.md`, `.sdlc/AGENTS.md` and `docs/work/CONTEXT.md` no longer open with a stale ticket list (T-0956).
