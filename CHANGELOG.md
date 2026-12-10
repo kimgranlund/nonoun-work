@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `design`: the `explore-variants` template page is up to 1280px wide for specimens while prose, the lede and facts stay at 66ch, and the width stress reaches the new width; `check.mjs` fails a page back at 780px (issue #116, T-0967).
 - `design`: the `explore-variants` UI recipe drives a base-size stress through the system's root or its documented token, never a wrapper, measures text size with the box, and turns a fluid scale off (issue #114, T-0969).
 - `sdlc`: every `run_guard` and `red_first` call in `steps.py`, `redck.py`, `specgate.py` and `traces/rerun.py` passes its own scratch dir, so guard and red spans no longer inherit the caller's `SDLC_TMP_WORKTREES`; a selftest case fails on any call without one (T-0964).
 - `sdlc`: the lane, gate-lock, close and settle specs and references match the code (setup failure line, the CPU-count load cap, the bookkeeping exception to `integration dirty`, `skips.md` moving only when untracked, the `live` lane kind, when settle keeps the integration tree); the `.sdlc` routers no longer cite `plugins/sdlc-lite/` (T-0960).
