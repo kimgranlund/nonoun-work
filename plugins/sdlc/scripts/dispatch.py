@@ -969,11 +969,11 @@ def recover_root(root, open_only=False):
 
 
 def running_attempt(root, name):
-    """The path of an attempt record under root/.sdlc for agent name that attempt_state reads as running, else None."""
+    """The path of an attempt record under root/.sdlc for agent name that attempt_state_at reads as running, else None."""
     for directory in attempt_dirs(root):
         for path in sorted(Path(directory).glob('*.attempt.json')):
             data = read_attempt(path)
-            if name in (data.get('agent_name'), data.get('name')) and attempt_state(data) == 'running':
+            if name in (data.get('agent_name'), data.get('name')) and attempt_state_at(path, data) == 'running':
                 return path
     return None
 
@@ -1177,7 +1177,7 @@ def wait(dispatch_file, timeout=None, interval=2.0):
     attempt = Path(d['attempt_file']) if d.get('attempt_file') else None  # a solo_run.py dispatch has none: wait on the result alone
     deadline = None if timeout is None else time.monotonic() + timeout
     while True:
-        state = attempt_state(read_attempt(attempt)) if attempt and attempt.is_file() else 'running'
+        state = attempt_state_at(attempt, read_attempt(attempt)) if attempt and attempt.is_file() else 'running'  # T-0979: a closed ticket's running attempt is orphaned
         if (result.is_file() and result.stat().st_size) or state != 'running':
             stem = attempt.name[:-len('.attempt.json')] if attempt else result.stem
             line = next((l for l in status(attempt.parent) if l.split(' ', 1)[0] == stem), None) if attempt else None
@@ -1245,7 +1245,7 @@ def resume(name, root='.'):
         data = read_attempt(path)
         if name not in (data.get('name'), data.get('agent_name')):
             continue
-        state = attempt_state(data)
+        state = attempt_state_at(path, data)  # T-0979
         silent = False
         if state == 'running' and inner_loop(path):
             transcript = find_subagent_transcript(data.get('agent_id'))
@@ -3470,6 +3470,19 @@ def selftest(spec=None, listing=False):
         case('closed ticket: status reads a running attempt orphaned once its ticket is done, with no over-budget token',
              len(shut) == 1 and ' orphaned builder-L2 ' in shut[0] and 'over-budget' not in shut[0])
         case('closed ticket: recover would mark it interrupted', recover_orphans(R(tr / '.sdlc' / 'ob'), dry_run=True)[0] == [Path(ob['attempt_file']).name])
+        # T-0979: wait, resume and the agent-name busy lookup read the same closed-ticket rule status does.
+        pw = subprocess.run([sys.executable, str(HERE / 'dispatch.py'), 'wait', '--timeout', '3', ob['dispatch_file']], cwd=str(tr), capture_output=True, text=True)
+        case('closed ticket: wait ends at once with the orphaned status line, got %r' % (pw.stdout or pw.stderr),
+             pw.returncode == 0 and pw.stdout.startswith('builder-L2 orphaned builder-L2 '))
+        ob_name = json.loads(Path(ob['attempt_file']).read_text()).get('name') or json.loads(Path(ob['attempt_file']).read_text()).get('agent_name')
+        try:
+            ladder = resume(ob_name, str(tr))
+        except Refuse as e:
+            ladder = [str(e)]
+        case('closed ticket: resume offers the ladder for its running attempt, not a refusal, got %r' % ladder[0],
+             bool(ob_name) and 'SendMessage' in ladder[0])
+        case('closed ticket: the agent-name busy lookup does not call its running attempt running',
+             running_attempt(str(tr), ob_name) is None)
         put(tr / '.sdlc' / 'ob' / 'handoff.md')
         case('negative control: the same attempt reads running while its ticket is open', ' running builder-L2 ' in status(R(tr / '.sdlc' / 'ob'))[0])
 
