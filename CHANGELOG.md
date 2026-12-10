@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `sdlc`: `/sdlc:charter` asks for a repo's mission, principles, goals and KPIs in grounded question rounds and writes `docs/goals` and `docs/kpi` files that pass `docs_check` G-1 to G-5 (T-0985).
+
 ### Fixed
 
 - `sdlc`: `dispatch.py` `wait`, `resume` and `prune --add` read a closed ticket attempt as `status` does (T-0979).
