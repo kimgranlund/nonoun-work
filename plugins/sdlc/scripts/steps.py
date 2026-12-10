@@ -4105,7 +4105,8 @@ def red_at_base(plan, task_dir):
         if r.returncode != 0:
             print(f'steps review: red-at-base skipped: git worktree add failed: {r.stderr.strip()}', file=sys.stderr)
             return []
-        red_first(items, str(tree), str(tree), base, ran)
+        (holder / 'spans').mkdir()
+        red_first(items, str(tree), str(tree), base, ran, tmp=str(holder / 'spans'))
     finally:
         subprocess.run(['git', '-C', top, 'worktree', 'remove', '--force', str(tree)], capture_output=True,
                        stdin=subprocess.DEVNULL, timeout=120)
@@ -4616,8 +4617,9 @@ def red_green_at_base(d, target, base, timeout):
                            capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
         if r.returncode != 0:
             return f'git worktree add at base {base} failed: {r.stderr.strip()}'
+        (holder / 'spans').mkdir()
         for s in spans:
-            rc, _ = run_guard(s, str(tree), timeout, base)
+            rc, _ = run_guard(s, str(tree), timeout, base, str(holder / 'spans'))
             if rc != 0:
                 why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
                 return f'`{s}` is not green at base {base} ({why})'
@@ -4708,14 +4710,15 @@ def swap(step_dir, timeout=300):
     cwd = top or str(d)
     before = tree_state(top) if top else None
     detail, red = [], []
-    for s in spans:
-        rc, tail = run_guard(s, cwd, timeout, base)
-        if rc == 0:
-            continue
-        why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
-        detail.append(f'steps swap: {d}: new criterion span is red now ({why}): {s}')
-        detail += [f'  {t}' for t in tail]
-        red.append(f'red now: {s}')
+    with span_tmp(top) as tmp:
+        for s in spans:
+            rc, tail = run_guard(s, cwd, timeout, base, tmp)
+            if rc == 0:
+                continue
+            why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
+            detail.append(f'steps swap: {d}: new criterion span is red now ({why}): {s}')
+            detail += [f'  {t}' for t in tail]
+            red.append(f'red now: {s}')
     after = tree_state(top) if before is not None else None
     changed = tree_changes(before, after) if after is not None else []
     if changed:
@@ -4869,17 +4872,18 @@ def amend(step_dir, timeout=300):
         cwd = top or str(d)
         before = tree_state(top) if top and guard else None
         detail, bad = [], []
-        for s in spans:
-            rc, tail = run_guard(s, cwd, timeout, base)
-            if guard and rc != 0:
-                why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
-                detail.append(f'steps amend: {d}: new (guard) span is red now ({why}): {s}')
-                detail += [f'  {t}' for t in tail]
-                bad.append(f'(guard) red now: {s}')
-            elif red_line and not guard and (rc is None or rc == 0):
-                why = f'timed out after {timeout:g}s' if rc is None else 'exit 0'
-                detail.append(f'steps amend: {d}: new (red) span is not red before the build ({why}): {s}')
-                bad.append(f'(red) green now: {s}')
+        with span_tmp(top) as tmp:
+            for s in spans:
+                rc, tail = run_guard(s, cwd, timeout, base, tmp)
+                if guard and rc != 0:
+                    why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
+                    detail.append(f'steps amend: {d}: new (guard) span is red now ({why}): {s}')
+                    detail += [f'  {t}' for t in tail]
+                    bad.append(f'(guard) red now: {s}')
+                elif red_line and not guard and (rc is None or rc == 0):
+                    why = f'timed out after {timeout:g}s' if rc is None else 'exit 0'
+                    detail.append(f'steps amend: {d}: new (red) span is not red before the build ({why}): {s}')
+                    bad.append(f'(red) green now: {s}')
         after = tree_state(top) if before is not None else None
         changed = tree_changes(before, after) if after is not None else []
         if changed:
@@ -5128,7 +5132,8 @@ def widen(step_dir, paths, timeout=300, reason=None, tree=None):
     base = base_sha(top, d)
     before = tree_state(top) if top else None
     detail, red = [], []
-    rc, tail = run_guard(new, cwd, timeout, base)
+    with span_tmp(top) as tmp:
+        rc, tail = run_guard(new, cwd, timeout, base, tmp)
     if rc != 0:
         why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
         detail.append(f'steps widen: {d}: widened scope span is red now ({why}): {new}')
@@ -5926,6 +5931,32 @@ def selftest():
         finally:
             if saved_tmpwt is not None:
                 os.environ['SDLC_TMP_WORKTREES'] = saved_tmpwt
+
+        # (T-0964) every run_guard and red_first call in the scripts passes a tmp dir, so no span inherits
+        # SDLC_TMP_WORKTREES; a call that omits tmp, or passes None, is named with its file and line
+        def tmp_misses(src, name):
+            import ast
+            out = []
+            for node in ast.walk(ast.parse(src)):
+                f = node.func if isinstance(node, ast.Call) else None
+                fn = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+                pos = {'run_guard': 4, 'red_first': 5}.get(fn)
+                if pos is None:
+                    continue
+                arg = next((k.value for k in node.keywords if k.arg == 'tmp'),
+                           node.args[pos] if len(node.args) > pos else None)
+                if arg is None or (isinstance(arg, ast.Constant) and arg.value is None):
+                    out.append(f'{name}:{node.lineno}')
+            return out
+
+        here = pathlib.Path(__file__).resolve().parent
+        no_tmp = [m for f in sorted(here.rglob('*.py'))
+                  for m in tmp_misses(f.read_text(encoding='utf-8'), str(f.relative_to(here)))]
+        check(f'(T-0964) every run_guard and red_first call passes tmp{": missing at " + ", ".join(no_tmp) if no_tmp else ""}',
+              no_tmp == [])
+        check('(T-0964) the tmp scan names a call that omits tmp or passes None (negative control)',
+              tmp_misses('run_guard(s, c, 9, b)\nsteps.red_first(i, t, c, b, r)\nred_first(i, t, c, b, tmp=None)\n'
+                         'run_guard(s, c, 9, b, x)\nred_first(i, t, c, b, tmp=x)\n', 'x') == ['x:1', 'x:2', 'x:3'])
 
         # (T-0377) the plan folder lacks the file the guard greps; the lane tree has it
         lane_tree = tmp / 'n-lane-tree'
@@ -7382,7 +7413,10 @@ def selftest():
 
         def w_green(r, d):
             span = w_span(d)
-            return span is not None and run_guard(span, str(r), 30, base_sha(str(r), d))[0] == 0
+            if span is None:
+                return False
+            with span_tmp(str(r)) as spans_tmp:
+                return run_guard(span, str(r), 30, base_sha(str(r), d), spans_tmp)[0] == 0
 
         def widen_refused(name, d, argv_paths, needle=None):
             before = snapshot(d)

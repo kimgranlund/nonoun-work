@@ -4,6 +4,18 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `dispatch.py` picks the solo record to prune by its `runs.jsonl` order, never by file modification time (T-0965).
+- `sdlc`: `fanout.py land` drops a stale open folder only for a direct task folder's `handoff.md`, so a nested closed folder no longer makes an unrelated open folder read as stale (T-0963).
+- `design`: every `explore-variants` variant, later rounds included, reads every shared control or names the one it ignores in `data-fb-ignores`; `check.mjs` flags a variant that stays the same, and `check.mjs --page` runs the probe on any built page (issue #113, T-0968).
+- `design`: the `explore-variants` template page is up to 1280px wide for specimens while prose, the lede and facts stay at 66ch, and the width stress reaches the new width; `check.mjs` fails a page back at 780px (issue #116, T-0967).
+- `design`: the `explore-variants` UI recipe drives a base-size stress through the system's root or its documented token, never a wrapper, measures text size with the box, and turns a fluid scale off (issue #114, T-0969).
+- `sdlc`: every `run_guard` and `red_first` call in `steps.py`, `redck.py`, `specgate.py` and `traces/rerun.py` passes its own scratch dir, so guard and red spans no longer inherit the caller's `SDLC_TMP_WORKTREES`; a selftest case fails on any call without one (T-0964).
+- `sdlc`: the lane, gate-lock, close and settle specs and references match the code (setup failure line, the CPU-count load cap, the bookkeeping exception to `integration dirty`, `skips.md` moving only when untracked, the `live` lane kind, when settle keeps the integration tree); the `.sdlc` routers no longer cite `plugins/sdlc-lite/` (T-0960).
+- `context` and `rsi`: the `council-system` skill names the `capped` and `split` verdicts, the "Check that refuses" column and a filled roster example; the council engine spec cites the right skill lines; the `rsi` README installs `rsi@nonoun-work` from `kimgranlund/nonoun-work` and names `adapters/claude/hooks.json` (T-0961).
+- Repository: the root README says the `brand-corpus` MCP runs under Claude Code and Codex, where Codex needs `BRAND_CORPUS_DIR`; it no longer calls the MCP Claude Code only (T-0962).
+
 ## [1.0.32] - 2026-12-10
 
 Report: [docs/reports/2026-12-10-release-1-0-32.md](docs/reports/2026-12-10-release-1-0-32.md). Marketplace release: `sdlc` 1.5.2, `context` 0.10.3 and `brand-design` 0.16.2; `design` 0.10.5, `dev-tools` 0.1.4 and `rsi` 0.2.11 are unchanged. The fixes come from a `context-system` review of this repository.

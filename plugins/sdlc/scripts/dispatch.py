@@ -1773,19 +1773,22 @@ def prune_forget_stale(root):
 
 
 def prune_solo_name(dirs, default):
-    """The live Agent name of a landed solo: the name in the newest solo *.dispatch.json in a ticket folder or its records
-    dir (fanout prep writes <id>-solo, solo_run.py <n>-solo-<level>), searched in the order given; default when none (T-0601)."""
+    """The live Agent name of a landed solo: the name of the newest solo *.dispatch.json in a ticket folder or its records
+    dir (fanout prep writes <id>-solo, solo_run.py <n>-solo-<level>), searched in the order given; default when none (T-0601).
+    Newest by order.py's rule, never file time (T-0965, as steps.solo_report, T-0786): a record whose attempt_id has a
+    runs.jsonl row ranks by that row's line, after the unrecorded ones, which rank by file name."""
     for d in dirs:
+        rows = {str(rec.get('attempt_id')): i for i, rec in order.records(d) if rec.get('attempt_id')}
         found = []
         for where in {Path(d), Path(order.records_dir(d))}:
             for f in where.glob('*.dispatch.json'):
                 try:
                     j = json.loads(f.read_text(encoding='utf-8'))
-                    mtime = f.stat().st_mtime
                 except (OSError, ValueError):
                     continue
                 if isinstance(j, dict) and j.get('role') == 'solo' and j.get('name'):
-                    found.append((mtime, j['name']))
+                    a = str(j.get('attempt_id'))
+                    found.append(((1, rows[a], '') if a in rows else (0, -1, f.name), j['name']))
         if found:
             return max(found)[1]
     return default
@@ -5427,7 +5430,7 @@ def selftest(spec=None, listing=False):
             main(['prune', '--root', str(rp)])
         case('prune on an empty queue says so', empty.getvalue().strip() == 'prune: nothing queued')
 
-    @cases(24)
+    @cases(25)
     def cases_9_queue_to_11():
         # T-0601: a landed solo is queued under its dispatch name, entries carry their session, and the listing shows
         # only the current session's.
@@ -5447,6 +5450,18 @@ def selftest(spec=None, listing=False):
         case('T-0601 a solo landed through finish or fanout land is queued under its dispatch name (0901-solo-L2), '
              'a fanout prep dispatch keeps T-0903-solo, and no dispatch record falls back to T-0902-solo',
              [e['name'] for e in prune_read(str(sq))] == ['0901-solo-L2', 'T-0902-solo', 'T-0903-solo'])
+        # T-0965: the newest solo record is the one with the latest runs.jsonl row, never the newest file time; a record
+        # with no row ranks below one that has a row (negative control: the older-mtime row-1 record must still win).
+        pn = sq_lane / '.sdlc' / 'pn'
+        put(pn / 'handoff.md')
+        pnr = order.records_dir(pn, create=True)
+        for nm, att in (('pn-a', 'att-a'), ('pn-b', 'att-b'), ('pn-c', 'att-c')):
+            put(pnr / (nm + '.dispatch.json'), json.dumps(dict(name=nm, role='solo', level='L1', attempt_id=att)))
+        (pnr / 'runs.jsonl').write_text(''.join(json.dumps(dict(role='solo', level='L1', attempt_id=a)) + '\n' for a in ('att-b', 'att-a')))
+        for nm, age in (('pn-a', 300), ('pn-b', 200), ('pn-c', 0)):
+            os.utime(pnr / (nm + '.dispatch.json'), (time.time() - age, time.time() - age))
+        case('T-0965 prune_solo_name ranks solo dispatch records by runs.jsonl row (pn-a, row 1) not file time (pn-c newest, '
+             'no row; pn-b newer than pn-a)', prune_solo_name([str(pn)], 'dflt') == 'pn-a' and prune_solo_name([str(tmp / 'none')], 'dflt') == 'dflt')
         put(tmp / 'sq-verifier.md', '## Verdict\npass\n')
         with contextlib.redirect_stdout(io.StringIO()):
             queue_prune(dict(prune=True, name='0901-verifier-L2', role='verifier', level='L2', artifacts_dir=str(tmp),

@@ -29,7 +29,7 @@ Read the row whose question is open, do the work, then stop.
 | What fields does a roster row hold; how do sub-councils, groups, leads and vacancies work; how do I mint or retire a seat? | [Roster and seats](references/roster.md) | Writing or checking a roster or persona file, or changing who sits |
 | Which protocol, who sees what at each step, how does a run converge, what does the verdict and the dissent record look like? | [Protocol and convergence](references/protocol.md) | Choosing or writing the protocol, the visibility matrix, the convergence rule or the verdict shape |
 | What must a script or hook enforce, how is reviewed material kept as data, how is the council calibrated, what changes per host? | [Enforcement, calibration and hosts](references/enforcement.md) | Writing checks, a calibration set, or the run modes table |
-| A blank roster | [roster.json](templates/roster.json) | Starting a roster file |
+| A filled roster example | [roster.json](templates/roster.json) | Starting a roster file; replace the example council, seats and `YYYY-MM-DD` dates |
 | A blank council file | [COUNCIL.md](templates/COUNCIL.md) | Starting the council file |
 
 ## Principles
@@ -129,7 +129,7 @@ Decide how a minority view survives to the output.
 
 - Tension entry: in a critique synthesis, a stance disagreement is quoted verbatim beside the verdict.
 - Hung vote: reported as hung with both readings.
-- Dissent record: required when a run closes at a cap with an open high-severity objection. Choose a record writer that refuses a closing report without one when the result drives a decision that is hard to reverse.
+- Dissent record: required when a run closes `capped` or `split` with an open high-severity objection. Choose a record writer that refuses a closing report without one when the result drives a decision that is hard to reverse.
 
 Produces: the dissent section of the verdict template; a record check when the refusal is scripted.
 

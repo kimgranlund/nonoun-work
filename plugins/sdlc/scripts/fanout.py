@@ -1816,7 +1816,7 @@ def drop_stale_open(wt, root):
         return [], ''
     trel = pathlib.PurePosixPath(os.path.relpath(tdir, wt)).as_posix()
     held = {pathlib.PurePosixPath(x).parent.name
-            for x in git_out(wt, 'ls-files', '--', f'{trel}/*/handoff.md').splitlines() if x}
+            for x in git_out(wt, 'ls-files', '--', f':(glob){trel}/*/handoff.md').splitlines() if x}
     closed = {n[1:5]: n for n in sorted(held) if tickets.DOT_RE.fullmatch(n)}
     stale = sorted(n for n in held if tickets.PREFIX_RE.match(n) and n[:4] in closed)
     differing = [f'{trel}/{n} holds what {closed[n[:4]]} lacks: {", ".join(adds)}'
@@ -5922,6 +5922,28 @@ def selftest(spec=None, listing=False):
                    and 'dropped stale open folder' not in so1.stdout
                    and '.sdlc/0002-t2/handoff.md' not in so_tree and '.sdlc/.0002-t2/handoff.md' in so_tree
                    and 'f1.txt' not in ' '.join(so_tree))
+
+    @cases(1)
+    def t0963():
+        # T-0963: drop_stale_open reads only direct task folders; a handoff.md nested inside a ticket folder is no ticket
+        nd = tmp / 'stale-nested'
+        nd.mkdir()
+        (nd / '.sdlc').mkdir()
+        (nd / '.sdlc' / 'config').write_text('ticket_folders: numbered\n', encoding='utf-8')
+        body = '---\nid: T-0003\ntitle: "t"\ntype: chore\nstatus: ready\nsize: L1\npriority: P2\ndepends: []\ncreated: 2026-01-01\n---\n'
+        for d in ('0001-a', '0001-a/sub/0002-y', '0001-a/sub/.0002-x', '0003-z', '.0003-z'):  # the nested pair is the defect
+            (nd / '.sdlc' / d).mkdir(parents=True, exist_ok=True)
+            (nd / '.sdlc' / d / 'handoff.md').write_text(body, encoding='utf-8')
+        for args_ in (('init', '-q', '-b', 'main'), ('config', 'user.name', 'fanout selftest'),
+                      ('config', 'user.email', 'selftest@example.invalid'), ('config', 'commit.gpgsign', 'false'),
+                      ('add', '-A'), ('commit', '-q', '-m', 'fixture')):
+            sh(nd, *args_)
+        try:
+            gone, why = drop_stale_open(nd, nd / '.sdlc')
+        except Refuse as e:
+            gone, why = str(e), 'refused'
+        expect(f'case 23 nested handoff (T-0963): a nested open/closed pair is ignored while the direct pair 0003-z is '
+               f'dropped, got gone={gone!r} why={why!r}', gone == ['.sdlc/0003-z'] and why == '')
 
     @cases(2)
     def case_24():

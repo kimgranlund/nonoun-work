@@ -271,3 +271,29 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `.sdlc/CONTEXT.md` and `.sdlc/AGENTS.md` hand text `## Other records` still names `plugins/sdlc-lite/...` paths (builder reported it, out of scope per ticket); candidate new ticket.
 - note: criterion 1's `grep -c` span exits 1 on a correct tree; a future criterion could use `! grep -q`.
 - note: intent item 3 holds: `router_files` still writes `.sdlc/AGENTS.md` (forward) and `.sdlc/CLAUDE.md` (claude), so both stay.
+
+## T-0962: Root README stops calling the brand-corpus MCP Claude Code only (2026-12-10)
+
+- note: README.md:11 says "Codex needs `BRAND_CORPUS_DIR`" where the handoff said `corpus_dir`; `BRAND_CORPUS_DIR` is the correct Codex-side name per plugins/brand-design/AGENTS.md:41.
+
+## T-0964: Every run_guard and red_first caller passes a tmp dir (2026-12-10)
+
+- note: redck.py deviations printed no process deviation lines; no (red) criteria in this handoff.
+
+## T-0969: explore-variants: a base-size stress drives the system root, and text size is measured (2026-12-10)
+
+- note: `plugins/design/AGENTS.md` "differs from source" should gain that `references/ui.md` has a size-stress section from issue #114 (drive the base size through the root or the system's token, measure text size with the box, turn off a fluid scale). The conductor records this after the wave lands.
+- note: criterion #3's check cannot go red from this change, since only a reference doc changed and no check case covers it. That matches the handoff's "item 4 not applied" branch.
+
+## T-0967: explore-variants: the template page is wide enough for specimens (2026-12-10)
+
+- note: no SKILL.md or reference line states 780px (grep for 780 under explore-variants finds only the check control), so Do item 4 needed no edit.
+
+## T-0968: explore-variants: every variant reads the shared stress controls (2026-12-10)
+
+- note: the new `--page` mode skips text inputs and a number input without min and max, and has been run only on the fixture, as the builder reported (check.mjs `unstepped` branch).
+- note: the conductor should add to plugins/design/AGENTS.md's differs-from-source line: the shared-controls rule and check of issue #113 (`data-fb-ignores`, `check.mjs --page`, T-0968).
+
+## T-0963: fanout.py handoff pathspec matches only direct task folders (2026-12-10)
+
+- note: the solo report says the build is uncommitted, but git status is clean and the diff sits in a commit on the lane; neither affects the verdict.

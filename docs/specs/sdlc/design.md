@@ -2,7 +2,7 @@
 
 Version 0.4, 2026-10-04. Proposal. Nothing here is built. Tickets T-0189, T-0190, T-0191, T-0192.
 
-Superseded in part by 0.23.0 lean work records (T-0539 to T-0545): a ticket's committed record is its `handoff.md` (plus `skips.md` until a fanout close moves it), closed with a `## Outcome` that `tickets.py close` writes; role results, step folders, attempts and `runs.jsonl` live in the ignored records dir `.sdlc/runtime/tasks/<folder>/`; the filer runs only when asked (`/file`, `close --filer`). Statements below about where artifacts live and when the filer runs describe 0.22 and earlier.
+Superseded in part by 0.23.0 lean work records (T-0539 to T-0545): a ticket's committed record is its `handoff.md` (plus `skips.md`, which a close moves into the records dir only while it is untracked; a tracked one stays), closed with a `## Outcome` that `tickets.py close` writes; role results, step folders, attempts and `runs.jsonl` live in the ignored records dir `.sdlc/runtime/tasks/<folder>/`; the filer runs only when asked (`/file`, `close --filer`). Statements below about where artifacts live and when the filer runs describe 0.22 and earlier.
 
 v0.4 applies the second review's eleven findings. v0.3 recorded the user's decisions (see Resolved decisions) and applies the second independent review (`../validation/lean-sdlc-design-review-2.md`). v0.2 applied the first independent review (`../validation/lean-sdlc-design-review.md`, verdict not ready at v0.1): the plan record keeps the existing planner result names, batched verification needs a runner change first, the layout move is re-scoped around a path resolver, and the build order is re-cut so each file has one writer.
 

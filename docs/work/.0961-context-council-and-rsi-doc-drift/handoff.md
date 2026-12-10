@@ -2,14 +2,12 @@
 id: T-0961
 title: "council-system, council engine spec and rsi README match their sources"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
 claimed_by: nonoun-author 2026-12-10
-branch: lane/T-0961-t0961
-worktree: ../nonoun-work.worktrees/T-0961-t0961
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -38,3 +36,12 @@ The context plugin's council-system skill, the council engine spec and the rsi R
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 316a5116ca1d
+- Changed: see commits
+- Commits: 5c74c0a T-0961: council-system, council engine spec and rsi README match their sources; 651be29 T-0961: record lane T-0961-t0961
+- Check: 1 Each kept item: the changed line agrees with the file it cites: pass
+- Check: 2 `grep -n 'adia' plugins/rsi/README.md | grep -v 'v0\.'` prints no install line: pass
+- Check: 3 `python3 scripts/check-packaging.py` exit 0 and `git diff --check`: pass

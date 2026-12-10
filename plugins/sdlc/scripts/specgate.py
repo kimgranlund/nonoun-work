@@ -160,7 +160,8 @@ def cmd_red(target, step=None, timeout=steps.DEFAULT_GUARD_TIMEOUT):
         print(f'specgate: red-first: no (red) criteria in {source}')
         return 0
     top = steps.git_toplevel(bdir)
-    found = steps.red_first([(n, t, timeout) for t in spans], top, top or str(bdir), steps.base_sha(top, bdir))
+    with steps.span_tmp(top) as tmp:
+        found = steps.red_first([(n, t, timeout) for t in spans], top, top or str(bdir), steps.base_sha(top, bdir), tmp=tmp)
     if found:
         for m in found:
             print(f'specgate: red-first: {m}', file=sys.stderr)
