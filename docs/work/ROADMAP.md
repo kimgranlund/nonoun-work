@@ -6,10 +6,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0972 | [0972-record-update-scope](0972-record-update-scope/handoff.md) | dispatch.py record --update accepts only a resumed builder or solo | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0972-t0972) |
-| T-0974 | [0974-branch-verdict-stale-pass](0974-branch-verdict-stale-pass/handoff.md) | fanout.py land never accepts a verifier pass left from an earlier attempt | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0974-t0974) |
 | T-0975 | [0975-skips-path-main-fallback](0975-skips-path-main-fallback/handoff.md) | skips.md readers fall back to the main checkout when the lane twin lacks the file | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0975-t0975) |
 | T-0977 | [0977-close-path-skip-regex](0977-close-path-skip-regex/handoff.md) | tickets.py close strips only real file paths before matching follow-ups to tickets | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0977-t0977) |
 | T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0979-t0979) |
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
 
-Closed: 940 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 941 done, 31 dropped (git log or .NNNN-* folders)

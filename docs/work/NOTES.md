@@ -306,3 +306,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0983: lanes.py finish counts a root path as named only from the handoff scope lines (2026-12-10)
 
 - note: plugins/sdlc/scripts/lanes.py:223 the edited docstring line is longer than the lines around it.
+
+## T-0974: fanout.py land never accepts a verifier pass left from an earlier attempt (2026-12-10)
+
+- note: plugins/sdlc/scripts/fanout.py:2567 branch_born returns None when the lane branch has no reflog, so the stale-pass bound is skipped in that case (the builder reports it as still open).
