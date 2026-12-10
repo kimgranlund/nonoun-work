@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: the lane, gate-lock, close and settle specs and references match the code (setup failure line, the CPU-count load cap, the bookkeeping exception to `integration dirty`, `skips.md` moving only when untracked, the `live` lane kind, when settle keeps the integration tree); the `.sdlc` routers no longer cite `plugins/sdlc-lite/` (T-0960).
 - `context` and `rsi`: the `council-system` skill names the `capped` and `split` verdicts, the "Check that refuses" column and a filled roster example; the council engine spec cites the right skill lines; the `rsi` README installs `rsi@nonoun-work` from `kimgranlund/nonoun-work` and names `adapters/claude/hooks.json` (T-0961).
 - Repository: the root README says the `brand-corpus` MCP runs under Claude Code and Codex, where Codex needs `BRAND_CORPUS_DIR`; it no longer calls the MCP Claude Code only (T-0962).
 
