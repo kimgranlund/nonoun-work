@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0952 | [0952-explore-variants-late-pressed-reread](0952-explore-variants-late-pressed-reread/handoff.md) | explore-variants: Compare re-reads a copied button group's pressed state after the page's click settles | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0952-t0952) |
 
-Closed: 913 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 914 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

@@ -2,7 +2,7 @@
 id: T-0952
 title: "explore-variants: Compare re-reads a copied button group's pressed state after the page's click settles"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,13 @@ The copied buttons' `aria-pressed` values match the page's buttons once the page
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. Keep the feedback JSON shape unchanged.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 4107c297b5b2
+- Changed: see commits
+- Commits: 1848cf2 T-0952: explore-variants Compare re-reads a copied group's pressed state after the page's click settles; def997f T-0952: record lane T-0952-t0952
+- Check: 1 `node scripts/check.mjs <scratch>` passes in Chromium and WebKit with the new late aria-pressed c...: pass
+- Check: 2 The new check fails on the unchanged feedback.js in both engines: pass
+- Check: 3 `python3 scripts/check-packaging.py` exits 0 and `git diff --check` is clean: pass
+- Follow-up: note: plugins/design/skills/explore-variants/assets/feedback.js:280 the... -> notes.md
