@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `design`: `explore-variants` prototype CSS is scoped to its variant, a variant switched to the real implementation drops its helpers and re-copies the system bundle, and an in-page check flags an as-built specimen whose size the page's own CSS changes (issue #115, T-0970).
 - `sdlc`: `dispatch.py` picks the solo record to prune by its `runs.jsonl` order, never by file modification time (T-0965).
 - `sdlc`: `fanout.py land` drops a stale open folder only for a direct task folder's `handoff.md`, so a nested closed folder no longer makes an unrelated open folder read as stale (T-0963).
 - `design`: every `explore-variants` variant, later rounds included, reads every shared control or names the one it ignores in `data-fb-ignores`; `check.mjs` flags a variant that stays the same, and `check.mjs --page` runs the probe on any built page (issue #113, T-0968).
