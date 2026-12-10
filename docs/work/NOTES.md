@@ -279,3 +279,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0964: Every run_guard and red_first caller passes a tmp dir (2026-12-10)
 
 - note: redck.py deviations printed no process deviation lines; no (red) criteria in this handoff.
+
+## T-0969: explore-variants: a base-size stress drives the system root, and text size is measured (2026-12-10)
+
+- note: `plugins/design/AGENTS.md` "differs from source" should gain that `references/ui.md` has a size-stress section from issue #114 (drive the base size through the root or the system's token, measure text size with the box, turn off a fluid scale). The conductor records this after the wave lands.
+- note: criterion #3's check cannot go red from this change, since only a reference doc changed and no check case covers it. That matches the handoff's "item 4 not applied" branch.
