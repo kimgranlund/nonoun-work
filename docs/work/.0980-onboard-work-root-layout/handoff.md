@@ -2,7 +2,7 @@
 id: T-0980
 title: "onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,11 @@ onboard keeps docs_check green when it picks a ticket home in a repo with docs/l
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 4a7b44030e0b
+- Changed: see commits
+- Commits: 8ad22c6 T-0980: onboard keeps docs_check green with docs/layout.md; f82bbf9 T-0980: record lane T-0980-t0980
+- Check: 1 onboard.py selftest passes and the new case fails on unchanged code: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` is clean: pass

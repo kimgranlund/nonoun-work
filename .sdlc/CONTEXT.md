@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:92cae191a64e -->
+<!-- sdlc:managed:start v1 sha256:eeafa7b2a18b -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -18,15 +18,14 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-0985 An sdlc skill draws out mission, principles, goals and KPIs and writes them to docs/goals and docs/kpi (docs/work/0985-charter-skill)
 - ready: 1
   - T-0986 ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent (docs/work/0986-alpha-light-over-white)
-- claimed: 5
+- claimed: 4
   - T-0972 dispatch.py record --update accepts only a resumed builder or solo (docs/work/0972-record-update-scope), claimed by nonoun-author 2026-12-10, branch lane/T-0972-t0972
   - T-0975 skips.md readers fall back to the main checkout when the lane twin lacks the file (docs/work/0975-skips-path-main-fallback), claimed by nonoun-author 2026-12-10, branch lane/T-0975-t0975
   - T-0977 tickets.py close strips only real file paths before matching follow-ups to tickets (docs/work/0977-close-path-skip-regex), claimed by nonoun-author 2026-12-10, branch lane/T-0977-t0977
   - T-0979 dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does (docs/work/0979-wait-closed-ticket-state), claimed by nonoun-author 2026-12-10, branch lane/T-0979-t0979
-  - T-0980 onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md (docs/work/0980-onboard-work-root-layout), claimed by nonoun-author 2026-12-10, branch lane/T-0980-t0980
 - paused: 0
 - blocked: 0
-- done: 941
+- done: 942
 - dropped: 31
 
 ## Procedures
