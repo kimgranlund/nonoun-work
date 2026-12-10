@@ -33,12 +33,18 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui;margin:16px}
     <section data-variant="m-c" data-moment="meter"><h2>Meter C</h2><div class="stage"><span class="ink">C</span></div></section>
   </div>
   <section data-variant="t-a" data-moment="tally"><h2>Tally A</h2><div class="stage"><span class="ink">A</span></div></section>
-  <section data-variant="t-b" data-moment="tally"><h2>Tally B</h2><div class="stage"><span class="ink">B</span></div></section>
+  <section data-variant="t-b" data-moment="tally"><h2>Tally B</h2><div class="stage"><span class="ink">B</span><template data-built-fixture><span data-fb-built><i class="size-8 icon"></i></span></template></div></section>
   <div data-round="1">
     <div id="old-table" data-round="1"><h2>Round 1, side by side</h2></div>
     <section data-variant="old-a" data-moment="tally" data-round="1"><h2>Old A</h2><div class="stage"><span class="ink">old</span></div></section>
   </div>
 </main>
+<!-- As built: inert until a check.mjs case unwraps these templates. Tally B then holds an icon drawn by the system's
+     own class (size-8, 32px, in the system's layer "nowind"), and the page's own sheet, later in source order, holds a
+     prototype helper in that same layer. As written the helper is scoped to Tally A; a case rewrites it to the bare
+     `.icon` of issue #115, which beats size-8 and draws the as-built icon at 20px. -->
+<template data-built-fixture><style data-fb-system>@layer nowind { .size-8 { display: inline-block; width: 32px; height: 32px; background: var(--ink); } }</style></template>
+<template data-built-fixture><style>@layer nowind { [data-variant="t-a"] .icon { width: 20px; height: 20px; } }</style></template>
 <script>
 const draw = () => {
   const ground = document.querySelector('[data-fb-control-group="ground"] [aria-pressed="true"]').textContent
