@@ -2882,7 +2882,8 @@ def main(argv):
                 import solo_run
                 if gone == 1:  # T-0719: --no-result closes a stalled solo failed and clears its live marker
                     solo_run.complete(sd['artifacts_dir'], sd['attempt_id'], sd.get('tier') or 'L1', args.transcript, args.tokens,
-                                      agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms)
+                                      agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
+                                      failed='no solo report at %s (--no-result)' % sd['result'])
                     print('solo failed; live marker cleared')
                     return 1
                 if gone:
@@ -5374,6 +5375,10 @@ def selftest(spec=None, listing=False):
         rc3, out3, row3 = run_rec()
         case('T-0719 record --no-result on a solo dispatch with no report exits 1, says failed, and clears the live marker',
              was_live and rc3 == 1 and 'solo failed; live marker cleared' in out3 and not live_of())
+        case('T-0978 record --no-result leaves a durable failed row: status failed, a non-zero exit_code, and the error',
+             row3.get('status') == 'failed' and row3.get('exit_code') == 1 and 'no solo report' in row3.get('error', ''))
+        case('T-0978 negative control: a recorded solo row keeps exit_code 0 and no status',
+             row1.get('exit_code') == 0 and 'status' not in row1)
         # T-0744: the dispatch file `fanout.py prep` writes for a solo lane (issue #72) is one advance and record accept:
         # the unpriced runs row is priced and the L1 solo prints the close line instead of exit 2 "not a dispatch file".
         import fanout
