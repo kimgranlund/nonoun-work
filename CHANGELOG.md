@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `check.sh --changed` with no base argument diffs against `$SDLC_BASE_SHA` when it is set, so a committed lane is no longer checked against itself and passed with nothing run (T-0987).
 - `sdlc`: `dispatch.py` `wait`, `resume` and `prune --add` read a closed ticket attempt as `status` does (T-0979).
 - `sdlc`: `skips.md` readers in `steps.py` and `dispatch.py` fall back to the main task folder when the lane twin has no `skips.md` (T-0975).
 - `sdlc`: `tickets.py close` treats a word as a path only when it holds a `/` or is a bare `name.ext:`, so `Node.js` stays a word and a short leftover no longer matches an unrelated ticket (T-0977).
