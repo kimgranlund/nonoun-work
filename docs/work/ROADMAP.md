@@ -5,13 +5,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0963 | [0963-fanout-handoff-pathspec-nested](0963-fanout-handoff-pathspec-nested/handoff.md) | fanout.py handoff pathspec matches only direct task folders | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0963-t0963) |
 | T-0965 | [0965-prune-solo-name-order](0965-prune-solo-name-order/handoff.md) | dispatch.py prune_solo_name orders as plugins/sdlc/AGENTS.md says | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0965-t0965) |
 | T-0966 | [0966-fanout-dispatch-output-and-gate-log](0966-fanout-dispatch-output-and-gate-log/handoff.md) | fanout and dispatch print accurate lines and stream the gate log | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0966-t0966) |
 | T-0970 | [0970-explore-variants-helper-css-scope](0970-explore-variants-helper-css-scope/handoff.md) | explore-variants: prototype CSS cannot restyle an as-built specimen | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0970-t0970) |
 | T-0971 | [0971-fill-worksheet-skill](0971-fill-worksheet-skill/handoff.md) | design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON | feature | L3 | P2 | none | 🟡 claimed (branch lane/T-0971-t0971) |
 
-Closed: 928 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 929 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

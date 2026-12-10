@@ -293,3 +293,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the new `--page` mode skips text inputs and a number input without min and max, and has been run only on the fixture, as the builder reported (check.mjs `unstepped` branch).
 - note: the conductor should add to plugins/design/AGENTS.md's differs-from-source line: the shared-controls rule and check of issue #113 (`data-fb-ignores`, `check.mjs --page`, T-0968).
+
+## T-0963: fanout.py handoff pathspec matches only direct task folders (2026-12-10)
+
+- note: the solo report says the build is uncommitted, but git status is clean and the diff sits in a commit on the lane; neither affects the verdict.
