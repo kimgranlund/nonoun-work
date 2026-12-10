@@ -2,7 +2,7 @@
 id: T-0960
 title: "sdlc specs and references match the lane, gate-lock and close code"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -40,3 +40,12 @@ The sdlc specs and references say what the code does today for lane setup, gate-
 
 ## Constraints
 - No em dashes. Docs only, plus the one docstring in tickets.py.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 56df21f7c22c
+- Changed: see commits
+- Commits: 1407f66 T-0960: sdlc specs and references match the lane, gate-lock and close code; a0c6348 T-0960: record lane T-0960-t0960
+- Check: 1 Each kept item: the doc line now matches the code line it names: pass
+- Check: 2 `grep -n 'plugins/sdlc-lite/' .sdlc/CONTEXT.md .sdlc/AGENTS.md` prints nothing: pass
+- Check: 3 docs_check 0 errors; tickets.py selftest passes; git diff --check clean: pass
