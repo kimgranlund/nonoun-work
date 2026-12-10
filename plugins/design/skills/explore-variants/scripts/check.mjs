@@ -128,6 +128,15 @@ const CHECKS = [
       await p.reload()
       const k = by(await json(p)), kept = await p.locator('section[data-variant="m-a"] textarea').inputValue()
       return pageA === 'from card' && cardB === 'from page' && j['m-a'].note === 'from card' && j['m-b'].note === 'from page' && k['m-a'].note === 'from card' && kept === 'from card' } },
+  { name: 'Compare: a copied button group mirrors a page that sets aria-pressed after its click returns',
+    control: { js: (s) => edit(s, 'setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0);', '') },
+    fn: async (p) => { await p.locator('.fb-cmp-open').click()
+      const d = p.locator('dialog.fb-cmp')
+      await d.locator('.fb-cmp-group[aria-label="side"] button', { hasText: 'Right' }).click()
+      const same = () => { const page = [...document.querySelectorAll('[data-fb-control-group="side"] button')].map((b) => b.getAttribute('aria-pressed')),
+          copy = [...document.querySelectorAll('dialog.fb-cmp .fb-cmp-group[aria-label="side"] button')].map((b) => b.getAttribute('aria-pressed'))
+        return page.join() === 'false,true' && copy.join() === page.join() }
+      return await until(p, same) } },
 ]
 
 let bad = 0
