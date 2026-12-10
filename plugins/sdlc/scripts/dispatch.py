@@ -726,7 +726,7 @@ def lane_gate(role, directory, plugin):
     if handoff is None or not handoff.is_file() or not re.search(r'^id: *T-[0-9]+', handoff.read_text(encoding='utf-8', errors='replace'), re.M):
         return None
     import steps  # same scripts/ dir
-    skips = steps.skips_path(lane_dir)
+    skips = steps.skips_read_path(lane_dir)
     if skips.is_file():
         recorded = [l for l in skips.read_text(encoding='utf-8', errors='replace').splitlines() if re.match(r'(- )?lane: ', l, re.I)]
         if recorded and not re.match(r'(- )?lane: *solo', recorded[-1], re.I):
@@ -1110,7 +1110,7 @@ def ticket_time(ticket, tree=None):
         return None
     try:
         import steps  # same scripts/ dir
-        approved = [int(m.group(1)) for m in TIME_APPROVED_RE.finditer(steps.skips_path(ticket).read_text(encoding='utf-8'))]
+        approved = [int(m.group(1)) for m in TIME_APPROVED_RE.finditer(steps.skips_read_path(ticket).read_text(encoding='utf-8'))]
     except OSError:
         approved = []
     return ticket_minutes(ticket, tree), max(approved, default=0) + TICKET_MINUTES[size], TICKET_MINUTES[size], size
