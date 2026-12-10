@@ -9,8 +9,6 @@ Links that stay unresolved on purpose. `scripts/check.py` item 32 fails when a t
 | `plugins/design/skills/wireframe-review/references/style/composition.md` | `../../assets/recipes/control-rail.html` | Design skill (T-0791): already broken in the source skill; carried over unchanged |
 | `plugins/design/skills/wireframe-review/references/style/composition.md` | `../../assets/recipes/field-action.html` | Design skill (T-0791): already broken in the source skill; carried over unchanged |
 | `plugins/design/skills/wireframe-review/references/style/product-foundation.md` | `../../../../../Projects/ui-kit/docs/system/geometry-contract.md#typography--adopted` | Design skill (T-0791): a UI-KIT checkout on the author's machine, linked from the user-level skill folder; not shipped |
-| `docs/specs/generative-constructs/README.md` | `../../../../gen-ui-system-svelte-lite/docs/references/folder-native-gen-ui-ontology.md` | Sibling repository, not tracked here |
-| `docs/specs/generative-constructs/progressive-context-plugin.md` | `../../../../gen-ui-system-svelte-lite/docs/references/folder-native-gen-ui-ontology.md` | Sibling repository, not tracked here |
 | `docs/reports/reorg-inventory-live-run.md` | `contract.json` | File of the throwaway maison project the run inspected |
 | `docs/reports/reorg-inventory-live-run/maison-plan.md` | `component.md` | File of the throwaway maison project the run inspected |
 | `docs/work/.0369-messenger-spawn-persistent/handoff.md` | `../../docs/reports/2026-10-08-mailbox-autonomy-bug.md` | Frozen closed-ticket record; the link was written relative to `.sdlc/` before the move to `docs/work/` (T-0636) |

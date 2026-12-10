@@ -73,7 +73,7 @@ These links follow moving branches. Before implementing a derivative, record the
 
 ## UI profile foundation: folder-native element ontology
 
-Use the existing [Folder-Native Gen UI Ontology](../../../../gen-ui-system-svelte-lite/docs/references/folder-native-gen-ui-ontology.md) as the element-contract foundation. Extend it with lifecycle semantics rather than introduce a competing component registry. This direction was agreed in the discussion; the extension remains a specification, not implemented behavior.
+Use the existing Folder-Native Gen UI Ontology (`gen-ui-system-svelte-lite/docs/references/folder-native-gen-ui-ontology.md` in the sibling repository) as the element-contract foundation. Extend it with lifecycle semantics rather than introduce a competing component registry. This direction was agreed in the discussion; the extension remains a specification, not implemented behavior.
 
 `ElementSpec` owns the UI element's props, behavioral states, slots, invariants, composition edges, and renderer claims. The lifecycle model owns maturity, revision identity, evidence applicability, and qualification for reuse. Progressive Context guides work across both contracts. Constructs that are not UI elements need their own realization contract and must not be forced into `ElementSpec`.
 
