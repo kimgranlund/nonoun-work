@@ -372,9 +372,10 @@ def append(task_dir, rec):
         f.write(json.dumps(rec, separators=(',', ':')) + '\n')
 
 
-def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_id=None, tool_uses=None, duration_ms=None):
+def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_id=None, tool_uses=None, duration_ms=None, failed=None):
     """Price the solo row dispatch_json wrote (usage null) from the sub-agent transcript or the notice token count (T-0328).
-    Rewrites that row in place so budget.py does not count the run twice. Returns the priced cost, or None with the row untouched."""
+    Rewrites that row in place so budget.py does not count the run twice. Returns the priced cost, or None with the row untouched.
+    failed, a reason string, marks the row `status: failed` with exit_code 1 and that error (T-0978: record --no-result)."""
     sys.path.insert(0, str(SCRIPTS))
     import cost_estimate
     usage = cost_estimate.transcript_usage(transcript) if transcript else None
@@ -394,6 +395,9 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
             rows.append(line)
             continue
         if isinstance(r, dict) and r.get('role') == 'solo' and r.get('attempt_id', '').startswith(attempt) and r.get('usage') is None:
+            if failed:  # T-0978: a solo closed with --no-result is a durable failed row, not exit_code 0
+                r.update(status='failed', exit_code=1, error=failed)
+                touched = True
             if agent_id:  # T-0355: the agent id and duration land even when nothing prices the row
                 r['agent_id'], touched = agent_id, True
             if duration_ms is not None:
