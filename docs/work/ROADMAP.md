@@ -12,7 +12,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0968 | [0968-explore-variants-later-round-controls](0968-explore-variants-later-round-controls/handoff.md) | explore-variants: every variant reads the shared stress controls | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0968-t0968) |
 | T-0969 | [0969-explore-variants-root-size-stress](0969-explore-variants-root-size-stress/handoff.md) | explore-variants: a base-size stress drives the system root, and text size is measured | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0969-t0969) |
 | T-0970 | [0970-explore-variants-helper-css-scope](0970-explore-variants-helper-css-scope/handoff.md) | explore-variants: prototype CSS cannot restyle an as-built specimen | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0970-t0970) |
-| T-0971 | [0971-fill-worksheet-skill](0971-fill-worksheet-skill/handoff.md) | design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON | feature | L3 | P2 | none | 🔵 ready |
+| T-0971 | [0971-fill-worksheet-skill](0971-fill-worksheet-skill/handoff.md) | design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON | feature | L3 | P2 | none | 🟡 claimed |
 
 Closed: 925 done, 31 dropped (git log or .NNNN-* folders)
 
