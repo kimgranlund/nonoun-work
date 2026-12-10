@@ -288,3 +288,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0967: explore-variants: the template page is wide enough for specimens (2026-12-10)
 
 - note: no SKILL.md or reference line states 780px (grep for 780 under explore-variants finds only the check control), so Do item 4 needed no edit.
+
+## T-0968: explore-variants: every variant reads the shared stress controls (2026-12-10)
+
+- note: the new `--page` mode skips text inputs and a number input without min and max, and has been run only on the fixture, as the builder reported (check.mjs `unstepped` branch).
+- note: the conductor should add to plugins/design/AGENTS.md's differs-from-source line: the shared-controls rule and check of issue #113 (`data-fb-ignores`, `check.mjs --page`, T-0968).
