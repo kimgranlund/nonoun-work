@@ -2,7 +2,7 @@
 id: T-0975
 title: "skips.md readers fall back to the main checkout when the lane twin lacks the file"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ skips.md readers fall back to the main checkout when the lane twin lacks the fil
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: a21518537bc6
+- Changed: see commits
+- Commits: 4e493bf T-0975: skips.md readers fall back to the main checkout; 1229d89 T-0975: record lane T-0975-t0975
+- Check: 1 steps.py selftest passes and the new case fails on the unchanged code: pass
+- Check: 2 check.sh --changed passes; git diff --check clean: pass
+- Follow-up: note: plugins/sdlc/scripts/dispatch.py:729 and :1113 readers have no... -> notes.md

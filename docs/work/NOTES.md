@@ -318,3 +318,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0977: tickets.py close strips only real file paths before matching follow-ups to tickets (2026-12-10)
 
 - note: plugins/sdlc/scripts/tickets.py:4112 a bare filename with no trailing colon (`x.py fix bug`) is no longer stripped as a path; the builder says this is narrower on purpose.
+
+## T-0975: skips.md readers fall back to the main checkout when the lane twin lacks the file (2026-12-10)
+
+- note: plugins/sdlc/scripts/dispatch.py:729 and :1113 readers have no dedicated dispatch selftest case for the fallback; covered only indirectly via steps.skips_read_path.
