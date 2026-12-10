@@ -322,3 +322,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0975: skips.md readers fall back to the main checkout when the lane twin lacks the file (2026-12-10)
 
 - note: plugins/sdlc/scripts/dispatch.py:729 and :1113 readers have no dedicated dispatch selftest case for the fallback; covered only indirectly via steps.skips_read_path.
+
+## T-0979: dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does (2026-12-10)
+
+- note: a first `check.sh --changed` run with only SDLC_BASE_SHA exported and no base argument printed "nothing to check (base HEAD)"; passing the base sha as the argument ran the 15 jobs.
