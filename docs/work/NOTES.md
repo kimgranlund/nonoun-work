@@ -52,7 +52,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0764: prep and record print no sweep lines for other repos (2026-10-24)
 
-- decide: plugins/sdlc/scripts/dispatch.py:1626 `record` still prints one `unmarked:` line per own-repo folder, with no summary line; the T-0764 Goal asked for at most one summary line for this repo. -> T-0966
 
 ## T-0765: steps.py amend and swap can retag a red-at-base criterion to guard (2026-10-24)
 
@@ -144,7 +143,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/onboard.py:1687 `_verify` accepts a link to another folder's `CONTEXT.md` in place of any old link into that folder, which is looser than the design's "every link target in the old file is linked in the new one". Hand-written links stay covered by the hash check, so only old block links take this path.
 - note: plugins/sdlc/scripts/onboard.py:1213 a v1 repo whose `docs/layout.md` was deleted still gets the hint, but the named command exits 1 with `docs/layout.md is missing; run onboard.py setup --init first` (check already exits 1 there).
 - note: plugins/sdlc/scripts/onboard.py:1895 the dry run prints the carried text as a byte count and a hash, not the text; design step 3 says "the hand-written bytes to carry".
-- decide: plugins/sdlc/scripts/onboard.py:1953 on this repo the dry run lists 14 Markdown referrers that `--rewrite-refs` would rewrite; the builder reports they include CHANGELOG.md release entries and spec prose that describes v1 paths. T8 should review that diff.
 
 ## T-0923: ICM T7: Standing authorization and onboard skill text (2026-12-02)
 
@@ -188,13 +186,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0938: lanes.py finish: refuse to land files outside the ticket's scope at the repo root (2026-12-03)
 
-- decide: plugins/sdlc/scripts/lanes.py:1504-1512: the `--no-ticket` (ticketless) finish path returns before the new guard, so a live lane can still land stray host-loaded root files; the ticket scope (handoff scope lines) does not cover it.
-- decide: plugins/sdlc/scripts/lanes.py:1370: a path counts as named when the handoff mentions it anywhere, including a Repro or Context line, so a handoff that merely quotes `.mcp.json` as an example would permit it; matches the stated "unless the handoff lists it" rule.
+- decide: plugins/sdlc/scripts/lanes.py:1370: a path counts as named when the handoff mentions it anywhere, including a Repro or Context line, so a handoff that merely quotes `.mcp.json` as an example would permit it; matches the stated "unless the handoff lists it" rule. -> T-0983
 
 ## T-0936: brand-design: an upgrade command for a corpus on an older layout (2026-12-03)
 
-- decide: plugins/brand-design/scripts/corpus_upgrade.py:436 the real run needs `--apply`, and a run with no flag is a dry run, as in `corpus_migrate.py`. The handoff names only `--dry-run`; the builder flagged this, and the maintainer may want the real run as the default.
-- decide: plugins/brand-design/scripts/corpus_upgrade.py:228 an `os.remove` failure in the removal phase is not caught. The run ends in a traceback with some originals removed and the manifest still on the old layout, and a re-run refuses (`the upgrade would write 09-review/audit-q2.md, which already exists or is planned twice`), so recovery is by hand. No bytes are lost, and no shipped step moves files yet.
+- decide: plugins/brand-design/scripts/corpus_upgrade.py:228 an `os.remove` failure in the removal phase is not caught. The run ends in a traceback with some originals removed and the manifest still on the old layout, and a re-run refuses (`the upgrade would write 09-review/audit-q2.md, which already exists or is planned twice`), so recovery is by hand. No bytes are lost, and no shipped step moves files yet. -> T-0984
 - note: plugins/brand-design/scripts/corpus_upgrade.py:223 the cleanup after a failed verify also removes an empty target directory that existed before the run (`09-review/` in the probe), so the corpus is not exactly as it was in that case.
 - note: plugins/brand-design/scripts/corpus_upgrade.py:377 the selftest cannot tell "manifest last" from "manifest written between verify and removal": that mutation stays green. The built order was confirmed by the trace only.
 - note: plugins/brand-design/scripts/corpus_upgrade.py:110 for a folder corpus with no manifest, `corpus_migrate.detect` counts `08-evaluation/.name-map.md` as a layer asset when it works out the convention, and stats it (name and stat, never opened), which is slightly short of the docstring's "never listed".
@@ -206,7 +202,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0924: ICM T8: Migrate this repo's docs/ (2026-12-03)
 
-- decide: docs/goals/CONTEXT.md:10 the v2 Contents block repeats the hand list at lines 7 to 9, and docs/kpi/CONTEXT.md:12 does the same; in docs/other/CONTEXT.md:12 it repeats the legacy `sdlc-lite:managed` block at lines 5 to 11. Replan 1 left these out. Trim them?
 - note: docs/specs/doc-standards/CONTEXT.md:6 the hand line for `plugins.md` now sits above the block, after an extra blank line at 5, and the v2 block lists `plugins.md` too, so the hand line repeats it.
 - note: docs/work/0924-icm-t8-migrate-this-repo-s-docs/handoff.md:44 in the Claude Code shell `grep` is a function that runs ugrep 7.8.4, and `grep -v -E ... >/dev/null` returned 1 on input with selected lines, so the negated span with grep's stdout discarded exited 0 on a tree that printed `missing`. As written, and under `command grep`, the span exits 1 there. Run it as written.
 - note: docs/work/0924-icm-t8-migrate-this-repo-s-docs/handoff.md:1 `tickets.py check` warns that T-0924 is open while commit 492639fd on origin/main starts with `T-0924:` and suggests closing it as delivered. That commit is `T-0924: record the post-T-0931 dry run`, a handoff edit, not this build.
