@@ -1615,6 +1615,9 @@ def tmp_roots(tree):
     return list(dict.fromkeys(os.path.realpath(r) for r in roots))
 
 
+UNMARKED_LISTED = 3  # the unmarked folders record names one by one before it only counts them (T-0966)
+
+
 def sweep_tmp(tree, scratch):
     """Remove this dispatch's scratch dir (only one under the repo's scratch root), then run the crash sweep (wtroot.sweep:
     a dead owner past the limit goes, a folder with no owner marker is reported, never deleted). Never raises."""
@@ -1622,9 +1625,15 @@ def sweep_tmp(tree, scratch):
         if scratch and not os.path.islink(scratch) and under(scratch, str(wtroot.scratch_root(tree))) \
                 and os.path.realpath(scratch) != os.path.realpath(str(wtroot.scratch_root(tree))):
             shutil.rmtree(scratch, ignore_errors=True)
+        unmarked = 0
         for v, p in wtroot.sweep(tree, apply=True):
             if v in ('removed', 'failed') or (v == 'unmarked' and wtroot.mine(p, tree)):  # T-0764: not another repo's
-                say(wtroot.lines([(v, p)])[0])
+                if v == 'unmarked':
+                    unmarked += 1
+                if v != 'unmarked' or unmarked <= UNMARKED_LISTED:  # T-0966: a long unmarked list is counted, not printed
+                    say(wtroot.lines([(v, p)])[0])
+        if unmarked:
+            say('unmarked: %d folder%s left in place, none deleted (wtroot.py sweep lists them)' % (unmarked, '' if unmarked == 1 else 's'))
     except OSError as e:
         say('could not sweep: %s' % e)
 
@@ -5816,6 +5825,26 @@ def selftest(spec=None, listing=False):
             rc, after, err = settle(text, *flags)
             case('settle-held: %s exits 2 and leaves the file unchanged, got rc=%s err=%r' % (label, rc, err),
                  rc == 2 and after == text and 'nothing written' in err)
+
+
+    @cases(1)
+    def case_sweep_unmarked_summary():
+        # T-0966: record's sweep prints each own-repo unmarked folder up to UNMARKED_LISTED, then one count line; none prints no count
+        def swept(names):
+            err, real = io.StringIO(), (wtroot.sweep, wtroot.mine)
+            wtroot.sweep, wtroot.mine = (lambda tree, apply=False: [('unmarked', '/x/' + n) for n in names]), (lambda p, cwd='.': True)
+            try:
+                with contextlib.redirect_stderr(err):
+                    sweep_tmp(str(tmp), None)
+            finally:
+                wtroot.sweep, wtroot.mine = real
+            return err.getvalue().splitlines()
+        one, many, none = swept(['a']), swept(['a', 'b', 'c', 'd', 'e']), swept([])
+        case('T-0966 one unmarked folder: its line, then a count of 1, got %r' % one,
+             len(one) == 2 and one[0].endswith('unmarked: /x/a') and '1 folder left in place' in one[1])
+        case('T-0966 five unmarked folders: three lines then one count of 5, got %r' % many,
+             len(many) == 4 and sum('unmarked: /x/' in x for x in many) == 3 and '5 folders left in place' in many[3])
+        case('T-0966 no unmarked folder: no count line, got %r' % none, none == [])
 
 
     if listing:

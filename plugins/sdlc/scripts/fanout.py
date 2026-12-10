@@ -637,6 +637,18 @@ def gate_fail_line(text, limit=200):
     return ''
 
 
+LOG_TAIL = 256 * 1024  # T-0966: the bytes of a gate log the verdict checks read, from the end
+
+
+def log_tail(path, limit=LOG_TAIL):
+    """The last `limit` bytes of the file at path as text (errors replaced), so a verdict check on a large gate log never
+    holds the whole log in memory. Raises OSError as read_text does."""
+    with open(path, 'rb') as f:
+        size = f.seek(0, os.SEEK_END)
+        f.seek(max(0, size - limit))
+        return f.read().decode('utf-8', errors='replace')
+
+
 def cell(text):
     return ' '.join(str(text).split()).replace('|', '\\|')
 
@@ -1983,7 +1995,7 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
                 logtext = ''
                 if rc in (0, 3, 5):
                     try:
-                        logtext = glog.read_text(errors='replace')
+                        logtext = log_tail(glog)
                     except OSError:
                         pass
                 waited = gate_timeout(rc, logtext)
@@ -2005,7 +2017,7 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
                 if (integ / 'package.json').is_file() and not (integ / 'node_modules').exists():
                     hint = ' (no node_modules in the gate worktree: start the gate with `npm ci && ...`)'
                 try:  # T-0768: name the gate log and the line that failed, as the sync path names its log
-                    bad = gate_fail_line(glog.read_text(errors='replace'))
+                    bad = gate_fail_line(log_tail(glog))
                 except OSError:
                     bad = ''
                 return f'red: {" ".join(gate.split())} rc={rc} (log {glog}){": " + bad if bad else ""}{hint}', cell
@@ -2641,7 +2653,7 @@ def land_lane_name(branch, tid):
     return name if name and LANE_RE.fullmatch(name) and name not in RESERVED else f'{tid.lower()}-land'
 
 
-def branch_repo(a):
+def branch_repo(a, verb='landing'):
     """(cwd, top, root, rel, ticket dir, branch tip) for a land or roll of a.branch: the git work tree and --root
     checks and the branch's tip. Raises Refuse."""
     cwd = pathlib.Path.cwd()
@@ -2666,7 +2678,7 @@ def branch_repo(a):
     if tip.returncode:
         found = host_branch_of(cwd, top, root, a)
         if found:
-            print(f'fanout: {a.branch} is not a local branch; landing the host branch {found}', file=sys.stderr)
+            print(f'fanout: {a.branch} is not a local branch; {verb} the host branch {found}', file=sys.stderr)
             a.branch = found
             tip = git(cwd, 'rev-parse', '-q', '--verify', f'refs/heads/{a.branch}^{{commit}}')
     if tip.returncode:
@@ -3049,7 +3061,7 @@ def branch_base(ctx, ref, t):
 
 def roll_preflight(a):
     """Every check before any write for one `roll <branch>`. Returns the run context; raises Refuse."""
-    cwd, top, root, rel, tdir, tip = branch_repo(a)
+    cwd, top, root, rel, tdir, tip = branch_repo(a, 'rolling')
     wts, wt_path = [], None  # (path, branch or None) per `git worktree list` entry, the main worktree first
     for line in git_out(cwd, 'worktree', 'list', '--porcelain').splitlines():
         if line.startswith('worktree '):
@@ -3552,7 +3564,7 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
         log = str(glog)
         rc = run_logged(gate_argv(ctx, who, types.SimpleNamespace(id=to[:7]), gate), str(wt),
                         dict(ENV, FANOUT_RUN_ID=ctx['run_id']), glog, ctx['run_id'])
-        text = glog.read_text(errors='replace') if rc in (0, 5) else ''
+        text = log_tail(glog) if rc in (0, 5) else ''
         if gate_vacuous(rc, text, gate) and not a.allow_empty_gate:
             print(f'gate vacuous: {gate} ran no tests (--allow-empty-gate accepts it)')
             rc = rc or 1
@@ -5043,6 +5055,16 @@ def selftest(spec=None, listing=False):
             got = gate_vacuous(rc, text, gate)
             expect(f'case 19 gate_vacuous({rc}, {text[:20]!r}, {gate!r}) is {want}, got {got}', got == want)
 
+        big = tmp / 'big-gate.log'  # T-0966: a gate log far past LOG_TAIL is read from its end only
+        big.write_bytes(b'Ran 0 tests in 0.000s\n' + b'x' * (4 * LOG_TAIL) + b'\nFAIL: the last failure\n')
+        bt = log_tail(big)
+        expect(f'case 19 log_tail (T-0966): a {big.stat().st_size} byte log reads at most {LOG_TAIL} bytes, its last line, not its head',
+               len(bt) <= LOG_TAIL and bt.endswith('FAIL: the last failure\n') and 'Ran 0 tests' not in bt
+               and gate_fail_line(bt) == 'FAIL: the last failure')
+        small = tmp / 'small-gate.log'
+        small.write_text('Ran 0 tests in 0.000s\nOK\n')
+        expect('case 19 log_tail (T-0966): a log under the limit is read whole', gate_vacuous(0, log_tail(small), 'x'))
+
         def vac_run(name, gate, *extra):
             vr = tmp / f'vac-{name}'
             make_repo(vr, [('a', 'T-0001', 'ready')])
@@ -5595,6 +5617,9 @@ def selftest(spec=None, listing=False):
                f'got rc={lr3.returncode} out={lr3.stdout[-300:]!r} err={lr3.stderr!r}',
                lr3.returncode == 0 and 'T-0001 | merged |' in lr3.stdout and 'landing the host branch worktree-agent-h1' in lr3.stderr
                and sh(lh2, 'cat-file', '-e', 'fanout/h:g1.txt').returncode == 0 and sh(lh2, 'cat-file', '-e', 'fanout/h:g2.txt').returncode != 0)
+        rr3 = verb(lh2, 'roll', 'worktree-T-0001-solo', '--ticket', 'T-0001', '--lanes-dir', str(tmp / 'land-host-lanes'), '--gate', 'true')
+        expect(f'case 23 roll (T-0966): the host-branch line says rolling, not landing, got err={rr3.stderr!r}',
+               'rolling the host branch worktree-agent-h1' in rr3.stderr and 'landing the host branch' not in rr3.stderr)
         sh(lh2, 'branch', '-D', 'worktree-agent-h1', 'worktree-agent-h2')
         lr5 = verb(lh2, 'land', 'worktree-T-0009-solo', '--ticket', 'T-0009', *pin_h, '--gate', 'true')
         expect(f'case 23 land (T-0758): no host branch at all: the old refusal stays, got rc={lr5.returncode} '
