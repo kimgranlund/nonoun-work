@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:798e83a356ac -->
+<!-- sdlc:managed:start v1 sha256:5902c982ca65 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -16,14 +16,13 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 
 - proposed: 0
 - ready: 0
-- claimed: 4
+- claimed: 3
   - T-0963 fanout.py handoff pathspec matches only direct task folders (docs/work/0963-fanout-handoff-pathspec-nested), claimed by nonoun-author 2026-12-10, branch lane/T-0963-t0963
-  - T-0964 Every run_guard and red_first caller passes a tmp dir (docs/work/0964-run-guard-tmp-callers), claimed by nonoun-author 2026-12-10, branch lane/T-0964-t0964
   - T-0965 dispatch.py prune_solo_name orders as plugins/sdlc/AGENTS.md says (docs/work/0965-prune-solo-name-order), claimed by nonoun-author 2026-12-10, branch lane/T-0965-t0965
   - T-0966 fanout and dispatch print accurate lines and stream the gate log (docs/work/0966-fanout-dispatch-output-and-gate-log), claimed by nonoun-author 2026-12-10, branch lane/T-0966-t0966
 - paused: 0
 - blocked: 0
-- done: 924
+- done: 925
 - dropped: 31
 
 ## Procedures

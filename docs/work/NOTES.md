@@ -275,3 +275,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0962: Root README stops calling the brand-corpus MCP Claude Code only (2026-12-10)
 
 - note: README.md:11 says "Codex needs `BRAND_CORPUS_DIR`" where the handoff said `corpus_dir`; `BRAND_CORPUS_DIR` is the correct Codex-side name per plugins/brand-design/AGENTS.md:41.
+
+## T-0964: Every run_guard and red_first caller passes a tmp dir (2026-12-10)
+
+- note: redck.py deviations printed no process deviation lines; no (red) criteria in this handoff.

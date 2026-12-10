@@ -2,7 +2,7 @@
 id: T-0964
 title: "Every run_guard and red_first caller passes a tmp dir"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,13 @@ Every caller of `run_guard` and `red_first` passes the scratch dir the helpers e
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b0d22a29d930
+- Changed: see commits
+- Commits: 2234ad9 T-0964: every run_guard and red_first caller passes a tmp dir; d60363c T-0964: record lane T-0964-t0964
+- Check: 1 grep shows every run_guard/red_first call with a tmp argument: pass
+- Check: 2 the new case passes and fails with one tmp removed: pass
+- Check: 3 `check.sh --changed` passes and `git diff --check` is clean: pass
+- Follow-up: note: redck.py deviations printed no process deviation lines; no red... -> notes.md
