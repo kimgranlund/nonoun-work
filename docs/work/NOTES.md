@@ -335,3 +335,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0987: check.sh --changed with no base uses SDLC_BASE_SHA when it is set (2026-12-10)
 
 - note: plugins/sdlc/scripts/check.sh:14 the usage comment line now exceeds the surrounding width; cosmetic only.
+
+## T-0986: ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent (2026-12-10)
+
+- note: plugins/design/skills/ui-colors/scripts/check.mjs:1209 the case runs with `hueSet: 'radix'`; on base the light blue a1 solves to alpha 0.432, not 1 as the issue states for the default set, but the case still goes red on the unfixed code.

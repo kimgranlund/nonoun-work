@@ -2,7 +2,7 @@
 id: T-0986
 title: "ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,12 @@ ui-colors solves light alpha steps over white, so light a1 to a8 stay translucen
 
 ## Constraints
 - The failing check lands with the fix. No em dashes. No changelog, no version bump.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 31e7ef533370
+- Changed: see commits
+- Commits: 489bcae T-0986: ui-colors light alpha over white (issue #117); d48969f T-0986: record lane T-0986-t0986
+- Check: 1 `node scripts/check.mjs` exits 0 inside ui-colors, and the new alpha case fails with the fix reve...: pass
+- Check: 2 `python3 scripts/check-packaging.py` exits 0; `git diff --check` clean: pass
+- Follow-up: note: plugins/design/skills/ui-colors/scripts/check.mjs:1209 the case... -> notes.md

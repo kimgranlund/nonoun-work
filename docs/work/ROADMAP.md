@@ -5,6 +5,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0986 | [0986-alpha-light-over-white](0986-alpha-light-over-white/handoff.md) | ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0986-t0986) |
 
-Closed: 948 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 949 done, 31 dropped (git log or .NNNN-* folders)
