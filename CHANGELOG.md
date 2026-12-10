@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Repository: `docs/references/release.md`, the release runbook, routed from `AGENTS.md`; the root README install line names `nonoun-work`, `plugins/context/CHANGELOG.md` gains its missing 0.9.0 section, and `plugins/brand-design/README.md` gains an install section and a corrected line count (T-0958).
+
 ## [1.0.31] - 2026-12-10
 
 Report: [docs/reports/2026-12-10-release-1-0-31.md](docs/reports/2026-12-10-release-1-0-31.md). Marketplace release: `sdlc` 1.5.1, `context` 0.10.2, `design` 0.10.5, `dev-tools` 0.1.4, `brand-design` 0.16.1 and `rsi` 0.2.11; every plugin's manifests now link the repository.
