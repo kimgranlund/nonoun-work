@@ -100,6 +100,8 @@ def run(repo, rows, thresholds=None):
     else:
         root = tempfile.mkdtemp(prefix='traces-rerun-')
     made, out = {}, []
+    spans_tmp = os.path.join(root, 'spans')  # SDLC_TMP_WORKTREES for the spans, removed with root (T-0964)
+    os.makedirs(spans_tmp, exist_ok=True)
     try:
         for rel, base, spans in jobs:
             handoff = f'{rel}/handoff.md'
@@ -112,7 +114,7 @@ def run(repo, rows, thresholds=None):
                 out.append({'step_dir': rel, 'handoff': handoff, 'base_sha': base, 'error': err})
                 continue
             for line, span in spans:
-                rc, _ = steps.run_guard(span, wt, timeout, base)
+                rc, _ = steps.run_guard(span, wt, timeout, base, spans_tmp)
                 out.append({'step_dir': rel, 'handoff': handoff, 'line': line, 'span': span,
                             'base_sha': base, 'exit_code': rc, 'timed_out': rc is None})
     finally:
