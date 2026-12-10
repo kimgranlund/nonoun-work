@@ -18,7 +18,7 @@ Gap analysis of the shipped plugin against the generative-systems tiers: [Progre
 ## Related specification and foundation
 
 - [Progressive Context skill specification](progressive-context-plugin.md): v0.3 proposal covering lifecycle, domain profiles, adapters, and qualification.
-- [Folder-native Gen UI ontology](../../../../gen-ui-system-svelte-lite/docs/references/folder-native-gen-ui-ontology.md): the existing UI element-contract foundation, owned by the sibling UI project.
+- Folder-native Gen UI ontology (`gen-ui-system-svelte-lite/docs/references/folder-native-gen-ui-ontology.md` in the sibling repository): the existing UI element-contract foundation, owned by the sibling UI project.
 
 The initial authoring plugin is now implemented; see [shipped scope and validation](../../references/plugin-compatibility.md). The six numbered documents preserve the initial proposal. The skill specification records subsequent refinements; remaining differences should be reconciled before implementation.
 

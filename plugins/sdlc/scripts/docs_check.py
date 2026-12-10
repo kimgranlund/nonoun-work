@@ -48,6 +48,10 @@ A home of kind `work` holds ticket and task records, not documents: D-7, D-9, D-
 record rule B-2a applies instead, as it does under .sdlc/ (ticket and task folders, the record folders, the
 entry files and the ROADMAP.md and NOTES.md singletons named by roots.py).
 
+D-10 (T-0959): a relative link that does not resolve, outside fenced blocks and inline code spans. A `## Levels`
+line (- `D-10` error) raises it for live documents only: a link in a reports home, a report evidence folder or a
+closed `.NNNN-*` ticket folder in a work home stays a warning, since history is not rewritten.
+
 D-15 (T-0664): a home of kind `designs` holds write-once grill designs; a `supersedes:` naming a file that does not
 exist (relative to the design's folder, or a `docs/` path) is a warning.
 """
@@ -94,6 +98,7 @@ SINGLETON_FORM = re.compile(r'`([A-Z][A-Z0-9_]*(?:-[A-Z0-9_]+)*(?:\.[a-z]+)?)`')
 OWN_NAME_RULE = ('decisions', 'goals', 'kpi', 'work')  # kinds whose file names another rule already checks
 NUMBER_WIDTH = {'decisions': 4, 'goals': 3, 'kpi': 3}
 DOC_ID_REFS = 'refs/sdlc/doc-ids/'
+CLOSED_TICKET = re.compile(r'/\.\d{4}-[^/]*/')
 LINK = re.compile(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 GENERATED_NAME = re.compile(r'^(runs\.jsonl|skips\.md|budget-ack\.md|[a-z][a-z-]*-L\d(-\d+)?\.md|.*\.attempt\.json|.*\.request\.json|.*\.running|.*\.log)$')
 RETRY_NAME = re.compile(r'^[a-z][a-z-]*-L\d-\d+\.md$')
@@ -286,10 +291,10 @@ def run(root, only=None, today=None, disable=()):
         return (rule in only or ('docs' in only and rule.startswith('D-')) or ('boundary' in only and rule.startswith('B-'))
                 or ('goals' in only and rule.startswith('G-')) or ('standards' in only and rule.startswith('S-')))
 
-    def add(level, rule, rel, message):
+    def add(level, rule, rel, message, raise_level=True):
         if rule in LEGACY_EXEMPT and legacy_match(layout, rel):
             return
-        if level == 'warning' and 'levels' not in disable:
+        if level == 'warning' and raise_level and 'levels' not in disable:
             level = layout.levels.get(rule, level)
         out.append(Finding(level, rule, 'docs/' + rel, message))
 
@@ -367,10 +372,13 @@ def run(root, only=None, today=None, disable=()):
                 add('error', 'D-9', rel, 'non-Markdown file outside assets/ and outside a report evidence folder')
         if on('D-10') and md(rel):
             folder = os.path.dirname(rel)
+            # history (a reports home, a closed .NNNN- ticket folder in a work home) keeps D-10 a warning under ## Levels
+            history = 'D-10-history' not in disable and (
+                kind == 'reports' or in_ev or (kind == 'work' and bool(CLOSED_TICKET.search('/' + rel))))
             for line, fenced in onboard.scan_lines(text):
                 if fenced:
                     continue
-                for m in LINK.finditer(line):
+                for m in LINK.finditer(line if 'D-10-spans' in disable else CODE_SPAN.sub('', line)):
                     target = m.group(1)
                     if re.match(r'^[A-Za-z][A-Za-z0-9+.\-]*:', target) or target.startswith('#') or target.startswith('/'):
                         continue
@@ -379,7 +387,7 @@ def run(root, only=None, today=None, disable=()):
                         continue
                     res = os.path.normpath(os.path.join('docs', folder, path)).replace(os.sep, '/')
                     if res not in repo.files and not os.path.isdir(os.path.join(root, res)):
-                        add('warning', 'D-10', rel, 'link does not resolve: %s' % target)
+                        add('warning', 'D-10', rel, 'link does not resolve: %s' % target, raise_level=not history)
         if on('D-11') and md(rel):
             n = text.count('\n') + (1 if text and not text.endswith('\n') else 0)
             if base == 'AGENTS.md' or (base == CONTEXT and not legacy('D-11')):
@@ -1179,6 +1187,24 @@ def gate_numbered(runner):
             raise GateFailure('a Levels line did not raise D-12: %r' % [f.line() for f in got])
 
 
+def gate_links(runner):
+    """D-10 skips inline code spans; a Levels line makes a broken live link an error and keeps history a warning."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _clean(tmp)
+        _write(tmp, 'docs/layout.md', _layout('kebab-case') + '\n## Levels\n\n- `D-10` error\n')
+        _write(tmp, 'docs/specs/api.md', '# A\n\nSee `[view](./src/review.ts)` in the example.\n')
+        _write(tmp, 'docs/reports/2026-10-07-old.md', '# O\n\n[x](gone.md)\n')
+        _write(tmp, 'docs/work/.0001-done/handoff.md', '# H\n\n[x](gone.md)\n')
+        got = {(f.path, f.level) for f in runner(tmp) if f.rule == 'D-10'}
+        want = {('docs/reports/2026-10-07-old.md', 'warning'), ('docs/work/.0001-done/handoff.md', 'warning')}
+        if got != want:
+            raise GateFailure('history and code spans gave %r, expected %r' % (sorted(got), sorted(want)))
+        _write(tmp, 'docs/specs/links.md', '# L\n\n[x](missing.md)\n')
+        got = [f.level for f in runner(tmp) if f.rule == 'D-10' and f.path == 'docs/specs/links.md']
+        if got != ['error']:
+            raise GateFailure('a broken live link gave %r, expected one D-10 error' % got)
+
+
 def gate_uppercase(runner):
     """Ecosystem names and singletons a Kinds row declares may be UPPERCASE; any other UPPERCASE stem is D-12."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1296,6 +1322,9 @@ def selftest():
              ('numbered', gate_numbered, _real, [('drops the numbered form', _without('D-12-numbered')),
                                                  ('ignores Grandfathered', _without('grandfathered')),
                                                  ('ignores Levels', _without('levels'))]),
+             ('links', gate_links, _real, [('reads links inside code spans', _without('D-10-spans')),
+                                           ('raises history too', _without('D-10-history')),
+                                           ('ignores Levels', _without('levels'))]),
              ('index-cap', gate_index_cap, _real, [('ignores the overflow line', _without('D-13-overflow')),
                                                    ('never falls back to the home entry', _without('D-13-home')),
                                                    ('ignores Caps', _without('caps')),
