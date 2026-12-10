@@ -11,7 +11,7 @@
 # Usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
 # --fast runs only the jobs tagged fast (structure, generated-file parity, the quick selftests): the builder and CI tier.
-# --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only <base>` (default HEAD) plus
+# --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only <base>` (default $SDLC_BASE_SHA when set, else HEAD) plus
 # untracked files: the incremental tier during a ticket. The full run, every job, stays the land gate.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
 # untracked files, each job's exit code and seconds). --rerun reruns the record's failed jobs plus the ones check_select.py
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     --fast) tier=fast ;;
     --jobs) jobs=${2:-}; shift ;;
-    --changed) changed=HEAD; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
+    --changed) changed=${SDLC_BASE_SHA:-HEAD}; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
     --rerun) rerun=1 ;;
     *) echo "usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]" >&2; exit 2 ;;
   esac

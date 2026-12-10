@@ -385,7 +385,7 @@ def selftest():
         plug = os.path.join(tmp, PREFIX)
         os.makedirs(os.path.join(plug, 'scripts'))
         os.makedirs(os.path.join(plug, 'skills'))
-        for f in ('check.sh', 'cite_check.py', 'roots.py', 'tickets.py'):
+        for f in ('check.sh', 'check_select.py', 'cite_check.py', 'roots.py', 'tickets.py'):
             shutil.copy(os.path.join(HERE, f), os.path.join(plug, 'scripts', f))
         env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t',
                    GIT_COMMITTER_EMAIL='t@t')
@@ -415,6 +415,27 @@ def selftest():
         rc = prune(lst, 'HEAD', plug, buf)
         check('prune: nothing to check exits %d' % NOTHING_EXIT, rc == NOTHING_EXIT
               and 'nothing to check' in buf.getvalue() and os.listdir(lst) == [], buf.getvalue())
+
+        # check.sh --changed with no base diffs against SDLC_BASE_SHA when it is set (T-0987): a committed
+        # change is still selected, and with the variable unset the default HEAD finds nothing.
+        base_sha = subprocess.run(['git', '-C', tmp, 'rev-parse', 'HEAD'], check=True, env=env,
+                                  capture_output=True, text=True).stdout.strip()
+        with open(os.path.join(plug, 'scripts', 'roots.py'), 'a') as fh:
+            fh.write('\n')
+        for args in (['add', '-A'], ['commit', '-qm', 'lane work', '--no-gpg-sign']):
+            subprocess.run(['git', '-C', tmp] + args, check=True, env=env, stdout=subprocess.DEVNULL)
+
+        def changed_run(**extra):
+            run_env = {k: v for k, v in os.environ.items() if k != 'SDLC_BASE_SHA'}
+            run_env.update(extra)
+            r = subprocess.run(['bash', os.path.join(plug, 'scripts', 'check.sh'), '--changed', '--jobs', '1'],
+                               cwd=tmp, env=run_env, capture_output=True, text=True)
+            return r.stdout
+
+        check('check.sh --changed: no base, SDLC_BASE_SHA set, a committed change is selected',
+              'changed: ' in changed_run(SDLC_BASE_SHA=base_sha), None)
+        check('check.sh --changed: no base, SDLC_BASE_SHA unset, HEAD finds nothing',
+              'nothing to check (base HEAD)' in changed_run(), None)
 
         # --rerun: a run record in the throwaway repository, then the four cases the ticket names.
         os.environ['SDLC_CHECK_RECORD'] = os.path.join(tmp, 'record.json')
