@@ -11,9 +11,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Added
 
 - Repository: standing maintainer rulings move to `docs/work/DECISIONS.md`, routed from `AGENTS.md`; `docs/work/NOTES.md` is triaged from 1,410 to 144 lines, keeping only follow-ups that still hold (T-0957).
-
 - `sdlc`: `docs_check.py` ignores links inside code spans, and a repo can raise D-10 to an error under `## Levels` in `docs/layout.md` for live docs only (reports and closed ticket folders stay warnings); this repo opts in (T-0959).
-
 - Repository: `docs/references/release.md`, the release runbook, routed from `AGENTS.md`; the root README install line names `nonoun-work`, `plugins/context/CHANGELOG.md` gains its missing 0.9.0 section, and `plugins/brand-design/README.md` gains an install section and a corrected line count (T-0958).
 
 ## [1.0.31] - 2026-12-10
