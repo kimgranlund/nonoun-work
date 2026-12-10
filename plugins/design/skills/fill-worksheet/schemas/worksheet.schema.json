@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fill-worksheet/worksheet.schema.json",
+  "title": "fill-worksheet spec",
+  "description": "What a project exports for scripts/build.mjs. The build also refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor noSeeds, two seeds with one angle, repeated ids, a rule or dictionary a field names that the spec lacks, and a pattern that does not compile.",
+  "type": "object",
+  "required": ["schema", "worksheet", "title", "round", "records"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "worksheet": { "$ref": "#/$defs/id", "description": "Stable id; the feedback names it, and the draft in the browser is kept under it." },
+    "title": { "type": "string", "minLength": 1 },
+    "intro": { "type": "string", "description": "One or two sentences above the fields: what the values are for." },
+    "round": { "type": "integer", "minimum": 1 },
+    "dictionaries": { "type": "object", "additionalProperties": { "$ref": "#/$defs/dictionary" } },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "records": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/record" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$" },
+    "text": { "type": "string", "minLength": 1 },
+    "dictionary": {
+      "type": "object",
+      "required": ["label", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "$ref": "#/$defs/text" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/entity" } }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["id", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "$ref": "#/$defs/text" },
+        "aliases": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "firstMention": { "$ref": "#/$defs/text", "description": "Text that must accompany the entity's first mention on the worksheet, such as a descriptor." }
+      }
+    },
+    "ref": {
+      "type": "object",
+      "required": ["dictionary", "id"],
+      "additionalProperties": false,
+      "properties": { "dictionary": { "$ref": "#/$defs/id" }, "id": { "$ref": "#/$defs/id" } }
+    },
+    "rule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["id", "kind", "words", "message"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/id" }, "kind": { "const": "banned-words" },
+            "words": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+            "message": { "$ref": "#/$defs/text" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["id", "kind", "pattern", "message"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/id" }, "kind": { "const": "banned-pattern" },
+            "pattern": { "$ref": "#/$defs/text", "description": "A JavaScript regular expression; a match breaks the rule." },
+            "flags": { "type": "string", "pattern": "^[imsu]*$" },
+            "message": { "$ref": "#/$defs/text" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["id", "kind", "message"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/id" }, "kind": { "const": "length" },
+            "min": { "type": "integer", "minimum": 0 }, "max": { "type": "integer", "minimum": 1 },
+            "message": { "$ref": "#/$defs/text" }
+          }
+        }
+      ]
+    },
+    "record": {
+      "type": "object",
+      "required": ["id", "label", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/text" },
+        "about": { "type": "string" },
+        "fields": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field" } }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["id", "label", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["fact", "copy"] },
+        "help": { "type": "string" },
+        "status": { "enum": ["open", "decided", "dropped"], "description": "Decided and dropped fields stay on the page, hidden until the reader asks for them." },
+        "value": { "type": "string", "description": "The decided value, shown on a decided field." },
+        "dictionaries": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "rules": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "constraints": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minLength": { "type": "integer", "minimum": 0 },
+            "maxLength": { "type": "integer", "minimum": 1 },
+            "enum": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "pattern": { "$ref": "#/$defs/text", "description": "A JavaScript regular expression the whole value must match." }
+          }
+        },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/candidate" } },
+        "seeds": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/seed" }, "description": "Copy fields only." },
+        "noSeeds": { "$ref": "#/$defs/text", "description": "Copy fields only: why there are no seeds." }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "required": ["id", "value", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "value": { "$ref": "#/$defs/text" },
+        "source": { "$ref": "#/$defs/text" },
+        "state": { "enum": ["found", "approved"] },
+        "refs": { "type": "array", "items": { "$ref": "#/$defs/ref" } }
+      }
+    },
+    "seed": {
+      "type": "object",
+      "required": ["id", "value", "angle", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "value": { "$ref": "#/$defs/text" },
+        "angle": { "$ref": "#/$defs/text", "description": "The kind of answer: what it is, who it is for, what it changed." },
+        "basis": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" }, "description": "The facts it was built from." },
+        "refs": { "type": "array", "items": { "$ref": "#/$defs/ref" } }
+      }
+    }
+  }
+}

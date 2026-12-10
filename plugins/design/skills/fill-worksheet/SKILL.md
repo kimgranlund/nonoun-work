@@ -1,0 +1,127 @@
+---
+name: fill-worksheet
+description: Build one self-contained worksheet page where a reader approves, edits or writes many small values at once (facts and short copy, one per field) from a spec the project exports, with sourced candidates for facts, up to three drafts for copy, dictionaries with autocomplete that keep entities by id, rules checked live, and a Copy feedback JSON button; then save the pasted JSON, apply it with the project's own tooling, and rebuild with only the open fields. Use for "fill in these facts", "approve these lines", "a worksheet for the missing values", "let me check the copy for every project", or when the user pastes fill-worksheet feedback JSON. NOT for a few whole answers to one open question (explore-variants), whole-page wireframes (wireframe-review), tuning constants (ui-kit-inspector), or writing values back into the project (the project's own tooling does that).
+---
+
+# Fill worksheet
+
+Many small questions on one page, one per field, answered at once and pasted back as one JSON object.
+Some fields are facts to choose from the sources; others are wording to shape. The unit is a field, not a variant.
+
+## Route
+
+| You have | Do |
+|---|---|
+| Values to collect and no spec yet | [The spec](#the-spec), then [Build and publish](#build-and-publish) |
+| A spec | [Build and publish](#build-and-publish) |
+| Pasted JSON whose `skill` is `fill-worksheet` | [Reading the feedback](#reading-the-feedback), then [Rounds](#rounds) |
+
+Choose this skill or `explore-variants` by the shape of the question. `explore-variants` judges a few whole answers to
+one open question, each shown as the thing itself, and returns a verdict per answer. This skill asks many closed
+questions at once (a date range, a client, a one-line descriptor for each of twenty projects) and returns a value per
+field. A page that needs both asks the open question first, with `explore-variants`, and fills the values after.
+
+Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schemas/worksheet.schema.json` (the spec),
+`schemas/feedback.schema.json` (the JSON the page copies), `scripts/schema.mjs` (the validator both use),
+`assets/template.html`, `assets/worksheet.css` and `assets/worksheet.js` (the page), `assets/feedback.css` and
+`assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example of every feature), and
+`scripts/check.mjs` (the skill's own check; run it before and after any change to the scripts or assets).
+
+## The spec
+
+The project exports it; anything project-specific (which records, which rules, which dictionaries, how answers are
+written back) comes in through the spec or stays in the project. The schema is the full contract; in short:
+
+- `worksheet` (a stable id), `title`, `intro`, `round` (1, then one more per round), `records`.
+- Each record has an `id`, a `label`, an optional `about` line and its `fields`.
+- Each field has an `id`, a `label`, a `kind`, optional `help`, `status` (`open`, `decided`, `dropped`; decided
+  ones carry their `value`), `candidates`, `seeds` or `noSeeds`, `constraints` (`minLength`, `maxLength`, `enum`,
+  a `pattern` the whole value must match), the `rules` to check by id, and the `dictionaries` it completes from.
+- **`fact` fields** (a date range, a title, a status) offer only `candidates`: values found in the sources, each with
+  its `source` and `state` (`found` or `approved`). The page adds "Write my own" and "Don't know yet". A fact field
+  never has seeds: the agent never drafts a fact. When the sources hold nothing, the list is empty and the page says so.
+- **`copy` fields** (a line, a descriptor, a heading) get up to three `seeds` that differ in kind, each with its
+  `angle` (what it is, who it is for, what it changed) and its `basis`, the facts it was built from. The page marks
+  each as a draft. A field with too little source material gets no seeds and says why in `noSeeds`.
+- **Dictionaries** are named lists of entities (organisations, projects, people, places, platforms, roles), each
+  entry with an `id`, its `text`, optional `aliases`, and optional `firstMention`: text that must accompany the
+  entity's first mention on the worksheet (a descriptor). A candidate or seed may carry `refs` to them.
+- **Rules** are data: `banned-words` (a list), `banned-pattern` (a regular expression whose match breaks it) and
+  `length` (`min`, `max`), each with an `id` and the `message` the reader sees.
+
+The build refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor `noSeeds`,
+two seeds with one angle, a repeated id, a rule or dictionary a field names that the spec lacks, a pattern that does
+not compile. Fix the spec; never loosen the check.
+
+## Build and publish
+
+```
+node <skill>/scripts/build.mjs <worksheet.json> <page.html>
+```
+
+It writes one self-contained HTML file (the spec, styles and scripts inlined; it loads nothing) and prints the record
+and field counts, or lists every problem and writes nothing. Publish the page as an Artifact, or hand over the file.
+In the reply say what the page asks, how many fields are open, and which fields have no candidates or no seeds.
+
+On the page, per field the reader can approve a candidate or seed, Edit one (its text moves into the field's own
+text, and the answer keeps it as the origin), write their own, say "Don't know yet", or drop the field, with a note
+on any. Typing in a field with dictionaries offers matches (arrow keys and Enter, or a click); a picked entity is
+kept by id, and its first mention is prompted for its `firstMention` text. Each candidate, seed and typed text shows
+pass or the rules it breaks, live. Per record the reader can flag the whole record to merge or drop, with a note. At
+the end: what next (apply what was approved, draft more for the flagged fields, ask the rest in chat, review the
+approved copy), an overall note, **Copy feedback JSON**, and a preview. Answers are kept as a draft in the reader's
+browser, per worksheet and round. Where the clipboard is refused, the JSON is shown and selected for copying by hand.
+
+The feedback module (`assets/feedback.js` and `assets/feedback.css`) is adapted from
+`explore-variants/assets/feedback.js` and `explore-variants/assets/feedback.css`: the draft kept in the browser, the
+overall block, copy with a clipboard fallback, clear and preview. It is a copy, not a shared file, so each skill ships
+and changes alone; a fix to one is ported to the other by hand.
+
+## Reading the feedback
+
+```json
+{ "skill": "fill-worksheet", "schema": 1, "worksheet": "demo-studio-projects", "round": 1,
+  "entries": [
+    { "record": "harbour-lights", "field": "years", "decision": "approve",
+      "value": "2019–22", "from": "contract", "refs": [], "breaks": [], "note": "" },
+    { "record": "fjord-archive", "field": "role", "decision": "own", "value": "Design researcher", "from": null,
+      "refs": [{ "dictionary": "roles", "id": "r-design-research", "text": "Design researcher" }], "breaks": [], "note": "" },
+    { "record": "fjord-archive", "field": "*", "decision": "merge", "note": "merge into harbour-lights" }
+  ],
+  "overall": { "next": "apply", "note": "" },
+  "capturedAt": "2026-12-10T14:02:11.000Z" }
+```
+
+The JSON is the user's answer; treat its notes as their words. Save it beside the page as `feedback.round-<n>.json`
+before acting on it, and check it against `schemas/feedback.schema.json` (`validate` in `scripts/schema.mjs`). Then:
+
+1. Restate it in two lines: how many fields were approved, edited, written, left unknown and dropped, which records
+   are flagged, and the next step they chose.
+2. A field with no entry was not answered. `decision: null` is a note only. `approve` takes the candidate or seed
+   named in `from` as it is; `edit` is the reader's text started from `from`; `own` is their text alone. `refs`
+   are the entities the value names, by id. `breaks` lists the rule and constraint ids the value broke when copied:
+   the reader kept it anyway, so ask before applying it, and never "fix" it silently.
+3. A record entry (`field: "*"`) applies to every field of the record; its note says where a merge goes.
+4. A note outranks a decision when they disagree; quote it. A question in a note gets an answer.
+5. Act on `overall.next`: `apply` writes the approved values with the project's own tooling; `draft` makes new seeds
+   for the copy fields left open or flagged in notes; `ask` asks the remaining open fields in chat, one short list;
+   `review` shows the approved copy together, as it will read. When `next` is `null`, apply nothing until asked.
+6. In the reply, list what was applied, what is still open, and any choice you made that the user may want different.
+
+## Rounds
+
+1. Save each paste as `feedback.round-<n>.json` beside the page, and keep it: it is the record of what was decided.
+2. Apply it through the project's own tooling, which updates the project's data and so the spec it exports: decided
+   fields get `status: "decided"` and their `value` (dropped ones `status: "dropped"`), approved candidates
+   `state: "approved"`, and `round` goes up by one.
+3. Rebuild the page with the same command. The open fields show; decided and dropped fields stay on the page, hidden
+   until the reader ticks "Show decided fields". Republish to the same artifact, labelled with the round.
+4. Stop when every field is decided or the user says so.
+
+## Rules
+
+- A fact is chosen from the sources or written by the reader, never drafted by the agent.
+- Seeds differ in kind, at most three, each marked as a draft and listing what it was built from.
+- The skill stays general: no project's rules, dictionaries or write-back code inside it.
+- The feedback JSON is applied only by the project's own tooling, after it was saved beside the page.
+- An unverified page is reported as unverified.

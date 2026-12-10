@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "worksheet": "demo-studio-projects",
+  "title": "Studio projects: facts and lines for the new site",
+  "intro": "A made-up studio's project pages need a few facts and one line each. Pick what is right, fix what is close, and say where you do not know yet.",
+  "round": 1,
+  "dictionaries": {
+    "organisations": {
+      "label": "Organisations",
+      "entries": [
+        { "id": "org-tidewater", "text": "Tidewater Port Authority", "aliases": ["TPA"], "firstMention": "the operator of the northern quays" },
+        { "id": "org-northlight", "text": "Northlight Press" },
+        { "id": "org-fjord-trust", "text": "Fjord Heritage Trust", "firstMention": "a volunteer-run archive" }
+      ]
+    },
+    "places": { "label": "Places", "entries": [ { "id": "pl-bergvik", "text": "Bergvik" }, { "id": "pl-osterhavn", "text": "Østerhavn" } ] },
+    "people": { "label": "People", "entries": [ { "id": "p-ines-holm", "text": "Ines Holm" }, { "id": "p-tomas-vik", "text": "Tomas Vik" } ] },
+    "platforms": { "label": "Platforms", "entries": [ { "id": "pf-web", "text": "Web" }, { "id": "pf-print", "text": "Print" } ] },
+    "roles": {
+      "label": "Roles",
+      "entries": [ { "id": "r-design-lead", "text": "Design lead" }, { "id": "r-design-research", "text": "Design researcher" }, { "id": "r-type", "text": "Type designer" } ]
+    }
+  },
+  "rules": [
+    { "id": "no-hype", "kind": "banned-words", "words": ["seamless", "world-class", "cutting-edge", "leverage", "synergy"], "message": "A hype word: say what it does instead" },
+    { "id": "no-exclaim", "kind": "banned-pattern", "pattern": "!", "message": "No exclamation marks" },
+    { "id": "line-length", "kind": "length", "max": 80, "message": "Keep a line under 80 characters" },
+    { "id": "heading-length", "kind": "length", "max": 40, "message": "Keep a heading under 40 characters" }
+  ],
+  "records": [
+    {
+      "id": "harbour-lights",
+      "label": "Harbour Lights",
+      "about": "Wayfinding for a working harbour.",
+      "fields": [
+        {
+          "id": "years", "label": "Years", "kind": "fact", "help": "The years the studio worked on it, as 2019–22.",
+          "constraints": { "pattern": "\\d{4}(–\\d{2})?" },
+          "candidates": [
+            { "id": "contract", "value": "2019–22", "source": "Contract, page 2", "state": "found" },
+            { "id": "old-site", "value": "2019–21", "source": "The old website's About page", "state": "found" }
+          ]
+        },
+        {
+          "id": "client", "label": "Client", "kind": "fact", "dictionaries": ["organisations"],
+          "candidates": [
+            { "id": "invoice", "value": "Tidewater Port Authority", "source": "Invoice 2019-114", "state": "found", "refs": [{ "dictionary": "organisations", "id": "org-tidewater" }] }
+          ]
+        },
+        {
+          "id": "status", "label": "Status", "kind": "fact", "status": "decided", "value": "archived",
+          "constraints": { "enum": ["live", "archived", "paused"] },
+          "candidates": [ { "id": "tracker", "value": "archived", "source": "Project tracker", "state": "approved" } ]
+        },
+        {
+          "id": "descriptor", "label": "One-line descriptor", "kind": "copy", "dictionaries": ["organisations", "places"],
+          "rules": ["no-hype", "no-exclaim", "line-length"],
+          "seeds": [
+            { "id": "what", "angle": "What it is", "value": "Signs, maps and lights for the working quays of Bergvik", "basis": ["harbour-lights/about", "Brief v3, section 1"], "refs": [{ "dictionary": "places", "id": "pl-bergvik" }] },
+            { "id": "who", "angle": "Who it is for", "value": "Lets night-shift crews find their berth without asking", "basis": ["Brief v3, section 2"] },
+            { "id": "changed", "angle": "What it changed", "value": "A seamless route from gate to quay, at half the walk", "basis": ["Port survey 2022"] }
+          ]
+        },
+        {
+          "id": "heading", "label": "Page heading", "kind": "copy", "rules": ["no-hype", "no-exclaim", "heading-length"],
+          "noSeeds": "The sources hold no wording for a heading yet: write one, or ask for drafts next round."
+        }
+      ]
+    },
+    {
+      "id": "fjord-archive",
+      "label": "Fjord Archive",
+      "about": "A catalogue and reading room for a local archive.",
+      "fields": [
+        { "id": "years", "label": "Years", "kind": "fact", "constraints": { "pattern": "\\d{4}(–\\d{2})?" }, "candidates": [] },
+        {
+          "id": "role", "label": "Studio's role", "kind": "fact", "dictionaries": ["roles"],
+          "candidates": [ { "id": "profile", "value": "Design lead", "source": "Team profile page", "state": "found", "refs": [{ "dictionary": "roles", "id": "r-design-lead" }] } ]
+        },
+        {
+          "id": "descriptor", "label": "One-line descriptor", "kind": "copy", "dictionaries": ["organisations", "people"],
+          "rules": ["no-hype", "no-exclaim", "line-length"],
+          "seeds": [
+            { "id": "what", "angle": "What it is", "value": "A catalogue and reading room for the Fjord Heritage Trust", "basis": ["fjord-archive/about"], "refs": [{ "dictionary": "organisations", "id": "org-fjord-trust" }] },
+            { "id": "changed", "angle": "What it changed", "value": "Put forty years of boxed letters online in one season", "basis": ["Trust newsletter, spring issue"] }
+          ]
+        }
+      ]
+    }
+  ]
+}
