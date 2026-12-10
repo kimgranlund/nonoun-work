@@ -2,7 +2,7 @@
 id: T-0958
 title: "Release runbook in docs/references and a drift sweep"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,12 @@ Cutting a release follows one written runbook, and the public files carry no sta
 
 ## Constraints
 - No em dashes. Do not edit `docs/reports/`.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 568845d333e6
+- Changed: see commits
+- Commits: 803fda8 T-0958: release runbook, README install path, context 0.9.0 changelog, brand-design README install and line count; 816e09e T-0958: record lane T-0958-t0958
+- Check: 1 runbook exists, linked from AGENTS.md and docs/README.md, names codex_roles.py, check.sh, git tag...: pass
+- Check: 2 no sdlc-lite in README.md, one 0.9.0 heading in context CHANGELOG: pass
+- Check: 3 packaging, docs_check, diff check: pass
