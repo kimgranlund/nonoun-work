@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0966 | [0966-fanout-dispatch-output-and-gate-log](0966-fanout-dispatch-output-and-gate-log/handoff.md) | fanout and dispatch print accurate lines and stream the gate log | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0966-t0966) |
-| T-0971 | [0971-fill-worksheet-skill](0971-fill-worksheet-skill/handoff.md) | design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON | feature | L3 | P2 | none | 🟡 claimed (branch lane/T-0971-t0971) |
 | T-0972 | [0972-record-update-scope](0972-record-update-scope/handoff.md) | dispatch.py record --update accepts only a resumed builder or solo | bug | L1 | P2 | none | 🔵 ready |
 | T-0973 | [0973-amend-base-from-dispatch](0973-amend-base-from-dispatch/handoff.md) | steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line | bug | L1 | P2 | none | 🔵 ready |
 | T-0974 | [0974-branch-verdict-stale-pass](0974-branch-verdict-stale-pass/handoff.md) | fanout.py land never accepts a verifier pass left from an earlier attempt | bug | L1 | P2 | none | 🔵 ready |
@@ -19,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0981 | [0981-onboarding-spec-hub-links](0981-onboarding-spec-hub-links/handoff.md) | The repo-onboarding spec says how a hub links a child home that has a README | bug | L1 | P2 | none | 🔵 ready |
 | T-0982 | [0982-design-node-test-form](0982-design-node-test-form/handoff.md) | ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 931 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 932 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

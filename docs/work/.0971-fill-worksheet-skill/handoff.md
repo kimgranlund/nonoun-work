@@ -2,7 +2,7 @@
 id: T-0971
 title: "design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,13 @@ Issue #112: a new `design` skill next to `explore-variants`. A project exports a
 
 ## Constraints
 - No em dashes. Standard library or Node built-ins only, plus the Playwright the check already uses.
+
+## Outcome
+
+2026-12-10 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 2125890ebe53
+- Changed: see commits
+- Commits: 6ca4fe6 T-0971: design fill-worksheet skill, a worksheet page for facts and short copy that returns feedback JSON (#112)
+- Check: 1 `node scripts/check.mjs <pw>` inside `plugins/design/skills/fill-worksheet` passes in Chromium an...: pass
+- Check: 2 Demo fixture builds to one self-contained HTML file, no network fetches: pass
+- Check: 3 `python3 scripts/check-packaging.py` exits 0 and `git diff --check` is clean: pass
+- Follow-up: note: .sdlc/runtime/tasks/0971-fill-worksheet-skill/0971-solo-L3.md says... -> notes.md

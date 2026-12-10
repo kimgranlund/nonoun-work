@@ -289,3 +289,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/design/AGENTS.md` "differs from source" should gain the as-built check of issue #115 (`data-fb-system`, `data-fb-built`, helpers scoped to their variant, bundle re-copied with source and time; T-0970). The builder said the same.
 - note: redck deviations printed no `process deviation:` lines; no `(red)` criterion exists in this handoff.
+
+## T-0971: design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON (2026-12-10)
+
+- note: `.sdlc/runtime/tasks/0971-fill-worksheet-skill/0971-solo-L3.md` says the root README and design `plugin.json` descriptions were left unchanged as a follow-up, but the diff shows they were edited (README.md:9, both plugin.json descriptions). The report is stale; the code is fine.

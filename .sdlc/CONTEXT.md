@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:b6cd62b9f04c -->
+<!-- sdlc:managed:start v1 sha256:5d445847f770 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -27,12 +27,11 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-0980 onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md (docs/work/0980-onboard-work-root-layout)
   - T-0981 The repo-onboarding spec says how a hub links a child home that has a README (docs/work/0981-onboarding-spec-hub-links)
   - T-0982 ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 (docs/work/0982-design-node-test-form)
-- claimed: 2
+- claimed: 1
   - T-0966 fanout and dispatch print accurate lines and stream the gate log (docs/work/0966-fanout-dispatch-output-and-gate-log), claimed by nonoun-author 2026-12-10, branch lane/T-0966-t0966
-  - T-0971 design: fill-worksheet, a worksheet page for facts and short copy that returns feedback JSON (docs/work/0971-fill-worksheet-skill), claimed by nonoun-author 2026-12-10, branch lane/T-0971-t0971
 - paused: 0
 - blocked: 0
-- done: 931
+- done: 932
 - dropped: 31
 
 ## Procedures
