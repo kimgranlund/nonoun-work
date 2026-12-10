@@ -4619,10 +4619,15 @@ def red_green_at_base(d, target, base, timeout):
     base under the worktree root tmp prefix (wtroot.tmp_root), removed after. A pre-edit redck.py control bound to
     the line and span at base whose result is red refuses before anything runs. No base (outside git) refuses. The
     base must be one dispatch.py recorded (dispatched_bases, T-0973): a `base:` line or a rewritten base-sha file
-    naming another commit is builder-writable, so it refuses; with no dispatch record the base stands as given."""
+    naming another commit is builder-writable, so it refuses. With no dispatch record (a run.sh-only flow) it
+    refuses too (T-0988): run.sh keeps no base but that base-sha file, so nothing a builder cannot write binds it."""
     if not base:
         return 'no base commit to run the span at (outside git)'
-    if (recorded := dispatched_bases(d, exec_toplevel(d))) and base not in recorded:
+    recorded = dispatched_bases(d, exec_toplevel(d))
+    if not recorded:
+        return ('no builder or solo dispatch record names a base for this step; a base: line or base-sha file is '
+                'builder-writable, so it is not proof (dispatch the step with dispatch.py to record one)')
+    if base not in recorded:
         return (f'base {base} is not the base dispatch.py recorded ({", ".join(sorted(recorded))}); a base: line or '
                 'base-sha file naming another commit is not proof')
     import redck  # redck imports steps, so not at module top
@@ -7028,9 +7033,12 @@ def selftest():
                                         criterion=line, span=span, exit=0 if result == 'green' else 1,
                                         result=result, phase='pre-edit')) + '\n')
 
-        def rt_task(span=RT_SPAN, control=None, task_handoff=other, root=rt_repo / 'sdlc'):
+        def rt_task(span=RT_SPAN, control=None, task_handoff=other, root=rt_repo / 'sdlc', recorded=rt_base):
             t, d = a_task([('builder-L2.md', amend_b(span, rt_line(span, '(guard)')))], task_handoff=task_handoff,
                           root=root)
+            if recorded:  # T-0988: a retag needs the base dispatch.py recorded
+                (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': recorded}),
+                                                            encoding='utf-8')
             (d / 'handoff.md').write_text(A_HANDOFF.replace(f'- `{A_OLD}` (old check)', f'- {rt_line(span)}'),
                                           encoding='utf-8')
             if control is not None:
@@ -7096,11 +7104,14 @@ def selftest():
               amend_refused(*fg_task(named=fg_a), 'is not the base dispatch.py recorded')
               and amend_refused(*fg_task(stored=fg_a), 'is not the base dispatch.py recorded')
               and amend_refused(*fg_task(stored=fg_b), 'is not green at base'))
-        t, d = fg_task(named=fg_a, recorded=None)
-        rc, _, _ = run_main(['amend', str(d)])
-        check('(amend) T-0973: with no dispatch record the named base stands as before', rc == 0)
+        # T-0988: with no dispatch record (a run.sh-only flow) run.sh keeps no base a builder cannot write, so a
+        # `base: A` line or a rewritten base-sha naming the older ancestor proves nothing and the retag refuses.
+        check('(amend) T-0988: with no dispatch record a retag refuses a base: line or a rewritten base-sha, '
+              'even one naming an ancestor where the span is green',
+              amend_refused(*fg_task(named=fg_a, recorded=None), 'no builder or solo dispatch record')
+              and amend_refused(*fg_task(stored=fg_a, recorded=None), 'no builder or solo dispatch record')
+              and amend_refused(*rt_task(recorded=None), 'no builder or solo dispatch record'))
         t, d = rt_task()
-        (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': rt_base}), encoding='utf-8')
         rc, _, _ = run_main(['amend', str(d)])
         check('(amend) T-0973: a retag whose base equals the dispatch-recorded base still applies', rc == 0)
 
@@ -7191,10 +7202,13 @@ def selftest():
               rc == 0 and err == ''
               and '  * (red) `test -f handoff.md` (new check)' in (d / 'handoff.md').read_text(encoding='utf-8'))
         # T-0765: swap shares the retag exception, with the same run at base (the retag-repo fixture above)
-        def rt_swap(span):
+        def rt_swap(span, recorded=rt_base):
             count[0] += 1
             w = rt_repo / 'sdlc' / f'swap{count[0]}'
             w.mkdir()
+            if recorded:  # T-0988: a retag needs the base dispatch.py recorded
+                (w / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': recorded}),
+                                                            encoding='utf-8')
             h = S_HANDOFF.replace('  * `' + S_OLD + '` (old check)', f'  * {rt_line(span)}')
             fs = pair + [('verifier-L1.md', swap_v(span, rt_line(span, '(guard)')))]
             for name, text in fs:
@@ -7205,6 +7219,9 @@ def selftest():
         rt_control(d, RT_NEWSPAN, line=f'* {rt_line(RT_NEWSPAN)}')
         swap_refused('(c) T-0765: a (red) to (guard) retag of a span red at base, a forged green line beside it', d,
                      'is not green at base')
+        d, _ = rt_swap(RT_SPAN, recorded=None)
+        swap_refused('(c) T-0988: a (red) to (guard) retag with no dispatch record', d,
+                     'no builder or solo dispatch record')
         d, h = rt_swap(RT_SPAN)
         rc, out, err = run_main(['swap', str(d)])
         check('swap: T-0765: a (red) line green at base retags to (guard)',
