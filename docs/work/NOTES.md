@@ -190,7 +190,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-0936: brand-design: an upgrade command for a corpus on an older layout (2026-12-03)
 
-- decide: plugins/brand-design/scripts/corpus_upgrade.py:228 an `os.remove` failure in the removal phase is not caught. The run ends in a traceback with some originals removed and the manifest still on the old layout, and a re-run refuses (`the upgrade would write 09-review/audit-q2.md, which already exists or is planned twice`), so recovery is by hand. No bytes are lost, and no shipped step moves files yet. -> T-0984
 - note: plugins/brand-design/scripts/corpus_upgrade.py:223 the cleanup after a failed verify also removes an empty target directory that existed before the run (`09-review/` in the probe), so the corpus is not exactly as it was in that case.
 - note: plugins/brand-design/scripts/corpus_upgrade.py:377 the selftest cannot tell "manifest last" from "manifest written between verify and removal": that mutation stays green. The built order was confirmed by the trace only.
 - note: plugins/brand-design/scripts/corpus_upgrade.py:110 for a folder corpus with no manifest, `corpus_migrate.detect` counts `08-evaluation/.name-map.md` as a layer asset when it works out the convention, and stats it (name and stat, never opened), which is slightly short of the docstring's "never listed".
