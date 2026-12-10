@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:73c2489879e2 -->
+<!-- sdlc:managed:start v1 sha256:8e1cfd06b218 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -19,7 +19,7 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 - claimed: 3
   - T-0985 An sdlc skill draws out mission, principles, goals and KPIs and writes them to docs/goals and docs/kpi (docs/work/0985-charter-skill), claimed by nonoun-author 2026-12-10, branch lane/T-0985-t0985
   - T-0986 ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent (docs/work/0986-alpha-light-over-white), claimed by nonoun-author 2026-12-10, branch lane/T-0986-t0986
-  - T-0987 check.sh --changed with no base uses SDLC_BASE_SHA when it is set (docs/work/0987-changed-base-from-env), claimed by nonoun-author 2026-12-10
+  - T-0987 check.sh --changed with no base uses SDLC_BASE_SHA when it is set (docs/work/0987-changed-base-from-env), claimed by nonoun-author 2026-12-10, branch lane/T-0987-t0987
 - paused: 0
 - blocked: 0
 - done: 946
