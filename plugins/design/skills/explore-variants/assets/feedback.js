@@ -277,7 +277,7 @@
 
   // A copy of each shared control, bound to the page's own, so the stress applies in the dialog too. A page's handler
   // often redraws through the section (`sec.querySelector(...)`), so while a copy drives the page's control every
-  // card-held stage goes back into its section; then the stages return to their cards and the copies re-read the page.
+  // card-held stage goes back into its section; then the stages return to their cards and the copies re-read the page. A copied button re-reads once more after the page's click settles (setTimeout 0), for a page that sets aria-pressed late.
   const pulls = [];
   const drive = (act) => {
     const held = cards.filter((c) => c.hold);
@@ -300,7 +300,7 @@
     const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
     g.querySelectorAll('button').forEach((b) => {
       const k = document.createElement('button'); k.type = 'button'; k.textContent = b.textContent.trim();
-      k.addEventListener('click', () => drive(() => b.click()));
+      k.addEventListener('click', () => { drive(() => b.click()); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
       pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k);
     });
     mirror.appendChild(wrap);

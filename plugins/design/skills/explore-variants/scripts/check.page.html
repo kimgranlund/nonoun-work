@@ -17,11 +17,13 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui;margin:16px}
      "tally": two variants of this round that take the container's aspects, one kept from round 1, and round 1's table.
      The round 1 variant and table sit in a wrapper of that round, so the last variant's parent is hidden on load.
      A width range and a "ground" button group are shared controls; their handlers redraw each variant through its
-     section (`sec.querySelector('.stage .ink')`), as a page's own handler may.
+     section (`sec.querySelector('.stage .ink')`), as a page's own handler may. A "side" button group sets aria-pressed
+     in a later task (setTimeout 0), as a page's own handler may.
      The script before the module ends without a semicolon, as a page's own script may. -->
 <main data-explore data-question="Does the module do what SKILL.md says?" data-round="2" data-aspects="Fits,Reads">
   <div class="control"><label for="w">Width</label><input id="w" type="range" min="1" max="3" value="2" data-fb-control="width"></div>
   <div class="control" data-fb-control-group="ground"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div>
+  <div class="control" data-fb-control-group="side"><button type="button" aria-pressed="true">Left</button><button type="button" aria-pressed="false">Right</button></div>
   <div data-aspects="Lit,Narrow" data-pick="one">
     <section data-variant="m-a" data-moment="meter"><h2>Meter A</h2><div class="stage"><span class="ink">A</span></div></section>
     <section data-variant="m-b" data-moment="meter"><h2>Meter B</h2><div class="stage"><span class="ink">B</span></div></section>
@@ -42,6 +44,9 @@ const draw = () => {
 document.getElementById('w').addEventListener('input', draw)
 document.querySelectorAll('[data-fb-control-group="ground"] button').forEach((b) => b.addEventListener('click', () => {
   b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw()
+}))
+document.querySelectorAll('[data-fb-control-group="side"] button').forEach((b) => b.addEventListener('click', () => {
+  setTimeout(() => b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))), 0)
 }))
 window.__pageScript = [1, 2].map((x) => x)
 /*@feedback.js*/
