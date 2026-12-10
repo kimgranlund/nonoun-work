@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc-lite/scripts/run.sh` or `plugins/sdlc-lite/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:19bca3b1b8a3 -->
+<!-- sdlc:managed:start v1 sha256:487a036b3a8f -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -15,7 +15,14 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 7
+  - T-0960 sdlc specs and references match the lane, gate-lock and close code (docs/work/0960-sdlc-spec-drift-sweep)
+  - T-0961 council-system, council engine spec and rsi README match their sources (docs/work/0961-context-council-and-rsi-doc-drift)
+  - T-0962 Root README stops calling the brand-corpus MCP Claude Code only (docs/work/0962-readme-brand-corpus-host-label)
+  - T-0963 fanout.py handoff pathspec matches only direct task folders (docs/work/0963-fanout-handoff-pathspec-nested)
+  - T-0964 Every run_guard and red_first caller passes a tmp dir (docs/work/0964-run-guard-tmp-callers)
+  - T-0965 dispatch.py prune_solo_name orders as plugins/sdlc/AGENTS.md says (docs/work/0965-prune-solo-name-order)
+  - T-0966 fanout and dispatch print accurate lines and stream the gate log (docs/work/0966-fanout-dispatch-output-and-gate-log)
 - claimed: 0
 - paused: 0
 - blocked: 0
