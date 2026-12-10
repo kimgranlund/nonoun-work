@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0954 | [0954-public-front-door-npm-github-rendering](0954-public-front-door-npm-github-rendering/handoff.md) | context-system: public front door covers npmjs.com and GitHub README rendering | feature | L2 | P2 | none | 🟡 claimed |
+| T-0954 | [0954-public-front-door-npm-github-rendering](0954-public-front-door-npm-github-rendering/handoff.md) | context-system: public front door covers npmjs.com and GitHub README rendering | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-0954-t0954) |
 
 Closed: 915 done, 31 dropped (git log or .NNNN-* folders)
 
