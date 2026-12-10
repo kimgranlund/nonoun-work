@@ -2,7 +2,7 @@
 id: T-0956
 title: "Work routers drop the stale sdlc-lite managed block and keep one home"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,16 @@ An agent that opens the `.sdlc` router or `docs/work/CONTEXT.md` reads only the 
 
 ## Constraints
 - No em dashes. Preserve concurrent work in other lanes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 37af485d32d4
+- Changed: see commits
+- Commits: 88512aa T-0956: tickets.py drops a legacy sdlc-lite router block and refuses a malformed one; routers cleaned; 6858aa6 T-0956: record lane T-0956-t0956
+- Check: 1 grep -c 'sdlc-lite:managed' on the three routers prints 0 for each: pass
+- Check: 2 `tickets.py --root .sdlc roadmap` leaves no legacy block and is a no-op the second time: pass
+- Check: 3 New selftest case passes and fails with the handling removed: pass
+- Check: 4 `check.sh --changed` passes and `git diff --check` is clean: pass
+- Follow-up: note: .sdlc/CONTEXT.md and .sdlc/AGENTS.md hand text ## Other records... -> notes.md
+- Follow-up: note: criterion 1's grep -c span exits 1 on a correct tree; a future... -> notes.md
+- Follow-up: note: intent item 3 holds: router_files still writes .sdlc/AGENTS.md... -> notes.md

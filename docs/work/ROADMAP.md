@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0956 | [0956-legacy-router-block](0956-legacy-router-block/handoff.md) | Work routers drop the stale sdlc-lite managed block and keep one home | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0956-t0956) |
 
-Closed: 920 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 921 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

@@ -265,3 +265,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: docs/work/NOTES.md keeps 20 behaviour items it did not re-check, with stale `plugins/sdlc-lite/` paths and drifted line numbers (T-0675:7, T-0714:23, T-0715:27 and others); the header line says so. The report names them by ticket id, not file:line, so the "each kept item with file:line" half of criterion 2 is met through NOTES.md itself.
 - note: docs/work/DECISIONS.md raises docs_check warning B-2a (loose file outside the record types), as the report states; D-10 on NOTES.md `guides/README.md` is a warning, not an error.
 - note: the live item 4 and 17-20 line numbers were not spot-checked.
+
+## T-0956: Work routers drop the stale sdlc-lite managed block and keep one home (2026-12-10)
+
+- note: `.sdlc/CONTEXT.md` and `.sdlc/AGENTS.md` hand text `## Other records` still names `plugins/sdlc-lite/...` paths (builder reported it, out of scope per ticket); candidate new ticket.
+- note: criterion 1's `grep -c` span exits 1 on a correct tree; a future criterion could use `! grep -q`.
+- note: intent item 3 holds: `router_files` still writes `.sdlc/AGENTS.md` (forward) and `.sdlc/CLAUDE.md` (claude), so both stay.
