@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0960 | [0960-sdlc-spec-drift-sweep](0960-sdlc-spec-drift-sweep/handoff.md) | sdlc specs and references match the lane, gate-lock and close code | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0960-t0960) |
-| T-0961 | [0961-context-council-and-rsi-doc-drift](0961-context-council-and-rsi-doc-drift/handoff.md) | council-system, council engine spec and rsi README match their sources | bug | L1 | P2 | none | 🔵 ready |
+| T-0961 | [0961-context-council-and-rsi-doc-drift](0961-context-council-and-rsi-doc-drift/handoff.md) | council-system, council engine spec and rsi README match their sources | bug | L1 | P2 | none | 🟡 claimed |
 | T-0962 | [0962-readme-brand-corpus-host-label](0962-readme-brand-corpus-host-label/handoff.md) | Root README stops calling the brand-corpus MCP Claude Code only | bug | L1 | P2 | none | 🔵 ready |
 | T-0963 | [0963-fanout-handoff-pathspec-nested](0963-fanout-handoff-pathspec-nested/handoff.md) | fanout.py handoff pathspec matches only direct task folders | bug | L1 | P2 | none | 🔵 ready |
 | T-0964 | [0964-run-guard-tmp-callers](0964-run-guard-tmp-callers/handoff.md) | Every run_guard and red_first caller passes a tmp dir | bug | L2 | P2 | none | 🔵 ready |
