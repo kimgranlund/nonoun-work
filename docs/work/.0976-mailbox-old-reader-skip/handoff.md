@@ -2,11 +2,12 @@
 id: T-0976
 title: "messages.py list skips a message it cannot read instead of failing the whole mailbox"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
+claimed_by: nonoun-author 2026-12-10
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -31,3 +32,12 @@ messages.py list skips a message it cannot read instead of failing the whole mai
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b7614cfed2fa
+- Changed: see commits
+- Commits: 2478cd7 T-0976: messages.py list skips an unreadable message; e15df23 T-0976: record lane T-0976-t0976
+- Check: 1 Selftest of the changed script passes and the new case fails on the unchanged code: pass
+- Check: 2 `check.sh --changed` passes; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/scripts/messages.py cmd_list: only list skips; read... -> notes.md

@@ -5,18 +5,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0972 | [0972-record-update-scope](0972-record-update-scope/handoff.md) | dispatch.py record --update accepts only a resumed builder or solo | bug | L1 | P2 | none | 🟡 claimed |
-| T-0973 | [0973-amend-base-from-dispatch](0973-amend-base-from-dispatch/handoff.md) | steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line | bug | L1 | P2 | none | 🔵 ready |
-| T-0974 | [0974-branch-verdict-stale-pass](0974-branch-verdict-stale-pass/handoff.md) | fanout.py land never accepts a verifier pass left from an earlier attempt | bug | L1 | P2 | none | 🔵 ready |
-| T-0975 | [0975-skips-path-main-fallback](0975-skips-path-main-fallback/handoff.md) | skips.md readers fall back to the main checkout when the lane twin lacks the file | bug | L1 | P2 | none | 🔵 ready |
-| T-0976 | [0976-mailbox-old-reader-skip](0976-mailbox-old-reader-skip/handoff.md) | messages.py list skips a message it cannot read instead of failing the whole mailbox | bug | L2 | P2 | none | 🔵 ready |
-| T-0977 | [0977-close-path-skip-regex](0977-close-path-skip-regex/handoff.md) | tickets.py close strips only real file paths before matching follow-ups to tickets | bug | L1 | P2 | none | 🔵 ready |
-| T-0978 | [0978-no-result-failed-row](0978-no-result-failed-row/handoff.md) | dispatch.py record --no-result leaves a durable failed state | bug | L1 | P2 | none | 🔵 ready |
-| T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🔵 ready |
-| T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🔵 ready |
-| T-0981 | [0981-onboarding-spec-hub-links](0981-onboarding-spec-hub-links/handoff.md) | The repo-onboarding spec says how a hub links a child home that has a README | bug | L1 | P2 | none | 🔵 ready |
-| T-0982 | [0982-design-node-test-form](0982-design-node-test-form/handoff.md) | ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 | bug | L1 | P2 | none | 🔵 ready |
-| T-0983 | [0983-root-scope-from-scope-lines](0983-root-scope-from-scope-lines/handoff.md) | lanes.py finish counts a root path as named only from the handoff scope lines | bug | L1 | P2 | none | 🔵 ready |
-| T-0984 | [0984-corpus-upgrade-remove-failure](0984-corpus-upgrade-remove-failure/handoff.md) | corpus_upgrade.py recovers from a failed removal instead of leaving a half-upgraded corpus | bug | L1 | P2 | none | 🔵 ready |
+| T-0972 | [0972-record-update-scope](0972-record-update-scope/handoff.md) | dispatch.py record --update accepts only a resumed builder or solo | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0972-t0972) |
+| T-0974 | [0974-branch-verdict-stale-pass](0974-branch-verdict-stale-pass/handoff.md) | fanout.py land never accepts a verifier pass left from an earlier attempt | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0974-t0974) |
+| T-0975 | [0975-skips-path-main-fallback](0975-skips-path-main-fallback/handoff.md) | skips.md readers fall back to the main checkout when the lane twin lacks the file | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0975-t0975) |
+| T-0977 | [0977-close-path-skip-regex](0977-close-path-skip-regex/handoff.md) | tickets.py close strips only real file paths before matching follow-ups to tickets | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0977-t0977) |
+| T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0979-t0979) |
+| T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
+| T-0983 | [0983-root-scope-from-scope-lines](0983-root-scope-from-scope-lines/handoff.md) | lanes.py finish counts a root path as named only from the handoff scope lines | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0983-t0983) |
 
-Closed: 933 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 939 done, 31 dropped (git log or .NNNN-* folders)

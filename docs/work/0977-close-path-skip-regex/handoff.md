@@ -2,11 +2,14 @@
 id: T-0977
 title: "tickets.py close strips only real file paths before matching follow-ups to tickets"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
+claimed_by: nonoun-author 2026-12-10
+branch: lane/T-0977-t0977
+worktree: ../nonoun-work.worktrees/T-0977-t0977
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 

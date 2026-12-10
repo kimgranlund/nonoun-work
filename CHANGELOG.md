@@ -4,6 +4,13 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `messages.py list` skips a message it cannot read and names it on stderr, instead of failing the whole mailbox (T-0976).
+- `sdlc`: `steps.py` amend and swap refuse a retag base that `dispatch.py` did not record, so a forged `base:` line or `base-sha` no longer passes (T-0973).
+- `sdlc`: `dispatch.py record --no-result` on a solo leaves its `runs.jsonl` row as `status: failed` with `exit_code: 1` (T-0978).
+- `design`: `ui-interaction-dev`, `ui-showcase-bento` and `ui-geometry` give `node --test` as the test command, which runs on Node 24 (T-0982).
+
 ## [1.0.33] - 2026-12-10
 
 Report: [docs/reports/2026-12-10-release-1-0-33.md](docs/reports/2026-12-10-release-1-0-33.md). Marketplace release: `sdlc` 1.5.3, `context` 0.10.4, `design` 0.11.0 and `rsi` 0.2.12; `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It fixes the live defects found by the `T-0957` NOTES triage and builds GitHub issues #112 to #116.

@@ -2,11 +2,12 @@
 id: T-0978
 title: "dispatch.py record --no-result leaves a durable failed state"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
+claimed_by: nonoun-author 2026-12-10
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -31,3 +32,11 @@ dispatch.py record --no-result leaves a durable failed state.
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 016a3933788a
+- Changed: see commits
+- Commits: 92810f5 T-0978: record --no-result leaves a durable failed state; 926245e T-0978: record lane T-0978-t0978
+- Check: 1 The selftest of each changed script passes, and the new case fails on the unchanged code: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` is clean: pass

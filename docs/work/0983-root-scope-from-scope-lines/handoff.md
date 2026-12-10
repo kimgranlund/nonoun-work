@@ -2,11 +2,14 @@
 id: T-0983
 title: "lanes.py finish counts a root path as named only from the handoff scope lines"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
+claimed_by: nonoun-author 2026-12-10
+branch: lane/T-0983-t0983
+worktree: ../nonoun-work.worktrees/T-0983-t0983
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 

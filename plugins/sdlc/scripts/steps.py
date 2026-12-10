@@ -493,7 +493,7 @@ Usage: steps.py {split <planner.md | task dir> [--only N ...] [--guard-timeout S
             only through the verifier's swap); another builder result in the dir holds a pair (one
             amend per step); the task already used its one replan (two or more planner-*.md results
             in its records dir, or an "amend applied:" line under the task handoff's ## Plan review),
-            except for a retag (swap's T-0765 exception, same proof), which does not spend the replan;
+            except for a retag (swap's T-0765 exception, same proof, the base being one dispatch.py recorded), which does not spend the replan;
             then every target and new-text check swap makes. A retag runs as the (guard) line it becomes
             and records "- retag applied: ..." instead of "- amend applied: ...". The build is partial, so only a (guard)
             line's new spans run (exit 0, work tree unchanged) and a (red) line's new spans must each
@@ -4592,13 +4592,31 @@ def red_retag(target, new):
     return text.startswith('(red)') and not is_red_line(f'- {new}') and new == '(guard)' + text[len('(red)'):]
 
 
+def dispatched_bases(d, top):
+    """The commits dispatch.py recorded as base_sha in the builder and solo *.dispatch.json files of d's records dir
+    (T-0973), as full shas; an empty set when none is recorded or readable."""
+    found = set()
+    with contextlib.suppress(OSError):
+        for f in sorted(owned('base-sha', records_of(d)).glob('*.dispatch.json')):
+            with contextlib.suppress(OSError, ValueError, AttributeError):
+                rec = json.loads(f.read_text(encoding='utf-8'))
+                if rec.get('role') in ('builder', 'solo') and (c := rev_commit(top, str(rec.get('base_sha') or '').strip())):
+                    found.add(c)
+    return found
+
+
 def red_green_at_base(d, target, base, timeout):
     """None when every span of the (red) target line exits 0 at base, else why not (T-0765). A checkpoint line is
     forgeable, so it never proves green: each span runs (run_guard, timeout) in a throwaway detached worktree at
     base under the worktree root tmp prefix (wtroot.tmp_root), removed after. A pre-edit redck.py control bound to
-    the line and span at base whose result is red refuses before anything runs. No base (outside git) refuses."""
+    the line and span at base whose result is red refuses before anything runs. No base (outside git) refuses. The
+    base must be one dispatch.py recorded (dispatched_bases, T-0973): a `base:` line or a rewritten base-sha file
+    naming another commit is builder-writable, so it refuses; with no dispatch record the base stands as given."""
     if not base:
         return 'no base commit to run the span at (outside git)'
+    if (recorded := dispatched_bases(d, exec_toplevel(d))) and base not in recorded:
+        return (f'base {base} is not the base dispatch.py recorded ({", ".join(sorted(recorded))}); a base: line or '
+                'base-sha file naming another commit is not proof')
     import redck  # redck imports steps, so not at module top
     es, crit, spans = redck.entries(d), target.strip(), line_spans(target)
     for s in spans:
@@ -7033,6 +7051,50 @@ def selftest():
               amend_refused(*rt_task(RT_NEWSPAN, {}), 'is not green at base')
               and amend_refused(*rt_task(control={'result': 'red'}), 'recorded `test -f retag.txt` red')
               and amend_refused(*rt_task(root=None), 'outside git'))
+
+        # T-0973: the retag base comes from the dispatch record. flag.txt exists at ancestor A, is deleted at the real
+        # base B and restored by the build; a `base: A` line (or a rewritten base-sha) would make `test -f flag.txt`
+        # green at the named base, but dispatch.py recorded B, so the retag refuses.
+        fg_repo = tmp / 'forge-repo'
+        fg_repo.mkdir()
+        fg_g = ['git', '-C', str(fg_repo), '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+        subprocess.run(['git', 'init', '-q', str(fg_repo)], check=True, capture_output=True)
+
+        def fg_commit(msg):
+            subprocess.run(fg_g + ['add', '-A'], check=True, capture_output=True)
+            subprocess.run(fg_g + ['commit', '-q', '-m', msg], check=True, capture_output=True)
+            return subprocess.run(fg_g + ['rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()
+        (fg_repo / 'flag.txt').write_text('f\n', encoding='utf-8')
+        fg_a = fg_commit('A')
+        (fg_repo / 'flag.txt').unlink()
+        fg_b = fg_commit('B')
+        (fg_repo / 'flag.txt').write_text('f\n', encoding='utf-8')
+        fg_commit('C')
+        (fg_repo / 'sdlc').mkdir()
+        FG_SPAN = 'test -f flag.txt'
+
+        def fg_task(named=None, stored=None, recorded=fg_b):
+            t, d = a_task([('builder-L2.md', amend_b(FG_SPAN, rt_line(FG_SPAN, '(guard)')))], root=fg_repo / 'sdlc')
+            h = A_HANDOFF.replace(f'- `{A_OLD}` (old check)', f'- {rt_line(FG_SPAN)}')
+            (d / 'handoff.md').write_text(h + (f'base: {named}\n' if named else ''), encoding='utf-8')
+            if stored:
+                (d / 'base-sha').write_text(stored + '\n', encoding='utf-8')
+            if recorded:
+                (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': recorded}),
+                                                            encoding='utf-8')
+            return t, d
+        check('(amend) T-0973: a retag refuses a base: line or a rewritten base-sha naming an older ancestor than '
+              'the dispatch-recorded base, and the honest base is still refused as red',
+              amend_refused(*fg_task(named=fg_a), 'is not the base dispatch.py recorded')
+              and amend_refused(*fg_task(stored=fg_a), 'is not the base dispatch.py recorded')
+              and amend_refused(*fg_task(stored=fg_b), 'is not green at base'))
+        t, d = fg_task(named=fg_a, recorded=None)
+        rc, _, _ = run_main(['amend', str(d)])
+        check('(amend) T-0973: with no dispatch record the named base stands as before', rc == 0)
+        t, d = rt_task()
+        (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': rt_base}), encoding='utf-8')
+        rc, _, _ = run_main(['amend', str(d)])
+        check('(amend) T-0973: a retag whose base equals the dispatch-recorded base still applies', rc == 0)
 
         # swap: a verifier's plan-defect fail proposes one criterion swap; steps.py swap applies it
         # after every check, next routes to it. Spans run from the step dir (tmp is outside git).
