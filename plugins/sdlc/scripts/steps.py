@@ -493,7 +493,7 @@ Usage: steps.py {split <planner.md | task dir> [--only N ...] [--guard-timeout S
             only through the verifier's swap); another builder result in the dir holds a pair (one
             amend per step); the task already used its one replan (two or more planner-*.md results
             in its records dir, or an "amend applied:" line under the task handoff's ## Plan review),
-            except for a retag (swap's T-0765 exception, same proof), which does not spend the replan;
+            except for a retag (swap's T-0765 exception, same proof, the base being one dispatch.py recorded), which does not spend the replan;
             then every target and new-text check swap makes. A retag runs as the (guard) line it becomes
             and records "- retag applied: ..." instead of "- amend applied: ...". The build is partial, so only a (guard)
             line's new spans run (exit 0, work tree unchanged) and a (red) line's new spans must each
@@ -1123,6 +1123,14 @@ def skips_path(task):
         return p
     own = owned('skips', p)
     return own if own.parent.is_dir() and os.path.realpath(own) != os.path.realpath(p) else p
+
+
+def skips_read_path(task):
+    """The skips.md a reader reads (T-0975): skips_path, or the task folder's own file in the main checkout when the
+    lane twin folder exists but holds no skips.md yet (an uncommitted line written before T-0787). Writes keep skips_path."""
+    p = skips_path(task)
+    own = pathlib.Path(task) / 'skips.md'
+    return own if not p.is_file() and own.is_file() else p
 
 
 def base_sha(top, step_dir=None):
@@ -2642,7 +2650,7 @@ APPROVAL_RE = re.compile(r'[^:]*[^\s:][^:]*:\s*\S')  # "<who: why>": a name, a c
 
 def step_cap_approved(task_dir, plan):
     """True when the task folder's skips.md holds `step cap approved: <plan file name>: ...`."""
-    f = skips_path(task_dir)
+    f = skips_read_path(task_dir)
     head = f'step cap approved: {os.path.basename(plan)}: '
     try:
         return any(x.startswith(head) for x in f.read_text(encoding='utf-8').splitlines())
@@ -4261,7 +4269,7 @@ def lane_action(task):
     t = task_of(task)
     if not t.is_dir():
         raise Fail(f'steps lane: no such directory: {t}')
-    h, skips = t / 'handoff.md', skips_path(t)
+    h, skips = t / 'handoff.md', skips_read_path(t)
     read = []
     size, review_line, ticket_k = None, False, 0
     if h.is_file():
@@ -4592,13 +4600,31 @@ def red_retag(target, new):
     return text.startswith('(red)') and not is_red_line(f'- {new}') and new == '(guard)' + text[len('(red)'):]
 
 
+def dispatched_bases(d, top):
+    """The commits dispatch.py recorded as base_sha in the builder and solo *.dispatch.json files of d's records dir
+    (T-0973), as full shas; an empty set when none is recorded or readable."""
+    found = set()
+    with contextlib.suppress(OSError):
+        for f in sorted(owned('base-sha', records_of(d)).glob('*.dispatch.json')):
+            with contextlib.suppress(OSError, ValueError, AttributeError):
+                rec = json.loads(f.read_text(encoding='utf-8'))
+                if rec.get('role') in ('builder', 'solo') and (c := rev_commit(top, str(rec.get('base_sha') or '').strip())):
+                    found.add(c)
+    return found
+
+
 def red_green_at_base(d, target, base, timeout):
     """None when every span of the (red) target line exits 0 at base, else why not (T-0765). A checkpoint line is
     forgeable, so it never proves green: each span runs (run_guard, timeout) in a throwaway detached worktree at
     base under the worktree root tmp prefix (wtroot.tmp_root), removed after. A pre-edit redck.py control bound to
-    the line and span at base whose result is red refuses before anything runs. No base (outside git) refuses."""
+    the line and span at base whose result is red refuses before anything runs. No base (outside git) refuses. The
+    base must be one dispatch.py recorded (dispatched_bases, T-0973): a `base:` line or a rewritten base-sha file
+    naming another commit is builder-writable, so it refuses; with no dispatch record the base stands as given."""
     if not base:
         return 'no base commit to run the span at (outside git)'
+    if (recorded := dispatched_bases(d, exec_toplevel(d))) and base not in recorded:
+        return (f'base {base} is not the base dispatch.py recorded ({", ".join(sorted(recorded))}); a base: line or '
+                'base-sha file naming another commit is not proof')
     import redck  # redck imports steps, so not at module top
     es, crit, spans = redck.entries(d), target.strip(), line_spans(target)
     for s in spans:
@@ -7034,6 +7060,50 @@ def selftest():
               and amend_refused(*rt_task(control={'result': 'red'}), 'recorded `test -f retag.txt` red')
               and amend_refused(*rt_task(root=None), 'outside git'))
 
+        # T-0973: the retag base comes from the dispatch record. flag.txt exists at ancestor A, is deleted at the real
+        # base B and restored by the build; a `base: A` line (or a rewritten base-sha) would make `test -f flag.txt`
+        # green at the named base, but dispatch.py recorded B, so the retag refuses.
+        fg_repo = tmp / 'forge-repo'
+        fg_repo.mkdir()
+        fg_g = ['git', '-C', str(fg_repo), '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+        subprocess.run(['git', 'init', '-q', str(fg_repo)], check=True, capture_output=True)
+
+        def fg_commit(msg):
+            subprocess.run(fg_g + ['add', '-A'], check=True, capture_output=True)
+            subprocess.run(fg_g + ['commit', '-q', '-m', msg], check=True, capture_output=True)
+            return subprocess.run(fg_g + ['rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()
+        (fg_repo / 'flag.txt').write_text('f\n', encoding='utf-8')
+        fg_a = fg_commit('A')
+        (fg_repo / 'flag.txt').unlink()
+        fg_b = fg_commit('B')
+        (fg_repo / 'flag.txt').write_text('f\n', encoding='utf-8')
+        fg_commit('C')
+        (fg_repo / 'sdlc').mkdir()
+        FG_SPAN = 'test -f flag.txt'
+
+        def fg_task(named=None, stored=None, recorded=fg_b):
+            t, d = a_task([('builder-L2.md', amend_b(FG_SPAN, rt_line(FG_SPAN, '(guard)')))], root=fg_repo / 'sdlc')
+            h = A_HANDOFF.replace(f'- `{A_OLD}` (old check)', f'- {rt_line(FG_SPAN)}')
+            (d / 'handoff.md').write_text(h + (f'base: {named}\n' if named else ''), encoding='utf-8')
+            if stored:
+                (d / 'base-sha').write_text(stored + '\n', encoding='utf-8')
+            if recorded:
+                (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': recorded}),
+                                                            encoding='utf-8')
+            return t, d
+        check('(amend) T-0973: a retag refuses a base: line or a rewritten base-sha naming an older ancestor than '
+              'the dispatch-recorded base, and the honest base is still refused as red',
+              amend_refused(*fg_task(named=fg_a), 'is not the base dispatch.py recorded')
+              and amend_refused(*fg_task(stored=fg_a), 'is not the base dispatch.py recorded')
+              and amend_refused(*fg_task(stored=fg_b), 'is not green at base'))
+        t, d = fg_task(named=fg_a, recorded=None)
+        rc, _, _ = run_main(['amend', str(d)])
+        check('(amend) T-0973: with no dispatch record the named base stands as before', rc == 0)
+        t, d = rt_task()
+        (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': rt_base}), encoding='utf-8')
+        rc, _, _ = run_main(['amend', str(d)])
+        check('(amend) T-0973: a retag whose base equals the dispatch-recorded base still applies', rc == 0)
+
         # swap: a verifier's plan-defect fail proposes one criterion swap; steps.py swap applies it
         # after every check, next routes to it. Spans run from the step dir (tmp is outside git).
         S_OLD = 'test -f zzz-old'
@@ -7286,6 +7356,25 @@ def selftest():
         check('owner tree (T-0787): lane on the main task folder appends the lane line to the lane twin\'s skips.md, '
               'main untouched', rc == 0 and not (main_r / 'sdlc' / '0004-skips' / 'skips.md').exists()
               and lane_sk.is_file() and '- lane: ' in lane_sk.read_text(encoding='utf-8'))
+        # T-0975: a reader falls back to the main checkout's skips.md when the lane twin folder exists but holds no
+        # skips.md, so an uncommitted lane or step cap approval in main is honoured; the writes stay in the lane twin
+        (lane_r / '.lane.json').write_text(json.dumps({'lane': 'sb-lane', 'kind': 'solo', 'tickets': ['T-0005'],
+                                                       'into': 'main'}), encoding='utf-8')
+        for where in (main_r, lane_r):
+            (where / 'sdlc' / '0005-fall').mkdir(parents=True)
+            (where / 'sdlc' / '0005-fall' / 'handoff.md').write_text(
+                '---\nid: T-0005\ntitle: fall\nsize: L1\n---\n\n## Goal\nx\n', encoding='utf-8')
+        fall_main, fall_lane = main_r / 'sdlc' / '0005-fall', lane_r / 'sdlc' / '0005-fall'
+        (fall_main / 'skips.md').write_text('# Skips\n\n## Lane\n- lane: full; point: before planning; reasons: r\n'
+                                            'step cap approved: plan.md: me: why\n', encoding='utf-8')
+        check('owner tree (T-0975): a lane twin folder without skips.md falls back to the main file for reads: the step cap '
+              'approval is found and the full lane is sticky',
+              step_cap_approved(fall_main, 'plan.md') and lane_action(fall_main)[0] == 'full'
+              and os.path.realpath(skips_path(fall_main)) == os.path.realpath(fall_lane / 'skips.md'))
+        (fall_lane / 'skips.md').write_text('# Skips\n', encoding='utf-8')
+        check('owner tree (T-0975): a lane twin skips.md wins over the main file',
+              not step_cap_approved(fall_main, 'plan.md') and lane_action(fall_main)[0] == 'solo')
+        (fall_lane / 'skips.md').unlink()
         # T-0776: a solo ticket whose lane owns the records: the ticket handoff (size, no level line) stays in the main
         # checkout's .sdlc/<task>, the solo report, its dispatch record and the verifier are in the lane's records dir
         # (a lane records dir counts as holding records once it has a result file or runs.jsonl, records_of)

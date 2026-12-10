@@ -4,7 +4,7 @@
   dispatch.py prepare [--dry-run] [--approved "<who: why>"] <role> <level> <handoff.md>
   dispatch.py record [--no-result] [--agent-id ID] [--tokens N] [--tool-uses N] [--duration-ms N] <dispatch.json>
   dispatch.py record --update <dispatch.json>   re-record a completed attempt whose agent was resumed by SendMessage and rewrote its
-                                          report (a ui-designer changes-required review): re-add the header, validate, store the new
+                                          report (a ui-designer changes-required review; builder, ui-designer and solo only): re-add the header, validate, store the new
                                           result_sha256, and for a builder rewrite end-sha so the verifier's Diff range ends at the fix;
                                           no runs.jsonl line (T-0714). Exit 0 ok, 2 an attempt not completed or no result file, 3 invalid
   dispatch.py advance [record flags] <dispatch.json>   record, then drop a pruned role from the queue (prints TaskStop task_id=<name>),
@@ -726,7 +726,7 @@ def lane_gate(role, directory, plugin):
     if handoff is None or not handoff.is_file() or not re.search(r'^id: *T-[0-9]+', handoff.read_text(encoding='utf-8', errors='replace'), re.M):
         return None
     import steps  # same scripts/ dir
-    skips = steps.skips_path(lane_dir)
+    skips = steps.skips_read_path(lane_dir)
     if skips.is_file():
         recorded = [l for l in skips.read_text(encoding='utf-8', errors='replace').splitlines() if re.match(r'(- )?lane: ', l, re.I)]
         if recorded and not re.match(r'(- )?lane: *solo', recorded[-1], re.I):
@@ -1110,7 +1110,7 @@ def ticket_time(ticket, tree=None):
         return None
     try:
         import steps  # same scripts/ dir
-        approved = [int(m.group(1)) for m in TIME_APPROVED_RE.finditer(steps.skips_path(ticket).read_text(encoding='utf-8'))]
+        approved = [int(m.group(1)) for m in TIME_APPROVED_RE.finditer(steps.skips_read_path(ticket).read_text(encoding='utf-8'))]
     except OSError:
         approved = []
     return ticket_minutes(ticket, tree), max(approved, default=0) + TICKET_MINUTES[size], TICKET_MINUTES[size], size
@@ -2086,6 +2086,9 @@ def write_header(d, result, text):
     return body
 
 
+RERECORD_ROLES = ('builder', 'ui-designer', 'solo')  # the roles a factory resumes by SendMessage (T-0714, T-0972)
+
+
 def rerecord(dispatch_file, validate=validate_result):
     """record --update (T-0714): after a recorded agent is resumed by SendMessage (a ui-designer changes-required review)
     and rewrites its report, re-add the header, validate, store the new result_sha256, and for a builder refresh end-sha
@@ -2097,6 +2100,9 @@ def rerecord(dispatch_file, validate=validate_result):
     missing = [k for k in RECORD_KEYS if not isinstance(d, dict) or k not in d]
     if missing:
         raise Refuse(2, 'dispatch.py: %s is not a dispatch file (missing %s)' % (dispatch_file, ', '.join(missing)))
+    if d.get('role') not in RERECORD_ROLES:  # T-0972: a verifier or reviewer verdict rewritten by hand is not re-recorded as a fresh pass
+        raise Refuse(2, 'dispatch.py: record --update re-records only a resumed %s, not a %s; record the result once, or prepare a new attempt'
+                     % (', '.join(RERECORD_ROLES), d.get('role')))
     result, attempt_path = Path(d['result']), Path(d['attempt_file'])
     if result.parent != Path(d['artifacts_dir']) or attempt_path.parent != result.parent:
         raise Refuse(2, 'dispatch.py: result and attempt record must sit in the artifacts dir %s' % d['artifacts_dir'])
@@ -2882,7 +2888,8 @@ def main(argv):
                 import solo_run
                 if gone == 1:  # T-0719: --no-result closes a stalled solo failed and clears its live marker
                     solo_run.complete(sd['artifacts_dir'], sd['attempt_id'], sd.get('tier') or 'L1', args.transcript, args.tokens,
-                                      agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms)
+                                      agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
+                                      failed='no solo report at %s (--no-result)' % sd['result'])
                     print('solo failed; live marker cleared')
                     return 1
                 if gone:
@@ -4868,6 +4875,18 @@ def selftest(spec=None, listing=False):
         up = script('dispatch.py', 'record', '--update', eg5['dispatch_file'], cwd=re_)
         case('(d) record --update refuses an attempt that is still running and writes no header',
              up.returncode == 2 and 'not completed' in up.stderr and not Path(eg5['result']).read_text().startswith('<!--'))
+        # T-0972: a recorded verifier verdict rewritten by hand is not re-recorded: --update refuses a role that is not resumed.
+        put(re_ / '.sdlc' / 'e6' / 'handoff.md')
+        _, ev, _ = prep(re_, 'verifier', 'L1', '.sdlc/e6/handoff.md', SDLC_DISPATCH_PARENT_PID=live_pid)
+        Path(ev['result']).write_text(BODY['verifier'].replace('pass', 'fail', 1), encoding='utf-8')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            vrec = record(ev['dispatch_file'])
+        sha_v = attempt_of(ev).get('result_sha256')
+        Path(ev['result']).write_text(BODY['verifier'], encoding='utf-8')
+        up = script('dispatch.py', 'record', '--update', ev['dispatch_file'], cwd=re_)
+        case('(d) record --update refuses a recorded verifier (T-0972): exit 2 naming the roles, the attempt keeps its original result_sha256',
+             vrec == 0 and sha_v and up.returncode == 2 and 'only a resumed builder, ui-designer, solo' in up.stderr
+             and attempt_of(ev)['result_sha256'] == sha_v and 'rerecorded_at' not in attempt_of(ev))
 
         # Guards on a tampered dispatch file: nothing outside the tmp root is removed, nothing outside the artifacts dir is written.
         keep = tmp / 'keep-me'
@@ -5387,6 +5406,10 @@ def selftest(spec=None, listing=False):
         rc3, out3, row3 = run_rec()
         case('T-0719 record --no-result on a solo dispatch with no report exits 1, says failed, and clears the live marker',
              was_live and rc3 == 1 and 'solo failed; live marker cleared' in out3 and not live_of())
+        case('T-0978 record --no-result leaves a durable failed row: status failed, a non-zero exit_code, and the error',
+             row3.get('status') == 'failed' and row3.get('exit_code') == 1 and 'no solo report' in row3.get('error', ''))
+        case('T-0978 negative control: a recorded solo row keeps exit_code 0 and no status',
+             row1.get('exit_code') == 0 and 'status' not in row1)
         # T-0744: the dispatch file `fanout.py prep` writes for a solo lane (issue #72) is one advance and record accept:
         # the unpriced runs row is priced and the L1 solo prints the close line instead of exit 2 "not a dispatch file".
         import fanout

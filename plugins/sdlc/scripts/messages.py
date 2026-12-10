@@ -49,7 +49,9 @@ Commands
           read, done), receiver, id. Never prints a body. With --receivers (alone) it prints
           `<name>\\t<status>\\t<harness>\\t<repo>\\t<reader>\\t<last_seen>\\t<new>\\t<read>` per
           receiver instead: status live (registered with a reader), no-reader (registered, reader
-          none) or orphaned (not registered, open messages; the other columns are -).
+          none) or orphaned (not registered, open messages; the other columns are -). It skips a
+          message file it cannot read (for example a protocol: from a newer release), lists the
+          rest, and names each skipped file on stderr (`messages.py: skipped invalid message ...`).
   read    claim a message as its receiver (--receiver is required): an argument holding `/` or ending
           in .md is a path whose realpath must be a message file in new/<receiver>/; anything else is
           an id. The claim is os.rename(new/<r>/<id>.md, read/<r>/<id>.md), so the first rename wins
@@ -242,9 +244,9 @@ Schema
   characters with no control character and no leading or trailing whitespace. In new/, read_time is
   empty and ack_time and outcome are absent; in read/, ack_time and outcome are absent. The body is
   UTF-8 of at most 4000 bytes, may be empty, and holds no line equal to a data marker.
-  Every subcommand except wait and backlog validates every message file it opens or counts before it
-  writes or moves anything; one invalid file exits 1 with `messages.py: invalid message <path>: <reason>`.
-  wait and backlog skip an invalid file instead.
+  Every subcommand except list, wait and backlog validates every message file it opens or counts before
+  it writes or moves anything; one invalid file exits 1 with `messages.py: invalid message <path>: <reason>`.
+  list, wait and backlog skip an invalid file instead (list names it on stderr).
 
 Findings
   A finding is an ordinary message (no new kind: an older reader refuses an unknown kind) whose topic
@@ -1463,7 +1465,11 @@ def cmd_list(a):
             if a.receiver is not None and receiver != a.receiver:
                 continue
             for mid in message_ids(os.path.join(mbox, state, receiver)):
-                got = load_or_none(msg_path(mbox, state, receiver, mid), state, receiver)
+                try:
+                    got = load_or_none(msg_path(mbox, state, receiver, mid), state, receiver)
+                except Refuse as e:  # one unreadable file (a newer protocol, T-0976) must not hide the rest
+                    sys.stderr.write(f'messages.py: skipped {e}\n')
+                    continue
                 if got is not None:
                     rows.append(f'{state}\t{receiver}\t{mid}\t{got[0]["sender"]}\t{got[0]["topic"]}\n')
     emit(''.join(rows))
@@ -2429,9 +2435,27 @@ def case_malformed(h):
     bad_new = '20260101T000000000000Z-alice-garbage'
     b.put('bob', bad_new, b'not a message\n')
     for args in (('read', bad_new, '--receiver', 'bob'), ('ack', bad_read, '--outcome', 'x'),
-                 ('reply', bad_read, 'hi'), ('expire', '--now', ST_FAR), ('list',), ('findings',),
+                 ('reply', bad_read, 'hi'), ('expire', '--now', ST_FAR), ('findings',),
                  ('count', '--receiver', 'bob')):
         b.refused(*args, want='invalid message')
+
+
+def case_list_skips_unknown(h):
+    """list skips a message it cannot read (a protocol from a newer release) and names it on stderr (T-0976).
+    The control: before the fix one such file made list exit 1 for the whole mailbox."""
+    b = Box(h)
+    good, _ = b.send(topic='still listed')
+    hid = '20260101T000000000001Z-alice-future'
+    b.put('bob', hid, st_message(protocol='.sdlc/messages/FUTURE.md'))
+    r = b.run('list')
+    out, err = r.stdout.decode('utf-8'), r.stderr.decode('utf-8', 'replace')
+    if r.returncode != 0:
+        st_fail(f'list exited {r.returncode} on one unreadable message: {err.strip()}')
+    if good not in out or hid in out:
+        st_fail(f'list did not list the readable message alone: {out!r}')
+    if hid not in err or 'skipped' not in err or 'Traceback' in err:
+        st_fail(f'list did not name the skipped message on stderr: {err!r}')
+    b.only(hid, 'new', 'bob')
 
 
 def case_size_cap(h):
@@ -3839,6 +3863,7 @@ SELFTEST_CASES = (
     ('refused: protocol value not the mailbox AGENTS.md or CONTEXT.md', case_bad_protocol),
     ('refused: follow_up_requested not true or false', case_bad_follow_up),
     ('refused: malformed file in every subcommand', case_malformed),
+    ('list: skips an unreadable message and names it on stderr', case_list_skips_unknown),
     ('refused: size cap', case_size_cap),
     ('refused: invalid names and ids', case_invalid_names),
     ('race: one winner', case_race),
