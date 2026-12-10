@@ -26,7 +26,7 @@ ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs 
 - Related closed ticket: T-0853. Read its Outcome before changing the code it touched. Plugin rules and checks: the owning plugin's `AGENTS.md`.
 
 ## Acceptance criteria
-- `node --test` exits 0 inside `plugins/design/skills/ui-interaction-dev` and inside `plugins/design/skills/ui-showcase-bento`; `grep -n "node --test scripts/" plugins/design` prints nothing.
+- `node --test` exits 0 inside `plugins/design/skills/ui-interaction-dev` and inside `plugins/design/skills/ui-showcase-bento`; `grep -rn "node --test scripts/" plugins/design` prints nothing.
 - The changed lines agree with the code or file they describe (quote both in the report).
 - `python3 scripts/check-packaging.py` exits 0 and `python3 plugins/sdlc/scripts/docs_check.py` reports 0 errors; `git diff --check` is clean.
 
