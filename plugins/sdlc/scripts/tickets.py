@@ -4106,12 +4106,16 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
             lines.append(f'{i}. {tag}: {title} [{base_}] skip (--skip)')
             continue
         key, nt = strip_prefix(base_), norm_title(title)
-        # T-0675: leading file paths are not the finding, so two bullets on one file are not slug duplicates
+        # T-0675: leading file paths are not the finding, so two bullets on one file are not slug duplicates.
+        # T-0977: only a token holding a '/' or a bare `name.ext:` is a path (`Node.js` is a word), and the key
+        # keeps the path tokens ahead of the finding's five, so the tail alone never equals an unrelated slug
         words = plain.split()
-        while words and (('/' in words[0]) or re.search(r'\w\.[A-Za-z]\w{0,5}[:,;]?$', words[0])):
+        while words and (('/' in words[0]) or re.search(r'\w\.[A-Za-z]\w{0,5}:$', words[0])):
             words.pop(0)
         if words and len(words) < len(plain.split()):
-            key = strip_prefix('-'.join(re.findall(r'[a-z0-9]+', ' '.join(words).lower())[:5]) or key)
+            lead = re.findall(r'[a-z0-9]+', ' '.join(plain.split()[:len(plain.split()) - len(words)]).lower())
+            tail = re.findall(r'[a-z0-9]+', ' '.join(words).lower())[:5]
+            key = strip_prefix('-'.join(lead + tail) or key)
         dup = next(((kid, kname) for kt, kbase, kid, kname in known if (nt and kt == nt) or kbase == key), None)
         if dup:
             if i == ticket:
@@ -5785,6 +5789,22 @@ def selftest():
         rc3, out3, err3 = run(root, 'close', ('beta',))
         expect(f'(s3) the unrelated path-led bullet reaches notes.md: rc={rc3} {err3!r} {out3!r}',
                rc3 == 0 and '- decide: pkg/a/b/c.ts: y is unrelated\n' in (notes(root) or ''))
+
+        # (s4) T-0977: `Node.js` is a word, not a path, so it stays in the slug key: a bullet that shares the first
+        # five words of a filed ticket (Node.js included) is a duplicate of it
+        root = case(filer('filer-L1.md', 'None', '- Node.js drops support for old v8'))
+        rc, out, err = run(root, 'close', ('alpha',), ticket=1, expect=follow_digest(['Node.js drops support for old v8']))
+        filer('filer-L1.md', 'None', '- Node.js drops support for v18 too', slug='beta')(root)
+        rc2, out2, err2 = run(root, 'close', ('beta',), dry_run=True)
+        expect(f'(s4) a leading Node.js is not stripped from the slug key: rc={rc} {err!r} rc2={rc2} out={out2!r} {err2!r}',
+               rc == 0 and rc2 == 0 and any(x.startswith('1. decide: Node.js drops support for v18 too ')
+               and 'duplicate of T-0003' in x for x in out2.splitlines()))
+        # (s5) T-0977: a path-led bullet is not a duplicate of an unrelated ticket slugged like its tail
+        # (`src/x.py: beta` is not `beta`)
+        root = case(filer('filer-L1.md', 'None', '- src/x.py: beta'))
+        rc, out, err = run(root, 'close', ('alpha',), dry_run=True)
+        expect(f'(s5) the tail of a path-led bullet does not match an unrelated slug: rc={rc} out={out!r} {err!r}',
+               rc == 0 and 'duplicate' not in out and '1. decide: src/x.py: beta ' in out)
 
         # (s2) the ticket being closed is not a duplicate target: follow-ups that start with its own
         # title ("Alpha | one" -> "alpha one") are filed, and colliding slugs take a -2 suffix
