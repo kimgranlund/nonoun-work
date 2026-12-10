@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:628ba8f585a8 -->
+<!-- sdlc:managed:start v1 sha256:a67a21b9d193 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -16,9 +16,8 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 
 - proposed: 0
 - ready: 0
-- claimed: 9
+- claimed: 8
   - T-0972 dispatch.py record --update accepts only a resumed builder or solo (docs/work/0972-record-update-scope), claimed by nonoun-author 2026-12-10, branch lane/T-0972-t0972
-  - T-0973 steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line (docs/work/0973-amend-base-from-dispatch), claimed by nonoun-author 2026-12-10, branch lane/T-0973-t0973
   - T-0974 fanout.py land never accepts a verifier pass left from an earlier attempt (docs/work/0974-branch-verdict-stale-pass), claimed by nonoun-author 2026-12-10, branch lane/T-0974-t0974
   - T-0975 skips.md readers fall back to the main checkout when the lane twin lacks the file (docs/work/0975-skips-path-main-fallback), claimed by nonoun-author 2026-12-10, branch lane/T-0975-t0975
   - T-0976 messages.py list skips a message it cannot read instead of failing the whole mailbox (docs/work/0976-mailbox-old-reader-skip), claimed by nonoun-author 2026-12-10, branch lane/T-0976-t0976
@@ -28,7 +27,7 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-0983 lanes.py finish counts a root path as named only from the handoff scope lines (docs/work/0983-root-scope-from-scope-lines), claimed by nonoun-author 2026-12-10, branch lane/T-0983-t0983
 - paused: 0
 - blocked: 0
-- done: 937
+- done: 938
 - dropped: 31
 
 ## Procedures

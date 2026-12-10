@@ -2,7 +2,7 @@
 id: T-0973
 title: "steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ steps.py amend and swap take the retag base from the dispatch record, not a buil
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 820de97e3d56
+- Changed: see commits
+- Commits: de07289 T-0973: amend and swap take the retag base from the dispatch record; bbee703 T-0973: record lane T-0973-t0973
+- Check: 1 steps.py selftest passes and the new case fails on unchanged code: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` clean: pass
+- Follow-up: note: plugins/sdlc/scripts/steps.py:4615 When no dispatch record exists... -> notes.md

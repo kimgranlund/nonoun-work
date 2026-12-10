@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0972 | [0972-record-update-scope](0972-record-update-scope/handoff.md) | dispatch.py record --update accepts only a resumed builder or solo | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0972-t0972) |
-| T-0973 | [0973-amend-base-from-dispatch](0973-amend-base-from-dispatch/handoff.md) | steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0973-t0973) |
 | T-0974 | [0974-branch-verdict-stale-pass](0974-branch-verdict-stale-pass/handoff.md) | fanout.py land never accepts a verifier pass left from an earlier attempt | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0974-t0974) |
 | T-0975 | [0975-skips-path-main-fallback](0975-skips-path-main-fallback/handoff.md) | skips.md readers fall back to the main checkout when the lane twin lacks the file | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0975-t0975) |
 | T-0976 | [0976-mailbox-old-reader-skip](0976-mailbox-old-reader-skip/handoff.md) | messages.py list skips a message it cannot read instead of failing the whole mailbox | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0976-t0976) |
@@ -15,4 +14,4 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
 | T-0983 | [0983-root-scope-from-scope-lines](0983-root-scope-from-scope-lines/handoff.md) | lanes.py finish counts a root path as named only from the handoff scope lines | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0983-t0983) |
 
-Closed: 937 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 938 done, 31 dropped (git log or .NNNN-* folders)

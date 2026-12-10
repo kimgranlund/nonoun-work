@@ -294,3 +294,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0982: ui-interaction-dev and ui-showcase-bento SKILL.md give a test command that runs on Node 24 (2026-12-10)
 
 - note: plugins/design/AGENTS.md:10 the ui-geometry row is synced from source but its differs-from-source list does not record the T-0982 `node --test` change to ui-geometry/SKILL.md:123.
+
+## T-0973: steps.py amend and swap take the retag base from the dispatch record, not a builder-writable line (2026-12-10)
+
+- note: plugins/sdlc/scripts/steps.py:4615 When no dispatch record exists (run.sh-only flow), a `base:` line or base-sha file is still trusted. The builder disclosed this, and the selftest covers it as intended behaviour.
