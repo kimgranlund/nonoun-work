@@ -15,8 +15,8 @@ dissent preserved as a Minority Report. `rsi` is a peer of `sdlc`, never a part 
 ## Install
 
 ```
-/plugin marketplace add adiahealth/adia-harness
-/plugin install rsi@adia
+/plugin marketplace add kimgranlund/nonoun-work
+/plugin install rsi@nonoun-work
 ```
 
 Codex loads the same tree through `.codex-plugin/plugin.json` (see `HARNESS-NOTES.md` for the
@@ -118,7 +118,7 @@ is the Wave plan section of `docs/ratified-design-rsi.md`; Wave 1 is now built.
   (#322); framers additionally teach the bracket-tag convention (`[GOAL]`, `[CRITERION]`, ...)
   `brief-review` routes on mechanically, since `position.json` carries no Brief-section field
   (#323).
-- `hooks/hooks.json`: `SubagentStop` -> `validate.py hook`; `PreToolUse` (`SendMessage|TeamCreate`)
+- `adapters/claude/hooks.json`: `SubagentStop` -> `validate.py hook`; `PreToolUse` (`SendMessage|TeamCreate`)
   -> `hooks/deny_lateral.py`; `PreCompact` -> `hooks/checkpoint.py`; `SubagentStart` ->
   `hooks/spawn_log.py` (#317).
 - `docs/council/`: where a finished run's Report is committed, `<run-id>.md`, written by

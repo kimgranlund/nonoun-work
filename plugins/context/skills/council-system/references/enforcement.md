@@ -4,7 +4,7 @@ Load when deciding what a council's scripts and hooks must check, how reviewed m
 
 ## Enforcement matrix
 
-Write one row per rule in `COUNCIL.md`. A rule with no check in the last column is a request, and the matrix says so.
+Write one row per rule in `COUNCIL.md`. A rule with no check in the "Check that refuses" column (column 3) is a request, and the matrix says so.
 
 | Rule | Prose can ask | Check that refuses | Typical home |
 |---|---|---|---|
