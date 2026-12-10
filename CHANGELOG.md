@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `tickets.py roadmap` drops a leftover `sdlc-lite:managed` router block when it refreshes a router and refuses, writing nothing, on a malformed one; this repo's `.sdlc/CONTEXT.md`, `.sdlc/AGENTS.md` and `docs/work/CONTEXT.md` no longer open with a stale ticket list (T-0956).
+
 ### Added
 
 - Repository: standing maintainer rulings move to `docs/work/DECISIONS.md`, routed from `AGENTS.md`; `docs/work/NOTES.md` is triaged from 1,410 to 144 lines, keeping only follow-ups that still hold (T-0957).
