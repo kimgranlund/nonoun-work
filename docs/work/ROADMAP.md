@@ -11,6 +11,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0979-t0979) |
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
 | T-0985 | [0985-charter-skill](0985-charter-skill/handoff.md) | An sdlc skill draws out mission, principles, goals and KPIs and writes them to docs/goals and docs/kpi | idea | L2 | P2 | none | ⏳ proposed |
-| T-0986 | [0986-alpha-light-over-white](0986-alpha-light-over-white/handoff.md) | ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent | bug | L1 | P2 | none | ⏳ proposed |
+| T-0986 | [0986-alpha-light-over-white](0986-alpha-light-over-white/handoff.md) | ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 941 done, 31 dropped (git log or .NNNN-* folders)
