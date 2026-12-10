@@ -2,7 +2,7 @@
 id: T-0981
 title: "The repo-onboarding spec says how a hub links a child home that has a README"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ The repo-onboarding spec says how a hub links a child home that has a README.
 
 ## Constraints
 - Docs only. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: full L1 · verdict: closed by reason (already fixed by T-0929 (a3009bba): a declared docs/CONTEXT.md links each home's CONTEXT.md even beside a README (onboard.py:823-826), so the spec line is accurate) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
