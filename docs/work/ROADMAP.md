@@ -7,7 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-0956 | [0956-legacy-router-block](0956-legacy-router-block/handoff.md) | Work routers drop the stale sdlc-lite managed block and keep one home | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0956-t0956) |
 | T-0957 | [0957-notes-split-decisions](0957-notes-split-decisions/handoff.md) | Split docs/work/NOTES.md: rulings to DECISIONS.md, triage verifier notes | chore | L2 | P2 | none | 🔵 ready |
-| T-0958 | [0958-release-runbook-and-drift](0958-release-runbook-and-drift/handoff.md) | Release runbook in docs/references and a drift sweep | chore | L1 | P2 | none | 🟡 claimed |
+| T-0958 | [0958-release-runbook-and-drift](0958-release-runbook-and-drift/handoff.md) | Release runbook in docs/references and a drift sweep | chore | L1 | P2 | none | 🟡 claimed (branch lane/T-0958-t0958) |
 | T-0959 | [0959-live-doc-link-gate](0959-live-doc-link-gate/handoff.md) | Link checks cover live docs only and block; .sdlc leftovers cleared | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 917 done, 31 dropped (git log or .NNNN-* folders)
