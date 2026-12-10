@@ -2,7 +2,7 @@
 id: T-0972
 title: "dispatch.py record --update accepts only a resumed builder or solo"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ dispatch.py record --update accepts only a resumed builder or solo.
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 64caa87de7da
+- Changed: see commits
+- Commits: e41f685 T-0972: record --update accepts only a resumed builder or solo; 00b8f7b T-0972: record lane T-0972-t0972
+- Check: 1 dispatch.py selftest passes and the new case fails on the unchanged code: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` clean: pass
+- Follow-up: note: plugins/sdlc/scripts/dispatch.py:7 the usage line for record... -> notes.md

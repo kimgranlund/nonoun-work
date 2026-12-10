@@ -310,3 +310,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0974: fanout.py land never accepts a verifier pass left from an earlier attempt (2026-12-10)
 
 - note: plugins/sdlc/scripts/fanout.py:2567 branch_born returns None when the lane branch has no reflog, so the stale-pass bound is skipped in that case (the builder reports it as still open).
+
+## T-0972: dispatch.py record --update accepts only a resumed builder or solo (2026-12-10)
+
+- note: plugins/sdlc/scripts/dispatch.py:7 the usage line for record --update now exceeds the column width of its neighbours.
