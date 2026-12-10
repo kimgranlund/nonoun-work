@@ -259,3 +259,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `.sdlc/.codex-scout-luna` in the main checkout was kept although the ticket lists `codex-*`; it is unreferenced in plugins/ and scripts/ and is dot-prefixed, so the maintainer may want it removed too (`.onboard-digest-gate` is likewise unreferenced and kept).
 - note: item 3 (refresh_profile check) was not added; the builder reported no context-plugin job exists in check.sh and named the placement beside the `docs-repo` job at plugins/sdlc/scripts/check.sh:117. The ticket allows that outcome and no criterion covers it.
+
+## T-0957: Split docs/work/NOTES.md: rulings to DECISIONS.md, triage verifier notes (2026-12-10)
+
+- note: docs/work/NOTES.md keeps 20 behaviour items it did not re-check, with stale `plugins/sdlc-lite/` paths and drifted line numbers (T-0675:7, T-0714:23, T-0715:27 and others); the header line says so. The report names them by ticket id, not file:line, so the "each kept item with file:line" half of criterion 2 is met through NOTES.md itself.
+- note: docs/work/DECISIONS.md raises docs_check warning B-2a (loose file outside the record types), as the report states; D-10 on NOTES.md `guides/README.md` is a warning, not an error.
+- note: the live item 4 and 17-20 line numbers were not spot-checked.

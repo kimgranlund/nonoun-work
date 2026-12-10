@@ -2,7 +2,7 @@
 id: T-0957
 title: "Split docs/work/NOTES.md: rulings to DECISIONS.md, triage verifier notes"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,15 @@ Standing maintainer rulings live in one short file agents are routed to, and the
 
 ## Constraints
 - No em dashes. A ruling is moved word for word unless it is dropped as superseded.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6e4d6554584a
+- Changed: see commits
+- Commits: bd85fab T-0957: standing rulings move to docs/work/DECISIONS.md; NOTES.md triaged to live items; 77334a5 T-0957: record lane T-0957-t0957
+- Check: 1 DECISIONS.md exists and AGENTS.md and nonoun-author.md cite it: pass
+- Check: 2 NOTES.md under 200 lines, report lists each kept or reported item with file:line: pass
+- Check: 3 roadmap exit 0, docs_check 0 errors, diff check clean: pass
+- Follow-up: note: docs/work/NOTES.md keeps 20 behaviour items it did not re-check... -> notes.md
+- Follow-up: note: docs/work/DECISIONS.md raises docs_check warning B-2a loose file... -> notes.md
+- Follow-up: note: the live item 4 and 17-20 line numbers were not spot-checked. -> notes.md
