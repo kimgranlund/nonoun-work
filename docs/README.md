@@ -69,6 +69,7 @@
 - [Release 1.0.15](reports/2026-11-27-release-1-0-15.md): `sdlc` 1.1.1, `context` 0.8.1 and `design` 0.8.1, with skill descriptions inside the claude.ai limits and a packaging gate for them.
 - [Release 1.0.16](reports/2026-11-27-release-1-0-16.md): `design` 0.9.0 with the `ui-colors` named-color DTCG reference.
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
+- [Release 1.0.28](reports/2026-12-10-release-1-0-28.md): `design` 0.10.4 mirrors a late `aria-pressed` in `explore-variants` Compare (from closed PR #111).
 - [Release 1.0.27](reports/2026-12-07-release-1-0-27.md): `brand-design` 0.16.0 finds the corpus from the project, stamps project skills and agents and installs linked stamps; `design` 0.10.3 fixes `explore-variants` Compare (issues #106 to #110).
 - [Release 1.0.26](reports/2026-12-05-release-1-0-26.md): the marketplace is renamed `nonoun-work` (install ids `<plugin>@nonoun-work`, repo `kimgranlund/nonoun-work`); hosts reinstall from the new marketplace.
 - [Release 1.0.25](reports/2026-12-04-release-1-0-25.md): `sdlc` 1.4.1 guards ticketless lanes against stray root files, `brand-design` 0.15.1 carries the corpus manifest through `corpus_migrate.py`; this repo's `docs/` now uses `CONTEXT.md` folder contracts.

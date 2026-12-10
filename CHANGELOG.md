@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.28] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-28.md](docs/reports/2026-12-10-release-1-0-28.md). Marketplace release: `design` 0.10.4; `sdlc` 1.5.0, `context` 0.9.0, `dev-tools` 0.1.3, `brand-design` 0.16.0 and `rsi` 0.2.10 are unchanged.
+
 ### Fixed
 
 - `design`: `explore-variants` Compare's copied button group shows the page's pressed state when the page sets `aria-pressed` after its click returns; ported from closed PR #111 (T-0952).
