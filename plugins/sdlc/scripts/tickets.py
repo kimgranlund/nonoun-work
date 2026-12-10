@@ -333,7 +333,8 @@ files are byte for byte the legacy ones. Every command that regenerates the road
 regenerates them. The block uses onboard.py's managed-block format and helpers (wrap_block, find_block,
 digest, has_import, _replace_region, _append_region; same scripts/ dir, standard library only): a missing
 AGENTS.md is created as the block alone, a file with no block gets it appended, a file with a block gets it
-replaced, and every byte outside the markers is kept. A CLAUDE.md that lacks an `@AGENTS.md` import line gets
+replaced, and every byte outside the markers is kept, except a legacy `sdlc-lite:managed` block, the router the
+plugin wrote before its rename, which is removed (T-0956; an unpaired legacy marker refuses). A CLAUDE.md that lacks an `@AGENTS.md` import line gets
 one appended (a missing one is created as that line). Paths in the text are relative to the git toplevel
 (else root's parent) in posix form, so the text is the same on every machine. new, close (--dry-run
 included), roadmap, archive and number refuse, writing nothing, while a managed AGENTS.md holds a malformed
@@ -3240,15 +3241,54 @@ def read_text(path):
     return path.read_bytes().decode('utf-8', 'surrogateescape')
 
 
+LEGACY_START = '<!-- sdlc-lite:managed:start '
+LEGACY_END = '<!-- sdlc-lite:managed:end -->'
+
+
+def strip_legacy_router(text):
+    """(text, None) with every well-formed `sdlc-lite:managed` block removed (T-0956): a router block the plugin
+    wrote before its rename, whose stage list goes stale once nothing regenerates it. A block at the top of the
+    file takes the blank lines after it too. (text, reason) unchanged when a legacy marker is unpaired or a pair
+    encloses an `sdlc:managed` marker, so nothing is deleted on a guess."""
+    lines = text.splitlines(keepends=True)
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line == LEGACY_END:
+            return text, f'legacy sdlc-lite end marker at line {i + 1} has no start marker'
+        if not (line.startswith(LEGACY_START) and line.endswith('-->')):
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i + 1
+        while j < len(lines) and lines[j].strip() != LEGACY_END:
+            inner = lines[j].strip()
+            if inner.startswith(LEGACY_START) or inner.startswith('<!-- sdlc:managed:'):
+                return text, f'legacy sdlc-lite block at line {i + 1} encloses another managed marker at line {j + 1}'
+            j += 1
+        if j == len(lines):
+            return text, f'legacy sdlc-lite start marker at line {i + 1} has no end marker'
+        i = j + 1
+        if not out:
+            while i < len(lines) and not lines[i].strip():
+                i += 1
+    return ''.join(out), None
+
+
 def router_preflight(root):
-    """Refuse, before any write, while a managed AGENTS.md (CONTEXT.md, or a forwarder) holds a malformed block."""
+    """Refuse, before any write, while a managed AGENTS.md (CONTEXT.md, or a forwarder) holds a malformed block
+    or a legacy sdlc-lite block strip_legacy_router cannot remove whole."""
     errs = []
     for label, path, kind in router_files(root):
         if kind != 'claude' and path.is_file():
-            f = onboard.find_block(read_text(path))
+            text = read_text(path)
+            f = onboard.find_block(text)
             if f.status == 'malformed':
                 errs.append(f'{label}: router block malformed: {f.reason}; fix its markers by hand, then rerun; '
                             f'nothing written')
+            reason = strip_legacy_router(text)[1]
+            if reason:
+                errs.append(f'{label}: {reason}; remove the legacy block by hand, then rerun; nothing written')
     if errs:
         raise Fail('\n'.join(errs))
 
@@ -3261,7 +3301,8 @@ def write_router(root, ts):
     or a forwarder (kind 'forward') is written as an AGENTS.md is (T-0925). The switch (T-0930): a missing CONTEXT.md
     whose forwarder AGENTS.md exists is built from that AGENTS.md, its block swapped for the router block (or the
     router block appended when it has none), so text outside the block moves byte for byte, and the forwarder is
-    then written as its block alone."""
+    then written as its block alone. A legacy sdlc-lite block (strip_legacy_router) is dropped from either source
+    first (T-0956)."""
     bodies = router_bodies(root, ts)
     files = router_files(root)
     forwarders = {path for _, path, kind in files if kind == 'forward'}
@@ -3273,6 +3314,7 @@ def write_router(root, ts):
             region = onboard.wrap_block(bodies[label])
             src = path.parent / 'AGENTS.md'
             hand = read_text(src) if old is None and src in forwarders and src.is_file() else None
+            hand = strip_legacy_router(hand)[0] if hand is not None else None
             f = onboard.find_block(hand) if hand is not None else None
             if f is not None and f.status != 'malformed':  # the preflight refuses a malformed one first
                 carried.add(src)
@@ -3281,11 +3323,12 @@ def write_router(root, ts):
             elif old is None or path in carried:
                 new = region
             else:
-                f = onboard.find_block(old)
+                cur = strip_legacy_router(old)[0]
+                f = onboard.find_block(cur)
                 if f.status == 'malformed':
                     continue
-                new = (onboard._replace_region(old, f.block, region) if f.status == 'block'
-                       else onboard._append_region(old, region))
+                new = (onboard._replace_region(cur, f.block, region) if f.status == 'block'
+                       else onboard._append_region(cur, region))
         elif old is None:
             new = '@AGENTS.md\n'
         elif onboard.has_import(old):
@@ -7114,8 +7157,8 @@ def selftest():
         with (fr / 'AGENTS.md').open('a', encoding='utf-8') as f:
             f.write('\nHand text kept.\n')
         # T-0930: hand text above the block too, holding an old foreign block (plain text to find_block)
-        above = ('# Mine above\n\n<!-- sdlc-lite:managed:start v1 sha256:e6261359fb21 -->\nold\n'
-                 '<!-- sdlc-lite:managed:end -->\n\n')
+        above = ('# Mine above\n\n<!-- other-tool:managed:start v1 sha256:e6261359fb21 -->\nold\n'
+                 '<!-- other-tool:managed:end -->\n\n')
         (fr / 'AGENTS.md').write_text(above + tr_text(fr / 'AGENTS.md'), encoding='utf-8')
         pre_switch = tr_text(fr / 'AGENTS.md')
 
@@ -7164,6 +7207,30 @@ def selftest():
         run(fr, 'roadmap')
         expect('router declared (T-0930): a second roadmap leaves CONTEXT.md and the forwarder byte for byte',
                tr_text(fr / 'CONTEXT.md') == ctx_after and tr_text(fr / 'AGENTS.md') == fwd_after)
+        # ---- T-0956: roadmap removes a legacy sdlc-lite router block and keeps the hand text; an unpaired
+        # legacy marker refuses, naming the file, and writes nothing ----
+        lite = ('<!-- sdlc-lite:managed:start v1 sha256:e6261359fb21 -->\n# Work records\n\n- ready: 6\n'
+                '  - T-0816 stale\n<!-- sdlc-lite:managed:end -->\n\n## Other records\n\nKeep me.\n')
+        (fr / 'CONTEXT.md').write_text(lite + ctx_after, encoding='utf-8')
+        (fr / 'AGENTS.md').write_text(lite + fwd_after, encoding='utf-8')
+        rc, out, err = run(fr, 'roadmap')
+        ctx_l, fwd_l = tr_text(fr / 'CONTEXT.md'), tr_text(fr / 'AGENTS.md')
+        run(fr, 'roadmap')
+        expect(f'router legacy (T-0956): roadmap drops the sdlc-lite block from CONTEXT.md and the forwarder, keeps '
+               f'the hand text after it, and a second roadmap is a no-op: rc={rc} {err!r} {ctx_l[:120]!r}',
+               rc == 0 and 'sdlc-lite:managed' not in ctx_l + fwd_l and 'T-0816' not in ctx_l + fwd_l
+               and ctx_l == '## Other records\n\nKeep me.\n' + ctx_after
+               and fwd_l == '## Other records\n\nKeep me.\n' + fwd_after
+               and tr_text(fr / 'CONTEXT.md') == ctx_l and tr_text(fr / 'AGENTS.md') == fwd_l)
+        half = lite.replace('<!-- sdlc-lite:managed:end -->\n', '')
+        (fr / 'CONTEXT.md').write_text(half + ctx_after, encoding='utf-8')
+        rc, out, err = run(fr, 'roadmap')
+        expect(f'router legacy (T-0956) control: an unpaired sdlc-lite marker refuses naming CONTEXT.md and writes '
+               f'nothing: rc={rc} {err!r}',
+               rc != 0 and 'CONTEXT.md: legacy sdlc-lite ' in err and 'nothing written' in err
+               and tr_text(fr / 'CONTEXT.md') == half + ctx_after)
+        (fr / 'CONTEXT.md').write_text(ctx_after, encoding='utf-8')
+        (fr / 'AGENTS.md').write_text(fwd_after, encoding='utf-8')
         cited = parse(old_bytes.decode('utf-8')) or {}
         via = fr.parent / str(cited.get('router', ''))
         expect(f'router declared: the old handoff is byte for byte untouched and its router: .sdlc/AGENTS.md resolves '
