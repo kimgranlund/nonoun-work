@@ -31,7 +31,7 @@ seam: no seat judges its own work.
 | `agents/strategy-convener`, `agents/design-convener`, `agents/voice-convener`, `agents/creative-convener` | Agent | dispatched directly (the EXTERNAL seat for a fleet/session — unlike `brand-judge`/`council-chair-agent`, never invoked by an orchestrating skill) | NEW (`#840`) — one addressable role agent per lens sub-council, named `<lens>-convener` (Kim's naming ruling: the orchestrator `{scope}-{role}` production, `convener` registered in `naming.manifest.json`'s `role_lex` — `council-<lens>-agent` was tried first and found structurally unreachable, `design` already sitting in `object_vocab` blocks it outright by the RoleLex/ObjectVocab disjointness invariant). Each reads `check-brand-council/references/roster.md`, fans `brand-judge` out unnamed over ONLY its own sub-council's seated active personas, and returns one phase-1-only rolled-up read (findings verbatim + the five synthesis shapes scoped to its lens); an empty/VACANT bench reports "no seats" and stops. `creative-convener` convenes the `creative` sub-council — seeded empty at minting, now seats `george-l`/`nick-l` (reseated `#849`, 2026-08-22); its lead stays VACANT (bench-seating ownership for the rest stays open). Deliberation stays `check-brand-council --deliberate`'s own job — out of scope for a role agent |
 | `agents/muse-agent` | Agent | dispatched | The aspirational seat `make-brand-muse` dispatches — names the pull, never makes or judges |
 | `agents/brand-writer` | Agent | dispatched | Extended voice/copy work — the words themselves, as distinct from `brand-guidelines`' voice *behavior* |
-| `scripts/brand_corpus_mcp.py` | Script (MCP server) | `.mcp.json` (bundled) | ~160-line JSON-RPC 2.0 reference server: `list_brand_documents`, `search_brand`, `fetch_brand_section`, `outline_brand_document`, `get_brand_tokens`; read-only, path-guarded, corpus discovered from the project or set by `BRAND_CORPUS_DIR` |
+| `scripts/brand_corpus_mcp.py` | Script (MCP server) | `.mcp.json` (bundled) | ~460-line JSON-RPC 2.0 reference server: `list_brand_documents`, `search_brand`, `fetch_brand_section`, `outline_brand_document`, `get_brand_tokens`; read-only, path-guarded, corpus discovered from the project or set by `BRAND_CORPUS_DIR` |
 | `scripts/brand_lint.py` | Script | CLI + selftest | Structural corpus check run before `file-brand`/`file-brand-corpus` ratify |
 | `scripts/brand_stamp.py` | Script | CLI + selftest | Stamps a corpus into a plugin/skill/MCP distributable, or (`project` form) in place into the corpus repo's own `.claude/` scaffold — a facts consult skill, `/ask-brand`, `agents/brand-liaison.md`, `.mcp.json` — per `file-brand` |
 | `scripts/build_sitemap.py` | Script | CLI + selftest | Builds the corpus site viewer's navigation, per `file-brand-corpus` |
@@ -48,6 +48,13 @@ seam: no seat judges its own work.
 | `.provenance/mcp-first-precedent.md` | Reference | n/a | brand-design is this estate's only MCP/`userConfig`-registered plugin — noted for any future plugin considering the same pattern |
 | `.provenance/gate-lint-conversion.md` | Reference | n/a | Where `brand_lint.py`'s advisory checks are called from post-hook-retirement (Gate A ruling) — the exact CLI contract per calling command-skill |
 | `.provenance/reviews/` | Reference | n/a | Three dated red-team records from the v0.2–v0.4 brand-forge cuts |
+
+## Install
+
+```
+/plugin marketplace add kimgranlund/nonoun-work
+/plugin install brand-design@nonoun-work
+```
 
 ## The routing-proof fix (Phase 4, 2026-08-19)
 

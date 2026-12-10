@@ -44,6 +44,7 @@
 - [SDLC](specs/sdlc/README.md): proposed lean chain, topic sub-folders as the default `.sdlc/` layout, a single plan record, and factory batching, with measured baselines.
 
 - [SDLC implementation reference](references/sdlc-internals.md): selectively loaded runner and workflow details.
+- [Cut a release](references/release.md): the maintainer runbook for a marketplace release: manifests, changelogs, the dated report, the Codex agent check, the full check, then the tag and pushes on request.
 - [Claude hook maintenance](references/claude-hooks.md): host-specific enforcement and probes.
 - [Shared run operations](../plugins/sdlc/skills/handoff-format/run-operations.md): readiness, routing records, and interruption recovery for both hosts.
 - [Onboard lane text](reports/onboard-lane-text.md): dated record of the root entry block now routing by `steps.py lane` (T-0228), why no template version bump was made, and the read-only check against a consumer repo.

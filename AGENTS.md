@@ -37,6 +37,7 @@ All paths and shell commands in this file are relative to the repository root.
 | rsi (Council) skills, agents, scripts or hooks | [Plugin guidance](plugins/rsi/AGENTS.md) |
 | Codex execution or generated agents | [Codex execution guide](docs/references/codex-role-execution.md) |
 | Claude hook behavior | [Hook maintenance](docs/references/claude-hooks.md) |
+| Cut a release | [Release runbook](docs/references/release.md) |
 | Marketplace or host packaging | [Compatibility report](docs/references/plugin-compatibility.md) and `scripts/check-packaging.py` |
 | Design rationale and runtime proposals | [Documentation index](docs/README.md) |
 
