@@ -19,11 +19,14 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui;margin:16px}
      A width range and a "ground" button group are shared controls; their handlers redraw each variant through its
      section (`sec.querySelector('.stage .ink')`), as a page's own handler may. A "side" button group sets aria-pressed
      in a later task (setTimeout 0), as a page's own handler may.
+     A "size" button group is a later round's own builder (issue #113): it draws every variant of the current round
+     at the chosen size on its stage. No variant reads "side", and the container says so with data-fb-ignores.
      The script before the module ends without a semicolon, as a page's own script may. -->
-<main data-explore data-question="Does the module do what SKILL.md says?" data-round="2" data-aspects="Fits,Reads">
+<main data-explore data-question="Does the module do what SKILL.md says?" data-round="2" data-aspects="Fits,Reads" data-fb-ignores="side">
   <div class="control"><label for="w">Width</label><input id="w" type="range" min="1" max="3" value="2" data-fb-control="width"></div>
   <div class="control" data-fb-control-group="ground"><button type="button" aria-pressed="true">Light</button><button type="button" aria-pressed="false">Dark</button></div>
   <div class="control" data-fb-control-group="side"><button type="button" aria-pressed="true">Left</button><button type="button" aria-pressed="false">Right</button></div>
+  <div class="control" data-fb-control-group="size"><button type="button" aria-pressed="true">Small</button><button type="button" aria-pressed="false">Medium</button><button type="button" aria-pressed="false">Large</button></div>
   <div data-aspects="Lit,Narrow" data-pick="one">
     <section data-variant="m-a" data-moment="meter"><h2>Meter A</h2><div class="stage"><span class="ink">A</span></div></section>
     <section data-variant="m-b" data-moment="meter"><h2>Meter B</h2><div class="stage"><span class="ink">B</span></div></section>
@@ -53,6 +56,12 @@ document.querySelectorAll('[data-fb-control-group="ground"] button').forEach((b)
 }))
 document.querySelectorAll('[data-fb-control-group="side"] button').forEach((b) => b.addEventListener('click', () => {
   setTimeout(() => b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))), 0)
+}))
+// size: a later round's builder, drawing each variant of this round at the chosen size
+document.querySelectorAll('[data-fb-control-group="size"] button').forEach((b) => b.addEventListener('click', () => {
+  b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  const size = b.textContent
+  for (const sec of document.querySelectorAll('section[data-variant]:not([data-round])')) sec.querySelector('.stage').dataset.size = size
 }))
 window.__pageScript = [1, 2].map((x) => x)
 /*@feedback.js*/

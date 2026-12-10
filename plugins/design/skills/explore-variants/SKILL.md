@@ -52,7 +52,11 @@ after any change to the module).
    the problem hard, applied to every variant at once, so the reader sees where each gives out. Add a second
    control only when round 2 needs it. Mark each with `data-fb-control="<name>"`, or a group of buttons with
    `data-fb-control-group="<name>"` where the chosen button carries `aria-pressed="true"`, so the feedback records
-   what was on screen.
+   what was on screen. Every variant reads every shared control, a variant added in a later round included (its own
+   builder reads the control's state, never a fixed value). A variant that cannot use a control says so on the page,
+   with the reason, and names the control in `data-fb-ignores="<name>"` on itself or a wrapper.
+   `node <skill>/scripts/check.mjs <project-with-playwright> --page <page.html>` steps every control through its
+   values and lists each variant of the current round that stays the same and does not say so.
 6. **Show the thing, not a description of it.** Each variant is the answer itself at small scale, made from the
    fixture. A description of an answer hides its cost.
 7. **Three facts per variant:** Keeps, Gives up, Breaks when. One sentence each. The cost is stated as plainly
@@ -153,6 +157,8 @@ from a page built before the rename; read it the same way. Save it beside the pa
      combinations, or two or three strengths side by side with the computed figure for each. Never blur a conflict
      into one mock. A variant switched to the real implementation loses its prototype helpers and gets a fresh copy
      of the system's bundle (the UI recipe says how, and how the page checks it).
+   - Every variant the round adds reads every shared control, the earlier ones' and any new one, or the page says
+     which control it ignores and why (step 5). Run the step 5 check before publishing.
    - A standing rule the user states in a note ("disabled never uses the primary colour") applies to every variant
      in every later round, and is listed on the page as a rule heard.
    - `more`: new variants on the axes the notes point at; retire the dropped ones to a short list.

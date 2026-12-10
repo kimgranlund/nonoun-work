@@ -40,3 +40,15 @@ navigation or headline about it. A landing page is a fixture only when the subje
   bundle again from its current build, and record its source and the time it was copied under Technical details.
 - When a round fixes something the user pointed at, say whether the fix was looked at in a render, and in which
   schemes and states it was not.
+
+## A size stress
+
+- When the stress is the system's base size, drive it through the system's own mechanism: the root font size, or
+  the token the system documents for it. Never set `font-size` on a wrapper around the specimens unless the system
+  says a wrapper is its scope. A system that sizes text from the root (`rem`) ignores a wrapper, so lengths follow
+  the stress and text does not.
+- Measure every dimension the question is about. With a size stress, measure the rendered text size as well as
+  the box (height, padding, glyph), at each stress value, and show a mismatch on the page as a failure, not as
+  correct.
+- If the system has a fluid scale that would shift the result (text that grows with the viewport), the page turns
+  it off and says so beside the stress control.

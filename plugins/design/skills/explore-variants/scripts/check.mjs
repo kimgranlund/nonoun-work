@@ -6,8 +6,14 @@
 // The project path only supplies Playwright (or playwright-core) and its browsers. Each check runs twice per engine:
 // against assets/feedback.js and feedback.css as they are, where it must pass, and against a copy with one behaviour
 // removed by a text edit, where it must fail (the negative control). An edit whose pattern no longer matches is
-// reported BAD, so a control can never silently remove nothing. Input is real clicks and keys; the JSON is read from
+// reported BAD, so a control can never silently remove nothing. A control may edit the fixture page instead of the
+// module (the shared-controls check hard-codes one variant). Input is real clicks and keys; the JSON is read from
 // the module's own preview. The last check runs scripts/inline.mjs twice on a copy of the fixture; it has no control.
+//
+//   node scripts/check.mjs <project-with-playwright> --page <page.html>
+//
+// runs only the shared-controls check on a built page, in Chromium: it lists each variant of the current round that
+// stays the same for every value of a shared control, and exits 1 when there is one.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -18,19 +24,21 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 if (!args[0]) { console.log('usage: node scripts/check.mjs <project-with-playwright> [chromium,webkit]'); process.exit(2) }
+const pageAt = args.indexOf('--page'), pageFile = pageAt > 0 ? args.splice(pageAt, 2)[1] : null
 const req = createRequire(path.join(path.resolve(args[0]), 'package.json'))
 let pw; try { pw = req('playwright') } catch (e) { pw = req('playwright-core') }
 const engines = (args[1] || 'chromium,webkit').split(',')
 const CSS = readFileSync(path.join(here, '../assets/feedback.css'), 'utf8')
 const JS = readFileSync(path.join(here, '../assets/feedback.js'), 'utf8')
 const SRC = readFileSync(path.join(here, 'check.page.html'), 'utf8')
+const TEMPLATE = readFileSync(path.join(here, '../assets/template.html'), 'utf8')
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'explore-check-'))
 
 const edit = (text, from, to) => { if (!text.includes(from)) throw new Error(`negative control: the module no longer holds ${JSON.stringify(from)}`); return text.replace(from, to) }
 let n = 0
-const build = ({ page = (s) => s, js = (s) => s, css = (s) => s } = {}) => {
+const build = ({ src = SRC, page = (s) => s, js = (s) => s, css = (s) => s } = {}) => {
   const f = path.join(tmp, `p${n++}.html`)
-  writeFileSync(f, page(SRC).replace('/*@feedback.css*/', () => css(CSS)).replace('/*@feedback.js*/', () => js(JS)))
+  writeFileSync(f, page(src).replace('/*@feedback.css*/', () => css(CSS)).replace('/*@feedback.js*/', () => js(JS)))
   return 'file://' + f
 }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -42,6 +50,43 @@ const by = (j) => Object.fromEntries(j.variants.map((v) => [v.id, v]))
 // the dialog's close event is queued after Escape, so wait for its effect instead of reading at once
 const until = (p, fn) => p.waitForFunction(fn, null, { timeout: 2000 }).then(() => true, () => false)
 const card = (p, name) => p.locator(`dialog.fb-cmp .fb-cmp-card[aria-label="${name}"] textarea`)
+// Issue #113: every variant of the current round reads every shared control. Each control is set to each of its
+// values (each button of a group, a range's min and max, each option, a checkbox both ways) by real input, then put
+// back. A variant whose stage (its markup and the size of each element in it) is the same for every value is listed
+// as "<variant> ignores <control>", unless the variant or a wrapper around it names that control in data-fb-ignores.
+const stress = async (p) => {
+  const settle = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))))
+  const snap = () => p.evaluate(() => {
+    const root = document.querySelector('[data-explore]'), cur = Number(root.dataset.round || 1), out = {}
+    for (const s of root.querySelectorAll('section[data-variant]')) {
+      const r = s.closest('[data-round]'); if (r && Number(r.dataset.round) < cur) continue
+      const st = s.querySelector('.stage') || s
+      out[s.dataset.variant] = [st, ...st.querySelectorAll('*')].slice(0, 600).map((e) => { const b = e.getBoundingClientRect(); return b.width.toFixed(1) + 'x' + b.height.toFixed(1) }).join() + st.outerHTML
+    }
+    return out })
+  const ignores = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('section[data-variant]')].map((s) => {
+    const names = []; for (let e = s.closest('[data-fb-ignores]'); e; e = e.parentElement && e.parentElement.closest('[data-fb-ignores]')) names.push(...e.dataset.fbIgnores.split(/[\s,]+/))
+    return [s.dataset.variant, names] })))
+  const all = p.locator('[data-fb-control], [data-fb-control-group]')
+  const controls = await all.evaluateAll((cs) => cs.map((c) => c.hasAttribute('data-fb-control-group')
+    ? { name: c.dataset.fbControlGroup, group: [...c.querySelectorAll('button')].findIndex((b) => b.getAttribute('aria-pressed') === 'true'), n: c.querySelectorAll('button').length }
+    : { name: c.dataset.fbControl || c.id, tag: c.tagName, type: c.type, min: c.min, max: c.max, value: c.value, checked: c.checked, options: c.tagName === 'SELECT' ? [...c.options].map((o) => o.value) : [] }))
+  const skip = new Set(Object.entries(await ignores()).flatMap(([v, ns]) => ns.map((n) => v + ' ' + n)))
+  const flagged = [], unstepped = []
+  for (const [i, c] of controls.entries()) {
+    const el = all.nth(i), steps = []
+    if (c.group != null) { for (let k = 0; k < c.n; k++) steps.push(() => el.locator('button').nth(k).click()); if (c.group >= 0) steps.push(() => el.locator('button').nth(c.group).click()) }
+    else if (c.tag === 'SELECT') { for (const o of c.options) steps.push(() => el.selectOption(o)); steps.push(() => el.selectOption(c.value)) }
+    else if (c.type === 'checkbox') { steps.push(() => el.setChecked(!c.checked), () => el.setChecked(c.checked)) }
+    else if (c.type === 'range' || (c.type === 'number' && c.min && c.max)) { for (const v of [c.min || '0', c.max || '100', c.value]) steps.push(() => el.fill(v)) }
+    else { unstepped.push(c.name); continue }
+    const seen = {}
+    for (const step of steps) { await step(); await settle(); for (const [v, html] of Object.entries(await snap())) (seen[v] ||= new Set()).add(html) }
+    for (const [v, set] of Object.entries(seen)) if (set.size < 2 && !skip.has(v + ' ' + c.name)) flagged.push(`${v} ignores ${c.name}`)
+  }
+  return { flagged: flagged.sort(), unstepped }
+}
+const HARDCODE = (s) => edit(s, ".dataset.size = size", ".dataset.size = sec.dataset.variant === 't-b' ? 'Medium' : size")
 const OWN = (s) => s.replace('data-round="2"', 'data-round="2" data-verdicts="keep:Keep,revert:Go back"')
 // as built (issue #115): unwrap the fixture's templates; LEAK makes the page's helper the bare class, UNMARKED drops the bundle's mark
 const BUILT = (s) => edit(s, '<template data-built-fixture>', '').replaceAll('<template data-built-fixture>', '').replaceAll('</template>', '')
@@ -151,7 +196,31 @@ const CHECKS = [
     fn: async (p) => await builtCheck(p, 'changed', 'i.size-8.icon is 20×20, 32×32 from the system alone') },
   { name: 'as built: with no stylesheet marked as the system’s bundle, the specimen is unchecked, never passed',
     page: UNMARKED, fn: async (p) => await builtCheck(p, 'unchecked', 'not checked') },
+  { name: 'shared controls: every variant of the current round changes with every control it does not say it ignores',
+    control: { page: HARDCODE },
+    fn: async (p) => (await stress(p)).flagged.length === 0 },
+  { name: 'shared controls: a variant that hard-codes the size is the one variant listed',
+    page: HARDCODE,
+    fn: async (p) => eq((await stress(p)).flagged, ['t-b ignores size']) },
+  { name: 'template: the page is wide for specimens, prose and facts keep a reading measure, a stage takes the page width',
+    src: TEMPLATE, control: { page: (s) => edit(s, '.page { max-width: min(1280px, 100%);', '.page { max-width: 780px;') },
+    fn: async (p) => { await p.setViewportSize({ width: 1500, height: 900 })
+      const r = await p.evaluate(() => { const w = (s) => document.querySelector(s).getBoundingClientRect().width, page = w('.page')
+        return { page, stage: w('.stage'), lede: w('.lede'), fact: w('.facts span'), fb: parseFloat(getComputedStyle(document.querySelector('.facts span')).fontSize) } })
+      return r.page >= 1200 && r.page <= 1280 && Math.abs(r.stage - (r.page)) < 1 && r.lede < r.page * 0.8 && r.fact <= 66 * r.fb } },
 ]
+
+if (pageFile) {
+  const browser = await pw[engines[0]].launch(), p = await browser.newPage()
+  await p.goto('file://' + path.resolve(pageFile))
+  const { flagged, unstepped } = await stress(p)
+  await browser.close()
+  for (const f of flagged) console.log(`BAD  ${f}: it stays the same for every value`)
+  for (const u of unstepped) console.log(`note ${u} is not a range, select, checkbox or button group; not stepped`)
+  console.log(flagged.length ? `${flagged.length} unread: read the control in that variant, or name it in data-fb-ignores and say why on the page` : 'every variant reads every shared control')
+  rmSync(tmp, { recursive: true, force: true })
+  process.exit(flagged.length ? 1 : 0)
+}
 
 let bad = 0
 const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${line}`) }
@@ -160,7 +229,7 @@ for (const name of engines) {
   for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
     let url
     // a control whose edit no longer matches is reported BAD, never counted as failing for the right reason
-    try { url = build({ page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
+    try { url = build({ src: c.src, page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
     const ctx = await browser.newContext(), p = await ctx.newPage(), errors = []
     p.on('pageerror', (e) => errors.push(String(e)))
     let got = false, note = ''
