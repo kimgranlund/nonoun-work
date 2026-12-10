@@ -6,6 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0988 | [0988-retag-base-without-dispatch](0988-retag-base-without-dispatch/handoff.md) | steps.py amend and swap refuse an unrecorded retag base when no dispatch record exists | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0988-t0988) |
-| T-0989 | [0989-stale-pass-without-reflog](0989-stale-pass-without-reflog/handoff.md) | fanout.py land bounds a main-checkout verifier pass when the lane branch has no reflog | bug | L1 | P2 | none | 🔵 ready |
+| T-0989 | [0989-stale-pass-without-reflog](0989-stale-pass-without-reflog/handoff.md) | fanout.py land bounds a main-checkout verifier pass when the lane branch has no reflog | bug | L1 | P2 | none | 🟡 claimed |
 
 Closed: 949 done, 31 dropped (git log or .NNNN-* folders)
