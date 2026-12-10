@@ -2,7 +2,7 @@
 id: T-0955
 title: "Repo and plugins say how to file an Issue or open a PR"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,15 @@ A person who finds the repo, or installs any of its six plugins, can see where t
 
 ## Constraints
 - Do not bump any plugin version. Do not touch `.github/workflows/`.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L1 (opus) · base: 53e5b6a311b4
+- Changed: see commits
+- Commits: 3b77cac T-0955: issue forms, PR template, CONTRIBUTING.md, README route and repo links in every manifest; 5b0c4a7 T-0955: record lane T-0955-t0955
+- Check: 1 issue forms parse, each form has name, description, body with plugin dropdown: pass
+- Check: 2 PR template and CONTRIBUTING.md exist, README links CONTRIBUTING.md: pass
+- Check: 3 all 12 manifests carry homepage and repository: pass
+- Check: 4 packaging, plugin validate, diff check, no em dash: pass
+- Check: 5 diff lists only Do files: pass
+- Follow-up: note: plugins/brand-design/README.md: claude plugin validate advises... -> notes.md

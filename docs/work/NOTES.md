@@ -1404,3 +1404,7 @@
 ## T-0952: explore-variants: Compare re-reads a copied button group's pressed state after the page's click settles (2026-12-10)
 
 - note: plugins/design/skills/explore-variants/assets/feedback.js:280 the extended comment line runs well past the surrounding line width.
+
+## T-0955: Repo and plugins say how to file an Issue or open a PR (2026-12-10)
+
+- note: plugins/brand-design/README.md: claude plugin validate advises adding a marketplace install line (pre-existing, advisory only).
