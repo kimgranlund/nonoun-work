@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `fanout.py land` drops a stale open folder only for a direct task folder's `handoff.md`, so a nested closed folder no longer makes an unrelated open folder read as stale (T-0963).
 - `design`: every `explore-variants` variant, later rounds included, reads every shared control or names the one it ignores in `data-fb-ignores`; `check.mjs` flags a variant that stays the same, and `check.mjs --page` runs the probe on any built page (issue #113, T-0968).
 - `design`: the `explore-variants` template page is up to 1280px wide for specimens while prose, the lede and facts stay at 66ch, and the width stress reaches the new width; `check.mjs` fails a page back at 780px (issue #116, T-0967).
 - `design`: the `explore-variants` UI recipe drives a base-size stress through the system's root or its documented token, never a wrapper, measures text size with the box, and turns a fluid scale off (issue #114, T-0969).
