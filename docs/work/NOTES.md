@@ -326,3 +326,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0979: dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does (2026-12-10)
 
 - note: a first `check.sh --changed` run with only SDLC_BASE_SHA exported and no base argument printed "nothing to check (base HEAD)"; passing the base sha as the argument ran the 15 jobs.
+
+## T-0985: An sdlc skill draws out mission, principles, goals and KPIs and writes them to docs/goals and docs/kpi (2026-12-10)
+
+- note: `plugins/sdlc/skills/charter/SKILL.md:5` `allowed-tools` lists only `Bash(python3:*)` and `Bash(git log:*)`, but Method step 4 and 5 run any read-only measure command, such as `npm` or `gh`. Those will prompt for permission. Acceptable.
+- note: Criterion 1 has no live AskUserQuestion run, because a sub-agent cannot make one. The first real use is the only live evidence for the question rounds.

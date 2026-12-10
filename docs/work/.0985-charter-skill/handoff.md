@@ -2,7 +2,7 @@
 id: T-0985
 title: "An sdlc skill draws out mission, principles, goals and KPIs and writes them to docs/goals and docs/kpi"
 type: idea           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,14 @@ An sdlc skill draws out a repo's mission, guiding principles, goals and KPIs fro
 
 ## Constraints
 - No em dashes. Plugin rules: `plugins/sdlc/AGENTS.md`.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a9bf64c57801
+- Changed: see commits
+- Commits: 393b208 T-0985: charter skill; f19b78f T-0985: record lane T-0985-t0985
+- Check: 1 A run on a throwaway repo with no `docs/goals/` writes at least one goal and one KPI file, and `d...: pass
+- Check: 2 `plan-verification` given the written goal id takes Outcome, Why and Done when from it unchanged: pass
+- Check: 3 `python3 scripts/check-packaging.py` exits 0; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/skills/charter/SKILL.md:5 allowed-tools lists only... -> notes.md
+- Follow-up: note: Criterion 1 has no live AskUserQuestion run, because a sub-agent... -> notes.md
