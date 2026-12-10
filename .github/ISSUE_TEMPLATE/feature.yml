@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest a new skill, agent, check or change to a plugin.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      description: Which plugin would change?
+      options:
+        - sdlc
+        - context
+        - design
+        - dev-tools
+        - brand-design
+        - rsi
+        - marketplace or install
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      options:
+        - Claude Code
+        - Codex
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: The version in the plugin's plugin.json, if you have it installed.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The need behind the request, in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried

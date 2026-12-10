@@ -5,8 +5,9 @@
   "author": {
     "name": "Kim Granlund"
   },
-  "license": "MIT",
   "homepage": "https://github.com/kimgranlund/nonoun-work",
+  "repository": "https://github.com/kimgranlund/nonoun-work",
+  "license": "MIT",
   "keywords": [
     "brand",
     "brand-strategy",

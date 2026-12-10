@@ -4,5 +4,7 @@
   "description": "Progressive disclosure, capability contracts, evidence, and bounded reuse across projects, with context-routing diagnosis, system atlases, and ICM workspaces.",
   "author": {
     "name": "Kim Granlund"
-  }
+  },
+  "homepage": "https://github.com/kimgranlund/nonoun-work",
+  "repository": "https://github.com/kimgranlund/nonoun-work"
 }
