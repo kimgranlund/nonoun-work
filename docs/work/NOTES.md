@@ -284,3 +284,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0963: fanout.py handoff pathspec matches only direct task folders (2026-12-10)
 
 - note: the solo report says the build is uncommitted, but git status is clean and the diff sits in a commit on the lane; neither affects the verdict.
+
+## T-0970: explore-variants: prototype CSS cannot restyle an as-built specimen (2026-12-10)
+
+- note: `plugins/design/AGENTS.md` "differs from source" should gain the as-built check of issue #115 (`data-fb-system`, `data-fb-built`, helpers scoped to their variant, bundle re-copied with source and time; T-0970). The builder said the same.
+- note: redck deviations printed no `process deviation:` lines; no `(red)` criterion exists in this handoff.
