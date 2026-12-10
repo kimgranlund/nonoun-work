@@ -11,7 +11,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0975 | [0975-skips-path-main-fallback](0975-skips-path-main-fallback/handoff.md) | skips.md readers fall back to the main checkout when the lane twin lacks the file | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0975-t0975) |
 | T-0976 | [0976-mailbox-old-reader-skip](0976-mailbox-old-reader-skip/handoff.md) | messages.py list skips a message it cannot read instead of failing the whole mailbox | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0976-t0976) |
 | T-0977 | [0977-close-path-skip-regex](0977-close-path-skip-regex/handoff.md) | tickets.py close strips only real file paths before matching follow-ups to tickets | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0977-t0977) |
-| T-0978 | [0978-no-result-failed-row](0978-no-result-failed-row/handoff.md) | dispatch.py record --no-result leaves a durable failed state | bug | L1 | P2 | none | 🔵 ready |
+| T-0978 | [0978-no-result-failed-row](0978-no-result-failed-row/handoff.md) | dispatch.py record --no-result leaves a durable failed state | bug | L1 | P2 | none | 🟡 claimed |
 | T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🔵 ready |
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🔵 ready |
 | T-0981 | [0981-onboarding-spec-hub-links](0981-onboarding-spec-hub-links/handoff.md) | The repo-onboarding spec says how a hub links a child home that has a README | bug | L1 | P2 | none | 🔵 ready |
