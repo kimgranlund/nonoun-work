@@ -60,7 +60,7 @@ Run scripts by full path from `scripts/`. `--work <dir>` is where generated toke
 
 ## Commands
 
-- `node --test scripts/`: packer, merge, scaffold, closed sets, terms closure, brief and catalogue agreement, and the checker fixtures in headless Chromium (skipped when none is found).
+- `node --test`: packer, merge, scaffold, closed sets, terms closure, brief and catalogue agreement, and the checker fixtures in headless Chromium (skipped when none is found).
 - `node scripts/check-fixtures.mjs`: the checker fixtures alone, one line per case.
 - `node scripts/terms.mjs`: `references/terms.json` against every name the skill emits.
 
