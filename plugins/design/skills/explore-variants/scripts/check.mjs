@@ -43,6 +43,12 @@ const by = (j) => Object.fromEntries(j.variants.map((v) => [v.id, v]))
 const until = (p, fn) => p.waitForFunction(fn, null, { timeout: 2000 }).then(() => true, () => false)
 const card = (p, name) => p.locator(`dialog.fb-cmp .fb-cmp-card[aria-label="${name}"] textarea`)
 const OWN = (s) => s.replace('data-round="2"', 'data-round="2" data-verdicts="keep:Keep,revert:Go back"')
+// as built (issue #115): unwrap the fixture's templates; LEAK makes the page's helper the bare class, UNMARKED drops the bundle's mark
+const BUILT = (s) => edit(s, '<template data-built-fixture>', '').replaceAll('<template data-built-fixture>', '').replaceAll('</template>', '')
+const LEAK = (s) => edit(BUILT(s), '[data-variant="t-a"] .icon {', '.icon {')
+const UNMARKED = (s) => edit(BUILT(s), '<style data-fb-system>', '<style>')
+const builtCheck = (p, want, text) => p.waitForFunction(([w, t]) => { const e = document.querySelector('section[data-variant="t-b"] [data-fb-built]'), n = document.querySelector('section[data-variant="t-b"] .fb-built-check')
+  return !!e && e.dataset.fbBuiltCheck === w && (t ? !!n && n.getClientRects().length > 0 && n.textContent.includes(t) : !n && Number(e.dataset.fbBuiltMeasured) > 0) }, [want, text], { timeout: 2000 }).then(() => true, () => false)
 
 // name, what the control removes, and fn(page, errors) -> true when the behaviour is there
 const CHECKS = [
@@ -137,6 +143,14 @@ const CHECKS = [
           copy = [...document.querySelectorAll('dialog.fb-cmp .fb-cmp-group[aria-label="side"] button')].map((b) => b.getAttribute('aria-pressed'))
         return page.join() === 'false,true' && copy.join() === page.join() }
       return await until(p, same) } },
+  { name: 'as built: a prototype helper scoped to its variant leaves the as-built specimen alone, and the check ran',
+    page: BUILT, control: { js: (s) => edit(s, "el.dataset.fbBuiltCheck = moved.length ? 'changed' : 'ok';", '') },
+    fn: async (p) => await builtCheck(p, 'ok') && await p.evaluate(() => document.querySelector('section[data-variant="t-b"] [data-fb-built] i').getBoundingClientRect().width) === 32 },
+  { name: 'as built: a bare-class helper in the system’s layer (issue #115) is flagged under its variant',
+    page: LEAK, control: { js: (s) => edit(s, 'off.forEach((sh) => { sh.disabled = true; });', '') },
+    fn: async (p) => await builtCheck(p, 'changed', 'i.size-8.icon is 20×20, 32×32 from the system alone') },
+  { name: 'as built: with no stylesheet marked as the system’s bundle, the specimen is unchecked, never passed',
+    page: UNMARKED, fn: async (p) => await builtCheck(p, 'unchecked', 'not checked') },
 ]
 
 let bad = 0

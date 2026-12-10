@@ -28,5 +28,15 @@ navigation or headline about it. A landing page is a fixture only when the subje
   lengths), in both schemes. Where a value is the page's own stand-in, the page says so.
 - A page built from values derived at build time (a size system's rows, a palette) keeps each round's derived
   values with that round's file. Rebuilding an earlier round must not redraw it with today's values.
+- Prototype CSS for a variant is scoped to that variant (`[data-variant="x"] .icon`, or wrapped in `:where()` so the
+  system's real classes win). Never write a bare class selector in the system's own layer: a later helper there beats
+  the system's class on every specimen that uses it.
+- Keep the system's bundle in its own `<style>` or `<link>` marked `data-fb-system`, apart from the page's own CSS, and
+  mark each as-built specimen (one drawn only by the system's classes) with `data-fb-built` on its wrapper. After load
+  the feedback module measures each element inside it with every other stylesheet disabled; a size that changes is
+  named in a note under the variant, and a page with no marked bundle says the specimen was not checked. An element
+  sized by a font or width the page sets above the wrapper also reads as changed.
+- When a round switches a variant to the real implementation, remove that variant's helpers, copy the system's
+  bundle again from its current build, and record its source and the time it was copied under Technical details.
 - When a round fixes something the user pointed at, say whether the fix was looked at in a render, and in which
   schemes and states it was not.

@@ -151,7 +151,8 @@ from a page built before the rename; read it the same way. Save it beside the pa
      "Works" from dropped variants only where a note asks. Where the picks conflict, or a note asks for "more" or
      "stronger", the Direction holds judgeable sub-variants (each its own `section[data-variant]`): two honest
      combinations, or two or three strengths side by side with the computed figure for each. Never blur a conflict
-     into one mock.
+     into one mock. A variant switched to the real implementation loses its prototype helpers and gets a fresh copy
+     of the system's bundle (the UI recipe says how, and how the page checks it).
    - A standing rule the user states in a note ("disabled never uses the primary colour") applies to every variant
      in every later round, and is listed on the page as a rule heard.
    - `more`: new variants on the axes the notes point at; retire the dropped ones to a short list.
