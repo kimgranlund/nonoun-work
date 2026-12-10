@@ -11,7 +11,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0963 | [0963-fanout-handoff-pathspec-nested](0963-fanout-handoff-pathspec-nested/handoff.md) | fanout.py handoff pathspec matches only direct task folders | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0963-t0963) |
 | T-0964 | [0964-run-guard-tmp-callers](0964-run-guard-tmp-callers/handoff.md) | Every run_guard and red_first caller passes a tmp dir | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-0964-t0964) |
 | T-0965 | [0965-prune-solo-name-order](0965-prune-solo-name-order/handoff.md) | dispatch.py prune_solo_name orders as plugins/sdlc/AGENTS.md says | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0965-t0965) |
-| T-0966 | [0966-fanout-dispatch-output-and-gate-log](0966-fanout-dispatch-output-and-gate-log/handoff.md) | fanout and dispatch print accurate lines and stream the gate log | bug | L1 | P2 | none | 🟡 claimed |
+| T-0966 | [0966-fanout-dispatch-output-and-gate-log](0966-fanout-dispatch-output-and-gate-log/handoff.md) | fanout and dispatch print accurate lines and stream the gate log | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0966-t0966) |
 
 Closed: 921 done, 31 dropped (git log or .NNNN-* folders)
 
