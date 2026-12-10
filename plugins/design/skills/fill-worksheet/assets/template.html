@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title><!--@title--></title>
+<style>
+/* Page skeleton for scripts/build.mjs. The build fills every marker; edit the tokens, not the markers. */
+:root {
+  --bg: #f1f1f4; --panel: #fdfdfc; --ink: #1c2024; --muted: #5b606a; --quiet: #868a94;
+  --line: #dcdde3; --fill: #e9e9ee; --focus: #3d4fc9; --pass: #1f7a4a; --fail: #b4231b;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111113; --panel: #1a1a1d; --ink: #edeef0; --muted: #b3b6bd; --quiet: #7c808a;
+  --line: #2f3136; --fill: #232428; --focus: #9aa5ff; --pass: #5fcf8f; --fail: #ff8a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111113; --panel: #1a1a1d; --ink: #edeef0; --muted: #b3b6bd; --quiet: #7c808a;
+  --line: #2f3136; --fill: #232428; --focus: #9aa5ff; --pass: #5fcf8f; --fail: #ff8a80; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans); margin: 0;
+  padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+/*@worksheet.css*/
+/*@feedback.css*/
+</style>
+</head>
+<body>
+<!-- worksheet.js renders the spec below into this container; feedback.js appends "Send feedback" at its end. -->
+<main class="fw-page" data-worksheet></main>
+<script type="application/json" id="fw-spec">/*@spec*/</script>
+<script>
+/*@feedback.js*/
+</script>
+<script>
+/*@worksheet.js*/
+</script>
+</body>
+</html>

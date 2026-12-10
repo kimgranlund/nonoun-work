@@ -18,6 +18,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships design skil
 | `component-variants` | Interactive comparison pages for component implementation alternatives |
 | `wireframe-review` | Interactive wireframes with alternatives, annotations and JSON feedback |
 | `design-crit` | Four-reviewer critique of interfaces, workflows and wireframes |
+| `fill-worksheet` | One self-contained worksheet page, built by `scripts/build.mjs` from a spec the project exports, where a reader approves, edits or writes many small values (facts from sourced candidates, short copy from up to three drafts) with dictionaries, autocomplete and rules checked live, and copies back one feedback JSON; rounds rebuild with only the open fields. Its feedback module is adapted from `explore-variants/assets/` and kept as a separate copy |
 | `make-figma-agent-connector` | Claude Code only: brings up the local figma-bridge and its Figma connector values |
 
 ## Agents
@@ -63,5 +64,7 @@ Data-visualization directors, the same shape for charts, data stories, dashboard
 From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill names and sizes, cross-skill links). Inside `skills/ui-colors`: `node scripts/check.mjs`. Inside `skills/ui-geometry`: `node --test`. Inside `skills/ui-materials` and `skills/ui-content`: `node scripts/check.mjs`. Inside `skills/ui-interaction-dev` and `skills/ui-showcase-bento`: `node --test` (their SKILL.md says `node --test scripts/`, which Node 24 rejects as a module path). Inside `skills/ui-frameworks`: `node scripts/manifests.mjs --check` and `node scripts/lint-recipes.mjs`. Inside `skills/wireframe-review`: `node scripts/generate-geometry.mjs --check` and `node scripts/selftest.mjs`. Inside `skills/ui-kit-inspector/examples/inspector-panel`: `npm test` (Node 24 or later).
 
 The two browser checks need Playwright, which the repository does not track. Make a throwaway project outside the repository (`mkdir <scratch> && cd <scratch> && npm init -y && npm i playwright && npx playwright install chromium webkit`; this needs the network). Inside `skills/explore-variants`: `node scripts/check.mjs <scratch>` (Chromium and WebKit; pass `chromium` as a second argument for one engine). Inside `skills/ui-kit-inspector/examples/inspector-panel`: serve the folder (`python3 -m http.server 8000`), then `PLAYWRIGHT_MODULE=<scratch>/node_modules/playwright-core/index.mjs node examples/test.mjs http://localhost:8000/examples/demo.html <scratch>/out`.
+
+A third browser check uses the same scratch project: inside `skills/fill-worksheet`, `node scripts/check.mjs <scratch>` (Chromium and WebKit; it also builds the demo spec and checks the build's refusals in Node).
 
 Run `git diff --check` for doc edits.
