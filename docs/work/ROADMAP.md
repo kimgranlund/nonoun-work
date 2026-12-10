@@ -10,5 +10,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0977 | [0977-close-path-skip-regex](0977-close-path-skip-regex/handoff.md) | tickets.py close strips only real file paths before matching follow-ups to tickets | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0977-t0977) |
 | T-0979 | [0979-wait-closed-ticket-state](0979-wait-closed-ticket-state/handoff.md) | dispatch.py wait and the agent-name lookup treat a closed ticket attempt as T-0796 status does | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0979-t0979) |
 | T-0980 | [0980-onboard-work-root-layout](0980-onboard-work-root-layout/handoff.md) | onboard keeps docs_check green when it picks a ticket home in a repo with docs/layout.md | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0980-t0980) |
+| T-0985 | [0985-charter-skill](0985-charter-skill/handoff.md) | An sdlc skill draws out mission, principles, goals and KPIs and writes them to docs/goals and docs/kpi | feature | L2 | P2 | none | ⏳ proposed |
 
 Closed: 941 done, 31 dropped (git log or .NNNN-* folders)
