@@ -271,3 +271,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `.sdlc/CONTEXT.md` and `.sdlc/AGENTS.md` hand text `## Other records` still names `plugins/sdlc-lite/...` paths (builder reported it, out of scope per ticket); candidate new ticket.
 - note: criterion 1's `grep -c` span exits 1 on a correct tree; a future criterion could use `! grep -q`.
 - note: intent item 3 holds: `router_files` still writes `.sdlc/AGENTS.md` (forward) and `.sdlc/CLAUDE.md` (claude), so both stay.
+
+## T-0962: Root README stops calling the brand-corpus MCP Claude Code only (2026-12-10)
+
+- note: README.md:11 says "Codex needs `BRAND_CORPUS_DIR`" where the handoff said `corpus_dir`; `BRAND_CORPUS_DIR` is the correct Codex-side name per plugins/brand-design/AGENTS.md:41.
