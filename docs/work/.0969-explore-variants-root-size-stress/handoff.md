@@ -2,14 +2,12 @@
 id: T-0969
 title: "explore-variants: a base-size stress drives the system root, and text size is measured"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
 claimed_by: nonoun-author 2026-12-10
-branch: lane/T-0969-t0969
-worktree: ../nonoun-work.worktrees/T-0969-t0969
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -41,3 +39,15 @@ Issue #114: a root-size stress control set `font-size` on a wrapper, but the sys
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 46bea30b6395
+- Changed: see commits
+- Commits: 2d90c87 T-0969: explore-variants UI recipe drives a base-size stress through the root and measures text size (#114); 81c563d T-0969: record lane T-0969-t0969
+- Check: 1 references/ui.md states the root-mechanism rule, the text-size measurement and the fluid-scale rule: pass
+- Check: 2 Item 4 either checked with a failing/passing fixture, or the report says why no shipped code driv...: pass
+- Check: 3 `node scripts/check.mjs <pw>` passes in Chromium and WebKit: pass
+- Check: 4 `python3 scripts/check-packaging.py` exits 0 and `git diff --check` is clean: pass
+- Follow-up: note: plugins/design/AGENTS.md "differs from source" should gain that... -> notes.md
+- Follow-up: note: criterion #3's check cannot go red from this change, since only a... -> notes.md

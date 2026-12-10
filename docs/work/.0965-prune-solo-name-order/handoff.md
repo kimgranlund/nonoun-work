@@ -2,14 +2,12 @@
 id: T-0965
 title: "dispatch.py prune_solo_name orders as plugins/sdlc/AGENTS.md says"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
 claimed_by: nonoun-author 2026-12-10
-branch: lane/T-0965-t0965
-worktree: ../nonoun-work.worktrees/T-0965-t0965
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -33,3 +31,11 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Constraints
 - The failing test lands with the fix. No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 8b632b7f395b
+- Changed: see commits
+- Commits: 94f1840 T-0965: dispatch.py prune_solo_name ranks by runs.jsonl order, never mtime; f919ada T-0965: record lane T-0965-t0965
+- Check: 1 `python3 plugins/sdlc/scripts/dispatch.py selftest` passes, and the new case fails on the unchang...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed` passes; `git diff --check` is clean: pass

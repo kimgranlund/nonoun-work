@@ -2,14 +2,12 @@
 id: T-0970
 title: "explore-variants: prototype CSS cannot restyle an as-built specimen"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
 claimed_by: nonoun-author 2026-12-10
-branch: lane/T-0970-t0970
-worktree: ../nonoun-work.worktrees/T-0970-t0970
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -40,3 +38,15 @@ Issue #115: a round-1 helper rule in the system's own layer (`@layer nowind { .i
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: fa9979ba94ba
+- Changed: see commits
+- Commits: 807439c T-0970: explore-variants prototype CSS is scoped to its variant, and an in-page check flags an as-built specimen the page restyles (#115)
+- Check: 1 Recipe lines for items 1 and 2 exist: pass
+- Check: 2 The new check fails on a bare-class helper fixture and passes with it scoped: pass
+- Check: 3 `node scripts/check.mjs /private/tmp/claude-501/s/979436078817/scratchpad/pw` in `plugins/design/...: pass
+- Check: 4 `python3 scripts/check-packaging.py` exits 0 and `git diff --check` is clean: pass
+- Follow-up: note: plugins/design/AGENTS.md "differs from source" should gain the... -> notes.md
+- Follow-up: note: redck deviations printed no process deviation: lines; no red... -> notes.md

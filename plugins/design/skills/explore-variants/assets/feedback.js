@@ -89,6 +89,65 @@
     });
   }
 
+  // As built: an element marked data-fb-built inside a variant (a specimen drawn by the system's own classes) is
+  // measured after load with and without every stylesheet except the system's bundle (a <style> or <link> marked
+  // data-fb-system), in one task, then the sheets are restored. A child whose size changes means the page's own CSS
+  // reaches into the specimen: the element gets data-fb-built-check="changed" and its variant a note naming the first
+  // such child. With no marked bundle it is "unchecked" with a note, never a pass; otherwise "ok". The marked element
+  // keeps its own box, layout and font while measured, so only rules that reach inside it count. Limit: a child sized
+  // by an inherited value the page sets above the marked element still reads as changed. A hidden one is not checked.
+  const built = sections.flatMap((s) => [...s.querySelectorAll('[data-fb-built]')].map((el) => [s, el]));
+  if (built.length) {
+    const PIN = ['display', 'box-sizing', 'width', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+      'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style',
+      'border-bottom-style', 'border-left-style', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height',
+      'letter-spacing', 'flex-direction', 'flex-wrap', 'align-items', 'justify-content', 'row-gap', 'column-gap', 'grid-template-columns'];
+    const size = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
+    const label = (e) => e.tagName.toLowerCase() + [...e.classList].map((c) => '.' + c).join('');
+    const tell = (s, text) => {
+      const n = document.createElement('p');
+      n.className = 'fb-built-check'; n.setAttribute('role', 'status'); n.textContent = text;
+      s.insertBefore(n, s.querySelector(':scope > form.fb'));
+    };
+    const checkBuilt = () => {
+      const sheets = [...document.styleSheets];
+      const sys = sheets.filter((sh) => sh.ownerNode && sh.ownerNode.hasAttribute && sh.ownerNode.hasAttribute('data-fb-system'));
+      const off = sheets.filter((sh) => !sys.includes(sh) && !sh.disabled);
+      for (const [s, el] of built) {
+        if (!el.getClientRects().length) continue;
+        if (!sys.length) {
+          el.dataset.fbBuiltCheck = 'unchecked';
+          tell(s, 'Check: no stylesheet is marked data-fb-system, so this as-built specimen was not checked against the page’s own CSS.');
+          continue;
+        }
+        const kids = [...el.querySelectorAll('*')], keep = el.getAttribute('style'), cs = getComputedStyle(el);
+        const pinned = PIN.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';');
+        const quiet = document.createElement('style'); quiet.textContent = '* { transition: none !important; }';
+        document.head.appendChild(quiet);
+        el.setAttribute('style', (keep ? keep + ';' : '') + pinned);
+        let before = [], after = [];
+        try {
+          before = kids.map(size);
+          off.forEach((sh) => { sh.disabled = true; });
+          after = kids.map(size);
+        } finally {
+          off.forEach((sh) => { sh.disabled = false; });
+          if (keep === null) el.removeAttribute('style'); else el.setAttribute('style', keep);
+          quiet.remove();
+        }
+        const moved = kids.map((k, i) => [k, before[i], after[i]]).filter(([, b, a]) => Math.abs(b[0] - a[0]) > 0.5 || Math.abs(b[1] - a[1]) > 0.5);
+        el.dataset.fbBuiltCheck = moved.length ? 'changed' : 'ok';
+        el.dataset.fbBuiltMeasured = String(kids.length);
+        if (moved.length) {
+          const [k, b, a] = moved[0];
+          tell(s, `Check: the page’s own CSS changes the size of ${moved.length} of ${kids.length} elements in this as-built specimen (first: ${label(k)} is ${b[0]}×${b[1]}, ${a[0]}×${a[1]} from the system alone). Scope that helper to its variant or remove it.`);
+        }
+      }
+    };
+    const runBuilt = () => (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(checkBuilt));
+    if (document.readyState === 'complete') runBuilt(); else window.addEventListener('load', runBuilt, { once: true });
+  }
+
   const o = state.overall = Object.assign({ next: null, note: '' }, state.overall);
   const box = document.createElement('section');
   box.className = 'fb-overall'; box.id = 'feedback';

@@ -2,14 +2,12 @@
 id: T-0968
 title: "explore-variants: every variant reads the shared stress controls"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-10
 claimed_by: nonoun-author 2026-12-10
-branch: lane/T-0968-t0968
-worktree: ../nonoun-work.worktrees/T-0968-t0968
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -38,3 +36,16 @@ Issue #113: on a round-2 page the Small/Medium/Large switch (`data-fb-control-gr
 
 ## Constraints
 - No em dashes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6ca84d1cc5fe
+- Changed: see commits
+- Commits: 4154f50 T-0968: every explore-variants variant reads the shared controls, and check.mjs fails one that does not (#113)
+- Check: 1 The new check passes on a page where every variant reads the control, and fails on the same page ...: pass
+- Check: 2 `node scripts/check.mjs /private/tmp/claude-501/s/979436078817/scratchpad/pw` inside explore-vari...: pass
+- Check: 3 `python3 scripts/check-packaging.py` exits 0; `git diff --check` is clean: pass
+- Check: 4 Constraint, no em dashes: pass
+- Check: 5 Intent 1, rule in SKILL.md step 5 and "Reading the feedback": pass
+- Follow-up: note: the new --page mode skips text inputs and a number input without... -> notes.md
+- Follow-up: note: the conductor should add to plugins/design/AGENTS.md's... -> notes.md
