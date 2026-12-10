@@ -2,7 +2,7 @@
 
 Load when writing or reviewing what a published repository shows people and agents who arrive from outside: its `README.md`, `llms.txt`, the agent entry it points at, its GitHub page, and the release wording around them. The shape of any entry file is in [entry files](entry-files.md); this reference adds what is particular to a public front door and the checks that keep it true.
 
-Contents: [Audiences](#audiences) · [README](#readme) · [llms.txt](#llmstxt) · [Agent entry](#agent-entry) · [Repository page](#repository-page) · [Release wording](#release-wording) · [Checks](#checks) · [Failures seen](#failures-seen)
+Contents: [Audiences](#audiences) · [README](#readme) · [llms.txt](#llmstxt) · [Agent entry](#agent-entry) · [Repository page](#repository-page) · [Where it renders](#where-it-renders) · [Release wording](#release-wording) · [Checks](#checks) · [Failures seen](#failures-seen)
 
 ## Audiences
 
@@ -50,6 +50,26 @@ The README is a router. A rule, a component's props or an API's shape lives in o
 - Social preview (1280 × 640): the real thing in use, not a logo on a gradient.
 - Licence file at the root, named the way the package manifests name it.
 
+## Where it renders
+
+One README is read on two sites with different rules. Each rule below is stated on the cited page; where a page is silent, write the safe form and do not rely on the site.
+
+npmjs.com ([README files](https://docs.npmjs.com/about-package-readme-files), [package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json)):
+
+- The page shows the README that was published with the package. It updates "only ... when you publish a new version", so a README fix reaches npm with the next publish. Edit, bump the version, publish.
+- `README` is always included in the tarball whatever `files` says. Check which one: `npm pack --dry-run` lists what will ship ([publish](https://docs.npmjs.com/cli/v11/commands/npm-publish)).
+- The README must sit at the root of the package folder. In a monorepo give each published package its own README there; the docs name no fallback to the repository's root README, so do not rely on one. Set `repository.directory` to the package's folder.
+- The docs do not say how relative links and images resolve on npm, nor whether the `repository` field is used. Write absolute URLs in the README (as in [llms.txt](#llmstxt)); GitHub resolves relative ones against the current branch ([syntax](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)), npm may not.
+- npm renders the README as GitHub Flavored Markdown. The docs promise nothing beyond it, so keep to plain Markdown for what both sites must show. GitHub also renders `> [!NOTE]` alerts and `mermaid` fenced diagrams ([alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax), [diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)); npm's pages name neither. Write a note as a plain blockquote with a bold label, and ship a diagram as an image plus a one-line text description.
+- Fields in `package.json`: `description` and `keywords` feed `npm search`, which also reads the title and README ([search](https://docs.npmjs.com/searching-for-and-choosing-packages-to-download)). `repository`, `bugs` and `funding` drive `npm repo`, `npm bugs` and `npm fund`; `homepage` is the project URL; `license` is an SPDX identifier; `files` selects what ships. The docs do not list which of these the package page shows, so fill all of them.
+
+GitHub ([about READMEs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes), [community health files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)):
+
+- The repository page shows one README, chosen in this order: `.github/`, the root, then `docs/`. Keep one, so the order never decides. Content past 500 KiB is cut.
+- `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` may live in `.github/`, the root or `docs/` (the same order) and appear as tabs beside the README and as sidebar links ([contributing](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/setting-guidelines-for-repository-contributors), [code of conduct](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/adding-a-code-of-conduct-to-your-project)). `SECURITY.md` is a supported health file in the same places.
+- `CITATION.cff` goes in the root; GitHub then adds a "Cite this repository" link to the sidebar ([citation files](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files)).
+- A licence file shows at the top of the repository page ([licence](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/adding-a-license-to-a-repository)).
+
 ## Release wording
 
 - Before the first release, mark each pre-release route the same way ("after the first release …") so all of them can be found and removed at once; after it, remove every one in the same change.
@@ -66,6 +86,7 @@ A front door is true only while a check holds it. In rising cost:
 | Each example block is its file | Mark a block with the file it shows; fail when the two differ |
 | Versions agree | Every CDN or install version equals the package manifest's |
 | No stale release wording | Fail on the marker phrase once the package is published |
+| The npm README is the one meant | Read the README that `npm pack --dry-run` lists for each published package; fail when it is missing, is another package's, or holds a relative link or Markdown that npm may not render (an alert, a `mermaid` block) |
 | Each shown command runs as written | Run the exact command text from where the page leaves the reader (an empty project with the packed tarballs installed, the network off) and compare its output with the block the page prints |
 | Each "you should see" is seen | Load the example in a browser and measure the thing the sentence names |
 
