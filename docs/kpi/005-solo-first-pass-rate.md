@@ -24,3 +24,4 @@ Of the solo tickets in the window that have an independent verifier (a `verifier
 
 ## History
 - 2026-10-11: created with the baseline and `solo_stats.py` (T-0449).
+- 2026-12-10: G-003 achieved in this repository; the KPI stays active as a guard (/charter round).

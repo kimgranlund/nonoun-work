@@ -10,4 +10,7 @@ One measure per file (`K-NNN`): definition, the `measure:` command, unit, direct
 - [003-blocked-builders-per-wave.md](003-blocked-builders-per-wave.md)
 - [004-unsatisfiable-criteria-caught.md](004-unsatisfiable-criteria-caught.md)
 - [005-solo-first-pass-rate.md](005-solo-first-pass-rate.md)
+- [006-runs-without-duration.md](006-runs-without-duration.md)
+- [007-release-first-run-green.md](007-release-first-run-green.md)
+- [008-issues-open-past-7-days.md](008-issues-open-past-7-days.md)
 <!-- sdlc:managed:end -->

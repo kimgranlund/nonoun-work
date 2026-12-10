@@ -1,7 +1,7 @@
 ---
 id: G-003
 title: Solo tickets pass their independent verifier on the first round
-status: proposed
+status: achieved
 owner: maintainer
 created: 2026-10-11
 horizon: 2026-Q4
@@ -21,3 +21,4 @@ In: the solo lane's agent files, ticket criteria and checks as they change first
 
 ## History
 - 2026-10-11: proposed with K-005 from the solo campaign baseline (T-0449).
+- 2026-12-10: achieved in this repository, /charter round: K-005 read 97 (139 of 144 verified solo tickets, `solo_stats.py stats . --since 2026-11-10`). One repository, not the four the Done when names; the fleet-wide reading is unverified.

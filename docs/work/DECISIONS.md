@@ -17,6 +17,7 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - Codex live named-agent exchange (T-0507, T-0316): deferred past 0.23.0, stays UNVERIFIED in release notes.
 - ui-designer per-mode write gate: declined; the role contract and check.py guard are enough until a mis-edit is observed.
 - `/compact` `--write-handoff` live check (T-0465): left off for now.
+- Cost has no dollar target: the maintainer runs on Ultra subscriptions, so goals do not cap dollars per ticket; cost rows stay as a measure (2026-12-10, /charter).
 - `corpus_upgrade.py` keeps its dry-run default, with `--apply` for the real run, matching `corpus_migrate.py` (2026-12-10).
 
 ## Live caveats and open decisions

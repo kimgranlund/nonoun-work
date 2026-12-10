@@ -24,3 +24,4 @@ The share of deduplicated runs in the window whose `cost_usd` is null, from the 
 
 ## History
 - 2026-10-08: first seed KPI of the kpi home (T-0392).
+- 2026-12-10: G-001 achieved in this repository; the KPI stays active as a guard (/charter round).

@@ -1,7 +1,7 @@
 ---
 id: K-004
 title: Share of unsatisfiable criteria caught before a builder runs
-status: proposed
+status: retired
 owner: maintainer
 created: 2026-10-09
 unit: percent
@@ -24,3 +24,4 @@ A criterion defect is an acceptance criterion or guard that cannot pass together
 
 ## History
 - 2026-10-09: proposed with G-002 (planner-L3 of task plan-reliability-docs).
+- 2026-12-10: retired with G-002, dropped in a /charter round.

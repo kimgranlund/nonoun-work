@@ -1,7 +1,7 @@
 ---
 id: K-003
 title: Share of builder runs that end blocked, per wave
-status: proposed
+status: retired
 owner: maintainer
 created: 2026-10-09
 unit: percent
@@ -26,3 +26,4 @@ Excluded: builders that end `failed` or `inherited red`; those are other outcome
 
 ## History
 - 2026-10-09: proposed with G-002 (planner-L3 of task plan-reliability-docs).
+- 2026-12-10: retired with G-002, dropped in a /charter round.

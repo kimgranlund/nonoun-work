@@ -1,7 +1,7 @@
 ---
 id: K-002
 title: Minutes of work lost per interrupted run
-status: proposed
+status: retired
 owner: maintainer
 created: 2026-10-09
 unit: minutes
@@ -26,3 +26,4 @@ Excluded: an interrupted record whose result file (`<stem>.md` beside `<stem>.at
 
 ## History
 - 2026-10-09: proposed with G-002 (planner-L3 of task plan-reliability-docs).
+- 2026-12-10: retired with G-002, dropped in a /charter round.

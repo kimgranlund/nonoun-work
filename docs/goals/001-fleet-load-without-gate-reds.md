@@ -1,7 +1,7 @@
 ---
 id: G-001
 title: Fleet runs are metered and stay inside the load stop line without gate reds
-status: active
+status: achieved
 owner: maintainer
 created: 2026-10-08
 horizon: 2026-Q4
@@ -21,3 +21,4 @@ In: cost rows on solo and chain runs in every adopting repository. Out: changing
 
 ## History
 - 2026-10-08: proposed and activated as the first seed goal of the goals home (T-0392).
+- 2026-12-10: achieved in this repository, /charter round: K-001 read 3.2 (10 unmetered of 311 runs, `fleet_collect.py collect . --since 2026-11-10`). One repository, not the fleet retro the Done when names; the fleet-wide reading is unverified. Gate reds from contention never got a KPI.

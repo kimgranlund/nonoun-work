@@ -1,7 +1,7 @@
 ---
 id: G-002
 title: A host restart or a blocked run costs minutes, not hours
-status: proposed
+status: dropped
 owner: maintainer
 created: 2026-10-09
 horizon: 2026-Q4
@@ -25,3 +25,4 @@ Out: the host load itself and the gate admission design (T-0386), model and effo
 
 ## History
 - 2026-10-09: proposed with K-002 to K-004 from the 2026-10-09 fleet retro and its 12 hour answers (planner-L3 of task plan-reliability-docs).
+- 2026-12-10: dropped in a /charter round: its scope (the 0.22.3 restart plan) shipped, and this repository now runs solo lanes only, so K-002 and K-003 read nothing (0 interrupted runs and 0 builder rows since 2026-11-10).
