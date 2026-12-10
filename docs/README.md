@@ -69,6 +69,7 @@
 - [Release 1.0.15](reports/2026-11-27-release-1-0-15.md): `sdlc` 1.1.1, `context` 0.8.1 and `design` 0.8.1, with skill descriptions inside the claude.ai limits and a packaging gate for them.
 - [Release 1.0.16](reports/2026-11-27-release-1-0-16.md): `design` 0.9.0 with the `ui-colors` named-color DTCG reference.
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
+- [Release 1.0.30](reports/2026-12-10-release-1-0-30.md): `context` 0.10.1 says how npmjs.com and GitHub render a README and package page.
 - [Release 1.0.29](reports/2026-12-10-release-1-0-29.md): `context` 0.10.0 adds the `context-system` public front door reference, synced from the MacBook copy.
 - [Release 1.0.28](reports/2026-12-10-release-1-0-28.md): `design` 0.10.4 mirrors a late `aria-pressed` in `explore-variants` Compare (from closed PR #111).
 - [Release 1.0.27](reports/2026-12-07-release-1-0-27.md): `brand-design` 0.16.0 finds the corpus from the project, stamps project skills and agents and installs linked stamps; `design` 0.10.3 fixes `explore-variants` Compare (issues #106 to #110).

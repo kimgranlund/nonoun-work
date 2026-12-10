@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.30] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-30.md](docs/reports/2026-12-10-release-1-0-30.md). Marketplace release: `context` 0.10.1; `sdlc` 1.5.0, `design` 0.10.4, `dev-tools` 0.1.3, `brand-design` 0.16.0 and `rsi` 0.2.10 are unchanged.
+
 ### Added
 
 - `context`: `context-system`'s public front door reference gains `## Where it renders`: how npmjs.com and GitHub each show a README and package page (publish-only README updates, a README per published package, safe links and Markdown for both, `package.json` fields, GitHub's README order and community files), each rule linked to its docs page, plus an npm row in its checks (T-0954).

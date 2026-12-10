@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-10
+
+### Added
+
+- `context-system`: the public front door reference gains `## Where it renders`, how npmjs.com and GitHub each show a README and package page, each rule linked to its docs page, plus an npm row in its checks (T-0954). Released in marketplace 1.0.30.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
