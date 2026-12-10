@@ -2,7 +2,7 @@
 id: T-0953
 title: "context-system: sync the MacBook copy (public front door reference)"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,15 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Constraints
 - No em dashes in text this ticket writes.
+
+## Outcome
+
+2026-12-10 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L1 (opus) · base: 331b67270279
+- Changed: see commits
+- Commits: 75b09dd T-0953: context-system synced from the MacBook copy (public front door reference); 7afd185 T-0953: record lane T-0953-t0953
+- Check: 1 cmp public-front-door.md: pass
+- Check: 2 entry-files.md line 3 matches source, only line 3 changed: pass
+- Check: 3 SKILL.md identical to source: pass
+- Check: 4 local-change paths untouched: pass
+- Check: 5 profile hashes current: pass
+- Check: 6 tests, packaging, diff check: pass
