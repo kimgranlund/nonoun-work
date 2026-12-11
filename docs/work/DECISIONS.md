@@ -19,6 +19,7 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - `/compact` `--write-handoff` live check (T-0465): left off for now.
 - Daily sdlc reports post unattended to `kimgranlund/nonoun-work` as GitHub issues, one per new finding, with metrics plus evidence excerpts; credential-shaped lines are dropped, repeats deduped, at most 3 new issues a run (2026-12-11; T-0993, T-0994).
 - Folders sdlc writes get typed ICM files (`CONTEXT.md`, `INDEX.md`, `INSTRUCTIONS.md`, `CONTRIBUTING.md`) instead of nested `AGENTS.md` + `CLAUDE.md` pairs; host files stay only at the repository root, and the root `AGENTS.md` (imported by `CLAUDE.md`) declares every subfolder entry file, so routing starts there; built as one ticket, not spec-first (2026-12-11; T-0996, supersedes the keep-the-router recommendation in `docs/specs/repo-onboarding/icm-layout.md`).
+- Tickets move to GitHub Issues: an issue is the ticket, labels carry its fields, `tickets.py` works through `gh`; the closed ticket folders stay in git as history, no bulk import; built after T-0996 (2026-12-11; T-0997).
 - Cost has no dollar target: the maintainer runs on Ultra subscriptions, so goals do not cap dollars per ticket; cost rows stay as a measure (2026-12-10, /charter).
 - `corpus_upgrade.py` keeps its dry-run default, with `--apply` for the real run, matching `corpus_migrate.py` (2026-12-10).
 
