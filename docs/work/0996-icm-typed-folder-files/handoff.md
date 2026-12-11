@@ -10,9 +10,10 @@ created: 2026-12-11
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
-Every folder that sdlc onboarding writes (`.sdlc/`, its subfolders such as `.sdlc/messages/`, and the `docs/` tree) gets typed ICM files in place of the `AGENTS.md` + `CLAUDE.md` pair: `CONTEXT.md` (purpose and routes, kept), `INDEX.md` (generated contents list), `INSTRUCTIONS.md` (rules for an agent working in the folder) and `CONTRIBUTING.md` (how to add or change a file there), each written only when the folder needs it. `AGENTS.md` and `CLAUDE.md` remain only at the repository root, where the hosts load them, and route to each folder's `INSTRUCTIONS.md`.
+Every folder that sdlc onboarding writes (`.sdlc/`, its subfolders such as `.sdlc/messages/`, and the `docs/` tree) gets typed ICM files in place of the `AGENTS.md` + `CLAUDE.md` pair: `CONTEXT.md` (purpose and routes, kept), `INDEX.md` (generated contents list), `INSTRUCTIONS.md` (rules for an agent working in the folder) and `CONTRIBUTING.md` (how to add or change a file there), each written only when the folder needs it. `AGENTS.md` and `CLAUDE.md` remain only at the repository root, where the hosts load them. Routing is done from there: the root `AGENTS.md` (which the root `CLAUDE.md` imports) declares each subfolder's entry files by type (for example `.sdlc/`: `CONTEXT.md`, `INSTRUCTIONS.md`; `docs/specs/`: `CONTEXT.md`, `INDEX.md`), and an agent reaches a subfolder's entry file only through that declaration.
 
 ## Intent
+- Routing is declared at the root (maintainer, 2026-12-11): subfolder entry files are found through the root `CLAUDE.md`/`AGENTS.md` routes, never by host auto-load.
 - The maintainer chose this on 2026-12-11 (`docs/work/DECISIONS.md`): the three typed files plus `CONTEXT.md`, host files at the root only, and one ticket for the whole change rather than a spec ticket first.
 - It reverses the recommendation in `docs/specs/repo-onboarding/icm-layout.md` (the `.sdlc/AGENTS.md` item, line ~215) to keep `.sdlc/AGENTS.md` as a generated router.
 - Lane: full chain, not solo. Reason: cross-cutting scope over about 15 scripts, the onboarding templates, a migration and this repository's own tree (L4).
@@ -27,6 +28,8 @@ Every folder that sdlc onboarding writes (`.sdlc/`, its subfolders such as `.sdl
 ## Acceptance criteria
 - `docs/specs/repo-onboarding/icm-layout.md` states the four file types, what each holds, when each is written, the root-only host rule, and the migration; the superseded `.sdlc/AGENTS.md` recommendation is marked as changed with the 2026-12-11 decision.
 - `onboard.py setup` on a fresh throwaway repo writes no `AGENTS.md` or `CLAUDE.md` below the root, and writes the typed files the spec names for `.sdlc/`, `.sdlc/messages/` and `docs/`.
+- The root `AGENTS.md` holds a generated routing block (a managed block `onboard.py setup` refreshes) that declares, per subfolder, which typed entry files exist and when to read each; the root `CLAUDE.md` imports the root `AGENTS.md`, so both hosts get the same routes.
+- A check (docs_check or onboard check) fails when a typed entry file below the root is not declared in the root routing block, and when the block declares a file that does not exist; each failure has an observed red run on a mutated copy.
 - An explicit migrate command (extending `migrate-context`) moves an existing repo's `.sdlc/` and subfolder pairs to the typed files with a dry-run plan and `--apply`, carrying hand-written text; a rerun is a no-op.
 - `tickets.py`, `roots.py`, `messages.py`, `steps.py`, `dispatch.py`, `lanes.py`, `docs_check.py` and the other readers accept the new router path, and still read a handoff whose `router:` names `.sdlc/AGENTS.md`.
 - This repository is migrated: no `AGENTS.md` or `CLAUDE.md` remains under `.sdlc/` or `docs/`; the plugin folders' pairs are out of scope.
