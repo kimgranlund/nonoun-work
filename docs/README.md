@@ -72,6 +72,7 @@
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
+- [Release 1.0.37](reports/2026-12-11-release-1-0-37.md): issue sweep T-0992, daily report T-0993 and T-0994, derived duration fix T-0995 (`sdlc` 1.6.3).
 - [Release 1.0.36](reports/2026-12-11-release-1-0-36.md): derived run wall time T-0991 for goal G-004 (`sdlc` 1.6.2).
 - [Release 1.0.33](reports/2026-12-10-release-1-0-33.md): the T-0957 triage defects (`sdlc` 1.5.3, `context` 0.10.4, `rsi` 0.2.12) and GitHub issues #112 to #116 (`design` 0.11.0 with the new `fill-worksheet` skill).
 - [Release 1.0.32](reports/2026-12-10-release-1-0-32.md): fixes from a `context-system` review: `sdlc` 1.5.2 drops stale router blocks and gates broken live-doc links, a release runbook, `docs/work/DECISIONS.md` and a triaged `NOTES.md`.

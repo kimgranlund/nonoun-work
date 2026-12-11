@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.37] - 2026-12-11
+
+Report: [docs/reports/2026-12-11-release-1-0-37.md](docs/reports/2026-12-11-release-1-0-37.md). Marketplace release: `sdlc` 1.6.3; `context` 0.10.4, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It adds the issue sweep and the daily sdlc report, and fixes the derived run duration.
+
 ### Fixed
 
 - T-0995: a derived run duration ends at the role's last transcript line, so a run recorded late no longer counts the wait toward the time budget.
