@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.35] - 2026-12-10
+
+Report: [docs/reports/2026-12-10-release-1-0-35.md](docs/reports/2026-12-10-release-1-0-35.md). Marketplace release: `sdlc` 1.6.1; `context` 0.10.4, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It closes the two verifier-noted gaps of 1.0.34 and a `/sdlc:charter` step found in its first live run.
+
 ### Fixed
 
 - `sdlc`: `/sdlc:charter` adds new goal and KPI files to git before the onboard setup, which lists only tracked files, so their Contents links are written (T-0990).
