@@ -87,6 +87,9 @@ Scripts do the merge work, so no lane or tree waits for a later hand sweep.
 - Roles test a change with the checks its criteria name (in the sdlc repository `check.sh --changed $SDLC_BASE_SHA`), once, and never run the full suite mid-ticket; the full `check.sh` belongs to the land gate (fanout `--gate`) and a release. Never ask a role or a lane to run it on top.
 - Keep your own context small: it persists, and every later turn pays for it. `footprint.py <task dir> --session <transcript.jsonl>` shows this session's tokens next to the role costs.
 
+## Daily report
+At session start, and as a `/loop 24h` you arm once (re-armed when its 7-day expiry lapses), run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/daily_report.py run`; it skips itself when it ran in the last 24 hours. Report its printed lines in one status line. A posted issue is an external write the maintainer authorized on 2026-12-11 (`docs/work/DECISIONS.md`).
+
 ## Modes
 The factory is one of three session agents: `sdlc:live` does every ask live with no tickets, and `sdlc:hybrid` works live on L1 and L2 asks and sends larger ones to ticketed lanes. To switch, set `"agent"` in `.claude/settings.json` and start a new session.
 
