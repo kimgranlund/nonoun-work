@@ -2,7 +2,7 @@
 id: T-0994
 title: "factory, hybrid and live sessions run the daily report once every 24 hours"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-0993]     # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ A `sdlc:factory`, `sdlc:hybrid` or `sdlc:live` session runs `daily_report.py run
 
 ## Constraints
 - No em dashes. No changelog, no version bump. Model and effort values unchanged.
+
+## Outcome
+
+2026-12-11 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 61ce17330a7a
+- Changed: see commits
+- Commits: 17d4295 T-0994: factory, hybrid and live sessions run daily_report.py daily; a478436 T-0994: record lane T-0994-t0994
+- Check: 1 grep -l daily_report.py lists factory.md, hybrid.md, live.md: pass
+- Check: 2 claude_roles.py generate --check and codex_roles.py generate --check exit 0: pass
+- Check: 3 check.sh --changed, check-packaging.py, git diff --check: pass
