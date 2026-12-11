@@ -96,8 +96,10 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
     needs_you[] {kind: blocked, id, task, title, owner: user | factory | unknown, note, age_s} for each ticket
                 with status blocked (owner from an `owner: user|factory` line in its handoff.md or in
                 notes.md (NOTES.md in the work root) on a line naming its id; age_s since handoff.md's last commit, else its mtime),
-                and {kind: pr, number, title, url, detail, age_s} for each open, non-draft pull request (gh pr
-                list; `--no-gh` skips; age_s since it was opened)
+                and {kind: pr, number, title, url, detail, age_s} for each open, non-draft pull request (gh api
+                REST, below; `--no-gh` skips; age_s since it was opened). detail joins the review decision
+                (APPROVED or CHANGES_REQUESTED from each reviewer's latest review; none when no review decides) and
+                the merge state (REST mergeable_state upper-cased: CLEAN, BLOCKED, BEHIND, DIRTY, UNSTABLE, ...)
     prs         {open[], drafts, error?} or "skipped"
     release     branch, default, local, remote, ahead, behind, last_tag, tag_distance, fetched_age_s, unpushed[]
                 (commits the default branch holds that origin/<default> lacks, newest first, at most 10),
@@ -115,8 +117,9 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
                 when} (the `close T-NNNN` commits on the default branch since the date) and merged_since (PRs gh
                 lists as merged since it; null with --no-gh, {error} when gh failed)
   snapshot      {path, written}
-Read-only: only `ps`, `git` plumbing and `gh pr list` GET calls run on a repo, each bounded by a timeout and
-killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
+Read-only: only `ps`, `git` plumbing and `gh api -X GET` REST calls run on a repo (repos/<gh or {owner}/{repo}>/
+pulls, and pulls/<n> and pulls/<n>/reviews for each open non-draft PR; never `gh pr` or GraphQL, which a Claude Code
+cloud thread's proxy refuses, T-0998), each bounded by a timeout and killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
 """
 import datetime, json, os, pathlib, re, sys, tempfile, time, unicodedata
 
@@ -545,20 +548,65 @@ def release_state(repo):
     return out
 
 
-def gh_list(entry, state, fields, limit=30):
-    cmd = [GH_CMD, 'pr', 'list', '--state', state, '--limit', str(limit), '--json', fields]
-    if entry.get('gh'):
-        cmd += ['-R', entry['gh']]
-    r = run_bounded(cmd, GH_TIMEOUT, cwd=entry['path'])
+def gh_get(entry, path):
+    """(data, None) or (None, error) for one REST GET of repos/<entry gh, else gh's {owner}/{repo}><path>."""
+    base = 'repos/%s' % entry['gh'] if entry.get('gh') else 'repos/{owner}/{repo}'
+    r = run_bounded([GH_CMD, 'api', '-X', 'GET', base + path], GH_TIMEOUT, cwd=entry['path'])
     if r.timed_out:
         return None, 'gh timed out'
     if not r.ok:
         return None, (r.err.strip().splitlines() or ['gh failed'])[0][:200]
     try:
-        data = json.loads(r.out or '[]')
+        return json.loads(r.out or 'null'), None
     except ValueError:
         return None, 'gh printed no JSON'
-    return (data, None) if isinstance(data, list) else (None, 'gh printed no list')
+
+
+def review_decision(reviews):
+    """CHANGES_REQUESTED when any reviewer's latest deciding review asks for changes, else APPROVED when any
+    approves, else None (REST has no reviewDecision; a required-review rule is not read)."""
+    latest = {}
+    for rv in reviews if isinstance(reviews, list) else []:
+        st = rv.get('state') if isinstance(rv, dict) else None
+        if st in ('APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'):
+            latest[((rv.get('user') or {}).get('login')) or ''] = st
+    for want in ('CHANGES_REQUESTED', 'APPROVED'):
+        if want in latest.values():
+            return want
+    return None
+
+
+def gh_list(entry, state, fields, limit=30):
+    """(prs, None) or (None, error): the open (newest first, at most limit) or merged (from the 100 closed PRs
+    updated last, at most limit) pull requests, by `gh api` REST, as {number, title, url, isDraft, headRefName,
+    createdAt, mergedAt} plus reviewDecision and mergeStateStatus for a non-draft PR when fields names them."""
+    if state == 'merged':
+        path = '/pulls?state=closed&sort=updated&direction=desc&per_page=100'
+    else:
+        path = '/pulls?state=open&per_page=%d' % min(100, limit)
+    data, err = gh_get(entry, path)
+    if err:
+        return None, err
+    if not isinstance(data, list):
+        return None, 'gh printed no list'
+    prs = []
+    for p in data:
+        if not isinstance(p, dict) or (state == 'merged' and not p.get('merged_at')):
+            continue
+        item = {'number': p.get('number'), 'title': p.get('title'), 'url': p.get('html_url'),
+                'isDraft': bool(p.get('draft')), 'headRefName': (p.get('head') or {}).get('ref'),
+                'createdAt': p.get('created_at'), 'mergedAt': p.get('merged_at')}
+        if not item['isDraft'] and 'mergeStateStatus' in fields:
+            one, _ = gh_get(entry, '/pulls/%s' % item['number'])
+            ms = one.get('mergeable_state') if isinstance(one, dict) else None
+            item['mergeStateStatus'] = ms.upper() if isinstance(ms, str) else None
+        if not item['isDraft'] and 'reviewDecision' in fields:
+            reviews, _ = gh_get(entry, '/pulls/%s/reviews?per_page=100' % item['number'])
+            item['reviewDecision'] = review_decision(reviews)
+        prs.append(item)
+        if len(prs) >= limit:
+            break
+    return prs, None
 
 
 def open_prs(entry):
@@ -1472,6 +1520,35 @@ def main(argv):
 
 # --- selftest ----------------------------------------------------------------
 
+# A cloud-thread gh (T-0998): only `gh api` REST GETs answer; `gh pr`, `gh issue` and `gh api graphql` get the
+# proxy's 403. $GH_OPEN holds REST open pulls, each also carrying its reviews; $GH_MERGED the closed pulls.
+FAKE_GH_REST = r'''#!/usr/bin/env python3
+import json, os, re, sys
+a = sys.argv[1:]
+if a[:1] != ['api'] or 'graphql' in a:
+    sys.stderr.write('HTTP 403: GitHub GraphQL is not available; use the REST API\n')
+    sys.exit(1)
+route, _, query = a[-1].partition('?')
+m = re.search(r'/pulls(?:/(\d+))?(/reviews)?$', route)
+if not m:
+    sys.stderr.write('fake gh: unexpected ' + ' '.join(a) + '\n')
+    sys.exit(3)
+if m.group(1) is None:
+    print(open(os.environ['GH_MERGED' if 'state=closed' in query else 'GH_OPEN']).read())
+    sys.exit(0)
+pr = next((p for p in json.load(open(os.environ['GH_OPEN'])) if p['number'] == int(m.group(1))), None)
+if pr is None:
+    sys.stderr.write('HTTP 404: Not Found\n')
+    sys.exit(1)
+print(json.dumps(pr.get('reviews', []) if m.group(2) else pr))
+'''
+
+
+def rest_pr(number, title, draft, mergeable_state, ref, reviews=()):
+    return {'number': number, 'title': title, 'html_url': 'u%d' % number, 'draft': draft, 'head': {'ref': ref},
+            'created_at': '2026-10-01T00:00:00Z', 'mergeable_state': mergeable_state, 'reviews': list(reviews)}
+
+
 def selftest_collect():
     global PS_CMD, GH_CMD, GIT_CMD, LOAD_FN
     import shutil, subprocess
@@ -1841,15 +1918,15 @@ def selftest_collect():
         sd4 = os.path.join(tmp, 'state4')
         LOAD_FN = lambda: (1.0, 1.0, 1.0)
         gh_stub = os.path.join(tmp, 'bin', 'gh')
-        write(gh_stub, '#!/bin/sh\ncase "$*" in\n  *"--state merged"*) cat "$GH_MERGED";;\n  *) cat "$GH_OPEN";;\nesac\n')
+        write(gh_stub, FAKE_GH_REST)
         os.chmod(gh_stub, 0o755)
         GH_CMD = gh_stub
         os.environ['GH_OPEN'] = os.path.join(tmp, 'open.json')
         os.environ['GH_MERGED'] = os.path.join(tmp, 'merged.json')
-        write(os.environ['GH_OPEN'], json.dumps([
-            {'number': 7, 'title': 'seven', 'url': 'u7', 'isDraft': False, 'reviewDecision': 'APPROVED', 'mergeStateStatus': 'CLEAN', 'headRefName': 'a'},
-            {'number': 8, 'title': 'eight', 'url': 'u8', 'isDraft': False, 'reviewDecision': '', 'mergeStateStatus': 'BLOCKED', 'headRefName': 'b'},
-            {'number': 9, 'title': 'nine draft', 'url': 'u9', 'isDraft': True, 'reviewDecision': '', 'mergeStateStatus': 'DRAFT', 'headRefName': 'c'}]))
+        approve = [{'user': {'login': 'r'}, 'state': 'CHANGES_REQUESTED'}, {'user': {'login': 'r'}, 'state': 'APPROVED'}]
+        write(os.environ['GH_OPEN'], json.dumps([rest_pr(7, 'seven', False, 'clean', 'a', approve),
+                                                 rest_pr(8, 'eight', False, 'blocked', 'b'),
+                                                 rest_pr(9, 'nine draft', True, 'draft', 'c')]))
         write(os.environ['GH_MERGED'], '[]')
         ent = [{'name': 'repo', 'path': repo, 'factory': 'c', 'gh': 'o/r'}]
         write(os.path.join(t2, 'builder-L1.running'), '%d\n' % int(time.time()))   # the dead marker is back for run one
@@ -1857,9 +1934,16 @@ def selftest_collect():
         ok('delta: the first run says so and lists nothing', a['delta']['first_run'] and a['delta']['since'] is None
            and not a['delta']['closed'])
         prs = [n for n in a['needs_you'] if n['kind'] == 'pr']
-        ok('needs you: open non-draft PRs via gh, drafts counted apart', [p['number'] for p in prs] == [7, 8]
-           and a['repos'][0]['prs']['drafts'] == 1 and 'APPROVED' in prs[0]['detail'])
+        ok('needs you: open non-draft PRs via gh api REST, drafts counted apart', [p['number'] for p in prs] == [7, 8]
+           and a['repos'][0]['prs']['drafts'] == 1 and prs[0]['detail'] == 'APPROVED, CLEAN' and prs[1]['detail'] == 'BLOCKED')
+        ok('review decision: a reviewer\'s latest deciding review counts, and changes requested outranks approved',
+           review_decision(approve) == 'APPROVED' and review_decision(approve[::-1]) == 'CHANGES_REQUESTED'
+           and review_decision(approve + [{'user': {'login': 's'}, 'state': 'CHANGES_REQUESTED'}]) == 'CHANGES_REQUESTED'
+           and review_decision([{'user': {'login': 'r'}, 'state': 'COMMENTED'}]) is None)
         valid('a collect with open PRs from gh', a)
+        old = run_bounded([GH_CMD, 'pr', 'list', '--state', 'open', '--json', 'number'], GH_TIMEOUT, cwd=repo)
+        ok('negative control: the fake gh refuses an old `gh pr list` with 403, as a cloud thread does',
+           not old.ok and '403' in old.err)
         ok('negative control: a top-level needs_you item without its repo, and a PR item with a stray key, are rejected',
            rejected(a, lambda d: d['needs_you'][0].pop('repo'), 'missing required key repo')
            and rejected(a, lambda d: d['needs_you'][0].update(stray=1), 'matches 0 of 2 oneOf alternatives'))
@@ -1867,9 +1951,9 @@ def selftest_collect():
         os.rename(t3, os.path.join(repo, '.sdlc', '.0003-stale-row' + U))
         write(os.path.join(repo, '.sdlc', '.0003-stale-row' + U, 'handoff.md'),
               '---\nid: T-0003\ntitle: "t T-0003"\ntype: chore\nstatus: done\nsize: S\n---\n\n## Goal\nx\n')
-        write(os.environ['GH_OPEN'], json.dumps([
-            {'number': 8, 'title': 'eight', 'url': 'u8', 'isDraft': False, 'reviewDecision': '', 'mergeStateStatus': 'BLOCKED', 'headRefName': 'b'}]))
-        write(os.environ['GH_MERGED'], json.dumps([{'number': 7, 'title': 'seven', 'mergedAt': '2026-10-06T00:00:00Z'}]))
+        write(os.environ['GH_OPEN'], json.dumps([rest_pr(8, 'eight', False, 'blocked', 'b')]))
+        write(os.environ['GH_MERGED'], json.dumps([{'number': 7, 'title': 'seven', 'merged_at': '2026-10-06T00:00:00Z'},
+                                                   {'number': 6, 'title': 'six closed unmerged', 'merged_at': None}]))
         b = collect(ent, sd4, now=base + datetime.timedelta(seconds=90))
         d = b['delta']
         ok('delta: a ticket closed between two runs is listed once as closed, by id', [c['id'] for c in d['closed']] == ['T-0003']
@@ -1894,7 +1978,7 @@ def selftest_collect():
         git(sr, 'init', '-q', '-b', 'main')
         git(sr, 'add', '-A')
         git(sr, 'commit', '-q', '-m', 'close T-0001')
-        write(os.environ['GH_MERGED'], json.dumps([{'number': 11, 'title': 'eleven', 'mergedAt': '2026-10-06T00:00:00Z'}]))
+        write(os.environ['GH_MERGED'], json.dumps([{'number': 11, 'title': 'eleven', 'merged_at': '2026-10-06T00:00:00Z'}]))
         sc = collect([{'name': 'since', 'path': sr, 'factory': None, 'gh': None}], os.path.join(tmp, 'state9'),
                      write=False, since=parse_ts('2026-10-01'))
         valid('a collect with --since DATE (closed_since and merged_since)', sc)

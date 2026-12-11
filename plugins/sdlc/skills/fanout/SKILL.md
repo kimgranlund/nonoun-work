@@ -76,6 +76,6 @@ Ask with AskUserQuestion. When every ticket merged, recommended first: bring the
 
 When `.sdlc/config` has a `merge_gate: light` line, the main step runs `fanout.py cover <integration>` and then `fanout.py settle <integration> --require-covered` in place of that settle (`references/main.md`).
 
-PR merge: the plugin ships no PR merge script; a project's own must keep two invariants: the head contains the base tip (`git merge-base --is-ancestor origin/main HEAD`) and the gates ran at that head (`gh pr checks <n> --watch --fail-fast`). Detail: `references/main.md`.
+PR merge: the plugin ships no PR merge script; a project's own must keep two invariants: the head contains the base tip (`git merge-base --is-ancestor origin/main HEAD`) and the gates ran at that head (`gh pr checks <n> --watch --fail-fast`; in a cloud thread, where `gh pr` is refused, `gh api repos/{owner}/{repo}/commits/<head sha>/check-runs`). Detail: `references/main.md`.
 
 Then run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py sweep --apply`, which closes every other landed lane; a lane younger than `lane_min_age_hours` waits for a later sweep. Check the queue with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/board.py --lanes` and `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py list --stale`: a `closable` row is a missed settle or sweep. Settle comes first because the sweep keeps a lane whose tip is only minutes old (its `recent` row).

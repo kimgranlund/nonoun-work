@@ -163,7 +163,7 @@ The lane lifecycle skills and commands carry one directive, whatever tracker the
 | Close | After the work is merged, close the ticket with a one-line result and a link to the PR or commit, then close the lane (archive ref first). An unmerged lane keeps its ticket open. |
 | Detect | Use the tracker the repo already has (`.sdlc/`, a Linear config, a GitHub remote). Never create a second tracker. With none, use local `.sdlc` tickets. |
 
-The rule in four words: no ticket, no lane; no merge, no close. `lane-open` refuses a lane with no claimed ticket; `lane-close` prints `ticket still open` when it closes a merged lane whose ticket is open. Local tickets are enforced by `tickets.py` and `lanes.py`; for GitHub and Linear the skills carry the directive and call the repo's own CLI or MCP tool (`gh issue`, `gh pr`, the Linear tool) when present, and say `ticket not updated: <why>` when absent. This section adds scope to T-0422; the GitHub and Linear half is directive text in the skills only, with no new script.
+The rule in four words: no ticket, no lane; no merge, no close. `lane-open` refuses a lane with no claimed ticket; `lane-close` prints `ticket still open` when it closes a merged lane whose ticket is open. Local tickets are enforced by `tickets.py` and `lanes.py`; for GitHub and Linear the skills carry the directive and call the repo's own CLI or MCP tool (`gh issue`, `gh pr`, or their `gh api repos/{owner}/{repo}/...` REST form in a cloud thread, which refuses GraphQL; the Linear tool) when present, and say `ticket not updated: <why>` when absent. This section adds scope to T-0422; the GitHub and Linear half is directive text in the skills only, with no new script.
 
 ### 8.2 Ticket fields on Linear and GitHub
 
@@ -387,7 +387,7 @@ Consumer setup cost, paid once per repo and printed by `open --dry-run`:
 
 | Added to section 7 | Rule | Outcome |
 |---|---|---|
-| landed by pull request | `gh pr list --state merged --head <b> --json headRefOid` reports a head sha equal to the branch tip; read only, skipped when `gh` or a remote is absent | `closed <lane> (pr merged)`, as row 9 |
+| landed by pull request | a merged pull request from `<b>` has a head sha equal to the branch tip, read by REST `gh api 'repos/{owner}/{repo}/pulls?state=closed&head={owner}:<b>'` (`merged_at` set; never `gh pr`, which a cloud thread refuses, T-0998); read only, skipped when `gh` or a remote is absent | `closed <lane> (pr merged)`, as row 9 |
 | age | `sweep` only: the tip is younger than `lane_min_age_hours` (default 2) | `kept <lane>: recent` |
 | in use | `sweep` only: a running process mentions the lane path (`ps`) | `kept <lane>: in use by pid <p>` |
 | locked | 17.3 | `kept <lane>: locked: <reason>` |
