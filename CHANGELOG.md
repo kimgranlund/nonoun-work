@@ -4,9 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
 - T-0993: `daily_report.py run` posts each new sdlc finding of the last 24 hours as a GitHub issue to `kimgranlund/nonoun-work` (or `report_target:`), deduped by marker, at most 3 a run, credential-shaped lines dropped.
+- T-0994: the factory, hybrid and live session agents run `daily_report.py` at session start and through `/loop 24h`.
 - T-0992: `issue_sweep.py sweep` lists GitHub issues and PRs new or changed since the last sweep, each marked own or external, and prints `nothing new` on a quiet run (read-only; the tick for an hourly loop).
 
 ## [1.0.36] - 2026-12-11
