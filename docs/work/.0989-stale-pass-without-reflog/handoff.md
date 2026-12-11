@@ -2,7 +2,7 @@
 id: T-0989
 title: "fanout.py land bounds a main-checkout verifier pass when the lane branch has no reflog"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ fanout.py land bounds a main-checkout verifier pass when the lane branch has no 
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. No changelog, no version bump.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 2a5f94011c2d
+- Changed: see commits
+- Commits: d15006e T-0989: solo build; fec85e5 T-0989: record lane T-0989-t0989
+- Check: 1 `python3 plugins/sdlc/scripts/fanout.py selftest` exits 0 (the check.sh shard jobs count), and th...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0; `git diff --check` is clean: pass
+- Follow-up: note: plugins/sdlc/scripts/fanout.py the unsharded selftest exceeds 600s... -> notes.md

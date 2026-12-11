@@ -339,3 +339,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0986: ui-colors solves light alpha steps over white, so light a1 to a8 stay translucent (2026-12-10)
 
 - note: plugins/design/skills/ui-colors/scripts/check.mjs:1209 the case runs with `hueSet: 'radix'`; on base the light blue a1 solves to alpha 0.432, not 1 as the issue states for the default set, but the case still goes red on the unfixed code.
+
+## T-0989: fanout.py land bounds a main-checkout verifier pass when the lane branch has no reflog (2026-12-10)
+
+- note: plugins/sdlc/scripts/fanout.py the unsharded `selftest` exceeds 600s, so criterion #1 as written can only be observed through its shards.
