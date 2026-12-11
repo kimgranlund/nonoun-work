@@ -5,7 +5,7 @@ type: feature        # feature | bug | chore | spike | idea
 status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L4     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
-depends: [T-0996]     # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+depends: [T-0996, T-0998]     # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-11
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
@@ -21,12 +21,14 @@ A ticket is a GitHub issue on the repository's remote: its body is the handoff, 
 
 ## Context
 - Today a ticket is `docs/work/NNNN-<slug>/handoff.md` with YAML front matter (`id`, `status`, `size`, `priority`, `depends`, `claimed_by`, `branch`, `worktree`), created by `tickets.py new`, closed by `tickets.py close` into `.NNNN-<slug>`, and listed in the generated `docs/work/ROADMAP.md` and the `.sdlc` router block.
+- Cloud threads of a Claude Code Project reach GitHub through a proxy that rejects GraphQL with 403, so `gh issue` and `gh pr` fail there; `gh api repos/{owner}/{repo}/...` (REST) works (https://code.claude.com/docs/en/cloud-environments, read 2026-12-11). Every gh call this ticket adds uses `gh api` REST.
 - `issue_sweep.py` (T-0992) and `daily_report.py` (T-0993) already read and write issues through `gh`; reuse their gh call and fake-gh selftest pattern.
 - `lanes.py open --claim` records the claim and the lane in the ticket front matter; `lanes.py finish` closes the ticket.
 - T-0996 moves the `.sdlc` router to typed ICM files; this ticket builds on its result.
 
 ## Acceptance criteria
 - A spec section (in `docs/specs/sdlc/` or the work-items standard) states the issue mapping: title, body, labels, the T-NNNN id, claims, dependencies, close, and the file-store fallback.
+- No added code calls `gh issue`, `gh pr` or `gh api graphql`; a grep over the changed scripts proves it.
 - `tickets.py new|list|claim|close|roadmap` work against a fake `gh` on PATH in a selftest, with an observed red run for each of: a claim that two sessions take at once (the second must refuse), and a close that loses the Outcome.
 - `lanes.py open --claim` and `lanes.py finish` work with an issue-backed ticket in the selftest.
 - With `.sdlc/config` set to the file store, every existing selftest passes unchanged.
