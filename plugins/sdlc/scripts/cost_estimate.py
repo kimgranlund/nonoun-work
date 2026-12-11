@@ -154,18 +154,42 @@ def transcript_activity(path):
     return len(tools), ms
 
 
+def transcript_last(path):
+    """The transcript's last line timestamp as epoch seconds, or None when unreadable or it has none (T-0995)."""
+    from datetime import datetime
+    try:
+        lines = pathlib.Path(path).read_text(encoding='utf-8').splitlines()
+    except (OSError, TypeError):
+        return None
+    last = None
+    for line in lines:
+        try:
+            t = datetime.fromisoformat(str(json.loads(line)['timestamp']).replace('Z', '+00:00')).timestamp()
+        except (KeyError, ValueError, TypeError, OverflowError):
+            continue
+        last = t if last is None else max(last, t)
+    return last
+
+
 def derived_duration_ms(began, transcript=None):
-    """Wall time in ms for a run recorded with no reported duration (T-0991): from began (an ISO time, a trailing Z
-    allowed; the attempt's started_at or the solo row's prepare ts) to now when that is positive, else the span of the
-    transcript's line timestamps, else None. Wall time includes queue and idle time."""
+    """Wall time in ms for a run recorded with no reported duration (T-0991, T-0995): from began (an ISO time, a
+    trailing Z allowed; the attempt's started_at or the solo row's prepare ts) to the transcript's last line timestamp,
+    so a run recorded late does not count the wait before the record; to now only when the transcript has no timestamp.
+    An unreadable began falls back to the transcript's own first-to-last span, else None. Includes queue and idle time
+    inside the run."""
     import time
     from datetime import datetime
     try:
-        ms = int((time.time() - datetime.fromisoformat(str(began).replace('Z', '+00:00')).timestamp()) * 1000)
+        start = datetime.fromisoformat(str(began).replace('Z', '+00:00')).timestamp()
     except (TypeError, ValueError, OverflowError):
-        ms = 0
-    if ms > 0:
-        return ms
+        start = None
+    last = transcript_last(transcript) if transcript else None
+    if start is not None:
+        end = last if last is not None and last > start else (time.time() if last is None else None)
+        if end is not None:
+            ms = int((end - start) * 1000)
+            if ms > 0:
+                return ms
     act = transcript_activity(transcript) if transcript else None
     return act[1] if act and act[1] and act[1] > 0 else None
 
@@ -303,6 +327,26 @@ def selftest():
         expect('transcript_usage sums the last line once per message id', transcript_usage(tf) ==
                {'input_tokens': 2, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0, 'output_tokens': 15})
         expect('transcript_usage: missing file is None', transcript_usage(pathlib.Path(t2) / 'nope') is None)
+
+    # T-0995: a derived duration ends at the transcript's last line, not at record time.
+    with tempfile.TemporaryDirectory() as t4:
+        from datetime import datetime, timezone, timedelta
+        began = datetime.now(timezone.utc) - timedelta(hours=3)
+        tl = pathlib.Path(t4) / 'late.jsonl'
+        tl.write_text('\n'.join(json.dumps({'timestamp': (began + timedelta(minutes=m)).isoformat(), 'message': {'id': 'm%d' % m, 'role': 'user'}})
+                               for m in (1, 10)) + '\n', encoding='utf-8')
+        got = derived_duration_ms(began.isoformat(), tl)
+        expect('derived duration ends at the transcript last line: %s ms for a 10 minute run recorded 3 hours later' % got,
+               got is not None and abs(got - 600000) <= 1000)
+        # Negative control: the old now-first order counts the wait (about 3 hours) and misses.
+        old_ms = int((datetime.now(timezone.utc) - began).total_seconds() * 1000)
+        expect('negative control: the old now - began order reads 3 hours, not 10 minutes', abs(old_ms - 600000) > 600000)
+        nt = pathlib.Path(t4) / 'none.jsonl'
+        nt.write_text(json.dumps({'message': {'id': 'x', 'role': 'user'}}) + '\n', encoding='utf-8')
+        got = derived_duration_ms((datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat(), nt)
+        expect('no transcript timestamp falls back to now: %s ms' % got, got is not None and abs(got - 300000) <= 5000)
+        got = derived_duration_ms('not a time', tl)
+        expect('unreadable began falls back to the transcript span: %s ms' % got, got == 540000)
 
     def run(root, rows):
         d = pathlib.Path(root)

@@ -1930,8 +1930,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     validate(role, path) returns None or a reason; selftest passes an accept-all one as the negative control.
     With transcript (a jsonl path), a result missing from both the file and stdin is taken from the transcript's last
     assistant message; one that stopped on max_tokens is refused as truncated (T-0343).
-    With no duration_ms, the row's duration_ms is derived (T-0991): the attempt's started_at to now, else the transcript's
-    first to last timestamp, marked duration_source derived; an explicit duration_ms wins.
+    With no duration_ms, the row's duration_ms is derived (T-0991): the attempt's started_at to the transcript's last line (T-0995; now only without a transcript timestamp), else the
+    transcript's first to last timestamp, marked duration_source derived; an explicit duration_ms wins.
     With no file, empty stdin, and no transcript result, the attempt stays running and the exit is 2 (T-0412); no_result=True closes it failed (exit 1) as before.
     A result that fails validate from an attempt prepared under another plugin version (plugin_version missing or different)
     with at least one ## heading is legacy (T-0678): closed completed (exit 0) with legacy_format, never failed."""
@@ -4561,7 +4561,7 @@ def selftest(spec=None, listing=False):
         case('CLI record with a result file: exit 0, the path on stdout, the notice numbers in the line',
              p.returncode == 0 and p.stdout.strip() == got['result'] and line.get('agent_id') == 'ag-9' and line.get('duration_ms') == 900
              and line.get('usage') == {'subagent_tokens': 1234, 'tool_uses': 7})
-        # T-0991: no --duration-ms derives wall time (attempt started_at to now, else the transcript span), marked derived; an explicit one wins.
+        # T-0991: no --duration-ms derives wall time (attempt started_at to the transcript's last line, else the transcript span), marked derived; an explicit one wins.
         for nm in ('d1', 'd2', 'd3'):
             put(rb / '.sdlc' / nm / 'handoff.md')
         rc, gd, _ = prep(rb, 'builder', 'L1', '.sdlc/d1/handoff.md', SDLC_DISPATCH_PARENT_PID=live_pid)
