@@ -111,7 +111,9 @@ def selftest():
         load(p)
         raise AssertionError("malformed file loaded")
     except FleetError as e:
-        assert ":4:" in str(e) or ":5:" in str(e), str(e)
+        # the defect is the trailing comma on line 3 before the "}" on line 4: Python 3.13+ reports the comma's line
+        # ("Illegal trailing comma"), earlier versions the line after it ("Expecting property name")
+        assert any(":%d:" % n in str(e) for n in (3, 4, 5)), str(e)
     open(p, "w").write('{"repos": [\n{"path": "/a", "name": "a", "factory": "c"}\n]}\n')
     try:
         load(p)
