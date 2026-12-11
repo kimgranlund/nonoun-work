@@ -5,6 +5,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0995 | [0995-derived-duration-ends-at-record](0995-derived-duration-ends-at-record/handoff.md) | derived run duration ends at the role's last transcript line, not at record time | bug | L1 | P1 | none | 🟡 claimed (branch lane/T-0995-t0995) |
 
-Closed: 956 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 957 done, 31 dropped (git log or .NNNN-* folders)

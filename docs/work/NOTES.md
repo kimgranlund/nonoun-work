@@ -360,3 +360,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: T-0993-t0993:plugins/sdlc/scripts/daily_report.py:196 dedupe lists open issues with `--search '"<title>" in:title'` and then matches the marker in the returned bodies, rather than searching for the marker text itself. It is functionally the same and tested with the fake gh, but the live GitHub search behavior (the `[daily-report]` bracket handling and the 100-issue limit) is unverified because no real `gh` post was allowed.
 - note: the real-repo dry runs gave `no findings`, so no real finding was rendered end to end through `run`; the render path was exercised on a real fingerprint through `build_issue` and on canned findings through the selftest.
+
+## T-0995: derived run duration ends at the role's last transcript line, not at record time (2026-12-11)
+
+- note: plugins/sdlc/scripts/cost_estimate.py:342 the in-file "negative control" recomputes now - began inline rather than calling the old code path, so it cannot go red against a regression; the real red run was done externally.
+- note: plugins/sdlc/scripts/dispatch.py:1933 docstring line now exceeds the surrounding wrap width.

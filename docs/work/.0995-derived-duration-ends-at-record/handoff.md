@@ -2,7 +2,7 @@
 id: T-0995
 title: "derived run duration ends at the role's last transcript line, not at record time"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,15 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ## Constraints
 - Do not rewrite existing runs.jsonl rows.
 - Keep the `duration_source: derived` key as it is.
+
+## Outcome
+
+2026-12-11 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: f8c0a7c2e987
+- Changed: see commits
+- Commits: a1de495 T-0995: derived run duration ends at the role's last transcript line; 0af9231 T-0995: record lane T-0995-t0995
+- Check: 1 With a readable transcript, the derived duration is last line timestamp minus began, transcript s...: pass
+- Check: 2 Selftest case asserting about 600000 ms, red on the old now - began order: pass
+- Check: 3 sdlc-internals.md T-0991 paragraph and K-006 `## Reading it` say the figure ends at the last tran...: pass
+- Check: 4 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: plugins/sdlc/scripts/cost_estimate.py:342 the in-file "negative... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/dispatch.py:1933 docstring line now exceeds... -> notes.md
