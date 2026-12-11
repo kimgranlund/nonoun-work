@@ -5,6 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0996 | [0996-icm-typed-folder-files](0996-icm-typed-folder-files/handoff.md) | Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root | feature | L4 | P2 | none | 🟡 claimed |
+| T-0996 | [0996-icm-typed-folder-files](0996-icm-typed-folder-files/handoff.md) | Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root | feature | L4 | P2 | none | 🟡 claimed (branch lane/T-0996-t0996) |
 
 Closed: 957 done, 31 dropped (git log or .NNNN-* folders)
