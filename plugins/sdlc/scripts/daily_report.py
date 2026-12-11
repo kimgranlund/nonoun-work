@@ -6,21 +6,24 @@ Usage: daily_report.py run [--repo PATH] [--target OWNER/NAME] [--since ISO] [--
 
 `run` collects the repo's fingerprint with `fleet_collect.py collect <repo> --since <24 hours ago> --gh`, runs
 `fleet_detect.py detect` on it (the calls /sdlc:fleet-retro steps 1 and 2 make), and posts one issue per new
-finding with `gh issue create --repo <target>`. Findings of one rule in one repo share one issue. Target:
+finding with `gh api -X POST repos/<target>/issues` (REST only, so it works where GraphQL is refused, as in a Claude
+Code cloud thread, T-0998; `gh issue` is never called). Findings of one rule in one repo share one issue. Target:
 --target, else a `report_target: OWNER/NAME` line in the repo's `.sdlc/config`, else kimgranlund/nonoun-work.
 
   title    [daily-report] <rule> in <repo name>
   body     rule, measured value, threshold, scope, plugin version, host version, repo name, the fingerprint
            evidence path, an excerpt of the evidence (at most 20 lines), `redacted N lines`, and the hidden
            marker line <!-- daily-report rule=<rule> repo=<repo name> -->
-  dedupe   an open issue on the target whose body holds the same marker gets no new issue (`dup: <rule> #N`)
+  dedupe   an open issue on the target whose body holds the same marker gets no new issue (`dup: <rule> #N`); the
+           candidates are the first 100 hits of `gh api search/issues` for repo:<target> is:issue is:open
+           in:title "<title>"
   cap      at most --max new issues per run (default 3); the rest print as `held: <rule>`
   redact   every body line that matches a credential pattern (ghp_, gho_, sk-, xox, AKIA, -----BEGIN, token=,
            password=) is dropped before the body leaves the repository
   state    .sdlc/runtime/daily-report.json holds the last run time; a run under 24 hours after it prints
            `ran <time>; next after <time>` and exits 0 without collecting, unless --force. --dry-run writes none.
 
---dry-run prints each issue it would post and calls no `gh issue` command. A `gh` failure exits 1 and posts
+--dry-run prints each issue it would post and calls no `gh` command. A `gh` failure exits 1 and posts
 nothing further. Exit 0 ok (with or without findings), 1 a collect, detect or gh failure, 2 usage.
 Standard library only.
 """
@@ -182,23 +185,25 @@ def build_issue(fp, group, name):
 
 
 def gh(args, env=None):
+    """Run `gh api <args>` (REST; never `gh issue` or GraphQL) and return its stdout."""
+    args = ['api'] + args
     try:
         r = subprocess.run(['gh'] + args, capture_output=True, text=True, env=env, timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
-        raise GhError('gh %s: %s' % (args[:2], e))
+        raise GhError('gh %s: %s' % (' '.join(args[:4]), e))
     if r.returncode != 0:
-        raise GhError('gh %s exited %d: %s' % (' '.join(args[:2]), r.returncode, r.stderr.strip()))
+        raise GhError('gh %s exited %d: %s' % (' '.join(args[:4]), r.returncode, r.stderr.strip()))
     return r.stdout
 
 
 def open_issue(target, title, mark, env=None):
     """The number of an open issue on target whose body holds mark, else None."""
-    out = gh(['issue', 'list', '--repo', target, '--state', 'open', '--search', '"%s" in:title' % title,
-              '--json', 'number,body', '--limit', '100'], env)
+    q = 'repo:%s is:issue is:open in:title "%s"' % (target, title.replace('"', ''))
+    out = gh(['-X', 'GET', 'search/issues', '-f', 'q=' + q, '-f', 'per_page=100'], env)
     try:
-        items = json.loads(out or '[]')
-    except ValueError:
-        raise GhError('gh issue list: not JSON')
+        items = (json.loads(out or '{}') or {}).get('items') or []
+    except (ValueError, AttributeError):
+        raise GhError('gh api search/issues: not a JSON object')
     for it in items:
         if isinstance(it, dict) and mark in (it.get('body') or ''):
             return it.get('number')
@@ -241,7 +246,11 @@ def run(repo='.', target=None, since=None, dry_run=False, max_new=DEFAULT_MAX, f
             if number is not None:
                 print('dup: %s #%s' % (rule, number), file=out)
                 continue
-            url = gh(['issue', 'create', '--repo', target, '--title', title, '--body', body], env).strip()
+            resp = gh(['-X', 'POST', 'repos/%s/issues' % target, '-f', 'title=' + title, '-f', 'body=' + body], env)
+            try:
+                url = (json.loads(resp) or {}).get('html_url') or ''
+            except (ValueError, AttributeError):
+                url = ''
             print('posted: %s %s' % (rule, url), file=out)
             posted += 1
     except GhError as e:
@@ -298,18 +307,30 @@ import json, os, sys
 log = os.environ['FAKE_GH_LOG']
 with open(log, 'a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\n')
-if os.environ.get('FAKE_GH_FAIL') and sys.argv[1:3] == ['issue', os.environ['FAKE_GH_FAIL']]:
+a = sys.argv[1:]
+# a cloud thread's proxy (T-0998): REST answers, GraphQL-backed `gh issue`, `gh pr` and `gh api graphql` get 403
+if a[:1] != ['api'] or 'graphql' in a:
+    sys.stderr.write('HTTP 403: GraphQL is not available; use the REST API\n')
+    sys.exit(1)
+kind = 'create' if '-X' in a and a[a.index('-X') + 1] == 'POST' else 'list'
+if os.environ.get('FAKE_GH_FAIL') == kind:
     sys.stderr.write('fake gh failure\n')
     sys.exit(1)
-if sys.argv[1:3] == ['issue', 'list']:
+if kind == 'list' and 'search/issues' in a:
     with open(os.environ['FAKE_GH_OPEN']) as f:
-        sys.stdout.write(f.read() or '[]')
-elif sys.argv[1:3] == ['issue', 'create']:
-    print('https://github.com/fake/repo/issues/1')
+        print(json.dumps({'total_count': 0, 'items': json.loads(f.read() or '[]')}))
+elif kind == 'create' and len(a) > 3 and a[3].startswith('repos/') and a[3].endswith('/issues'):
+    print(json.dumps({'number': 1, 'html_url': 'https://github.com/fake/repo/issues/1'}))
+else:
+    sys.stderr.write('fake gh: unexpected ' + ' '.join(a) + '\n')
+    sys.exit(3)
 '''
 
 MUTANTS = [
     ('dedupe disabled', '            if number is not None:\n', '            if False:\n'),
+    ('old gh issue create call', "            resp = gh(['-X', 'POST', 'repos/%s/issues' % target, '-f', 'title=' + title, '-f', 'body=' + body], env)\n",
+     "            resp = subprocess.run(['gh', 'issue', 'create', '--repo', target, '--title', title, '--body', body],\n"
+     "                                 capture_output=True, text=True, env=env).stdout\n"),
     ('redaction disabled', "    kept = [ln for ln in lines if not CRED_RE.search(ln)]\n",
      "    kept = list(lines)\n"),
 ]
@@ -370,7 +391,16 @@ def selftest(mutants=True):
                 return []
             with open(log) as f:
                 rows = [json.loads(line) for line in f if line.strip()]
-            return [r for r in rows if r[:2] == ['issue', kind]]
+            # each REST call read back as (kind, {'--repo': target, '--title': ..., '--body': ...})
+            seen = []
+            for r in rows:
+                post = '-X' in r and r[r.index('-X') + 1] == 'POST'
+                if r[:1] != ['api'] or ('create' if post else 'list') != kind:
+                    continue
+                f = dict(x.split('=', 1) for x in (r[i + 1] for i, y in enumerate(r) if y == '-f'))
+                tgt = r[3][len('repos/'):-len('/issues')] if post else f.get('q', '').split()[0][len('repo:'):]
+                seen.append(['issue', kind, '--repo', tgt, '--title', f.get('title'), '--body', f.get('body')])
+            return seen
 
         def go(**kw):
             buf = _Buf()
@@ -420,7 +450,7 @@ def selftest(mutants=True):
         # --dry-run posts nothing
         reset()
         rc, text = go(dry_run=True)
-        ok('dry run posts nothing and calls no gh issue command', rc == 0 and calls('create') == [] and calls('list') == [])
+        ok('dry run posts nothing and calls no gh command', rc == 0 and not os.path.exists(log))
         ok('dry run prints each issue', text.count('would post to %s: [daily-report]' % DEFAULT_TARGET) == 3)
         ok('dry run writes no state', read_state(repo) is None)
 

@@ -128,8 +128,9 @@ refs/remotes/pr/1 is never ambiguous.
   1. into must resolve to a commit, else `cannot decide`. A remote-tracking into is fetched first; a failed fetch
      with a ref that still resolves goes on against the stale ref and says so.
   2. ancestor: git merge-base --is-ancestor refs/heads/<b> <into> exit 0.
-  3. pr merged: gh pr list --state merged --head <b> --json headRefOid reports the tip sha (read only; skipped when
-     gh or a remote is absent).
+  3. pr merged: a merged pull request from <b> whose head sha is the tip, by the REST read
+     gh api repos/{owner}/{repo}/pulls?state=closed&head={owner}:<b> (merged_at set, head.sha; read only; never
+     `gh pr`, which a cloud thread's proxy refuses, T-0998; skipped when gh or a remote is absent).
   3a. patch (tickets.py inventory only, landed(patch=True)): git cherry <into> <b> <merge base> prints no `+`
      line, so every branch commit has a patch-equivalent in into (patch_landed, shared with orphans).
   4. content: m = git merge-base <into> refs/heads/<b>; git diff --no-renames --name-only m refs/heads/<b>; either
@@ -249,7 +250,7 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
     stray root (T-0942)  a ticketless lane has no handoff to name a host-loaded root path (HOST_ROOT), so a new or changed one
                   stops before the commit step (`scope: stopped: host-loaded root files ...; nothing committed or merged`)
                   unless --allow-root is given.
-    marker guard  a line `<<<<<<< ` or `>>>>>>> ` (MARKER_RE, agents/planner.md's pattern: `^\+\+?(<<<<<<<|>>>>>>>)( |$)`
+    marker guard  a line `<<<<<<< ` or `>>>>>>> ` (MARKER_RE, agents/planner.md's pattern: `^\\+\\+?(<<<<<<<|>>>>>>>)( |$)`
                   over a diff; a bare ======= alone is a setext heading, not a marker) added by the staged change stops
                   the commit step (`commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`), and
                   one added by any commit in <into>..<branch> (git log --cc, so a merge resolved with markers counts)
@@ -343,7 +344,7 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
                             checkout for main); repeat the line for several, run in order, the first failure stops the
                             rest and makes finish exit 1 with the landing kept (T-0872)
 """
-import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -679,10 +680,15 @@ def has_remote(cwd):
     return bool(out(cwd, 'remote'))
 
 
-def gh_json(cwd, args):
+def gh_pulls(cwd, state, branch):
+    """The pull requests of the checkout's GitHub repository whose head is branch on the owner's repository, by
+    REST (`gh api`, never GraphQL; T-0998), as a list of REST pull objects; None when gh, a remote or the call
+    fails."""
     if not shutil.which('gh') or not has_remote(cwd):
         return None
-    r = run(['gh', *args], cwd, timeout=30)
+    path = ('repos/{owner}/{repo}/pulls?state=%s&per_page=100&head={owner}:%s'
+            % (state, urllib.parse.quote(branch, safe='/')))
+    r = run(['gh', 'api', '-X', 'GET', path], cwd, timeout=30)
     if r is None or r.returncode:
         return None
     try:
@@ -693,8 +699,9 @@ def gh_json(cwd, args):
 
 
 def pr_merged(cwd, branch, tip):
-    data = gh_json(cwd, ['pr', 'list', '--state', 'merged', '--head', branch, '--json', 'headRefOid'])
-    return bool(data) and any(isinstance(x, dict) and x.get('headRefOid') == tip for x in data)
+    data = gh_pulls(cwd, 'closed', branch)
+    return bool(data) and any(isinstance(x, dict) and x.get('merged_at') and (x.get('head') or {}).get('sha') == tip
+                              for x in data)
 
 
 def patch_landed(top, into, ref):
@@ -2535,7 +2542,7 @@ def lane_states(ctx, d):
             elif how == 'not landed':
                 age = tip_age(ctx.top, f'refs/heads/{b}')
                 if age is not None and age > ctx.cfg['lane_stale_days'] * 86400 and \
-                        not gh_json(ctx.top, ['pr', 'list', '--state', 'open', '--head', b, '--json', 'number']):
+                        not gh_pulls(ctx.top, 'open', b):
                     primary = 'stale'
         states = [primary]
     if d['locked'] is not None:
@@ -3614,7 +3621,10 @@ def case_prmerged(script, base):
     leaf, tree, b = t.open('a', 'T-7')
     t.work(tree)
     tip = t.g('rev-parse', f'refs/heads/{b}')
-    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'headRefOid': tip}]))
+    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'merged_at': None}]))
+    if rc == 0 or tree.exists() is False:
+        return [f'row pr merged: a closed, unmerged PR at the tip counted as merged: {rc}: {o}']
+    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'merged_at': '2026-12-01T00:00:00Z'}]))
     return [] if rc == 0 and o == f'closed {leaf} (pr merged)' and not tree.exists() else [f'row pr merged: got {rc}: {o}']
 
 
@@ -5748,7 +5758,9 @@ def selftest(spec=None, listing=False):
         base = Path(os.path.realpath(t))
         (base / 'bin').mkdir()
         gh = base / 'bin' / 'gh'
-        gh.write_text('#!/bin/sh\nif [ -n "$LANES_STUB_GH" ] && [ -f "$LANES_STUB_GH" ]; then cat "$LANES_STUB_GH"; else echo "[]"; fi\n')
+        # a cloud-thread gh (T-0998): only `gh api` REST answers; `gh pr`, `gh issue` and `gh api graphql` get 403
+        gh.write_text('#!/bin/sh\nif [ "$1" != api ] || [ "$2" = graphql ]; then echo "HTTP 403: GraphQL" >&2; exit 1; fi\n'
+                      'if [ -n "$LANES_STUB_GH" ] && [ -f "$LANES_STUB_GH" ]; then cat "$LANES_STUB_GH"; else echo "[]"; fi\n')
         gh.chmod(0o755)
         (base / 'gitconfig').write_text('')
         for k in list(os.environ):
