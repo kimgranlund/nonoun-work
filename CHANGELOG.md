@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- T-1000: the `fleet_config.py` and `steps.py` selftests pass on Python 3.13 and as root (built in a cloud thread, PR #118).
 - T-0998: sdlc's GitHub calls (`issue_sweep.py`, `daily_report.py`, `lanes.py`, `fleet_status.py`) use `gh api` REST, so they work in Claude Code Project cloud threads, whose proxy refuses GraphQL (built in a cloud thread, PR #119).
 
 ## [1.0.37] - 2026-12-11
