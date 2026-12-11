@@ -4316,8 +4316,10 @@ def selftest(spec=None, listing=False):
             a_line, b_line = lines_of(ra / rel)[-1], lines_of(rb / rel)[-1]
             case('record parity %s: valid result exits 0 like run.sh and prints the result path' % role,
                  src == 0 and rc == 0 and out.strip().splitlines()[0] == got['result'])
+            # T-0988: base_sha is on run.sh rows only (builder, verifier); dispatch.py keeps it in the dispatch record
             case('record parity %s: runs.jsonl key set is the run.sh set plus agent_id, cost_reason, result_sha256, and unpriced' % role,
-                 set(b_line) == set(a_line) | {'agent_id', 'cost_reason', 'result_sha256', 'unpriced'} and set(a_line) <= set(b_line))
+                 set(b_line) == (set(a_line) - {'base_sha'}) | {'agent_id', 'cost_reason', 'result_sha256', 'unpriced'}
+                 and set(a_line) - {'base_sha'} <= set(b_line))
             case('record parity %s: transport subagent, agent_id, null cost with its reason' % role,
                  (b_line['transport'], a_line['transport'], b_line['agent_id'], b_line['cost_usd'], b_line['cost_reason'])
                  == ('subagent', 'claude', 'agent-' + role, None, 'subagent usage not priced'))

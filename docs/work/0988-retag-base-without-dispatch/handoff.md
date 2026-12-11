@@ -35,3 +35,9 @@ steps.py amend and swap refuse an unrecorded retag base when no dispatch record 
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. No changelog, no version bump.
+
+## Replan (2026-12-10, maintainer choice after attempt 1)
+Attempt 1 made amend and swap refuse whenever no dispatch record exists. That breaks the Codex backend, which runs roles through `run.sh` and writes only `base-sha`. Keep attempt 1's refusal and its tests, and add one accepted source:
+- `run.sh` writes the base it resolved (`base` at `run.sh` about line 536 to 556) as `base_sha` in the `runs.jsonl` row it appends (about line 753), beside `attempt_id`.
+- `dispatched_bases` in `steps.py` also accepts the `base_sha` of `builder` and `solo` rows in the records dir's `runs.jsonl`, so a `run.sh`-only flow retags when the base matches, and a forged `base:` line or `base-sha` that matches no recorded base is still refused.
+- Add a selftest case: no dispatch record, a `runs.jsonl` builder row naming the honest base, and the retag is accepted; the forged-base case still refuses. Run the `run.sh` selftest or the check that covers its row shape.

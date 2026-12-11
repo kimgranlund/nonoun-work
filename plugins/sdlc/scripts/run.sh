@@ -748,17 +748,19 @@ ctx_json=$(python3 "$plugin_root/scripts/traces.py" context "$log" --backend "$b
 jq -e 'type == "object" and (has("paths") or has("status"))' <<<"$ctx_json" >/dev/null 2>&1 || ctx_json='{"status":"collector failed"}'
 ctx_status=$(jq -r '.status // empty' <<<"$ctx_json")
 [[ -z "$ctx_status" ]] || echo "run.sh: loaded context not recorded: $ctx_status; see $log" >&2
+# T-0988: base_sha is the step base resolved above (builder and verifier roles), the record steps.py retag checks.
 jq -c --arg role "$role" --arg level "$level" --arg model "$model" --arg effort "$effort" \
   --arg handoff_sha256 "$handoff_start_sha" --argjson stale_input "$stale_input" \
   --arg attempt_id "${SDLC_ATTEMPT_ID:-}" --arg routing_reason "${SDLC_ROUTING_REASON:-}" \
   --arg backend "$backend" --arg file "$name.md" --argjson stray_wt "$stray_wt_json" --argjson stray_br "$stray_br_json" \
   --argjson shared_with_builder "$shared_with_builder" --arg specgate "$specgate_flag" \
-  --arg lane_override "${SDLC_LANE_OVERRIDE_APPLIED:-}" --argjson loaded_context "$ctx_json" \
+  --arg lane_override "${SDLC_LANE_OVERRIDE_APPLIED:-}" --argjson loaded_context "$ctx_json" --arg base_sha "${base:-}" \
   '{ts: (now|todate), role: $role, level: $level, model: $model, effort: $effort, file: $file, shared_with_builder: $shared_with_builder,
     attempt_id: $attempt_id, handoff_sha256: $handoff_sha256, stale_input: $stale_input, routing_reason: $routing_reason, backend: $backend, transport: (.transport // $backend), usage: .usage, cost_usd: .total_cost_usd, duration_ms: .duration_ms, turns: .num_turns,
     stray_worktrees: $stray_wt, stray_branches: $stray_br, loaded_context: $loaded_context}
     + (if $specgate == "" then {} else {specgate: $specgate} end)
     + (if $lane_override == "" then {} else {lane_override: $lane_override} end)
+    + (if $base_sha == "" then {} else {base_sha: $base_sha} end)
     + (if has("profile_fingerprint") then {profile_fingerprint, profile_check} else {} end)' <<<"$last_ev" >>"$dir/runs.jsonl"
 
 if [[ "$stale_input" == true ]]; then
