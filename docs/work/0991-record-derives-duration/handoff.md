@@ -28,7 +28,6 @@ Every recorded solo and verifier run has a `duration_ms` in its `runs.jsonl` row
 ## Acceptance criteria
 - `python3 plugins/sdlc/scripts/dispatch.py selftest` exits 0, and the new case fails with the fix reverted (show the red run).
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0; `git diff --check` is clean.
-- K-006's measure, run from the repository root with a since date of today after one recorded solo, counts that row as having a duration.
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. No changelog, no version bump.
