@@ -4,6 +4,11 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-0993: `daily_report.py run` posts each new sdlc finding of the last 24 hours as a GitHub issue to `kimgranlund/nonoun-work` (or `report_target:`), deduped by marker, at most 3 a run, credential-shaped lines dropped.
+- T-0992: `issue_sweep.py sweep` lists GitHub issues and PRs new or changed since the last sweep, each marked own or external, and prints `nothing new` on a quiet run (read-only; the tick for an hourly loop).
+
 ## [1.0.36] - 2026-12-11
 
 Report: [docs/reports/2026-12-11-release-1-0-36.md](docs/reports/2026-12-11-release-1-0-36.md). Marketplace release: `sdlc` 1.6.2; `context` 0.10.4, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It records wall time on every run, for goal G-004.

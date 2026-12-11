@@ -351,3 +351,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0991: dispatch.py record fills duration_ms when the caller passes none (2026-12-10)
 
 - note: plugins/sdlc/scripts/solo_run.py:405 also derives duration for solo rows from the prepare ts, matching the handoff's solo path; covered by its own selftest case.
+
+## T-0992: issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep (2026-12-11)
+
+- note: redck.py deviations printed no process deviation lines.

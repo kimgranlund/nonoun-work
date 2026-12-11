@@ -2,14 +2,12 @@
 id: T-0992
 title: "issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-11
 claimed_by: nonoun-author 2026-12-11
-branch: lane/T-0992-t0992
-worktree: ../nonoun-work.worktrees/T-0992-t0992
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -36,3 +34,13 @@ A script the factory runs on every hourly `/loop` tick, with no model call, that
 
 ## Constraints
 - Standard library only; Python 3.9. No em dashes. No changelog, no version bump.
+
+## Outcome
+
+2026-12-11 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: f258e1b1f69d
+- Changed: see commits
+- Commits: f6b2795 T-0992: issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep; 0095dfd T-0992: issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep; d48d935 T-0992: record lane T-0992-t0992
+- Check: 1 `python3 plugins/sdlc/scripts/issue_sweep.py selftest` exits 0, and a case fails when the change ...: pass
+- Check: 2 `python3 plugins/sdlc/scripts/issue_sweep.py sweep --dry-run` exits 0 and writes no state file: pass
+- Check: 3 `check.sh --changed $SDLC_BASE_SHA` exits 0 and runs the new selftest; check-packaging passes; `g...: pass
+- Follow-up: note: redck.py deviations printed no process deviation lines. -> notes.md
