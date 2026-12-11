@@ -2564,11 +2564,18 @@ def branch_names(cwd, ref, prefix):
     return {pathlib.PurePosixPath(x).name for x in p.stdout.splitlines() if x} if p.returncode == 0 else set()
 
 
-def branch_born(cwd, ref):
-    """Epoch seconds of the oldest reflog entry of ref (the lane branch's creation), or None when it keeps no reflog."""
+def branch_born(cwd, ref, integration=None):
+    """Epoch seconds of the oldest reflog entry of ref (the lane branch's creation); when it keeps no reflog, the
+    committer time of the oldest commit on ref that integration does not hold (T-0989); None when neither exists."""
     p = git(cwd, 'reflog', 'show', '--format=%ct', ref)
     out = p.stdout.split() if p.returncode == 0 else []
-    return int(out[-1]) if out and out[-1].isdigit() else None
+    if out and out[-1].isdigit():
+        return int(out[-1])
+    if not integration:
+        return None
+    p = git(cwd, 'log', '--format=%ct', f'{integration}..{ref}')
+    times = [int(x) for x in p.stdout.split() if x.isdigit()] if p.returncode == 0 else []
+    return min(times) if times else None
 
 
 def branch_verdict(ctx, ref, t, with_held=False, primary=None):
@@ -2580,8 +2587,9 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
     (T-0720). With with_held, the pair (verdict, held): held is the subjects or owners of a `fail` result's `deferred:`
     or `unmet-dependency:` note (steps.held_note, T-0408), else ''. A held-only `deferred:` fail whose every hold its
     owner settled (steps.owner_settled_hold, T-0684) reads as 'pass'. The primary fallback skips a result older than
-    the branch (branch_born: the first reflog entry of ref), so a pass an earlier attempt left in the main checkout
-    never lands a fresh lane (T-0974)."""
+    the branch (branch_born: the first reflog entry of ref, else the oldest commit the integration branch lacks), so a
+    pass an earlier attempt left in the main checkout never lands a fresh lane (T-0974); with no bound at all the
+    fallback is ignored (T-0989)."""
     def in_dir(rd, born=None):
         try:
             local = {f.name for f in rd.iterdir() if re.fullmatch(r'verifier-L\d+(-\d+)?\.md', f.name)
@@ -2602,7 +2610,8 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
     new = sorted(n for n in on_ref - branch_names(ctx['cwd'], ctx['integration'], prefix)
                  if re.fullmatch(r'verifier-L\d+(-\d+)?\.md', n))
     if not new:
-        got = in_dir(pathlib.Path(primary), branch_born(ctx['cwd'], ref)) if primary else None
+        born = branch_born(ctx['cwd'], ref, ctx['integration']) if primary else None
+        got = in_dir(pathlib.Path(primary), born) if born is not None else None
         return got if got is not None else ((None, '') if with_held else None)
     with tempfile.TemporaryDirectory() as td:
         for n in new + (['runs.jsonl'] if 'runs.jsonl' in on_ref else []):
@@ -5715,6 +5724,14 @@ def selftest(spec=None, listing=False):
         lw3s = verb(lw, 'land', 'worktree-agent-w2', '--ticket', 'T-0002', *lw_pin, '--gate', 'test -e w2.txt')
         expect(f'case 23 land stale primary pass (T-0974): a pass older than the lane branch is refused, got '
                f'rc={lw3s.returncode} out={lw3s.stdout[-300:]!r}', lw3s.returncode == 1 and 'no verifier result' in lw3s.stdout
+               and sh(lw, 'cat-file', '-e', 'fanout/w:w2.txt').returncode != 0)
+        # T-0989: the same stale pass is refused when the lane branch keeps no reflog (the bound is its oldest own commit)
+        sh(lw, 'reflog', 'expire', '--expire=now', '--expire-unreachable=now', 'worktree-agent-w2')
+        expect('case 23 land stale primary pass no reflog (T-0989): the reflog of the lane branch is gone',
+               sh(lw, 'reflog', 'show', 'worktree-agent-w2').stdout.strip() == '')
+        lw3n = verb(lw, 'land', 'worktree-agent-w2', '--ticket', 'T-0002', *lw_pin, '--gate', 'test -e w2.txt')
+        expect(f'case 23 land stale primary pass no reflog (T-0989): a pass older than the lane commits is refused, got '
+               f'rc={lw3n.returncode} out={lw3n.stdout[-300:]!r}', lw3n.returncode == 1 and 'no verifier result' in lw3n.stdout
                and sh(lw, 'cat-file', '-e', 'fanout/w:w2.txt').returncode != 0)
         (prd / 'verifier-L3.md').write_text(vhead + '## Verdict\npass\n', encoding='utf-8')
         lw3 = verb(lw, 'land', 'worktree-agent-w2', '--ticket', 'T-0002', *lw_pin, '--gate', 'test -e w2.txt')
