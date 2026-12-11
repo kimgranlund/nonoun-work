@@ -5,5 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-0991 | [0991-record-derives-duration](0991-record-derives-duration/handoff.md) | dispatch.py record fills duration_ms when the caller passes none | bug | L1 | P2 | none | ⏳ proposed |
 
 Closed: 952 done, 31 dropped (git log or .NNNN-* folders)
