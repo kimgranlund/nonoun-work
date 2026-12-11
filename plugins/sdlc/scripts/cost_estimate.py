@@ -154,6 +154,22 @@ def transcript_activity(path):
     return len(tools), ms
 
 
+def derived_duration_ms(began, transcript=None):
+    """Wall time in ms for a run recorded with no reported duration (T-0991): from began (an ISO time, a trailing Z
+    allowed; the attempt's started_at or the solo row's prepare ts) to now when that is positive, else the span of the
+    transcript's line timestamps, else None. Wall time includes queue and idle time."""
+    import time
+    from datetime import datetime
+    try:
+        ms = int((time.time() - datetime.fromisoformat(str(began).replace('Z', '+00:00')).timestamp()) * 1000)
+    except (TypeError, ValueError, OverflowError):
+        ms = 0
+    if ms > 0:
+        return ms
+    act = transcript_activity(transcript) if transcript else None
+    return act[1] if act and act[1] and act[1] > 0 else None
+
+
 def family(model, table):
     m = (model or '').lower()
     return next((k for k in table if k in m), None)

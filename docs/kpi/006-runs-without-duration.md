@@ -19,6 +19,7 @@ Of the run rows in `.sdlc/runtime/tasks/*/runs.jsonl` with `ts` on or after the 
 ## Reading it
 - The runtime records live only in the main checkout, which is git-ignored; a fresh clone reads 0 rows.
 - Baseline 2026-12-10, since 2026-11-10: 267 of 309 rows had no duration. The conductor's `dispatch.py record` calls in that window passed no `--duration-ms`.
+- Since T-0991, `dispatch.py record` derives `duration_ms` when `--duration-ms` is absent and marks the row `duration_source: derived`. Derived wall time runs from the attempt's `started_at` (a solo: its prepare row's `ts`) to the record time, so it includes queue and idle time; a reported value carries no `duration_source`.
 - A row with a duration is not proof the duration is right; spot-check one against its transcript.
 
 ## History

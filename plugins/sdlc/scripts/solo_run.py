@@ -402,6 +402,10 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
                 r['agent_id'], touched = agent_id, True
             if duration_ms is not None:
                 r['duration_ms'], touched = duration_ms, True
+            elif not r.get('duration_ms'):  # T-0991: derive wall time from the row's prepare ts, else the transcript
+                derived = cost_estimate.derived_duration_ms(r.get('ts'), transcript)
+                if derived is not None:
+                    r['duration_ms'], r['duration_source'], touched = derived, 'derived', True
             est, basis, _ = cost_estimate.estimate(r.get('model') or TIERS[tier_of(model_tier)][0], usage) if usage is not None else (None, None, None)
             if est is not None:
                 r.update(usage=usage, cost_usd=est, cost_estimated=True, cost_basis=basis)
@@ -1314,6 +1318,18 @@ def selftest():
         r0 = [json.loads(l) for l in (order.records_dir(d) / 'runs.jsonl').read_text().splitlines()][0]
         expect('complete: row carries agent_id, duration_ms and tool_uses', got is not None and r0.get('agent_id') == 'ag-3'
                and r0.get('duration_ms') == 900 and r0['usage'].get('tool_uses') == 7)
+    with tempfile.TemporaryDirectory() as tmp:  # T-0991: no duration derives wall time from the solo row's prepare ts
+        d = pathlib.Path(tmp)
+        (d / 'handoff.md').write_text('x\n')
+        rc, disp = dispatch_json(str(d), 'M', 'brief')
+        rf = order.records_dir(d) / 'runs.jsonl'
+        rw = json.loads(rf.read_text().splitlines()[0])
+        rw['ts'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 120))
+        rf.write_text(json.dumps(rw) + '\n')
+        complete(d, disp['attempt_id'], 'M', None, 10)
+        r0 = json.loads(rf.read_text().splitlines()[0])
+        expect('complete with no duration derives a positive duration_ms from the row ts and marks it derived',
+               isinstance(r0.get('duration_ms'), int) and 119000 <= r0['duration_ms'] < 600000 and r0.get('duration_source') == 'derived')
     with tempfile.TemporaryDirectory() as tmp:  # T-0355: dispatch.py record takes the solo_run.py dispatch file end to end
         d = pathlib.Path(tmp)
         (d / 'handoff.md').write_text('x\n')

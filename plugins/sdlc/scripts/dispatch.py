@@ -1930,6 +1930,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     validate(role, path) returns None or a reason; selftest passes an accept-all one as the negative control.
     With transcript (a jsonl path), a result missing from both the file and stdin is taken from the transcript's last
     assistant message; one that stopped on max_tokens is refused as truncated (T-0343).
+    With no duration_ms, the row's duration_ms is derived (T-0991): the attempt's started_at to now, else the transcript's
+    first to last timestamp, marked duration_source derived; an explicit duration_ms wins.
     With no file, empty stdin, and no transcript result, the attempt stays running and the exit is 2 (T-0412); no_result=True closes it failed (exit 1) as before.
     A result that fails validate from an attempt prepared under another plugin version (plugin_version missing or different)
     with at least one ## heading is legacy (T-0678): closed completed (exit 0) with legacy_format, never failed."""
@@ -2023,6 +2025,9 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     now_sha = hashlib.sha256(handoff.read_bytes()).hexdigest() if handoff.is_file() else ''
     stale = bool(now_sha) and now_sha != d['handoff_sha256']
     est, basis, _ = cost_estimate.estimate(d['model'], usage)
+    derived = None
+    if duration_ms is None:  # T-0991: no reported duration; derive wall time from the attempt's started_at, else the transcript
+        derived = duration_ms = cost_estimate.derived_duration_ms(attempt.get('started_at'), transcript)
     line = dict(ts=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), role=role, level=level, model=d['model'], effort=d['effort'],
                 file=result.name, shared_with_builder=bool(d.get('shared_with_builder')), attempt_id=d['attempt_id'],
                 handoff_sha256=d['handoff_sha256'], result_sha256=result_sha, stale_input=stale, routing_reason=d['routing_reason'], backend='claude',
@@ -2040,6 +2045,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     else:  # T-0402: no transcript and no tokens leaves no cost row; say so now and mark the row, never fail the record
         line['unpriced'] = True
         say('unpriced: %s has no cost row; pass --transcript <jsonl>' % d['name'])
+    if derived is not None:
+        line['duration_source'] = 'derived'
     if resolved_model:  # T-0338: the model the transcript says ran, beside the alias in model
         line['resolved_model'] = resolved_model
     if d.get('specgate'):
@@ -4317,8 +4324,8 @@ def selftest(spec=None, listing=False):
             case('record parity %s: valid result exits 0 like run.sh and prints the result path' % role,
                  src == 0 and rc == 0 and out.strip().splitlines()[0] == got['result'])
             # T-0988: base_sha is on run.sh rows only (builder, verifier); dispatch.py keeps it in the dispatch record
-            case('record parity %s: runs.jsonl key set is the run.sh set plus agent_id, cost_reason, result_sha256, and unpriced' % role,
-                 set(b_line) == (set(a_line) - {'base_sha'}) | {'agent_id', 'cost_reason', 'result_sha256', 'unpriced'}
+            case('record parity %s: runs.jsonl key set is the run.sh set plus agent_id, cost_reason, result_sha256, unpriced, and duration_source' % role,
+                 set(b_line) == (set(a_line) - {'base_sha'}) | {'agent_id', 'cost_reason', 'result_sha256', 'unpriced', 'duration_source'}
                  and set(a_line) - {'base_sha'} <= set(b_line))
             case('record parity %s: transport subagent, agent_id, null cost with its reason' % role,
                  (b_line['transport'], a_line['transport'], b_line['agent_id'], b_line['cost_usd'], b_line['cost_reason'])
@@ -4554,6 +4561,42 @@ def selftest(spec=None, listing=False):
         case('CLI record with a result file: exit 0, the path on stdout, the notice numbers in the line',
              p.returncode == 0 and p.stdout.strip() == got['result'] and line.get('agent_id') == 'ag-9' and line.get('duration_ms') == 900
              and line.get('usage') == {'subagent_tokens': 1234, 'tool_uses': 7})
+        # T-0991: no --duration-ms derives wall time (attempt started_at to now, else the transcript span), marked derived; an explicit one wins.
+        for nm in ('d1', 'd2', 'd3'):
+            put(rb / '.sdlc' / nm / 'handoff.md')
+        rc, gd, _ = prep(rb, 'builder', 'L1', '.sdlc/d1/handoff.md', SDLC_DISPATCH_PARENT_PID=live_pid)
+        att = attempt_of(gd)
+        att['started_at'] = datetime.fromtimestamp(time.time() - 30, timezone.utc).isoformat()
+        Path(gd['attempt_file']).write_text(json.dumps(att))
+        Path(gd['result']).write_text(BODY['builder'])
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            record(gd['dispatch_file'])
+        drow = lines_of(rb / '.sdlc' / 'd1')[-1]
+        case('record with no duration_ms derives a positive duration_ms from the attempt started_at and marks it derived',
+             isinstance(drow.get('duration_ms'), int) and 29000 <= drow['duration_ms'] < 600000 and drow.get('duration_source') == 'derived')
+        rc, gd, _ = prep(rb, 'builder', 'L1', '.sdlc/d2/handoff.md', SDLC_DISPATCH_PARENT_PID=live_pid)
+        att = attempt_of(gd)
+        att['started_at'] = datetime.fromtimestamp(time.time() - 30, timezone.utc).isoformat()
+        Path(gd['attempt_file']).write_text(json.dumps(att))
+        Path(gd['result']).write_text(BODY['builder'])
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            record(gd['dispatch_file'], duration_ms=900)
+        drow = lines_of(rb / '.sdlc' / 'd2')[-1]
+        case('negative control: record with an explicit duration_ms keeps it and writes no duration_source',
+             drow.get('duration_ms') == 900 and 'duration_source' not in drow)
+        rc, gd, _ = prep(rb, 'builder', 'L1', '.sdlc/d3/handoff.md', SDLC_DISPATCH_PARENT_PID=live_pid)
+        att = attempt_of(gd)
+        att['started_at'] = 'not a time'
+        Path(gd['attempt_file']).write_text(json.dumps(att))
+        Path(gd['result']).write_text(BODY['builder'])
+        dtr = rb / 'dtr.jsonl'
+        dtr.write_text('\n'.join(json.dumps({'timestamp': ts, 'message': {'id': 'm%d' % i, 'role': 'user'}})
+                                 for i, ts in enumerate(('2026-12-10T10:00:00Z', '2026-12-10T10:00:42Z'))) + '\n')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            record(gd['dispatch_file'], transcript=str(dtr))
+        drow = lines_of(rb / '.sdlc' / 'd3')[-1]
+        case('record with no usable started_at derives duration_ms from the transcript first and last timestamps',
+             drow.get('duration_ms') == 42000 and drow.get('duration_source') == 'derived')
         case('record with notice tokens estimates cost: cost_estimated, cost_basis, no cost_reason',
              line.get('cost_estimated') is True and line.get('cost_basis') == 'tokens x blended'
              and isinstance(line.get('cost_usd'), float) and line['cost_usd'] > 0 and line.get('cost_reason') is None)
