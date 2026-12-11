@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.36] - 2026-12-11
+
+Report: [docs/reports/2026-12-11-release-1-0-36.md](docs/reports/2026-12-11-release-1-0-36.md). Marketplace release: `sdlc` 1.6.2; `context` 0.10.4, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It records wall time on every run, for goal G-004.
+
 ### Fixed
 
 - `sdlc`: `dispatch.py record` and `solo_run.py complete` derive `duration_ms` from the run start or the transcript when no `--duration-ms` is passed, marked `duration_source: derived` (T-0991).
