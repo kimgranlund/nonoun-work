@@ -8824,11 +8824,22 @@ def selftest():
               and ' plan defect at split: step 1: ' in g[0]
               and rc_r == 1 and len(r) == 1 and ' plan defect at split: step 1: `test -d .sdlc` is green now' in r[0])
         d = o_repo('`test -s .sdlc/x/step-1/verifier-L1.md`')
-        os.chmod(d / 'handoff.md', 0o444)
+        ro = d / 'handoff.md'
+        os.chmod(ro, 0o444)
+        # root ignores the mode bits (cloud containers run as uid 0), so when the chmod does not deny writes, deny
+        # them here instead: a write-mode open of this handoff raises PermissionError, as the read-only file would.
+        real_open = open
+        def ro_open(file, mode='r', *a, **k):
+            if any(c in mode for c in 'wax+') and pathlib.Path(file).resolve() == ro.resolve():
+                raise PermissionError(13, 'Permission denied', str(file))
+            return real_open(file, mode, *a, **k)
+        if os.access(ro, os.W_OK):
+            globals()['open'] = ro_open
         try:
             rc, out, err = run_main(['split', str(d)])
         finally:
-            os.chmod(d / 'handoff.md', 0o644)
+            globals().pop('open', None)
+            os.chmod(ro, 0o644)
         check('(circ) a read-only handoff records nothing and the refusal is unchanged',
               rc == 1 and out == '' and circ_msg in err and 'Traceback' not in err and review_lines(d) == [])
         # swap keeps the bracket clause
