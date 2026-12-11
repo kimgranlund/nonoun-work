@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-0998: sdlc's GitHub calls (`issue_sweep.py`, `daily_report.py`, `lanes.py`, `fleet_status.py`) use `gh api` REST, so they work in Claude Code Project cloud threads, whose proxy refuses GraphQL (built in a cloud thread, PR #119).
+
 ## [1.0.37] - 2026-12-11
 
 Report: [docs/reports/2026-12-11-release-1-0-37.md](docs/reports/2026-12-11-release-1-0-37.md). Marketplace release: `sdlc` 1.6.3; `context` 0.10.4, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It adds the issue sweep and the daily sdlc report, and fixes the derived run duration.
