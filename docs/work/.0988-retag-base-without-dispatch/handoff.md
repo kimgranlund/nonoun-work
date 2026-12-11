@@ -2,7 +2,7 @@
 id: T-0988
 title: "steps.py amend and swap refuse an unrecorded retag base when no dispatch record exists"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,11 @@ Attempt 1 made amend and swap refuse whenever no dispatch record exists. That br
 - `run.sh` writes the base it resolved (`base` at `run.sh` about line 536 to 556) as `base_sha` in the `runs.jsonl` row it appends (about line 753), beside `attempt_id`.
 - `dispatched_bases` in `steps.py` also accepts the `base_sha` of `builder` and `solo` rows in the records dir's `runs.jsonl`, so a `run.sh`-only flow retags when the base matches, and a forged `base:` line or `base-sha` that matches no recorded base is still refused.
 - Add a selftest case: no dispatch record, a `runs.jsonl` builder row naming the honest base, and the retag is accepted; the forged-base case still refuses. Run the `run.sh` selftest or the check that covers its row shape.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 5ae1b8ef9b17
+- Changed: see commits
+- Commits: 8e76e01 T-0988: record lane T-0988-t0988
+- Check: 1 `python3 plugins/sdlc/scripts/steps.py selftest` exits 0, and the new case fails with the fix rev...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0; `git diff --check` is clean: pass

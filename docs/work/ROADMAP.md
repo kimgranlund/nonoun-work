@@ -5,6 +5,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0988 | [0988-retag-base-without-dispatch](0988-retag-base-without-dispatch/handoff.md) | steps.py amend and swap refuse an unrecorded retag base when no dispatch record exists | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0988-t0988) |
 
-Closed: 950 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 951 done, 31 dropped (git log or .NNNN-* folders)
