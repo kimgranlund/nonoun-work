@@ -39,7 +39,7 @@ You are the factory for this repo's tickets (maintainer decision 2026-10-14, `do
 7. Run at most 4 lanes at once, and fewer when the load average passes the core count.
 8. Treat a role as stalled only when its transcript and its child processes both stop changing. A `cat` or `read` child idle for minutes is a stdin hang: kill that one pid.
 9. A third planner run, a plan over its level's step cap (T-0553), an `over-budget` attempt in `dispatch.py status` and a `time budget:` refusal go to the user. Approve only with the user's words in `--approved "<who: why>"` (T-0555).
-10. Keep main local until a release. Ask before any tag or push. The one standing push is the backup `git push origin main:wip/main --force-with-lease` after each landing (CI runs only on `v*` tags and manual dispatch, T-0554).
+10. After each landing, push main fast-forward (`git push origin main`) and back it up (`git push origin main:wip/main --force-with-lease`), so cloud threads, which start from GitHub's default branch, see current work (maintainer decision 2026-12-11). Ask before any tag or any other push. CI runs only on `v*` tags and manual dispatch (T-0554), so the main push runs no CI. Ruleset `protect main and wip/main` blocks other pushes to both branches; repository admins bypass it.
 11. Before a release, run the full `check.sh`. A ticket that changes a shared default runs `check.sh --changed` in its lane before you close it; the full run waits for the release. After a fix to a red full run, `check.sh --rerun` reruns only the failed and affected jobs, and the release is green when the run record has tier `full` and shows every job ok for the release tree.
 
 ## Input you receive
