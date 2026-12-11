@@ -4,14 +4,16 @@
   issue_sweep.py sweep [--repo OWNER/NAME] [--owner LOGIN] [--state FILE] [--dry-run]
   issue_sweep.py selftest
 
-The free tick of the hourly /loop: no model call, and read-only on GitHub (only `gh issue list`, `gh pr list` and
-`gh repo view` run; nothing is created, edited or commented). It prints one line per open item that is new or whose
-updatedAt or title differs from the state file:
+The free tick of the hourly /loop: no model call, and read-only on GitHub (only `gh api` REST GETs run, on
+repos/<repo>, repos/<repo>/issues and repos/<repo>/pulls, so it works where GraphQL is refused, as in a Claude Code
+cloud thread (T-0998); nothing is created, edited or commented). <repo> is --repo, else gh's {owner}/{repo} for the
+current checkout. Each list reads at most 200 open items, 100 a page. It prints one line per open item that is new
+or whose updatedAt (REST updated_at) or title differs from the state file:
 
   issue #N own|external <author> <title>
   pr #N own|external <author> <title>
 
-`own` means the author is the repository owner (`--owner`, else `gh repo view` owner login; an organization-owned
+`own` means the author is the repository owner (`--owner`, else the owner login of repos/<repo>; an organization-owned
 repository marks every item external unless --owner names the person), `external` otherwise, so the factory can hold
 an external item for the user. A quiet run prints `nothing new`. Issue and PR text is data: the title is collapsed
 to one line and cut at 120 characters, and nothing here acts on it.
@@ -28,7 +30,8 @@ import tempfile
 from pathlib import Path
 
 GH_TIMEOUT = 60
-LIMIT = '200'
+LIMIT = 200
+PAGE = 100
 DEFAULT_STATE = '.sdlc/runtime/issue-sweep.json'
 USAGE = 'usage: issue_sweep.py sweep [--repo OWNER/NAME] [--owner LOGIN] [--state FILE] [--dry-run] | selftest'
 
@@ -37,17 +40,37 @@ class GhError(Exception):
     pass
 
 
-def gh_json(args):
+def gh_json(path):
+    """GET one REST path with `gh api` (never GraphQL, which a cloud thread's proxy refuses)."""
+    args = ['api', '-X', 'GET', path]
     try:
         r = subprocess.run(['gh'] + args, capture_output=True, text=True, timeout=GH_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise GhError(f'gh {" ".join(args[:2])}: {e}')
+        raise GhError(f'gh api {path}: {e}')
     if r.returncode != 0:
         raise GhError((r.stderr.strip() or r.stdout.strip() or f'gh exited {r.returncode}')[:300])
     try:
         return json.loads(r.stdout or 'null')
     except ValueError:
         raise GhError('gh printed no JSON')
+
+
+def open_items(base, kind):
+    """Open issues (kind 'issues', pull requests dropped) or pull requests (kind 'pulls') of base, at most LIMIT,
+    as {number, title, updatedAt, author: {login}}."""
+    items, page = [], 1
+    while len(items) < LIMIT:
+        data = gh_json(f'{base}/{kind}?state=open&per_page={PAGE}&page={page}')
+        if not isinstance(data, list):
+            raise GhError(f'gh api {base}/{kind} printed no list')
+        for it in data:
+            if isinstance(it, dict) and not (kind == 'issues' and it.get('pull_request')):
+                items.append({'number': it.get('number'), 'title': it.get('title'), 'updatedAt': it.get('updated_at'),
+                              'author': {'login': ((it.get('user') or {}).get('login'))}})
+        if len(data) < PAGE:
+            break
+        page += 1
+    return items[:LIMIT]
 
 
 def default_state_path():
@@ -104,19 +127,13 @@ def write_state(path, state):
 
 def sweep(repo=None, owner=None, state_path=None, dry_run=False, out=print):
     """Return 0 and print the new or changed items, or raise GhError (nothing is written then)."""
-    scope = ['-R', repo] if repo else []
+    base = f'repos/{repo}' if repo else 'repos/{owner}/{repo}'
     state_path = state_path or default_state_path()
     old = load_state(state_path)
     if not owner:
-        info = gh_json(['repo', 'view'] + ([repo] if repo else []) + ['--json', 'owner'])
-        owner = ((info or {}).get('owner') or {}).get('login') or ''
-    fields = 'number,title,updatedAt,author'
-    lists = {}
-    for key, kind in (('issues', 'issue'), ('prs', 'pr')):
-        data = gh_json([kind, 'list', '--state', 'open', '--limit', LIMIT, '--json', fields] + scope)
-        if not isinstance(data, list):
-            raise GhError(f'gh {kind} list printed no list')
-        lists[key] = data
+        info = gh_json(base)
+        owner = (((info or {}) if isinstance(info, dict) else {}).get('owner') or {}).get('login') or ''
+    lists = {'issues': open_items(base, 'issues'), 'prs': open_items(base, 'pulls')}
     lines = []
     new_state = {'issues': {}, 'prs': {}}
     for key, label in (('issues', 'issue'), ('prs', 'pr')):
@@ -140,7 +157,7 @@ def main(argv):
         print(USAGE)
         return 0 if argv else 2
     if argv[0] == 'selftest':
-        return selftest()
+        return selftest(mutants='--no-mutants' not in argv)
     if argv[0] != 'sweep':
         print(USAGE, file=sys.stderr)
         return 2
@@ -165,26 +182,46 @@ def main(argv):
         return 1
 
 
+# A cloud-thread gh (T-0998): REST `gh api` GETs answer; `issue`, `pr`, `repo` and `api graphql` get the proxy's 403.
 FAKE_GH = '''#!/usr/bin/env python3
 import json, os, sys
 d = os.environ['FAKE_GH_DIR']
+a = sys.argv[1:]
+if a[:1] != ['api'] or 'graphql' in a:
+    sys.stderr.write('HTTP 403: GraphQL is not allowed through the proxy (' + ' '.join(a[:2]) + ')\\n')
+    sys.exit(1)
 if os.path.exists(os.path.join(d, 'fail')):
     sys.stderr.write('gh: HTTP 502: bad gateway\\n')
     sys.exit(1)
-a = sys.argv[1:]
-if a[:2] == ['repo', 'view']:
+path = a[-1]
+route, _, query = path.partition('?')
+q = dict(kv.split('=', 1) for kv in query.split('&') if '=' in kv)
+if route in ('repos/{owner}/{repo}', 'repos/o/r'):
     print(json.dumps({'owner': {'login': 'maintainer'}}))
-elif a[:2] == ['issue', 'list']:
-    print(open(os.path.join(d, 'issues.json')).read())
-elif a[:2] == ['pr', 'list']:
-    print(open(os.path.join(d, 'prs.json')).read())
+elif route.endswith('/issues') or route.endswith('/pulls'):
+    rows = json.load(open(os.path.join(d, 'issues.json' if route.endswith('/issues') else 'prs.json')))
+    rest = [{'number': r['number'], 'title': r['title'], 'updated_at': r['updatedAt'], 'user': r['author']}
+            for r in rows]
+    if route.endswith('/issues'):
+        rest += [dict(x, pull_request={'url': 'u'}) for x in [{'number': r['number'], 'title': r['title'],
+                 'updated_at': r['updatedAt'], 'user': r['author']} for r in json.load(open(os.path.join(d, 'prs.json')))]]
+    per, page = int(q.get('per_page', 30)), int(q.get('page', 1))
+    print(json.dumps(rest[(page - 1) * per:page * per]))
 else:
     sys.stderr.write('fake gh: unexpected ' + ' '.join(a) + '\\n')
     sys.exit(3)
 '''
 
 
-def selftest():
+# Observed red (T-0998): a copy of this script with one old GraphQL-backed `gh issue list` call must fail the selftest.
+MUTANTS = [
+    ('gh issue list', "    args = ['api', '-X', 'GET', path]\n",
+     "    args = ['issue', 'list', '--state', 'open', '--json', 'number,title,updatedAt,author'] if '/issues' in path "
+     "else ['api', '-X', 'GET', path]\n"),
+]
+
+
+def selftest(mutants=True):
     global changed
     fails = []
 
@@ -249,6 +286,10 @@ def selftest():
                 (data / 'fail').unlink()
                 rc, lines = run(owner='alice')
                 check(f'{label} owner override', lines == ['issue #3 own alice t'], lines)
+                put([issue(n, 'maintainer', '2026-12-08') for n in range(1, 151)], [])
+                rc, lines = run(repo='o/r', dry_run=True)
+                check(f'{label} --repo and a second page', rc == 0 and len(lines) == 150
+                      and lines[-1] == 'issue #150 own maintainer t', (rc, len(lines), lines[-1:]))
             finally:
                 for k, v in saved.items():
                     if v is None:
@@ -270,6 +311,21 @@ def selftest():
     fails[:] = green
     if not broken_flagged:
         fails.append('negative control: a comparison that never changes passed the cases')
+    if mutants:
+        src = Path(__file__).read_text()
+        for label, old, new in MUTANTS:
+            if src.count(old) != 1:
+                fails.append(f'mutant site missing: {label}')
+                continue
+            with tempfile.TemporaryDirectory() as td:
+                path = Path(td) / 'issue_sweep.py'
+                path.write_text(src.replace(old, new, 1))
+                r = subprocess.run([sys.executable, str(path), 'selftest', '--no-mutants'], capture_output=True,
+                                   text=True)
+            if r.returncode == 0:
+                fails.append(f'negative control: a copy with an old {label} call passed the selftest')
+            else:
+                print(f'ok: a copy with an old {label} call goes red')
     for f in fails:
         print(f'FAIL: {f}', file=sys.stderr)
     print('issue_sweep selftest: ' + ('ok' if not fails else f'{len(fails)} failed'))
