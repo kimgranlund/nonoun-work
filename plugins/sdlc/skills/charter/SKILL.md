@@ -32,7 +32,7 @@ No new docs home. Mission and principles go in the goals home's entry file (`doc
 1. Numbers: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/docs_check.py next docs/goals --root <repo>` (and `docs/kpi`) prints the next free number and reserves it, so parallel lanes never share one. Never reuse a number, archived ones included.
 2. Write each goal and KPI from [the templates](references/templates.md). Link both ways: the goal's `kpis:` lists the KPI id and the KPI's `goals:` lists the goal id. A new goal starts `proposed`; `active` needs a KPI (or `kpis: none: <reason>`) and the person's yes.
 3. Edits to an existing file change it in place and add a dated `## History` line; a goal the person drops gets `status: dropped` and stays where it is.
-4. Write the mission and principles into the entry file as above. Each entry file (`docs/goals/` and `docs/kpi/`) lists its files: refresh a managed Contents block with the onboard setup, or add the link by hand under `## Contents` when there is none (`docs_check.py` D-13 warns otherwise).
+4. Write the mission and principles into the entry file as above. Each entry file (`docs/goals/` and `docs/kpi/`) lists its files: `git add` the new files first, since the onboard setup lists only tracked files, then refresh a managed Contents block with it, or add the link by hand under `## Contents` when there is none (`docs_check.py` D-13 warns otherwise).
 5. Check: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/docs_check.py --root <repo> --only goals` reports 0 errors, then the same without `--only` reports no new error. Fix and rerun until it does.
 
 Unattended (`SDLC_HEADLESS=1`): never call AskUserQuestion; write nothing, and return the drafted files as text with each open question as a `warn` line.

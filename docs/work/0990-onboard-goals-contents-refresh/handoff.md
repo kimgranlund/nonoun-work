@@ -35,3 +35,9 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. No changelog, no version bump.
+
+## Replan (2026-12-10, after the solo found no code bug)
+Root cause: `list_documents` in `plugins/sdlc/scripts/onboard.py` lists only git-tracked files, by design. The /charter run ran setup while the six new goal and KPI files were untracked, so setup planned no link, and the later hand edit made the blocks read "edited by hand". The fix is the charter step, not onboard:
+- `plugins/sdlc/skills/charter/SKILL.md` "Write it down" step 4 says to `git add` the new files before the onboard setup.
+- This repo's two blocks are restored with `setup --force`, so `setup --dry-run` prints no `edited` line for them.
+- The selftest criterion is dropped: no onboard code changes. The other criteria stand, and `python3 scripts/check-packaging.py` passes for the skill edit.
