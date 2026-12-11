@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0992 | [0992-issue-sweep](0992-issue-sweep/handoff.md) | issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep | feature | L1 | P2 | none | 🟡 claimed |
+| T-0992 | [0992-issue-sweep](0992-issue-sweep/handoff.md) | issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep | feature | L1 | P2 | none | 🟡 claimed (branch lane/T-0992-t0992) |
 | T-0993 | [0993-daily-report](0993-daily-report/handoff.md) | daily_report.py posts each new sdlc finding of the last 24 hours as a GitHub issue | feature | L2 | P2 | none | 🔵 ready |
 | T-0994 | [0994-session-daily-report](0994-session-daily-report/handoff.md) | factory, hybrid and live sessions run the daily report once every 24 hours | feature | L1 | P2 | T-0993 | 🔵 ready |
 
