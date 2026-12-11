@@ -1,7 +1,7 @@
-<!-- sdlc:managed:start v1 sha256:a6161a86d13f -->
+<!-- sdlc:managed:start v1 sha256:1c0c0896097b -->
 # Work records
 
 This folder is the SDLC work root: ticket and task folders, the generated `ROADMAP.md`, and `NOTES.md`. How to create, claim, and close a ticket, and the ticket list, are in [`.sdlc/CONTEXT.md`](../../.sdlc/CONTEXT.md). `tickets.py roadmap` generates this block: do not edit inside it.
 
-Stages: proposed 0, ready 0, claimed 0, paused 0, blocked 0, done 957, dropped 31.
+Stages: proposed 1, ready 0, claimed 0, paused 0, blocked 0, done 957, dropped 31.
 <!-- sdlc:managed:end -->

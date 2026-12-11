@@ -25,3 +25,4 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 
 - T-0519 note: the Pareto read behind the 2026-10-12 model decisions comes from third-party Artificial Analysis summaries, is unverified, and has no copy in `docs/reports/`; no replay ran.
 - T-0520 note: The live run used the legacy `run.sh` Claude branch. The generated `ui-designer-L<n>` agents, the sub-agent dispatch path, and the Codex host have no live evidence.
+- Folders sdlc writes get typed ICM files (`CONTEXT.md`, `INDEX.md`, `INSTRUCTIONS.md`, `CONTRIBUTING.md`) instead of nested `AGENTS.md` + `CLAUDE.md` pairs; host files stay only at the repository root; built as one ticket, not spec-first (2026-12-11; T-0996, supersedes the keep-the-router recommendation in `docs/specs/repo-onboarding/icm-layout.md`).
