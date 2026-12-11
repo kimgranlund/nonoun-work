@@ -5,6 +5,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0990 | [0990-onboard-goals-contents-refresh](0990-onboard-goals-contents-refresh/handoff.md) | onboard setup refreshes the Contents block of docs/goals and docs/kpi when a file is added | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-0990-t0990) |
 
-Closed: 951 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 952 done, 31 dropped (git log or .NNNN-* folders)

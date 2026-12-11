@@ -343,3 +343,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0989: fanout.py land bounds a main-checkout verifier pass when the lane branch has no reflog (2026-12-10)
 
 - note: plugins/sdlc/scripts/fanout.py the unsharded `selftest` exceeds 600s, so criterion #1 as written can only be observed through its shards.
+
+## T-0990: onboard setup refreshes the Contents block of docs/goals and docs/kpi when a file is added (2026-12-10)
+
+- note: docs/references/CONTEXT.md managed block also reports "edited by hand" at base and now; not this ticket's scope.

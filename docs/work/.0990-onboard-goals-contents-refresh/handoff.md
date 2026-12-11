@@ -2,7 +2,7 @@
 id: T-0990
 title: "onboard setup refreshes the Contents block of docs/goals and docs/kpi when a file is added"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,13 @@ Root cause: `list_documents` in `plugins/sdlc/scripts/onboard.py` lists only git
 - `plugins/sdlc/skills/charter/SKILL.md` "Write it down" step 4 says to `git add` the new files before the onboard setup.
 - This repo's two blocks are restored with `setup --force`, so `setup --dry-run` prints no `edited` line for them.
 - The selftest criterion is dropped: no onboard code changes. The other criteria stand, and `python3 scripts/check-packaging.py` passes for the skill edit.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 07faa5dad3b2
+- Changed: see commits
+- Commits: 7015ce7 T-0990: restore goals and kpi Contents blocks; charter adds files before onboard setup; 0c5746a T-0990: record lane T-0990-t0990
+- Check: 1 onboard selftest with new failing case: pass
+- Check: 2 setup dry-run prints no edited goals/kpi line, docs_check 0 errors: pass
+- Check: 3 check.sh --changed and git diff --check: pass
+- Follow-up: note: docs/references/CONTEXT.md managed block also reports "edited by... -> notes.md
