@@ -14,7 +14,7 @@ Six peer plugins that let Claude Code and Codex turn an ask into verified, close
 - The maintainer decides policy, model and effort values, and publishing.
 - The brand-design council and the rsi Council stay separate and never reference each other.
 
-<!-- sdlc:managed:start v2 sha256:700b32a29376 -->
+<!-- sdlc:managed:start v2 sha256:b17ae6eb7956 -->
 ## Contents
 
 - [001-fleet-load-without-gate-reds.md](001-fleet-load-without-gate-reds.md)
