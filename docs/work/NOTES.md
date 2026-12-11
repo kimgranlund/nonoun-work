@@ -369,3 +369,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0998: issue_sweep, daily_report and other sdlc gh calls use gh api REST so they run in cloud threads (2026-12-11)
 
 - note: no builder-*.md exists in the artifacts dir, so the fixtures list for criterion 1 is recorded here instead.
+
+## T-1000: fleet_config and steps selftests pass on Python 3.13 and when run as root (cloud PR #118) (2026-12-11)
+
+- note: I did not run the selftests as uid 0 or on Python 3.13 here, so the root and 3.13 branches are unobserved. The gating `os.access` branch is skipped on this host. The criteria name only the commands and the diff scope.
