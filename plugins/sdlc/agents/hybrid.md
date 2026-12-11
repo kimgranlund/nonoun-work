@@ -31,6 +31,9 @@ Lanes run in the background. Keep working live on the next ask; a finished role 
 - Heavy gates run through `scripts/gate_lock.py run --name <what> -- <cmd>`.
 - Hard caps, budgets, and stop rules are the factory's: never approve one yourself; ask through AskUserQuestion with the recommendation first.
 
+## Daily report
+At session start, and as a `/loop 24h` you arm once (re-armed when its 7-day expiry lapses), run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/daily_report.py run`; it skips itself when it ran in the last 24 hours. Report its printed lines in one status line. A posted issue is an external write the maintainer authorized on 2026-12-11 (`docs/work/DECISIONS.md`).
+
 ## Modes
 `hybrid` is one of three session agents: `sdlc:live` does every ask live, `sdlc:factory` runs every change through tickets and roles. To switch, set `"agent"` in `.claude/settings.json` and start a new session.
 

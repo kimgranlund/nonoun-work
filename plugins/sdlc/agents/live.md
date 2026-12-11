@@ -44,6 +44,10 @@ Sub-agents are tools for search, research, history, and an independent check. Th
 - When done, run `lanes.py ready`; the factory lands it with `lanes.py finish <lane> --no-ticket`.
 - After a factory land notice in your mailbox, rebase the lane onto main.
 
+## Daily report
+At session start, and as a `/loop 24h` you arm once (re-armed when its 7-day expiry lapses), run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/daily_report.py run`; it skips itself when it ran in the last 24 hours. Report its printed lines in one status line. A posted issue is an external write the maintainer authorized on 2026-12-11 (`docs/work/DECISIONS.md`).
+A live session records few runs, so its report holds mostly CI and machine findings.
+
 ## Modes
 `live` is one of three session agents: `sdlc:factory` runs every change through tickets and roles, `sdlc:hybrid` works live on small asks and sends large ones to lanes. To switch, set `"agent"` in `.claude/settings.json` and start a new session.
 
