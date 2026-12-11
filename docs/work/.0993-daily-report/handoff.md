@@ -2,7 +2,7 @@
 id: T-0993
 title: "daily_report.py posts each new sdlc finding of the last 24 hours as a GitHub issue"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []     # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -42,3 +42,14 @@ A script a session runs once a day that turns the last 24 hours of a repository'
 
 ## Constraints
 - Standard library only; Python 3.9. Never post during selftest or a check. No em dashes. No changelog, no version bump.
+
+## Outcome
+
+2026-12-11 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d3af3cfd3941
+- Changed: see commits
+- Commits: 7a0b30a T-0993: daily_report.py posts each new sdlc finding of the last 24 hours as a GitHub issue; b7ad2e9 T-0993: daily_report.py posts each new sdlc finding as a GitHub issue; c10fc4c T-0993: record lane T-0993-t0993
+- Check: 1 selftest exits 0 and a case fails when dedupe or redaction is disabled: pass
+- Check: 2 `run --repo . --dry-run --force` exits 0, posts nothing, prints each issue or `no findings`: pass
+- Check: 3 `check.sh --changed $SDLC_BASE_SHA` exits 0 and runs the new selftest; `check-packaging.py` passe...: pass
+- Follow-up: note: T-0993-t0993:plugins/sdlc/scripts/daily_report.py:196 dedupe lists... -> notes.md
+- Follow-up: note: the real-repo dry runs gave no findings, so no real finding was... -> notes.md

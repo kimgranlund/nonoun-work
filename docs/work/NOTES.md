@@ -355,3 +355,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0992: issue_sweep.py prints GitHub issues and PRs new or changed since the last sweep (2026-12-11)
 
 - note: redck.py deviations printed no process deviation lines.
+
+## T-0993: daily_report.py posts each new sdlc finding of the last 24 hours as a GitHub issue (2026-12-11)
+
+- note: T-0993-t0993:plugins/sdlc/scripts/daily_report.py:196 dedupe lists open issues with `--search '"<title>" in:title'` and then matches the marker in the returned bodies, rather than searching for the marker text itself. It is functionally the same and tested with the fake gh, but the live GitHub search behavior (the `[daily-report]` bracket handling and the 100-issue limit) is unverified because no real `gh` post was allowed.
+- note: the real-repo dry runs gave `no findings`, so no real finding was rendered end to end through `run`; the render path was exercised on a real fingerprint through `build_issue` and on canned findings through the selftest.
