@@ -629,6 +629,11 @@ seen=$(SDLC_BASE_SHA=leak brun planner)
 seen=$(brun builder)
 [[ "$seen" == "$b0" ]] || fail "base first builder: SDLC_BASE_SHA is '$seen', want HEAD $b0"
 [[ "$(bfile)" == "$b0" ]] || fail "base first builder: base-sha is '$(bfile)', want HEAD $b0"
+# T-0988: the runs.jsonl row carries the resolved base as base_sha (the record steps.py retag trusts); a planner row has none.
+[[ "$(jq -r 'select(.role == "builder") | .base_sha' "$brec/runs.jsonl" | tail -1)" == "$b0" ]] \
+  || fail "base first builder: runs.jsonl builder row base_sha is not HEAD $b0"
+[[ "$(jq -r 'select(.role == "planner") | has("base_sha")' "$brec/runs.jsonl" | tail -1)" == false ]] \
+  || fail "base planner: runs.jsonl planner row holds a base_sha"
 echo w >"$brepo/w.txt"
 bg add w.txt
 bg commit -q -m work

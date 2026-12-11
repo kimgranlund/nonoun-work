@@ -4601,15 +4601,25 @@ def red_retag(target, new):
 
 
 def dispatched_bases(d, top):
-    """The commits dispatch.py recorded as base_sha in the builder and solo *.dispatch.json files of d's records dir
-    (T-0973), as full shas; an empty set when none is recorded or readable."""
+    """The commits recorded as base_sha for the step (T-0973, T-0988), as full shas; an empty set when none is
+    recorded or readable. Two sources a builder does not write: the builder and solo *.dispatch.json files dispatch.py
+    left in d's records dir, and the base_sha run.sh put on a builder or solo row of that dir's runs.jsonl (a
+    run.sh-only flow, as on the Codex backend)."""
     found = set()
+    rd = records_of(d)
+
+    def note(rec):
+        if isinstance(rec, dict) and rec.get('role') in ('builder', 'solo') \
+                and (c := rev_commit(top, str(rec.get('base_sha') or '').strip())):
+            found.add(c)
     with contextlib.suppress(OSError):
-        for f in sorted(owned('base-sha', records_of(d)).glob('*.dispatch.json')):
+        for f in sorted(owned('base-sha', rd).glob('*.dispatch.json')):
             with contextlib.suppress(OSError, ValueError, AttributeError):
-                rec = json.loads(f.read_text(encoding='utf-8'))
-                if rec.get('role') in ('builder', 'solo') and (c := rev_commit(top, str(rec.get('base_sha') or '').strip())):
-                    found.add(c)
+                note(json.loads(f.read_text(encoding='utf-8')))
+        with contextlib.suppress(OSError):
+            for line in (owned('base-sha', rd) / 'runs.jsonl').read_text(encoding='utf-8').splitlines():
+                with contextlib.suppress(ValueError):
+                    note(json.loads(line))
     return found
 
 
@@ -4619,14 +4629,14 @@ def red_green_at_base(d, target, base, timeout):
     base under the worktree root tmp prefix (wtroot.tmp_root), removed after. A pre-edit redck.py control bound to
     the line and span at base whose result is red refuses before anything runs. No base (outside git) refuses. The
     base must be one dispatch.py recorded (dispatched_bases, T-0973): a `base:` line or a rewritten base-sha file
-    naming another commit is builder-writable, so it refuses. With no dispatch record (a run.sh-only flow) it
-    refuses too (T-0988): run.sh keeps no base but that base-sha file, so nothing a builder cannot write binds it."""
+    naming another commit is builder-writable, so it refuses. A base recorded by neither dispatch.py nor run.sh
+    (a base_sha on a runs.jsonl builder or solo row) refuses too (T-0988)."""
     if not base:
         return 'no base commit to run the span at (outside git)'
     recorded = dispatched_bases(d, exec_toplevel(d))
     if not recorded:
-        return ('no builder or solo dispatch record names a base for this step; a base: line or base-sha file is '
-                'builder-writable, so it is not proof (dispatch the step with dispatch.py to record one)')
+        return ('no builder or solo dispatch record or runs.jsonl row names a base for this step; a base: line or base-sha '
+                'file is builder-writable, so it is not proof (dispatch the step with dispatch.py or run.sh to record one)')
     if base not in recorded:
         return (f'base {base} is not the base dispatch.py recorded ({", ".join(sorted(recorded))}); a base: line or '
                 'base-sha file naming another commit is not proof')
@@ -7033,12 +7043,15 @@ def selftest():
                                         criterion=line, span=span, exit=0 if result == 'green' else 1,
                                         result=result, phase='pre-edit')) + '\n')
 
-        def rt_task(span=RT_SPAN, control=None, task_handoff=other, root=rt_repo / 'sdlc', recorded=rt_base):
+        def rt_task(span=RT_SPAN, control=None, task_handoff=other, root=rt_repo / 'sdlc', recorded=rt_base, row=None):
             t, d = a_task([('builder-L2.md', amend_b(span, rt_line(span, '(guard)')))], task_handoff=task_handoff,
                           root=root)
             if recorded:  # T-0988: a retag needs the base dispatch.py recorded
                 (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': recorded}),
                                                             encoding='utf-8')
+            if row:  # T-0988: the base_sha run.sh puts on its runs.jsonl builder row
+                with (d / 'runs.jsonl').open('a', encoding='utf-8') as fh:
+                    fh.write(json.dumps({'role': 'builder', 'file': 'builder-L2.md', 'base_sha': row}) + '\n')
             (d / 'handoff.md').write_text(A_HANDOFF.replace(f'- `{A_OLD}` (old check)', f'- {rt_line(span)}'),
                                           encoding='utf-8')
             if control is not None:
@@ -7089,7 +7102,7 @@ def selftest():
         (fg_repo / 'sdlc').mkdir()
         FG_SPAN = 'test -f flag.txt'
 
-        def fg_task(named=None, stored=None, recorded=fg_b):
+        def fg_task(named=None, stored=None, recorded=fg_b, row=None):
             t, d = a_task([('builder-L2.md', amend_b(FG_SPAN, rt_line(FG_SPAN, '(guard)')))], root=fg_repo / 'sdlc')
             h = A_HANDOFF.replace(f'- `{A_OLD}` (old check)', f'- {rt_line(FG_SPAN)}')
             (d / 'handoff.md').write_text(h + (f'base: {named}\n' if named else ''), encoding='utf-8')
@@ -7098,6 +7111,9 @@ def selftest():
             if recorded:
                 (d / 'builder-L2.dispatch.json').write_text(json.dumps({'role': 'builder', 'base_sha': recorded}),
                                                             encoding='utf-8')
+            if row:  # T-0988: the base_sha run.sh puts on its runs.jsonl builder row
+                with (d / 'runs.jsonl').open('a', encoding='utf-8') as fh:
+                    fh.write(json.dumps({'role': 'builder', 'file': 'builder-L2.md', 'base_sha': row}) + '\n')
             return t, d
         check('(amend) T-0973: a retag refuses a base: line or a rewritten base-sha naming an older ancestor than '
               'the dispatch-recorded base, and the honest base is still refused as red',
@@ -7111,6 +7127,17 @@ def selftest():
               amend_refused(*fg_task(named=fg_a, recorded=None), 'no builder or solo dispatch record')
               and amend_refused(*fg_task(stored=fg_a, recorded=None), 'no builder or solo dispatch record')
               and amend_refused(*rt_task(recorded=None), 'no builder or solo dispatch record'))
+        # T-0988 replan: a run.sh-only flow (the Codex backend) has no dispatch record but run.sh records the base it
+        # resolved as base_sha on its runs.jsonl builder row. The honest base applies; a forged base: line or
+        # rewritten base-sha that matches no recorded base still refuses.
+        check('(amend) T-0988: with no dispatch record and a runs.jsonl builder row naming the honest base, a forged '
+              'base: line or rewritten base-sha naming an older ancestor still refuses',
+              amend_refused(*fg_task(named=fg_a, recorded=None, row=fg_b), 'is not the base dispatch.py recorded')
+              and amend_refused(*fg_task(stored=fg_a, recorded=None, row=fg_b), 'is not the base dispatch.py recorded'))
+        t, d = rt_task(recorded=None, row=rt_base)
+        rc, _, _ = run_main(['amend', str(d)])
+        check('(amend) T-0988: with no dispatch record, a retag whose base equals the runs.jsonl base_sha applies',
+              rc == 0)
         t, d = rt_task()
         rc, _, _ = run_main(['amend', str(d)])
         check('(amend) T-0973: a retag whose base equals the dispatch-recorded base still applies', rc == 0)
