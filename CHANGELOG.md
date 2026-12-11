@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `steps.py` amend and swap refuse a retag base that neither a `dispatch.py` record nor a `run.sh` `runs.jsonl` row names; `run.sh` now records `base_sha` in its row, so the Codex backend keeps retagging (T-0988).
 - `sdlc`: `fanout.py land` bounds a main-checkout verifier pass by the lane branch's oldest unmerged commit when the branch has no reflog, and ignores that pass when there is no bound at all (T-0989).
 
 ## [1.0.34] - 2026-12-10
