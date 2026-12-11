@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-0995: a derived run duration ends at the role's last transcript line, so a run recorded late no longer counts the wait toward the time budget.
+
 ### Added
 
 - T-0993: `daily_report.py run` posts each new sdlc finding of the last 24 hours as a GitHub issue to `kimgranlund/nonoun-work` (or `report_target:`), deduped by marker, at most 3 a run, credential-shaped lines dropped.
