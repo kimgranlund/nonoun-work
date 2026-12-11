@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-0996 | [0996-icm-typed-folder-files](0996-icm-typed-folder-files/handoff.md) | Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root | feature | L4 | P2 | none | 🟡 claimed (branch lane/T-0996-t0996) |
-| T-0998 | [0998-gh-rest-for-cloud](0998-gh-rest-for-cloud/handoff.md) | issue_sweep, daily_report and other sdlc gh calls use gh api REST so they run in cloud threads | bug | L2 | P1 | none | 🔵 ready |
+| T-0998 | [0998-gh-rest-for-cloud](0998-gh-rest-for-cloud/handoff.md) | issue_sweep, daily_report and other sdlc gh calls use gh api REST so they run in cloud threads | bug | L2 | P1 | none | 🟡 claimed |
 | T-0997 | [0997-github-issue-tickets](0997-github-issue-tickets/handoff.md) | Tickets are GitHub issues: tickets.py reads, claims and closes them through gh | feature | L4 | P2 | T-0996, T-0998 | 🔵 ready |
 | T-0999 | [0999-migrate-repo-typed-files](0999-migrate-repo-typed-files/handoff.md) | Migrate this repository to typed ICM folder files with migrate-context, after the release that carries T-0996 | chore | L2 | P2 | T-0996 | 🔵 ready |
 | T-1000 | [1000-selftests-py313-root](1000-selftests-py313-root/handoff.md) | fleet_config and steps selftests pass on Python 3.13 and when run as root (cloud PR #118) | chore | L1 | P2 | none | 🔵 ready |
