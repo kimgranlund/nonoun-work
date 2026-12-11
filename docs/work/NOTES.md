@@ -365,3 +365,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/cost_estimate.py:342 the in-file "negative control" recomputes now - began inline rather than calling the old code path, so it cannot go red against a regression; the real red run was done externally.
 - note: plugins/sdlc/scripts/dispatch.py:1933 docstring line now exceeds the surrounding wrap width.
+
+## T-0998: issue_sweep, daily_report and other sdlc gh calls use gh api REST so they run in cloud threads (2026-12-11)
+
+- note: no builder-*.md exists in the artifacts dir, so the fixtures list for criterion 1 is recorded here instead.
