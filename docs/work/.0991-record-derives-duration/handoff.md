@@ -2,7 +2,7 @@
 id: T-0991
 title: "dispatch.py record fills duration_ms when the caller passes none"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ Every recorded solo and verifier run has a `duration_ms` in its `runs.jsonl` row
 
 ## Constraints
 - The failing test lands with the fix. No em dashes. No changelog, no version bump.
+
+## Outcome
+
+2026-12-10 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 06426ae1f1bb
+- Changed: see commits
+- Commits: b60678d T-0991: record derives duration_ms; b580442 T-0991: record lane T-0991-t0991
+- Check: 1 `python3 plugins/sdlc/scripts/dispatch.py selftest` exits 0, and the new case fails with the fix ...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0; `git diff --check` clean: pass
+- Follow-up: note: plugins/sdlc/scripts/solo_run.py:405 also derives duration for solo... -> notes.md

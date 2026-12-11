@@ -347,3 +347,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0990: onboard setup refreshes the Contents block of docs/goals and docs/kpi when a file is added (2026-12-10)
 
 - note: docs/references/CONTEXT.md managed block also reports "edited by hand" at base and now; not this ticket's scope.
+
+## T-0991: dispatch.py record fills duration_ms when the caller passes none (2026-12-10)
+
+- note: plugins/sdlc/scripts/solo_run.py:405 also derives duration for solo rows from the prepare ts, matching the handoff's solo path; covered by its own selftest case.
