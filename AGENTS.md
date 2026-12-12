@@ -88,3 +88,29 @@ If a required check cannot run, report it as unverified and explain the limitati
 Summarize the change, checks actually run, and remaining limitations. Update affected guidance, not every document that mentions the subsystem.
 Commit completed maintenance work with `Co-Authored-By: Codex <noreply@openai.com>` when authored by Codex, or the current agent's appropriate attribution. Push only when the user has asked for it.
 Record historical benchmark results and validation evidence in dated reports, not this entry point. Git history retains earlier operating decisions.
+
+<!-- sdlc:routes:start v1 sha256:dbb4504bbe7e -->
+## Folder routes
+
+- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; [INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there
+- `.sdlc/messages/`: [CONTEXT.md](.sdlc/messages/CONTEXT.md) first
+- `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; [INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or changing a file there
+- `docs/goals/`: [CONTEXT.md](docs/goals/CONTEXT.md) first; [INDEX.md](docs/goals/INDEX.md) to find a file
+- `docs/kpi/`: [CONTEXT.md](docs/kpi/CONTEXT.md) first; [INDEX.md](docs/kpi/INDEX.md) to find a file
+- `docs/other/`: [CONTEXT.md](docs/other/CONTEXT.md) first; [INDEX.md](docs/other/INDEX.md) to find a file
+- `docs/planning/`: [CONTEXT.md](docs/planning/CONTEXT.md) first; [INDEX.md](docs/planning/INDEX.md) to find a file
+- `docs/planning/generative-constructs/`: [CONTEXT.md](docs/planning/generative-constructs/CONTEXT.md) first; [INDEX.md](docs/planning/generative-constructs/INDEX.md) to find a file
+- `docs/planning/repo-onboarding/`: [CONTEXT.md](docs/planning/repo-onboarding/CONTEXT.md) first; [INDEX.md](docs/planning/repo-onboarding/INDEX.md) to find a file
+- `docs/references/`: [CONTEXT.md](docs/references/CONTEXT.md) first; [INDEX.md](docs/references/INDEX.md) to find a file
+- `docs/reports/`: [CONTEXT.md](docs/reports/CONTEXT.md) first
+- `docs/reports/supervisor-live-run/`: [CONTEXT.md](docs/reports/supervisor-live-run/CONTEXT.md) first
+- `docs/specs/`: [CONTEXT.md](docs/specs/CONTEXT.md) first; [INDEX.md](docs/specs/INDEX.md) to find a file
+- `docs/specs/doc-standards/`: [CONTEXT.md](docs/specs/doc-standards/CONTEXT.md) first; [INDEX.md](docs/specs/doc-standards/INDEX.md) to find a file
+- `docs/specs/generative-constructs/`: [CONTEXT.md](docs/specs/generative-constructs/CONTEXT.md) first; [INDEX.md](docs/specs/generative-constructs/INDEX.md) to find a file
+- `docs/specs/new-skills/`: [CONTEXT.md](docs/specs/new-skills/CONTEXT.md) first; [INDEX.md](docs/specs/new-skills/INDEX.md) to find a file
+- `docs/specs/repo-onboarding/`: [CONTEXT.md](docs/specs/repo-onboarding/CONTEXT.md) first; [INDEX.md](docs/specs/repo-onboarding/INDEX.md) to find a file
+- `docs/specs/sdlc/`: [CONTEXT.md](docs/specs/sdlc/CONTEXT.md) first; [INDEX.md](docs/specs/sdlc/INDEX.md) to find a file
+- `docs/work/`: [CONTEXT.md](docs/work/CONTEXT.md) first
+- `docs/work/evals/`: [CONTEXT.md](docs/work/evals/CONTEXT.md) first
+- `docs/work/proposals/`: [CONTEXT.md](docs/work/proposals/CONTEXT.md) first
+<!-- sdlc:routes:end -->

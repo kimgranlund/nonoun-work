@@ -209,16 +209,17 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
   0. claims   (T-0875) a path the lane changed that meets another open lane's own claim stops with its `owned by`
               lines before anything is recorded, committed or merged; append matches print and go on. Skipped when
               the tree is clean and the branch is in into. finish --no-ticket runs it first too.
-  1. record   dispatch.py record each *.dispatch.json in the ticket's records dir in the lane tree: a verifier whose
-              attempt is still running (--verifier-transcript prices it), and the solo (--transcript prices its row
+  1. record   dispatch.py record each *.dispatch.json in the ticket's records dir in the lane tree (and in its step-<n>/
+              dirs, T-1002): a verifier whose attempt is still running (--verifier-transcript prices it), and the solo (--transcript prices its row
               once; it is idempotent); `nothing pending` when neither is due. --verifier-agent-id ID (--solo-agent-id
               for the solo, T-0800) finds subagents/agent-<ID>.jsonl under the Claude projects folder as dispatch.py
               record --agent-id does (a --transcript or --verifier-transcript names it instead), passes --agent-id,
               --tool-uses and --duration-ms read from it (cost_estimate.transcript_activity; tokens and the result come
               from the transcript inside record); for the verifier then dispatch.py prune --done <dispatch name>, printed
               `; pruned <name>` (the solo is queued later, by the land); no transcript found stops.
-  2. verdict  the newest verifier result there must say pass; anything else (fail, none) stops before any commit or
-              merge: finish never closes without a pass verdict.
+  2. verdict  the newest verifier result there must say pass; with live step-<n>/ dirs (a chain ticket, T-1002) each
+              step's newest verifier result must say pass instead (tickets.gated_verifiers, the close gate's rows);
+              anything else (fail, none) stops before any commit or merge: finish never closes without a pass verdict.
   3. commit   a dirty lane tree is committed as `<id>: <title>` (logs and lock files left out); else `commit: clean`.
               First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
               CLAUDE.md) in the lane, committed or not, that no scope line of the ticket's handoff (Do, Scope, Files) names (the path or a folder
@@ -1574,7 +1575,8 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     done = []
     rfolder = owner_root('records', tree).parent / folder.relative_to(tree)  # T-0752: the tree that owns the records
     rdir = order.records_dir(rfolder)
-    for df in sorted(rdir.glob('*.dispatch.json')) if rdir.is_dir() else ():
+    pending = sorted(rdir.glob('*.dispatch.json')) + sorted(rdir.glob('step-*/*.dispatch.json')) if rdir.is_dir() else ()
+    for df in pending:  # T-1002: a chain ticket's step verifiers dispatch from step-<n>/
         rec = read_json(df) or {}
         if rec.get('role') == 'verifier':
             att = read_json(rec.get('attempt_file') or '') or {}
@@ -1598,13 +1600,23 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
             done[-1] += f'; pruned {rec["name"]}'
     say('record: ' + ('; '.join(done) or 'nothing pending'))
 
-    # 2. verdict: the newest verifier result of the lane's records dir must pass, before anything is committed or merged
-    newest = order.newest(str(rfolder), 'verifier')
-    verdict = results.key_value(newest, 'verifier') if newest else None
-    if verdict != 'pass':
-        return stop('verdict', f'{verdict or "no verifier result"}' + (f' ({os.path.basename(newest)})' if newest else '') +
-                    '; nothing merged')
-    say(f'verdict: pass ({os.path.basename(newest)})')
+    # 2. verdict: the newest verifier result of the lane's records dir must pass, before anything is committed or merged;
+    # a chain ticket (live step-<n>/ dirs) needs each step's newest verifier to pass, as tickets.py close does (T-1002)
+    if tickets.live_steps(rfolder):
+        rows = tickets.gated_verifiers(rfolder, [])
+        bad = [r for r in rows if r['verdict'] != 'pass']
+        if bad:
+            return stop('verdict', ', '.join(f"{r['label']} {r['verdict'] or 'no verifier result'}"
+                                             + (f" ({os.path.basename(r['path'])})" if r['path'] else '') for r in bad)
+                        + '; nothing merged')
+        say('verdict: pass (' + ', '.join(f"{r['label']}/{os.path.basename(r['path'])}" for r in rows) + ')')
+    else:
+        newest = order.newest(str(rfolder), 'verifier')
+        verdict = results.key_value(newest, 'verifier') if newest else None
+        if verdict != 'pass':
+            return stop('verdict', f'{verdict or "no verifier result"}' + (f' ({os.path.basename(newest)})' if newest else '') +
+                        '; nothing merged')
+        say(f'verdict: pass ({os.path.basename(newest)})')
 
     # 3. commit: the lane's uncommitted work as `<id>: <title>`, never a host-loaded root file its handoff does not name
     stray = stray_root(tree, into, folder / 'handoff.md')  # STRAY-ROOT
@@ -5354,12 +5366,13 @@ FIN_ENV = {'SDLC_GATE_SLOTS': '0'}  # the land gate runs bare: no machine-wide g
 FIN_VERDICT = '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\n{}\n\n## Evidence\nran\n'
 
 
-def finish_fixture(script, base, label, verdict='pass', gate=None):
-    """A repo tracking .sdlc/ (not .sdlc/runtime/) with claimed ticket T-0001 (size L2) and a solo lane on it: one
-    commit, one uncommitted file and a verifier result with the given verdict in the lane's records dir."""
+def finish_fixture(script, base, label, verdict='pass', gate=None, size='L2'):
+    """A repo tracking .sdlc/ (not .sdlc/runtime/) with claimed ticket T-0001 (size L2, or size) and a solo lane on it: one
+    commit, one uncommitted file and a verifier result with the given verdict in the lane's records dir. size L4 makes
+    it a chain ticket, which fanout.py land merges as a full lane (T-1002)."""
     t = Fixture(base, script, label)
     files = {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
-             '.sdlc/0001-fin/handoff.md': '---\nid: T-0001\ntitle: "Finish me"\ntype: feature\nstatus: claimed\nsize: L2\n'
+             '.sdlc/0001-fin/handoff.md': '---\nid: T-0001\ntitle: "Finish me"\ntype: feature\nstatus: claimed\nsize: ' + size + '\n'
                                           'priority: P2\ndepends: []\ncreated: 2026-10-15\nclaimed_by: claude 2026-10-15\n---\n\n'
                                           '## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n'}
     if gate:
@@ -5444,6 +5457,33 @@ def case_finish_fail(script, base):
         fails.append('finish fail: main or the lane branch moved')
     if finish_state(t, b, leaf) != ('claimed', True, True, False) or not (tree / 'fin2.txt').is_file():
         fails.append(f'finish fail: want the ticket claimed and the lane whole, got {finish_state(t, b, leaf)}')
+    return fails
+
+
+def case_finish_chain(script, base):
+    """T-1002: a chain task (step-1/ and step-2/ in its records dir, no ticket-level verifier result) finishes when
+    each step's newest verifier passes, and stops at verdict, naming the step, when one step's newest verifier fails."""
+    fails = []
+    for label, step2, want_rc in (('finish-chain', ('fail', 'pass'), 0), ('finish-chain-fail', ('pass', 'fail'), 1)):
+        t, leaf, tree, b = finish_fixture(script, base, label, verdict=None, size='L4')
+        rd = order.records_dir(tree / '.sdlc' / '0001-fin', create=True)
+        for n, verdicts in ((1, ('pass',)), (2, step2)):
+            (rd / f'step-{n}').mkdir()
+            for i, v in enumerate(verdicts):  # the second write is the newer attempt (verifier-L2-2.md)
+                f = rd / f'step-{n}' / ('verifier-L2.md' if i == 0 else f'verifier-L2-{i + 1}.md')
+                f.write_text(FIN_VERDICT.format(v))
+                os.utime(f, (1_700_000_000 + i, 1_700_000_000 + i))
+        main0 = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if want_rc == 0:
+            if rc or 'verdict: pass (step-1/verifier-L2.md, step-2/verifier-L2-2.md)' not in o \
+                    or f'lane: closed {leaf}' not in o or finish_state(t, b, leaf) != ('done', False, False, False):
+                fails.append(f'finish chain: want exit 0, both steps pass, closed and landed, got {rc} '
+                             f'{finish_state(t, b, leaf)}: {o}')
+        elif rc != 1 or 'verdict: stopped: step-2 fail (verifier-L2-2.md); nothing merged' not in o \
+                or t.g('rev-parse', 'main') != main0 or finish_state(t, b, leaf) != ('claimed', True, True, False):
+            fails.append(f'finish chain fail: want exit 1 at verdict naming step-2, main unmoved, got {rc} '
+                         f'{finish_state(t, b, leaf)}: {o}')
     return fails
 
 
@@ -5603,6 +5643,32 @@ def case_finish_agent_id(script, base):
         fails.append(f'finish agent: {got["name"]} is still in the prune queue')
     if finish_state(t, b, leaf) != ('done', False, False, False):
         fails.append(f'finish agent: want (done, no tree, no branch, no finish branch), got {finish_state(t, b, leaf)}')
+    return fails
+
+
+def case_finish_chain_record(script, base):
+    """T-1002: finish --verifier-agent-id records a step verifier whose dispatch sits in step-1/ of the records dir (a
+    chain ticket), then reads that step's verdict and lands."""
+    t, leaf, tree, b = finish_fixture(script, base, 'finish-chain-record', verdict=None, size='L4')
+    sd = order.records_dir(tree / '.sdlc' / '0001-fin', create=True) / 'step-1'
+    sd.mkdir()
+    (sd / 'handoff.md').write_text('## Task goal\nfinish\n\n## Step 1: fin\nlevel: L2\n### Do\n1. write fin.txt\n\n'
+                                   '## Acceptance criteria\n1. fin.txt exists\n')
+    env = dict(FIN_ENV, SDLC_CLAUDE_PROJECTS=str(base / 'projects'), SDLC_DISPATCH_PARENT_PID=str(os.getpid()))
+    r = subprocess.run([sys.executable, str(HERE / 'dispatch.py'), 'prepare', 'verifier', 'L2', str(sd / 'handoff.md'),
+                        '--solo-model', 'sonnet'], cwd=str(tree), capture_output=True, text=True, env=dict(os.environ, **env))
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        return [f'finish chain record: fixture prepare failed: {r.returncode} {r.stdout} {r.stderr}']
+    if not (sd / 'verifier-L2.dispatch.json').is_file():
+        return [f'finish chain record: fixture prepare wrote no step-1/verifier-L2.dispatch.json: {sorted(os.listdir(sd))}']
+    agent_transcript(base, 'ag-step', '## Verdict\npass\n\n## Evidence\nran\n')
+    rc, o = t.lanes('finish', leaf, '--verifier-agent-id', 'ag-step', env=env)
+    fails = [] if rc == 0 and f'finish: {leaf} done' in o else [f'finish chain record: want exit 0 and done, got {rc}: {o}']
+    for want in ('record: verifier-L2.dispatch.json', 'verdict: pass (step-1/verifier-L2.md)', 'land: merged '):
+        if want not in o:
+            fails.append(f'finish chain record: no {want!r} in: {o}')
     return fails
 
 
@@ -5953,6 +6019,9 @@ def run_selftest(script, src, base, cases):
         need('finish resume', case_finish_resume(script, base),
              'after a stop between merge and close a rerun closes and removes the lane with no second merge')
         need('finish fail', case_finish_fail(script, base), 'a fail verdict stops before any commit or merge')
+        need('finish chain', case_finish_chain(script, base),
+             'a chain task whose step verifiers each pass (no ticket-level result) finishes; a failing newest step verifier '
+             'stops at verdict naming the step, nothing merged (T-1002)')
         need('finish stray root', case_finish_stray_root(script, base),
              'an unnamed host-loaded root file (.mcp.json uncommitted, AGENTS.md committed) stops finish at scope naming '
              'each, nothing committed or merged; named in the handoff, the lane lands (T-0938)')
@@ -5967,6 +6036,8 @@ def run_selftest(script, src, base, cases):
              'with main tracking an upstream, lane_landing: local commits the claim; a PR repo commits nothing (T-0804)')
         need('finish agent id', case_finish_agent_id(script, base),
              'finish --verifier-agent-id records tokens, tool uses and duration from the transcript, prunes, then lands (T-0800)')
+        need('finish chain record', case_finish_chain_record(script, base),
+             'finish --verifier-agent-id records a pending step-<n>/ verifier dispatch of a chain ticket, then lands (T-1002)')
         need('finish backup bg', case_finish_backup_bg(script, base),
              'finish --backup returns while the push still runs and prints the background log path (T-0800)')
         need('finish backup failed', case_finish_backup_failed(script, base),

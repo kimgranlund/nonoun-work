@@ -4,6 +4,14 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-1002: `lanes.py finish` lands a full-chain ticket when every step's newest verifier passes (the `tickets.py close` rule), and records a pending step verifier dispatch.
+
+### Changed
+
+- T-0999: this repository uses the typed ICM folder files: `migrate-context --apply` moved every `.sdlc/` and `docs/` pair, the root `AGENTS.md` routes block declares 21 folders, and the `docs/reports/supervisor-live-run` evidence pair moved with `--path`.
+
 ## [1.0.38] - 2026-12-12
 
 Report: [docs/reports/2026-12-12-release-1-0-38.md](docs/reports/2026-12-12-release-1-0-38.md). Marketplace release: `sdlc` 1.6.4 and `context` 0.10.5; `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It adds typed ICM folder files routed from the root `AGENTS.md`, and makes sdlc's GitHub calls work in cloud threads.
