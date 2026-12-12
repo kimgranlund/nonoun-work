@@ -328,7 +328,11 @@ send notes to `<R>/notes/notes.md`. When docs/layout.md declares folder contract
 above is CONTEXT.md instead (work/ and notes/ without a stub), and <root>/AGENTS.md and tickets/AGENTS.md stay
 managed as forwarders to it (ROUTER_FORWARD, TICKETS_FORWARD) beside their CLAUDE.md stubs, for the write-once
 handoffs whose `router:` line names them; the first write of a missing CONTEXT.md moves the text outside its
-AGENTS.md's block into it byte for byte and leaves the forwarder as its block alone (T-0930); an undeclared repo's
+AGENTS.md's block into it byte for byte and leaves the forwarder as its block alone (T-0930). When docs/layout.md also
+declares `## Typed folder files` (T-0996, typed_declared) the router <root>/CONTEXT.md stops before `## Procedures`
+and links <root>/INSTRUCTIONS.md, which holds `# Working in <root>` and the procedures; no forwarder and no CLAUDE.md
+stub is written (an existing one is left for the migration), and write_roadmap ends with onboard.refresh_routes, so
+the root AGENTS.md routes block declares a new router or work root file at once; an undeclared repo's
 files are byte for byte the legacy ones. Every command that regenerates the roadmap (new, close, roadmap, archive, number)
 regenerates them. The block uses onboard.py's managed-block format and helpers (wrap_block, find_block,
 digest, has_import, _replace_region, _append_region; same scripts/ dir, standard library only): a missing
@@ -2776,6 +2780,7 @@ def write_roadmap(root, ts):
     write_router(root, ts)
     import messages  # same scripts/ dir; local so board, fanout and traces, which import tickets to parse, skip it
     messages.write_entries(os.path.join(root, 'messages'))
+    onboard.refresh_routes(str(file_base(root)))  # T-0996: a new router or work root file is declared at once
     return path
 
 
@@ -3048,6 +3053,13 @@ block: do not edit inside it.
 """  # T-0925: <T>/AGENTS.md beside <T>/CONTEXT.md under `ticket_root: tickets` in a declared repo
 
 ROUTER_MAILBOX = 'follow `messages/AGENTS.md` to send'  # T-0930: messages/CONTEXT.md in a declared repo
+ROUTER_MAILBOX_LINE_END = 'a message with `<plugin-root>/scripts/messages.py`.\n'
+TYPED_INSTRUCTIONS = 'INSTRUCTIONS.md'  # T-0996: the typed router's procedures file, beside <R>/CONTEXT.md
+TYPED_INSTRUCTIONS_TITLE = '# Working in <R>\n\n'
+TYPED_PROCEDURES_LINE = ('Create, claim and close a ticket: follow [`INSTRUCTIONS.md`](INSTRUCTIONS.md), which holds the '
+                         'procedures and the folder layout.\n')
+ROUTER_SUPERVISOR_LINE = ('- Watcher: `supervisor/` is the git-ignored idle-host watcher folder; follow '
+                          '`supervisor/CONTEXT.md` once `<plugin-root>/scripts/supervisor.py init` has written it.\n')
 ROUTER_HERE = '- Ticket folders: next to this file.'
 ROUTER_TICKETS = '- Ticket folders: `tickets/`; the same procedures are in `tickets/AGENTS.md`.'
 ROUTER_WORK = '- Ticket folders: `<T>/`, the work root `work_root:` in `<R>/config` names.'  # T-0623
@@ -3078,6 +3090,14 @@ def folder_contracts_declared(root):
     return roots.contracts_declared(file_base(root))
 
 
+def typed_declared(root):
+    """True when the repo's docs/layout.md (under file_base(root)) declares typed folder files (T-0996,
+    roots.typed_declared). Then the router is <root>/CONTEXT.md without `## Procedures`, the procedures are
+    <root>/INSTRUCTIONS.md (TYPED_INSTRUCTIONS_TITLE plus the `## Procedures` text), and no forwarder AGENTS.md and no
+    CLAUDE.md stub is managed."""
+    return roots.typed_declared(file_base(root))
+
+
 def contract_name(root):
     """The name of every managed router and entry file (T-0922, T-0925): onboard.CONTRACT (CONTEXT.md) in a declared
     repo (folder_contracts_declared), else AGENTS.md beside a CLAUDE.md stub."""
@@ -3097,12 +3117,17 @@ def router_files(root):
     never deleted or rewritten here. There the router is <root>/CONTEXT.md and the procedures tickets/CONTEXT.md
     (T-0925): <root>/AGENTS.md and tickets/AGENTS.md stay managed as forwarders (kind 'forward', for the write-once
     handoffs whose `router:` line names them) beside their CLAUDE.md stubs, and work/ and notes/ get CONTEXT.md
-    alone, their legacy pairs no longer managed."""
+    alone, their legacy pairs no longer managed. In a typed repo (typed_declared, T-0996) the router is
+    <root>/CONTEXT.md plus <root>/INSTRUCTIONS.md, and no forwarder or CLAUDE.md stub is managed anywhere: an
+    existing one is left untouched, because only the migration removes it."""
     name = contract_name(root)
     out = [(name, root / name, 'agents')]
-    if name != 'AGENTS.md':
+    if typed_declared(root):  # T-0996: CONTEXT.md and INSTRUCTIONS.md, no forwarder, no stub
+        out.append((TYPED_INSTRUCTIONS, root / TYPED_INSTRUCTIONS, 'agents'))
+    elif name != 'AGENTS.md':
         out.append(('AGENTS.md', root / 'AGENTS.md', 'forward'))
-    out.append(('CLAUDE.md', root / 'CLAUDE.md', 'claude'))
+    if not typed_declared(root):
+        out.append(('CLAUDE.md', root / 'CLAUDE.md', 'claude'))
     wd = work_dir(root)
     if wd is not None:
         t = router_paths(root)[1]
@@ -3111,9 +3136,10 @@ def router_files(root):
             out.append((f'{t}/CLAUDE.md', wd / 'CLAUDE.md', 'claude'))
     if ticket_dir(root) != root and wd is None:
         out.append((f'tickets/{name}', root / 'tickets' / name, 'agents'))
-        if name != 'AGENTS.md':
-            out.append(('tickets/AGENTS.md', root / 'tickets' / 'AGENTS.md', 'forward'))
-        out.append(('tickets/CLAUDE.md', root / 'tickets' / 'CLAUDE.md', 'claude'))
+        if not typed_declared(root):
+            if name != 'AGENTS.md':
+                out.append(('tickets/AGENTS.md', root / 'tickets' / 'AGENTS.md', 'forward'))
+            out.append(('tickets/CLAUDE.md', root / 'tickets' / 'CLAUDE.md', 'claude'))
     if layout_paths(root).layout == 'topics':
         for d in ('work', 'notes'):
             out.append((f'{d}/{name}', root / d / name, 'agents'))
@@ -3185,7 +3211,10 @@ def router_bodies(root, ts):
     lines, notes to W/NOTES.md) and W/AGENTS.md (W/CONTEXT.md in a declared repo, T-0922) gets WORK_ROOT_TEMPLATE,
     an entry pointing to the router. In a declared repo (T-0925) every AGENTS.md label above is CONTEXT.md, the
     texts link CONTEXT.md and list it at the top of <R>, and the forwarders <root>/AGENTS.md and tickets/AGENTS.md
-    get ROUTER_FORWARD and TICKETS_FORWARD. An undeclared repo's text is byte for byte the legacy text."""
+    get ROUTER_FORWARD and TICKETS_FORWARD. In a typed repo (T-0996) the router CONTEXT.md is that text up to, not
+    including, `## Procedures`, plus ROUTER_SUPERVISOR_LINE after the Mailbox line and TYPED_PROCEDURES_LINE at the
+    end; INSTRUCTIONS.md is TYPED_INSTRUCTIONS_TITLE plus the `## Procedures` text byte for byte; no forwarder.
+    An undeclared repo's text is byte for byte the legacy text."""
     r, t = router_paths(root)
     name = contract_name(root)
     wd = work_dir(root)
@@ -3218,12 +3247,19 @@ def router_bodies(root, ts):
             raise RuntimeError(f'router Mailbox swap hits {body.count(ROUTER_MAILBOX)} times, expected 1')
         body = body.replace(ROUTER_MAILBOX, ROUTER_MAILBOX.replace('AGENTS.md', name))
         work_entry = work_entry.replace('/AGENTS.md', f'/{name}')
+    typed = typed_declared(root)
+    if typed:  # T-0996: a supervisor line beside the Mailbox line, so .sdlc/supervisor/CONTEXT.md is reachable
+        body = body.replace(ROUTER_MAILBOX_LINE_END, ROUTER_MAILBOX_LINE_END + ROUTER_SUPERVISOR_LINE, 1)
     out = {name: body.replace('<CMD>', cmd).replace('<R>', r).replace('<T>', t)}
-    if name != 'AGENTS.md':
+    if typed:  # T-0996: the router keeps everything above ## Procedures; INSTRUCTIONS.md holds the procedures
+        at = out[name].index('## Procedures\n')
+        out[TYPED_INSTRUCTIONS] = TYPED_INSTRUCTIONS_TITLE.replace('<R>', r) + out[name][at:]
+        out[name] = out[name][:at] + TYPED_PROCEDURES_LINE
+    elif name != 'AGENTS.md':
         out['AGENTS.md'] = ROUTER_FORWARD.replace('<R>', r)
     if nested:
         out[f'tickets/{name}'] = tickets_body.replace('<CMD>', cmd).replace('<R>', r).replace('<T>', t)
-        if name != 'AGENTS.md':
+        if name != 'AGENTS.md' and not typed:
             out['tickets/AGENTS.md'] = TICKETS_FORWARD.replace('<T>', t)
     if wd is not None:
         up = pathlib.Path(os.path.relpath(root.resolve(), wd.resolve())).as_posix()
@@ -7160,6 +7196,44 @@ def selftest():
                    and not (uw / 'CONTEXT.md').exists() and 'follow `docs/AGENTS.md`' in tr_text(ur / BY_HAND))
         expect('work_root declared: backticked `- `CONTEXT.md`` also declares',
                folder_contracts_declared(declared_root('wr-decl-tick', '## Folder contracts\n- `CONTEXT.md`\n')[0]))
+
+        # ---- T-0996: a typed repo (`## Typed folder files`) gets .sdlc/CONTEXT.md without `## Procedures` and
+        # .sdlc/INSTRUCTIONS.md holding them, no forwarder and no stub; a legacy router: value still passes ----
+        def typed_blk(path):
+            f = onboard.find_block(tr_text(path)) if path.is_file() else None
+            return f.block.text if f is not None and f.status == 'block' else ''
+
+        typed_layout = declared + '\n## Typed folder files\n\n- INDEX.md\n- INSTRUCTIONS.md\n- CONTRIBUTING.md\n'
+        yr, yw = declared_root('wr-typed', typed_layout)
+        subprocess.run(['git', 'init', '-q', str(yr.parent)], check=True)
+        (yr / 'AGENTS.md').write_text('old forwarder, left for the migration\n', encoding='utf-8')
+        rc, out, err = run(yr, 'new', ('chore', 'a'))
+        yctx, yins, dctx = typed_blk(yr / 'CONTEXT.md'), typed_blk(yr / 'INSTRUCTIONS.md'), typed_blk(dr / 'CONTEXT.md')
+        yh = yw / '0001-a' / 'handoff.md'
+        routes = tr_text(yr.parent / 'AGENTS.md') if (yr.parent / 'AGENTS.md').is_file() else ''
+        expect(f'typed: new writes .sdlc/CONTEXT.md and INSTRUCTIONS.md (the declared procedures byte for byte), no '
+               f'stub or mailbox forwarder, keeps an old forwarder, and declares them in the routes block: rc={rc} '
+               f'{err!r} {yctx[-200:]!r} {routes!r}',
+               rc == 0 and '## Stages' in yctx and '## Procedures' not in yctx and '](INSTRUCTIONS.md)' in yctx
+               and '`supervisor/CONTEXT.md`' in yctx and yins.startswith('# Working in .sdlc\n\n## Procedures\n')
+               and '## Procedures' in dctx and yins[yins.index('## Procedures'):] == dctx[dctx.index('## Procedures'):]
+               and not (yr / 'CLAUDE.md').exists() and not (yr / 'messages' / 'AGENTS.md').exists()
+               and not (yr / 'messages' / 'CLAUDE.md').exists() and (yr / 'messages' / 'CONTEXT.md').is_file()
+               and tr_text(yr / 'AGENTS.md') == 'old forwarder, left for the migration\n'
+               and '\nrouter: .sdlc/CONTEXT.md  # how to claim and close this ticket\n' in tr_text(yh)
+               and '](.sdlc/INSTRUCTIONS.md)' in routes and '](.sdlc/messages/CONTEXT.md)' in routes
+               and '](docs/work/CONTEXT.md)' in routes)
+        rc, out, err = run(yr, 'check')
+        expect(f'typed: check passes with no forwarder or stub: rc={rc} {err!r}', rc == 0)
+        (yr / 'AGENTS.md').unlink()
+        yh.write_text(tr_text(yh).replace('router: .sdlc/CONTEXT.md', 'router: .sdlc/AGENTS.md'), encoding='utf-8')
+        rc, out, err = run(yr, 'check')
+        expect(f'typed: a handoff with router: .sdlc/AGENTS.md passes check and resolves to .sdlc/CONTEXT.md: rc={rc} '
+               f'{err!r}', rc == 0 and roots.router_target(yr.parent, '.sdlc/AGENTS.md') == yr.parent / '.sdlc' / 'CONTEXT.md')
+        (yr / 'INSTRUCTIONS.md').unlink()  # negative control: the procedures file is checked
+        rc, out, err = run(yr, 'check')
+        expect(f'typed: a missing .sdlc/INSTRUCTIONS.md fails check: rc={rc} {err!r}',
+               rc == 1 and 'INSTRUCTIONS.md: router block missing' in err)
 
         # ---- T-0925: a declared repo moves the .sdlc router to .sdlc/CONTEXT.md; .sdlc/AGENTS.md stays as a managed
         # forwarder for the write-once handoffs whose router: line names it ----

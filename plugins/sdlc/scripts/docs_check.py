@@ -58,8 +58,9 @@ exist (relative to the design's folder, or a `docs/` path) is a warning.
 D-16, D-17 and D-18 (T-0996) run only in a typed repo (roots.typed_declared: docs/layout.md declares `## Typed folder
 files`; docs/specs/repo-onboarding/icm-layout.md, Typed folder files) and report paths from the repository root.
 D-16 error: a typed file (CONTEXT.md, INDEX.md, INSTRUCTIONS.md, CONTRIBUTING.md) in the routes source set
-(onboard.route_sources over the git-visible files) that the routes block of the root AGENTS.md does not link.
-D-17 error, on AGENTS.md: a routes-block link whose target does not exist. D-18 error: an AGENTS.md or CLAUDE.md on
+(onboard.route_sources over the git-visible files), plus the mailbox's .sdlc/messages/CONTEXT.md when it is on disk,
+that the routes block of the root AGENTS.md does not link. D-17 error, on AGENTS.md: a routes-block link whose target
+does not exist, except the fixed mailbox entry (onboard.MAILBOX_ROUTE), which a lane checkout lacks. D-18 error: an AGENTS.md or CLAUDE.md on
 disk under .sdlc/ (.sdlc/runtime/ excluded) or docs/; a typed repo keeps them at the root only. The environment
 switch DOCS_CHECK_SELFTEST_NO_TYPED=1 turns all three off (the selftest's negative controls).
 """
@@ -567,12 +568,15 @@ def typed_rules(root, repo, on):
     links = [re.split(r'[#?]', t, 1)[0] for t in onboard.routes_links(repo.text(onboard.ROUTES_PATH))]
     if on('D-16'):
         linked = {os.path.normpath(t).replace(os.sep, '/') for t in links if t}
-        for rel in onboard.route_sources(repo.files):
+        mailbox = [onboard.MAILBOX_ROUTE] if os.path.isfile(os.path.join(root, onboard.MAILBOX_ROUTE)) else []
+        for rel in onboard.route_sources(repo.files) + mailbox:
             if rel not in linked:
                 out.append(Finding('error', 'D-16', rel, 'typed file not declared in the routes block of %s; run '
                                    'onboard.py setup to refresh the block' % onboard.ROUTES_PATH))
     if on('D-17'):
         for t in links:
+            if t and os.path.normpath(t).replace(os.sep, '/') == onboard.MAILBOX_ROUTE:
+                continue  # the fixed mailbox entry: a lane checkout has no mailbox
             if not t or not os.path.isfile(os.path.join(root, t)):
                 out.append(Finding('error', 'D-17', onboard.ROUTES_PATH, 'routes link does not resolve: %s' % t))
     if on('D-18'):
@@ -1313,7 +1317,8 @@ def _typed_fixture(tmp, layout=None):
 
 def gate_typed(runner):
     """D-16 to D-18 (T-0996): a typed repo with a current routes block is clean; an undeclared INSTRUCTIONS.md is
-    D-16, a routes link to a missing file D-17, a nested AGENTS.md D-18 (not under .sdlc/runtime/); the switch turns
+    D-16, a routes link to a missing file D-17, a nested AGENTS.md D-18 (not under .sdlc/runtime/); the fixed mailbox
+    entry with no mailbox on disk is no D-17, and a mailbox on disk the block does not declare is D-16; the switch turns
     all three off, and a v2 repo holding .sdlc/AGENTS.md raises no D-18."""
     typed = ('D-16', 'D-17', 'D-18')
 
@@ -1339,6 +1344,19 @@ def gate_typed(runner):
         _write(tmp, 'docs/specs/AGENTS.md', '# Specs\n')
         if got(tmp) != [('D-18', 'docs/specs/AGENTS.md')]:
             raise GateFailure('a nested AGENTS.md gave %r' % got(tmp))
+        os.remove(os.path.join(tmp, 'docs/specs/AGENTS.md'))
+        _write(tmp, '.sdlc/config', 'work_root: docs/tickets\n')  # the fixed mailbox entry (onboard.MAILBOX_ROUTE)
+        _write(tmp, 'AGENTS.md', '# demo\n\n' + onboard.render_routes(tmp))
+        if got(tmp):
+            raise GateFailure('the mailbox entry with no mailbox on disk (a lane) gave %r' % got(tmp))
+        _write(tmp, onboard.MAILBOX_ROUTE, '# Mailbox\n')
+        with open(agents, encoding='utf-8') as f:
+            lines = f.read().splitlines(True)
+        _write(tmp, 'AGENTS.md', ''.join(ln for ln in lines if '](%s)' % onboard.MAILBOX_ROUTE not in ln))
+        if got(tmp) != [('D-16', onboard.MAILBOX_ROUTE)]:
+            raise GateFailure('a mailbox on disk the routes block does not declare gave %r' % got(tmp))
+        _write(tmp, 'AGENTS.md', ''.join(lines))
+        _write(tmp, 'docs/specs/AGENTS.md', '# Specs\n')
         os.environ[NO_TYPED_ENV] = '1'
         try:
             if got(tmp):

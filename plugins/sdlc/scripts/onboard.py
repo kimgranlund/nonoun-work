@@ -965,9 +965,10 @@ def list_documents(root):
     return sorted(docs)
 
 
-def build_model(root, layout, documents, sdlc_config=None):
+def build_model(root, layout, documents, sdlc_config=None, planned=()):
     """Topics, existing homes, and loose documents, per the design's Definitions. sdlc_config is the text
-    .sdlc/config is about to get (T-0814); the .sdlc paths then come from it, not from disk."""
+    .sdlc/config is about to get (T-0814); the .sdlc paths then come from it, not from disk. planned: paths setup is
+    about to write (T-0996, the work root's CONTEXT.md); a home holding one counts as existing."""
     homes = list(layout.homes)
     loose, topics = [], collections.OrderedDict()
     for path in documents:
@@ -995,7 +996,8 @@ def build_model(root, layout, documents, sdlc_config=None):
     entries = {t.name + '/' for t in nested if t.name not in kept
                or t.name in contracts or os.path.isfile(os.path.join(root, 'docs', t.name, 'AGENTS.md'))}
     home_list = [Home(h, os.path.isfile(os.path.join(root, 'docs', h, 'README.md')), h in entries)
-                 for h in homes if os.path.isdir(os.path.join(root, 'docs', h))]
+                 for h in homes if os.path.isdir(os.path.join(root, 'docs', h))
+                 or any(p.startswith('docs/' + h) for p in planned)]
     name = os.path.basename(os.path.normpath(root))
     work_home = 'work/' if 'work/' in layout.homes else next(
         (h for h in layout.homes if (layout.kinds.get(h) or {}).get('kind') == 'work'), 'work/')
@@ -1314,6 +1316,7 @@ ROUTES_HEADING = '## Folder routes'
 ROUTE_USES = (('CONTEXT.md', 'first'), ('INDEX.md', 'to find a file'), ('INSTRUCTIONS.md', 'before working there'),
               ('CONTRIBUTING.md', 'before adding or changing a file there'))  # roots.TYPED_FILES order
 ROUTE_SKIP = ('.sdlc/runtime/', '.sdlc/messages/', '.sdlc/supervisor/')
+MAILBOX_ROUTE = '.sdlc/messages/CONTEXT.md'  # the fixed entry: declared whenever .sdlc/config exists, on disk or not
 ROUTE_RECORD = re.compile(r'^\.?\d{4}-(?!\d{2}-\d{2}(?:-|$))')  # a ticket or task folder, open or closed; not a dated one
 
 
@@ -1347,8 +1350,11 @@ def _visible(root):
 def render_routes(root, planned=()):
     """The routes block (markers included) for root: one line per folder of route_sources over the git-visible
     files and planned (paths setup is about to write), sorted by path, naming the typed files there in
-    roots.TYPED_FILES order, each link relative to the root."""
+    roots.TYPED_FILES order, each link relative to the root. The fixed mailbox entry MAILBOX_ROUTE is added whenever
+    .sdlc/config exists or is planned, whether or not the mailbox is on disk, so a lane renders the same block."""
     files = route_sources(set(_visible(root)) | set(planned))
+    if SDLC_CONFIG_PATH in planned or os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
+        files.append(MAILBOX_ROUTE)
     lines = []
     for folder in sorted({p.rsplit('/', 1)[0] for p in files}):
         parts = ['[%s](%s/%s) %s' % (name, folder, name, use) for name, use in ROUTE_USES if folder + '/' + name in files]
@@ -1545,15 +1551,21 @@ def _contract_for(root, path):
     return folder + '/' + CONTRACT if os.path.isfile(os.path.join(root, *folder.split('/'), CONTRACT)) else None
 
 
-def plan(root, impl=None, force=False, sdlc_config=None):
-    """Every managed file's Change, computed before anything is written. sdlc_config: see build_model.
+def _default_layout(root, impl, sdlc_config=None):
+    """The docs/layout.md text plan creates when the file is missing: LAYOUT_V1 in a v1 repo, else LAYOUT_TEMPLATE,
+    with the work home renamed to the ticket root."""
+    default = LAYOUT_V1 if impl.legacy(root) else LAYOUT_TEMPLATE  # a new repo is declared; a v1 repo stays undeclared
+    return _rename_work_home(default, _sdlc_paths(root, sdlc_config)[3])
+
+
+def plan(root, impl=None, force=False, sdlc_config=None, planned=()):
+    """Every managed file's Change, computed before anything is written. sdlc_config and planned: see build_model.
 
     Raises LayoutError on a bad docs/layout.md and SetupError on a path that cannot be written.
     """
     impl = impl or REAL
     layout_full = os.path.join(root, 'docs', 'layout.md')
-    default = LAYOUT_V1 if impl.legacy(root) else LAYOUT_TEMPLATE  # a new repo is declared; a v1 repo stays undeclared
-    layout_text = _rename_work_home(default, _sdlc_paths(root, sdlc_config)[3])
+    layout_text = _default_layout(root, impl, sdlc_config)
     if os.path.isfile(layout_full):
         try:
             layout = parse_layout(layout_full)
@@ -1561,7 +1573,7 @@ def plan(root, impl=None, force=False, sdlc_config=None):
             raise LayoutError(layout_full, e.object[:e.start].count(b'\n') + 1, 'not valid UTF-8')
     else:
         layout = _parse_layout_text(layout_text, LAYOUT_PATH)
-    model = build_model(root, layout, list_documents(root), sdlc_config)
+    model = build_model(root, layout, list_documents(root), sdlc_config, planned)
     targets = [(p, t) for p, t in impl.render(model).items() if not _frozen(layout.frozen, p)]
     present = []
     if impl.contracts:  # dual-read: a docs/ folder holding a CONTEXT.md plans no pair and is present
@@ -1594,14 +1606,63 @@ def _diff(path, old, new):
     return ''.join(ln if ln.endswith('\n') else ln + '\n\\ No newline at end of file\n' for ln in lines)
 
 
-def _plan_or_report(root, impl, force, err, sdlc_config=None):
+def _plan_or_report(root, impl, force, err, sdlc_config=None, planned=()):
     try:
-        return plan(root, impl, force, sdlc_config)
+        return plan(root, impl, force, sdlc_config, planned)
     except LayoutError as e:
         err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
     except (SetupError, OSError) as e:
         err.write('onboard.py: %s\n' % e)
     return None
+
+
+def _sdlc_changes(root, impl, sdlc_config=None):
+    """T-0996: in a typed repo that has, or is getting, .sdlc/config, the .sdlc/ router files, the work root's entry
+    and the mailbox entry files that are missing, as create Changes sorted by path; [] otherwise. Their text comes
+    from the code path tickets.py roadmap runs (tickets.write_router, then messages.write_entries), run in a scratch
+    git repository that holds this run's docs/layout.md and .sdlc/config, over this repo's ticket list. So --dry-run
+    shows them, and the docs set and the routes block are planned with them before anything is written. A file
+    already there is left to tickets.py roadmap. A bad config or ticket root is a SetupError."""
+    import pathlib
+    import roots
+    import tickets  # function-local: tickets.py imports this module at its top level
+    import messages
+    config_full = os.path.join(root, *SDLC_CONFIG_PATH.split('/'))
+    config_text = _read(config_full) if os.path.isfile(config_full) else sdlc_config
+    layout_full = os.path.join(root, *LAYOUT_PATH.split('/'))
+    if os.path.isfile(layout_full):
+        layout_text = _read(layout_full)
+    else:
+        layout_text = _default_layout(root, impl, sdlc_config)
+    if config_text is None or not roots.typed_declared_text(layout_text):
+        return []
+    scratch = tempfile.mkdtemp(prefix='onboard-sdlc-')
+    try:
+        try:
+            ts = tickets.load(roots.resolve(pathlib.Path(root, '.sdlc'), config_text).tickets)
+        except tickets.Fail as e:
+            raise SetupError(str(e))
+        subprocess.run(['git', 'init', '-q', scratch], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _write(scratch, LAYOUT_PATH, layout_text)
+        _write(scratch, SDLC_CONFIG_PATH, config_text)
+        state = pathlib.Path(scratch, '.sdlc')
+        tickets.write_router(state, ts)
+        messages.write_entries(str(state / 'messages'))
+        out = []
+        for folder, dirs, names in os.walk(scratch):
+            dirs[:] = [d for d in dirs if d != '.git']
+            for name in names:
+                rel = os.path.relpath(os.path.join(folder, name), scratch).replace(os.sep, '/')
+                if rel in (LAYOUT_PATH, SDLC_CONFIG_PATH) or os.path.lexists(os.path.join(root, *rel.split('/'))):
+                    continue
+                with open(os.path.join(folder, name), 'rb') as f:
+                    text = f.read().decode('utf-8', 'surrogateescape')
+                out.append(Change(rel, None, 'create', 'missing', None, text, []))
+        return sorted(out, key=lambda c: c.path)
+    except (subprocess.CalledProcessError, tickets.Fail) as e:
+        raise SetupError('could not render the .sdlc/ router files: %s' % e)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=False, mode=None, out=None, err=None):
@@ -1615,6 +1676,8 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     docs/tickets/; without init stderr lists it as `--init would set work_root: docs/tickets in .sdlc/config`.
     An existing .sdlc/config is never changed. In a typed repo the routes block is a change of its own, chained on the
     root AGENTS.md text this run leaves: created or appended with init, refreshed without it when it exists (T-0996).
+    A typed repo that has, or is getting, .sdlc/config also gets its missing .sdlc/ router files, work root entry and
+    mailbox entry files (_sdlc_changes) as creates, and the docs set and routes block are planned with them.
     mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write.
     """
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
@@ -1626,9 +1689,19 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     except OSError as e:
         err.write('onboard.py: %s\n' % e)
         return 1
-    changes = _plan_or_report(root, impl, force, err, config.new if init and _changed(config) else None)
+    sdlc_config = config.new if init and _changed(config) else None
+    try:
+        sdlc = _sdlc_changes(root, impl, sdlc_config)
+    except (SetupError, OSError) as e:
+        err.write('onboard.py: %s\n' % e)
+        return 1
+    except LayoutError as e:
+        err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
+        return 1
+    changes = _plan_or_report(root, impl, force, err, sdlc_config, [c.path for c in sdlc] if init else ())
     if changes is None:
         return 1
+    changes = changes + sdlc
     for c in changes:
         size = _size_note(c, c.new)
         for note in c.notes + ([size] if size else []):
@@ -1639,7 +1712,8 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
             if not impl.refresh(c):
                 err.write('--init would %s %s\n' % ('create' if c.old is None else 'append a block to', c.path))
         todo = [c for c in todo if impl.refresh(c)]
-    routes = _routes_for(root, todo, impl.routes)  # after the filter: chained on what this run writes (T-0996)
+    # after the filter: chained on what this run writes (T-0996); a config init creates plans the mailbox entry
+    routes = _routes_for(root, todo + ([config] if init and _changed(config) else []), impl.routes)
     if routes is not None:
         for note in routes.notes:
             err.write(note + '\n')
@@ -2447,6 +2521,10 @@ V1_LAYOUT = {'docs/layout.md': LAYOUT_V1}  # seeds an undeclared repo
 V2_LAYOUT = {LAYOUT_PATH: _rename_work_home(CONTRACT_LAYOUT_TEMPLATE, 'docs/tickets/')}  # seeds a v2 repo, as a v2 init wrote
 TYPED_BASE_FILES = ['AGENTS.md', 'CLAUDE.md', 'docs/CONTEXT.md', 'docs/CONTRIBUTING.md', 'docs/INDEX.md',
                     'docs/layout.md']  # the typed set (T-0996)
+TYPED_SDLC_FILES = ['.sdlc/CONTEXT.md', '.sdlc/INSTRUCTIONS.md', '.sdlc/by-hand.md', '.sdlc/messages/.gitignore',
+                    '.sdlc/messages/CONTEXT.md', '.sdlc/messages/done/CONTEXT.md', '.sdlc/messages/messages-run.py',
+                    '.sdlc/messages/new/CONTEXT.md', '.sdlc/messages/read/CONTEXT.md',
+                    'docs/tickets/CONTEXT.md']  # what a typed init with a new .sdlc/config adds (T-0996 step 3)
 RICH_DOCS = {
     'docs/alpha/design.md': '# Design\n',
     'docs/alpha/notes/one.md': '# One\n',
@@ -2557,8 +2635,17 @@ def _gate_create(impl, seed, typed):
     with _fixture(seed) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, 'empty fixture: setup exited %d: %s' % (rc, err.strip()))
-        expect(_files(root) == sorted((TYPED_BASE_FILES if typed else CONTRACT_BASE_FILES) + [SETTINGS_PATH, SDLC_CONFIG_PATH]),
+        expect(_files(root) == sorted((TYPED_BASE_FILES + TYPED_SDLC_FILES if typed else CONTRACT_BASE_FILES)
+                                      + [SETTINGS_PATH, SDLC_CONFIG_PATH]),
                'empty fixture: files are %r' % _files(root))
+        if typed:
+            instructions = _parts(_text(root, '.sdlc/INSTRUCTIONS.md'), '.sdlc/INSTRUCTIONS.md')[1].text
+            router = _parts(_text(root, '.sdlc/CONTEXT.md'), '.sdlc/CONTEXT.md')[1].text
+            expect(instructions.startswith('# Working in .sdlc\n\n## Procedures\n') and '## Procedures' not in router
+                   and '](INSTRUCTIONS.md)' in router and '`supervisor/CONTEXT.md`' in router,
+                   'typed .sdlc/ router files: %r %r' % (router[-300:], instructions[:80]))
+            expect('- [`tickets/`]' not in _text(root, 'docs/INDEX.md') and '- `tickets/`\n' in _text(root, 'docs/INDEX.md'),
+                   'docs/INDEX.md does not list the work root setup wrote: %r' % _text(root, 'docs/INDEX.md'))
         before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == ROOT_STARTER, 'AGENTS.md: starter text is %r' % before)
         routes = '\n' + render_routes(root) if typed else ''
@@ -2587,8 +2674,8 @@ def _gate_create(impl, seed, typed):
             contributing = _parts(_text(root, 'docs/CONTRIBUTING.md'), 'docs/CONTRIBUTING.md')[1].text
             expect(TYPED_STEP3 in contributing and CONTRACT_STEP3 not in contributing,
                    'docs/CONTRIBUTING.md: step 3 does not say INDEX.md is generated')
-            expect(_parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')[1].text == '## Contents\n\n',
-                   'docs/INDEX.md: contents in an empty fixture')
+            expect(_parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')[1].text == '## Contents\n\n- `tickets/`\n',
+                   'docs/INDEX.md: contents in an empty fixture (the work root setup wrote)')
         else:
             expect(CONTRACT_STEP3 in block.text and DOCS_STEP3 not in block.text, '%s: step 3 does not name CONTEXT.md' % docs)
         # T-0857: a new repo keeps its tickets in docs/tickets/, so the templates name the work home tickets/
@@ -2621,7 +2708,7 @@ def _gate_create(impl, seed, typed):
     with _fixture(dict(untracked, **seed), track=sorted(RICH_DOCS)) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, 'topic fixture: setup exited %d: %s' % (rc, err.strip()))
-        base = TYPED_BASE_FILES + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md'] if typed else (
+        base = TYPED_BASE_FILES + TYPED_SDLC_FILES + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md'] if typed else (
             CONTRACT_BASE_FILES + ['docs/alpha/' + CONTRACT])
         want = sorted(base + list(untracked) + [SETTINGS_PATH, SDLC_CONFIG_PATH])
         expect(_files(root) == want, 'topic fixture: files are %r' % _files(root))
@@ -2636,7 +2723,8 @@ def _gate_create(impl, seed, typed):
             _expect_hash(block, 'docs/alpha/INDEX.md', version)
             expect(before == '' and after == '' and block.text == contents, 'typed topic INDEX.md is %r' % block.text)
             _, block, _ = _parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')
-            expect(block.text == '## Contents\n\n' + RICH_CONTENTS.replace('alpha/AGENTS.md', 'alpha/INDEX.md'),
+            expect(block.text == '## Contents\n\n' + RICH_CONTENTS.replace('alpha/AGENTS.md', 'alpha/INDEX.md')
+                   .replace('- [beta/only.md](beta/only.md)\n', '- [beta/only.md](beta/only.md)\n- `tickets/`\n'),
                    'docs/INDEX.md contents: %r' % block.text)
             expect('- `docs/alpha/`: [CONTEXT.md](docs/alpha/CONTEXT.md) first; [INDEX.md](docs/alpha/INDEX.md) to find '
                    'a file\n' in _text(root, 'AGENTS.md'), 'the routes block does not declare docs/alpha/')
@@ -2675,29 +2763,38 @@ def gate_routes(impl):
     files it writes; --dry-run shows it and writes nothing; a second run is a no-op; a new typed file makes it stale
     and setup without --init refreshes it; refresh_routes creates, replaces and returns False when current; the
     per-checkout folders, .sdlc/runtime/ and ticket folders are left out; a v2 repo gets no block and check labels it."""
+    sdlc_line = '- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; [INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there'
+    mailbox_line = '- `.sdlc/messages/`: [CONTEXT.md](.sdlc/messages/CONTEXT.md) first'
     with _fixture() as root:
         rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
-        expect(rc == 0 and '+' + ROUTES_HEADING in out.splitlines() and '+- `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; '
+        lines = out.splitlines()
+        expect(rc == 0 and '+' + ROUTES_HEADING in lines and '+- `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; '
                '[INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or '
-               'changing a file there' in out.splitlines(), 'dry run: the diff lacks the routes block: %r' % out)
-        expect(not os.path.exists(os.path.join(root, 'AGENTS.md')), 'dry run: wrote AGENTS.md')
+               'changing a file there' in lines and '+' + sdlc_line in lines and '+' + mailbox_line in lines,
+               'dry run: the diff lacks the routes block: %r' % out)
+        expect(all('+++ b/' + p in lines for p in TYPED_SDLC_FILES), 'dry run: the planned .sdlc/ creates are missing')
+        expect(_files(root) == [], 'dry run: wrote %r' % _files(root))
         rc, out, err = _call(run_setup, root, impl, init=True)
         text = _text(root, ROUTES_PATH)
-        expect(rc == 0 and text.endswith(render_routes(root)) and text.count(ROUTES_HEADING) == 1,
+        expect(rc == 0 and text.endswith(render_routes(root)) and text.count(ROUTES_HEADING) == 1
+               and sdlc_line + '\n' in text and mailbox_line + '\n' in text,
                'init: the routes block is missing or not last: %r' % text[-400:])
-        for path in ('.sdlc/runtime/tasks/x/CONTEXT.md', '.sdlc/messages/CONTEXT.md', '.sdlc/supervisor/CONTEXT.md',
+        expect(all('created ' + p in out.splitlines() for p in TYPED_SDLC_FILES), 'init: setup printed %r' % out)
+        shutil.move(os.path.join(root, '.sdlc', 'messages'), os.path.join(root, 'mailbox-away'))
+        expect(render_routes(root) == text[text.find(ROUTES_START_PREFIX):], 'a lane with no mailbox renders another block')
+        shutil.move(os.path.join(root, 'mailbox-away'), os.path.join(root, '.sdlc', 'messages'))
+        for path in ('.sdlc/runtime/tasks/x/CONTEXT.md', '.sdlc/messages/new/INDEX.md', '.sdlc/supervisor/CONTEXT.md',
                      'docs/tickets/0001-x/CONTEXT.md', 'docs/tickets/.0002-y/INDEX.md'):
             _put(root, path, '# x\n')
-        _put(root, '.sdlc/CONTEXT.md', '# router\n')
-        _put(root, '.sdlc/INSTRUCTIONS.md', '# rules\n')
+        _put(root, 'docs/tickets/INSTRUCTIONS.md', '# rules\n')
         rc, out, err = _call(run_check, root, impl)
         expect(rc != 0 and 'stale AGENTS.md routes block' in out.splitlines(), 'new typed files: check printed %r' % out)
         rc, out, err = _call(run_setup, root, impl)
         text = _text(root, ROUTES_PATH)
         text = text[text.find(ROUTES_HEADING):]
-        expect(rc == 0 and 'updated AGENTS.md' in out.splitlines() and '- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; '
-               '[INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there\n' in text
-               and not any(word in text for word in ('runtime', 'messages', 'supervisor', '0001-x', '0002-y')),
+        expect(rc == 0 and 'updated AGENTS.md' in out.splitlines() and sdlc_line + '\n' in text
+               and '[INSTRUCTIONS.md](docs/tickets/INSTRUCTIONS.md) before working there\n' in text
+               and not any(word in text for word in ('runtime', 'messages/new', 'supervisor', '0001-x', '0002-y')),
                'refresh without --init: %r %r' % (out, text))
         rc, out, err = _call(run_check, root, impl)
         expect(rc == 0 and 'current AGENTS.md routes block' in out.splitlines(), 'after refresh: check printed %r' % out)
@@ -3074,8 +3171,8 @@ def gate_refresh_only(impl):
                 expect(line in err.splitlines(), 'no --init (dry run %s): stderr lacks %r: %r' % (dry, line, err))
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, '--init: setup exited %d: %s' % (rc, err.strip()))
-        want = sorted(TYPED_BASE_FILES + list(RICH_DOCS) + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md', SETTINGS_PATH,
-                                                             SDLC_CONFIG_PATH])
+        want = sorted(TYPED_BASE_FILES + TYPED_SDLC_FILES + list(RICH_DOCS)
+                      + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md', SETTINGS_PATH, SDLC_CONFIG_PATH])
         expect(_files(root) == want, '--init: files are %r' % _files(root))
         before, _, _ = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == '# Mine\n\nkeep me\n', '--init: AGENTS.md bytes before the block are %r' % before)
@@ -3624,12 +3721,11 @@ def gate_ticket_root(impl):
         expect(rc == 0 and '| `work/` | Ticket and task folders' in docs
                and '`records/`' not in docs and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
                'work_root: docs/records with a kept layout: docs/CONTEXT.md does not follow the layout work/ home')
-    # T-0980: a layout with the work/ home and no config. A v2 layout until tickets.py writes the typed .sdlc/ set
-    # (T-0996 step 3): in a typed repo it still writes the .sdlc/ forwarders, which docs_check.py D-18 reports.
-    with _fixture({LAYOUT_PATH: CONTRACT_LAYOUT_TEMPLATE}) as root:
+    # T-0980: a layout with the work/ home and no config; typed, so the .sdlc/ set has no forwarder (T-0996)
+    with _fixture({LAYOUT_PATH: LAYOUT_TEMPLATE}) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0 and _text(root, config) == KEPT_CONFIG_LINE + '\n'
-               and _text(root, LAYOUT_PATH) == CONTRACT_LAYOUT_TEMPLATE,
+               and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
                'own layout, no config: --init did not set %s and keep the layout: %r %r'
                % (KEPT_CONFIG_LINE, out, err))
         rc, out, err = _tickets_new(root)
