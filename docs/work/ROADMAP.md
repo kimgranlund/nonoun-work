@@ -7,6 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-0997 | [0997-github-issue-tickets](0997-github-issue-tickets/handoff.md) | Tickets are GitHub issues: tickets.py reads, claims and closes them through gh | feature | L4 | P2 | T-0996, T-0998 | 🔵 ready |
 | T-0999 | [0999-migrate-repo-typed-files](0999-migrate-repo-typed-files/handoff.md) | Migrate this repository to typed ICM folder files with migrate-context, after the release that carries T-0996 | chore | L2 | P2 | T-0996 | 🔵 ready |
+| T-1001 | [1001-fanout-generated-root-agents](1001-fanout-generated-root-agents/handoff.md) | fanout generated_files includes the root AGENTS.md that roadmap now rewrites | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 960 done, 31 dropped (git log or .NNNN-* folders)
 

@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- T-0996: folders sdlc writes get typed ICM files (`CONTEXT.md`, `INDEX.md`, `INSTRUCTIONS.md`, `CONTRIBUTING.md`) declared by a routes block in the root `AGENTS.md`; `AGENTS.md` and `CLAUDE.md` stay only at the repository root; new docs checks D-16 to D-18; `onboard.py migrate-context` moves an existing repo to the typed set (dry run, `--apply`, rerun is a no-op).
+
 ### Fixed
 
 - T-1000: the `fleet_config.py` and `steps.py` selftests pass on Python 3.13 and as root (built in a cloud thread, PR #118).
