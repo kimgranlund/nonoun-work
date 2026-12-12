@@ -74,7 +74,7 @@ land
   record naming one, or two, the land is refused naming the worktree-agent-* candidates, T-0758), the integration branch, a ticket that is done or absent on the branch,
   or an integration worktree path that is something else. It then follows the external-lane path of `run` unchanged:
   the overlap wait, the integration-dirty refusal, `git merge --no-ff` as `Merge <branch>: <id>` (merge_generated:
-  a conflict only in the generated roadmap, router and mailbox files or notes.md is resolved and `tickets.py roadmap`
+  a conflict only in the generated roadmap, router and mailbox files (and in a typed repo the root AGENTS.md routes block: the text outside it is merged, a conflict there is a `merge conflict`, T-1001) or notes.md is resolved and `tickets.py roadmap`
   regenerates them inside the merge commit, T-0565; one in a `merge_union:` path of <root>/config is union-merged,
   printed as `union-merged: <paths>`, checked by its `merge_union_gate:` before the merge commit (`union gate red: <cmd>`
   resets the merge) and forces the full gate class, T-0683; any other conflict is aborted as `merge conflict`: the parent asks the sub-agent, by name, to merge the integration branch on its side,
@@ -320,7 +320,7 @@ run
        `git diff --name-only HEAD...<ref>` join the lane's merged paths (the report's Overlap
        lines), then
        `git merge --no-ff -m "Merge <lane branch>: <id>" <lane branch>` through merge_generated (a
-       conflict only in the generated roadmap, router and mailbox files or notes.md is resolved, and
+       conflict only in the generated roadmap, router and mailbox files (a typed repo's root AGENTS.md routes block too, the text outside it is merged) or notes.md is resolved, and
        `tickets.py roadmap` regenerates them in the merge commit; any other conflict is aborted:
        `merge conflict`); each --gate in order via bash -c, run through
        `gate_lock.py run --name <lane>/<id> --` (T-0303, T-0409: the machine-wide weighted
@@ -1765,12 +1765,15 @@ def move_closed_records(cf, folder, kept):
 
 def generated_files(wt, root):
     """{repo-relative path: path} of the files `tickets.py roadmap` regenerates under root (the roadmap, the router
-    files and the mailbox entry files) plus notes.md, and notes.md's repo-relative path. Raises tickets.Fail."""
+    files and the mailbox entry files, and in a typed repo the root AGENTS.md whose routes block write_roadmap
+    rewrites, T-1001) plus notes.md, and notes.md's repo-relative path. Raises tickets.Fail."""
     import messages  # same scripts/ dir: the mailbox entry files roadmap writes
     lp = tickets.layout_paths(root)
     mbox = root / 'messages'
     files = [lp.roadmap, lp.notes] + [p for _label, p, _kind in tickets.router_files(root)]
     files += [mbox / rel for rel, _data in messages.entry_files(str(mbox))]
+    if tickets.typed_declared(root):  # T-1001: write_roadmap ends with onboard.refresh_routes on this file
+        files.append(tickets.file_base(root) / tickets.onboard.ROUTES_PATH)
     return {p.relative_to(wt).as_posix(): p for p in files}, lp.notes.relative_to(wt).as_posix()
 
 
@@ -1829,9 +1832,48 @@ def drop_stale_open(wt, root):
     return stale, ''
 
 
+ROUTES_PLACEHOLDER = 'sdlc-fanout-routes-block-placeholder\n'
+
+
+def merge_routes_text(wt, path):
+    """T-1001: resolve a merge conflict in the root AGENTS.md of a typed repo without losing hand edits. The sdlc:routes
+    block is swapped for one placeholder line in the base, ours and theirs stages (so the block keeps its place), the
+    three are merged as text (git merge-file), and the placeholder becomes ours' block (theirs' when ours has none;
+    `tickets.py roadmap` then regenerates the block for the merged tree). Returns None with the merged text written
+    to wt/path, else the reason: 'conflict' when text outside the block conflicts, or the merge-file error."""
+    onboard = tickets.onboard
+    blocks = {}  # stage number -> that stage's routes block text
+
+    def strip(text, n):
+        status, at = onboard._find_routes(text)
+        if status != 'block':
+            return text
+        lines = onboard._split_keep(text)
+        blocks[n] = ''.join(lines[at[0]:at[1] + 1])
+        return ''.join(lines[:at[0]]) + ROUTES_PLACEHOLDER + ''.join(lines[at[1] + 1:])
+
+    with tempfile.TemporaryDirectory() as td:
+        names, stripped = [], {}
+        for n in (2, 1, 3):  # git merge-file <current> <base> <other>
+            stage = git(wt, 'show', f':{n}:{path}')
+            f = pathlib.Path(td) / f'stage{n}'
+            stripped[n] = strip(stage.stdout, n) if stage.returncode == 0 else ''
+            f.write_text(stripped[n], encoding='utf-8')
+            names.append(str(f))
+        u = git(wt, 'merge-file', '-p', *names)
+    if u.returncode < 0 or u.returncode > 127:
+        return f'merge-file: {u.stderr.strip()}'
+    if u.returncode:
+        return 'conflict'
+    block = blocks.get(2) or blocks.get(3) or ''
+    (wt / path).write_text(u.stdout.replace(ROUTES_PLACEHOLDER, block, 1), encoding='utf-8')
+    return None
+
+
 def merge_generated(wt, ref, root, theirs=(), union=(), unioned=None, dropped=None):
     """`git merge --no-ff --no-commit <ref>` in wt, resolving conflicts only in the generated files (notes.md by a
-    union of its three stages, the roadmap, router and mailbox files by --ours), then `tickets.py roadmap` regenerates
+    union of its three stages, the roadmap, router and mailbox files by --ours, a typed repo's root AGENTS.md by a text
+    merge outside its routes block, merge_routes_text, T-1001), then `tickets.py roadmap` regenerates
     them for the merged tree and they are staged for the caller's commit (T-0489, T-0565). A conflict in a path the
     `theirs` pathspecs match (fanout sync's hash-bound globs, T-0654; empty for every other caller) takes ref's side.
     A conflict in a path a `union` glob matches (the repo's merge_union globs, passed by land, T-0683) is union-merged
@@ -1857,7 +1899,15 @@ def merge_generated(wt, ref, root, theirs=(), union=(), unioned=None, dropped=No
         outside = [x for x in conflicted if x not in gen and x not in taken and x not in unions]
         if outside:
             return 'conflict', ' '.join(outside)
+        routes_p = tickets.file_base(root) / tickets.onboard.ROUTES_PATH
+        routes_rel = routes_p.relative_to(wt).as_posix() if tickets.typed_declared(root) else None
         for path in conflicted:
+            if path == routes_rel:  # T-1001: a text merge of what is outside the routes block, never --ours
+                why = merge_routes_text(wt, path)
+                if why:
+                    return ('conflict', path) if why == 'conflict' else ('merge-file', f'{path}: {why}')
+                git(wt, 'add', '--', path)
+                continue
             by_union = path == notes_rel or (path in unions and path not in gen and path not in taken)
             if by_union:
                 with tempfile.TemporaryDirectory() as td:
@@ -6339,6 +6389,51 @@ def selftest(spec=None, listing=False):
                and sh(n_wt, 'rev-parse', '-q', '--verify', 'MERGE_HEAD').returncode != 0
                and sh(nr, 'log', '-1', '--format=%s', n_tip).stdout.strip() == 'close T-0001')
 
+    @cases(24)
+    def t1001():
+        # T-1001: in a typed repo `tickets.py roadmap` also rewrites the routes block of the root AGENTS.md. Two lanes
+        # that each add a typed folder file (docs/area1, docs/area2) and run roadmap both rewrite that block, so the
+        # second land would conflict in it; with the root AGENTS.md among the generated files it is regenerated.
+        tr_, tlands = gen_fixture('gen-merge-typed', typed=True)
+        expect(f'T-1001 typed lane merge: both lands exit 0 with no merge conflict, got '
+               f'{[(x.returncode, x.stdout[-300:], x.stderr[-300:]) for x in tlands]!r}',
+               all(x.returncode == 0 and 'merge conflict' not in x.stdout for x in tlands))
+        tmerge = sh(tr_, 'log', '-1', '--format=%H', '--grep', '^Merge worktree-T-0002-solo: T-0002$', 'fanout/g').stdout.strip()
+        t_show = sh(tr_, 'show', f'{tmerge or "HEAD"}:AGENTS.md').stdout
+        expect(f'T-1001 typed lane merge: the merge commit\'s root AGENTS.md routes block lists both lanes\' folders, '
+               f'got merge={tmerge!r} text={t_show!r}',
+               bool(tmerge) and '<<<<<<<' not in t_show and '`docs/area1/`' in t_show and '`docs/area2/`' in t_show)
+        tgst = verb(tr_, 'settle', 'fanout/g')
+        trr = subprocess.run([sys.executable, str(SCRIPTS / 'tickets.py'), '--root', '.sdlc', 'roadmap'], cwd=str(tr_),
+                             env=ENV, capture_output=True, text=True)
+        expect(f'T-1001 typed lane merge: on main a fresh tickets.py roadmap leaves the tree clean, got settle '
+               f'rc={tgst.returncode} roadmap rc={trr.returncode} err={trr.stderr!r} '
+               f'porcelain={sh(tr_, "status", "--porcelain").stdout!r}',
+               tgst.returncode == 0 and trr.returncode == 0 and sh(tr_, 'status', '--porcelain').stdout == '')
+        # (b) lane 2 also edits a hand line outside the block while lane 1 changes only the block: both land and the
+        # hand edit survives (a --ours resolution would drop it, lane 2 being the side merged in)
+        hr_, hlands = gen_fixture('gen-merge-typed-hand', typed=True, hand='one')
+        h_tip = sh(hr_, 'show', 'fanout/g:AGENTS.md').stdout
+        expect(f'T-1001 typed hand edit: both lands exit 0 and the integration AGENTS.md keeps lane 2\'s hand line and '
+               f'both lanes\' route folders, got {[(x.returncode, x.stdout[-200:]) for x in hlands]!r} text={h_tip!r}',
+               all(x.returncode == 0 for x in hlands) and h_tip.startswith('Hand line: lane 2\n')
+               and '<<<<<<<' not in h_tip and '`docs/area1/`' in h_tip and '`docs/area2/`' in h_tip
+               and h_tip.count('sdlc:routes:start') == 1)
+        # (c) both lanes edit the same hand line differently: the second land is a merge conflict, the integration
+        # tree is clean with no MERGE_HEAD and its tip is still the first land's close
+        cr_, clands = gen_fixture('gen-merge-typed-clash', typed=True, hand='both')
+        c_tip = sh(cr_, 'rev-parse', 'fanout/g').stdout.strip()
+        c_wt = tree_of(cr_, 'fanout/g')
+        expect(f'T-1001 typed hand edit negative control: both lanes editing one hand line stops the second land as a '
+               f'merge conflict naming AGENTS.md, integration clean, main unmoved, got rc={[x.returncode for x in clands]!r} '
+               f'out={clands[1].stdout[-300:]!r}',
+               clands[0].returncode == 0 and clands[1].returncode != 0 and 'merge conflict: AGENTS.md' in clands[1].stdout
+               and c_wt is not None and sh(c_wt, 'status', '--porcelain', '--untracked-files=no').stdout == ''
+               and sh(c_wt, 'rev-parse', '-q', '--verify', 'MERGE_HEAD').returncode != 0
+               and sh(cr_, 'log', '-1', '--format=%s', c_tip).stdout.strip() == 'close T-0001'
+               and sh(cr_, 'log', '-1', '--format=%s', 'main').stdout.strip() == 'typed base: current routes block'
+               and sh(cr_, 'show', 'main:AGENTS.md').stdout.startswith('Hand line: base\n'))
+
     @cases(16)
     def t0683():
         # T-0683: with `merge_union: fixtures/*.txt` two lanes appending different lines to fixtures/shared.txt both land
@@ -7154,7 +7249,7 @@ def selftest(spec=None, listing=False):
                     wt_ = pathlib.Path(cur_)
             return wt_
 
-        def gen_fixture(name, readme=False, mailbox=False, shared=False, config=''):
+        def gen_fixture(name, readme=False, mailbox=False, shared=False, config='', typed=False, hand=''):
             r_, lanes_ = tmp / name, tmp / f'{name}-lanes'
             base_files = {'.gitignore': gi + ('.sdlc/messages/\n' if mailbox else ''), 'README.md': 'base\n'}
             if shared:  # T-0683: an append-only shared file both lanes add a line to
@@ -7162,7 +7257,18 @@ def selftest(spec=None, listing=False):
                 (r_ / 'fixtures').mkdir(parents=True)
             if config:
                 base_files['.sdlc/config'] = config
+            if typed:  # T-1001: a typed repo, whose roadmap also rewrites the root AGENTS.md routes block
+                base_files['AGENTS.md'] = 'Hand line: base\n'  # hand-written guidance above the routes block
+                base_files['docs/layout.md'] = ('# Layout\n\n## Folder contracts\n\n- CONTEXT.md\n\n'
+                                                '## Typed folder files\n\n- INDEX.md\n- INSTRUCTIONS.md\n'
+                                                '- CONTRIBUTING.md\n')
+                (r_ / 'docs').mkdir(parents=True)
             sized_repo(r_, ['L1', 'L1'], base_files)
+            if typed:
+                subprocess.run([sys.executable, str(SCRIPTS / 'tickets.py'), '--root', '.sdlc', 'roadmap'], cwd=str(r_),
+                               env=ENV, capture_output=True, text=True)
+                sh(r_, 'add', '-A')
+                sh(r_, 'commit', '-q', '-m', 'typed base: current routes block')
             if mailbox:  # T-0597: a git-ignored mailbox whose router files are partly tracked (the rest stay untracked)
                 subprocess.run([sys.executable, str(SCRIPTS / 'tickets.py'), '--root', '.sdlc', 'roadmap'], cwd=str(r_),
                                env=ENV, capture_output=True, text=True)
@@ -7186,6 +7292,13 @@ def selftest(spec=None, listing=False):
                     (r_ / 'README.md').write_text(f'lane {k}\n', encoding='utf-8')
                 if shared:
                     (r_ / 'fixtures' / 'shared.txt').write_text(f'base\nlane {k}\n', encoding='utf-8')
+                if typed and (hand == 'both' or (hand == 'one' and k == 2)):  # a hand edit outside the routes block
+                    (r_ / 'AGENTS.md').write_text(f'Hand line: lane {k}\n', encoding='utf-8')
+                if typed:  # a new typed folder file, so each lane's roadmap rewrites the routes block its own way
+                    (r_ / 'docs' / f'area{k}').mkdir()
+                    (r_ / 'docs' / f'area{k}' / 'CONTEXT.md').write_text(f'# Area {k}\n', encoding='utf-8')
+                    subprocess.run([sys.executable, str(SCRIPTS / 'tickets.py'), '--root', '.sdlc', 'roadmap'],
+                                   cwd=str(r_), env=ENV, capture_output=True, text=True)
                 sh(r_, 'add', '-A')
                 sh(r_, 'commit', '-q', '-m', f'T-000{k}: Ticket t{k} files {tid}')
                 sh(r_, 'checkout', '-q', 'main')
