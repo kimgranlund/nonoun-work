@@ -100,8 +100,8 @@ MODES = {'factory': FACTORY, 'hybrid': 'sdlc:hybrid', 'live': 'sdlc:live'}
 CODEX_AGENT_NOTE = 'agent: Codex has no session-agent setting; nothing written'
 FENCE_OPEN = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
 
-Layout = collections.namedtuple('Layout', 'homes frozen kinds decide legacy levels grandfathered caps contracts',
-                                defaults=({}, (), [], {}, [], {}, ()))
+Layout = collections.namedtuple('Layout', 'homes frozen kinds decide legacy levels grandfathered caps contracts typed',
+                                defaults=({}, (), [], {}, [], {}, (), False))
 Layout.__doc__ = ('homes: dict of home path to a tuple of globs, in file order. frozen: list of patterns. '
                   'kinds: dict of row id to a dict of the eleven registry fields, in file order. '
                   'decide: tuple of (question, id) in order, ending with ("otherwise", id); empty without a '
@@ -109,7 +109,8 @@ Layout.__doc__ = ('homes: dict of home path to a tuple of globs, in file order. 
                   'are raised to (## Levels). grandfathered: list of globs whose names keep their pre-numbering form '
                   '(## Grandfathered). caps: dict of rule id to the number it caps (## Caps, `D-14` 12). '
                   'contracts: the folder contract names ## Folder contracts lists (only CONTEXT.md is valid); a '
-                  'layout listing CONTEXT.md is declared (T-0920).')
+                  'layout listing CONTEXT.md is declared (T-0920). typed: the layout also declares typed folder files '
+                  '(## Typed folder files, read by roots.typed_declared_text; T-0996).')
 
 
 class LayoutError(Exception):
@@ -277,10 +278,11 @@ def _parse_layout_text(text, path, skip=frozenset(), docs=True):
     if DECIDE in seen and otherwise is None and 'decide-form' not in skip:
         raise LayoutError(path, max(n, 1), '%r has no otherwise line' % DECIDE)
     # the declaration is read by roots (T-0932), the one reader of the section, on the text outside code fences
-    if roots.contracts_declared_text('\n'.join(line for line, fenced in scan_lines(text) if not fenced)):
+    unfenced = '\n'.join(line for line, fenced in scan_lines(text) if not fenced)
+    if roots.contracts_declared_text(unfenced):
         contracts.append(CONTRACT)
     return Layout(homes, frozen, kinds, tuple(decide) + ((('otherwise', otherwise),) if otherwise else ()), legacy,
-                  levels, grandfathered, caps, tuple(contracts))
+                  levels, grandfathered, caps, tuple(contracts), roots.typed_declared_text(unfenced))
 
 
 def parse_layout(path, docs=True):
@@ -445,6 +447,7 @@ def resolve_entries(root, check_import=True, check_links=True, contracts=True):
 # repo renders: the root block linking docs/CONTEXT.md and the CONTEXT.md shapes. A later change bumps only its set.
 TEMPLATE_VERSION = 1
 CONTRACT_VERSION = 2
+TYPED_VERSION = 3  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files)
 
 TEMPLATE_START = '<!-- sdlc:managed:start v<N> sha256:<H> -->'
 START_MARKER = '<!-- sdlc:managed:start v%d sha256:%s -->'
@@ -612,12 +615,22 @@ otherwise -> `other/`
 ## Legacy
 """
 
-# The layout setup --init writes in a new repo: the 1.0.21 layout (LAYOUT_V1, frozen) declaring folder contracts.
-LAYOUT_TEMPLATE = LAYOUT_V1 + """\
+# The v2 layout: the 1.0.21 layout (LAYOUT_V1, frozen) declaring folder contracts. Frozen too: a v2 repo keeps it.
+CONTRACT_LAYOUT_TEMPLATE = LAYOUT_V1 + """\
 
 ## Folder contracts
 
 - CONTEXT.md
+"""
+
+# The layout setup --init writes in a new repo (T-0996): the v2 layout declaring typed folder files as well.
+LAYOUT_TEMPLATE = CONTRACT_LAYOUT_TEMPLATE + """\
+
+## Typed folder files
+
+- INDEX.md
+- INSTRUCTIONS.md
+- CONTRIBUTING.md
 """
 
 TOPIC_AGENTS_TEMPLATE = """\
@@ -682,6 +695,27 @@ One job: say in one sentence the subject these documents specify.
 <!-- sdlc:managed:end -->
 """
 
+# The typed set (T-0996): TYPED_VERSION blocks. The root block is the v2 block naming .sdlc/INSTRUCTIONS.md, where the
+# typed .sdlc/ folder keeps its procedures. docs/CONTEXT.md is the v2 docs block without its Adding a document and
+# Contents sections, which move to docs/CONTRIBUTING.md and docs/INDEX.md. A hub or working folder gets a create-only
+# CONTEXT.md (the starter text above the v2 block, no block) and an INDEX.md holding its Contents block.
+ROOT_TYPED_TEMPLATE = ROOT_CONTEXT_TEMPLATE.replace('The `.sdlc/CONTEXT.md` Folder layout',
+                                                    'The `.sdlc/INSTRUCTIONS.md` Folder layout')
+ADDING = '## Adding a document\n'
+CONTENTS = '## Contents\n'
+_DOCS_ADDING = DOCS_CONTEXT_TEMPLATE[DOCS_CONTEXT_TEMPLATE.index(ADDING) + len(ADDING):DOCS_CONTEXT_TEMPLATE.index(CONTENTS)]
+_DOCS_CONTENTS = DOCS_CONTEXT_TEMPLATE[DOCS_CONTEXT_TEMPLATE.index(CONTENTS):DOCS_CONTEXT_TEMPLATE.index(END_MARKER)]
+TYPED_STEP1 = '1. Pick the home in [the docs contract](CONTEXT.md); [the layout](layout.md) lists any extra homes.'
+TYPED_STEP3 = ('3. Never edit a folder\'s `INDEX.md` by hand: `onboard.py setup` generates it and lists the new document '
+               'there. A description of the document belongs in the folder\'s `CONTEXT.md`.')
+DOCS_TYPED_CONTEXT_TEMPLATE = DOCS_CONTEXT_TEMPLATE[:DOCS_CONTEXT_TEMPLATE.index(ADDING)].rstrip('\n') + '\n' + END_MARKER + '\n'
+DOCS_CONTRIBUTING_TEMPLATE = (TEMPLATE_START + '\n# Adding a document\n' + _DOCS_ADDING
+                              .replace('1. Pick the home above; [the layout](layout.md) lists any extra homes.', TYPED_STEP1)
+                              .replace(CONTRACT_STEP3, TYPED_STEP3).rstrip('\n') + '\n' + END_MARKER + '\n')
+DOCS_INDEX_TEMPLATE = TEMPLATE_START + '\n' + _DOCS_CONTENTS + END_MARKER + '\n'
+FOLDER_INDEX_TEMPLATE = TEMPLATE_START + '\n' + CONTENTS + '\n<a link to README.md when it exists, then one link per document>\n' + END_MARKER + '\n'
+TYPED_INDEX = 'INDEX.md'
+
 PH_README = '<a link to README.md when it exists>'
 PH_TOPICS = '<one link per topic: to its entry, or to its single document>'
 PH_HOMES = '<one line per home that exists: a link to its README.md, or the folder name>'
@@ -697,15 +731,17 @@ ROOT_SIZE_TARGET = 60
 NESTED_SIZE_TARGET = 30
 TOP_ENTRIES = ('docs/AGENTS.md', 'docs/' + CONTRACT)  # held to ROOT_SIZE_TARGET, as the root entry is
 
-Template = collections.namedtuple('Template', 'before block after version', defaults=(TEMPLATE_VERSION,))
+Template = collections.namedtuple('Template', 'before block after version create_only',
+                                  defaults=(TEMPLATE_VERSION, False))
 Template.__doc__ = ('One entry file: starter text before the block, the block text, starter text after it, and the '
-                    'template set version its marker carries.')
+                    'template set version its marker carries. create_only (T-0996): the file is `before` alone, written '
+                    'once when missing and never changed after; it holds no managed block.')
 
 Model = collections.namedtuple('Model',
                                'name topics homes loose readme nested roadmap notes archive tickets lanes work_home '
-                               'contracts declared kept',
+                               'contracts declared kept typed',
                                defaults=((), '.sdlc/roadmap.md', '.sdlc/notes.md', '.sdlc/archive/', '.sdlc/',
-                                         '../<repo>.worktrees/', 'work/', frozenset(), False, frozenset()))
+                                         '../<repo>.worktrees/', 'work/', frozenset(), False, frozenset(), False))
 Model.__doc__ = ('name: repository folder name. topics: list of Topic with one or more documents. '
                  'homes: list of Home that exist. loose: documents directly in docs/. '
                  'readme: docs/README.md exists. nested: list of Topic for a home, or a topic folder '
@@ -719,7 +755,8 @@ Model.__doc__ = ('name: repository folder name. topics: list of Topic with one o
                  'contracts: folders under docs/ (topic, home, or nested names) that hold a CONTEXT.md; a link to '
                  'such a folder\'s entry names its CONTEXT.md. declared: docs/layout.md declares folder contracts, so '
                  'the v2 set renders (T-0920). '
-                 'kept: nested names whose entry a frozen path keeps setup from writing; a link names what exists.')
+                 'kept: nested names whose entry a frozen path keeps setup from writing; a link names what exists. '
+                 'typed: docs/layout.md declares typed folder files, so the typed set renders (T-0996).')
 NO_SDLC_LINE = 'SDLC tickets are not set up here: the repository has no `.sdlc/` folder.'
 Topic = collections.namedtuple('Topic', 'name docs readme')
 Home = collections.namedtuple('Home', 'path readme entry', defaults=(False,))
@@ -754,6 +791,8 @@ def _entry(model, folder):
     """The entry file a link to folder (a name under docs/) names: CONTEXT.md when one exists there, or in a declared
     repo when setup writes it (the folder is not kept); else AGENTS.md."""
     name = folder.rstrip('/')
+    if model.typed and name not in model.kept:  # T-0996: a typed folder's contents live in its INDEX.md
+        return folder + '/' + TYPED_INDEX
     contract = name in model.contracts or (model.declared and name not in model.kept)
     return folder + '/' + (CONTRACT if contract else 'AGENTS.md')
 
@@ -796,12 +835,17 @@ def render_templates(model):
     An undeclared repo gets the v1 set, the 1.0.21 files: an AGENTS.md beside a CLAUDE.md stub in docs/ and in each
     folder with an entry. A declared repo (model.declared) gets the v2 folder-contract set: docs/CONTEXT.md, and a hub
     CONTEXT.md (it links a child contract) or a working one per folder, with no stub beside any. The root block is v2,
-    linking docs/CONTEXT.md, in a declared repo only; the root CLAUDE.md stub is v1 in both."""
+    linking docs/CONTEXT.md, in a declared repo only; the root CLAUDE.md stub is v1 in both.
+
+    A typed repo (model.typed, T-0996) gets the typed set, every block TYPED_VERSION: the root block naming
+    .sdlc/INSTRUCTIONS.md, docs/CONTEXT.md, docs/CONTRIBUTING.md and docs/INDEX.md, and per hub or working folder a
+    create-only CONTEXT.md plus an INDEX.md holding its Contents; a child link names the child's INDEX.md."""
+    typed = model.typed
     v2 = model.declared
-    rv = CONTRACT_VERSION if v2 else TEMPLATE_VERSION
+    rv = TYPED_VERSION if typed else CONTRACT_VERSION if v2 else TEMPLATE_VERSION
     n = str(rv)
     out = collections.OrderedDict()
-    t = _split_template(ROOT_CONTEXT_TEMPLATE if v2 else ROOT_AGENTS_TEMPLATE)
+    t = _split_template(ROOT_TYPED_TEMPLATE if typed else ROOT_CONTEXT_TEMPLATE if v2 else ROOT_AGENTS_TEMPLATE)
     out['AGENTS.md'] = Template(t.before.replace('<repository folder name>', model.name),
                                 t.block.replace('<N>', n).replace('.sdlc/roadmap.md', model.roadmap)
                                 .replace('.sdlc/notes.md', model.notes).replace('.sdlc/archive/', model.archive)
@@ -832,17 +876,31 @@ def render_templates(model):
     for doc in model.loose:
         loose_lines.append(_link(doc, doc))
     name, version = (CONTRACT, CONTRACT_VERSION) if v2 else ('AGENTS.md', TEMPLATE_VERSION)
-    docs = DOCS_CONTEXT_TEMPLATE if v2 else DOCS_AGENTS_TEMPLATE
-    t = _split_template(docs.replace('`work/`', '`%s`' % model.work_home))
-    out['docs/' + name] = Template(t.before, _substitute(
-        t.block, {PH_README: [_link('README.md', 'README.md')] if model.readme else [],
-                  PH_TOPICS: topic_lines, PH_HOMES: home_lines, PH_LOOSE: loose_lines}), t.after, version)
+    contents = {PH_README: [_link('README.md', 'README.md')] if model.readme else [],
+                PH_TOPICS: topic_lines, PH_HOMES: home_lines, PH_LOOSE: loose_lines}
+    if typed:
+        version = TYPED_VERSION
+        for path, docs in (('docs/' + CONTRACT, DOCS_TYPED_CONTEXT_TEMPLATE),
+                           ('docs/CONTRIBUTING.md', DOCS_CONTRIBUTING_TEMPLATE), ('docs/' + TYPED_INDEX, DOCS_INDEX_TEMPLATE)):
+            t = _split_template(docs.replace('`work/`', '`%s`' % model.work_home))
+            out[path] = Template(t.before, _substitute(t.block, contents), t.after, version)
+    else:
+        docs = DOCS_CONTEXT_TEMPLATE if v2 else DOCS_AGENTS_TEMPLATE
+        t = _split_template(docs.replace('`work/`', '`%s`' % model.work_home))
+        out['docs/' + name] = Template(t.before, _substitute(t.block, contents), t.after, version)
     if not v2:
         out['docs/CLAUDE.md'] = stub
     entry_tmpl = _split_template(WORKING_CONTEXT_TEMPLATE if v2 else TOPIC_AGENTS_TEMPLATE)
     hub_tmpl = _split_template(HUB_CONTEXT_TEMPLATE) if v2 else entry_tmpl
 
     def folder_entry(base, title, links, hub=False):
+        if typed:
+            starter = _split_template(HUB_CONTEXT_TEMPLATE if hub else WORKING_CONTEXT_TEMPLATE).before
+            out[base + CONTRACT] = Template(starter.replace('<folder name>', title).rstrip('\n') + '\n', '', '', version,
+                                            True)
+            t = _split_template(FOLDER_INDEX_TEMPLATE)
+            out[base + TYPED_INDEX] = Template(t.before, _substitute(t.block, {PH_TOPIC_DOCS: links}), t.after, version)
+            return
         t = hub_tmpl if hub else entry_tmpl
         out[base + name] = Template(t.before.replace('<topic folder name>', title).replace('<folder name>', title),
                                     _substitute(t.block, {PH_TOPIC_DOCS: links}), t.after, version)
@@ -932,7 +990,7 @@ def build_model(root, layout, documents, sdlc_config=None):
     # plan never writes a frozen home's entry, so Contents links one only when it already exists.
     contracts = frozenset(name for name in [t.name for t in topic_list] + [t.name for t in nested]
                           if os.path.isfile(os.path.join(root, 'docs', *name.split('/'), CONTRACT)))
-    own = CONTRACT if declared(layout) else 'AGENTS.md'
+    own = TYPED_INDEX if layout.typed else CONTRACT if declared(layout) else 'AGENTS.md'
     kept = frozenset(t.name for t in nested if _frozen(layout.frozen, 'docs/%s/%s' % (t.name, own)))
     entries = {t.name + '/' for t in nested if t.name not in kept
                or t.name in contracts or os.path.isfile(os.path.join(root, 'docs', t.name, 'AGENTS.md'))}
@@ -943,7 +1001,7 @@ def build_model(root, layout, documents, sdlc_config=None):
         (h for h in layout.homes if (layout.kinds.get(h) or {}).get('kind') == 'work'), 'work/')
     return Model(name, topic_list, home_list, sorted(loose),
                  os.path.isfile(os.path.join(root, 'docs', 'README.md')), nested, *_sdlc_paths(root, sdlc_config),
-                 _lane_root(root), work_home, contracts, declared(layout), kept)
+                 _lane_root(root), work_home, contracts, declared(layout), kept, layout.typed)
 
 
 def _sdlc_paths(root, config_text=None):
@@ -1241,8 +1299,140 @@ def legacy_hint(root):
     return [LEGACY_HINT] if legacy_tree(root) else []
 
 
+# ---------------------------------------------------------------- routes block (T-0996)
+
+# The root AGENTS.md declares each folder's typed files between its own markers, apart from the managed block
+# (docs/specs/repo-onboarding/icm-layout.md, Routes block). Source set: the typed files git lists (tracked or
+# untracked, not ignored) under .sdlc/ and docs/, plus the files setup is about to write; .sdlc/runtime/, the
+# per-checkout .sdlc/messages/ and .sdlc/supervisor/, and ticket and task folders are left out.
+ROUTES_PATH = 'AGENTS.md'
+ROUTES_VERSION = 1
+ROUTES_START = '<!-- sdlc:routes:start v%d sha256:%s -->'
+ROUTES_START_PREFIX = '<!-- sdlc:routes:start'
+ROUTES_END = '<!-- sdlc:routes:end -->'
+ROUTES_HEADING = '## Folder routes'
+ROUTE_USES = (('CONTEXT.md', 'first'), ('INDEX.md', 'to find a file'), ('INSTRUCTIONS.md', 'before working there'),
+              ('CONTRIBUTING.md', 'before adding or changing a file there'))  # roots.TYPED_FILES order
+ROUTE_SKIP = ('.sdlc/runtime/', '.sdlc/messages/', '.sdlc/supervisor/')
+ROUTE_RECORD = re.compile(r'^\.?\d{4}-(?!\d{2}-\d{2}(?:-|$))')  # a ticket or task folder, open or closed; not a dated one
+
+
+class RoutesChange(Change):
+    """The routes block as a change to the root AGENTS.md, kept apart from that file's managed-block Change."""
+    __slots__ = ()
+
+
+def route_sources(paths):
+    """The typed files among paths (posix, relative to the root) that the routes block declares, sorted. The one
+    selector: render_routes and docs_check.py D-16 both use it."""
+    names = dict(ROUTE_USES)
+    out = set()
+    for p in paths:
+        parts = p.split('/')
+        if (parts[0] not in ('.sdlc', 'docs') or p.startswith(ROUTE_SKIP) or parts[-1] not in names
+                or any(ROUTE_RECORD.match(seg) for seg in parts[1:-1])):
+            continue
+        out.add(p)
+    return sorted(out)
+
+
+def _visible(root):
+    """Files git lists in root, tracked or untracked and not ignored, that exist on disk."""
+    r = subprocess.run(['git', '-C', root, 'ls-files', '-z', '-c', '-o', '--exclude-standard'],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    paths = {p.decode('utf-8', 'surrogateescape') for p in r.stdout.split(b'\0') if p}
+    return [p for p in paths if os.path.isfile(os.path.join(root, *p.split('/')))]
+
+
+def render_routes(root, planned=()):
+    """The routes block (markers included) for root: one line per folder of route_sources over the git-visible
+    files and planned (paths setup is about to write), sorted by path, naming the typed files there in
+    roots.TYPED_FILES order, each link relative to the root."""
+    files = route_sources(set(_visible(root)) | set(planned))
+    lines = []
+    for folder in sorted({p.rsplit('/', 1)[0] for p in files}):
+        parts = ['[%s](%s/%s) %s' % (name, folder, name, use) for name, use in ROUTE_USES if folder + '/' + name in files]
+        lines.append('- `%s/`: %s\n' % (folder, '; '.join(parts)))
+    body = ROUTES_HEADING + '\n' + ('\n' + ''.join(lines) if lines else '')
+    return ROUTES_START % (ROUTES_VERSION, digest(body)) + '\n' + body + ROUTES_END + '\n'
+
+
+def _find_routes(text):
+    """('none', None), ('malformed', reason) or ('block', (start, end)): the routes markers, whole lines outside
+    code fences, as 0-based line indexes."""
+    starts, ends = [], []
+    for i, (line, fenced) in enumerate(scan_lines(text)):
+        if fenced:
+            continue
+        if line.rstrip().startswith(ROUTES_START_PREFIX):
+            starts.append(i)
+        elif line.rstrip() == ROUTES_END:
+            ends.append(i)
+    if not starts and not ends:
+        return 'none', None
+    if len(starts) != 1 or len(ends) != 1 or ends[0] < starts[0]:
+        return 'malformed', '%d start and %d end routes markers' % (len(starts), len(ends))
+    return 'block', (starts[0], ends[0])
+
+
+def routes_links(text):
+    """The link targets inside the routes block of text, in order; [] with no well-formed block. The hash is not
+    checked: docs_check.py D-16 and D-17 read what the block says."""
+    status, at = _find_routes(text or '')
+    if status != 'block':
+        return []
+    lines = [line for line, fenced in scan_lines(text)][at[0] + 1:at[1]]
+    return [m.group(1) for line in lines for m in LINK.finditer(line)]
+
+
+def routes_change(root, text, planned=(), render=None):
+    """The routes block as a RoutesChange to text (the root AGENTS.md as this run leaves it; None when missing):
+    create or append (label missing), replace (stale), none (current), or report (malformed)."""
+    region = (render or render_routes)(root, planned)
+    if text is None:
+        return RoutesChange(ROUTES_PATH, None, 'create', 'missing', None, region, [])
+    status, at = _find_routes(text)
+    if status == 'malformed':
+        return RoutesChange(ROUTES_PATH, None, 'report', 'malformed', text, text,
+                            ['malformed %s routes block: %s; left unchanged' % (ROUTES_PATH, at)])
+    if status == 'none':
+        return RoutesChange(ROUTES_PATH, None, 'append', 'missing', text,
+                            _append_region(text, ('\n' if text.strip() else '') + region), [])
+    old = ''.join(_split_keep(text)[at[0]:at[1] + 1]).replace('\r\n', '\n')
+    if old == region:
+        return RoutesChange(ROUTES_PATH, None, 'none', 'current', text, None, [])
+    return RoutesChange(ROUTES_PATH, None, 'replace', 'stale', text,
+                        _replace_region(text, Block(at[0], at[1], None, None, None), region), [])
+
+
+def _routes_for(root, todo, render=None):
+    """The routes RoutesChange for a run that writes todo, or None outside a typed repo (the layout on disk, or the
+    one todo creates) or when the root AGENTS.md is a symbolic link. It is chained on the AGENTS.md text todo leaves."""
+    import roots
+    layout = next((c for c in todo if c.path == LAYOUT_PATH and c.new is not None), None)
+    if not (roots.typed_declared_text(layout.new) if layout else roots.typed_declared(root)):
+        return None
+    full = os.path.join(root, ROUTES_PATH)
+    entry = next((c for c in todo if c.path == ROUTES_PATH and c.new is not None), None)
+    if entry is None and os.path.islink(full):
+        return None
+    base = entry.new if entry else (_read(full) if os.path.isfile(full) else None)
+    planned = [c.path for c in todo if c.old is None and c.new is not None]
+    return routes_change(root, base, planned, render)
+
+
+def refresh_routes(root):
+    """Create the routes block (appended at the end of the root AGENTS.md) or replace it when stale. A no-op
+    outside a typed repo. True when it wrote."""
+    c = _routes_for(root, [])
+    if c is None or c.action not in ('create', 'append', 'replace') or not _changed(c):
+        return False
+    _write(root, ROUTES_PATH, c.new)
+    return True
+
+
 Impl = collections.namedtuple('Impl', 'render wrap rows find_block labels preflight refresh settings ticket_root '
-                              'contracts legacy hint', defaults=(True, legacy_tree, legacy_hint))
+                              'contracts legacy hint routes', defaults=(True, legacy_tree, legacy_hint, render_routes))
 REAL = Impl(render_templates, wrap_block, ROWS, find_block, LABELS, True, is_refresh, settings_change,
             ticket_root_change)
 
@@ -1340,6 +1530,13 @@ def _entry_change(root, path, tmpl, impl, force):
     return Change(path, row, action, impl.labels[row], text, new, notes)
 
 
+def _create_change(root, path, tmpl):
+    """A create-only file (T-0996): create when missing, present when it exists, never append."""
+    if os.path.lexists(os.path.join(root, *path.split('/'))):
+        return Change(path, None, 'none', 'present', None, None, [])
+    return Change(path, None, 'create', 'missing', None, tmpl.before, [])
+
+
 def _contract_for(root, path):
     """<folder>/CONTEXT.md when path is an AGENTS.md or CLAUDE.md under docs/ whose folder holds a CONTEXT.md."""
     folder, _, name = path.rpartition('/')
@@ -1377,7 +1574,7 @@ def plan(root, impl=None, force=False, sdlc_config=None):
     if impl.preflight:
         for path in [p for p, _ in targets] + ([LAYOUT_PATH] if with_layout else []):
             _preflight(root, path)
-    changes = [_entry_change(root, p, t, impl, force) for p, t in targets]
+    changes = [_create_change(root, p, t) if t.create_only else _entry_change(root, p, t, impl, force) for p, t in targets]
     changes.extend(Change(p, None, 'none', 'present', None, None, []) for p in present)
     if with_layout:
         if os.path.lexists(layout_full):
@@ -1416,7 +1613,8 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     in .claude/settings.json (local: .claude/settings.local.json) unless a settings file names an agent.
     In a new repo with no .sdlc/config init creates it as `work_root: docs/tickets` (T-0857) and the blocks name
     docs/tickets/; without init stderr lists it as `--init would set work_root: docs/tickets in .sdlc/config`.
-    An existing .sdlc/config is never changed.
+    An existing .sdlc/config is never changed. In a typed repo the routes block is a change of its own, chained on the
+    root AGENTS.md text this run leaves: created or appended with init, refreshed without it when it exists (T-0996).
     mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write.
     """
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
@@ -1441,6 +1639,16 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
             if not impl.refresh(c):
                 err.write('--init would %s %s\n' % ('create' if c.old is None else 'append a block to', c.path))
         todo = [c for c in todo if impl.refresh(c)]
+    routes = _routes_for(root, todo, impl.routes)  # after the filter: chained on what this run writes (T-0996)
+    if routes is not None:
+        for note in routes.notes:
+            err.write(note + '\n')
+        if _changed(routes):
+            if init or impl.refresh(routes):
+                todo.append(routes)
+            else:
+                err.write('--init would %s the routes block %s %s\n'
+                          % (('create', 'in', ROUTES_PATH) if routes.old is None else ('add', 'to', ROUTES_PATH)))
     if _changed(config):
         if init:
             todo.append(config)
@@ -1500,7 +1708,8 @@ def route_warnings(root):
 def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     """check: one `<label> <path>` line per file; 1 unless all are current or present. The session-agent
     line (current, other, malformed, or missing), route warnings (route_warnings, on stderr) and the legacy layout
-    hint (impl.hint, one stderr line in an undeclared repo) never change the exit status."""
+    hint (impl.hint, one stderr line in an undeclared repo) never change the exit status. A typed repo adds
+    `<label> AGENTS.md routes block` (current, stale, missing or malformed), which counts like a managed block."""
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
     for w in (warner or route_warnings)(root):
         err.write(w + '\n')
@@ -1514,6 +1723,12 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
         for note in c.notes + ([size] if size else []):
             err.write(note + '\n')
         out.write('%s %s\n' % (c.label, c.path))
+    routes = _routes_for(root, [], impl.routes)
+    if routes is not None:
+        for note in routes.notes:
+            err.write(note + '\n')
+        out.write('%s %s routes block\n' % (routes.label, routes.path))
+        changes = changes + [routes]
     agent = impl.settings(root)
     out.write('%s %s\n' % (agent.label, agent.path))
     if agent.label == 'current':
@@ -2229,6 +2444,9 @@ STUB = '@AGENTS.md\n'
 BASE_FILES = ['AGENTS.md', 'CLAUDE.md', 'docs/AGENTS.md', 'docs/CLAUDE.md', 'docs/layout.md']  # the v1 set
 CONTRACT_BASE_FILES = ['AGENTS.md', 'CLAUDE.md', 'docs/CONTEXT.md', 'docs/layout.md']  # the v2 set, a declared repo
 V1_LAYOUT = {'docs/layout.md': LAYOUT_V1}  # seeds an undeclared repo
+V2_LAYOUT = {LAYOUT_PATH: _rename_work_home(CONTRACT_LAYOUT_TEMPLATE, 'docs/tickets/')}  # seeds a v2 repo, as a v2 init wrote
+TYPED_BASE_FILES = ['AGENTS.md', 'CLAUDE.md', 'docs/CONTEXT.md', 'docs/CONTRIBUTING.md', 'docs/INDEX.md',
+                    'docs/layout.md']  # the typed set (T-0996)
 RICH_DOCS = {
     'docs/alpha/design.md': '# Design\n',
     'docs/alpha/notes/one.md': '# One\n',
@@ -2320,27 +2538,59 @@ def _expect_hash(block, what, version=TEMPLATE_VERSION):
 
 
 def gate_create(impl):
-    """setup --init in a new repo declares folder contracts in the docs/layout.md it creates and writes the v2 set: the
-    root pair (a v2 block linking docs/CONTEXT.md, the v1 stub) and docs/CONTEXT.md, with no stub under docs/."""
+    """setup --init in a new repo declares typed folder files in the docs/layout.md it creates and writes the typed set
+    (T-0996): the root pair (a v3 block naming .sdlc/INSTRUCTIONS.md, the v1 stub), docs/CONTEXT.md, docs/CONTRIBUTING.md
+    and docs/INDEX.md, every docs block v3, and the routes block after the root block; no stub under docs/."""
+    _gate_create(impl, {}, True)
+
+
+def gate_create_v2(impl):
+    """In a repo whose docs/layout.md declares folder contracts only (V2_LAYOUT), setup --init writes the v2 set: the
+    root pair (a v2 block linking docs/CONTEXT.md, the v1 stub) and docs/CONTEXT.md, with no stub under docs/ and no
+    routes block."""
+    _gate_create(impl, V2_LAYOUT, False)
+
+
+def _gate_create(impl, seed, typed):
     docs = 'docs/' + CONTRACT
-    with _fixture() as root:
+    version = TYPED_VERSION if typed else CONTRACT_VERSION
+    with _fixture(seed) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, 'empty fixture: setup exited %d: %s' % (rc, err.strip()))
-        expect(_files(root) == sorted(CONTRACT_BASE_FILES + [SETTINGS_PATH, SDLC_CONFIG_PATH]),
+        expect(_files(root) == sorted((TYPED_BASE_FILES if typed else CONTRACT_BASE_FILES) + [SETTINGS_PATH, SDLC_CONFIG_PATH]),
                'empty fixture: files are %r' % _files(root))
         before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == ROOT_STARTER, 'AGENTS.md: starter text is %r' % before)
-        expect(after == '', 'AGENTS.md: text after the block: %r' % after)
-        _expect_hash(block, 'AGENTS.md', CONTRACT_VERSION)
-        for line in (ROOT_CONTRACT_LINE, 'Managed by SDLC onboard, template %d.' % CONTRACT_VERSION, ROLE_LINE):
+        routes = '\n' + render_routes(root) if typed else ''
+        expect(after == routes, 'AGENTS.md: text after the block: %r' % after)
+        if typed:
+            expect('](docs/INDEX.md) to find a file' in after and '](docs/CONTRIBUTING.md) before adding' in after
+                   and _routes_for(root, []).label == 'current', 'AGENTS.md: the routes block is %r' % after)
+        _expect_hash(block, 'AGENTS.md', version)
+        for line in (ROOT_CONTRACT_LINE, 'Managed by SDLC onboard, template %d.' % version, ROLE_LINE):
             expect(line in block.text, 'AGENTS.md: block lacks %r' % line)
+        router = '.sdlc/INSTRUCTIONS.md' if typed else '.sdlc/CONTEXT.md'
+        expect('The `%s` Folder layout' % router in block.text, 'AGENTS.md: the block does not name %s' % router)
         expect(_text(root, 'CLAUDE.md') == _region(TEMPLATE_VERSION, STUB), 'CLAUDE.md is %r' % _text(root, 'CLAUDE.md'))
         before, block, after = _parts(_text(root, docs), docs)
         expect(before == '' and after == '', '%s: starter text %r %r' % (docs, before, after))
-        _expect_hash(block, docs, CONTRACT_VERSION)
+        _expect_hash(block, docs, version)
         expect(block.text.startswith('# Documents\n\nPick one home from the table, then read one file.'),
                '%s: block starts %r' % (docs, block.text[:60]))
-        expect(CONTRACT_STEP3 in block.text and DOCS_STEP3 not in block.text, '%s: step 3 does not name CONTEXT.md' % docs)
+        if typed:
+            expect('## Adding a document' not in block.text and '## Contents' not in block.text,
+                   '%s: the typed block keeps Adding a document or Contents' % docs)
+            for path, head in (('docs/CONTRIBUTING.md', '# Adding a document\n'), ('docs/INDEX.md', '## Contents\n')):
+                before, more, after = _parts(_text(root, path), path)
+                _expect_hash(more, path, version)
+                expect(before == '' and after == '' and more.text.startswith(head), '%s: %r' % (path, more.text[:60]))
+            contributing = _parts(_text(root, 'docs/CONTRIBUTING.md'), 'docs/CONTRIBUTING.md')[1].text
+            expect(TYPED_STEP3 in contributing and CONTRACT_STEP3 not in contributing,
+                   'docs/CONTRIBUTING.md: step 3 does not say INDEX.md is generated')
+            expect(_parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')[1].text == '## Contents\n\n',
+                   'docs/INDEX.md: contents in an empty fixture')
+        else:
+            expect(CONTRACT_STEP3 in block.text and DOCS_STEP3 not in block.text, '%s: step 3 does not name CONTEXT.md' % docs)
         # T-0857: a new repo keeps its tickets in docs/tickets/, so the templates name the work home tickets/
         homes = ['tickets' if h == 'work' else h for h in DOC_KINDS]
         for home in homes:
@@ -2350,13 +2600,16 @@ def gate_create(impl):
         expect('otherwise' not in block.text and '13. None of the above, or unsure: `other/`.' in block.text,
                '%s: the decision list is missing or malformed' % docs)
         expect(re.search(r'^1\. .*: `tickets/`\.$', block.text, re.M), '%s: tickets/ is not first in Which home' % docs)
-        expect(block.text.endswith('## Contents\n\n'), '%s: contents in an empty fixture: %r' % (docs, block.text[-80:]))
-        expect(_text(root, LAYOUT_PATH) == _rename_work_home(LAYOUT_TEMPLATE, 'docs/tickets/'),
+        expect(typed or block.text.endswith('## Contents\n\n'), '%s: contents in an empty fixture: %r'
+               % (docs, block.text[-80:]))
+        expect(_text(root, LAYOUT_PATH) == _rename_work_home(LAYOUT_TEMPLATE if typed else CONTRACT_LAYOUT_TEMPLATE,
+                                                             'docs/tickets/'),
                'docs/layout.md is not the default layout with the tickets/ home')
         layout = parse_layout(os.path.join(root, 'docs', 'layout.md'))
         expect(list(layout.homes) == [h + '/' for h in homes] and layout.frozen == ['docs/reports/'],
                'default layout parsed as %r' % (layout,))
-        expect(declared(layout), 'the layout setup --init created does not declare folder contracts: %r' % (layout,))
+        expect(declared(layout) and layout.typed == typed,
+               'the layout setup --init created does not declare folder contracts (typed %s): %r' % (typed, layout))
         expect(list(layout.kinds) == [h + '/' for h in homes] and layout.decide[-1] == ('otherwise', 'other/'),
                'default layout kinds or decide parsed as %r' % (layout,))
         work = layout.kinds.get('tickets/', {})
@@ -2365,28 +2618,109 @@ def gate_create(impl):
                'default layout tickets/ Kinds row is %r' % (work,))
         expect(layout.decide[0][1] == 'tickets/', 'default layout Decide does not start with tickets/: %r' % (layout.decide,))
     untracked = dict(RICH_DOCS, **{'docs/alpha/draft.md': '# Not tracked\n'})
-    with _fixture(untracked, track=sorted(RICH_DOCS)) as root:
+    with _fixture(dict(untracked, **seed), track=sorted(RICH_DOCS)) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, 'topic fixture: setup exited %d: %s' % (rc, err.strip()))
-        want = sorted(CONTRACT_BASE_FILES + list(untracked) + ['docs/alpha/' + CONTRACT, SETTINGS_PATH, SDLC_CONFIG_PATH])
+        base = TYPED_BASE_FILES + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md'] if typed else (
+            CONTRACT_BASE_FILES + ['docs/alpha/' + CONTRACT])
+        want = sorted(base + list(untracked) + [SETTINGS_PATH, SDLC_CONFIG_PATH])
         expect(_files(root) == want, 'topic fixture: files are %r' % _files(root))
         expect('docs/reference/' not in _snapshot(root), 'topic fixture: created an empty folder docs/reference/')
-        before, block, after = _parts(_text(root, 'docs/alpha/' + CONTRACT), 'docs/alpha/' + CONTRACT)
-        expect(before == _split_template(WORKING_CONTEXT_TEMPLATE).before.replace('<folder name>', 'alpha'),
-               'topic contract starter is %r' % before)
-        expect(before.startswith('# alpha\n\nOne job: ') and '\n## Reads\n' in before and '\n## Writes\n' in before
-               and '\n## Check\n' in before, 'topic contract is not the working shape: %r' % before)
-        expect(block.text == '## Contents\n\n- [README.md](README.md)\n- [design.md](design.md)\n'
-               '- [notes/one.md](notes/one.md)\n' and after == '', 'topic contract block is %r' % block.text)
-        _, block, _ = _parts(_text(root, docs), docs)
-        expect(block.text.endswith('## Contents\n\n' + RICH_CONTRACT_CONTENTS), '%s contents: %r'
-               % (docs, block.text[block.text.find('## Contents'):]))
+        working = _split_template(WORKING_CONTEXT_TEMPLATE).before.replace('<folder name>', 'alpha')
+        contents = ('## Contents\n\n- [README.md](README.md)\n- [design.md](design.md)\n- [notes/one.md](notes/one.md)\n')
+        if typed:
+            text = _text(root, 'docs/alpha/' + CONTRACT)
+            expect(text == working.rstrip('\n') + '\n' and find_block(text).status == 'none',
+                   'typed topic CONTEXT.md is %r' % text)
+            before, block, after = _parts(_text(root, 'docs/alpha/INDEX.md'), 'docs/alpha/INDEX.md')
+            _expect_hash(block, 'docs/alpha/INDEX.md', version)
+            expect(before == '' and after == '' and block.text == contents, 'typed topic INDEX.md is %r' % block.text)
+            _, block, _ = _parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')
+            expect(block.text == '## Contents\n\n' + RICH_CONTENTS.replace('alpha/AGENTS.md', 'alpha/INDEX.md'),
+                   'docs/INDEX.md contents: %r' % block.text)
+            expect('- `docs/alpha/`: [CONTEXT.md](docs/alpha/CONTEXT.md) first; [INDEX.md](docs/alpha/INDEX.md) to find '
+                   'a file\n' in _text(root, 'AGENTS.md'), 'the routes block does not declare docs/alpha/')
+        else:
+            before, block, after = _parts(_text(root, 'docs/alpha/' + CONTRACT), 'docs/alpha/' + CONTRACT)
+            expect(before == working, 'topic contract starter is %r' % before)
+            expect(before.startswith('# alpha\n\nOne job: ') and '\n## Reads\n' in before and '\n## Writes\n' in before
+                   and '\n## Check\n' in before, 'topic contract is not the working shape: %r' % before)
+            expect(block.text == contents and after == '', 'topic contract block is %r' % block.text)
+            _, block, _ = _parts(_text(root, docs), docs)
+            expect(block.text.endswith('## Contents\n\n' + RICH_CONTRACT_CONTENTS), '%s contents: %r'
+                   % (docs, block.text[block.text.find('## Contents'):]))
+    if not typed:
+        return
     with _fixture({'docs': 'a regular file named docs\n', 'README.md': '# demo\n'}) as root:
         snap = _snapshot(root)
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc != 0, 'docs is a regular file: setup exited 0')
         expect(_snapshot(root) == snap, 'docs is a regular file: the fixture changed')
         expect('docs' in err, 'docs is a regular file: stderr does not name docs: %r' % err)
+
+
+def _render_routes_unfiltered(root, planned=()):
+    """Defect variant: the routes block over every typed file, .sdlc/runtime/, the mailbox and ticket folders too."""
+    global route_sources
+    real = route_sources
+    route_sources = lambda paths: sorted(p for p in set(paths) if p.rsplit('/', 1)[-1] in dict(ROUTE_USES))  # noqa: E731
+    try:
+        return render_routes(root, planned)
+    finally:
+        route_sources = real
+
+
+def gate_routes(impl):
+    """The routes block (T-0996): setup --init in a typed repo creates it after the root block, declaring the typed
+    files it writes; --dry-run shows it and writes nothing; a second run is a no-op; a new typed file makes it stale
+    and setup without --init refreshes it; refresh_routes creates, replaces and returns False when current; the
+    per-checkout folders, .sdlc/runtime/ and ticket folders are left out; a v2 repo gets no block and check labels it."""
+    with _fixture() as root:
+        rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
+        expect(rc == 0 and '+' + ROUTES_HEADING in out.splitlines() and '+- `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; '
+               '[INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or '
+               'changing a file there' in out.splitlines(), 'dry run: the diff lacks the routes block: %r' % out)
+        expect(not os.path.exists(os.path.join(root, 'AGENTS.md')), 'dry run: wrote AGENTS.md')
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        text = _text(root, ROUTES_PATH)
+        expect(rc == 0 and text.endswith(render_routes(root)) and text.count(ROUTES_HEADING) == 1,
+               'init: the routes block is missing or not last: %r' % text[-400:])
+        for path in ('.sdlc/runtime/tasks/x/CONTEXT.md', '.sdlc/messages/CONTEXT.md', '.sdlc/supervisor/CONTEXT.md',
+                     'docs/tickets/0001-x/CONTEXT.md', 'docs/tickets/.0002-y/INDEX.md'):
+            _put(root, path, '# x\n')
+        _put(root, '.sdlc/CONTEXT.md', '# router\n')
+        _put(root, '.sdlc/INSTRUCTIONS.md', '# rules\n')
+        rc, out, err = _call(run_check, root, impl)
+        expect(rc != 0 and 'stale AGENTS.md routes block' in out.splitlines(), 'new typed files: check printed %r' % out)
+        rc, out, err = _call(run_setup, root, impl)
+        text = _text(root, ROUTES_PATH)
+        text = text[text.find(ROUTES_HEADING):]
+        expect(rc == 0 and 'updated AGENTS.md' in out.splitlines() and '- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; '
+               '[INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there\n' in text
+               and not any(word in text for word in ('runtime', 'messages', 'supervisor', '0001-x', '0002-y')),
+               'refresh without --init: %r %r' % (out, text))
+        rc, out, err = _call(run_check, root, impl)
+        expect(rc == 0 and 'current AGENTS.md routes block' in out.splitlines(), 'after refresh: check printed %r' % out)
+        snap = _snapshot(root)
+        expect(not refresh_routes(root) and _snapshot(root) == snap, 'refresh_routes wrote a current block')
+        os.remove(os.path.join(root, '.sdlc', 'INSTRUCTIONS.md'))
+        expect(refresh_routes(root) and '(.sdlc/INSTRUCTIONS.md)' not in _text(root, ROUTES_PATH),
+               'refresh_routes kept a gone file')
+        _put(root, ROUTES_PATH, ROOT_STARTER)
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0 and '--init would add the routes block to AGENTS.md' in err.splitlines()
+               and _text(root, ROUTES_PATH) == ROOT_STARTER, 'no --init, block missing: %d %r %r' % (rc, out, err))
+        expect(route_sources(['docs/reports/2026-10-05-run/CONTEXT.md', 'docs/tickets/0001-x/CONTEXT.md'])
+               == ['docs/reports/2026-10-05-run/CONTEXT.md'], 'a dated report folder was read as a ticket folder')
+        expect(refresh_routes(root) and _text(root, ROUTES_PATH) == ROOT_STARTER + '\n' + render_routes(root),
+               'refresh_routes did not append the block: %r' % _text(root, ROUTES_PATH))
+    with _fixture(V2_LAYOUT) as root:
+        _call(run_setup, root, impl, init=True)
+        snap = _snapshot(root)
+        expect(ROUTES_START_PREFIX not in _text(root, ROUTES_PATH) and not refresh_routes(root) and _snapshot(root) == snap,
+               'a v2 repo got a routes block')
+        rc, out, err = _call(run_check, root, impl)
+        expect(rc == 0 and 'routes block' not in out, 'a v2 repo: check printed %r' % out)
 
 
 NESTED_DOCS = {
@@ -2416,7 +2750,8 @@ def _render_nested_for_every_home(model):
 def gate_nested_entries(impl):
     """A home, and a topic folder under a home, with two or more documents gets an entry: the v1 pair in an undeclared
     repo, a CONTEXT.md alone in a declared one. A frozen home gets none and is not linked."""
-    for label, seed, name, stubs in (('undeclared', V1_LAYOUT, 'AGENTS.md', True), ('declared', {}, CONTRACT, False)):
+    for label, seed, name, stubs in (('undeclared', V1_LAYOUT, 'AGENTS.md', True), ('declared', V2_LAYOUT, CONTRACT, False),
+                                     ('typed', {}, 'INDEX.md', False)):
         _gate_nested(impl, label, seed, name, stubs)
 
 
@@ -2609,7 +2944,7 @@ def gate_folder_contracts(impl):
     CONTEXT.md."""
     kept = {'docs/reports/AGENTS.md': '# reports\n\n- [2026-09-29.md](2026-09-29.md)\n', 'docs/reports/CLAUDE.md': STUB}
     files = dict(LEGACY_DOCS, **kept)
-    with _fixture(files, track=sorted(files)) as root:
+    with _fixture(dict(files, **V2_LAYOUT), track=sorted(files)) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, 'declared fixture: setup exited %d: %s' % (rc, err.strip()))
         entries = sorted(p for p in _files(root) if p.rsplit('/', 1)[-1] in ('AGENTS.md', 'CLAUDE.md', CONTRACT))
@@ -2694,7 +3029,7 @@ def gate_idempotence(impl):
     rich = dict(RICH_DOCS)
     rich.update({'AGENTS.md': '# Mine\n\nkeep me\n', 'docs/AGENTS.md': '# Docs\r\n\r\nmine\r\n',
                  'docs/beta/CLAUDE.md': 'not managed, and beta has no entry\n'})
-    nested = dict(RICH_DOCS, **NESTED_DOCS)  # a declared repo: both CONTEXT.md shapes, the root block v2
+    nested = dict(RICH_DOCS, **NESTED_DOCS)  # a typed repo: create-only CONTEXT.md, INDEX.md, routes
     for label, files, track in (('empty', {}, ()), ('rich', rich, sorted(RICH_DOCS)),
                                 ('declared rich', nested, sorted(nested))):
         with _fixture(files, track=track) as root:
@@ -2733,12 +3068,14 @@ def gate_refresh_only(impl):
             expect(_snapshot(root) == snap, 'no --init (dry run %s): the fixture changed' % dry)
             for line in ('--init would append a block to AGENTS.md', '--init would create CLAUDE.md',
                          '--init would create docs/CONTEXT.md', '--init would create docs/alpha/CONTEXT.md',
+                         '--init would create docs/INDEX.md', '--init would create docs/alpha/INDEX.md',
                          '--init would create docs/layout.md', '--init would set agent in %s' % SETTINGS_PATH,
                          '--init would set %s in %s' % (ONBOARD_CONFIG_LINE, SDLC_CONFIG_PATH)):
                 expect(line in err.splitlines(), 'no --init (dry run %s): stderr lacks %r: %r' % (dry, line, err))
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, '--init: setup exited %d: %s' % (rc, err.strip()))
-        want = sorted(CONTRACT_BASE_FILES + list(RICH_DOCS) + ['docs/alpha/' + CONTRACT, SETTINGS_PATH, SDLC_CONFIG_PATH])
+        want = sorted(TYPED_BASE_FILES + list(RICH_DOCS) + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md', SETTINGS_PATH,
+                                                             SDLC_CONFIG_PATH])
         expect(_files(root) == want, '--init: files are %r' % _files(root))
         before, _, _ = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == '# Mine\n\nkeep me\n', '--init: AGENTS.md bytes before the block are %r' % before)
@@ -2803,7 +3140,7 @@ def gate_malformed_markers(impl):
         expect(ROLE_LINE in block.text, 'well-formed block: not replaced with the current template')
         _expect_hash(block, 'AGENTS.md')
     fenced = '# Mine\n\n```markdown\n' + START_MARKER % (TEMPLATE_VERSION, digest('x\n')) + '\nx\n```\n'
-    with _fixture({'AGENTS.md': fenced}) as root:
+    with _fixture(dict(V2_LAYOUT, **{'AGENTS.md': fenced})) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         text = _text(root, 'AGENTS.md')
         expect(rc == 0 and text.startswith(fenced) and text != fenced,
@@ -2816,7 +3153,7 @@ def gate_malformed_markers(impl):
         ('start marker with no hash', '<!-- sdlc:managed:start v1 -->\na\n' + END_MARKER + '\n'),
     ]
     for label, content in bad:
-        with _fixture({'AGENTS.md': content}) as root:
+        with _fixture(dict(V2_LAYOUT, **{'AGENTS.md': content})) as root:
             rc, out, err = _call(run_setup, root, impl, init=True)
             expect(_text(root, 'AGENTS.md') == content, '%s: the file changed' % label)
             expect('malformed AGENTS.md' in err, '%s: not reported: %r' % (label, err))
@@ -2851,7 +3188,7 @@ def gate_check_mode(impl):
     """check labels each file, in an undeclared repo (the v1 set) and a declared one (the v2 set)."""
     for label, seed, base, docs, stub, version in (
             ('undeclared', V1_LAYOUT, BASE_FILES, 'docs/AGENTS.md', 'docs/CLAUDE.md', TEMPLATE_VERSION),
-            ('declared', {}, CONTRACT_BASE_FILES, 'docs/' + CONTRACT, None, CONTRACT_VERSION)):
+            ('declared', V2_LAYOUT, CONTRACT_BASE_FILES, 'docs/' + CONTRACT, None, CONTRACT_VERSION)):
         _gate_check_mode(impl, label, seed, base, docs, stub, version)
 
 
@@ -3256,7 +3593,7 @@ def gate_ticket_root(impl):
     a work_root line) and a repo with a ticket folder or a refs/sdlc/ids/ ref are never changed."""
     config = '.sdlc/config'
     line = ONBOARD_CONFIG_LINE
-    with _fixture() as root:
+    with _fixture(V2_LAYOUT) as root:
         rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
         expect(rc == 0 and '+++ b/%s' % config in out.splitlines() and '+' + line in out.splitlines(),
                'new repo: --dry-run --init diff lacks %s: %r' % (config, out))
@@ -3287,9 +3624,12 @@ def gate_ticket_root(impl):
         expect(rc == 0 and '| `work/` | Ticket and task folders' in docs
                and '`records/`' not in docs and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
                'work_root: docs/records with a kept layout: docs/CONTEXT.md does not follow the layout work/ home')
-    with _fixture({LAYOUT_PATH: LAYOUT_TEMPLATE}) as root:  # T-0980: a layout with the work/ home and no config
+    # T-0980: a layout with the work/ home and no config. A v2 layout until tickets.py writes the typed .sdlc/ set
+    # (T-0996 step 3): in a typed repo it still writes the .sdlc/ forwarders, which docs_check.py D-18 reports.
+    with _fixture({LAYOUT_PATH: CONTRACT_LAYOUT_TEMPLATE}) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
-        expect(rc == 0 and _text(root, config) == KEPT_CONFIG_LINE + '\n' and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
+        expect(rc == 0 and _text(root, config) == KEPT_CONFIG_LINE + '\n'
+               and _text(root, LAYOUT_PATH) == CONTRACT_LAYOUT_TEMPLATE,
                'own layout, no config: --init did not set %s and keep the layout: %r %r'
                % (KEPT_CONFIG_LINE, out, err))
         rc, out, err = _tickets_new(root)
@@ -3659,6 +3999,15 @@ GATES = [
     ('create', gate_create, REAL, [
         ('writes before checking every path', REAL._replace(preflight=False)),
         ('creates files without starter text', REAL._replace(render=_render_without_starter)),
+        ('renders the v2 set in a typed repo', REAL._replace(render=lambda model: render_templates(model._replace(typed=False)))),
+    ]),
+    ('create-v2', gate_create_v2, REAL, [
+        ('creates files without starter text', REAL._replace(render=_render_without_starter)),
+        ('renders the typed set in a v2 repo', REAL._replace(render=lambda model: render_templates(model._replace(typed=True)))),
+    ]),
+    ('routes', gate_routes, REAL, [
+        ('declares only files on disk', REAL._replace(routes=lambda root, planned=(): render_routes(root))),
+        ('declares the per-checkout folders', REAL._replace(routes=_render_routes_unfiltered)),
     ]),
     ('nested-entries', gate_nested_entries, REAL, [
         ('creates no entry for a home or a topic under a home', REAL._replace(render=_render_without_nested)),
