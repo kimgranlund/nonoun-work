@@ -391,3 +391,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1000: fleet_config and steps selftests pass on Python 3.13 and when run as root (cloud PR #118) (2026-12-11)
 
 - note: I did not run the selftests as uid 0 or on Python 3.13 here, so the root and 3.13 branches are unobserved. The gating `os.access` branch is skipped on this host. The criteria name only the commands and the diff scope.
+
+## T-0999: Migrate this repository to typed ICM folder files with migrate-context, after the release that carries T-0996 (2026-12-12)
+
+- note: docs/reports/supervisor-live-run is a report evidence folder that migrate-context skips by default; HEAD migrated it by hand or with `--path`, which criterion 2 needs.
