@@ -399,3 +399,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1002: lanes.py finish lands a chain ticket whose verifier results are per step (2026-12-12)
 
 - note: plugins/sdlc/scripts/lanes.py:1606 passes `[]` as the skip entries to tickets.gated_verifiers, so a `## Skipped` verifier entry that lets `tickets.py close` pass a step does not let `finish` pass it; finish stays stricter than close for a skipped step verifier.
+
+## T-1001: fanout generated_files includes the root AGENTS.md that roadmap now rewrites (2026-12-12)
+
+- note: redck deviations printed no red-checkpoint line for this artifacts dir.
