@@ -785,7 +785,7 @@ def diff_scoped(directory, handoff, level):
 
 
 GUIDANCE_FILES = ('AGENTS.md', 'CLAUDE.md')
-GUIDANCE_NAMES = ('SKILL.md',) + GUIDANCE_FILES + ('CONTEXT.md',)  # backticked paths the lane refusal checks (T-0919)
+GUIDANCE_NAMES = ('SKILL.md',) + GUIDANCE_FILES + ('CONTEXT.md', 'INDEX.md', 'INSTRUCTIONS.md', 'CONTRIBUTING.md')  # backticked paths the lane refusal checks (T-0919)
 
 
 def lane_guidance(top, handoff):

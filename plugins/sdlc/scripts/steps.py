@@ -1781,7 +1781,7 @@ def route_path_like(text):
     return not re.search(r'\s', text) and ('/' in text or '*' in text or PATH_EXT_RE.search(text) is not None)
 
 
-CONTRACT_FILES = ('AGENTS.md', 'CONTEXT.md')  # folder contracts: the legacy entry and the ICM form (T-0919)
+CONTRACT_FILES = ('AGENTS.md', 'CONTEXT.md', 'INSTRUCTIONS.md')  # folder contracts: the legacy entry, the ICM form (T-0919), its rules file (T-0996)
 
 
 def agents_files(top):

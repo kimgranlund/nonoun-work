@@ -42,7 +42,8 @@ from pathlib import Path
 
 TEXT = {'.md', '.py', '.yaml', '.yml', '.json', '.txt', '.toml'}
 SKIP = ('.git', '__pycache__', 'node_modules')
-ENTRY_NAMES = {'agents.md', 'claude.md', 'claude.local.md', 'context.md', 'gemini.md', 'skill.md'}
+ENTRY_NAMES = {'agents.md', 'claude.md', 'claude.local.md', 'context.md', 'gemini.md', 'skill.md', 'index.md', 'instructions.md',
+               'contributing.md'}
 ENTRY_STEMS = ('readme', 'index', 'license', 'changelog', 'contributing')  # a root file whose name starts with one of these
 EXAMPLES = ('tests', 'fixtures', 'evals')  # hold deliberate bad cases: not scanned, not checked as orphans; they still count as referrers
 LINK = re.compile(r'\[[^\]\n]*\]\(([^)\s]+)\)')

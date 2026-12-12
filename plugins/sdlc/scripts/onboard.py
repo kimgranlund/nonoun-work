@@ -396,7 +396,7 @@ def declared(layout):
 def _entry_paths(root, contracts=True):
     r = subprocess.run(['git', '-C', root, 'ls-files', '-z'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     paths = [p.decode('utf-8', 'surrogateescape') for p in r.stdout.split(b'\0')]
-    names = ('AGENTS.md', 'CLAUDE.md') + ((CONTRACT,) if contracts else ())
+    names = ('AGENTS.md', 'CLAUDE.md') + ((CONTRACT,) + TYPED_EXTRA if contracts else ())
     return sorted(p for p in paths if p.rsplit('/', 1)[-1] in names and os.path.isfile(os.path.join(root, p)))
 
 
@@ -689,7 +689,8 @@ PH_LOOSE = '<one link per loose document>'
 PH_TOPIC_DOCS = '<a link to README.md when it exists, then one link per document>'
 
 LAYOUT_PATH = 'docs/layout.md'
-NOT_DOCUMENTS = ('AGENTS.md', 'CLAUDE.md', 'README.md', CONTRACT)
+TYPED_EXTRA = ('INDEX.md', 'INSTRUCTIONS.md', 'CONTRIBUTING.md')  # roots.TYPED_FILES after CONTEXT.md (T-0996)
+NOT_DOCUMENTS = ('AGENTS.md', 'CLAUDE.md', 'README.md', CONTRACT) + TYPED_EXTRA
 MARKDOWN = ('.md', '.markdown')
 ENTRY_THRESHOLD = 2
 ROOT_SIZE_TARGET = 60

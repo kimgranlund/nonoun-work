@@ -992,7 +992,7 @@ def strays(root):
             f'to tickets/{name}' for name, _ in load(root) if name != 'tickets']
 
 
-ROOT_ALLOWED = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'by-hand.md', 'config', 'layout.md', 'board.md', 'tickets', 'work', 'notes', 'messages',
+ROOT_ALLOWED = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'by-hand.md', 'config', 'layout.md', 'board.md', 'tickets', 'work', 'notes', 'messages',
                 'evals', 'proposals', 'supervisor', 'runtime', 'dogfood')
 
 
@@ -1010,7 +1010,7 @@ def root_strays(root):
             and not (p.name.startswith('.') and not DOT_RE.fullmatch(p.name))]
 
 
-TOP_ALLOWED = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'by-hand.md', 'config', 'layout.md', 'roadmap.md', 'board.md', 'notes.md', 'notes',
+TOP_ALLOWED = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'by-hand.md', 'config', 'layout.md', 'roadmap.md', 'board.md', 'notes.md', 'notes',
                'fleet.json', 'gate-ledger.jsonl', 'messages', 'runtime', 'supervisor', 'evals', 'proposals', 'goals',
                'tickets', 'work', 'archive', 'dogfood')
 

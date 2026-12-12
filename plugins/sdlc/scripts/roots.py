@@ -37,6 +37,8 @@ NOTES = 'NOTES.md'
 LAYOUT_PATH = 'docs/layout.md'  # onboard.LAYOUT_PATH: the file that declares folder contracts
 CONTRACT = 'CONTEXT.md'  # onboard.CONTRACT: the full ICM folder contract
 FOLDER_CONTRACTS_RE = re.compile(r'^##[ \t]+Folder contracts[ \t]*$')
+TYPED_FILES = ('CONTEXT.md', 'INDEX.md', 'INSTRUCTIONS.md', 'CONTRIBUTING.md')  # T-0996: the typed folder files
+TYPED_SECTION_RE = re.compile(r'^##[ \t]+Typed folder files[ \t]*$')
 
 Config = collections.namedtuple('Config', 'work_root ticket_root layout')  # each a tuple of (value, line)
 Roots = collections.namedtuple('Roots', 'top state config templates runtime messages router work layout tickets '
@@ -90,6 +92,45 @@ def contracts_declared(top):
     if not path.is_file():
         return False
     return contracts_declared_text(path.read_text(encoding='utf-8', errors='replace'))
+
+
+def typed_declared_text(text):
+    """True when layout text declares typed folder files (T-0996): contracts_declared_text holds and a
+    `## Typed folder files` section lists all three of INDEX.md, INSTRUCTIONS.md and CONTRIBUTING.md (backticks
+    allowed, read with contract_line_name)."""
+    if not contracts_declared_text(text):
+        return False
+    section, names = False, set()
+    for line in text.splitlines():
+        if line.startswith('#'):
+            section = bool(TYPED_SECTION_RE.fullmatch(line.rstrip()))
+        elif section:
+            name = contract_line_name(line)
+            if name:
+                names.add(name)
+    return set(TYPED_FILES[1:]) <= names
+
+
+def typed_declared(top):
+    """True when <top>/docs/layout.md declares typed folder files: typed_declared_text of the file; False when
+    the file is missing."""
+    path = pathlib.Path(top) / LAYOUT_PATH
+    if not path.is_file():
+        return False
+    return typed_declared_text(path.read_text(encoding='utf-8', errors='replace'))
+
+
+def router_target(top, value):
+    """The file a recorded router or protocol value names (T-0996): top/value when that file exists; when the
+    value's name is AGENTS.md and the sibling CONTEXT.md exists, that sibling, so `router: .sdlc/AGENTS.md` and
+    `protocol: .sdlc/messages/AGENTS.md` stay readable once the forwarders are gone; else top/value. Legacy
+    values are read, never rewritten."""
+    path = pathlib.Path(top) / value
+    if path.is_file():
+        return path
+    if path.name == 'AGENTS.md' and (path.parent / CONTRACT).is_file():
+        return path.parent / CONTRACT
+    return path
 
 
 def read_config(state):
@@ -302,7 +343,31 @@ def selftest():
             need(contracts_declared(top) == want == contracts_declared_text(layout) == theirs,
                  f'declaration readers disagree on {layout!r}: want {want}, file {contracts_declared(top)}, '
                  f'onboard {theirs}')
+        # T-0996: typed declaration needs the contracts section and all three typed names
+        tsec = '\n## Typed folder files\n\n- INDEX.md\n- `INSTRUCTIONS.md`\n- CONTRIBUTING.md\n'
+        for layout, want in ((base + '## Folder contracts\n- CONTEXT.md\n' + tsec, True),
+                             (base + '## Folder contracts\n- CONTEXT.md\n', False),
+                             (base + tsec, False),
+                             (base + '## Folder contracts\n- CONTEXT.md\n'
+                              + tsec.replace('- CONTRIBUTING.md\n', ''), False)):
+            (top / LAYOUT_PATH).write_text(layout, encoding='utf-8')
+            need(typed_declared_text(layout) == typed_declared(top) == want, f'typed_declared {layout!r}: want {want}')
         (top / LAYOUT_PATH).unlink()
+        need(not typed_declared(top), 'typed_declared with no docs/layout.md')
+        # T-0996: router_target reads legacy AGENTS.md values through the sibling CONTEXT.md
+        (state / 'messages').mkdir()
+        (state / 'CONTEXT.md').write_text('# r\n', encoding='utf-8')
+        (state / 'messages' / 'CONTEXT.md').write_text('# m\n', encoding='utf-8')
+        need(router_target(top, '.sdlc/AGENTS.md') == state / 'CONTEXT.md', 'router_target .sdlc/AGENTS.md')
+        need(router_target(top, '.sdlc/messages/AGENTS.md') == state / 'messages' / 'CONTEXT.md',
+             'router_target messages/AGENTS.md')
+        need(router_target(top, '.sdlc/CONTEXT.md') == state / 'CONTEXT.md', 'router_target CONTEXT.md')
+        need(router_target(top, 'x/AGENTS.md') == top / 'x' / 'AGENTS.md', 'router_target with no sibling')
+        (state / 'AGENTS.md').write_text('# legacy\n', encoding='utf-8')
+        need(router_target(top, '.sdlc/AGENTS.md') == state / 'AGENTS.md', 'router_target prefers an existing file')
+        for f in (state / 'AGENTS.md', state / 'CONTEXT.md', state / 'messages' / 'CONTEXT.md'):
+            f.unlink()
+        (state / 'messages').rmdir()
         need(resolve(state, 'work_root: docs/work\n').router == state / 'AGENTS.md', 'no docs/layout.md: AGENTS.md')
         need(resolve(state, 'work_root: docs/work/  # moved\nlayout: flat\n') == r, 'trailing slash, comment, flat')
         need(resolve(state, '# work_root: docs/work\n').tickets == state, 'a commented work_root line is no line')

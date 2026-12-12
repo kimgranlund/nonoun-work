@@ -71,7 +71,8 @@ import roots  # noqa: E402
 DEFAULT_HOMES = ('work', 'specs', 'planning', 'decisions', 'designs', 'goals', 'kpi', 'references', 'guides', 'reports', 'assets', 'archive', 'other')
 CONTEXT = 'CONTEXT.md'  # the full ICM folder contract, read beside AGENTS.md (docs/specs/repo-onboarding/icm-layout.md)
 LEGACY_ENTRY_FILES = ('AGENTS.md', 'CLAUDE.md', 'README.md')
-ENTRY_FILES = LEGACY_ENTRY_FILES + (CONTEXT,)
+TYPED_EXTRA = roots.TYPED_FILES[1:]  # INDEX.md, INSTRUCTIONS.md, CONTRIBUTING.md (T-0996)
+ENTRY_FILES = LEGACY_ENTRY_FILES + (CONTEXT,) + TYPED_EXTRA
 TOPIC_KINDS = ('specs', 'planning', 'references', 'guides', 'decisions')
 PLANNING_STATUS = ('proposed', 'accepted', 'rejected', 'superseded')
 DECISION_STATUS = ('proposed', 'accepted', 'superseded')
@@ -91,7 +92,8 @@ KEBAB = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 VERSION_SUFFIX = re.compile(r'-v\d+(\.\d+)*$')
 DECISION_NAME = re.compile(r'^(\d{4})-[a-z0-9]+(-[a-z0-9]+)*\.md$')
 REPORT_NAME = re.compile(r'^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*\.md$')
-ECOSYSTEM_NAMES = ('README.md', 'AGENTS.md', 'CLAUDE.md', CONTEXT, 'CHANGELOG.md', 'LICENSE', 'CONTRIBUTING.md')
+ECOSYSTEM_NAMES = ('README.md', 'AGENTS.md', 'CLAUDE.md', CONTEXT, 'CHANGELOG.md', 'LICENSE', 'CONTRIBUTING.md', 'INDEX.md',
+                   'INSTRUCTIONS.md')
 UPPER_STEM = re.compile(r'^[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*$')
 NUMBER_FORM = re.compile(r'`(N{3,})-slug\.md`')
 SINGLETON_FORM = re.compile(r'`([A-Z][A-Z0-9_]*(?:-[A-Z0-9_]+)*(?:\.[a-z]+)?)`')
@@ -103,7 +105,7 @@ LINK = re.compile(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 GENERATED_NAME = re.compile(r'^(runs\.jsonl|skips\.md|budget-ack\.md|[a-z][a-z-]*-L\d(-\d+)?\.md|.*\.attempt\.json|.*\.request\.json|.*\.running|.*\.log)$')
 RETRY_NAME = re.compile(r'^[a-z][a-z-]*-L\d-\d+\.md$')
 SDLC_RECORD_DIRS = ('tickets', 'work', 'notes', 'messages', 'evals', 'proposals', 'supervisor', '_templates', 'decompose')
-SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
+SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
 TICKET_DIR = re.compile(r'^\.?\d{4}-')
 WORK_RECORD_DIRS = ('archive', 'evals', 'proposals')
 WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES)
@@ -456,10 +458,11 @@ def run(root, only=None, today=None, disable=()):
         for folder, count in sorted(homes_topics.items()):
             if count < onboard.ENTRY_THRESHOLD or onboard._frozen(layout.frozen, 'docs/' + folder):
                 continue
-            contracts = ('AGENTS.md', 'CLAUDE.md') + (() if legacy('D-7') else (CONTEXT,))
+            contracts = ('AGENTS.md', 'CLAUDE.md') + (() if legacy('D-7') else (CONTEXT,) + TYPED_EXTRA)
             if not any(folder + '/' + name in have for name in contracts):
                 out.append(Finding('error', 'D-7', 'docs/' + folder + '/',
-                                   '%d documents and no AGENTS.md or CLAUDE.md' % count))
+                                   '%d documents and no entry file (CONTEXT.md, INDEX.md, INSTRUCTIONS.md, '
+                                   'CONTRIBUTING.md, AGENTS.md or CLAUDE.md)' % count))
     if on('D-13') or on('D-14'):
         have = set(files)
         indexed = [rel for rel in files if '/' in rel and rel.split('/', 1)[0] in kinds and md(rel) and not entry(rel)
@@ -468,11 +471,12 @@ def run(root, only=None, today=None, disable=()):
         cache = {}
 
         def index(folder):
-            """(link targets relative to docs/, overflow line seen, file named) for the folder's CONTEXT.md and
-            AGENTS.md, the union of their links when both exist, or None without either."""
+            """(link targets relative to docs/, overflow line seen, file named) for the folder's INDEX.md,
+            CONTEXT.md and AGENTS.md, the union of their links when more than one exists (the first found is the
+            file named), or None without any (T-0996: INDEX.md holds a typed folder's Contents)."""
             if folder not in cache:
                 cache[folder] = None
-                order = ('AGENTS.md',) if legacy('D-13') else (CONTEXT, 'AGENTS.md')
+                order = ('AGENTS.md',) if legacy('D-13') else ('INDEX.md', CONTEXT, 'AGENTS.md')
                 names = [n for n in order if folder + '/' + n in have]
                 if names:
                     targets, over = set(), False
@@ -1209,19 +1213,19 @@ def gate_uppercase(runner):
     """Ecosystem names and singletons a Kinds row declares may be UPPERCASE; any other UPPERCASE stem is D-12."""
     with tempfile.TemporaryDirectory() as tmp:
         _clean(tmp)
-        _write(tmp, 'docs/layout.md', _layout('kebab-case, `INDEX.md`'))
+        _write(tmp, 'docs/layout.md', _layout('kebab-case, `GLOSSARY.md`'))
         _write(tmp, 'docs/guides/CHANGELOG.md', '# C\n')
         _write(tmp, 'docs/guides/CONTRIBUTING.md', '# C\n')
         _write(tmp, 'docs/guides/AGENTS.md', '# G\n')
-        _write(tmp, 'docs/specs/INDEX.md', '# I\n')
+        _write(tmp, 'docs/specs/GLOSSARY.md', '# I\n')
         _write(tmp, 'docs/specs/AGENTS.md', '# S\n')
         bad = [f.line() for f in runner(tmp) if f.level != 'info' and f.rule != 'D-13']  # their stub entry files list nothing
         if bad:
             raise GateFailure('ecosystem names or declared singletons were flagged: %r' % bad)
         _write(tmp, 'docs/specs/SPEC.md', '# S\n')
-        _write(tmp, 'docs/guides/INDEX.md', '# I\n')
+        _write(tmp, 'docs/guides/GLOSSARY.md', '# I\n')
         got = {f.path for f in runner(tmp) if f.rule == 'D-12'}
-        for rel in ('docs/specs/SPEC.md', 'docs/guides/INDEX.md'):
+        for rel in ('docs/specs/SPEC.md', 'docs/guides/GLOSSARY.md'):
             if rel not in got:
                 raise GateFailure('an undeclared UPPERCASE name was not flagged: %s' % rel)
 

@@ -31,7 +31,7 @@ import argparse, collections, datetime, hashlib, json, os, pathlib, re, subproce
 DOC_EXT = ('.md', '.mdx', '.markdown', '.rst', '.adoc', '.txt')
 SKIP_PARTS = {'node_modules', 'dist', 'build', 'vendor', '.worktrees', '.git'}
 TXT_DENY = re.compile(r'(^|/)(requirements[^/]*|robots|CMakeLists|LICENSE[^/]*|MANIFEST|CODEOWNERS|constraints[^/]*)\.txt$', re.I)
-ENTRY_NAMES = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md')  # CONTEXT.md: the full ICM folder contract, read beside the pair
+ENTRY_NAMES = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INDEX.md', 'INSTRUCTIONS.md', 'CONTRIBUTING.md')  # CONTEXT.md: the full ICM folder contract, read beside the pair; the typed files (T-0996)
 EXTERNAL = re.compile(r'^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)')
 INLINE_LINK = re.compile(r'\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|\'[^\']*\'))?\s*\)')
 REF_DEF = re.compile(r'^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)', re.M)
