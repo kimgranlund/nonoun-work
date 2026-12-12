@@ -2,7 +2,7 @@
 id: T-0996
 title: "Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L4             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -55,3 +55,69 @@ plan review: replan: step 1: acceptance criteria: the step changes three context
 plan review: replan: step 1: interfaces: `roots.router_target` has no caller in any step's Do, and no script reads a handoff's `router:` value, so step 3 criterion 3 proves the helper and not a reader; its `tickets.py check` conjunct cannot go red on a router value. Cosmetic, not a replan cause. Evidence: plugins/sdlc/scripts/tickets.py:342 (`router` is never validated); `grep -n "router" plugins/sdlc/scripts/*.py` outside tickets.py and roots.py shows only writer and comment lines; `grep -l "^router: .sdlc/AGENTS.md" docs/work/[0-9]*/handoff.md` matched 0 open handoffs.
 plan review: decision (maintainer, 2026-12-11): release, then migrate. T-0996 lands the spec, shared names, readers, writers, setup, the root routes block template, the checks and `migrate-context` (planned steps 1 to 4) and does not migrate this repository; a release carrying them is cut and installed, then follow-up ticket T-0999 migrates this repository. The criterion "This repository is migrated" moves to T-0999.
 review override: plan-reviewer-L1-2.md: Kim Granlund 2026-12-11: override the second replan; the 3 findings of plan-reviewer-L1-2 go to the step Notes for the builders
+
+## Outcome
+
+2026-12-11 · lane: full L4 · verdict: closed by reason (4 steps built and verified on a different model family (step 1 sonnet L2, steps 2 to 4 fable L3); full check.sh 69 jobs ok in the lane; this repository's migration moved to T-0999) · verifier: verifier-L3 (fable) · base: 9b9dfe70d5ca
+- Changed: see commits
+- Commits: none
+- Check: step-1#1 spec section greps (red): pass
+- Check: step-1#2 TYPED_FILES and typed_declared_text (red): pass
+- Check: step-1#3 router_target (red): pass
+- Check: step-1#4 reader tuples (red): pass
+- Check: step-1#5 docs_check on typed fixture (red): pass
+- Check: step-1#6 greps (red): pass
+- Check: step-1#7 (guard) role generate --check: pass
+- Check: step-1#8 (guard) docs_check --root .: pass
+- Check: step-1#9 (guard) git diff --quiet over .sdlc/AGENTS.md, CLAUDE.md, CONTEXT.md, messages, docs/layout.md, d...: pass
+- Check: step-1#10 (guard) check-packaging.py: pass
+- Check: step-1#11 (guard) context unittest suites: pass
+- Check: step-1#12 check.sh --changed $SDLC_BASE_SHA: pass
+- Check: step-2#1 (red) `CONTRACT_LAYOUT_TEMPLATE` equals the base `LAYOUT_TEMPLATE`, and `LAYOUT_TEMPLATE` is it p...: pass
+- Check: step-2#2 (red) fresh `setup --init --yes` writes a typed repo (typed layout, `docs/INDEX.md`, `docs/CONTRI...: pass
+- Check: step-2#3 (red) typed repo with `docs/specs/a.md` and `b.md`: `INDEX.md` lists both, `CONTEXT.md` has no ma...: pass
+- Check: step-2#4 (red) an undeclared `docs/specs/INSTRUCTIONS.md` gives `error D-16 docs/specs/INSTRUCTIONS.md`: pass
+- Check: step-2#5 (red) a routes link to a missing file gives `error D-17 AGENTS.md: ...docs/specs/CONTRIBUTING.md`: pass
+- Check: step-2#6 (red) a nested `docs/specs/AGENTS.md` gives `error D-18 docs/specs/AGENTS.md`, and `DOCS_CHECK_SE...: pass
+- Check: step-2#7 (guard) a `- CONTEXT.md`-only repo keeps the v2 set after setup and `tickets.py roadmap` (managed...: pass
+- Check: step-2#8 (guard) `python3 plugins/sdlc/scripts/docs_check.py --root .`: pass
+- Check: step-2#9 (guard) `git diff --quiet "$SDLC_BASE_SHA" -- .sdlc/AGENTS.md .sdlc/CLAUDE.md .sdlc/CONTEXT.md .s...: pass
+- Check: step-2#10 `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`: pass
+- Check: step-3#1 (red) fresh `setup --init --yes` writes `.sdlc/CONTEXT.md`, `.sdlc/INSTRUCTIONS.md`, the mailbox ...: pass
+- Check: step-3#2 (red) after `tickets.py new` and `supervisor.py init` the stage and supervisor `CONTEXT.md` files...: pass
+- Check: step-3#3 (red) with no `.sdlc/AGENTS.md` on disk, a handoff whose `router:` names `.sdlc/AGENTS.md` resolv...: pass
+- Check: step-3#4 (red) removing the mailbox line from the routes block makes `docs_check.py` fail with `error D-16...: pass
+- Check: step-3#5 (red) `onboard.render_routes` gives the same block with and without `.sdlc/messages/` on disk, th...: pass
+- Check: step-3#6 (red) `grep -qF 'INSTRUCTIONS.md' plugins/sdlc/skills/ticket/references/layout-and-router.md`: pass
+- Check: step-3#7 (guard) a v2 repo (`## Folder contracts`, no `## Typed folder files`) after `setup --init --yes` ...: pass
+- Check: step-3#8 (guard) an undeclared repo after `roadmap` keeps the legacy `.sdlc/AGENTS.md` router with `## Sta...: pass
+- Check: step-3#9 (guard) `python3 plugins/sdlc/scripts/docs_check.py --root .`: pass
+- Check: step-3#10 (guard) `git diff --quiet "$SDLC_BASE_SHA" -- .sdlc/AGENTS.md .sdlc/CLAUDE.md .sdlc/CONTEXT.md .s...: pass
+- Check: step-3#11 `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`: pass
+- Check: step-4#1 (red) v2 fixture with hand text in `.sdlc/AGENTS.md`, `migrate-context --apply`, typed end state,...: pass
+- Check: step-4#2 (red) dry run names `.sdlc/AGENTS.md` and writes nothing: pass
+- Check: step-4#3 (red) rerun is a no-op (amended text, `git add -A` before the first apply): pass
+- Check: step-4#4 (red) `git archive HEAD` copy of this repository migrated with `--path docs/reports/supervisor-li...: pass
+- Check: step-4#5 (guard) `python3 plugins/sdlc/scripts/docs_check.py --root .`: pass
+- Check: step-4#6 (guard) `python3 plugins/sdlc/scripts/tickets.py --root .sdlc check`: pass
+- Check: step-4#7 (guard) tree guard over `.sdlc/AGENTS.md .sdlc/CLAUDE.md .sdlc/CONTEXT.md .sdlc/messages docs/lay...: pass
+- Check: step-4#8 (guard) `! python3 plugins/sdlc/scripts/onboard.py check 2>&1 | grep -vE '^(current |present |siz...: pass
+- Check: step-4#9 (guard) `git diff --quiet "$SDLC_BASE_SHA" -- 'plugins/*/AGENTS.md' 'plugins/*/CLAUDE.md' 'docs/w...: pass
+- Check: step-4#10 (guard) `python3 scripts/check-packaging.py >/dev/null && git diff --check "$SDLC_BASE_SHA" -- .`: pass
+- Check: step-4#11 (guard) `bash plugins/sdlc/scripts/check.sh`: pass
+- Follow-up: note: plugins/sdlc/skills/handoff-format/SKILL.md says "nearest non-root... -> notes.md
+- Follow-up: fix-now: plugins/sdlc/scripts/onboard.py:3627 the T-0980 "own layout, no... -> notes.md
+- Follow-up: decide: plugins/sdlc/skills/onboard/SKILL.md:54 the standing managed-block... -> notes.md
+- Follow-up: decide: .sdlc/runtime/tasks/0996-icm-typed-folder-files/step-2/red-checkpoi... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:3061 the typed .sdlc/CONTEXT.md... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:3016 the Folder layout text now... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:2951 .sdlc/by-hand.md line 48 in a... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/fanout.py:1766 generated_files lists the... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/onboard.py:1619 _sdlc_changes renders the... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/onboard.py:1694 a fresh init now also reports... -> notes.md
+- Follow-up: decide: .sdlc/runtime/tasks/0996-icm-typed-folder-files/step-3/red-checkpoi... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/steps.py:827 no red checkpoint was recorded... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/onboard.py:2182 SDLC_ROUTERS and SDLC_PAIRS do... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/0996-icm-typed-folder-files/step-4/handoff.md:3... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/onboard.py:2598 a rerun that writes nothing... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/onboard.py:1838 TYPED_AFTER is the literal... -> notes.md
