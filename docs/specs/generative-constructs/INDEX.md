@@ -1,0 +1,11 @@
+<!-- sdlc:managed:start v3 sha256:b70110a057c3 -->
+## Contents
+
+- [README.md](README.md)
+- [01-system-brief.md](01-system-brief.md)
+- [02-construct-model.md](02-construct-model.md)
+- [03-lifecycle-and-evaluation.md](03-lifecycle-and-evaluation.md)
+- [04-context-and-harness.md](04-context-and-harness.md)
+- [progressive-context-gap-analysis.md](progressive-context-gap-analysis.md)
+- [progressive-context-plugin.md](progressive-context-plugin.md)
+<!-- sdlc:managed:end -->

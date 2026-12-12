@@ -141,3 +141,9 @@ otherwise -> `other/`
 ## Folder contracts
 
 - CONTEXT.md
+
+## Typed folder files
+
+- INDEX.md
+- INSTRUCTIONS.md
+- CONTRIBUTING.md

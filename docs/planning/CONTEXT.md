@@ -1,19 +1,3 @@
 # planning
 
 Proposals and plans that are not built. Each file carries `status:` front matter; when one is built, its content moves into `specs/` and it goes to `archive/`.
-
-<!-- sdlc:managed:start v2 sha256:4db142222cea -->
-## Contents
-
-- [generative-constructs/](generative-constructs/CONTEXT.md)
-- [repo-onboarding/](repo-onboarding/CONTEXT.md)
-- [author-output-block-draft.md](author-output-block-draft.md)
-- [compaction-prompt.md](compaction-prompt.md)
-- [inner-loop-profile.md](inner-loop-profile.md)
-- [light-merge-lane.md](light-merge-lane.md)
-- [merge-ops-and-queue.md](merge-ops-and-queue.md)
-- [doc-standards/source-list.md](doc-standards/source-list.md)
-- [docs-schema/design.md](docs-schema/design.md)
-- [sdlc/subagent-mode.md](sdlc/subagent-mode.md)
-- [ticket-stages/watcher-design.md](ticket-stages/watcher-design.md)
-<!-- sdlc:managed:end -->
