@@ -8,6 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-0997 | [0997-github-issue-tickets](0997-github-issue-tickets/handoff.md) | Tickets are GitHub issues: tickets.py reads, claims and closes them through gh | feature | L4 | P2 | T-0996, T-0998 | 🔵 ready |
 | T-1001 | [1001-fanout-generated-root-agents](1001-fanout-generated-root-agents/handoff.md) | fanout generated_files includes the root AGENTS.md that roadmap now rewrites | bug | L1 | P2 | none | 🟡 claimed (branch lane/T-1001-t1001) |
 | T-1002 | [1002-finish-chain-tickets](1002-finish-chain-tickets/handoff.md) | lanes.py finish lands a chain ticket whose verifier results are per step | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-1002-t1002) |
+| T-1003 | [1003-migrate-context-blank-line-and-evidence](1003-migrate-context-blank-line-and-evidence/handoff.md) | migrate-context leaves a trailing blank line and skips evidence pairs that D-18 then reports | bug | L1 | P3 | none | 🔵 ready |
 
 Closed: 961 done, 31 dropped (git log or .NNNN-* folders)
 

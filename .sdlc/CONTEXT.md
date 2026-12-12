@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:f6177fbcfc61 -->
+<!-- sdlc:managed:start v1 sha256:172af27f7d0c -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -16,8 +16,9 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 ## Stages
 
 - proposed: 0
-- ready: 1
+- ready: 2
   - T-0997 Tickets are GitHub issues: tickets.py reads, claims and closes them through gh (docs/work/0997-github-issue-tickets)
+  - T-1003 migrate-context leaves a trailing blank line and skips evidence pairs that D-18 then reports (docs/work/1003-migrate-context-blank-line-and-evidence)
 - claimed: 2
   - T-1001 fanout generated_files includes the root AGENTS.md that roadmap now rewrites (docs/work/1001-fanout-generated-root-agents), claimed by nonoun-author 2026-12-12, branch lane/T-1001-t1001
   - T-1002 lanes.py finish lands a chain ticket whose verifier results are per step (docs/work/1002-finish-chain-tickets), claimed by nonoun-author 2026-12-12, branch lane/T-1002-t1002
