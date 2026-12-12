@@ -2,11 +2,12 @@
 id: T-0997
 title: "Tickets are GitHub issues: tickets.py reads, claims and closes them through gh"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L4     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: [T-0996, T-0998]     # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-11
+claimed_by: nonoun-author 2026-12-12
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
