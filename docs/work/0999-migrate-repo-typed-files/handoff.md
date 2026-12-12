@@ -25,5 +25,6 @@ This repository uses the typed ICM folder files T-0996 built: no `AGENTS.md` or 
 - `bash plugins/sdlc/scripts/check.sh` (full) passes.
 
 ## Constraints
+- Scope: `.sdlc/`, `docs/` and the routes block of the root `AGENTS.md` (the Goal names it; added at land for the host-root scope gate).
 - Plugin folders (`plugins/*/AGENTS.md` + `CLAUDE.md`) stay as they are.
 - Closed handoffs are not rewritten.
