@@ -17,6 +17,7 @@ A ticket is a GitHub issue on the repository's remote: its body is the handoff, 
 - Run records (`.sdlc/runtime/`, role results, `runs.jsonl`) stay out of the issue; where a role result must travel with the ticket, the plan decides (an issue comment with a path, or a results branch).
 - Lane: full chain. Reason: L4, cross-cutting over `tickets.py`, `lanes.py`, `dispatch.py`, `steps.py`, the roadmap and board renderers, and every skill that names a ticket path.
 - (gap: id scheme; default: keep `T-NNNN` in the issue title and a label, so existing references and `T-` greps still work, and map it to the issue number.)
+- The migrate `--apply` on this repository and any other write to real issues in `kimgranlund/nonoun-work` run only when the maintainer starts them; every step proves its criteria against a fake `gh` on PATH, and the plan ends with the dry run on this repository.
 - (gap: repos with no GitHub remote or no `gh` auth; default: the file store stays as the fallback backend, chosen by `.sdlc/config`.)
 
 ## Context
