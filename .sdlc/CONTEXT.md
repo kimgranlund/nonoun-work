@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:4fe7fdf7848c -->
+<!-- sdlc:managed:start v1 sha256:708afaa33b0e -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -18,12 +18,10 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 - ready: 2
   - T-0997 Tickets are GitHub issues: tickets.py reads, claims and closes them through gh (docs/work/0997-github-issue-tickets)
   - T-0999 Migrate this repository to typed ICM folder files with migrate-context, after the release that carries T-0996 (docs/work/0999-migrate-repo-typed-files)
-- claimed: 2
-  - T-0998 issue_sweep, daily_report and other sdlc gh calls use gh api REST so they run in cloud threads (docs/work/0998-gh-rest-for-cloud), claimed by nonoun-author 2026-12-11, branch lane/T-0998-t0998
-  - T-1000 fleet_config and steps selftests pass on Python 3.13 and when run as root (cloud PR #118) (docs/work/1000-selftests-py313-root), claimed by nonoun-author 2026-12-11, branch lane/T-1000-t1000
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 958
+- done: 960
 - dropped: 31
 
 ## Procedures

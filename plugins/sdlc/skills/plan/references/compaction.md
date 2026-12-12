@@ -40,7 +40,7 @@ GOAL, RULES and DECISIONS come from the conversation. STATE, OPEN, NEXT and POIN
 | GOAL | the current ask, verbatim when under 20 words, else one sentence, with a transcript pointer or `[U]` |
 | RULES | the standing user instructions of this session that the entry files do not hold, each quoted with its turn or marked `[U]` |
 | DECISIONS | who, date, decision, reason and pointer, each with a transcript pointer or `[U]` |
-| STATE | `git status`, `gh pr list`, `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py status <step dir>`, the path and status of the open ticket |
+| STATE | `git status`, the open PRs (`gh api -X GET 'repos/{owner}/{repo}/pulls?state=open'`, REST, so it works in a cloud thread too), `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py status <step dir>`, the path and status of the open ticket |
 | OPEN | the last unanswered question of the transcript, held items, user-only actions |
 | NEXT | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py next <step dir>` and the `depends:` order of the ticket |
 | POINT | the path of the ticket `handoff.md`, of the plan doc, and of its `plan-state.json` |

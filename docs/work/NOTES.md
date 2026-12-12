@@ -384,3 +384,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: .sdlc/runtime/tasks/0996-icm-typed-folder-files/step-4/handoff.md:35 in criterion 4, the clause `grep -qF '.sdlc/AGENTS.md' "$d.plan"` was already green at base on the archive copy (the base run went red only at the later `find` clause). Criterion 2 carries that proof.
 - note: plugins/sdlc/scripts/onboard.py:2598 a rerun that writes nothing still prints `regenerated the .sdlc/ router files`.
 - note: plugins/sdlc/scripts/onboard.py:1838 `TYPED_AFTER` is the literal `1.6.3` (plugin.json is 1.6.3 today), so the minimum line reads "newer than 1.6.3". It holds only while the release that carries T-0996 is the first one above 1.6.3.
+## T-0998: issue_sweep, daily_report and other sdlc gh calls use gh api REST so they run in cloud threads (2026-12-11)
+
+- note: no builder-*.md exists in the artifacts dir, so the fixtures list for criterion 1 is recorded here instead.
+
+## T-1000: fleet_config and steps selftests pass on Python 3.13 and when run as root (cloud PR #118) (2026-12-11)
+
+- note: I did not run the selftests as uid 0 or on Python 3.13 here, so the root and 3.13 branches are unobserved. The gating `os.access` branch is skipped on this host. The criteria name only the commands and the diff scope.
