@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- T-1003: `onboard.py migrate-context` leaves no trailing blank line in a `CONTEXT.md` it moves a Contents block out of, and its dry run names each skipped evidence pair with the `--path` command that moves it.
 - T-1001: `fanout.py` land regenerates the routes block of a typed repo's root `AGENTS.md` on a conflict and 3-way merges the hand-written text outside it; a conflict in that text still stops the land.
 - T-1002: `lanes.py finish` lands a full-chain ticket when every step's newest verifier passes (the `tickets.py close` rule), and records a pending step verifier dispatch.
 
