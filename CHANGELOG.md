@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-1002: `lanes.py finish` lands a full-chain ticket when every step's newest verifier passes (the `tickets.py close` rule), and records a pending step verifier dispatch.
+
 ### Changed
 
 - T-0999: this repository uses the typed ICM folder files: `migrate-context --apply` moved every `.sdlc/` and `docs/` pair, the root `AGENTS.md` routes block declares 21 folders, and the `docs/reports/supervisor-live-run` evidence pair moved with `--path`.
