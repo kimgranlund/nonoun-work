@@ -286,7 +286,7 @@ Legacy `router:` and `protocol:` values are read and never rewritten; closed han
 
 1. Docs pairs to `CONTEXT.md`, as before.
 2. A docs `CONTEXT.md` managed Contents block moves to a new `INDEX.md`; the `CONTEXT.md` keeps its text outside the block byte for byte. `docs/CONTEXT.md` splits into `CONTEXT.md`, `CONTRIBUTING.md` and `INDEX.md` the same way.
-3. `.sdlc/AGENTS.md`, plus `<T>/AGENTS.md` under `ticket_root: tickets`: text outside the managed block is carried verbatim into `<root>/CONTEXT.md` above its block unless that exact text is already there; the carry is verified, then the forwarder and its `CLAUDE.md` are removed under the stub rules of [Upgrade path](#upgrade-path) step 4.
+3. `.sdlc/AGENTS.md`, plus `<T>/AGENTS.md` under `ticket_root: tickets`: text outside the managed block is carried verbatim into `<root>/CONTEXT.md` above its block unless that exact text is already there. It also counts as there when it matches once each `AGENTS.md` or `CLAUDE.md` path in it whose file is gone and whose sibling `CONTEXT.md` exists is read as that `CONTEXT.md` (the `roots.router_target` rule), so the text T-0930 carried and later renamed is not carried twice. The carry is verified, then the forwarder and its `CLAUDE.md` are removed under the stub rules of [Upgrade path](#upgrade-path) step 4.
 4. The mailbox forwarder `.sdlc/messages/AGENTS.md` and `CLAUDE.md`, any stage pairs, and a `.sdlc/supervisor/` pair, when on disk, git-ignored or not.
 5. `## Typed folder files` is written into `docs/layout.md`, with `## Folder contracts` / `- CONTEXT.md` added when missing.
 6. The `.sdlc/` files are regenerated through `tickets.write_router`, which writes `INSTRUCTIONS.md`.
