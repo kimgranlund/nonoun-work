@@ -85,6 +85,12 @@ class Audit(unittest.TestCase):
     audit.DISCOVERY=[(k,[g for g in gl if g!='**/CONTEXT.md']) for k,gl in old]
     self.assertEqual([s['path'] for s in audit.scan(t,None)['inventory'] if s['kind']=='guide'],[])
    finally:audit.DISCOVERY=old
+ def test_discovery_guide_typed_files(self):
+  with tempfile.TemporaryDirectory() as t:
+   (Path(t)/'pkg').mkdir()
+   for n in ('INDEX.md','INSTRUCTIONS.md','CONTRIBUTING.md'):(Path(t)/'pkg'/n).write_text('# '+n+'\n')
+   guides=sorted(s['path'] for s in audit.scan(t,None)['inventory'] if s['kind']=='guide')
+   self.assertEqual(guides,['pkg/CONTRIBUTING.md','pkg/INDEX.md','pkg/INSTRUCTIONS.md'])
  def test_link(self):
   m=json.loads((FIXTURE/'mapping.json').read_text());r=audit.scan(FIXTURE,m)
   got=audit.link(r,'The model drew an InfoTile for priced menu items to order and the oracle failed')

@@ -54,6 +54,15 @@ closed `.NNNN-*` ticket folder in a work home stays a warning, since history is 
 
 D-15 (T-0664): a home of kind `designs` holds write-once grill designs; a `supersedes:` naming a file that does not
 exist (relative to the design's folder, or a `docs/` path) is a warning.
+
+D-16, D-17 and D-18 (T-0996) run only in a typed repo (roots.typed_declared: docs/layout.md declares `## Typed folder
+files`; docs/specs/repo-onboarding/icm-layout.md, Typed folder files) and report paths from the repository root.
+D-16 error: a typed file (CONTEXT.md, INDEX.md, INSTRUCTIONS.md, CONTRIBUTING.md) in the routes source set
+(onboard.route_sources over the git-visible files), plus the mailbox's .sdlc/messages/CONTEXT.md when it is on disk,
+that the routes block of the root AGENTS.md does not link. D-17 error, on AGENTS.md: a routes-block link whose target
+does not exist, except the fixed mailbox entry (onboard.MAILBOX_ROUTE), which a lane checkout lacks. D-18 error: an AGENTS.md or CLAUDE.md on
+disk under .sdlc/ (.sdlc/runtime/ excluded) or docs/; a typed repo keeps them at the root only. The environment
+switch DOCS_CHECK_SELFTEST_NO_TYPED=1 turns all three off (the selftest's negative controls).
 """
 import argparse
 import datetime
@@ -71,7 +80,8 @@ import roots  # noqa: E402
 DEFAULT_HOMES = ('work', 'specs', 'planning', 'decisions', 'designs', 'goals', 'kpi', 'references', 'guides', 'reports', 'assets', 'archive', 'other')
 CONTEXT = 'CONTEXT.md'  # the full ICM folder contract, read beside AGENTS.md (docs/specs/repo-onboarding/icm-layout.md)
 LEGACY_ENTRY_FILES = ('AGENTS.md', 'CLAUDE.md', 'README.md')
-ENTRY_FILES = LEGACY_ENTRY_FILES + (CONTEXT,)
+TYPED_EXTRA = roots.TYPED_FILES[1:]  # INDEX.md, INSTRUCTIONS.md, CONTRIBUTING.md (T-0996)
+ENTRY_FILES = LEGACY_ENTRY_FILES + (CONTEXT,) + TYPED_EXTRA
 TOPIC_KINDS = ('specs', 'planning', 'references', 'guides', 'decisions')
 PLANNING_STATUS = ('proposed', 'accepted', 'rejected', 'superseded')
 DECISION_STATUS = ('proposed', 'accepted', 'superseded')
@@ -91,7 +101,8 @@ KEBAB = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 VERSION_SUFFIX = re.compile(r'-v\d+(\.\d+)*$')
 DECISION_NAME = re.compile(r'^(\d{4})-[a-z0-9]+(-[a-z0-9]+)*\.md$')
 REPORT_NAME = re.compile(r'^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*\.md$')
-ECOSYSTEM_NAMES = ('README.md', 'AGENTS.md', 'CLAUDE.md', CONTEXT, 'CHANGELOG.md', 'LICENSE', 'CONTRIBUTING.md')
+ECOSYSTEM_NAMES = ('README.md', 'AGENTS.md', 'CLAUDE.md', CONTEXT, 'CHANGELOG.md', 'LICENSE', 'CONTRIBUTING.md', 'INDEX.md',
+                   'INSTRUCTIONS.md')
 UPPER_STEM = re.compile(r'^[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*$')
 NUMBER_FORM = re.compile(r'`(N{3,})-slug\.md`')
 SINGLETON_FORM = re.compile(r'`([A-Z][A-Z0-9_]*(?:-[A-Z0-9_]+)*(?:\.[a-z]+)?)`')
@@ -103,7 +114,7 @@ LINK = re.compile(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 GENERATED_NAME = re.compile(r'^(runs\.jsonl|skips\.md|budget-ack\.md|[a-z][a-z-]*-L\d(-\d+)?\.md|.*\.attempt\.json|.*\.request\.json|.*\.running|.*\.log)$')
 RETRY_NAME = re.compile(r'^[a-z][a-z-]*-L\d-\d+\.md$')
 SDLC_RECORD_DIRS = ('tickets', 'work', 'notes', 'messages', 'evals', 'proposals', 'supervisor', '_templates', 'decompose')
-SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
+SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
 TICKET_DIR = re.compile(r'^\.?\d{4}-')
 WORK_RECORD_DIRS = ('archive', 'evals', 'proposals')
 WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES)
@@ -114,6 +125,7 @@ ENTRY_TARGET_NESTED = 30
 DOC_LINE_LIMIT = 400
 INDEX_EXEMPT = ('reports', 'assets', 'archive', 'work')  # kinds D-13 and D-14 skip
 FOLDER_CAP = 12  # D-14 default; docs/layout.md `## Caps` (- `D-14` 20) overrides it
+NO_TYPED_ENV = 'DOCS_CHECK_SELFTEST_NO_TYPED'  # 1 turns D-16, D-17 and D-18 off (T-0996)
 OVERFLOW_LINE = re.compile(r'^\s*[-*+]\s+and \d+ more documents in this folder\s*$')  # onboard's NESTED_LINK_CAP line
 
 
@@ -456,10 +468,11 @@ def run(root, only=None, today=None, disable=()):
         for folder, count in sorted(homes_topics.items()):
             if count < onboard.ENTRY_THRESHOLD or onboard._frozen(layout.frozen, 'docs/' + folder):
                 continue
-            contracts = ('AGENTS.md', 'CLAUDE.md') + (() if legacy('D-7') else (CONTEXT,))
+            contracts = ('AGENTS.md', 'CLAUDE.md') + (() if legacy('D-7') else (CONTEXT,) + TYPED_EXTRA)
             if not any(folder + '/' + name in have for name in contracts):
                 out.append(Finding('error', 'D-7', 'docs/' + folder + '/',
-                                   '%d documents and no AGENTS.md or CLAUDE.md' % count))
+                                   '%d documents and no entry file (CONTEXT.md, INDEX.md, INSTRUCTIONS.md, '
+                                   'CONTRIBUTING.md, AGENTS.md or CLAUDE.md)' % count))
     if on('D-13') or on('D-14'):
         have = set(files)
         indexed = [rel for rel in files if '/' in rel and rel.split('/', 1)[0] in kinds and md(rel) and not entry(rel)
@@ -468,11 +481,12 @@ def run(root, only=None, today=None, disable=()):
         cache = {}
 
         def index(folder):
-            """(link targets relative to docs/, overflow line seen, file named) for the folder's CONTEXT.md and
-            AGENTS.md, the union of their links when both exist, or None without either."""
+            """(link targets relative to docs/, overflow line seen, file named) for the folder's INDEX.md,
+            CONTEXT.md and AGENTS.md, the union of their links when more than one exists (the first found is the
+            file named), or None without any (T-0996: INDEX.md holds a typed folder's Contents)."""
             if folder not in cache:
                 cache[folder] = None
-                order = ('AGENTS.md',) if legacy('D-13') else (CONTEXT, 'AGENTS.md')
+                order = ('AGENTS.md',) if legacy('D-13') else ('INDEX.md', CONTEXT, 'AGENTS.md')
                 names = [n for n in order if folder + '/' + n in have]
                 if names:
                     targets, over = set(), False
@@ -539,9 +553,41 @@ def run(root, only=None, today=None, disable=()):
         for name in sorted({rel.split('/', 1)[0] for rel in files if work(rel)}):
             inside = [rel[len(name) + 1:] for rel in files if rel.startswith(name + '/')]
             out.extend(record_findings(inside, 'docs/' + name + '/', WORK_RECORD_DIRS, WORK_LOOSE_MD))
+    switch = 'typed-switch' not in disable and os.environ.get(NO_TYPED_ENV) == '1'
+    if not switch and ('typed-declared' in disable or roots.typed_declared(root)):
+        out.extend(typed_rules(root, repo, on))
     concept_rules(repo, kinds, today, add, on, root)
     standards_rules(repo, kinds, add, on, root)
     out.sort(key=lambda f: (f.rule, f.path, f.message))
+    return out
+
+
+def typed_rules(root, repo, on):
+    """D-16, D-17 and D-18 for a typed repo (T-0996); every path is relative to the repository root."""
+    out = []
+    links = [re.split(r'[#?]', t, 1)[0] for t in onboard.routes_links(repo.text(onboard.ROUTES_PATH))]
+    if on('D-16'):
+        linked = {os.path.normpath(t).replace(os.sep, '/') for t in links if t}
+        mailbox = [onboard.MAILBOX_ROUTE] if os.path.isfile(os.path.join(root, onboard.MAILBOX_ROUTE)) else []
+        for rel in onboard.route_sources(repo.files) + mailbox:
+            if rel not in linked:
+                out.append(Finding('error', 'D-16', rel, 'typed file not declared in the routes block of %s; run '
+                                   'onboard.py setup to refresh the block' % onboard.ROUTES_PATH))
+    if on('D-17'):
+        for t in links:
+            if t and os.path.normpath(t).replace(os.sep, '/') == onboard.MAILBOX_ROUTE:
+                continue  # the fixed mailbox entry: a lane checkout has no mailbox
+            if not t or not os.path.isfile(os.path.join(root, t)):
+                out.append(Finding('error', 'D-17', onboard.ROUTES_PATH, 'routes link does not resolve: %s' % t))
+    if on('D-18'):
+        for top in ('.sdlc', 'docs'):
+            for base, dirs, names in os.walk(os.path.join(root, top)):
+                rel = os.path.relpath(base, root).replace(os.sep, '/')
+                if rel == '.sdlc':
+                    dirs[:] = [d for d in dirs if d != 'runtime']
+                for name in sorted(n for n in names if n in ('AGENTS.md', 'CLAUDE.md')):
+                    out.append(Finding('error', 'D-18', rel + '/' + name, 'host file below the repository root; a typed '
+                                       'repo keeps AGENTS.md and CLAUDE.md at the root only'))
     return out
 
 
@@ -1159,7 +1205,7 @@ SPECS_ROW = '| `specs/` | specs | what the system is and must do | plans -> `pla
 
 def _layout(specs_form, tail=''):
     """The default layout with the specs/ row's form cell replaced, plus extra sections."""
-    text = onboard.LAYOUT_TEMPLATE
+    text = onboard.CONTRACT_LAYOUT_TEMPLATE  # T-0996: the v2 layout, so D-16 to D-18 stay off in these fixtures
     if SPECS_ROW not in text:
         raise GateFailure('the default layout has no specs/ row to edit')
     return text.replace(SPECS_ROW, SPECS_ROW[:-len(' kebab-case |')] + ' %s |' % specs_form) + tail
@@ -1209,19 +1255,19 @@ def gate_uppercase(runner):
     """Ecosystem names and singletons a Kinds row declares may be UPPERCASE; any other UPPERCASE stem is D-12."""
     with tempfile.TemporaryDirectory() as tmp:
         _clean(tmp)
-        _write(tmp, 'docs/layout.md', _layout('kebab-case, `INDEX.md`'))
+        _write(tmp, 'docs/layout.md', _layout('kebab-case, `GLOSSARY.md`'))
         _write(tmp, 'docs/guides/CHANGELOG.md', '# C\n')
         _write(tmp, 'docs/guides/CONTRIBUTING.md', '# C\n')
         _write(tmp, 'docs/guides/AGENTS.md', '# G\n')
-        _write(tmp, 'docs/specs/INDEX.md', '# I\n')
+        _write(tmp, 'docs/specs/GLOSSARY.md', '# I\n')
         _write(tmp, 'docs/specs/AGENTS.md', '# S\n')
         bad = [f.line() for f in runner(tmp) if f.level != 'info' and f.rule != 'D-13']  # their stub entry files list nothing
         if bad:
             raise GateFailure('ecosystem names or declared singletons were flagged: %r' % bad)
         _write(tmp, 'docs/specs/SPEC.md', '# S\n')
-        _write(tmp, 'docs/guides/INDEX.md', '# I\n')
+        _write(tmp, 'docs/guides/GLOSSARY.md', '# I\n')
         got = {f.path for f in runner(tmp) if f.rule == 'D-12'}
-        for rel in ('docs/specs/SPEC.md', 'docs/guides/INDEX.md'):
+        for rel in ('docs/specs/SPEC.md', 'docs/guides/GLOSSARY.md'):
             if rel not in got:
                 raise GateFailure('an undeclared UPPERCASE name was not flagged: %s' % rel)
 
@@ -1253,6 +1299,75 @@ def gate_context(runner):
         got = [f.path for f in runner(tmp) if f.rule == 'D-11']
         if got != ['docs/specs/icm/CONTEXT.md']:
             raise GateFailure('a 31-line CONTEXT.md gave D-11 %r, expected its entry line target' % got)
+
+
+def _typed_fixture(tmp, layout=None):
+    """A typed repo (T-0996): the typed docs set, a specs/ folder with two documents, and a current routes block."""
+    subprocess.run(['git', 'init', '-q', tmp], check=True)
+    _write(tmp, 'docs/layout.md', layout or onboard.LAYOUT_TEMPLATE)
+    _write(tmp, 'docs/CONTEXT.md', '# Docs\n')
+    _write(tmp, 'docs/CONTRIBUTING.md', '# Adding a document\n')
+    _write(tmp, 'docs/INDEX.md', '## Contents\n\n- [specs/](specs/INDEX.md)\n')
+    _write(tmp, 'docs/specs/CONTEXT.md', '# specs\n')
+    _write(tmp, 'docs/specs/INDEX.md', '## Contents\n\n- [a.md](a.md)\n- [b.md](b.md)\n')
+    _write(tmp, 'docs/specs/a.md', '# A\n')
+    _write(tmp, 'docs/specs/b.md', '# B\n')
+    _write(tmp, 'AGENTS.md', '# demo\n\n' + onboard.render_routes(tmp))
+
+
+def gate_typed(runner):
+    """D-16 to D-18 (T-0996): a typed repo with a current routes block is clean; an undeclared INSTRUCTIONS.md is
+    D-16, a routes link to a missing file D-17, a nested AGENTS.md D-18 (not under .sdlc/runtime/); the fixed mailbox
+    entry with no mailbox on disk is no D-17, and a mailbox on disk the block does not declare is D-16; the switch turns
+    all three off, and a v2 repo holding .sdlc/AGENTS.md raises no D-18."""
+    typed = ('D-16', 'D-17', 'D-18')
+
+    def got(tmp):
+        return [(f.rule, f.path) for f in runner(tmp) if f.rule in typed]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        _typed_fixture(tmp)
+        _write(tmp, '.sdlc/runtime/tasks/x/AGENTS.md', '# run record\n')
+        if got(tmp):
+            raise GateFailure('a typed repo with a current routes block gave %r' % got(tmp))
+        _write(tmp, 'docs/specs/INSTRUCTIONS.md', '# Working in specs\n')
+        if got(tmp) != [('D-16', 'docs/specs/INSTRUCTIONS.md')]:
+            raise GateFailure('an undeclared INSTRUCTIONS.md gave %r' % got(tmp))
+        os.remove(os.path.join(tmp, 'docs/specs/INSTRUCTIONS.md'))
+        agents = os.path.join(tmp, 'AGENTS.md')
+        with open(agents, encoding='utf-8') as f:
+            text = f.read()
+        _write(tmp, 'AGENTS.md', text.replace(onboard.ROUTES_END, '- [gone](docs/specs/CONTRIBUTING.md)\n' + onboard.ROUTES_END))
+        if got(tmp) != [('D-17', 'AGENTS.md')]:
+            raise GateFailure('a routes link to a missing file gave %r' % got(tmp))
+        _write(tmp, 'AGENTS.md', text)
+        _write(tmp, 'docs/specs/AGENTS.md', '# Specs\n')
+        if got(tmp) != [('D-18', 'docs/specs/AGENTS.md')]:
+            raise GateFailure('a nested AGENTS.md gave %r' % got(tmp))
+        os.remove(os.path.join(tmp, 'docs/specs/AGENTS.md'))
+        _write(tmp, '.sdlc/config', 'work_root: docs/tickets\n')  # the fixed mailbox entry (onboard.MAILBOX_ROUTE)
+        _write(tmp, 'AGENTS.md', '# demo\n\n' + onboard.render_routes(tmp))
+        if got(tmp):
+            raise GateFailure('the mailbox entry with no mailbox on disk (a lane) gave %r' % got(tmp))
+        _write(tmp, onboard.MAILBOX_ROUTE, '# Mailbox\n')
+        with open(agents, encoding='utf-8') as f:
+            lines = f.read().splitlines(True)
+        _write(tmp, 'AGENTS.md', ''.join(ln for ln in lines if '](%s)' % onboard.MAILBOX_ROUTE not in ln))
+        if got(tmp) != [('D-16', onboard.MAILBOX_ROUTE)]:
+            raise GateFailure('a mailbox on disk the routes block does not declare gave %r' % got(tmp))
+        _write(tmp, 'AGENTS.md', ''.join(lines))
+        _write(tmp, 'docs/specs/AGENTS.md', '# Specs\n')
+        os.environ[NO_TYPED_ENV] = '1'
+        try:
+            if got(tmp):
+                raise GateFailure('%s=1 still gave %r' % (NO_TYPED_ENV, got(tmp)))
+        finally:
+            del os.environ[NO_TYPED_ENV]
+    with tempfile.TemporaryDirectory() as tmp:
+        _typed_fixture(tmp, onboard.CONTRACT_LAYOUT_TEMPLATE)
+        _write(tmp, '.sdlc/AGENTS.md', '# router\n')
+        if got(tmp):
+            raise GateFailure('a v2 repo holding .sdlc/AGENTS.md gave %r' % got(tmp))
 
 
 def _git_fixture(tmp):
@@ -1338,6 +1453,10 @@ def selftest():
                                                ('ignores CONTEXT.md for D-13', _without('context-D-13'))]),
              ('grandfather', gate_grandfather, grandfather, [('writes nothing', lambda root, write: grandfather(root, False))]),
              ('next', gate_next, next_number, [('reserves no ref', lambda root, folder: next_number(root, folder, reserve=False))]),
+             ('typed', gate_typed, _real, [('drops D-16', _without('D-16')), ('drops D-17', _without('D-17')),
+                                           ('drops D-18', _without('D-18')),
+                                           ('ignores the switch', _without('typed-switch')),
+                                           ('runs in a v2 repo', _without('typed-declared'))]),
              ('read-only', gate_read_only, _real, [])]
     for name, gate, real, defects in gates:
         problems = []

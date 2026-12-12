@@ -61,6 +61,12 @@ templates link here instead of restating it.
 - **Every `CONTEXT.md` is reached by a route row**, in the root entry or in the parent folder's `CONTEXT.md`, with a
   load condition. A contract no route names is never read.
 
+Typed folder files: a folder's contract may be split into up to four files, each written only when the folder needs
+it: `CONTEXT.md` (purpose and routes, read first), `INDEX.md` (a generated contents list), `INSTRUCTIONS.md` (rules for
+an agent working in the folder) and `CONTRIBUTING.md` (how to add or change a file there). Host entry files
+(`AGENTS.md`, `CLAUDE.md`) stay at the root, where the hosts load them; the root entry declares each folder's typed
+files, and an agent reaches them only through that declaration.
+
 Why route rows and not host loading: Claude Code never loads a nested `CONTEXT.md` on its own, and it delivers a
 subdirectory `CLAUDE.md` only after a file there is read or written ([host adapter](hosts/claude-code.md)). Codex loads
 only the `AGENTS.md` chain from the root to the working directory and never reads `CLAUDE.md` or `CONTEXT.md` (observed

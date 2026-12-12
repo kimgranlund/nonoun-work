@@ -100,7 +100,7 @@ import inventory  # noqa: E402
 import roots  # noqa: E402
 
 MARKDOWN = ('.md', '.mdx', '.markdown')
-ENTRY_NAMES = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'README.md')
+ENTRY_NAMES = ('AGENTS.md', 'CLAUDE.md', 'README.md') + roots.TYPED_FILES  # the typed folder files (T-0996)
 LAYOUT = 'docs/layout.md'
 SETUP_FIRST = 'run onboard.py setup --init first'
 LOCK_NAME = '.run.lock'

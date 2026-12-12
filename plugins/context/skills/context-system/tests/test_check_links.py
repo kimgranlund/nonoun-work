@@ -102,6 +102,12 @@ class CheckLinks(unittest.TestCase):
                 (self.dir / name).write_text('x\n', encoding='utf-8')
         self.assertNotIn(' unreferenced ', self.run_check().stdout)
 
+    def test_typed_folder_files_are_entries(self):
+        (self.dir / 'INSTRUCTIONS.md').write_text('# Rules\n', encoding='utf-8')
+        self.assertNotIn(' unreferenced ', self.run_check().stdout)
+        (self.dir / 'RULES.md').write_text('# Rules\n', encoding='utf-8')  # control: another root name is reported
+        self.assertIn('unreferenced RULES.md', self.run_check().stdout)
+
     def test_unreadable_root_exits_2(self):
         self.assertEqual(self.run_check(root=self.dir / 'nowhere').returncode, 2)
 

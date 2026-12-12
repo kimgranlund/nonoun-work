@@ -209,7 +209,10 @@ Entry files
   are <mailbox>/CONTEXT.md and <mailbox>/<state>/CONTEXT.md (no stage stub), <mailbox>/AGENTS.md is the
   permanent forwarder FORWARD_TEMPLATE for the messages whose protocol: line names it, beside its CLAUDE.md
   stub, and .gitignore and the launcher are unchanged. A legacy <state>/ pair is then no longer written and is
-  never deleted. An undeclared mailbox gets the ten files above byte for byte.
+  never deleted. In a typed repo (T-0996: the layout also declares `## Typed folder files`, roots.typed_declared)
+  there are six: the declared set without the forwarder AGENTS.md and its CLAUDE.md stub (an existing one is left
+  untouched; only the migration removes it); a message whose protocol: names .sdlc/messages/AGENTS.md still reads
+  <mailbox>/CONTEXT.md. An undeclared mailbox gets the ten files above byte for byte.
   send and reply write them after every check passed and before the message is delivered, so a
   refused send or reply writes none; tickets.py roadmap writes the same files. expire never writes
   them. The templates are ENTRY_TEMPLATE and STAGE_TEMPLATES; {{launcher}} renders as the path
@@ -467,6 +470,15 @@ ENTRY_SWAPS = (
      "`.sdlc/messages/AGENTS.md`, which forwards here."),
 )
 STAGE_SWAPS = (('the full procedures are in `../AGENTS.md`.', 'the full procedures are in `../CONTEXT.md`.'),)
+# T-0996: a typed repo's mailbox CONTEXT.md, with no forwarder beside it; a legacy protocol: value still reads here
+# (roots.router_target).
+TYPED_ENTRY_SWAPS = (
+    ('This file and the stage files (`new/AGENTS.md`, `read/AGENTS.md`, `done/AGENTS.md`) are generated',
+     'This file and the stage files (`new/CONTEXT.md`, `read/CONTEXT.md`, `done/CONTEXT.md`) are generated'),
+    ("Every message's `protocol:` line points to this file.",
+     "Every new message's `protocol:` line points to this file; a message written before the move names "
+     "`.sdlc/messages/AGENTS.md`: follow this file for it."),
+)
 FORWARD_TEMPLATE = """# Mailbox
 
 This file forwards: the mailbox procedures are in [`CONTEXT.md`](CONTEXT.md). Messages written before the move name `.sdlc/messages/AGENTS.md` in their `protocol:` line; follow `.sdlc/messages/CONTEXT.md` for them. They are run records and are never rewritten. `messages.py send` and `reply` and `tickets.py roadmap` generate this file: edits are overwritten.
@@ -875,6 +887,13 @@ def declared(folder):
     return roots.contracts_declared(os.path.dirname(os.path.dirname(os.path.abspath(folder))))
 
 
+def typed(folder):
+    """True when folder (the mailbox, directly under the state root <top>/.sdlc) sits in a repo whose
+    <top>/docs/layout.md declares typed folder files (roots.typed_declared, T-0996): then no forwarder AGENTS.md and no
+    CLAUDE.md stub is written. A typed repo is also declared."""
+    return roots.typed_declared(os.path.dirname(os.path.dirname(os.path.abspath(folder))))
+
+
 def protocol_of(mbox):
     """The protocol: value a new message gets: CONTEXT_PROTOCOL in a declared repo, else PROTOCOL."""
     return CONTEXT_PROTOCOL if declared(mbox) else PROTOCOL
@@ -898,8 +917,8 @@ def declared_text(text, swaps):
 
 
 def entry_files(mbox):
-    """The ten entry files (eight in a declared repo, T-0926) as [(path relative to the mailbox, bytes)], rendered
-    for this mailbox and file's folder."""
+    """The ten entry files (eight in a declared repo, T-0926; six in a typed one, T-0996: no forwarder AGENTS.md
+    and no CLAUDE.md) as [(path relative to the mailbox, bytes)], rendered for this mailbox and file's folder."""
     scripts = os.path.dirname(os.path.realpath(__file__))
     launcher = launcher_path(mbox)
 
@@ -907,6 +926,10 @@ def entry_files(mbox):
         return template.replace('{{launcher}}', launcher).encode('utf-8')
 
     launch = (LAUNCHER_NAME, LAUNCHER.replace('{{recorded}}', repr(scripts)).encode('utf-8'))
+    if typed(mbox):
+        files = [('.gitignore', GITIGNORE), (CONTRACT, render(declared_text(ENTRY_TEMPLATE, TYPED_ENTRY_SWAPS))), launch]
+        return files + [(os.path.join(state, CONTRACT), render(declared_text(STAGE_TEMPLATES[state], STAGE_SWAPS)))
+                        for state in STATES]
     if declared(mbox):
         files = [('.gitignore', GITIGNORE), (CONTRACT, render(declared_text(ENTRY_TEMPLATE, ENTRY_SWAPS))),
                  ('AGENTS.md', FORWARD_TEMPLATE.encode('utf-8')), ('CLAUDE.md', CLAUDE_IMPORT), launch]
@@ -2769,6 +2792,34 @@ def case_entry_forms(h):
         st_fail(f'{DECLARED_FORM}: a reply in a declared repo is not stamped {ST_CONTEXT_PROTOCOL}')
 
 
+def case_entry_forms_typed(h):
+    """T-0996: in a typed repo (the layout also declares `## Typed folder files`) a send writes CONTEXT.md, the stage
+    CONTEXT.md files, .gitignore and the launcher, with no forwarder AGENTS.md and no CLAUDE.md, and stamps the
+    CONTEXT.md protocol; an old message stamped .sdlc/messages/AGENTS.md is still read and acked."""
+    b = Box(h)
+    old, _ = b.send(topic='before typed')
+    for rel in ('AGENTS.md', 'CLAUDE.md'):
+        os.remove(os.path.join(b.mbox, rel))
+    st_declare(b.repo, ST_FOLDER_CONTRACTS + '\n## Typed folder files\n\n- INDEX.md\n- INSTRUCTIONS.md\n- CONTRIBUTING.md\n')
+    new, _ = b.send(topic='typed')
+    if b.load('new', 'bob', new)[0]['protocol'] != ST_CONTEXT_PROTOCOL:
+        st_fail(f'typed mailbox: the new message protocol is {b.load("new", "bob", new)[0]["protocol"]!r}')
+    for rel in ('AGENTS.md', 'CLAUDE.md'):
+        if os.path.lexists(os.path.join(b.mbox, rel)):
+            st_fail(f'typed mailbox: a send wrote {rel}')
+    names = sorted(rel for rel, _ in entry_files(b.mbox))
+    want = sorted(['.gitignore', 'CONTEXT.md', LAUNCHER_NAME] + [os.path.join(st, 'CONTEXT.md') for st in STATES])
+    if names != want:
+        st_fail(f'typed mailbox: entry files are {names}, expected {want}')
+    text = st_read(os.path.join(b.mbox, 'CONTEXT.md')).decode('utf-8')
+    if 'forwarder' in text or 'names `.sdlc/messages/AGENTS.md`: follow this file for it' not in text:
+        st_fail('typed mailbox: CONTEXT.md still names a forwarder or does not say how an old protocol: value reads')
+    b.ok('read', old, '--receiver', 'bob')
+    b.ok('ack', old, '--outcome', 'handled in a typed repo')
+    if b.load('done', 'bob', old)[0]['protocol'] != ST_PROTOCOL:
+        st_fail('typed mailbox: the old message protocol changed when it moved to done/')
+
+
 def case_expire_declared_late(h):
     """T-0930: in a repo declared after its mailbox exists, expire (which writes no entry files) stamps its notice
     with the legacy protocol while <mailbox>/CONTEXT.md is absent, and the CONTEXT.md protocol once a send wrote it.
@@ -3878,6 +3929,7 @@ SELFTEST_CASES = (
     ('entry files: scripted run without the reply is refused', case_entry_scripted_no_reply),
     ('entry files: a declared repo moves to CONTEXT.md with a forwarder; old messages untouched', case_entry_forms),
     ('control: a copy that misreads the declaration fails the entry-forms check', case_entry_forms_control),
+    ('entry files: a typed repo writes CONTEXT.md with no forwarder or stub; old messages still read', case_entry_forms_typed),
     ('expire: a repo declared after its mailbox stamps the file on disk', case_expire_declared_late),
     ('wait: a present message returns at once, state unchanged', case_wait_present),
     ('wait: wakes on a message sent mid-wait', case_wait_wakes),

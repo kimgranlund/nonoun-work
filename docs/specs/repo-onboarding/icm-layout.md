@@ -4,7 +4,7 @@ The `docs/` tree moves from a nested `AGENTS.md` plus `CLAUDE.md` stub per folde
 
 Status: design for review (T-0913, 2026-12-02). No code changes with it. It amends [the onboarding design](design.md) once its tickets land.
 
-Contents: [Decisions](#decisions-2026-12-02) · [Terms](#terms) · [Readers and writers](#readers-and-writers) · [CONTEXT.md shapes](#contextmd-shapes) · [What stops loading](#what-stops-loading) · [Upgrade path](#upgrade-path) · [Standing authorization](#standing-authorization) · [Ticket split](#ticket-split) · [Open questions](#open-questions)
+Contents: [Decisions](#decisions-2026-12-02) · [Terms](#terms) · [Readers and writers](#readers-and-writers) · [CONTEXT.md shapes](#contextmd-shapes) · [What stops loading](#what-stops-loading) · [Upgrade path](#upgrade-path) · [Standing authorization](#standing-authorization) · [Ticket split](#ticket-split) · [Typed folder files](#typed-folder-files) · [Open questions](#open-questions)
 
 ## Decisions (2026-12-02)
 
@@ -167,7 +167,7 @@ For a repo onboarded with 1.0.21 (`onboard.py`, `docs_check.py` and `tickets.py`
    - Verify: the carried bytes hash equal to the source's text outside the block, and every link target in the old file is linked in the new one. On a mismatch it stops, keeps both files, and exits 1.
    - Remove: only after the folder verifies, delete `AGENTS.md`, and delete `CLAUDE.md` only when its content is exactly the stub (managed `@AGENTS.md` block or a bare import line). A `CLAUDE.md` with other text keeps that text, loses only the import line, and is reported. A `CLAUDE.md` that is a symbolic link to the folder's `AGENTS.md` is listed in the plan and removed with the pair.
    - Last, it writes `## Folder contracts` / `- CONTEXT.md` into `docs/layout.md`. An interrupted run can leave `check` red, for example a root block that still links a removed `docs/AGENTS.md`; a rerun resumes to the declared, `check`-clean state (T-0921 selftest).
-5. Never touched: frozen paths unless named with `--path` (a home contract such as `docs/reports/AGENTS.md`), a report's evidence folder (`docs/reports/supervisor-live-run/AGENTS.md` stays), the work home's record folders, closed ticket folders, and `.sdlc/`. `--rewrite-refs` skips the same write-once set, so their old citations may dangle.
+5. Never touched: frozen paths unless named with `--path` (a home contract such as `docs/reports/AGENTS.md`), a report's evidence folder (`docs/reports/supervisor-live-run/AGENTS.md` stays), the work home's record folders, closed ticket folders, and `.sdlc/`. `--rewrite-refs` skips the same write-once set, so their old citations may dangle. Changed by T-0996 (2026-12-11): `.sdlc/` is now moved by `migrate-context`, and a report's evidence folder is moved only when `--path` names it ([typed folder files](#typed-folder-files)).
 6. No command deletes a consumer's entry file without `--apply`. Neither setup, nor check, nor the standing rule runs `migrate-context`.
 
 Version skew after migration: a host on a 1.0.21-era plugin fails `docs_check.py` ([V] D-12 on `CONTEXT.md` and D-7 on contract-only folders, `.sdlc/runtime/tasks/0913-icm-layout-design/probes/docs-check-skew.log`). Its `onboard.py check` reports each folder's `AGENTS.md` as `missing`; this is read from `plan()`, not probed. Its setup without `--init` writes nothing. Rule: migrate only once every host working the repo runs the dual-read release. `migrate-context --dry-run` prints that minimum version. A shared mailbox is stricter: the dual-read release does not read the `.sdlc/messages/CONTEXT.md` stamp that a declared repo's new messages carry, so every host on a shared mailbox must run a release that reads that stamp before the repo is declared. From T-0976 on, a reader that meets a stamp it does not know skips that message in `messages.py list` (named on stderr) and refuses it in the commands that open it; an earlier reader fails `list` for the whole mailbox.
@@ -205,14 +205,105 @@ In order; each is L3 or smaller. T-0914 (both context skills, already filed) run
 
 Ticket ids: T1 `T-0917`, T2 `T-0918`, T3 `T-0919`, T4 `T-0920`, T5 `T-0921`, T6 `T-0922`, T7 `T-0923`, T8 `T-0924`, T9 `T-0925`, T10 `T-0926`, T11 `T-0927`. Added during the build: `T-0929` (hub links each home's `CONTEXT.md`), `T-0930` (declared `.sdlc` loose ends), `T-0931` (migrate edge cases), `T-0932` (one declaration reader in `roots.py`).
 
-Releases: T1 to T3 ship in one release; T4 to T7 ship in a later one; T8 runs after that release is installed here.
+Releases: T1 to T3 ship in one release; T4 to T7 ship in a later one; T8 runs after that release is installed here. T-0996 ships in a release, and T-0999 migrates this repository after that release is installed (maintainer decision 2026-12-11, recorded in the T-0996 handoff's `## Plan review`).
+
+## Typed folder files
+
+Decision 2026-12-11, T-0996 ([DECISIONS.md](../../work/DECISIONS.md), line 21). Every folder sdlc onboarding writes (`.sdlc/`, its subfolders such as `.sdlc/messages/`, and the `docs/` tree) gets typed ICM files in place of the `AGENTS.md` + `CLAUDE.md` pair. This supersedes open question 2's recommendation.
+
+### The four types
+
+Each is written only when the folder needs it.
+
+| File | Holds |
+|---|---|
+| `CONTEXT.md` | Purpose and routes; read first |
+| `INDEX.md` | The generated contents list |
+| `INSTRUCTIONS.md` | Rules for an agent working in the folder |
+| `CONTRIBUTING.md` | How to add or change a file there |
+
+`roots.TYPED_FILES` holds the four names in this order; every reader tuple (`docs_check.py`, `onboard.py`, `inventory.py`, `reorg.py`, `evals.py`, `steps.py`, `dispatch.py`, `tickets.py`, and the context plugin's `audit.py`, `diagnostics.py` and `check_links.py`) accepts them, so a typed file is never counted as a document, an orphan or an evaluation.
+
+### Root-only host files
+
+`AGENTS.md` and `CLAUDE.md` remain only at the repository root, where the hosts load them. No forwarder `AGENTS.md` and no `CLAUDE.md` stub is written anywhere below the root. Plugin roots keep their pair (decision 1).
+
+### Declaration
+
+A repo is typed when `docs/layout.md` has `## Folder contracts` / `- CONTEXT.md` and also a section `## Typed folder files` listing `- INDEX.md`, `- INSTRUCTIONS.md` and `- CONTRIBUTING.md` (backticks allowed). `roots.typed_declared` reads it. A new section, not new lines under `## Folder contracts`, because the layout parser refuses any non-`CONTEXT.md` line there (`onboard.py:236-238`), while it skips an unknown `##` section, as does the 1.6.3 `docs_check.py`.
+
+Three frozen states: an undeclared repo renders v1 byte for byte; a `- CONTEXT.md`-only repo renders v2 byte for byte, forwarders included; only a typed repo renders the typed set. Setup and roadmap never delete a file.
+
+### Matrix in a typed repo
+
+A dash means not written.
+
+| Folder | CONTEXT.md | INDEX.md | INSTRUCTIONS.md | CONTRIBUTING.md |
+|---|---|---|---|---|
+| `.sdlc/` | router: purpose, routes, `## Stages` (the tickets.py managed block, everything above `## Procedures` today) | - | the `## Procedures` text (managed) | - |
+| `<repo>/.sdlc/tickets/` in a consumer repo (`ticket_root: tickets`) | the ticket procedures, as today | - | - | - |
+| work root (`docs/work/` here) | `WORK_ROOT_TEMPLATE`, as today | - | - | - |
+| `.sdlc/messages/` and its `new/`, `read/`, `done/` | as today | - | - | - |
+| `.sdlc/supervisor/` | as today | - | - | - |
+| `docs/` | homes table and Which home (managed) | Contents (managed) | - | Adding a document (managed) |
+| docs hub or working folder | hand text only, written once from the hub or working starter; no managed block | Contents (managed) | - | - |
+
+The mailbox keeps `CONTEXT.md` alone because every message stamps `protocol: .sdlc/messages/CONTEXT.md` (`messages.py:328`); a split would send a protocol reader through two files.
+
+### Routes block
+
+The root `AGENTS.md` (which the root `CLAUDE.md` imports, so both hosts get it) declares each subfolder's entry files by type, and an agent reaches a subfolder's entry file only through that declaration. The block sits between its own markers, `<!-- sdlc:routes:start v1 sha256:<12 hex> -->` and `<!-- sdlc:routes:end -->`, separate from the `sdlc:managed` block: `_find_block` (`onboard.py:1020-1058`) refuses a file with two managed blocks, and this repository's root `AGENTS.md` has no managed block.
+
+Body: a `## Folder routes` heading, then one list line per folder, sorted by path:
+
+```
+- `<folder>/`: [CONTEXT.md](<folder>/CONTEXT.md) first; [INDEX.md](<folder>/INDEX.md) to find a file; [INSTRUCTIONS.md](<folder>/INSTRUCTIONS.md) before working there; [CONTRIBUTING.md](<folder>/CONTRIBUTING.md) before adding or changing a file there
+```
+
+Only the files that exist are listed, and every link is relative to the root.
+
+Source set: the typed files that `git ls-files -co --exclude-standard` lists under `.sdlc/` and `docs/`, plus the files setup is about to write. Left out: `.sdlc/runtime/`, ticket and task folders, and the per-checkout state folders `.sdlc/messages/` and `.sdlc/supervisor/` (both live only in the main checkout and every worktree shares them, `supervisor.py:226`; the mailbox ignores itself with a `*` `.gitignore`, `messages.py:196`).
+
+One fixed entry is added on top: `.sdlc/messages/CONTEXT.md`, declared in every typed repo that has `.sdlc/config`, whether or not the file is on disk. Declaring the mailbox by rule rather than from disk keeps the block identical in the main checkout and in a lane, which has no mailbox. The mailbox's stage folders and `.sdlc/supervisor/` are reached through their own `CONTEXT.md` files, not the root block.
+
+### Checks
+
+Typed repos only, in `docs_check.py`, over the same source set:
+
+- D-16 error: a typed file in the source set that the routes block does not link, plus `.sdlc/messages/CONTEXT.md` when it is on disk.
+- D-17 error, reported on `AGENTS.md`: a routes-block link whose target does not exist. The one exemption is the fixed mailbox entry when absent, because a lane checkout has no mailbox.
+- D-18 error: an `AGENTS.md` or `CLAUDE.md` under `.sdlc/` or `docs/` (on disk, `.sdlc/runtime/` excluded).
+
+The environment switch `DOCS_CHECK_SELFTEST_NO_TYPED=1` turns all three off, the copy without the check for the selftest negative controls (the pattern of `INVENTORY_SELFTEST_NO_CONTEXT`, `inventory.py:173`).
+
+### Legacy router values
+
+Legacy `router:` and `protocol:` values are read and never rewritten; closed handoffs are write-once. `roots.router_target(top, value)` returns `top/value` when that file exists, else the sibling `CONTEXT.md` when the value names an `AGENTS.md` and that sibling exists, else `top/value`. So `router: .sdlc/AGENTS.md`, `router: <T>/AGENTS.md` and `protocol: .sdlc/messages/AGENTS.md` stay readable once the forwarders are gone.
+
+### Migration
+
+`onboard.py migrate-context` moves a v1 or v2 repo to the typed set in one command, keeping its contract: dry run by default, `--apply` to write, verify before remove, a rerun is a no-op, never a delete without `--apply`. Per folder, in order:
+
+1. Docs pairs to `CONTEXT.md`, as before.
+2. A docs `CONTEXT.md` managed Contents block moves to a new `INDEX.md`; the `CONTEXT.md` keeps its text outside the block byte for byte. `docs/CONTEXT.md` splits into `CONTEXT.md`, `CONTRIBUTING.md` and `INDEX.md` the same way.
+3. `.sdlc/AGENTS.md`, plus `<T>/AGENTS.md` under `ticket_root: tickets`: text outside the managed block is carried verbatim into `<root>/CONTEXT.md` above its block unless that exact text is already there. It also counts as there when it matches once each `AGENTS.md` or `CLAUDE.md` path in it whose file is gone and whose sibling `CONTEXT.md` exists is read as that `CONTEXT.md` (the `roots.router_target` rule), so the text T-0930 carried and later renamed is not carried twice. The carry is verified, then the forwarder and its `CLAUDE.md` are removed under the stub rules of [Upgrade path](#upgrade-path) step 4.
+4. The mailbox forwarder `.sdlc/messages/AGENTS.md` and `CLAUDE.md`, any stage pairs, and a `.sdlc/supervisor/` pair, when on disk, git-ignored or not.
+5. `## Typed folder files` is written into `docs/layout.md`, with `## Folder contracts` / `- CONTEXT.md` added when missing.
+6. The `.sdlc/` files are regenerated through `tickets.write_router`, which writes `INSTRUCTIONS.md`.
+7. The routes block is refreshed.
+
+A report's evidence folder is moved only when `--path` names it; a run without `--path` still skips it. Handoffs, `.sdlc/runtime/` and closed ticket folders are never touched; frozen paths only when named with `--path`.
+
+### Release order
+
+T-0996 lands the spec, the shared names, the readers, the writers, setup, the routes block, the checks and `migrate-context`, and does not migrate this repository. A release carrying them is cut and installed; then T-0999 migrates this repository. Migrating first would leave the installed 1.6.3 `tickets.py roadmap` writing the forwarders back, which D-18 then reports.
 
 ## Open questions
 
 Costs are counted at `ea7b82e7`. None of these is in the plan. Each keeps its pair until someone decides.
 
 1. Six plugin entries, `plugins/{sdlc,context,design,dev-tools,rsi,brand-design}/AGENTS.md` plus stubs (21 to 75 lines; 3 to 10 tracked files cite each, outside reports and closed tickets). Readers: `check.py:948`, the root block line `onboard.py:433` ("the Lanes section of the plugin's `AGENTS.md`", shipped to consumers), `.claude/agents/nonoun-author.md:12`, and the root route table. They ship inside each plugin, so the path is consumer-visible. Moving them is one L2 ticket and a template bump. Keeping them means the rule is "no nested `AGENTS.md` under `docs/`", not "anywhere". Lane owners hold either way after T3.
-2. `.sdlc/AGENTS.md` plus stub, and the `.sdlc` sub-routers (`tickets/`, `work/`, `notes/` from `tickets.py:3023`). There are 725 tracked handoffs with `router: .sdlc/AGENTS.md`, 10 of them open, and closed ones are write-once. The router is stamped at `tickets.py:3252` and pathed at `roots.py:158`, and the allow lists at `tickets.py:951`, `:969` and `:4485` name it. Renaming takes an L3 ticket and a permanent forwarding file, which is itself a nested `AGENTS.md`. On Claude Code the stub loads the router for a session started at or below `.sdlc/` ([V]: the probe, started inside it, logged `.sdlc/CLAUDE.md` at `session_start` by walk-up), and on a first read under `.sdlc/` from the root ([U], documented `nested_traversal`, `claude-code.md:28`). Removing it costs factories that load. Recommendation: keep it as a generated router.
+2. `.sdlc/AGENTS.md` plus stub, and the `.sdlc` sub-routers (`tickets/`, `work/`, `notes/` from `tickets.py:3023`). There are 725 tracked handoffs with `router: .sdlc/AGENTS.md`, 10 of them open, and closed ones are write-once. The router is stamped at `tickets.py:3252` and pathed at `roots.py:158`, and the allow lists at `tickets.py:951`, `:969` and `:4485` name it. Renaming takes an L3 ticket and a permanent forwarding file, which is itself a nested `AGENTS.md`. On Claude Code the stub loads the router for a session started at or below `.sdlc/` ([V]: the probe, started inside it, logged `.sdlc/CLAUDE.md` at `session_start` by walk-up), and on a first read under `.sdlc/` from the root ([U], documented `nested_traversal`, `claude-code.md:28`). Removing it costs factories that load. Recommendation: keep it as a generated router. Changed by T-0996 (2026-12-11): the router stays `.sdlc/CONTEXT.md` with its rules in `.sdlc/INSTRUCTIONS.md`, and no `AGENTS.md` or `CLAUDE.md` is kept below the root ([typed folder files](#typed-folder-files)).
 3. Mailbox and watcher: `.sdlc/messages/` (10 files, tracked here), written by `messages.py:848`. Every message records `protocol: .sdlc/messages/AGENTS.md` (`messages.py:316`), and old messages are records. Prompts at `supervisor.py:748` repeat the path, and `check.py:792` requires it in `messenger.md`. `.sdlc/supervisor/` gets its own pair (`supervisor.py:378`), a sixth entry the brief did not name. Moving them is an L3 ticket across `messages.py`, `supervisor.py`, the messenger agent and `check.py`, plus dual-path protocol reading for old messages.
 4. Skill-internal entries: `plugins/context/skills/context-fog-of-war/AGENTS.md` (31 lines), its `updates-log/AGENTS.md` (30), and `plugins/dev-tools/skills/closed-loop-run/updates-log/AGENTS.md` (31). None has a stub, so Claude Code already never loads them ([V], the `AGENTS.md`-only arm). They act as plain documents. Renaming each is L1 once its upstream source notes allow it. Separately, `context-fog-of-war`'s `audit.py:26` audits `**/AGENTS.md` as guide files, and `diagnostics.py:201` treats only `SKILL.md`, `AGENTS.md`, `CLAUDE.md` and `README.md` as guidance, so both would miss `CONTEXT.md` in a consumer repo. That is an L1 reader fix T-0914 excludes, so it needs its own ticket or a T-0914 amendment.
 5. `plugins/context/skills/icm-architect/assets/templates/CLAUDE.md` is a shipped starter, not a live entry: no change.

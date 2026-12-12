@@ -27,6 +27,7 @@ class Diagnostics(unittest.TestCase):
             return [f['detector'] for f in data['diagnostics']['findings']]
         self.assertEqual(late('pkg/CONTEXT.md'),['late-guidance'])
         self.assertEqual(late('pkg/AGENTS.md'),['late-guidance'])
+        self.assertEqual(late('pkg/INSTRUCTIONS.md'),['late-guidance'])
         # negative control: a name outside the guidance tuple is not a guidance read
         self.assertEqual(late('pkg/NOTES.md'),[])
 
