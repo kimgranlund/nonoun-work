@@ -395,3 +395,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-0999: Migrate this repository to typed ICM folder files with migrate-context, after the release that carries T-0996 (2026-12-12)
 
 - note: docs/reports/supervisor-live-run is a report evidence folder that migrate-context skips by default; HEAD migrated it by hand or with `--path`, which criterion 2 needs.
+
+## T-1002: lanes.py finish lands a chain ticket whose verifier results are per step (2026-12-12)
+
+- note: plugins/sdlc/scripts/lanes.py:1606 passes `[]` as the skip entries to tickets.gated_verifiers, so a `## Skipped` verifier entry that lets `tickets.py close` pass a step does not let `finish` pass it; finish stays stricter than close for a skipped step verifier.
