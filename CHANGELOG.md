@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.38] - 2026-12-12
+
+Report: [docs/reports/2026-12-12-release-1-0-38.md](docs/reports/2026-12-12-release-1-0-38.md). Marketplace release: `sdlc` 1.6.4 and `context` 0.10.5; `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It adds typed ICM folder files routed from the root `AGENTS.md`, and makes sdlc's GitHub calls work in cloud threads.
+
 ### Added
 
 - T-0996: folders sdlc writes get typed ICM files (`CONTEXT.md`, `INDEX.md`, `INSTRUCTIONS.md`, `CONTRIBUTING.md`) declared by a routes block in the root `AGENTS.md`; `AGENTS.md` and `CLAUDE.md` stay only at the repository root; new docs checks D-16 to D-18; `onboard.py migrate-context` moves an existing repo to the typed set (dry run, `--apply`, rerun is a no-op).

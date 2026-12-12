@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-12
+
+### Added
+
+- `context-system` and `context-fog-of-war`: the typed folder files `INDEX.md`, `INSTRUCTIONS.md` and `CONTRIBUTING.md` count as guidance next to `CONTEXT.md`; `check_links.py` and the entry-files reference name them (T-0996). Released in marketplace 1.0.38.
+
 ## [0.10.4] - 2026-12-10
 
 ### Fixed
