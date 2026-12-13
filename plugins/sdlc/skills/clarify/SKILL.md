@@ -68,7 +68,7 @@ Unattended (headless, /chain in a script): ask nothing. Record each Ask item in 
 ## 4. Tracker
 Before any lane, branch, or worktree, the work has a ticket: no ticket, no lane; no merge, no close.
 - Use the tracker the repo already has: local `.sdlc` tickets, GitHub Issues (a GitHub remote), or Linear (a Linear config). Keep to that one tracker. With none, use local `.sdlc` tickets.
-- Claim the existing ticket for this ask, or create one when none exists. A local claim sets `status: claimed` and `claimed_by: <who> <date>` in the front matter (create with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <type> <slug> "<title>"`). On GitHub or Linear the claim is the assignee, set through the repo's own CLI or tool; when none is present, say `ticket not updated: <why>`.
+- Claim the existing ticket for this ask, or create one when none exists. A local claim runs `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <who>` (create with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <type> <slug> "<title>"`). With `ticket_store: github` in `.sdlc/config` the GitHub tracker is `tickets.py` itself: `new`, fill the handoff, `push <id>`, then `claim`; never run a gh command by hand. On other GitHub Issues or Linear trackers the claim is the assignee, set through the repo's own CLI or tool; when none is present, say `ticket not updated: <why>`.
 - One lane per ticket. A new idea found here becomes a new ticket, not a larger one.
 - A ticket closes only after its work is merged, with a one-line result and a link to the commit or PR.
 

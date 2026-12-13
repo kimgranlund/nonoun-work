@@ -618,6 +618,15 @@ def cmd_promote(args, root, proposals, plugin):
     text = set_section(text, 'Goal', change)
     text = set_section(text, 'Context', context)
     handoff.write_text(text, encoding='utf-8')
+    scripts = str(Path(plugin) / 'scripts')
+    if scripts not in sys.path:
+        sys.path.append(scripts)
+    import tickets  # sibling module, found through --plugin when this file runs from elsewhere
+    if tickets.config_ticket_store(Path(args.root)) == 'github':  # T-0997: the filled handoff reaches its issue
+        cmd = [sys.executable, str(Path(plugin) / 'scripts' / 'tickets.py'), '--root', str(args.root), 'push', tid]
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        if proc.returncode != 0:
+            raise Refusal('tickets.py push failed: %s' % proc.stderr.strip())
     stamp(proposals, p, status='promoted', promoted=today(), ticket=tid)
     print('promoted %s as %s (%s)' % (f['id'], tid, rel(handoff, repo)))
     return 0

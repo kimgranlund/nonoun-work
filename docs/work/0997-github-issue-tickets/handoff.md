@@ -23,6 +23,8 @@ A ticket is a GitHub issue on the repository's remote: its body is the handoff, 
 - The migrate `--apply` on this repository and any other write to real issues in `kimgranlund/nonoun-work` run only when the maintainer starts them; every step proves its criteria against a fake `gh` on PATH, and the plan ends with the dry run on this repository.
 - (gap: repos with no GitHub remote or no `gh` auth; default: the file store stays as the fallback backend, chosen by `.sdlc/config`.)
 
+- Maintainer decision 2026-12-12, after the step 1 verifier failed on a plan defect (step-1/verifier-L3.md): a third planner run is approved. Keep the step 1 build (criteria #2 to #11 passed) and extend it: `depends:` resolves an id whose ticket issue is closed and has no local folder, with a red-first selftest case for root B after root A closes a dependency. The same replan adds selftest cases for the three github-store paths no case runs today: `close --ticket` (follow-up id and follow-up issue), `claim --handover`, and `router_problems(check_stale=False)` on a stale block.
+
 ## Context
 - Today a ticket is `docs/work/NNNN-<slug>/handoff.md` with YAML front matter (`id`, `status`, `size`, `priority`, `depends`, `claimed_by`, `branch`, `worktree`), created by `tickets.py new`, closed by `tickets.py close` into `.NNNN-<slug>`, and listed in the generated `docs/work/ROADMAP.md` and the `.sdlc` router block.
 - Cloud threads of a Claude Code Project reach GitHub through a proxy that rejects GraphQL with 403, so `gh issue` and `gh pr` fail there; `gh api repos/{owner}/{repo}/...` (REST) works (https://code.claude.com/docs/en/cloud-environments, read 2026-12-11). Every gh call this ticket adds uses `gh api` REST.

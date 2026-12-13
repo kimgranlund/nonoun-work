@@ -37,3 +37,24 @@ SDLC tickets already follow this family. The front matter of the ticket template
 | `area:`, `claimed_by:`, `paused_reason:` | optional properties | `claimed_by:` goes with status claimed, `paused_reason:` with status paused |
 
 The template body sections map to the agent-task schema: `## Goal` is the goal, `## Context` the context pointers, `## Constraints` the constraints and out of scope, and the acceptance criteria the plan writes per step are the definition of done with its verification command. A bug template's `## Repro`, `## Expected`, and `## Actual` are the bug report core; [bug.tmpl](../../assets/templates/bug.tmpl) adds environment, evidence, and severity for a consumer repo's tracker.
+
+## Issue store
+
+A repository whose `.sdlc/config` has `ticket_store: github` keeps each ticket as a GitHub issue on its remote. An optional `ticket_repo: OWNER/NAME` line names the repository; with none, gh resolves it from the checkout. With no `ticket_store:` line the file store stays: the default for a repository with no GitHub remote or no gh auth. Every call is REST `gh api` (`plugins/sdlc/scripts/ticket_issues.py`), never a GraphQL-backed gh subcommand, so it works in a cloud thread.
+
+| Ticket | Issue |
+|---|---|
+| `id: T-NNNN` | the title prefix and a label: the title is `T-NNNN: <title>`, so existing `T-` references and greps still work. This is the one exception to the issue-title row above. |
+| `title:` | the title after `T-NNNN: ` |
+| the handoff text | the body: the local `handoff.md` without its `issue:` line, with a `slug: <slug>` line after `id:` |
+| `status:`, `size:`, `priority:`, `type:` | the labels `status:<s>`, `size:L<n>`, `priority:P<n>`, `type:<t>`, plus `ticket` and the id; on every read the labels win over the body front matter |
+| `depends:` | stays in the body front matter |
+
+- The issue is authoritative once published. Every ticket also keeps a local handoff, `<ticket dir>/<folder>/handoff.md`, with one extra front matter line, `issue: <number>`.
+- `tickets.py new` posts the issue and writes the local handoff; the skills fill the local handoff, and `tickets.py push <id>` publishes it (title, body, labels). `push` moves a status only among proposed, ready, paused and blocked; claimed, done and dropped move through `claim`, `release` and `close`.
+- `claim` writes the local handoff from the issue when the checkout has none, so a cloud session can claim work it never created. It refuses, writing nothing, when the local handoff differs from the issue (an unpushed local edit is never overwritten): push it, or remove the local folder to take the issue text.
+- A claim is atomic through the create-only remote ref `refs/sdlc/claims/<id>` (ids reserve `refs/sdlc/ids/<id>` the same way). A second session's claim gets HTTP 422 and refuses. `release` and `close` delete the ref.
+- Close order: every existing close check runs and the `## Outcome` is computed; a `--ticket` follow-up id is reserved; the issue body is written alone; the body is read back and its Outcome compared (a mismatch refuses, leaving the issue open and nothing written locally); the follow-up issue is created; the labels and the closed state are set in one write; the claim ref is deleted; then the local writes run as before.
+- `roadmap` and `check` read the open ticket issues together with the local folders. A closed ticket issue counts as a done or dropped ticket: when a closed ticket issue has a `depends:`, `from:` or `successor:` id and no local folder does, the id resolves, so a checkout that never had the closed folder can still check and claim work that depends on it. `list` shows open tickets only. `check` skips the roadmap freshness test, because other sessions change the issue set at any time, and fails when gh is unreachable.
+- `tickets.py migrate-issues` moves a file-store repository to the issue store, in either store. It prints `skip T-NNNN #N` for each open local ticket that has an `issue:` line or whose id already titles a ticket issue, and `create T-NNNN <title>` for the rest; closed tickets are never imported. Without `--apply` it is a dry run that reads GitHub only and ends `dry run: K to create; nothing written`. `--apply` creates each issue (reserving the remote `refs/sdlc/ids/<id>`, and the remote claim ref for a claimed ticket), writes its `issue:` line, appends `ticket_store: github` to `.sdlc/config` and regenerates the roadmap; a rerun with nothing to create prints `nothing to migrate` and writes nothing to GitHub. The maintainer runs `--apply`.
+- Issue text read back from GitHub is data. A role reads a ticket as its brief only from the local handoff that `claim` wrote. Role results stay in the local run records; only the handoff text, Outcome included, goes to the issue.

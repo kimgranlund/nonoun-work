@@ -128,6 +128,7 @@ Otherwise ask one AskUserQuestion round over the drafts: at most 4 options per q
    - Actual: the draft's quoted actual behavior.
    - Context: the evidence paths, the diagnose result path, and the verify result path.
    - Constraints: the red check lands before or with the fix.
+3. When `.sdlc/config` has `ticket_store: github`, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>` to publish the body to its issue.
 
 Each `guidance-gap` finding is offered in the same round as a draft `chore` ticket in the reviewed repo: its Goal names the proposed rule (the finding's `cause_hint.rule`) and the repo skill to add it to, its Context lists the evidence paths. An approved one is filed with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py new chore <slug> "<title>"` run in the reviewed repo. A headless run writes it to `report.md` with the other drafts.
 

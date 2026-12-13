@@ -7,3 +7,7 @@ Detail for the ticket skill's Rules.
 ## Upgrading to the topics layout
 
 Upgrading to the topics layout (`migrate-layout [--dry-run] [--rewrite-refs]`): a flat `.sdlc/` keeps working, and `check` warns. To move, commit everything and run `tickets.py migrate-layout --dry-run` to see each move and citing file, then run `migrate-layout --rewrite-refs` (or fix the cites by hand), commit, and run `onboard.py setup` to refresh the root `AGENTS.md` block. Records under `docs/reports/` are never rewritten. A `layout: flat` line in `.sdlc/config` keeps the flat layout and silences the warning.
+
+## Issue store
+
+A `ticket_store: github` line in `.sdlc/config` makes each ticket a GitHub issue (an optional `ticket_repo: OWNER/NAME` line names the repository, else the checkout's remote). `new` still writes the local handoff and posts the issue, `push <id>` publishes the filled handoff to its GitHub issue, `claim` takes the remote claim ref and writes the local handoff from the issue, and `release` and `close` update the issue; every call is REST `gh api`. `list` prints one line per open ticket, in either store. With no line the file store stays, the default with no GitHub remote or no gh auth.
