@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- T-0997: tickets can be GitHub issues: with `ticket_store: github` in `.sdlc/config`, `tickets.py` creates, lists, claims, moves and closes tickets through `gh api` REST (no GraphQL, so cloud threads work), claims are atomic through a create-only remote ref, and `tickets.py migrate-issues` (dry run, then `--apply`) moves open tickets to issues. The file store stays the default.
+
 ## [1.0.39] - 2026-12-12
 
 Report: [docs/reports/2026-12-12-release-1-0-39.md](docs/reports/2026-12-12-release-1-0-39.md). Marketplace release: `sdlc` 1.6.5; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. `lanes.py finish` lands full-chain tickets, fanout lands keep hand edits to a typed root `AGENTS.md`, and `migrate-context` is cleaner; this repository now uses the typed folder files.
