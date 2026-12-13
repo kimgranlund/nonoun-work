@@ -72,6 +72,7 @@
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
+- [Release 1.0.40](reports/2026-12-13-release-1-0-40.md): GitHub issues as an optional ticket store T-0997 (`sdlc` 1.6.6).
 - [Release 1.0.39](reports/2026-12-12-release-1-0-39.md): chain-ticket finish T-1002, typed root AGENTS.md lands T-1001, migrate-context fixes T-1003, this repo migrated T-0999 (`sdlc` 1.6.5).
 - [Release 1.0.38](reports/2026-12-12-release-1-0-38.md): typed ICM folder files T-0996, REST gh calls T-0998, selftest fixes T-1000 (`sdlc` 1.6.4, `context` 0.10.5).
 - [Release 1.0.37](reports/2026-12-11-release-1-0-37.md): issue sweep T-0992, daily report T-0993 and T-0994, derived duration fix T-0995 (`sdlc` 1.6.3).

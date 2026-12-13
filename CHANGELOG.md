@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.40] - 2026-12-13
+
+Report: [docs/reports/2026-12-13-release-1-0-40.md](docs/reports/2026-12-13-release-1-0-40.md). Marketplace release: `sdlc` 1.6.6; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It adds GitHub issues as an optional ticket store.
+
 ### Added
 
 - T-0997: tickets can be GitHub issues: with `ticket_store: github` in `.sdlc/config`, `tickets.py` creates, lists, claims, moves and closes tickets through `gh api` REST (no GraphQL, so cloud threads work), claims are atomic through a create-only remote ref, and `tickets.py migrate-issues` (dry run, then `--apply`) moves open tickets to issues. The file store stays the default.
