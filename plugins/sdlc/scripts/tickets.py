@@ -4,8 +4,16 @@ open with front matter. See skills/handoff-format; the tickets/ form applies whe
 tickets` line, the <W> form when it has a `work_root: W` line (W is repo-relative, e.g. docs/work).
 This script is the only writer of the roadmap: .sdlc/roadmap.md, .sdlc/tickets/roadmap.md with `layout: topics`,
 or <W>/ROADMAP.md under a work root.
+Issue store (T-0997): a `ticket_store: github` line in <root>/config (default `files`; an optional `ticket_repo:
+OWNER/NAME` line, else gh's {owner}/{repo}) makes each ticket a GitHub issue through REST `gh api` (ticket_issues.py
+holds the gh calls and the mapping). The issue is authoritative; the local handoff keeps an `issue: <n>` line. new
+posts the issue and prints `T-NNNN #<n> <url>` before the handoff path; push <id> publishes a filled local handoff
+(title, body, labels); claim takes the create-only remote ref refs/sdlc/claims/<id> and writes the local handoff from
+the issue when absent; release and close update the issue (close writes the ## Outcome to the issue and reads it back
+before closing it); roadmap and check read the merged set of open ticket issues and local folders, plus each closed
+ticket issue no local folder holds, as a done or dropped entry. list prints one line per open ticket in either store.
 
-Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
+Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
   --root    dir holding roadmap.md, config, notes.md, _templates and the ticket dirs (default: .sdlc in the cwd,
             like board.py). With a `ticket_root: tickets` line in <root>/config the ticket dirs live in
             <root>/tickets (the ticket root) instead; roadmap.md, config, notes.md and _templates stay at <root>
@@ -466,6 +474,8 @@ REWRITE_SKIP_RE = re.compile(r'\s*rewrite_skip\s*:\s*([^#]*?)\s*(?:#.*)?')  # T-
 TOP_LEVEL_ALLOW_RE = re.compile(r'\s*top_level_allow\s*:\s*([^#]*?)\s*(?:#.*)?')  # T-0544: comma-separated globs
 SUCCESSOR_RE = re.compile(r'(?:([A-Za-z0-9][A-Za-z0-9._-]*):)?(T-\d{4})')  # T-0528: T-NNNN or <repo>:T-NNNN
 SUBJECT_ID_RE = re.compile(r'(T-\d{4}):')  # T-0528: a commit subject that starts with a ticket id
+STORE_RE = re.compile(r'\s*ticket_store\s*:\s*(\S+)\s*(?:#.*)?')  # T-0997: github | files
+TICKET_REPO_RE = re.compile(r'\s*ticket_repo\s*:\s*(\S+)\s*(?:#.*)?')  # T-0997: OWNER/NAME of the ticket issues
 
 HEADER = """# Roadmap
 
@@ -563,6 +573,40 @@ def config_numbered(root):
         if CONFIG_RE.fullmatch(line):
             return True
     return False
+
+
+def _config_last(root, regex):
+    """The group of the last line of <root>/config that regex fullmatches, or None; blank and # lines ignored."""
+    path = root / 'config'
+    if not path.is_file():
+        return None
+    out = None
+    for line in path.read_text(encoding='utf-8').splitlines():
+        if line.strip() and not line.lstrip().startswith('#'):
+            mo = regex.fullmatch(line)
+            if mo:
+                out = mo.group(1)
+    return out
+
+
+def config_ticket_store(root):
+    """T-0997: 'github' or 'files', from the `ticket_store:` line of <root>/config; a missing line means 'files', and
+    any other value refuses."""
+    v = _config_last(root, STORE_RE)
+    if v is None:
+        return 'files'
+    if v not in ('github', 'files'):
+        raise Fail(f'{root}/config: ticket_store: {v} is not github or files; nothing written')
+    return v
+
+
+def config_ticket_repo(root):
+    """T-0997: the OWNER/NAME of a `ticket_repo:` line of <root>/config, else None (gh resolves {owner}/{repo} from
+    the checkout)."""
+    v = _config_last(root, TICKET_REPO_RE)
+    if v is not None and not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', v):
+        raise Fail(f'{root}/config: ticket_repo: {v} is not OWNER/NAME; nothing written')
+    return v
 
 
 def config_areas(root):
@@ -2049,7 +2093,7 @@ def record_branch(root, tid, branch, only=None, worktree=None):
     if branch is not None and cur == branch and wt == (worktree or ''):
         return None
     text = set_branch((td / slug / 'handoff.md').read_text(encoding='utf-8').replace('\r\n', '\n'), branch, worktree)
-    write_claim(root, td, ts, slug, text, config_numbered(root))
+    write_claim(root, td, ticket_set(root, td, ts), slug, text, config_numbered(root))
     return slug
 
 
@@ -2079,7 +2123,7 @@ def claim_preflight(root, numbered, ref):
     another ticket's problem (an unresolved depends: id held only in a lane worktree) comes back as a warning line."""
     td = layout_paths(root).tickets
     numbered = numbered or config_numbered(root)
-    ts = load(td)
+    ts = ticket_set(root, td)
     slug, m = find_ticket(ts, ref)
     errs, others = own_problems(problems(ts, numbered, areas=config_areas(root)) + strays(root), slug, m.get('id'))
     if errs:
@@ -2314,6 +2358,269 @@ def cmd_branch(root, ref, branch=None, worktree=None):
     if got is None:
         return f'{slug}: nothing to change' + warns
     return f'{slug}: ' + (f'branch: {branch}' + (f', worktree: {worktree}' if worktree else '') if branch else 'branch: and worktree: removed') + warns
+
+
+# ---------- issue store (T-0997) ----------
+# With `ticket_store: github` in <root>/config a ticket is a GitHub issue (mapping and gh calls: ticket_issues.py).
+# The issue is authoritative once published; every ticket also keeps a local handoff with an `issue: <n>` line, which
+# `new` and `claim` write, so every consumer that reads a local handoff path works unchanged.
+
+_STORES = {}
+HELD_STATUSES = ('claimed', 'done', 'dropped')  # moved only by claim, release and close, never by push
+
+
+def issue_store(root):
+    """The ticket_issues.Store of <root>, one per root per process."""
+    import ticket_issues as ti  # local: the file store never loads it
+    key = str(root.resolve())
+    if key not in _STORES:
+        _STORES[key] = ti.Store(ti.repo_path(config_ticket_repo(root)), str(file_base(root)))
+    return _STORES[key]
+
+
+def issue_meta(issue):
+    """A ticket issue's meta: its body front matter with the status, size, priority and type labels applied (the
+    labels win), its id from the title when the body has none, and the issue number under ISSUE_KEY."""
+    import ticket_issues as ti
+    meta = parse((issue.get('body') or '').replace('\r\n', '\n')) or {}
+    meta.update(ti.label_fields(issue))
+    if not meta.get('id'):
+        meta['id'] = ti.issue_id(issue)
+    meta[ti.ISSUE_KEY] = str(issue.get('number'))
+    return meta
+
+
+def issue_slug(issue):
+    """The bare slug of a ticket issue: its body slug line, else issue-<n>."""
+    import ticket_issues as ti
+    s = ti.slug_of(issue.get('body'))
+    return s if SLUG_RE.fullmatch(s or '') and not PREFIX_RE.match(s) else f'issue-{issue.get("number")}'
+
+
+def bare_slug(name, tid):
+    """A ticket folder name without its leading dot and its NNNN- prefix."""
+    name = name.lstrip('.')
+    return name[5:] if isinstance(tid, str) and name.startswith(tid[2:] + '-') else name
+
+
+def merged_set(root, td, local=None):
+    """(ts, links) in the github store: every open ticket issue and every local folder whose id has no open ticket
+    issue (closed dot folders, a folder not yet on GitHub); an open issue's meta replaces its own local folder's, and
+    an issue with no local folder is named folder_name(issue_slug, id). A closed ticket issue whose id no local folder
+    and no open ticket issue has joins as a closed entry, '.' + folder_name(...), with status done or dropped (its
+    status label when that is done or dropped, else dropped for state_reason not_planned, else done), so its id
+    resolves depends:, from: and successor: in a checkout that never had its folder. One entry per id: the first
+    issue of each state wins. links maps each open issue's id to its html_url. A gh failure raises
+    ticket_issues.GhError, a Fail."""
+    import ticket_issues as ti
+    local = load(td) if local is None else local
+    numbered = config_numbered(root)
+    opened, shut = {}, {}
+    for it in issue_store(root).issues('all'):
+        m = issue_meta(it)
+        tid = m.get('id')
+        if isinstance(tid, str) and ID_RE.fullmatch(tid):
+            (opened if it.get('state') == 'open' else shut).setdefault(tid, (it, m))
+    out, seen, have = [], set(), {m.get('id') for _, m in local}
+    for slug, m in local:
+        tid = m.get('id')
+        if tid in opened and tid not in seen:
+            seen.add(tid)
+            out.append((slug, opened[tid][1]))
+        else:
+            out.append((slug, m))
+    out += [(folder_name(issue_slug(it), tid, numbered), m) for tid, (it, m) in opened.items() if tid not in seen]
+    closed = []
+    for tid, (it, m) in shut.items():
+        if tid not in have and tid not in opened:
+            label = ti.label_fields(it).get('status')
+            m['status'] = label if label in ('done', 'dropped') else (
+                'dropped' if it.get('state_reason') == 'not_planned' else 'done')
+            closed.append(('.' + folder_name(issue_slug(it), tid, numbered), m))
+    out += closed  # closed-dep
+    out.sort(key=lambda e: e[0])
+    return out, {tid: it.get('html_url') for tid, (it, _) in opened.items() if it.get('html_url')}
+
+
+def ticket_set(root, td, local=None):
+    """The tickets problems() checks for new, claim, close and record_branch: load(td) in the file store, the merged
+    set (merged_set) in the github store."""
+    local = load(td) if local is None else local
+    if config_ticket_store(root) != 'github':
+        return local
+    return merged_set(root, td, local)[0]
+
+
+def issue_of(root, m):
+    """The ticket issue of meta m: the one its `issue:` line names when that issue has m's id, else the one its id
+    label finds. Fail when there is none."""
+    import ticket_issues as ti
+    st = issue_store(root)
+    n = m.get(ti.ISSUE_KEY)
+    if isinstance(n, str) and n.isdigit():
+        try:
+            it = st.get(int(n))
+        except ti.GhError as e:
+            if e.status != 404:
+                raise
+            it = None
+        if isinstance(it, dict) and ti.issue_id(it) == m.get('id'):
+            return it
+    it = st.find(m.get('id'))
+    if it is None:
+        raise Fail(f'{m.get("id")}: no ticket issue has this id; nothing written')
+    return it
+
+
+def issue_ticket(root, ref, numbered):
+    """(td, numbered, tid, issue, folder name, handoff path, local text or None) for ref, a T-NNNN id or a local
+    ticket folder name, in the github store."""
+    td = layout_paths(root).tickets
+    numbered = numbered or config_numbered(root)
+    hit = next(((s, m) for s, m in load(td) if ref in (m.get('id'), s)), None)
+    tid = hit[1].get('id') if hit else ref
+    if not (isinstance(tid, str) and ID_RE.fullmatch(tid)):
+        raise Fail(f'{ref}: no local ticket folder has this name; name a ticket issue by its T-NNNN id; '
+                   f'nothing written')
+    it = issue_of(root, hit[1] if hit else {'id': tid})
+    name = hit[0] if hit else folder_name(issue_slug(it), tid, numbered)
+    path = td / name / 'handoff.md'
+    return td, numbered, tid, it, name, path, (path.read_text(encoding='utf-8') if path.is_file() else None)
+
+
+def publish(root, it, path, name, tid):
+    """PATCH issue it with the local handoff at path: its body and the label set from its front matter."""
+    import ticket_issues as ti
+    text = path.read_text(encoding='utf-8')
+    issue_store(root).patch(it.get('number'), {'body': ti.body_from_local(text, bare_slug(name, tid)),
+                                              'labels': ti.merge_labels(it, ti.labels_for(parse(text) or {}, tid))})
+
+
+def unwrite(path, created):
+    """Undo a handoff written from an issue: the folder when this call created it, else the handoff file alone."""
+    if created:
+        shutil.rmtree(path.parent, ignore_errors=True)
+    elif path.is_file():
+        path.unlink()
+
+
+def issue_claim(root, ref, by, handover=False, reason=None, numbered=False, today=None):
+    """Claim in the github store. Refuses, writing nothing, when the issue is closed, its labels or body already show
+    a claim (unless handover), the local handoff differs from the issue (an unpushed edit; push it or remove the
+    folder), or the remote ref refs/sdlc/claims/<id> exists (create only if absent: another session holds it).
+    Then it writes the local handoff from the issue when the checkout has none, runs cmd_claim, and PATCHes the issue
+    body and labels. A later failure deletes the remote ref it made and puts the local handoff back. --handover keeps
+    the remote ref (making it when missing) and updates the body."""
+    import ticket_issues as ti
+    td, numbered, tid, it, name, path, prior = issue_ticket(root, ref, numbered)
+    n = it.get('number')
+    if it.get('state') != 'open':
+        raise Fail(f'{tid}: issue #{n} is closed; a closed ticket cannot be claimed; nothing written')
+    fields = ti.label_fields(it)
+    holder = (parse((it.get('body') or '').replace('\r\n', '\n')) or {}).get('claimed_by')
+    holder = holder.strip() if isinstance(holder, str) else ''
+    if not handover and (fields.get('status') == 'claimed' or holder):
+        raise Fail(f'{tid}: already claimed' + (f' by {holder}' if holder else '') + f' (issue #{n}); pick another '
+                   f'ticket, or take it over with --handover --reason TEXT; nothing written')
+    mirror = ti.local_text(it.get('body'), n, fields)
+    if prior is not None and ti.normalize(prior) != ti.normalize(mirror):
+        raise Fail(f'{tid}: the local handoff differs from issue #{n}; run tickets.py push {tid} to publish it, or '
+                   f'remove the local folder to take the issue text; nothing written')
+    st, cref = issue_store(root), CLAIM_REFS + tid
+    made = st.create_ref(cref)
+    if not made and not handover:
+        raise Fail(f'{tid}: already claimed (remote {cref})' + (f' by {holder}' if holder else '')
+                   + '; pick another ticket, or take it over with --handover --reason TEXT; nothing written')
+    claimed, created = False, not path.parent.exists()
+    try:
+        if prior is None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(mirror, encoding='utf-8')
+        out = cmd_claim(root, tid, by, handover, reason, numbered, today)
+        claimed = True
+        publish(root, it, path, name, tid)
+    except Exception:
+        if made:
+            try:
+                st.delete_ref(cref)
+            except Fail:
+                pass
+        if claimed and not handover:
+            ref_drop(root, cref)
+        if prior is None:
+            unwrite(path, created)
+        elif claimed:
+            path.write_text(prior, encoding='utf-8')
+        raise
+    return f'{out}; issue #{n}'
+
+
+def issue_release(root, ref, numbered=False):
+    """Release in the github store: cmd_release on the local handoff (written from the issue when absent), then the
+    issue body and labels (status:ready) and the remote claim ref deleted."""
+    import ticket_issues as ti
+    td, numbered, tid, it, name, path, prior = issue_ticket(root, ref, numbered)
+    created = not path.parent.exists()
+    if prior is None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(ti.local_text(it.get('body'), it.get('number'), ti.label_fields(it)), encoding='utf-8')
+    try:
+        out = cmd_release(root, tid, numbered)
+    except Exception:
+        if prior is None:
+            unwrite(path, created)
+        raise
+    publish(root, it, path, name, tid)
+    issue_store(root).delete_ref(CLAIM_REFS + tid)
+    return f'{out}; issue #{it.get("number")}'
+
+
+def cmd_push(root, ref, numbered=False):
+    """Publish a local handoff to its issue (github store only): the title, body and label set. Refuses, writing
+    nothing, when the issue is closed, when the local status and the issue's status: label differ and either is
+    claimed, done or dropped (those moves go through claim, release and close), or when problems() finds any problem
+    in the merged set with the local meta in place of the issue's. Then it refreshes the roadmap."""
+    if config_ticket_store(root) != 'github':
+        raise Fail('push needs ticket_store: github; nothing written')
+    import ticket_issues as ti
+    td = layout_paths(root).tickets
+    numbered = numbered or config_numbered(root)
+    local = load(td)
+    slug, m = find_ticket(local, ref)
+    tid = m.get('id')
+    it = issue_of(root, m)
+    n = it.get('number')
+    if it.get('state') != 'open':
+        raise Fail(f'{tid}: issue #{n} is closed; push writes nothing to a closed issue; nothing written')
+    have, want = ti.label_fields(it).get('status'), m.get('status')
+    if have != want and (have in HELD_STATUSES or want in HELD_STATUSES):
+        raise Fail(f'{tid}: local status {want} but issue #{n} has status:{have}; a move to or from claimed, done '
+                   f'or dropped goes through tickets.py claim, release or close, never push; nothing written')
+    ts = [(s, m if s == slug else x) for s, x in merged_set(root, td, local)[0]]
+    errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
+    if errs:
+        raise Fail('\n'.join(errs + [f'{tid}: not pushed: fix the problems above first; nothing written']))
+    path = td / slug / 'handoff.md'
+    if m.get(ti.ISSUE_KEY) != str(n):
+        path.write_text(ti.with_issue(path.read_text(encoding='utf-8'), n), encoding='utf-8')
+    issue_store(root).patch(n, {'title': ti.title_for(tid, m.get('title'))})
+    publish(root, it, path, slug, tid)
+    write_roadmap(root, load(td))
+    return f'{tid}: pushed to issue #{n} {it.get("html_url") or ""}'.rstrip()
+
+
+def cmd_list(root):
+    """One line per open ticket, by id: `<id> <status> <size> <priority> <#n or -> <title>`, the title collapsed to
+    one line and cut at 120 characters (issue text is data). The github store lists the open ticket issues; the file
+    store the local tickets that are not done or dropped, with `-` for the issue."""
+    if config_ticket_store(root) == 'github':
+        rows = [(issue_meta(it), f'#{it.get("number")}') for it in issue_store(root).issues('open')]
+    else:
+        rows = [(m, '-') for s, m in load(layout_paths(root).tickets)
+                if not DOT_RE.fullmatch(s) and m.get('status') not in ('done', 'dropped')]
+    rows.sort(key=lambda r: str(r[0].get('id')))
+    return '\n'.join(f"{m.get('id')} {m.get('status')} {m.get('size')} {m.get('priority')} {n} "
+                     f"{' '.join(str(m.get('title') or '').split())[:120]}" for m, n in rows)
 
 
 # ---------- roadmap ----------
@@ -2712,10 +3019,11 @@ def area_of(m):
     return a.strip() if isinstance(a, str) else ''
 
 
-def render(ts, root):
+def render(ts, root, links=None):
     """The roadmap text. An Area column after Type appears only when some ticket has a non-empty area, so a
     root with no area renders byte for byte as before. A paused Status cell carries its paused_reason. Done and
-    dropped tickets get no row, only the count line after the table (T-0572)."""
+    dropped tickets get no row, only the count line after the table (T-0572). links (T-0997, the github store) maps
+    a ticket id to the URL its Ticket cell links instead of the local handoff."""
     with_area = any(area_of(m) for _, m in ts)
     if with_area:
         rows = ['| ID | Ticket | Title | Type | Area | Size | Pri | Depends on | Status |',
@@ -2747,7 +3055,8 @@ def render(ts, root):
         if m['status'] in ACTIVE and isinstance(m.get('branch'), str) and m['branch'].strip():
             status += f" (branch {m['branch'].strip()})".replace('|', '\\|')
         area = ' ' + area_of(m).replace('|', '\\|') + ' |' if with_area else ''
-        rows.append(f"| {m['id']} | [{slug}]({prefix}{slug}/handoff.md) | {title} | {m['type']} |{area} {m['size']} | "
+        href = (links or {}).get(m['id']) or f'{prefix}{slug}/handoff.md'
+        rows.append(f"| {m['id']} | [{slug}]({href}) | {title} | {m['type']} |{area} {m['size']} | "
                     f"{m['priority']} | {deps} | {status} |")
     follow = open_followups(lp.notes)
     tail = ('\n## Open follow-ups\n\n' + ''.join(f'- {line}\n' for line in follow)) if follow else ''
@@ -2773,11 +3082,26 @@ def open_followups(notes):
     return out
 
 
-def write_roadmap(root, ts):
+def write_roadmap(root, ts, merged=None):
+    """Write the roadmap and the router from ts, then the mailbox entries and the declared routes. In the github store
+    (T-0997) both render the merged set with issue links: merged is (ts, links) from merged_set, fetched here when
+    None, and a gh failure then prints `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr and skips
+    the roadmap and router instead of failing the command."""
     path = layout_paths(root).roadmap
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(render(ts, root).encode('utf-8'))
-    write_router(root, ts)
+    links = None
+    if merged is None and config_ticket_store(root) == 'github':
+        import ticket_issues as ti
+        try:
+            merged = merged_set(root, layout_paths(root).tickets, ts)
+        except ti.GhError as e:
+            print(f'roadmap not refreshed: {e}; run tickets.py roadmap', file=sys.stderr)
+            merged = False
+    if merged is not None and merged is not False:
+        ts, links = merged
+    if merged is not False:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(render(ts, root, links).encode('utf-8'))
+        write_router(root, ts)
     import messages  # same scripts/ dir; local so board, fanout and traces, which import tickets to parse, skip it
     messages.write_entries(os.path.join(root, 'messages'))
     onboard.refresh_routes(str(file_base(root)))  # T-0996: a new router or work root file is declared at once
@@ -2886,6 +3210,11 @@ Ticket lifecycle:
 5. Land: `python3 <plugin-root>/scripts/fanout.py land <branch>` for a lane branch, else merge the branch.
 6. Close: `<CMD> close <folder> --changed "<one line>"`, as in Close a ticket above.
 """
+
+ROUTER_FILL_LINE = '2. Fill in the body sections of the new `handoff.md`.\n'
+ROUTER_PUSH_LINE = '3. Run `<CMD> push <id>` to publish the filled handoff to its GitHub issue (`ticket_store: github`).\n'
+ROUTER_PAUSE_TAIL = 'add a one-line `paused_reason:`, then rerun `roadmap`.'
+ROUTER_PUSH_PAUSE = 'add a one-line `paused_reason:`, then run `<CMD> push <id>`.'
 
 BY_HAND = 'by-hand.md'  # T-0641: the no-plugin protocol beside the router, one of router_files
 
@@ -3236,6 +3565,9 @@ def router_bodies(root, ts):
     # archive/, work/archive/, or ../<work_root>/archive/ under a work root (T-0623)
     archive = pathlib.Path(os.path.relpath(layout_paths(root).work / 'archive', root)).as_posix() + '/'
     body, tickets_body = (b.replace('<ARCHIVE>', archive) for b in (body, tickets_body))
+    if config_ticket_store(root) == 'github':  # T-0997: a filled or paused ticket reaches its issue through push
+        body, tickets_body = (b.replace(ROUTER_FILL_LINE, ROUTER_FILL_LINE + ROUTER_PUSH_LINE, 1)
+                              .replace(ROUTER_PAUSE_TAIL, ROUTER_PUSH_PAUSE, 1) for b in (body, tickets_body))
     cmd = tickets_cmd(root) or ROUTER_CMD
     work_entry = WORK_ROOT_TEMPLATE
     if name != 'AGENTS.md':  # T-0925: the router and the procedures live in CONTEXT.md
@@ -3375,12 +3707,13 @@ def write_router(root, ts):
             path.write_bytes(new.encode('utf-8', 'surrogateescape'))
 
 
-def router_problems(root, ts):
+def router_problems(root, ts, check_stale=True):
     """One line per router problem, for check: a managed AGENTS.md whose file or block is missing, whose block
     is stale (text, digest or version differs from onboard.wrap_block of the expected body) or malformed, and a
     managed CLAUDE.md with no @AGENTS.md import (a declared work root has none, T-0922). A forwarder (kind 'forward',
     T-0925) reports `forwarder block missing`, `stale` or `malformed` the same way. [] when ts is empty and neither
-    <root>/AGENTS.md nor <root>/CONTEXT.md exists."""
+    <root>/AGENTS.md nor <root>/CONTEXT.md exists. check_stale=False (T-0997, the github store, whose issue set other
+    sessions change at any time) drops only the `block stale` lines."""
     if not ts and not any((root / n).exists() for n in ('AGENTS.md', onboard.CONTRACT)):
         return []
     bodies = router_bodies(root, ts)
@@ -3400,8 +3733,8 @@ def router_problems(root, ts):
             out.append(f'{label}: {what} block malformed: {f.reason}; fix its markers by hand, then {run_it}')
         else:
             body = bodies[label]
-            if (f.block.text != body or f.block.digest != onboard.digest(body)
-                    or f.block.version != onboard.TEMPLATE_VERSION):
+            if check_stale and (f.block.text != body or f.block.digest != onboard.digest(body)
+                                or f.block.version != onboard.TEMPLATE_VERSION):
                 out.append(f'{label}: {what} block stale; {run_it}')
     return out
 
@@ -3515,18 +3848,25 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
     td = layout_paths(root).tickets
     if not numbered and (td / slug).exists():
         raise Fail(f'{slug}: {td / slug} already exists; nothing written')
-    ts = load(td)
+    gh = config_ticket_store(root) == 'github'
+    ts = ticket_set(root, td)
     errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
     if errs:
         raise Fail('\n'.join(errs + ['refusing to add a ticket: fix the problems above first (each line names the '
                                       'ticket folder; edit its handoff.md, then run tickets.py check)']))
     router_preflight(root)
     floor, git = id_floor(root), ref_git(root)
+    if gh:  # T-0997: above every T-id in a ticket issue title, open or closed
+        floor = max(floor, issue_store(root).max_id())
     while True:  # T-0588: reserve refs/sdlc/ids/<id> before writing; an id another tree reserved moves on to the next
         text, meta = stamp(root, ts, kind, slug, title, origin, context, numbered, floor=floor)
         if not git or ref_write(git, ID_REFS + meta['id'], folder_name(slug, meta['id'], numbered)):
-            break
+            if not gh or remote_id(root, meta['id'], git):
+                break
         floor = int(meta['id'][2:])
+    shown = None
+    if gh:
+        text, shown = create_issue(root, text, meta, slug)
     d = td / folder_name(slug, meta['id'], numbered)
     try:
         d.mkdir(parents=True)
@@ -3539,7 +3879,30 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
     if flag:
         ensure_numbered_config(root)
     write_roadmap(root, load(td))
-    return str(path)
+    return str(path) if shown is None else f'{shown}\n{path}'
+
+
+def remote_id(root, tid, git):
+    """T-0997: reserve the remote refs/sdlc/ids/<tid> (create only if absent). False when another session holds it;
+    the local ref reserved just before is then dropped, so the caller moves on to the next id."""
+    if issue_store(root).create_ref(ID_REFS + tid):
+        return True
+    if git:
+        git('update-ref', '-d', ID_REFS + tid)
+    return False
+
+
+def create_issue(root, text, meta, slug):
+    """T-0997: POST the ticket issue for a stamped handoff text (ids already reserved) and return (the local text with
+    its `issue: <n>` line, the `T-NNNN #<n> <html_url>` line). new and close --ticket use it."""
+    import ticket_issues as ti
+    tid = meta['id']
+    it = issue_store(root).create(ti.title_for(tid, meta.get('title') or slug), ti.body_from_local(text, slug),
+                                  ti.labels_for(meta, tid))
+    n = (it or {}).get('number')
+    if not isinstance(n, int):
+        raise Fail(f'{tid}: gh created no issue number; the id is reserved, nothing written locally')
+    return ti.with_issue(text, n), f'{tid} #{n} {it.get("html_url") or ""}'.rstrip()
 
 
 def section(text, heading):
@@ -3925,7 +4288,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         raise Fail(f'{h}: missing or has no front matter, so it is not a ticket; nothing written')
     if archive and dot.exists():
         raise Fail(f'{slug}: close would rename it to {dot.name}, but {dot} already exists; nothing written')
-    ts = load(td)
+    ts = ticket_set(root, td)
     errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
     if errs:
         raise Fail('\n'.join(errs + ['refusing to close: fix the problems above first']))
@@ -4128,6 +4491,8 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
              for x, m in ts if m.get('id') != pid and x != slug]
     # ids stay above every other worktree's max
     floor = id_floor(root)
+    if ticket is not None and config_ticket_store(root) == 'github':  # T-0997: and above every ticket issue title
+        floor = max(floor, issue_store(root).max_id())
     # plan everything first, so a refusal in the middle writes nothing
     planned, notes, lines, dups, follow_lines, planned_at = [], [], [], [], [], None
     for i, item in enumerate(items, 1):
@@ -4217,10 +4582,43 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
                          + [f'kept frozen: {f}' for f in kept]
                          + [f'expect {digest}'])
 
-    note_docs_waiver()
+    def final_text():
+        b = raw[fm.end():]
+        if b and not b.endswith('\n'):
+            b += '\n'
+        acked = warnings.splitlines() if ack_warnings is not None and warnings else []
+        return head + b + outcome(verdict, follow_lines, acked)
+
     git, made = ref_git(root), []
+    gh_text = None
+    if config_ticket_store(root) == 'github':  # T-0997: the issue first, before any local write
+        import ticket_issues as ti
+        st = issue_store(root)
+        it = issue_of(root, meta)
+        num = it.get('number')
+        for k, (s, t, build) in enumerate(planned):  # 1. the follow-up id, local and remote, so the Outcome names it
+            while True:
+                fid = (parse(t) or {}).get('id', '')
+                if (not git or ref_write(git, ID_REFS + fid, s)) and remote_id(root, fid, git):
+                    break
+                s, t, _ = build(int(fid[2:]))
+                follow_lines[planned_at] = re.sub(r'T-\d+$', (parse(t) or {}).get('id', fid), follow_lines[planned_at])
+            planned[k] = (s, t, build)
+        text = final_text()
+        st.patch(num, {'body': ti.body_from_local(text, bare_slug(slug, pid))})  # 2. the body alone
+        back = st.get(num)  # 3. read it back
+        if ti.outcome_of(back.get('body')) != ti.outcome_of(text):  # read-back
+            raise Fail(f'{pid}: issue #{num} lost the ## Outcome on write; issue left open; nothing written locally')
+        for k, (s, t, build) in enumerate(planned):  # 4. the follow-up issue; its folder is written below
+            planned[k] = (s, create_issue(root, t, parse(t) or {}, bare_slug(s, (parse(t) or {}).get('id')))[0], build)
+        closed_as = (parse(text) or {}).get('status') or 'done'
+        st.patch(num, {'labels': ti.merge_labels(back, ti.labels_for(dict(meta, status=closed_as), pid)),  # 5.
+                       'state': 'closed', 'state_reason': 'completed' if closed_as == 'done' else 'not_planned'})
+        st.delete_ref(CLAIM_REFS + pid)  # 6.
+        gh_text = text
+    note_docs_waiver()
     for s, t, build in planned:
-        while git:  # T-0606: reserve refs/sdlc/ids/<id> as new does; an id another tree reserved moves on to the next
+        while git and gh_text is None:  # T-0606: reserve refs/sdlc/ids/<id> as new does; an id another tree reserved moves on to the next
             fid = (parse(t) or {}).get('id', '')
             if ref_write(git, ID_REFS + fid, s):
                 break
@@ -4231,13 +4629,9 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         made.append(s)
     if notes:
         append_notes(root, pid, meta.get('title') or slug, notes)
-    body = raw[fm.end():]
-    if body and not body.endswith('\n'):
-        body += '\n'
-    acked = warnings.splitlines() if ack_warnings is not None and warnings else []
-    body += outcome(verdict, follow_lines, acked)
-    h.write_bytes((head + body).encode('utf-8'))
-    stray = closed_abs_paths(f'{h.parent.name}/handoff.md', head + body)  # T-0767
+    text = gh_text if gh_text is not None else final_text()
+    h.write_bytes(text.encode('utf-8'))
+    stray = closed_abs_paths(f'{h.parent.name}/handoff.md', text)  # T-0767
     ref_drop(root, CLAIM_REFS + pid)  # T-0588: a done ticket holds no claim
     move_skips(d)
     moved = move_records(d)  # T-0669: run records leave the ticket folder; an undotted leftover empties and goes
@@ -4389,34 +4783,45 @@ def cmd_blockers(root, scope=None):
     return '\n'.join(rows) if rows else 'none'
 
 
+def reach_issues(root, td, ts, cmd):
+    """T-0997: merged_set for roadmap and check, which fail when gh does."""
+    import ticket_issues as ti
+    try:
+        return merged_set(root, td, ts)
+    except ti.GhError as e:
+        raise Fail(f'issue store unreachable: {e}; {cmd} needs gh api access with ticket_store: github')
+
+
 def cmd_roadmap(root, numbered=False):
     td = layout_paths(root).tickets
     numbered = numbered or config_numbered(root)
     ts = load(td)
-    errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
+    merged = reach_issues(root, td, ts, 'roadmap') if config_ticket_store(root) == 'github' else None
+    errs = problems(merged[0] if merged else ts, numbered, areas=config_areas(root)) + strays(root)
     if errs:
         raise Fail('\n'.join(errs + ['roadmap not written: fix the problems above first']))
     router_preflight(root)
     root.mkdir(parents=True, exist_ok=True)
-    return f'wrote {write_roadmap(root, ts)}'
+    return f'wrote {write_roadmap(root, ts, merged)}'
 
 
 def cmd_check(root, numbered=False):
     td = layout_paths(root).tickets
     numbered = numbered or config_numbered(root)
     ts = load(td)
-    errs = problems(ts, numbered, areas=config_areas(root)) + strays(root) + root_strays(root)
+    merged = reach_issues(root, td, ts, 'check')[0] if config_ticket_store(root) == 'github' else None
+    errs = problems(merged or ts, numbered, areas=config_areas(root)) + strays(root) + root_strays(root)
     if errs:
         raise Fail('\n'.join(errs))
-    if stale(root, ts):
+    if merged is None and stale(root, ts):  # the github store skips it: other sessions change the issue set
         raise Fail(f'{layout_paths(root).roadmap.name}: stale or missing, run tickets.py --root {root} roadmap')
-    errs = router_problems(root, ts)
+    errs = router_problems(root, merged or ts, check_stale=merged is None)
     if errs:
         raise Fail('\n'.join(errs))
     errs = skip_problems(td, ts)
     if errs:
         raise Fail('\n'.join(errs))
-    out = [f'ok: {len(ts)} tickets, roadmap current']
+    out = [f'ok: {len(ts)} tickets, roadmap current' if merged is None else f'ok: {len(merged)} tickets (issue store)']
     follow = open_followups(layout_paths(root).notes)
     if follow:
         out.append(f'open follow-ups: {len(follow)} unrouted in {layout_paths(root).notes}')
@@ -4885,10 +5290,15 @@ def run(root, cmd, args=(), **kw):
             return 0, cmd_close(root, *args, **kw), ''
         if cmd == 'roadmap':
             return 0, cmd_roadmap(root, **kw), ''
+        gh = cmd in ('claim', 'release') and config_ticket_store(root) == 'github'  # T-0997
         if cmd == 'claim':
-            return 0, cmd_claim(root, *args, **kw), ''
+            return 0, (issue_claim if gh else cmd_claim)(root, *args, **kw), ''
         if cmd == 'release':
-            return 0, cmd_release(root, *args, **kw), ''
+            return 0, (issue_release if gh else cmd_release)(root, *args, **kw), ''
+        if cmd == 'push':
+            return 0, cmd_push(root, *args, **kw), ''
+        if cmd == 'list':
+            return 0, cmd_list(root, **kw), ''
         if cmd == 'branch':
             return 0, cmd_branch(root, *args, **kw), ''
         if cmd == 'check':
@@ -9865,6 +10275,11 @@ def main(argv):
                         'the claimed_by value and append one dated body line; needs --reason')
     p.add_argument('--reason', metavar='TEXT', help='with --handover: why the claim changes hands')
     p.add_argument('--numbered', action='store_true', help='also validate numbered folders (also on via config)')
+    p = sub.add_parser('list', help='one line per open ticket, by id: <id> <status> <size> <priority> <#n or -> '
+                                    '<title> (the open ticket issues with ticket_store: github)')
+    p = sub.add_parser('push', help='ticket_store: github only: publish a local handoff to its issue (title, body, '
+                                    'labels); claim, release and close move claimed, done and dropped')
+    p.add_argument('id', help='the ticket id (T-NNNN) or folder name')
     p = sub.add_parser('release', help='release a claim: remove claimed_by, set status ready, regenerate the roadmap')
     p.add_argument('id', help='the ticket id (T-NNNN) or folder name')
     p.add_argument('--numbered', action='store_true', help='also validate numbered folders (also on via config)')
@@ -9934,7 +10349,8 @@ def main(argv):
     if plugin_min.check_stale(warn_only=cmd in plugin_min.READ_ONLY):  # T-0808, T-0877: an older cache folder refuses
         return 2
     args = {'new': lambda: (a.type, a.slug, a.title), 'close': lambda: (a.slug, a.force),
-            'claim': lambda: (a.id, claim_by(a.by, os.environ)), 'release': lambda: (a.id,), 'branch': lambda: (a.id, a.branch)}.get(cmd, tuple)()
+            'claim': lambda: (a.id, claim_by(a.by, os.environ)), 'release': lambda: (a.id,), 'branch': lambda: (a.id, a.branch),
+            'push': lambda: (a.id,)}.get(cmd, tuple)()
     kw = ({'numbered': getattr(a, 'numbered', False)}
           if cmd in ('new', 'close', 'roadmap', 'check', 'archive', 'claim', 'release') else {})
     if cmd == 'claim':

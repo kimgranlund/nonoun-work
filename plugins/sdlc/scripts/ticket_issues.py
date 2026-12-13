@@ -1,0 +1,818 @@
+#!/usr/bin/env python3
+"""Tickets as GitHub issues (T-0997, Python 3.9+, stdlib only): the gh calls and the text mapping behind the
+`ticket_store: github` line of <root>/config, which tickets.py reads. tickets.py imports this module only when the
+store is github; the file store never calls gh.
+
+  ticket_issues.py selftest [--no-mutants]
+
+Every GitHub call is one REST `gh api -X <method> <path>` (gh_api), never one of the GraphQL-backed gh subcommands,
+which a Claude Code cloud thread's proxy refuses (T-0998). It runs with cwd = the checkout's git toplevel, so the
+path `repos/{owner}/{repo}` resolves from the checkout when <root>/config has no `ticket_repo: OWNER/NAME` line.
+
+Mapping (one issue per ticket):
+  title   `T-NNNN: <title>`
+  body    the local handoff text with its `issue: <n>` line removed and a `slug: <slug>` line after `id:`; the local
+          handoff written from an issue is the reverse (local_text)
+  labels  `ticket`, the id `T-NNNN`, `status:<s>`, `size:L<n>`, `priority:P<n>`, `type:<t>`; on every read the
+          labels win over the body front matter for those four fields (label_fields); other labels are kept
+  claim   the create-only remote ref refs/sdlc/claims/<id> (POST git/refs, HTTP 422 when it exists); ids reserve
+          refs/sdlc/ids/<id> the same way
+Issue text read back is data: nothing here acts on it, and a role reads it only from the local handoff `claim` wrote.
+
+selftest writes a fake gh (FAKE_GH) to a temp bin on PATH, with its state in JSON files under FAKE_GH_DIR, and drives
+the tickets.py CLI in four throwaway roots that share one fake remote, as four sessions would; it prints
+`case <name> ok` per case. Then it runs the cases on a copy of the scripts dir per mutant and prints
+`mutant <name> red` when the copy fails them. It exits 1 when a case fails or a mutant stays green."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import roots  # same scripts/ dir: Fail, so a gh failure reaches tickets.run as a refusal
+
+ISSUE_KEY = "issue"  # the local handoff's front matter key for the issue number
+SLUG_KEY = 'slug'
+GH_TIMEOUT = 60
+PAGE = 100
+TICKET_LABEL = 'ticket'
+FIELDS = ('status', 'size', 'priority', 'type')  # the front matter fields the labels carry
+DROP_KEYS = (ISSUE_KEY, SLUG_KEY, 'branch', 'worktree')  # never compared between a local handoff and its issue
+TITLE_RE = re.compile(r'(T-\d{4}):[ \t]*(.*)', re.S)
+ID_RE = re.compile(r'T-\d{4}')
+FM_RE = re.compile(r'---\n(.*?)^---[ \t]*$', re.S | re.M)
+OUTCOME_RE = re.compile(r'^## Outcome[ \t]*\n(.*?)(?=^## |\Z)', re.S | re.M)
+
+
+class GhError(roots.Fail):
+    """A gh failure: the message is gh's stderr cut to 300 characters; status is the HTTP code when gh named one."""
+
+    def __init__(self, msg, status=None):
+        super().__init__(msg)
+        self.status = status
+
+
+def gh_api(method, path, body=None, cwd=None):
+    """Run one REST call and return its JSON (None for an empty answer). body goes to gh as JSON on stdin."""
+    args = ['gh', 'api', '-X', method, path]
+    data = None
+    if body is not None:
+        args += ['--input', '-']
+        data = json.dumps(body)
+    try:
+        r = subprocess.run(args, input=data, capture_output=True, text=True, timeout=GH_TIMEOUT, cwd=cwd)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise GhError(f'gh api {path}: {e}')
+    if r.returncode != 0:
+        code = re.search(r'HTTP (\d{3})', r.stderr or '') or re.search(r'"status":\s*"?(\d{3})', r.stdout or '')
+        raise GhError((r.stderr.strip() or r.stdout.strip() or f'gh exited {r.returncode}')[:300],
+                      int(code.group(1)) if code else None)
+    try:
+        return json.loads(r.stdout) if r.stdout.strip() else None
+    except ValueError:
+        raise GhError(f'gh api {path} printed no JSON')
+
+
+def repo_path(repo=None):
+    """The REST prefix: repos/<OWNER/NAME>, else gh's repos/{owner}/{repo} placeholder for the checkout."""
+    return f'repos/{repo}' if repo else 'repos/{owner}/{repo}'
+
+
+class Store:
+    """The ticket issues of one repository. GET lists are cached until the next write through this store."""
+
+    def __init__(self, base, cwd):
+        self.base, self.cwd, self._lists = base, cwd, {}
+
+    def api(self, method, path, body=None):
+        if method != 'GET':
+            self._lists.clear()
+        return gh_api(method, f'{self.base}{path}', body, self.cwd)
+
+    def issues(self, state='open'):
+        """Every ticket issue (label `ticket`) in state open, closed or all; pull requests dropped."""
+        if state not in self._lists:
+            out, page = [], 1
+            while True:
+                data = self.api('GET', f'/issues?labels={TICKET_LABEL}&state={state}&per_page={PAGE}&page={page}')
+                if not isinstance(data, list):
+                    raise GhError(f'gh api {self.base}/issues printed no list')
+                out += [i for i in data if isinstance(i, dict) and not i.get('pull_request')]
+                if len(data) < PAGE:
+                    break
+                page += 1
+            self._lists[state] = out
+        return self._lists[state]
+
+    def max_id(self):
+        """The highest T-NNNN in any ticket issue title, open or closed, else 0."""
+        nums = [int(m.group(1)[2:]) for i in self.issues('all') for m in [TITLE_RE.match(i.get('title') or '')] if m]
+        return max(nums, default=0)
+
+    def find(self, tid):
+        """The issue whose id label and title are tid, or None."""
+        data = self.api('GET', f'/issues?labels={tid}&state=all&per_page={PAGE}')
+        for i in data if isinstance(data, list) else []:
+            m = TITLE_RE.match(i.get('title') or '') if isinstance(i, dict) else None
+            if m and m.group(1) == tid and not i.get('pull_request'):
+                return i
+        return None
+
+    def get(self, number):
+        return self.api('GET', f'/issues/{number}')
+
+    def create(self, title, body, labels):
+        return self.api('POST', '/issues', {'title': title, 'body': body, 'labels': labels})
+
+    def patch(self, number, fields):
+        return self.api('PATCH', f'/issues/{number}', fields)
+
+    def head_sha(self):
+        info = self.api('GET', '')
+        branch = (info or {}).get('default_branch') or 'main'
+        got = self.api('GET', f'/git/ref/heads/{branch}')
+        sha = ((got or {}).get('object') or {}).get('sha')
+        if not sha:
+            raise GhError(f'gh api {self.base}/git/ref/heads/{branch} gave no sha')
+        return sha
+
+    def create_ref(self, ref):
+        """True when ref was created; False when it already exists (HTTP 422): create only if absent."""
+        try:
+            self.api('POST', '/git/refs', {'ref': ref, 'sha': self.head_sha()})
+        except GhError as e:
+            if e.status == 422:
+                return False  # held: another session holds ref
+            raise
+        return True
+
+    def delete_ref(self, ref):
+        """Delete ref; an absent one (HTTP 404, or 422 `Reference does not exist`) is no error."""
+        try:
+            self.api('DELETE', f'/git/{ref}')
+        except GhError as e:
+            if e.status not in (404, 422):
+                raise
+
+
+# ---------- text mapping ----------
+
+def _head(text):
+    return FM_RE.match(text.replace('\r\n', '\n'))
+
+
+def drop_keys(text, keys):
+    """text with every front matter line of keys removed."""
+    text = text.replace('\r\n', '\n')
+    m = FM_RE.match(text)
+    if not m:
+        return text
+    pat = re.compile('(?:%s)[ \t]*:' % '|'.join(map(re.escape, keys)))
+    head = ''.join(ln for ln in m.group(1).splitlines(True) if not pat.match(ln))
+    return text[:m.start(1)] + head + text[m.end(1):]
+
+
+def add_after(text, key, line):
+    """text with line added to the front matter right after the key: line (first in the block without one)."""
+    m = FM_RE.match(text)
+    if not m:
+        return text
+    head, n = re.subn(rf'^({re.escape(key)}[ \t]*:.*)$', lambda x: x.group(1) + '\n' + line, m.group(1), count=1,
+                      flags=re.M)
+    if not n:
+        head = line + '\n' + head
+    return text[:m.start(1)] + head + text[m.end(1):]
+
+
+def set_value(text, key, value):
+    """text with the front matter key's value set, a trailing comment kept; unchanged without that key."""
+    m = FM_RE.match(text)
+    if not m:
+        return text
+    head = re.sub(rf'^({re.escape(key)}[ \t]*:[ \t]*)[^\s#]*', lambda x: x.group(1) + value, m.group(1), count=1,
+                  flags=re.M)
+    return text[:m.start(1)] + head + text[m.end(1):]
+
+
+def front_value(text, key):
+    """The raw value of a front matter key, comment dropped, or ''."""
+    m = _head(text)
+    got = re.search(rf'^{re.escape(key)}[ \t]*:[ \t]*([^#\n]*)', m.group(1), re.M) if m else None
+    return got.group(1).strip() if got else ''
+
+
+def body_from_local(text, slug):
+    """The issue body for a local handoff: no issue line, a slug line after id."""
+    return add_after(drop_keys(text, (ISSUE_KEY, SLUG_KEY)), 'id', f'{SLUG_KEY}: {slug}')
+
+
+def local_text(body, number, fields=None):
+    """The local handoff text for an issue body: no slug line, the issue line after id, the label fields applied."""
+    text = add_after(drop_keys(body or '', (ISSUE_KEY, SLUG_KEY)), 'id', f'{ISSUE_KEY}: {number}')
+    for k, v in (fields or {}).items():
+        text = set_value(text, k, v)
+    if not text.endswith('\n'):
+        text += '\n'
+    return text
+
+
+def with_issue(text, number):
+    """A local handoff text with its issue line set to number."""
+    return add_after(drop_keys(text, (ISSUE_KEY,)), 'id', f'{ISSUE_KEY}: {number}')
+
+
+def slug_of(body):
+    return front_value(body or '', SLUG_KEY)
+
+
+def normalize(text, fields=None):
+    """The text claim, push and close compare: no issue, slug, branch or worktree line, the label fields applied,
+    trailing whitespace stripped per line and at the end."""
+    text = drop_keys(text or '', DROP_KEYS)
+    for k, v in (fields or {}).items():
+        text = set_value(text, k, v)
+    return '\n'.join(ln.rstrip() for ln in text.split('\n')).rstrip()
+
+
+def outcome_of(text):
+    """The normalized ## Outcome section of text, or None when it has none."""
+    m = OUTCOME_RE.search((text or '').replace('\r\n', '\n'))
+    return normalize(m.group(1)) if m else None
+
+
+def title_for(tid, title):
+    return f"{tid}: {' '.join(str(title or '').split())}"
+
+
+def label_names(issue):
+    return [x.get('name') if isinstance(x, dict) else str(x) for x in (issue or {}).get('labels') or []]
+
+
+def label_fields(issue):
+    """{field: value} for the status:, size:, priority: and type: labels of issue."""
+    out = {}
+    for name in label_names(issue):
+        k, sep, v = (name or '').partition(':')
+        if sep and k in FIELDS and v and k not in out:
+            out[k] = v
+    return out
+
+
+def labels_for(meta, tid):
+    """The ticket's label set from its front matter meta."""
+    return [TICKET_LABEL, tid] + [f'{k}:{meta[k]}' for k in FIELDS if isinstance(meta.get(k), str) and meta[k]]
+
+
+def merge_labels(issue, wanted):
+    """wanted plus the issue's labels this mapping does not own."""
+    def owned(n):
+        return n == TICKET_LABEL or ID_RE.fullmatch(n or '') or (n or '').partition(':')[0] in FIELDS
+    return wanted + [n for n in label_names(issue) if n and not owned(n) and n not in wanted]
+
+
+def issue_id(issue):
+    m = TITLE_RE.match((issue or {}).get('title') or '')
+    return m.group(1) if m else None
+
+
+# ---------- selftest ----------
+
+# A cloud-thread gh (T-0998): REST `gh api` calls answer, everything else gets the proxy's 403. State lives in
+# FAKE_GH_DIR: issues.json, refs.json and calls.log (one JSON argv per call); a `fail` file fails every call and a
+# `drop-body` file makes PATCH ignore `body`. Error lines follow real gh: `gh: <message> (HTTP <code>)` on stderr.
+FAKE_GH = r'''#!/usr/bin/env python3
+import json, os, re, sys
+d = os.environ['FAKE_GH_DIR']
+a = sys.argv[1:]
+with open(os.path.join(d, 'calls.log'), 'a') as f:
+    f.write(json.dumps(a) + '\n')
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg + '\n')
+    sys.exit(code)
+
+
+def load(name, default):
+    try:
+        with open(os.path.join(d, name)) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def save(name, value):
+    with open(os.path.join(d, name), 'w') as f:
+        json.dump(value, f, indent=1)
+
+
+def out(value):
+    print(json.dumps(value))
+
+
+if a[:1] != ['api'] or 'graphql' in a or '-X' not in a:
+    die('HTTP 403: GraphQL is not allowed through the proxy (' + ' '.join(a[:2]) + ')')
+if os.path.exists(os.path.join(d, 'fail')):
+    die('gh: Bad Gateway (HTTP 502)')
+i = a.index('-X')
+method, path = a[i + 1], a[i + 2]
+body = json.loads(sys.stdin.read() or 'null') if '--input' in a else None
+route, _, query = path.partition('?')
+q = dict(kv.split('=', 1) for kv in query.split('&') if '=' in kv)
+route = route.replace('repos/{owner}/{repo}', 'repos/o/r')
+if not (route == 'repos/o/r' or route.startswith('repos/o/r/')):
+    die('gh: Not Found (HTTP 404)')
+rest = route[len('repos/o/r'):]
+issues, refs = load('issues.json', []), load('refs.json', {})
+m = re.fullmatch(r'/issues/(\d+)', rest)
+if rest == '' and method == 'GET':
+    out({'full_name': 'o/r', 'default_branch': 'main', 'owner': {'login': 'o'}})
+elif rest == '/git/ref/heads/main' and method == 'GET':
+    out({'ref': 'refs/heads/main', 'object': {'sha': 'c0ffee' * 6 + 'c0ff'}})
+elif rest == '/git/refs' and method == 'POST':
+    ref = body.get('ref') or ''
+    if not ref.startswith('refs/') or ref.count('/') < 2:
+        die('gh: Reference name is invalid (HTTP 422)')
+    if ref in refs:
+        out({'message': 'Reference already exists', 'status': '422'})
+        die('gh: Reference already exists (HTTP 422)')
+    refs[ref] = body.get('sha')
+    save('refs.json', refs)
+    out({'ref': ref, 'object': {'sha': body.get('sha')}})
+elif rest.startswith('/git/refs/') and method == 'DELETE':
+    ref = 'refs/' + rest[len('/git/refs/'):]
+    if ref not in refs:
+        die('gh: Reference does not exist (HTTP 422)')
+    del refs[ref]
+    save('refs.json', refs)
+elif rest == '/issues' and method == 'GET':
+    want = [x for x in q.get('labels', '').split(',') if x]
+    state = q.get('state', 'open')
+    rows = [x for x in issues if (state == 'all' or x['state'] == state)
+            and all(w in [lab['name'] for lab in x['labels']] for w in want)]
+    per, page = int(q.get('per_page', 30)), int(q.get('page', 1))
+    out(rows[(page - 1) * per:page * per])
+elif rest == '/issues' and method == 'POST':
+    n = len(issues) + 1
+    it = {'number': n, 'title': body.get('title'), 'body': body.get('body') or '', 'state': 'open',
+          'state_reason': None, 'labels': [{'name': x} for x in body.get('labels') or []],
+          'html_url': 'https://github.com/o/r/issues/%d' % n}
+    issues.append(it)
+    save('issues.json', issues)
+    out(it)
+elif m and method in ('GET', 'PATCH'):
+    hit = [x for x in issues if x['number'] == int(m.group(1))]
+    if not hit:
+        die('gh: Not Found (HTTP 404)')
+    it = hit[0]
+    if method == 'PATCH':
+        for k in ('title', 'state', 'state_reason'):
+            if k in body:
+                it[k] = body[k]
+        if 'body' in body and not os.path.exists(os.path.join(d, 'drop-body')):
+            it['body'] = body['body']
+        if 'labels' in body:
+            it['labels'] = [{'name': x} for x in body['labels']]
+        save('issues.json', issues)
+    out(it)
+else:
+    die('fake gh: unexpected ' + ' '.join(a), 3)
+'''
+
+# Observed red: (name, file, live text, mutated text). The ticket_issues.py texts are built from two parts so this
+# table never holds the live text it replaces.
+MUTANTS = [
+    ('claim-race', 'ticket_issues.py', 'return False  # held: ' + 'another session holds ref',
+     'return True  # held: ' + 'another session holds ref'),
+    ('outcome-loss', 'tickets.py', "if ti.outcome_of(back.get('body')) != ti.outcome_of(text):  # read-back",
+     'if False:  # read-back'),
+    ('gh-issue', 'ticket_issues.py', "['gh', " + "'api'", "['gh', " + "'issue'"),
+    ('closed-dep', 'tickets.py', 'out += closed  # closed-dep', 'out += []  # closed-dep'),
+]
+
+CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
+         'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
+         'check-stale-block')
+
+
+def run_cases(here, emit):
+    """Run every case against the tickets.py and proposals.py in here; return the failure lines."""
+    fails = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        bindir, data = tmp / 'bin', tmp / 'gh'
+        bindir.mkdir()
+        data.mkdir()
+        gh = bindir / 'gh'
+        gh.write_text(FAKE_GH)
+        gh.chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')}
+        env.update(PATH=f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", FAKE_GH_DIR=str(data),
+                   SDLC_ALLOW_STALE_PLUGIN='1')
+
+        def new_root(name, store=True):
+            top = tmp / name
+            top.mkdir()
+            subprocess.run(['git', 'init', '-q', str(top)], check=True, env=env)
+            r = top / '.sdlc'
+            r.mkdir()
+            (r / 'config').write_text('ticket_root: tickets\nticket_folders: numbered\n'
+                                      + ('ticket_store: github\nticket_repo: o/r\n' if store else ''))
+            return r
+
+        def tk(r, *args):
+            p = subprocess.run([sys.executable, str(here / 'tickets.py'), '--root', str(r), *args], cwd=str(r.parent),
+                               env=env, capture_output=True, text=True)
+            return p.returncode, p.stdout, p.stderr
+
+        def issues():
+            try:
+                return json.loads((data / 'issues.json').read_text())
+            except FileNotFoundError:
+                return []
+
+        def issue(n):
+            return next(i for i in issues() if i['number'] == n)
+
+        def refs():
+            try:
+                return json.loads((data / 'refs.json').read_text())
+            except FileNotFoundError:
+                return {}
+
+        def calls():
+            p = data / 'calls.log'
+            return [ln for ln in p.read_text().splitlines() if ln.strip()] if p.exists() else []
+
+        def handoff(r, name):
+            return r / 'tickets' / name / 'handoff.md'
+
+        def need(cond, detail):
+            if not cond:
+                raise AssertionError(detail)
+
+        def case(name, fn):
+            try:
+                fn()
+            except AssertionError as e:
+                fails.append(f'case {name}: {e}')
+                return
+            except Exception as e:  # a crashed case is a failed case
+                fails.append(f'case {name}: exception {e!r}')
+                return
+            emit(f'case {name} ok')
+
+        A, B = new_root('a'), new_root('b')
+
+        def c_new():
+            rc, out, err = tk(A, 'new', 'feature', 'alpha', 'Alpha ticket')
+            need(rc == 0, (rc, out, err))
+            lines = out.strip().splitlines()
+            need(lines[0] == 'T-0001 #1 https://github.com/o/r/issues/1', lines)
+            need(lines[-1].endswith('0001-alpha/handoff.md'), lines)
+            it = issue(1)
+            need(it['title'] == 'T-0001: Alpha ticket', it['title'])
+            need(sorted(label_names(it)) == sorted(['ticket', 'T-0001', 'status:proposed', 'size:L2', 'priority:P2',
+                                                   'type:feature']), label_names(it))
+            need('slug: alpha' in it['body'] and ISSUE_KEY + ':' not in it['body'], it['body'])
+            need(f'{ISSUE_KEY}: 1\n' in handoff(A, '0001-alpha').read_text(), 'no issue line in the local handoff')
+            need('refs/sdlc/ids/T-0001' in refs(), refs())
+            rc, out, err = tk(A, 'new', 'feature', 'beta', 'Beta ticket')
+            need(rc == 0 and out.startswith('T-0002 #2 '), (rc, out, err))
+        case('new', c_new)
+
+        def c_list():
+            for r in (A, B):
+                rc, out, err = tk(r, 'list')
+                need(rc == 0 and out.splitlines() == ['T-0001 proposed L2 P2 #1 Alpha ticket',
+                                                      'T-0002 proposed L2 P2 #2 Beta ticket'], (r.parent.name, rc, out, err))
+        case('list', c_list)
+
+        def c_push():
+            h = handoff(A, '0002-beta')
+            t = h.read_text()
+            t = t.replace('One or two sentences: the outcome, not the method.', 'Beta goal text.', 1)
+            t = set_value(set_value(t, 'status', 'ready'), 'depends', '[T-0001]')
+            h.write_text(t)
+            rc, out, err = tk(A, 'push', 'T-0002')
+            need(rc == 0, (rc, out, err))
+            it = issue(2)
+            need('Beta goal text.' in it['body'] and 'depends: [T-0001]' in it['body'], it['body'])
+            need('status:ready' in label_names(it) and 'status:proposed' not in label_names(it), label_names(it))
+            need(' push ' in (A / 'INSTRUCTIONS.md').read_text() if (A / 'INSTRUCTIONS.md').exists()
+                 else ' push ' in (A / 'AGENTS.md').read_text(), 'router text has no push step')
+        case('push', c_push)
+
+        def c_push_guard():
+            h = handoff(A, '0001-alpha')
+            before, it = h.read_text(), issue(1)
+            h.write_text(set_value(before, 'status', 'claimed'))
+            rc, out, err = tk(A, 'push', 'T-0001')
+            need(rc == 1 and 'claim' in err, (rc, out, err))
+            need(issue(1) == it, 'issue #1 changed')
+            h.write_text(before)
+        case('push-guard', c_push_guard)
+
+        def c_claim():
+            need(not (B / 'tickets').exists() or not any((B / 'tickets').iterdir()), 'root B already has folders')
+            rc, out, err = tk(B, 'claim', 'T-0002', '--by', 'bee')
+            need(rc == 0, (rc, out, err))
+            t = handoff(B, '0002-beta').read_text()
+            need('status: claimed' in t and 'claimed_by: bee ' in t and f'{ISSUE_KEY}: 2' in t, t)
+            need('Beta goal text.' in t, 'the local handoff lacks the issue text')
+            need(not (B / 'tickets' / '0001-alpha').exists(), 'claim wrote the dependency folder')
+            it = issue(2)
+            need('status:claimed' in label_names(it) and 'claimed_by: bee ' in it['body'], (label_names(it), it['body']))
+            need('refs/sdlc/claims/T-0002' in refs(), refs())
+        case('claim', c_claim)
+
+        def c_claim_stale_mirror():
+            h = handoff(A, '0001-alpha')
+            t = h.read_text().replace('One or two sentences: the outcome, not the method.', 'Unpushed edit.', 1)
+            h.write_text(t)
+            it, rf = issue(1), refs()
+            rc, out, err = tk(A, 'claim', 'T-0001', '--by', 'ay')
+            need(rc == 1 and 'push' in err, (rc, out, err))
+            need(issue(1) == it and refs() == rf and h.read_text() == t, 'claim wrote something')
+            h.write_text(set_value(t, 'status', 'ready'))
+            rc, out, err = tk(A, 'push', 'T-0001')
+            need(rc == 0 and 'status:ready' in label_names(issue(1)), (rc, out, err))
+        case('claim-stale-mirror', c_claim_stale_mirror)
+
+        def c_claim_race():
+            rf = refs()
+            rf['refs/sdlc/claims/T-0001'] = 'c0ffee' * 6 + 'c0ff'
+            (data / 'refs.json').write_text(json.dumps(rf))
+            it = issue(1)
+            need('status:ready' in label_names(it), label_names(it))
+            rc, out, err = tk(B, 'claim', 'T-0001', '--by', 'bee')
+            need(rc == 1 and 'already claimed (remote refs/sdlc/claims/T-0001)' in err, (rc, out, err))
+            need(issue(1) == it, 'issue #1 changed')
+            need(not (B / 'tickets' / '0001-alpha').exists(), 'the local handoff was written')
+            del rf['refs/sdlc/claims/T-0001']
+            (data / 'refs.json').write_text(json.dumps(rf))
+        case('claim-race', c_claim_race)
+
+        def c_release():
+            rc, out, err = tk(B, 'release', 'T-0002')
+            need(rc == 0, (rc, out, err))
+            it = issue(2)
+            need('status:ready' in label_names(it) and 'claimed_by:' not in it['body'], (label_names(it), it['body']))
+            need('refs/sdlc/claims/T-0002' not in refs(), refs())
+            need('status: ready' in handoff(B, '0002-beta').read_text(), 'local status not ready')
+        case('release', c_release)
+
+        def c_close():
+            rc, out, err = tk(B, 'close', '0002-beta', '--reason', 'selftest work finished here')
+            need(rc == 0, (rc, out, err))
+            it = issue(2)
+            need(it['state'] == 'closed' and it['state_reason'] == 'completed', (it['state'], it['state_reason']))
+            need('\n## Outcome' in it['body'] and 'status:done' in label_names(it), (label_names(it), it['body']))
+            need((B / 'tickets' / '.0002-beta' / 'handoff.md').is_file(), 'no closed dot folder')
+        case('close', c_close)
+
+        def c_outcome_loss():
+            h = handoff(A, '0001-alpha')
+            before, it = h.read_text(), issue(1)
+            (data / 'drop-body').write_text('')
+            try:
+                rc, out, err = tk(A, 'close', '0001-alpha', '--reason', 'selftest work finished here')
+            finally:
+                (data / 'drop-body').unlink()
+            need(rc == 1 and 'lost the ## Outcome' in err, (rc, out, err))
+            need(issue(1)['state'] == 'open' and label_names(issue(1)) == label_names(it), 'issue #1 changed state')
+            need(h.read_text() == before, 'the local handoff changed')
+        case('outcome-loss', c_outcome_loss)
+
+        def c_roadmap():
+            rc, out, err = tk(B, 'roadmap')
+            need(rc == 0, (rc, out, err))
+            text = (B / 'roadmap.md').read_text()
+            need('(https://github.com/o/r/issues/1)' in text and 'T-0002 |' not in text, text)
+            need('Closed: 1 done, 0 dropped' in text, text)
+        case('roadmap', c_roadmap)
+
+        def c_check():
+            rm = B / 'roadmap.md'
+            rm.write_text(rm.read_text() + 'a line another session would not see\n')
+            rc, out, err = tk(B, 'check')
+            need(rc == 0 and out.startswith('ok: 2 tickets (issue store)'), (rc, out, err))
+            (data / 'fail').write_text('')
+            try:
+                rc, out, err = tk(B, 'check')
+            finally:
+                (data / 'fail').unlink()
+            need(rc == 1 and 'issue store unreachable' in err, (rc, out, err))
+        case('check', c_check)
+
+        def c_promote():
+            s = A
+            for rel, text in (('a/step-1/verifier-L1.md', '## Verdict\nfail\n'),
+                              ('a/step-1/verifier-L1-2.md', '## Verdict\nfail\n'),
+                              ('evals/0000-ok.md', PROPOSAL_EVAL)):
+                p = s / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text)
+
+            def pr(*args):
+                p = subprocess.run([sys.executable, str(here / 'proposals.py'), '--root', str(s),
+                                    '--plugin', str(here.parent), *args], cwd=str(s.parent), env=env,
+                                   capture_output=True, text=True)
+                return p.returncode, p.stdout, p.stderr
+            rc, out, err = pr('scan')
+            need(rc == 0, ('scan', rc, out, err))
+            rc, out, err = pr('accept', 'P-0001', '--eval', str(s / 'evals' / '0000-ok.md'))
+            need(rc == 0, ('accept', rc, out, err))
+            prop = next((s / 'proposals').glob('*/proposal.md')).read_text()
+            change = prop.split('## Proposed change', 1)[1].strip()
+            rc, out, err = pr('promote', 'P-0001')
+            need(rc == 0 and 'promoted P-0001 as T-0003' in out, ('promote', rc, out, err))
+            it = issue(3)
+            need(change.splitlines()[0] in it['body'] and 'From proposal P-0001' in it['body'], it['body'])
+        case('promote', c_promote)
+
+        def c_file_store():
+            (data / 'calls.log').write_text('')
+            F = new_root('f', store=False)
+            rc, out, err = tk(F, 'new', 'chore', 'local-only', 'Local only')
+            need(rc == 0 and out.strip().endswith('0001-local-only/handoff.md'), (rc, out, err))
+            rc, out, err = tk(F, 'list')
+            need(rc == 0 and out.strip() == 'T-0001 proposed L2 P2 - Local only', (rc, out, err))
+            rc, out, err = tk(F, 'claim', 'T-0001', '--by', 'eff')
+            need(rc == 0, (rc, out, err))
+            rc, out, err = tk(F, 'close', '0001-local-only', '--reason', 'selftest work finished here')
+            need(rc == 0, (rc, out, err))
+            rc, out, err = tk(F, 'push', 'T-0001')
+            need(rc == 1 and 'push needs ticket_store: github; nothing written' in err, (rc, out, err))
+            need(calls() == [], calls())
+        case('file-store', c_file_store)
+
+        # Cases after file-store use roots A and B and two fresh roots, C and D; ids are read, never pinned.
+        made = {}  # name -> (id, issue number, folder) from root A's `new`
+
+        def make(name, title):
+            rc, out, err = tk(A, 'new', 'feature', name, title)
+            need(rc == 0, (name, rc, out, err))
+            lines = out.strip().splitlines()
+            tid, num = lines[0].split()[:2]
+            made[name] = (tid, int(num.lstrip('#')), Path(lines[-1]).parent.name)
+            return made[name]
+
+        def folder_with(r, tid):
+            return next((p.parent.name for p in sorted((r / 'tickets').glob('*/handoff.md'))
+                         if re.search(rf'^id:[ \t]*{tid}[ \t]*$', p.read_text(), re.M)), None)
+
+        def ticket_ids():
+            return [int(i[2:]) for i in map(issue_id, issues()) if i]
+
+        def c_closed_dep():
+            gid, _, gname = make('gamma', 'Gamma ticket')
+            did, _, dname = make('delta', 'Delta ticket')
+            h = handoff(A, gname)
+            h.write_text(set_value(h.read_text(), 'status', 'ready'))
+            h = handoff(A, dname)
+            t = h.read_text().split('\n## Goal', 1)[0]
+            t += ('\n## Goal\nDelta goal text.\n\n## Intent\n- Do: build delta.\n- Non-goals: none.\n'
+                  '- Done when: delta works.\n\n## Context\nDelta context text.\n\n## Constraints\nNone\n')
+            h.write_text(set_value(set_value(t, 'status', 'ready'), 'depends', f'[{gid}]'))
+            for tid in (gid, did):
+                rc, out, err = tk(A, 'push', tid)
+                need(rc == 0, ('push', tid, rc, out, err))
+            rc, out, err = tk(A, 'close', gname, '--reason', 'selftest work finished here')
+            need(rc == 0, ('close', rc, out, err))
+            for args in (('check',), ('roadmap',), ('claim', did, '--by', 'bee')):
+                rc, out, err = tk(B, *args)
+                need(rc == 0, (args, rc, out, err))
+            bname = folder_with(B, did)
+            need(bname and f'depends: [{gid}]' in handoff(B, bname).read_text(), bname)
+            need(folder_with(B, gid) is None and not any('gamma' in p.name for p in (B / 'tickets').iterdir()),
+                 'root B has a gamma folder')
+            rc, out, err = tk(B, 'list')
+            need(rc == 0 and not any(ln.startswith(gid + ' ') for ln in out.splitlines()), (rc, out, err))
+        case('closed-dep', c_closed_dep)
+
+        C, D = new_root('c'), new_root('d')
+
+        def c_claim_handover():
+            did, n, _ = made['delta']
+            rc, out, err = tk(C, 'claim', did, '--by', 'cee', '--handover', '--reason', 'selftest session ended')
+            need(rc == 0, (rc, out, err))
+            need(f'refs/sdlc/claims/{did}' in refs(), refs())
+            it = issue(n)
+            need('claimed_by: cee ' in it['body'] and 'status:claimed' in label_names(it), (label_names(it), it['body']))
+            cname = folder_with(C, did)
+            need(cname and 'claimed_by: cee' in handoff(C, cname).read_text(), cname)
+        case('claim-handover', c_claim_handover)
+
+        def c_close_ticket():
+            make('epsilon', 'Epsilon ticket')
+            did, n, _ = made['delta']
+            cname = folder_with(C, did)
+            need(cname, 'root C has no delta folder')
+            (C / 'tickets' / cname / 'filer-L1.md').write_text(
+                '## Warnings\nNone\n\n## PR title\nx\n\n## Follow-ups\n- decide: Split the widget loader in two\n')
+            top, before = max(ticket_ids()), {i['number'] for i in issues()}
+            rc, out, err = tk(C, 'close', cname, '--filer', '--dry-run')
+            need(rc == 0 and out.strip().splitlines()[-1].startswith('expect '), ('dry run', rc, out, err))
+            digest = out.strip().splitlines()[-1].split(' ', 1)[1]
+            rc, out, err = tk(C, 'close', cname, '--filer', '--ticket', '1', '--expect', digest)
+            need(rc == 0, ('close', rc, out, err))
+            fresh = [i for i in issues() if i['number'] not in before]
+            need(len(fresh) == 1 and fresh[0]['state'] == 'open', fresh)
+            fid = issue_id(fresh[0])
+            need(fid and int(fid[2:]) > top and fresh[0]['title'].startswith(fid + ': '), (fid, top))
+            need(f'from: {did}' in fresh[0]['body'], fresh[0]['body'])
+            need(f'refs/sdlc/ids/{fid}' in refs() and f'refs/sdlc/claims/{did}' not in refs(), refs())
+            it = issue(n)
+            need(it['state'] == 'closed' and fid in (outcome_of(it['body']) or ''), (it['state'], it['body']))
+            fname = folder_with(C, fid)
+            need(fname and f'{ISSUE_KEY}: {fresh[0]["number"]}\n' in handoff(C, fname).read_text(), fname)
+            for args in (('roadmap',), ('check',)):
+                rc, out, err = tk(D, *args)
+                need(rc == 0, (args, rc, out, err))
+        case('close-ticket', c_close_ticket)
+
+        def c_check_stale_block():
+            rc, out, err = tk(B, 'roadmap')
+            need(rc == 0, (rc, out, err))
+
+            def router():
+                code = ('import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import tickets; '
+                        "b = Path(sys.argv[2]); print(tickets.router_problems(b, tickets.ticket_set(b, b / 'tickets')))")
+                p = subprocess.run([sys.executable, '-c', code, str(here), str(B)], cwd=str(B.parent), env=env,
+                                   capture_output=True, text=True)
+                need(p.returncode == 0, (p.returncode, p.stdout, p.stderr))
+                return p.stdout
+            got = router()
+            need('router block stale' not in got, got)
+            f = B / 'AGENTS.md'
+            t = f.read_text()
+            start, end = t.find('<!-- sdlc:managed:start'), t.find('<!-- sdlc:managed:end')
+            need(0 <= start < t.find('# Work records') < end, 'no router block heading')
+            f.write_text(t.replace('# Work records', '# Work papers', 1))
+            rc, out, err = tk(B, 'check')
+            need(rc == 0 and 'block stale' not in out + err, (rc, out, err))
+            got = router()
+            need('router block stale' in got, got)
+        case('check-stale-block', c_check_stale_block)
+    return fails
+
+
+PROPOSAL_EVAL = ('---\nrole: builder\nlevel: L2\nmodel: opus\neffort: low\nhost: claude\ntask_set: s\n'
+                 'pass_rate: 1/1\ncost_usd: unknown\ndate: 2026-10-01\nevidence: https://example.com/e\n---\n'
+                 '## Method\n\nm\n\n## Result\n\nr\n')
+
+
+def mutant_copy(here, dest, name, old, new):
+    """A copy of the plugin at dest (scripts copied, every other entry linked) with old replaced by new in name, or
+    the reason it cannot be made."""
+    src = (here / name).read_text(encoding='utf-8')
+    if src.count(old) != 1:
+        return f'mutant site found {src.count(old)} times in {name}, want 1'
+    plugin = dest / 'plugin'
+    shutil.copytree(str(here), str(plugin / 'scripts'), ignore=shutil.ignore_patterns('__pycache__'))
+    for p in here.parent.iterdir():
+        if p.name != 'scripts':
+            os.symlink(str(p), str(plugin / p.name))
+    (plugin / 'scripts' / name).write_text(src.replace(old, new, 1), encoding='utf-8')
+    return None
+
+
+def selftest(argv):
+    here = Path(__file__).resolve().parent
+    fails = run_cases(here, print)
+    if '--no-mutants' not in argv:
+        for label, name, old, new in MUTANTS:
+            with tempfile.TemporaryDirectory() as td:
+                why = mutant_copy(here, Path(td), name, old, new)
+                if why:
+                    fails.append(f'mutant {label}: {why}')
+                    continue
+                r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
+                                    'selftest', '--no-mutants'], capture_output=True, text=True)
+            red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
+            if r.returncode == 0 or not red:
+                fails.append(f'mutant {label}: the mutated copy passed every case')
+            elif label != 'gh-issue' and not (any(ln.startswith(f'FAIL: case {label}:') for ln in red)
+                                              and 'case new ok' in r.stdout.splitlines()):
+                fails.append(f'mutant {label}: red, but not on case {label} alone: {red[:3]}')
+            else:
+                print(f'mutant {label} red')
+    for f in fails:
+        print(f'FAIL: {f}', file=sys.stderr)
+    print('ticket_issues selftest: ' + ('ok' if not fails else f'{len(fails)} failed'))
+    return 1 if fails else 0
+
+
+def main(argv):
+    if argv[:1] == ['selftest']:
+        return selftest(argv[1:])
+    print('usage: ticket_issues.py selftest [--no-mutants]', file=sys.stderr)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
