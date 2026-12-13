@@ -218,7 +218,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               from the transcript inside record); for the verifier then dispatch.py prune --done <dispatch name>, printed
               `; pruned <name>` (the solo is queued later, by the land); no transcript found stops.
   2. verdict  the newest verifier result there must say pass; with live step-<n>/ dirs (a chain ticket, T-1002) each
-              step's newest verifier result must say pass instead (tickets.gated_verifiers, the close gate's rows);
+              step's newest verifier result must say pass instead, or the step be covered by a ## Skipped verifier entry, as close
+              reads it (tickets.gated_verifiers, T-1004);
               anything else (fail, none) stops before any commit or merge: finish never closes without a pass verdict.
   3. commit   a dirty lane tree is committed as `<id>: <title>` (logs and lock files left out); else `commit: clean`.
               First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
@@ -1603,13 +1604,16 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     # 2. verdict: the newest verifier result of the lane's records dir must pass, before anything is committed or merged;
     # a chain ticket (live step-<n>/ dirs) needs each step's newest verifier to pass, as tickets.py close does (T-1002)
     if tickets.live_steps(rfolder):
-        rows = tickets.gated_verifiers(rfolder, [])
-        bad = [r for r in rows if r['verdict'] != 'pass']
+        sf = tickets.skips_path(rfolder)  # T-1004: a recorded verifier skip covers a step, as in tickets.py close
+        vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']  # CHAIN-SKIP
+        rows = tickets.gated_verifiers(rfolder, vskips)
+        bad = [r for r in rows if r['verdict'] != 'pass' and not r['cover']]
         if bad:
             return stop('verdict', ', '.join(f"{r['label']} {r['verdict'] or 'no verifier result'}"
                                              + (f" ({os.path.basename(r['path'])})" if r['path'] else '') for r in bad)
                         + '; nothing merged')
-        say('verdict: pass (' + ', '.join(f"{r['label']}/{os.path.basename(r['path'])}" for r in rows) + ')')
+        say('verdict: pass (' + ', '.join(f"{r['label']}/{os.path.basename(r['path'])}" if r['verdict'] == 'pass'
+                                          else f"{r['label']} skipped" for r in rows) + ')')
     else:
         newest = order.newest(str(rfolder), 'verifier')
         verdict = results.key_value(newest, 'verifier') if newest else None
@@ -5240,6 +5244,33 @@ def case_status(script, base):
     return fails
 
 
+def case_finish_chain_skip(script, base):
+    """T-1004: a chain task whose step 2 has no verifier result but a `## Skipped` verifier entry for step 2 finishes,
+    as tickets.py close lets it close; the verdict line names the skipped step. Without the entry it stops at verdict."""
+    fails = []
+    for label, entry, want_rc in (('finish-chain-skip', True, 0), ('finish-chain-noskip', False, 1)):
+        t, leaf, tree, b = finish_fixture(script, base, label, verdict=None, size='L4')
+        folder = tree / '.sdlc' / '0001-fin'
+        rd = order.records_dir(folder, create=True)
+        for n in (1, 2):
+            (rd / f'step-{n}').mkdir()
+        (rd / 'step-1' / 'verifier-L2.md').write_text(FIN_VERDICT.format('pass'))
+        if entry:
+            (folder / 'skips.md').write_text('## Skipped\n- skip: verifier; step: 2; reason: docs only; decided: maintainer\n')
+        main0 = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if want_rc == 0:
+            if rc or 'verdict: pass (step-1/verifier-L2.md, step-2 skipped)' not in o \
+                    or f'lane: closed {leaf}' not in o or finish_state(t, b, leaf) != ('done', False, False, False):
+                fails.append(f'finish chain skip: want exit 0, step 2 skipped, closed and landed, got {rc} '
+                             f'{finish_state(t, b, leaf)}: {o}')
+        elif rc != 1 or 'verdict: stopped: step-2 no verifier result; nothing merged' not in o \
+                or t.g('rev-parse', 'main') != main0 or finish_state(t, b, leaf) != ('claimed', True, True, False):
+            fails.append(f'finish chain no skip: want exit 1 at verdict naming step-2, main unmoved, got {rc} '
+                         f'{finish_state(t, b, leaf)}: {o}')
+    return fails
+
+
 # markers the mutant copies edit; each is joined so the selftest's own text does not contain the marked line
 def case_finish_stray_root(script, base):
     """T-0938: a lane holding an unnamed .mcp.json (uncommitted) and AGENTS.md (in a lane commit) stops finish at scope
@@ -5359,6 +5390,9 @@ MUTANTS = (
     ('STRAY-ROOT-NT', "stray = [] if allow_root else stray_root(tree, into, None)" + '  # STRAY-ROOT-NT',
      'stray = []  # STRAY-ROOT-NT', case_finish_no_ticket_stray, 'no-ticket stray root: want exit 1',
      'without the guard finish --no-ticket commits and lands an unnamed .mcp.json'),
+    ('CHAIN-SKIP', "vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']"
+     + '  # CHAIN-SKIP', 'vskips = []  # CHAIN-SKIP', case_finish_chain_skip, 'finish chain skip: want exit 0',
+     'passing [] as the skip entries stops finish at verdict on a step that close lets through (T-1004)'),
 )
 
 
@@ -6067,7 +6101,7 @@ def run_selftest(script, src, base, cases):
         need('sweep merge.lock', case_sweep_mergelock(script, base),
              'a held merge.lock keeps a landed lane as merging; once released sweep closes it')
 
-    @cases(115)
+    @cases(125)
     def finish():
         need('finish pass', case_finish_pass(script, base),
              'a pass verdict commits, lands through the gate, settles, closes, backs up and removes the lane; a rerun is done')
@@ -6077,6 +6111,9 @@ def run_selftest(script, src, base, cases):
         need('finish chain', case_finish_chain(script, base),
              'a chain task whose step verifiers each pass (no ticket-level result) finishes; a failing newest step verifier '
              'stops at verdict naming the step, nothing merged (T-1002)')
+        need('finish chain skip', case_finish_chain_skip(script, base),
+             'a chain step with no verifier result but a ## Skipped verifier entry passes the verdict gate as tickets.py close '
+             'does; without the entry it stops at verdict (T-1004)')
         need('finish stray root', case_finish_stray_root(script, base),
              'an unnamed host-loaded root file (.mcp.json uncommitted, AGENTS.md committed) stops finish at scope naming '
              'each, nothing committed or merged; named in the handoff, the lane lands (T-0938)')
@@ -6137,7 +6174,7 @@ def run_selftest(script, src, base, cases):
              'claims check refuses an owned path, warns on an append one and passes its own; ready, finish and finish '
              '--no-ticket stop with nothing pinned, committed or merged; released, ready pins and finish lands (T-0875)')
 
-    @cases(52)
+    @cases(62)
     def mutants():
         for marker, line, repl, case, tell, why in MUTANTS:
             if src.count(line) != 1:
