@@ -414,3 +414,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/ticket_issues.py:652 no selftest case runs an unnumbered root or an issue closed by hand on GitHub (the label fallback at plugins/sdlc/scripts/tickets.py:2436-2438). My scratch probe ran both green for `check`, `roadmap`, `claim` and `new`. Not run: a follow-up that duplicates a closed entry in the `known` check of `cmd_close` (tickets.py:4490), and `close` in an unnumbered folderless root.
 - note: `redck.py deviations` printed no `process deviation:` lines, and `red-checkpoint.jsonl` exists for the build.
 - note: the build tree was committed as 1b03b4996 (tree 54c68c3ba, the same tree hash as the Diff range end), so the checks ran on exactly the built tree.
+
+## T-1004: lanes.py finish honors a step's ## Skipped verifier entry as tickets.py close does (2026-12-13)
+
+- note: redck.py deviations printed no process deviation lines; no (red) criteria in the handoff.
