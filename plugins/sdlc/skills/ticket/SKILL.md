@@ -15,7 +15,7 @@ Arguments: `$ARGUMENTS`
 
 | Argument | Meaning | Default | Example |
 |---|---|---|---|
-| `new`, `close`, `claim`, `release`, `list`, `push`, `roadmap`, `check`, `archive`, `number`, `migrate-layout`, `migrate-work-root`, `migrate-size`, `blockers`, `inventory` | The subcommand, passed to `tickets.py` as written | `check` | `roadmap` |
+| `new`, `close`, `claim`, `release`, `list`, `push`, `roadmap`, `check`, `archive`, `number`, `migrate-layout`, `migrate-work-root`, `migrate-size`, `migrate-issues`, `blockers`, `inventory` | The subcommand, passed to `tickets.py` as written | `check` | `roadmap` |
 | `<type>` | With `new`: `feature`, `bug`, `chore`, `spike`, or `idea` | - | `new bug board-crash` |
 | `<slug>` | With `new`: the bare slug of the new folder. With `close`: the ticket folder | - | `close board-crash` |
 | `"title"` | With `new`: the title stamped into the ticket | none | `new bug board-crash "Board crashes on empty root"` |
@@ -41,7 +41,7 @@ Arguments: `$ARGUMENTS`
 | `--into BRANCH` | With `inventory`: a branch to test landing against; repeat it for more | the default branch | `inventory --into integration` |
 | `--days N` | With `inventory`: also list tickets closed in the last N days | `7` | `inventory --days 14` |
 | `--json` | With `inventory`: print the rows as JSON | off | `inventory --json` |
-| `--apply` | With `migrate-size`: write the rewrites; without it the run is a dry run | off | `migrate-size --apply` |
+| `--apply` | With `migrate-size`: write the rewrites; with `migrate-issues`: create the issues and set `ticket_store: github`; without it the run is a dry run | off | `migrate-size --apply` |
 | `--scope PATH` | With `blockers`: narrow the list to one task or ticket dir | every ticket | `blockers --scope .sdlc/add-retry` |
 
 Config note for the store: `ticket_store: github` makes each ticket a GitHub issue; `list`, `push` and the store: `references/layout-and-router.md`.

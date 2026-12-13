@@ -395,7 +395,7 @@ MUTANTS = [
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
-         'check-stale-block')
+         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun')
 
 
 def run_cases(here, emit):
@@ -758,6 +758,84 @@ def run_cases(here, emit):
             got = router()
             need('router block stale' in got, got)
         case('check-stale-block', c_check_stale_block)
+
+        # migrate-issues: a file-store root M on its own fake remote (FAKE_GH_DIR mdata), so no id above titles an
+        # issue there. T-0001 open, T-0002 claimed, T-0003 closed, T-0004 titles a closed ticket issue (#1) with no
+        # issue: line, T-0005 has an issue: line already.
+        mdata = tmp / 'gh-m'
+        mdata.mkdir()
+        menv = dict(env, FAKE_GH_DIR=str(mdata))
+        M = new_root('m', store=False)
+
+        def tm(*args):
+            p = subprocess.run([sys.executable, str(here / 'tickets.py'), '--root', str(M), *args],
+                               cwd=str(M.parent), env=menv, capture_output=True, text=True)
+            return p.returncode, p.stdout, p.stderr
+
+        def mcalls():
+            p = mdata / 'calls.log'
+            return [json.loads(ln) for ln in p.read_text().splitlines() if ln.strip()] if p.exists() else []
+
+        def mwrites(rows):
+            return [c for c in rows if '-X' in c and c[c.index('-X') + 1] in ('POST', 'PATCH', 'DELETE')]
+
+        def mfolder(tid):
+            return folder_with(M, tid)
+
+        def mprep():
+            for name in ('one', 'two', 'three', 'four', 'five'):
+                rc, out, err = tm('new', 'feature', name, name.title() + ' ticket')
+                need(rc == 0, (name, rc, out, err))
+            rc, out, err = tm('claim', 'T-0002', '--by', 'em')
+            need(rc == 0, ('claim', rc, out, err))
+            rc, out, err = tm('close', mfolder('T-0003'), '--reason', 'selftest work finished here')
+            need(rc == 0, ('close', rc, out, err))
+            h = handoff(M, mfolder('T-0005'))
+            h.write_text(with_issue(h.read_text(), 9))
+            (mdata / 'issues.json').write_text(json.dumps([{
+                'number': 1, 'title': 'T-0004: Four ticket', 'body': '', 'state': 'closed', 'state_reason': 'completed',
+                'labels': [{'name': n} for n in (TICKET_LABEL, 'T-0004', 'status:done')],
+                'html_url': 'https://github.com/o/r/issues/1'}]))
+
+        def c_migrate_dry():
+            mprep()
+            before = {p: p.read_text() for p in sorted(M.rglob('*')) if p.is_file()}
+            rc, out, err = tm('migrate-issues')
+            need(rc == 0, (rc, out, err))
+            need(out.strip().splitlines() == ['create T-0001 One ticket', 'create T-0002 Two ticket', 'skip T-0004 #1',
+                                              'skip T-0005 #9', 'dry run: 2 to create; nothing written'], out)
+            need(mcalls() and not mwrites(mcalls()), mcalls())
+            need({p: p.read_text() for p in sorted(M.rglob('*')) if p.is_file()} == before, 'the dry run wrote a file')
+        case('migrate-dry', c_migrate_dry)
+
+        def c_migrate_apply():
+            rc, out, err = tm('migrate-issues', '--apply')
+            need(rc == 0, (rc, out, err))
+            got = out.strip().splitlines()
+            need(got[:4] == ['create T-0001 One ticket', 'create T-0002 Two ticket', 'skip T-0004 #1', 'skip T-0005 #9']
+                 and 'created T-0001 #2' in got and 'created T-0002 #3' in got and got[-1] == 'migrated 2 ticket(s)', got)
+            rows = json.loads((mdata / 'issues.json').read_text())
+            need([i['title'] for i in rows] == ['T-0004: Four ticket', 'T-0001: One ticket', 'T-0002: Two ticket'],
+                 [i['title'] for i in rows])
+            two = [lab['name'] for lab in rows[2]['labels']]
+            need('status:claimed' in two and 'T-0002' in two and 'slug: two' in rows[2]['body'], (two, rows[2]['body']))
+            rf = json.loads((mdata / 'refs.json').read_text())
+            need(all(r in rf for r in ('refs/sdlc/ids/T-0001', 'refs/sdlc/ids/T-0002', 'refs/sdlc/claims/T-0002'))
+                 and 'refs/sdlc/claims/T-0001' not in rf, rf)
+            for tid, n in (('T-0001', 2), ('T-0002', 3), ('T-0004', 1), ('T-0005', 9)):
+                need(f'{ISSUE_KEY}: {n}\n' in handoff(M, mfolder(tid)).read_text(), (tid, n))
+            need(not any('T-0003' in i['title'] for i in rows), 'the closed ticket was imported')
+            need('ticket_store: github' in (M / 'config').read_text(), (M / 'config').read_text())
+        case('migrate-apply', c_migrate_apply)
+
+        def c_migrate_rerun():
+            need('ticket_store: github' in (M / 'config').read_text(), 'root M is not in the github store')
+            seen = len(mcalls())
+            rc, out, err = tm('migrate-issues', '--apply')
+            need(rc == 0 and out.strip().splitlines()[-1] == 'nothing to migrate', (rc, out, err))
+            need(not any(c[c.index('-X') + 1] in ('POST', 'PATCH') for c in mcalls()[seen:] if '-X' in c),
+                 mcalls()[seen:])
+        case('migrate-rerun', c_migrate_rerun)
     return fails
 
 

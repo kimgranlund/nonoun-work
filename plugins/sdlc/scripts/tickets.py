@@ -13,7 +13,7 @@ the issue when absent; release and close update the issue (close writes the ## O
 before closing it); roadmap and check read the merged set of open ticket issues and local folders, plus each closed
 ticket issue no local folder holds, as a done or dropped entry. list prints one line per open ticket in either store.
 
-Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
+Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | migrate-issues [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
   --root    dir holding roadmap.md, config, notes.md, _templates and the ticket dirs (default: .sdlc in the cwd,
             like board.py). With a `ticket_root: tickets` line in <root>/config the ticket dirs live in
             <root>/tickets (the ticket root) instead; roadmap.md, config, notes.md and _templates stay at <root>
@@ -270,6 +270,11 @@ Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close
             every ticket handoff.md (closed .NNNN-<slug> folders too) and every <root>/_templates/*.md, printing
             `<path>: size <old> -> <new>` per file. A dry run unless --apply; --apply writes and regenerates the
             roadmap. A ticket's size is its level: L1 small, L2 medium, L3 large, L4 extra large, L5 reserved
+  migrate-issues  publish each open local ticket as a ticket issue, in either store (T-0997, cmd_migrate_issues):
+            `skip T-NNNN #N` for one with an issue: line or whose id titles a ticket issue, `create T-NNNN <title>`
+            otherwise; a GET-only dry run ending `dry run: K to create; nothing written` unless --apply, which
+            creates them, writes each issue: line, appends `ticket_store: github` and regenerates the roadmap;
+            closed tickets are never imported, and a rerun with nothing to create prints `nothing to migrate`
   config   <root>/config may also hold `external_branch: <branch>` lines, one branch per line (blank lines, #
             comment lines and a trailing # comment are ignored; a repeated name counts once), each registering a
             branch an outside agent owns that no worktree here checks out. new and close read the ticket folders
@@ -4929,6 +4934,63 @@ def cmd_migrate_size(root, apply=False):
     return '\n'.join(lines + [f'migrate-size: rewrote {len(changed)} file(s)'])
 
 
+def cmd_migrate_issues(root, apply=False):
+    """T-0997: publish each open local ticket (a non-dot folder whose status is not done or dropped) as a ticket
+    issue, in either store: it reads the local folders whatever ticket_store: says. A ticket with an `issue:` line, or
+    whose id already titles a ticket issue (open or closed), prints `skip T-NNNN #N` (--apply writes a missing
+    `issue:` line and creates nothing); any other prints `create T-NNNN <title>`. Closed tickets are never imported.
+    The dry run (the default) makes GET calls only and ends with `dry run: K to create; nothing written`. --apply,
+    per ticket to create: reserves the remote refs/sdlc/ids/<id> (one that exists is fine), POSTs the issue (the push
+    body mapping and labels), writes `issue: N` into the local handoff, makes the remote claim ref for a claimed
+    ticket and prints `created T-NNNN #N`; then it appends `ticket_store: github` to <root>/config unless the store is
+    already github and regenerates the roadmap. A rerun with nothing to create prints `nothing to migrate` and makes
+    no POST or PATCH."""
+    import ticket_issues as ti
+    td = layout_paths(root).tickets
+    todo = [(s, m) for s, m in load(td) if not s.startswith('.') and m.get('status') not in ('done', 'dropped')
+            and isinstance(m.get('id'), str) and ID_RE.fullmatch(m['id'])]
+    todo.sort(key=lambda e: e[1]['id'])
+    st = issue_store(root)
+    titled = {}
+    for it in st.issues('all'):
+        titled.setdefault(ti.issue_id(it), it)
+    lines, create, fill = [], [], []
+    for slug, m in todo:
+        tid, have = m['id'], str(m.get(ti.ISSUE_KEY) or '').strip()
+        if have.isdigit():
+            lines.append(f'skip {tid} #{have}')
+        elif tid in titled:
+            n = titled[tid].get('number')
+            lines.append(f'skip {tid} #{n}')
+            fill.append((slug, n))
+        else:
+            lines.append(f"create {tid} {' '.join(str(m.get('title') or '').split())[:120]}")
+            create.append((slug, m))
+    if not apply:
+        return '\n'.join(lines + [f'dry run: {len(create)} to create; nothing written'])
+    for slug, n in fill:
+        path = td / slug / 'handoff.md'
+        path.write_text(ti.with_issue(path.read_text(encoding='utf-8'), n), encoding='utf-8')
+    for slug, m in create:
+        tid, path = m['id'], td / slug / 'handoff.md'
+        st.create_ref(ID_REFS + tid)
+        text, _ = create_issue(root, path.read_text(encoding='utf-8'), m, bare_slug(slug, tid))
+        path.write_text(text, encoding='utf-8')
+        if m.get('status') == 'claimed':
+            st.create_ref(CLAIM_REFS + tid)
+        lines.append(f"created {tid} #{(parse(text) or {}).get(ti.ISSUE_KEY)}")
+    switched = config_ticket_store(root) != 'github'
+    if switched:
+        cfg = root / 'config'
+        old = cfg.read_text(encoding='utf-8') if cfg.is_file() else ''
+        cfg.write_text(old + ('' if not old or old.endswith('\n') else '\n') + 'ticket_store: github\n',
+                       encoding='utf-8')
+        lines.append(f'config: ticket_store: github ({cfg})')
+    if create or switched:  # the roadmap links the ticket issues once the store is github
+        write_roadmap(root, load(td))
+    return '\n'.join(lines + [f'migrated {len(create)} ticket(s)' if create else 'nothing to migrate'])
+
+
 def cmd_number(root, dry_run=False):
     """Convert a plain-slug ticket root to numbered mode: rename each <slug> ticket folder to NNNN-<slug> after
     its own id, rewrite every cite of <rel>/<slug> (the literal, or a path token that resolves to the folder,
@@ -5315,6 +5377,8 @@ def run(root, cmd, args=(), **kw):
             return 0, cmd_migrate_work_root(root, **kw), ''
         if cmd == 'migrate-size':
             return 0, cmd_migrate_size(root, **kw), ''
+        if cmd == 'migrate-issues':
+            return 0, cmd_migrate_issues(root, **kw), ''
         if cmd == 'blockers':
             return 0, cmd_blockers(root, **kw), ''
         if cmd == 'inventory':
@@ -10331,6 +10395,10 @@ def main(argv):
     p = sub.add_parser('migrate-size', help='rewrite the 0.21.x alias sizes to levels (L1 to L4) in ticket and '
                                             'template front matter; a dry run unless --apply')
     p.add_argument('--apply', action='store_true', help='write the rewrites and regenerate the roadmap')
+    p = sub.add_parser('migrate-issues', help='publish each open local ticket as a ticket issue (either store); a dry '
+                                              'run unless --apply, which also sets ticket_store: github')
+    p.add_argument('--apply', action='store_true', help='create the issues, write the issue: lines, set '
+                                                        'ticket_store: github and regenerate the roadmap')
     p = sub.add_parser('blockers', help='list open blocked or ## Deferred tickets in the configured layout')
     p.add_argument('--scope', metavar='PATH',
                    help='keep only tickets whose folder holds PATH or sits under it; never changes root resolution')
@@ -10367,7 +10435,7 @@ def main(argv):
         kw['to'] = a.to
         kw['dry_run'] = a.dry_run
         kw['rewrite_refs'] = a.rewrite_refs
-    if cmd in ('migrate-size', 'tidy'):
+    if cmd in ('migrate-size', 'migrate-issues', 'tidy'):
         kw['apply'] = a.apply
     if cmd == 'blockers':
         kw['scope'] = a.scope

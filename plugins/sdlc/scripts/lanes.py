@@ -5552,6 +5552,61 @@ def case_open_claim(script, base):
     return fails
 
 
+def case_issue_store_claim_finish(script, base):
+    """T-0997: with ticket_store: github, open --claim claims a ticket that exists only as a ticket issue on the fake
+    remote (the remote claim ref, status:claimed, the ticket folder committed in main), and finish closes it (the issue
+    closed with its ## Outcome, the remote claim ref gone)."""
+    import ticket_issues as ti  # same scripts/ dir; local as the issue store is
+    t = Fixture(base, script, 'issueclaim')
+    bindir, gdir = t.dir / 'gh-bin', t.dir / 'gh-state'
+    bindir.mkdir()
+    gdir.mkdir()
+    (bindir / 'gh').write_text(ti.FAKE_GH)
+    (bindir / 'gh').chmod(0o755)
+    env = dict(FIN_ENV, PATH=f'{bindir}{os.pathsep}{os.environ.get("PATH", "")}', FAKE_GH_DIR=str(gdir))
+    local = ('---\nid: T-0001\ntitle: "Issue me"\ntype: feature\nstatus: ready\nsize: L2\npriority: P2\ndepends: []\n'
+             'created: 2026-10-15\n---\n\n## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n')
+    (gdir / 'issues.json').write_text(json.dumps([{
+        'number': 1, 'title': ti.title_for('T-0001', 'Issue me'), 'body': ti.body_from_local(local, 'one'),
+        'state': 'open', 'state_reason': None, 'html_url': 'https://github.com/o/r/issues/1',
+        'labels': [{'name': n} for n in ti.labels_for(tickets.parse(local), 'T-0001')]}]))
+    t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
+                             '.sdlc/config': 'ticket_folders: numbered\nticket_store: github\nticket_repo: o/r\n'})
+
+    def state():
+        refs = json.loads((gdir / 'refs.json').read_text()) if (gdir / 'refs.json').is_file() else {}
+        return json.loads((gdir / 'issues.json').read_text())[0], refs
+
+    rc, o = t.lanes('open', 'one', '--ticket', 'T-0001', '--kind', 'solo', '--claim', '--by', 'tester', env=env)
+    m = re.search(r'opened (\S+) at (.+?) \(branch (\S+),', o)
+    if rc or not m:
+        return [f'issue store: open --claim wants exit 0 and an open lane, got {rc}: {o}']
+    fails, h = [], '.sdlc/0001-one/handoff.md'
+    it, refs = state()
+    if 'refs/sdlc/claims/T-0001' not in refs:
+        fails.append(f'issue store: open --claim made no remote claim ref: {refs}')
+    if 'status:claimed' not in ti.label_names(it):
+        fails.append(f'issue store: open --claim left the labels {ti.label_names(it)}')
+    if not t.ok('cat-file', '-e', f'main:{h}') or 'status: claimed' not in t.g('show', f'main:{h}'):
+        fails.append(f'issue store: main holds no committed claimed ticket folder: {o}')
+    if t.g('status', '--porcelain'):
+        fails.append(f'issue store: main is dirty after open: {t.g("status", "--porcelain")!r}')
+    leaf, tree = m.group(1), Path(m.group(2))
+    t.ok('worktree', 'unlock', str(tree))
+    t.work(tree, {'fin.txt': 'work\n'})
+    rd = order.records_dir(tree / '.sdlc' / '0001-one', create=True)
+    (rd / 'verifier-L2.md').write_text(FIN_VERDICT.format('pass'))
+    rc, o = t.lanes('finish', leaf, env=env)
+    if rc or f'finish: {leaf} done' not in o:
+        return fails + [f'issue store: finish wants exit 0 and done, got {rc}: {o}']
+    it, refs = state()
+    if it.get('state') != 'closed' or '## Outcome' not in (it.get('body') or ''):
+        fails.append(f'issue store: finish left the issue {it.get("state")} with body {it.get("body")!r}')
+    if 'refs/sdlc/claims/T-0001' in refs:
+        fails.append(f'issue store: finish kept the remote claim ref: {refs}')
+    return fails
+
+
 def case_open_claim_upstream(script, base):
     """T-0804: with main tracking an upstream, open --claim commits the claim (and the record) only when .sdlc/config
     says `lane_landing: local`; a PR repo (no line) commits nothing on main, as T-0609."""
@@ -6061,6 +6116,12 @@ def run_selftest(script, src, base, cases):
              'lane_after_land: runs in main after the fast-forward; a failing command exits 1 with main landed (T-0872)')
         need('finish live into', case_finish_live_into(script, base),
              'finish --no-ticket lands a live lane --into another branch there, main unmoved (T-0872)')
+
+    @cases(10)
+    def issue_store_claim_finish():
+        need('issue store', case_issue_store_claim_finish(script, base),
+             'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
+             'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
 
     @cases(6)
     def status_view():
