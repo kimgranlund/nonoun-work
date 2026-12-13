@@ -5,10 +5,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-0997 | [0997-github-issue-tickets](0997-github-issue-tickets/handoff.md) | Tickets are GitHub issues: tickets.py reads, claims and closes them through gh | feature | L4 | P2 | T-0996, T-0998 | 🟡 claimed (branch lane/T-0997-t0997) |
 | T-1004 | [1004-finish-honors-skipped-verifier](1004-finish-honors-skipped-verifier/handoff.md) | lanes.py finish honors a step's ## Skipped verifier entry as tickets.py close does | bug | L1 | P3 | none | 🔵 ready |
 
-Closed: 964 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 965 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -20,3 +19,4 @@ Closed: 964 done, 31 dropped (git log or .NNNN-* folders)
 - decide: .sdlc/runtime/tasks/0996-icm-typed-folder-files/step-3/red-checkpoint.jsonl:1 redck recorded a pre-edit control for 1 of the 6 `(red)` criteria and `redck.py deviations` still printed no `process deviation:` line; the five subshell criteria got no control and no deviation, so the failing-first order for them is proven only by a verifier's own base run. (from T-0996: Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root (2026-12-11))
 - decide: plugins/sdlc/scripts/steps.py:827 no red checkpoint was recorded for the four `(red)` criteria of this step and `redck.py deviations` reports nothing for them. The builder reports the cause as `line_spans` (`is_command`, steps.py:799) rejecting a criterion that starts with `(`; that cause is not checked here. (from T-0996: Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root (2026-12-11))
 - decide: plugins/sdlc/scripts/onboard.py:2182 `SDLC_ROUTERS` and `SDLC_PAIRS` do not list `.sdlc/work` or `.sdlc/notes`. A v1 `layout: topics` repo that still holds those pairs (tickets.py:3208 wrote them) would keep them after `migrate-context`; that case was not run. A v2 `layout: topics` fixture held no such pair and migrated clean (no pair left; onboard check, docs_check and tickets check rc 0). (from T-0996: Folders get typed ICM files (CONTEXT, INDEX, INSTRUCTIONS, CONTRIBUTING); AGENTS.md and CLAUDE.md stay only at the repo root (2026-12-11))
+- decide: plugins/sdlc/scripts/ticket_issues.py:652 no selftest case runs an unnumbered root or an issue closed by hand on GitHub (the label fallback at plugins/sdlc/scripts/tickets.py:2436-2438). My scratch probe ran both green for `check`, `roadmap`, `claim` and `new`. Not run: a follow-up that duplicates a closed entry in the `known` check of `cmd_close` (tickets.py:4490), and `close` in an unnumbered folderless root. (from T-0997: Tickets are GitHub issues: tickets.py reads, claims and closes them through gh (2026-12-12))
