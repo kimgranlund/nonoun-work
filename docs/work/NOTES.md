@@ -403,3 +403,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1001: fanout generated_files includes the root AGENTS.md that roadmap now rewrites (2026-12-12)
 
 - note: redck deviations printed no red-checkpoint line for this artifacts dir.
+
+## T-1003: migrate-context leaves a trailing blank line and skips evidence pairs that D-18 then reports (2026-12-12)
+
+- note: red-checkpoint deviation tool printed nothing for this artifacts dir; failing-first is shown by the selftest defect variants, not a pre-edit run.

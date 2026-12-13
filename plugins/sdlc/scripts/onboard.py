@@ -54,7 +54,7 @@ mailbox, mailbox stage and .sdlc/supervisor/ pairs go once their CONTEXT.md exis
 .sdlc/INSTRUCTIONS.md, the managed blocks are refreshed (the root block becomes typed), the missing typed docs/
 files are created, and the routes block is refreshed. A rerun after an interrupted run resumes, and a rerun after a
 whole run writes nothing. Never touched: frozen paths unless --path names the folder, report evidence folders unless
---path names one, work record folders, closed ticket folders, handoffs and .sdlc/runtime/.
+--path names one (the dry run prints each with its --path command), work record folders, closed ticket folders, handoffs and .sdlc/runtime/.
 
 Importable from the same scripts/ dir: LayoutError, Layout, parse_layout, frozen_match,
 scan_lines, has_import, find_block, digest, decide, ROWS, plan, run_setup, run_check.
@@ -1892,6 +1892,9 @@ def _record_folder(root, folder, scope):
     return False
 
 
+EVIDENCE_SKIP = 'report evidence folder'
+
+
 def _skip_folder(root, folder, scope, write_once=True, named_evidence=True):
     """Why folder (docs or below) is not migrated (design Upgrade path step 5), or None. A report evidence folder
     moves only when --path names it (T-0996); named_evidence=False is the selftest's defect that skips it anyway."""
@@ -1899,7 +1902,7 @@ def _skip_folder(root, folder, scope, write_once=True, named_evidence=True):
         if any(s.startswith('.') for s in folder.split('/')):
             return 'closed or hidden folder'
         if (folder not in scope.named or not named_evidence) and any(_below(folder, h) for h in scope.reports):
-            return 'report evidence folder'  # T-0996: --path names one evidence folder to move
+            return EVIDENCE_SKIP  # T-0996: --path names one evidence folder to move
         if _record_folder(root, folder, scope):
             return 'work record folder'
     if folder not in scope.named and _frozen(scope.frozen, folder + '/AGENTS.md'):
@@ -2232,12 +2235,13 @@ def _declare(root):
     return True
 
 
-def _index_plan(root, layout, scope, pending=None, write_once=True, named_evidence=True):
+def _index_plan(root, layout, scope, pending=None, write_once=True, named_evidence=True, trim=True):
     """[(folder, old CONTEXT.md text, {path: new text})] per docs folder (T-0996, design Typed folder files,
     Migration step 2) whose CONTEXT.md holds the sdlc Contents block and whose typed render has an INDEX.md there:
     the block moves to INDEX.md and CONTEXT.md keeps its text outside the block byte for byte; docs/ itself keeps its
     typed block and gains CONTRIBUTING.md too. Only onboard's own Contents block moves, so the work root's
-    tickets.py block stays. pending: {folder: CONTEXT.md text} a dry run expects the docs pair moves to write."""
+    tickets.py block stays. pending: {folder: CONTEXT.md text} a dry run expects the docs pair moves to write.
+    trim=False is the selftest's defect that leaves the blank line the block stood after (T-1003)."""
     pending = pending or {}
     render = render_templates(build_model(root, layout._replace(contracts=(CONTRACT,), typed=True),
                                           list_documents(root)))
@@ -2259,7 +2263,7 @@ def _index_plan(root, layout, scope, pending=None, write_once=True, named_eviden
         if path in render and not render[path].create_only:
             files[path] = _replace_region(old, found.block, wrap_block(render[path].block, render[path].version))
         else:
-            files[path] = _outside(old)
+            files[path] = _trim_eof(_outside(old)) if trim else _outside(old)
         for name in (TYPED_INDEX, 'CONTRIBUTING.md'):
             q = folder + '/' + name
             if q in render and not _frozen(layout.frozen, q):
@@ -2269,13 +2273,23 @@ def _index_plan(root, layout, scope, pending=None, write_once=True, named_eviden
     return out
 
 
+def _trim_eof(text):
+    """text without the blank lines at its end (T-1003): removing a block that ended a file leaves the blank line
+    that stood before it, which git diff --check reports. An empty or all-blank text stays empty."""
+    lines = _split_keep(text)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return ''.join(lines)
+
+
 def _verify_index(folder, old, files, foreign=True, check_hash=True, check_links=True):
     """Problems with a Contents move (T-0996): CONTEXT.md does not keep the text outside its old block, or a link
     target of the old CONTEXT.md none of the typed files links. A child's CONTEXT.md counts as linked through its
     INDEX.md, which the typed set links in its place."""
     path = folder + '/' + CONTRACT
     problems = []
-    if check_hash and digest(_carry_key(_outside(old, foreign))) != digest(_carry_key(_outside(files[path], foreign))):
+    if check_hash and (digest(_carry_key(_trim_eof(_outside(old, foreign))))
+                       != digest(_carry_key(_trim_eof(_outside(files[path], foreign))))):
         problems.append('%s does not keep the text outside its old block' % path)
     if check_links:
         have = set()
@@ -2416,7 +2430,8 @@ def _regenerate_sdlc(root):
 def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None, hook=None, tamper=None,
              dry_writes=False, check_hash=True, check_links=True, stop_on_mismatch=True, declare_first=False,
              foreign=True, stub_only=True, tail_always=True, refresh=True, write_once=True, edited_root=True,
-             follow_links=True, report_kept=True, check_carry=True, known=True, named_evidence=True):
+             follow_links=True, report_kept=True, check_carry=True, known=True, named_evidence=True, trim=True,
+             name_evidence=True):
     """migrate-context. The keyword switches after tamper exist only for the selftest's defective variants; hook
     (step, folder) runs after each step, and tamper(key, text) alters a text before it is written: key is the folder
     for a docs pair copy, `index:<path>` for a typed docs file, `carry:<folder>` for a .sdlc/ carry."""
@@ -2450,7 +2465,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
             refusals.append(edited)
         pending = {m.folder: (_append_region(_outside(m.old, foreign), m.region) if m.region else _outside(m.old, foreign))
                    for m in moves if not m.exists}
-        indexes = _index_plan(root, layout, scope, pending, write_once, named_evidence)
+        indexes = _index_plan(root, layout, scope, pending, write_once, named_evidence, trim)
         carries, pairs, sdlc_refusals = _sdlc_plan(root, known)
         refusals.extend(sdlc_refusals)
     except LayoutError as e:
@@ -2486,6 +2501,8 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
             what.append('%s/CLAUDE.md (%s)' % (pr.folder, STUB_NOTES[pr.stub]))
         out.write('remove %s: %s; %s/%s holds its procedures\n' % (pr.folder, ' + '.join(what), pr.folder, CONTRACT))
     for folder, why in skipped:
+        if why == EVIDENCE_SKIP and name_evidence:  # T-1003: docs_check.py reports the pair (D-18) until it moves
+            why += '; docs_check.py reports its pair (D-18) until it moves: onboard.py migrate-context --apply --path %s' % folder
         out.write('skip %s: %s\n' % (folder, why))
     for rel, n, what in refs:
         out.write('referrer %s (%d): %s\n' % (rel, n, what))
@@ -2530,7 +2547,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
         if not moves and not tail_always:
             return status
         # T-0996 step 2: each Contents block moves to INDEX.md; CONTEXT.md is rewritten only after the move verifies.
-        for folder, old, files in _index_plan(root, layout, scope, None, write_once, named_evidence):
+        for folder, old, files in _index_plan(root, layout, scope, None, write_once, named_evidence, trim):
             target = folder + '/' + CONTRACT
             new = dict(files)
             for p, text in files.items():
@@ -4391,6 +4408,14 @@ def _typed_base(agents_hand, context_hand=''):
         yield base
 
 
+def _diff_check(root):
+    """(exit status, output) of git diff --cached --check over the whole staged tree (T-1003)."""
+    _git(root, 'add', '-A')
+    r = subprocess.run(['git', '-C', root, 'diff', '--cached', '--check'], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, universal_newlines=True)
+    return r.returncode, r.stdout
+
+
 def _pairs_left(root):
     """Every AGENTS.md or CLAUDE.md under .sdlc/ (runtime/ excluded) and docs/, on disk."""
     found = []
@@ -4417,6 +4442,16 @@ def gate_migrate_typed(run):
             for want in ('move .sdlc: .sdlc/AGENTS.md', MIN_VERSION_LINE, 'skip %s: report evidence folder' % EVIDENCE,
                          'index docs/specs: ', 'remove .sdlc/messages: .sdlc/messages/AGENTS.md'):
                 expect(want in out, 'typed dry run does not print %r: %s' % (want, out))
+            # T-1003: the skipped evidence pair is named with the command that moves it; the printed command works.
+            named = re.findall(r'^skip %s: .*onboard\.py migrate-context --apply --path (\S+)$' % re.escape(EVIDENCE),
+                               out, re.M)
+            expect(named == [EVIDENCE], 'typed dry run: the skipped evidence pair is not named with its --path command: %s'
+                   % out)
+            rc, out, err = _mcall(run, root, apply=True)
+            expect(rc == 0, 'typed apply before the named command exited %d: %s' % (rc, err))
+            rc, out, err = _mcall(run, root, apply=True, paths=tuple(named))
+            expect(rc == 0 and not _pairs_left(root),
+                   'typed apply with the named --path: the evidence pair stays (rc %d): %s %s' % (rc, _pairs_left(root), err))
         with _copy_of(base) as root:
             rc, out, err = _mcall(run, root, apply=True)
             expect(rc == 0, 'typed apply exited %d: %s %s' % (rc, out.strip(), err.strip()))
@@ -4431,6 +4466,8 @@ def gate_migrate_typed(run):
             expect(START_PREFIX not in _text(root, 'docs/specs/' + CONTRACT),
                    'typed apply: docs/specs/CONTEXT.md keeps a managed block')
             _expect_check_clean(root, 'typed apply')
+            rc, out = _diff_check(root)  # T-1003: a moved Contents block leaves no blank line at the end of a file
+            expect(rc == 0, 'typed apply: git diff --check fails: %s' % out.strip())
             before = _snapshot(root)
             rc, out, err = _mcall(run, root, apply=True)
             expect(rc == 0 and _snapshot(root) == before, 'typed rerun exited %d or wrote files: %s' % (rc, out))
@@ -4469,6 +4506,8 @@ GATES = [
         ('removes the forwarder without verifying the carry', functools.partial(_migrate, check_carry=False)),
         ('carries a text an earlier move carried', functools.partial(_migrate, known=False)),
         ('skips a report evidence folder --path names', functools.partial(_migrate, named_evidence=False)),
+        ('leaves a blank line where a Contents block stood', functools.partial(_migrate, trim=False)),
+        ('skips an evidence pair without naming the command', functools.partial(_migrate, name_evidence=False)),
     ]),
     ('migrate-edited-root', gate_migrate_edited_root, _migrate, [
         ('applies past an edited root block', functools.partial(_migrate, edited_root=False)),

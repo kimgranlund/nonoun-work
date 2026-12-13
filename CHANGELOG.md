@@ -4,8 +4,13 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.39] - 2026-12-12
+
+Report: [docs/reports/2026-12-12-release-1-0-39.md](docs/reports/2026-12-12-release-1-0-39.md). Marketplace release: `sdlc` 1.6.5; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. `lanes.py finish` lands full-chain tickets, fanout lands keep hand edits to a typed root `AGENTS.md`, and `migrate-context` is cleaner; this repository now uses the typed folder files.
+
 ### Fixed
 
+- T-1003: `onboard.py migrate-context` leaves no trailing blank line in a `CONTEXT.md` it moves a Contents block out of, and its dry run names each skipped evidence pair with the `--path` command that moves it.
 - T-1001: `fanout.py` land regenerates the routes block of a typed repo's root `AGENTS.md` on a conflict and 3-way merges the hand-written text outside it; a conflict in that text still stops the land.
 - T-1002: `lanes.py finish` lands a full-chain ticket when every step's newest verifier passes (the `tickets.py close` rule), and records a pending step verifier dispatch.
 

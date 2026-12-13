@@ -292,7 +292,7 @@ Legacy `router:` and `protocol:` values are read and never rewritten; closed han
 6. The `.sdlc/` files are regenerated through `tickets.write_router`, which writes `INSTRUCTIONS.md`.
 7. The routes block is refreshed.
 
-A report's evidence folder is moved only when `--path` names it; a run without `--path` still skips it. Handoffs, `.sdlc/runtime/` and closed ticket folders are never touched; frozen paths only when named with `--path`.
+A report's evidence folder is moved only when `--path` names it; a run without `--path` still skips it. The run prints each skipped evidence folder with the `--path` command that moves it, because `docs_check.py` reports its AGENTS.md and CLAUDE.md as D-18 errors in a typed repo until it moves (T-1003). A Contents block that moves to `INDEX.md` leaves no blank line at the end of its `CONTEXT.md`. Handoffs, `.sdlc/runtime/` and closed ticket folders are never touched; frozen paths only when named with `--path`.
 
 ### Release order
 
