@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1004 | [1004-finish-honors-skipped-verifier](1004-finish-honors-skipped-verifier/handoff.md) | lanes.py finish honors a step's ## Skipped verifier entry as tickets.py close does | bug | L1 | P3 | none | 🔵 ready |
+| T-1004 | [1004-finish-honors-skipped-verifier](1004-finish-honors-skipped-verifier/handoff.md) | lanes.py finish honors a step's ## Skipped verifier entry as tickets.py close does | bug | L1 | P3 | none | 🟡 claimed |
 | T-1005 | [1005-issue-store-untested-cases](1005-issue-store-untested-cases/handoff.md) | Selftest the issue store on an unnumbered root and an issue closed by hand | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 965 done, 31 dropped (git log or .NNNN-* folders)
