@@ -3959,8 +3959,9 @@ def norm_title(s):
 
 
 def strip_prefix(name):
-    """name without its NNNN- prefix(es) and a closed folder's dot: '0002-beta' and '.0002-beta' -> 'beta'."""
-    if DOT_RE.fullmatch(name):
+    """name without its NNNN- prefix(es) and a closed entry's dot: '0002-beta', '.0002-beta' and '.beta' -> 'beta'.
+    T-1005: an unnumbered github-store root names a closed ticket issue '.<slug>' (merged_set), which DOT_RE misses."""
+    if DOT_RE.fullmatch(name) or SLUG_RE.fullmatch(name[1:]) and name[:1] == '.':  # closed: .<slug> too
         name = name[1:]
     while PREFIX_RE.match(name):
         name = name[5:]
@@ -6590,6 +6591,7 @@ def selftest():
         expect(f'(u) .0001-alpha plus 0002-beta, no config: the numbered-config warning fires: rc={rc} {out!r}',
                rc == 0 and 'warning' in out)
         expect("(u) strip_prefix drops a closed folder's dot", strip_prefix('.0002-beta') == 'beta')
+        expect("(u) strip_prefix drops an unnumbered closed entry's dot (T-1005)", strip_prefix('.beta') == 'beta')
 
         # (u) numbered close refuses on files outside the folder that reference it; --rewrite-refs rewrites them
         if shutil.which('git') is None:
