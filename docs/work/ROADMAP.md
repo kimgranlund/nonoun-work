@@ -5,5 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1013 | [1013-cloud-proxy-writes](https://github.com/kimgranlund/nonoun-work/issues/129) | Issue store refuses clearly in a cloud thread; docs stop claiming cloud writes | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 974 done, 31 dropped (git log or .NNNN-* folders)
