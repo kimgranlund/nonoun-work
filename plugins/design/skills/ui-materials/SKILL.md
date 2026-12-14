@@ -183,7 +183,7 @@ Each names its check. "Render" means the verification matrix in [showcase.md](re
 
 | Invariant | Check |
 |---|---|
-| Every part's box is identical in every material. Lines and borders are inset rings or shadows, never `border`. | Render (box diff across materials) |
+| Every part's box is identical in every material: a border width, if a part has one, is the same in every material and only its colour changes; lines and rings that are not that border are shadows. | Render (box diff across materials); `check.mjs`: `boxes` |
 | A material token's relief, face and layer are declared, and every token, input and attribute value used is declared. | `check.mjs`: `tokens`, `closure`, `selectors` |
 | An overlay always uses face + shadow + backdrop filter together. | Render (construction.md classifier in the consuming project) |
 | Transmission writes only overlay tokens, the display shadow, the display cover and `--glass-k`. | `check.mjs`: `reach`, `reachRow` |

@@ -47,7 +47,7 @@ step, in a lit one by its inward shadow.
   non-text (`apca.ui`) against its neighbour. ui-colors reports that contrast for `border-strong` on the page
   (`system.json` › `contrast`) and never fixes a miss. This skill states no contrast ratio of its own and does not claim
   WCAG's non-text contrast criterion: ui-colors lists the WCAG ratio only as information (`ratio`). If fill can't do it, give the part an even 1px ring of the strong line (`--field-shadow: inset 0 0 0
-  1px var(--line-strong)`), or use `delineation: line`. Never use `border` for it, and never mark only one side: a baseline
+  1px var(--line-strong)`), or use `delineation: line`. Never use a border whose width changes between materials for it, and never mark only one side: a baseline
   under a field or a highlight along its top reads as a 3D lip, however faint, and an unlit material has no light direction.
   Row dividers inside a list or table are the exception, because they separate rows, not edges.
 - An opaque overlay sits on the same colour as raised parts. Where its fill equals what it floats over, keep ui-geometry's
