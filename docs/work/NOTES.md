@@ -423,3 +423,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: tickets.py:3964 `strip_prefix` fix is a behavior change in a shipped script, not only a selftest; the handoff names only selftest cases, so the maintainer may want it called out in the changelog.
 - note: no builder report exists in the artifacts dir; claims were checked from the diff and the runs above. No red-checkpoint deviation was printed by redck.py (no `(red)` criteria).
+
+## T-1010: dev-tools ships the claude-code-projects skill (2026-12-13)
+
+- note: red-checkpoint deviations: `redck.py deviations` printed no process deviation lines; the handoff has no (red) criteria.

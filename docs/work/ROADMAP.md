@@ -8,6 +8,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1007 | [1007-redck-subshell-criteria](https://github.com/kimgranlund/nonoun-work/issues/123) | A (red) criterion that starts with ( gets its red checkpoint or a deviation | bug | L2 | P2 | none | 🟡 claimed |
 | T-1008 | [1008-typed-sdlc-prose](https://github.com/kimgranlund/nonoun-work/issues/124) | Typed repos: .sdlc INSTRUCTIONS and by-hand name the typed files | bug | L1 | P2 | none | 🟡 claimed |
 | T-1009 | [1009-onboard-typed-routers-refresh](https://github.com/kimgranlund/nonoun-work/issues/125) | Onboard in typed repos: migrate v1 topics pairs, extend the refresh rule | chore | L1 | P2 | none | 🟡 claimed |
-| T-1010 | [1010-claude-code-projects-skill](https://github.com/kimgranlund/nonoun-work/issues/126) | dev-tools ships the claude-code-projects skill | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 968 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 969 done, 31 dropped (git log or .NNNN-* folders)
