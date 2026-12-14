@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:cbdc243011ff -->
+<!-- sdlc:managed:start v1 sha256:00243db1f1cc -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -17,12 +17,11 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 
 - proposed: 0
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1033 wireframe-review corpus-graph and implementation-ownership checks fail on main (docs/work/1033-wireframe-red-checks), claimed by nonoun-author 2026-12-14
-  - T-1034 check-design.sh --changed misses skills that read another skill's code (docs/work/1034-design-gate-dependents), claimed by nonoun-author 2026-12-14
 - paused: 0
 - blocked: 0
-- done: 995
+- done: 996
 - dropped: 31
 
 Create, claim and close a ticket: follow [`INSTRUCTIONS.md`](INSTRUCTIONS.md), which holds the procedures and the folder layout.

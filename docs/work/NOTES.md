@@ -525,3 +525,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1032: ui-geometry --emit css drops a floored row's floor (2026-12-14)
 
 - note: the committed test covers standard, ladder and affine only; standard-32 holds too (checked by hand above) but has no test line.
+
+## T-1034: check-design.sh --changed misses skills that read another skill's code (2026-12-14)
+
+- note: scripts/check-design.sh --changed now also selects ui-frameworks and ui-showcase-bento for a ui-colors change (they name ui-colors paths); wider than the ticket's example, consistent with its Goal.
