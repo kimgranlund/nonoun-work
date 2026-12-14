@@ -2,7 +2,7 @@
 id: T-1005
 title: "Selftest the issue store on an unnumbered root and an issue closed by hand"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -23,3 +23,14 @@ The GitHub issue store (T-0997) has selftest cases for a ticket root without num
 - A `ticket_issues.py selftest` case on an unnumbered root: new, claim, close and roadmap run against the fake gh, and check is ok; a mutated copy that drops the unnumbered handling goes red.
 - A case where the fake closes a ticket issue with no `status:` label change (closed by hand): the merged set shows it done, a dependent claim passes, and roadmap lists it closed; a mutated copy without the label fallback goes red.
 - Every gh call stays on the fake; `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-13 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 35f7223ee094
+- Changed: see commits
+- Commits: 39ec702 T-1005: issue store selftests for an unnumbered root and an issue closed by hand; strip_prefix fix; aef2c87 T-1005: record lane T-1005-t1005
+- Check: 1 A `ticket_issues.py selftest` case on an unnumbered root (new, claim, close, roadmap on the fake ...: pass
+- Check: 2 A case where an issue is closed by hand (no `status:` label change): merged set shows it done, a ...: pass
+- Check: 3 Every gh call stays on the fake; `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` ex...: pass
+- Follow-up: note: tickets.py:3964 strip_prefix fix is a behavior change in a shipped... -> notes.md
+- Follow-up: note: no builder report exists in the artifacts dir; claims were checked... -> notes.md

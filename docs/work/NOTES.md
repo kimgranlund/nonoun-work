@@ -418,3 +418,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1004: lanes.py finish honors a step's ## Skipped verifier entry as tickets.py close does (2026-12-13)
 
 - note: redck.py deviations printed no process deviation lines; no (red) criteria in the handoff.
+
+## T-1005: Selftest the issue store on an unnumbered root and an issue closed by hand (2026-12-13)
+
+- note: tickets.py:3964 `strip_prefix` fix is a behavior change in a shipped script, not only a selftest; the handoff names only selftest cases, so the maintainer may want it called out in the changelog.
+- note: no builder report exists in the artifacts dir; claims were checked from the diff and the runs above. No red-checkpoint deviation was printed by redck.py (no `(red)` criteria).
