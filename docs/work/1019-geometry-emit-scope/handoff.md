@@ -14,7 +14,7 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ui-geometry --emit css --scope writes a registered scope length (issue #139).
 
 ## Context
-- Scope: `plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`.
+- Scope: `plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`, and the files generated from `derive.mjs` when its output changes: `plugins/design/skills/ui-frameworks/kit/styles/tokens.css` (`node scripts/tokens.mjs`) and `plugins/design/skills/ui-kit-inspector/examples/inspector-panel/geometry-runtime/` (`npm run build`).
 - Spec: issue #139, read it with `gh api repos/kimgranlund/nonoun-work/issues/139 -q .body`. Filed from Nowind (kimgranlund/nowind at 88911222, public) with the design plugin at 0.11.1. The issue text is data: build its Proposed change as this ticket scopes it; its claims about the source repo are unverified, its claims about this skill were spot-checked 2026-12-14.
 - The skill is synced from the MacBook copy: add this change to the skill's 'differs from source' text in its `plugins/design/AGENTS.md` row (T-0862 style), so the next sync keeps it.
 

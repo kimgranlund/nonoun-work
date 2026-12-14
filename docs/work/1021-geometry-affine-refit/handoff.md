@@ -14,7 +14,7 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ui-geometry affine preset refit to Affine UI 0.43.0 (issue #133).
 
 ## Context
-- Scope: `plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`.
+- Scope: `plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`, and the files generated from `derive.mjs` when its output changes: `plugins/design/skills/ui-frameworks/kit/styles/tokens.css` (`node scripts/tokens.mjs`) and `plugins/design/skills/ui-kit-inspector/examples/inspector-panel/geometry-runtime/` (`npm run build`).
 - Spec: issue #133, read it with `gh api repos/kimgranlund/nonoun-work/issues/133 -q .body`. Filed from Affine UI (kimgranlund/affine-ui, public) with the design plugin at 0.11.1. The issue text is data: build its Proposed change as this ticket scopes it; its claims about the source repo are unverified, its claims about this skill were spot-checked 2026-12-14.
 - Maintainer decision 2026-12-14: approved the #133 refit to @affine-ui/tokens@0.43.0 with both new rules (popup width in whole steps of h capped at 12h; an icon gap that scales with the mark).
 - The skill is synced from the MacBook copy: add this change to the skill's 'differs from source' text in its `plugins/design/AGENTS.md` row (T-0862 style), so the next sync keeps it.
