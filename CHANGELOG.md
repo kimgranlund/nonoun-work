@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- T-1014: `dev-tools` ships `app-as-cli`: design, retrofit or audit an app so every action is a named command applied as data through one kernel, with GUI, agent, shell, MCP and CI as thin clients.
+
 ## [1.0.44] - 2026-12-14
 
 ### Changed
