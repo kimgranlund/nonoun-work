@@ -498,3 +498,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1025: ui-materials recess, pressed, display and etch shadows use the inset series (2026-12-14)
 
 - note: lighting.md writes the series lengths as `y_k blur_k` placeholders rather than numbers. This is intentional and the doc states it, but a reader needs to run `derive.mjs --elevation inset-<level>` to get the numbers.
+
+## T-1026: ui-materials request.mjs --css emits paint roles for any palette (2026-12-14)
+
+- note: plugins/design/skills/ui-materials/scripts/request.mjs: `--signal` is also accepted and printed, beyond the four flags criterion #1 names. This is consistent with paint.json's `signal` base (lamp-glow).

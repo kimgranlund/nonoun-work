@@ -3,7 +3,7 @@ id: T-1026
 issue: 153
 title: "ui-materials request.mjs --css emits paint roles for any palette"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,14 @@ ui-materials request.mjs --css emits paint roles for any palette (issue #138).
 - (red) `plugins/design/skills/ui-materials/scripts/check.mjs` checks that `request.mjs --css`, given the shade, face and ground a default ui-colors system resolves, prints the same role names and values (to 1e-4) as that system's `translucent` output; a copy of `paint.json` with one alpha changed fails it.
 - `cd plugins/design/skills/ui-materials && node scripts/check.mjs` exits 0.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 332950947899
+- Changed: see commits
+- Commits: 3da67ff T-1026: ui-materials request.mjs --css emits paint roles for any palette; 0f88072 T-1026: record lane T-1026-t1026
+- Check: 1 `request.mjs --css` with `--shade`, `--dark-shade`, `--face`, `--ground` prints every paint role ...: pass
+- Check: 2 (red) check.mjs checks that `request.mjs --css`, given the shade, face and ground a default ui-co...: pass
+- Check: 3 `cd plugins/design/skills/ui-materials && node scripts/check.mjs` exits 0: pass
+- Check: 4 `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SD...: pass
+- Follow-up: note: plugins/design/skills/ui-materials/scripts/request.mjs: --signal is... -> notes.md
