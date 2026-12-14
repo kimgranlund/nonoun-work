@@ -230,6 +230,24 @@ test('focus ring meets its px floor', () => {
   for (const n of [12, 14]) assert.ok(bad.some((f) => f.startsWith(`${n}: w`)), `minWidth 0 passes at n ${n}: ${bad.join('; ')}`)
 })
 
+test('--emit css keeps the focus ring rows: w as max(2px, its line), w and o to whole px under crisp, equal to derive() at every n', () => {
+  const ids = ['controls.focus.ring-width-w', 'controls.focus.ring-offset-o', 'controls.focus.ring-outer-radius', 'controls.focus.ring-centre-radius', 'controls.focus.clearance-needed']
+  // Reads a declaration at font size n: lengths in px, 1em = n, calc/max/round(…, 1px) as CSS computes them (round half up).
+  const at = (css, n) => Function('R', `return ${css.replace(/1em/g, String(n)).replace(/(\d)px/g, '$1').replace(/calc\(/g, '(').replace(/max\(/g, 'Math.max(').replace(/round\(/g, 'R(')}`)((x, s) => Math.round(x / s) * s)
+  for (const preset of [PRESETS.ladder, PRESETS.standard]) {
+    const E = new Map(emit({ preset }).map((e) => [e.id, e]))
+    for (const id of ids) {
+      assert.ok(E.has(id), `${preset.name ?? 'standard'} emit drops ${id}`)
+      for (let n = preset.unit.nMin; n <= 24; n++) close(at(E.get(id).css, n), derive({ preset, n }).find((r) => r.id === id).px)
+    }
+  }
+  const w = emit({ preset: PRESETS.ladder }).find((e) => e.id === ids[0]).css
+  assert.match(w, /^round\(max\(2px, /)
+  assert.equal(at(w, 12), 2, 'ladder w at n 12 holds the floor (its line gives 1.125)')
+  // negative control: without the floor, the same line is under 2px at n 12
+  assert.ok(at(w.replace('max(2px, ', 'max(0px, '), 12) < 2)
+})
+
 test('hit targets: 32px controls meet 24px pointer targets; touch needs 6px each side', () => {
   const rows = derive()
   close(val(rows, 'expansion of h (pointer)').px, 0)

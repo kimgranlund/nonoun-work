@@ -293,11 +293,12 @@ export function crisp(Praw, n, density = 'default') {
   const u = P0.unit.a * n + P0.unit.b
   if (!(u > 0)) return P0
   // Tethered values resolve at n: an icon size of 'F' is the text size, n px.
-  // The ring width is a px floor, read in the controls unit: w = max(minWidth, a·q).
-  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = tierUnit(P0, 'controls', n)
-  const P = { ...P0, focus: { ...F0, width: Math.max((F0.minWidth ?? 0) / uC, F0.width) }, icons: Object.fromEntries(Object.entries(P0.icons).map(([k, v]) => [k, v === 'F' ? n / u : v])) }
+  // The ring width is a px floor, read in the controls unit: w = max(minWidth, a·q). emit() reads the raw ring (RAW_RING).
+  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = tierUnit(P0, 'controls', n), raw = Praw[RAW_RING] === true
+  const P = { ...P0, focus: { ...F0, width: raw ? F0.width : Math.max((F0.minWidth ?? 0) / uC, F0.width) }, icons: Object.fromEntries(Object.entries(P0.icons).map(([k, v]) => [k, v === 'F' ? n / u : v])) }
   if (P.crisp === false) return P
-  const snapC = (x) => roundEven(x * uC) / uC
+  // The ring rounds half up, as CSS round() does, so the --emit css form gives the same px.
+  const snapC = (x) => (raw ? x : Math.round(x * uC) / uC)
   const snapQ = (x) => roundEven(x * u) / u
   // The slot snaps to an even px count, so an icon centres on whole px and h = S + 2I stays even (40 at 16px, not 41).
   const slot = (2 * roundEven((P.slot * u) / 2)) / u
@@ -724,18 +725,49 @@ export function wholeness({ preset = PRESETS.standard, from, to = 24, ...o } = {
  */
 export function emit(o = {}) {
   const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
-  const out = [], names = new Set()
+  const out = [], names = new Set(), ring = ringEmit(o), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
   for (const r of lines(o)) {
-    if (!r.line || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
+    const rg = ring?.[r.id]
+    if ((!r.line && !rg) || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
     const name = `--${r.id.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
     if (names.has(name)) throw new Error(`emit: two rows would share the name ${name}`)
     names.add(name)
-    const { a, b } = r.line, em = (a * 16 + b) / 16, ratio = frac(em)
+    const em = rg ? at16.get(r.id) / 16 : (r.line.a * 16 + r.line.b) / 16, ratio = frac(em)
     if (ratio === null) continue
-    out.push({ id: r.id, name, line: r.line, text: lineText(r.line), px: r.px, css: a === 0 ? `${fmt(b)}px` : `calc(${fmt(a)} * 1em${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${fmt(Math.abs(b))}px`})`, fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
+    out.push({ id: r.id, name, line: rg ? null : r.line, text: rg ? rg.text : lineText(r.line), px: r.px, css: rg ? rg.css : css(r.line), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
   }
   return out
 }
+
+/** A preset key, never in JSON: crisp() leaves the focus ring without its floor and its snap, so emit() can read its lines. */
+const RAW_RING = Symbol('raw ring')
+/** The focus rows emit() writes as their raw line around w and o: [id, the share of w, the share of o]. */
+const RING_ROWS = [['controls.focus.ring-width-w', 1, 0], ['controls.focus.ring-offset-o', 0, 1], ['controls.focus.ring-outer-radius', 1, 1], ['controls.focus.ring-centre-radius', 0.5, 1], ['controls.focus.clearance-needed', 1, 1]]
+
+/**
+ * The focus rows as CSS, keyed by row id: w = max(minWidth, its line) and, when crisp, w and o each round(…, 1px); a row
+ * built on them is its raw line less its share of w and o, plus that share of the CSS w and o. Null when the raw ring is
+ * not a line, or the ring needs neither floor nor snap (affine: w = 2 at every n), so its rows stay plain lines.
+ */
+function ringEmit(o) {
+  const preset = o.preset ?? PRESETS.standard, F = { ...PRESETS.standard.focus, ...preset.focus }, crispOn = preset.crisp !== false
+  const raw = new Map(lines({ ...o, preset: { ...preset, [RAW_RING]: true } }).map((r) => [r.id, r.line]))
+  const Lw = raw.get(RING_ROWS[0][0]), Lo = raw.get(RING_ROWS[1][0]), min = F.minWidth ?? 0
+  if (!Lw || !Lo || (!crispOn && Lw.a === 0 && Lw.b >= min)) return null
+  const rnd = (x) => (crispOn ? `round(${x}, 1px)` : x)
+  const W = rnd(min ? `max(${fmt(min)}px, ${css(Lw)})` : css(Lw)), O = rnd(css(Lo))
+  const wText = `w = max(${fmt(min)}, ${lineText(Lw)})`, oText = `o = ${lineText(Lo)}`
+  const out = {}
+  for (const [id, kw, ko] of RING_ROWS) {
+    const L = raw.get(id); if (!L) continue
+    const rest = { a: L.a - kw * Lw.a - ko * Lo.a, b: L.b - kw * Lw.b - ko * Lo.b }, clean = (x) => Math.round(x * 1e9) / 1e9
+    rest.a = clean(rest.a); rest.b = clean(rest.b)
+    const terms = [...(rest.a || rest.b ? [css(rest)] : []), ...(kw ? [kw === 1 ? W : `${fmt(kw)} * ${W}`] : []), ...(ko ? [ko === 1 ? O : `${fmt(ko)} * ${O}`] : [])]
+    out[id] = { css: terms.length === 1 ? terms[0] : `calc(${terms.join(' + ')})`, text: `${rest.a || rest.b ? `${lineText(rest)} + ` : ''}${[kw && `${kw === 1 ? '' : fmt(kw)}w`, ko && 'o'].filter(Boolean).join(' + ')}; ${kw ? wText : ''}${kw && ko ? ', ' : ''}${ko ? oText : ''}${crispOn ? `, ${kw && ko ? 'each ' : ''}to whole px` : ''}` }
+  }
+  return out
+}
+const css = ({ a, b }) => (a === 0 ? `${fmt(b)}px` : `calc(${fmt(a)} * 1em${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${fmt(Math.abs(b))}px`})`)
 
 /** A row's stable id: tier.group.symbol, lower-case, with runs of other characters as one hyphen. */
 export const rowId = (tier, group, symbol) => [tier, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
