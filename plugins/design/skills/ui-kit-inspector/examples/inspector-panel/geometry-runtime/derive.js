@@ -3,6 +3,7 @@
 //   node derive.mjs --n 16 --density loose --kappa 0.5 [--kappa-card 1] [--card 4] [--width 1280 --columns 12]
 //                   [--preset affine (default) | ladder | standard | ./my-preset.json] [--json]
 //   node derive.mjs --elevation popup|raised|floating|modal|all|<s> [--layers 5] [--scheme light|dark] [--n 14]
+//   node derive.mjs --elevation inset-pressed|inset-recessed|inset-display|inset [--layers 3] [--scheme dark]   (the inset series for recesses)
 //   node derive.mjs --viewport 1024 [--dpr 2]   (n from the fluid scale; lengths off the device grid are listed)
 //   node derive.mjs --tier controls|collections|containers|layout   (one tier, with the shared unit)
 //   node derive.mjs --containers [--card 4 --popover 3 --dialog 6 --nest 0.5]   (padding, gap, radius for every container; popover and dialog default to ¾d and 1½d)
@@ -53,6 +54,8 @@ export const PRESETS = {
       decay: 0.75,      // λ: each layer's alpha is λ times the one before
       budget: { light: 0.19, dark: 0.45 },  // B_α: the alphas sum to this, whatever the level
       levels: { raised: 0.5, popup: 1, floating: 1.5, modal: 2 },  // s
+      // inset series for recesses: the same e.y, ρ, k_a, β, σ, θ and λ; its own L, budget B_i and levels (whole s keeps every length on ¼q)
+      inset: { layers: 2, budget: { light: 0.12, dark: 0.3 }, levels: { pressed: 1, recessed: 2, display: 3 } },
     },
     focus: { width: 0.5, offset: 0.5, minWidth: 2 }, // ring w and offset o, in q; minWidth, in px, is w's floor (an accessibility floor, as T_hit)
     targets: { pointer: 24, touch: 44 },            // minimum hit target T_hit, in px (an accessibility floor, not a multiple of q)
@@ -207,11 +210,15 @@ export const capOffset = ({ ascent, descent, cap }) => (ascent - descent - cap) 
  *   y_k = e.y · s · ρ^(k − k_a),  blur_k = β·y_k,  spread_k = −σ·y_k,  x_k = y_k·tan θ   (lengths, in q)
  *   α_k = B · (1 − λ)·λ^k / (1 − λ^L)                                                   (alpha, independent of s)
  * The level scales the lengths, never the alpha: a higher surface casts a wider halo, not a darker one.
+ * Level 'inset-<name>' (pressed, recessed, display) is the inset series for recesses: the same equations and constants,
+ * with elevation.inset's layer count, budget B_i and levels.
  * Returns the layers and the composite alpha where all of them overlap, 1 − Π(1 − α_k).
  */
 export function elevation({ preset = PRESETS.standard, level = 'popup', layers, scheme = 'light', round = false } = {}) {
-  const E = { ...PRESETS.standard.elevation, ...preset.elevation }
-  const s = typeof level === 'number' ? level : E.levels[level]
+  const D = { ...PRESETS.standard.elevation, ...preset.elevation }
+  const inset = typeof level === 'string' && level.startsWith('inset-')
+  const E = inset ? { ...D, ...PRESETS.standard.elevation.inset, ...preset.elevation?.inset } : D
+  const s = typeof level === 'number' ? level : E.levels[inset ? level.slice(6) : level]
   if (!(s > 0)) throw new Error(`unknown elevation level ${level}`)
   const L = layers ?? E.layers, B = E.budget[scheme], lam = E.decay
   const tan = Math.tan((E.angle * Math.PI) / 180)
@@ -224,7 +231,7 @@ export function elevation({ preset = PRESETS.standard, level = 'popup', layers, 
     out.push({ k, x: y * tan, y, blur: E.blur * y, spread: -E.spread * y, alpha })
   }
   const composite = 1 - out.reduce((p, l) => p * (1 - l.alpha), 1)
-  return { level, s, scheme, layers: out, composite }
+  return { level, s, scheme, inset, layers: out, composite }
 }
 
 /**

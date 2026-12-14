@@ -192,6 +192,39 @@ test('elevation: five layers add a halo at 4q, keep the budget, and fade monoton
   assert.ok(e.composite < 0.19 && e.composite > 0.17)
 })
 
+// Faults of an inset series against its rules; [] when it holds. The negative control below feeds it a broken copy.
+function insetFaults(e, beta, budget) {
+  const f = [], ls = e.layers
+  for (const l of ls) {
+    if (Math.abs(l.blur - beta * l.y) > 1e-9) f.push(`k${l.k}: blur ${l.blur} ≠ β·y`)
+    for (const len of [l.x, l.y, l.blur, l.spread]) if (Math.abs(4 * len - Math.round(4 * len)) > 1e-9) f.push(`k${l.k}: ${len} is not a multiple of ¼q`)
+  }
+  for (let k = 1; k < ls.length; k++) if (!(ls[k].alpha < ls[k - 1].alpha)) f.push(`k${k}: alpha does not fall`)
+  const sum = ls.reduce((a, l) => a + l.alpha, 0)
+  if (Math.abs(sum - budget) > 1e-9) f.push(`Σα ${sum} ≠ ${budget}`)
+  return f
+}
+
+test('inset elevation: blur = β·y, alpha falls, Σα = the inset budget at every level and every L, lengths multiples of ¼q', () => {
+  for (const [name, preset] of Object.entries(PRESETS)) {
+    const E = { ...P.elevation, ...preset.elevation }, I = { ...P.elevation.inset, ...preset.elevation?.inset }
+    for (const level of Object.keys(I.levels)) for (const scheme of ['light', 'dark']) for (let L = 1; L <= 6; L++) {
+      const e = elevation({ preset, level: `inset-${level}`, layers: L, scheme })
+      assert.equal(e.layers.length, L)
+      assert.deepEqual(insetFaults(e, E.blur, I.budget[scheme]), [], `${name} inset-${level} L${L} ${scheme}`)
+    }
+  }
+  const pressed = elevation({ level: 'inset-pressed' }), recessed = elevation({ level: 'inset-recessed' })
+  assert.deepEqual(pressed.layers.map((l) => [l.y, l.blur]), [[0.25, 0.5], [0.5, 1]])
+  assert.deepEqual(recessed.layers.map((l) => [l.y, l.blur]), [[0.5, 1], [1, 2]])
+  recessed.layers.forEach((l, k) => close(l.alpha, pressed.layers[k].alpha))
+  assert.throws(() => elevation({ level: 'inset-popup' }), /unknown elevation level/)
+  // negative control: a copy with one alpha raised breaks the budget and the fall
+  const bad = { ...recessed, layers: recessed.layers.map((l) => ({ ...l })) }
+  bad.layers[1].alpha += 0.05
+  assert.ok(insetFaults(bad, P.elevation.blur, P.elevation.inset.budget.light).length >= 2)
+})
+
 test('elevation: a continuous level and a light angle', () => {
   const custom = { ...P, elevation: { ...P.elevation, angle: 45, spread: 0.25 } }
   const e = elevation({ preset: custom, level: 1.25 })

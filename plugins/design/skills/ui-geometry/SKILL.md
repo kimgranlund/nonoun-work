@@ -22,7 +22,7 @@ Read the row whose question is open. Paths are relative to this file.
 | What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas and packing belong to ui-showcase-bento |
 | Which archetype is a preset or a page, or what are an archetype's dials? | `node scripts/derive.mjs --archetype <name>`; `references/archetypes.json`; `references/equations.md` › 20 | Asked for a named character (editorial, fashion, an instrument), or classifying a fitted project |
 | Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or evaluate `scripts/observe.js` in the page and score the result with `node scripts/archetypes.mjs observed.json`; `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
-| How do I define another system? | Presets, below, and `PRESETS.standard` in `scripts/derive.mjs` | Writing a preset file; unknown keys are refused |
+| How do I define another system? | Presets, below, and `PRESETS.standard` in `scripts/derive.mjs` | Writing a preset file |
 | Which lengths are whole px unrounded, on what line? | `derive.mjs --whole`, `--lines`, `--emit css` (`--scope F` when elements set their own font size), `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
 
 
@@ -31,11 +31,11 @@ Read the row whose question is open. Paths are relative to this file.
 1. **Line and unit.** F = n. A length is a line a·n + b: a multiple of q = a_q·n + b_q, or its own line in an exact preset. A nested scope with its own n′ restarts the whole system.
 2. **Inset.** I_δ is one value per density. Density reaches spacing only through I.
 3. **Control.** g_c is the fixed gutter, m_c = I − g_c the margin, S the slot, h = S + 2I the height.
-4. **Frames.** A card has a depth d from a ladder that moves depthStep·ΔI per density step (the preset's `spacing.depthStep`; 2·ΔI = one q in the standard preset: 3q, 4q, 5q), so cards grow with their contents; popover and dialog follow at ¾d and 1½d. A panel of controls is a card at d = 2I. A page section shares the page edge and pads only above and below. Segmented hosts and control frames (menu, listbox) both pad d_c = ¾q around items h − 2d_c, so one item plus its padding is exactly h.
+4. **Frames.** A card's depth d moves `spacing.depthStep`·ΔI per density step (one q in standard: 3q, 4q, 5q), so cards grow with their contents; popover and dialog follow at ¾d and 1½d. A panel of controls is a card at d = 2I. A page section shares the page edge and pads only above and below. Segmented hosts and control frames (menu, listbox) both pad d_c = ¾q around items h − 2d_c, so one item plus its padding is exactly h.
 5. **Curvature.** κ ∈ [0, 1] is set per dial: control, frame, card and panel (the `--kappa-*` flags). Layout has no curvature. Radii are concentric within a tier, and the chain restarts at a tier boundary.
 6. **Spacing.** Every gap is a row of the gap table (`references/equations.md` › 7). The main ones: the full padding p (the depth d in a card) between groups, under a header and before actions, half of it (p/2) between blocks inside a group, the label inset 2I between form fields and table columns, I under a group caption, g_c under a field label and between parts that belong together, or 0 between joined parts. Three label levels, three gaps. Text sits at T = 2I from the edge of every control, menu, list and table, so text in a stack lines up.
 7. **Floors.** Hit targets, the focus ring width (2px) and the reading measure are set in px and characters, not q. The geometry is checked against them, never scaled to fit them.
-8. **Elevation.** A shadow is L layers in a geometric series. A level scales their lengths, never their alpha, so a higher level casts a wider halo, not a darker one.
+8. **Elevation.** A shadow is L layers in a geometric series. A level scales their lengths, never their alpha, so a higher level casts a wider halo, not a darker one. A recess takes the inset series, with its own L_i and B_i.
 9. **Tiers.** Controls, collections, containers and layout each own their constants. A tier reads only the values its row of the Tiers table names, all from tiers below it, so each can be fitted, tuned or adopted alone.
 
 ## Presets
@@ -58,6 +58,7 @@ A preset fixes the constants. The equations never change. **ladder** is standard
 | e.y, ρ, k_a, β, σ, θ | elevation: key offset, layer ratio, anchor layer, blur ratio, spread ratio, light angle | 1, 2, 2, 2, 0, 0° |
 | L, λ, B_α | layers, alpha decay, alpha budget (light / dark) | 4, ¾, 0.19 / 0.45 |
 | s | elevation levels: raised, popup, floating, modal | ½, 1, 1½, 2 |
+| L_i, B_i | inset series (recesses): layers, budget; levels pressed, recessed, display | 2, 0.12 / 0.30; 1, 2, 3 |
 | w, o | focus ring width and offset; w = max(minWidth, ½q), minWidth 2px; whole px when crisp | ½, ½ |
 | T_hit | hit targets, pointer / touch (px) | 24 / 44 |
 | b | border (px) | 1 |
@@ -75,7 +76,7 @@ To define another system, write a JSON file with any of the keys from `PRESETS.s
 
 1. Fix the preset, n, δ, κ for each tier and d. The default is affine (`--preset ladder` or `standard` for the 30 and 32px unit systems; an `--archetype` starts from standard). Dial defaults: in the unit presets δ = default, κ = κ_s (½ for cards, so R = d + 2q) and d = 4; in affine r = n − 6 and d = S.
 2. Compute q, I, m_c and h. Then compute the tier that is asked for, from `references/equations.md`.
-3. For a full table, run `node scripts/derive.mjs --n <n> --density <δ> --kappa <κ>`. Add `--kappa-control`, `--kappa-frame`, `--kappa-card` or `--kappa-panel` to split tiers. Use `--card <d>`, `--width <px> --columns <N>` for a grid, `--preset <file.json>` for another system, `--archetype <name>` to start from an archetype's dials and print its bands, and `--json` for data. `--viewport <px>` takes n from the fluid scale; `--dpr <x>` lists lengths off the device grid. For every container's padding, gap and radius run `--containers [--card 4 --nest 0.5]` (section 19; `--popover`/`--dialog` fix those depths). For shadows run `--elevation <level|s|all> [--layers 5] [--scheme dark]`. Its header lists every flag.
+3. For a full table, run `node scripts/derive.mjs --n <n> --density <δ> --kappa <κ>`. Add `--kappa-<tier>` (control, frame, card, panel) to split tiers. Use `--card <d>`, `--width <px> --columns <N>` for a grid, `--preset <file.json>` for another system, `--archetype <name>` to start from an archetype's dials and print its bands, and `--json` for data. `--viewport <px>` takes n from the fluid scale; `--dpr <x>` lists lengths off the device grid. For every container's padding, gap and radius run `--containers [--card 4 --nest 0.5]` (section 19; `--popover`/`--dialog` fix those depths). For shadows run `--elevation <level|s|all> [--layers 5] [--scheme dark]` (`inset-<level>` or `inset` for recesses). Its header lists every flag.
 4. Check that the identities below hold. A value that breaks one is wrong.
 5. Report a table with the columns symbol, expression, q, px. Flag any px that falls off the whole-pixel grid.
 
@@ -96,7 +97,7 @@ To define another system, write a JSON file with any of the keys from `PRESETS.s
 - Ladder: crisp h = 6n − 54 at n 12, 13, 14, 15, 17 and 19 (18 … 60), h = S + 2I. Checked: "ladder: crisp h = 6n − 54", with standard at 14 as the negative control.
 - Crisp: at every n, I and g_c snap to whole px and S to even px, and depths and gaps snap to whole px. Radii may land on half px at odd q. Set `crisp: false` for exact q. Checked: "crisp: at 16px every padding, gap and height is a whole px".
 - Lines and exact presets (› 21). Checked: "affine: every source line is derived" and "wholeness: affine, with unit presets as negative controls".
-- Elevation: blur_k = β·y_k. Σα_k = B_α at every level and every L. α falls with k, so the contact layer is the darkest. Layer k_a sits at e.y·s. Checked: the five "elevation" tests.
+- Elevation: blur_k = β·y_k. Σα_k = B_α at every level and every L. α falls with k, so the contact layer is the darkest. Layer k_a sits at e.y·s. Inset: the same with B_i, lengths on ¼q. Checked: the five "elevation" tests and "inset elevation".
 - Gaps: inside a padded container no gap exceeds its largest padding. Checked: "no gap exceeds its container's padding".
 
 ## Tiers
@@ -114,7 +115,7 @@ A control in a card reads κ_control, never the card's R. Two tiers share one ch
 
 ## Fitting a project
 
-To find the system an existing project follows, read `references/fit.md`. In short, collect lengths from the rendered components (`scripts/collect.js` in the page) or from tokens, run `node scripts/fit.mjs lengths.json --md report.md --preset-out fitted.json --html compare.html`, check the result, then report per tier and show the before/after canvas. The fitted preset runs through `derive.mjs --preset fitted.json` like any other.
+Read `references/fit.md`. Collect lengths from the rendered components (`scripts/collect.js` in the page) or from tokens, run `node scripts/fit.mjs lengths.json --md report.md --preset-out fitted.json --html compare.html`, check the result, report per tier and show the before/after canvas. `derive.mjs --preset fitted.json` runs the fitted preset.
 
 ## Commands
 
@@ -133,8 +134,8 @@ Paths are relative to this file's folder. Run the calculator by its full path fr
 - `references/fit.md`: fitting a project: the tiers, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template and the canvas.
 - `references/terms.json`: the symbols and words of this skill, one meaning each, with how the sibling skills use the same words.
 - `scripts/derive.mjs`: the calculator and its presets. `scripts/derive.test.mjs` asserts the identities (`node --test`).
-- `references/dimensions.json`: the nine dimensions measured pages vary along, six of them named, with each archetype's mean on each. `scripts/dimensions.mjs` gives a measured page its position on them (`node scripts/dimensions.mjs observed.json`); `scripts/dimensions.test.mjs` checks it.
+- `references/dimensions.json`: the nine dimensions measured pages vary along, six of them named, with each archetype's mean on each. `node scripts/dimensions.mjs observed.json` places a measured page on them; `scripts/dimensions.test.mjs` checks it.
 - `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials), with each observable's meaning and scale. `scripts/archetypes.mjs` scores a preset or values against them; `scripts/archetypes.test.mjs` checks the file and the dials.
-- `scripts/observe.js`: the in-page observer (63 of the 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the nine that need a screenshot or a second load, and ranks the archetypes; `scripts/observe.test.mjs` keeps its names in step with `references/archetypes.json`.
+- `scripts/observe.js`: the in-page observer (63 of the 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the nine needing a screenshot or a second load, and ranks the archetypes; `scripts/observe.test.mjs` keeps its names in step with `references/archetypes.json`.
 - `scripts/docs.mjs`: writes and checks the generated tables. `scripts/terms.mjs`: checks `terms.json` against what the scripts emit.
 - `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page); `ROLES` is the one list of length roles. `scripts/collect.js`: the in-page length collector. `scripts/fit.test.mjs` tests both against the standard preset and a Tailwind-like project.
