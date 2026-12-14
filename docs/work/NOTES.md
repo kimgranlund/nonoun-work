@@ -466,3 +466,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1023: ui-materials a part with a border width paints its bevel on that border (2026-12-14)
 
 - note: check.sh --changed prints "nothing to check" for this diff, so criterion #4's second half is satisfied but exercises no checker; the real evidence is the ui-materials check.mjs run.
+
+## T-1024: ui-materials nested presets use @scope before the toggle chain (2026-12-14)
+
+- note: criteria #1 and #2 are doc-content criteria checked by reading the diff; no command can go red for them beyond absence, which the base (no 'Nesting presets' text) shows.

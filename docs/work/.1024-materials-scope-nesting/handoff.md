@@ -3,7 +3,7 @@ id: T-1024
 issue: 151
 title: "ui-materials nested presets use @scope before the toggle chain"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -26,3 +26,14 @@ ui-materials nested presets use @scope before the toggle chain (issue #140).
 - `plugins/design/skills/ui-materials/references/construction.md`'s verification checklist asks to render one part in a preset region nested inside another, in both orders, and to assert a property only the outer table sets.
 - `cd plugins/design/skills/ui-materials && node scripts/check.mjs` exits 0.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 23ff2302fb88
+- Changed: see commits
+- Commits: 52c7019 T-1024: ui-materials nested presets use @scope; f277de6 T-1024: record lane T-1024-t1024
+- Check: 1 composition.md 'Nesting presets' paragraph before the toggle chain with the `@scope ... to (...)`...: pass
+- Check: 2 construction.md checklist asks to render one part in a nested preset region in both orders and as...: pass
+- Check: 3 `node scripts/check.mjs` exits 0: pass
+- Check: 4 check-packaging.py passes and check.sh --changed exits 0: pass
+- Follow-up: note: criteria #1 and #2 are doc-content criteria checked by reading the... -> notes.md
