@@ -5,6 +5,5 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1008 | [1008-typed-sdlc-prose](https://github.com/kimgranlund/nonoun-work/issues/124) | Typed repos: .sdlc INSTRUCTIONS and by-hand name the typed files | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 972 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 973 done, 31 dropped (git log or .NNNN-* folders)
