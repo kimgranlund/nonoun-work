@@ -12,6 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apcaLc, generateSpectrum, normalizeSpectrum, spectrumOverrides } from './system/index.js';
 import { clampChroma, shapeKeys } from './system/anchors.js';
+import { ROLE_NAMES } from './system/roles.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const keep = process.argv.includes('--keep');
@@ -460,6 +461,16 @@ function checkFamilyManifest(man, usage) {
 function checkBadRequests(list) {
   const f = [];
   list.forEach((rq, i) => { try { runSystem({ ...rq, extraModes: false, tonal: false, alpha: false, series: false, dtcg: false }, join(tmp, `bad-${i}-${Math.random().toString(36).slice(2, 8)}`)); f.push(`${JSON.stringify(rq)} was accepted`); } catch (e) { if (e.status !== 2) f.push(`${JSON.stringify(rq)} exited ${e.status}, not 2`); } });
+  return f;
+}
+// A familyNames rename to a role name would write --colors-<role>-on-solid into a family file over the role's variable in index.css.
+function checkFamilyRoleCollision() {
+  const f = [];
+  for (const role of ROLE_NAMES) {
+    const rq = join(tmp, `collide-${role}.request.json`); writeFileSync(rq, JSON.stringify({ familyNames: { amber: role }, extraModes: false, tonal: false, alpha: false, series: false, dtcg: false }));
+    try { execFileSync(process.execPath, [here + 'system.mjs', '--request', rq, '--out', join(tmp, 'collide-' + role)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); f.push(`familyNames { amber: ${role} } was accepted`); }
+    catch (e) { const err = String(e.stderr ?? ''); if (e.status !== 2) f.push(`familyNames { amber: ${role} } exited ${e.status}, not 2`); else if (!err.includes('familyNames.amber') || !err.includes(`name ${role}`) || !/role name/.test(err)) f.push(`familyNames { amber: ${role} } exited 2 without naming the family and the role: ${err.trim()}`); }
+  }
   return f;
 }
 // 10. Series CVD: present for every mode, and the unsimulated minimum recomputed (OKLab ΔE × 100 on the sRGB fallback).
@@ -1230,6 +1241,7 @@ try {
     'translucent: bad values exit 2': () => checkBadRequests(BAD_TRANSLUCENT),
     'brand colours: accents exact at step 9 in every mode (brandExact), no auto-dark block, no data roles, a renamed family, anchored families off the cusp': () => checkBrand(jB, cssB, jBL),
     'brand colours: bad roles, anchor steps, autoDark and familyNames exit 2': () => checkBadRequests(BAD_BRAND),
+    'family names: a family renamed to a role name exits 2 naming the family and the role (every role, derived from ROLE_NAMES)': () => checkFamilyRoleCollision(),
     'hoverMin 4: every family\'s step 9 to 10 ΔE ≥ 4 in every mode (Radix hues, alone and with the 25 Radix step 9s pinned)': () => [...checkHoverMin(jHM, 4), ...checkHoverMin(jHA, 4)],
     'hoverMin 4: floors and key run hold with the moved hovers (Radix hues, alone and pinned)': () => [...checkFloors(jHM), ...checkFloors(jHA), ...kr(jHM), ...kr(jHA)],
     'hoverMin: negative, non-number and out-of-range values exit 2': () => checkBadRequests(BAD_HOVER_MIN),

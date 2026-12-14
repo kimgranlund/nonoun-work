@@ -57,6 +57,8 @@ const RESERVED_FAMILY = ['neutral', 'gray', 'ground', 'surface', 'ink'];
 if (familyNames && typeof familyNames === 'object' && !Array.isArray(familyNames)) {
   // A map renames accent families ({ "amber": "gold" }): checked against the generated families in run().
   const v = Object.values(familyNames);
+  // A family named like a role would write --colors-<role>-on-solid (families.mjs) over the role's own variable in index.css.
+  for (const [k, n] of Object.entries(familyNames)) if (ROLE_NAMES.includes(n)) fail(2, `request: familyNames.${k} gives the family the name ${n}, which is a role name (${ROLE_NAMES.join(', ')}); its --colors-${n}-on-solid would collide with the role's variable`);
   for (const [k, n] of Object.entries(familyNames)) if (typeof n !== 'string' || !/^[a-z][a-z0-9-]*$/.test(n) || RESERVED_FAMILY.includes(n) || /^data-|^a\d/.test(n)) fail(2, `request: familyNames.${k} must be a lowercase name (letters, digits, hyphens), not ${RESERVED_FAMILY.join('/')}`);
   if (new Set(v).size !== v.length) fail(2, 'request: familyNames gives two families the same name');
 } else if (!['hue', 'index'].includes(familyNames)) fail(2, 'request: familyNames must be "hue" (families named after their hue, the default), "index" (hue-1…hue-N) or a map { "<family>": "<name>" } renaming accent families');
