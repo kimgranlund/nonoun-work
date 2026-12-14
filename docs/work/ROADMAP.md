@@ -5,5 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1016 | [1016-geometry-text-box-centring](https://github.com/kimgranlund/nonoun-work/issues/143) | ui-geometry section 13 names text-box trim and a rendered check for label centring | bug | L1 | P2 | none | 🔵 ready |
+| T-1017 | [1017-geometry-nesting-floor](https://github.com/kimgranlund/nonoun-work/issues/144) | ui-geometry nested corners floor at half the container radius | feature | L2 | P2 | none | 🔵 ready |
+| T-1018 | [1018-geometry-ring-floor](https://github.com/kimgranlund/nonoun-work/issues/145) | ui-geometry focus ring width has a 2px floor | bug | L2 | P2 | none | 🔵 ready |
+| T-1019 | [1019-geometry-emit-scope](https://github.com/kimgranlund/nonoun-work/issues/146) | ui-geometry --emit css --scope writes a registered scope length | feature | L2 | P2 | none | 🔵 ready |
+| T-1020 | [1020-geometry-inset-elevation](https://github.com/kimgranlund/nonoun-work/issues/147) | ui-geometry elevation gains an inset series for recesses | feature | L2 | P2 | none | 🔵 ready |
+| T-1021 | [1021-geometry-affine-refit](https://github.com/kimgranlund/nonoun-work/issues/148) | ui-geometry affine preset refit to Affine UI 0.43.0 | feature | L3 | P2 | none | 🔵 ready |
+| T-1022 | [1022-materials-forced-colours-marks](https://github.com/kimgranlund/nonoun-work/issues/149) | ui-materials forced colours keep marks drawn as background, gradient, mask or clip-path | bug | L2 | P2 | none | 🔵 ready |
+| T-1023 | [1023-materials-bevel-on-border](https://github.com/kimgranlund/nonoun-work/issues/150) | ui-materials a part with a border width paints its bevel on that border | bug | L2 | P2 | none | 🔵 ready |
+| T-1024 | [1024-materials-scope-nesting](https://github.com/kimgranlund/nonoun-work/issues/151) | ui-materials nested presets use @scope before the toggle chain | feature | L1 | P2 | none | 🔵 ready |
+| T-1025 | [1025-materials-recess-series](https://github.com/kimgranlund/nonoun-work/issues/152) | ui-materials recess, pressed, display and etch shadows use the inset series | feature | L2 | P2 | none | 🔵 ready |
+| T-1026 | [1026-materials-paint-css](https://github.com/kimgranlund/nonoun-work/issues/153) | ui-materials request.mjs --css emits paint roles for any palette | feature | L2 | P2 | none | 🔵 ready |
+| T-1027 | [1027-colors-family-on-solid](https://github.com/kimgranlund/nonoun-work/issues/154) | ui-colors family files carry the on-solid label colour | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 977 done, 31 dropped (git log or .NNNN-* folders)
