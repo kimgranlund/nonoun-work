@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-1011: `issue_sweep.py sweep` skips the issue store's own `ticket` issues, so filing, claiming or closing a ticket is not reported as news.
+
 ### Added
 
 - T-1010: `dev-tools` ships `claude-code-projects`: prepare a repository for Claude Code cloud sessions (what the VM has, entry file, setup scripts, network, secrets) and hand work between local and cloud sessions.
