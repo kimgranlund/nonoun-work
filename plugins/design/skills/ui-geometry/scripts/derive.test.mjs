@@ -72,7 +72,7 @@ test("cardRadius 'control' gives every card, nested card and panel the control's
   }
   // Negative control: under the default a padded card is larger than the control's corner, so the assertion above can fail.
   assert.ok(cur({})['containers.curvature.r-card-4'] > derive().find((x) => x.id === 'controls.curvature.r').px)
-  assert.throws(() => validatePreset({ cardRadius: 'round' }), /cardRadius is 'concentric', 'control' or 'level'/); assert.doesNotThrow(() => validatePreset({ cardRadius: 'control' }))
+  assert.throws(() => validatePreset({ cardRadius: 'round' }), /cardRadius is 'concentric', 'control', 'level' or 'surface'/); assert.doesNotThrow(() => validatePreset({ cardRadius: 'control' }))
 })
 
 test('deeper cards stay soft under pill; depth 0 takes the control corner', () => {
@@ -696,11 +696,82 @@ test('affine (the default) at 10, 14 and 22px: S, I, h and r are 12/1/14/4, 20/5
   assert.deepEqual(checkIdentities(derive({ preset: PRESETS.affine, n: 14 })), [])
 })
 
-test("cardRadius 'level' steps the radius one inset per level: a nested control 5 (r − I floored at r/2, then I), 8, 13 and 18px at 14", () => {
-  const px = new Map(derive({ preset: PRESETS.affine, n: 14 }).map((r) => [r.id, r.px]))
-  assert.deepEqual(['controls.curvature.r_s', 'controls.curvature.r', 'containers.curvature.r-card-slot', 'containers.curvature.r-dialog'].map((id) => px.get(id)), [5, 8, 13, 18])
-  const dialog = containerRows({ preset: PRESETS.affine, n: 14 }).find((r) => r.container === 'Dialog, sheet')
-  assert.equal(dialog.radius[0].q, 18)
+test("cardRadius 'surface' gives a card h/2 and a dialog h/2 + I (15 and 20px at 14), the nested control r − I floored, 5; 'level' keeps r + I and r + 2I", () => {
+  const px = (preset) => new Map(derive({ preset, n: 14 }).map((r) => [r.id, r.px]))
+  const ids = ['controls.curvature.r_s', 'controls.curvature.r', 'containers.curvature.r-card-slot', 'containers.curvature.r-dialog']
+  assert.deepEqual(ids.map((id) => px(PRESETS.affine).get(id)), [5, 8, 15, 20])
+  const rows = containerRows({ preset: PRESETS.affine, n: 14 }), at = (name) => rows.find((r) => r.container === name).radius[0].q
+  assert.deepEqual(['Popover, tooltip', 'Card', 'Nested card, well', 'Dialog, sheet'].map(at), [15, 15, 8, 20])
+  // the earlier rule, a step of I per level, is still a value a preset may name
+  const level = { ...PRESETS.affine, cardRadius: 'level' }
+  assert.deepEqual(ids.map((id) => px(level).get(id)), [5, 8, 13, 18])
+  assert.equal(containerRows({ preset: level, n: 14 }).find((r) => r.container === 'Dialog, sheet').radius[0].q, 18)
+})
+
+// Affine UI 0.43.0 (@affine-ui/tokens geometry.css), evaluated at 10, 14 and 22px and fitted with fit.mjs --lines: the rows the refit moved or added.
+const KIT_0_43 = {
+  'containers.curvature.r-card-slot': [7, 15, 31],          // --radius-surface, H/2 (D89)
+  'containers.curvature.r-dialog': [8, 20, 44],             // --radius-dialog, H/2 + M (D89)
+  'collections.border.d_c-inner-padding': [0, 4, 12],       // list padding inside the border, I = M − B (D112)
+  'controls.control.button-end': [7, 15, 31],               // --control-end-empty, H/2 (D112)
+  'containers.gap.between-form-fields': [7, 15, 31],        // --levels-group-gap, H/2
+  'layout.grid.m': [14, 30, 62],                            // --page-margin, H
+  'collections.width.popup-step': [14, 30, 62],             // --popup-step, H (D59)
+  'collections.width.popup-cap': [168, 360, 744],           // --popup-cap, 12H (D67)
+  'controls.icon.mark-2-a.sm-label': [2, 10, 26],           // an alert's icon gap, 2M (D116)
+}
+
+test('affine refit to Affine UI 0.43.0: the new source lines hold at 10, 14 and 22px, each equal to the kit', () => {
+  for (const [k, n] of [[0, 10], [1, 14], [2, 22]]) {
+    const px = new Map(derive({ preset: PRESETS.affine, n }).map((r) => [r.id, r.px]))
+    for (const [id, want] of Object.entries(KIT_0_43)) {
+      const [a, b] = PRESETS.affine.source[id] ?? []
+      assert.equal(a * n + b, want[k], `${id}: its source line at n = ${n}`)
+      assert.equal(px.get(id), want[k], `${id} at n = ${n}`)
+    }
+  }
+  // the identities that read these rows still hold: one item plus 2d_c is h, and T stays 2I for a text control
+  assert.deepEqual(checkIdentities(derive({ preset: PRESETS.affine, n: 14 })), [])
+  // negative control: the 0.11.1 card and dialog lines (r + I, r + 2I) disagree with the kit at 14
+  const old = new Map(derive({ preset: { ...PRESETS.affine, cardRadius: 'level' }, n: 14 }).map((r) => [r.id, r.px]))
+  assert.notEqual(old.get('containers.curvature.r-card-slot'), KIT_0_43['containers.curvature.r-card-slot'][1])
+  // unit presets do not take the kit's own rows
+  assert.ok(!derive({ n: 14 }).some((r) => r.id === 'controls.control.button-end' || r.id === 'collections.width.popup-step' || r.id === 'controls.icon.mark-2-a.sm-label'))
+})
+
+test('popup width: whole steps of h, at least one, capped at 12h; a width that is not a step fails', async () => {
+  const { popupWidth } = await import('./derive.mjs')
+  const faults = (fn, h, steps) => [1, h - 1, h, h + 1, 2.5 * h, 11 * h + 1, 12 * h, 40 * h].filter((content) => {
+    const w = fn({ content, step: h, steps })
+    return Math.abs(w / h - Math.round(w / h)) > 1e-9 || w > steps * h || w < Math.min(content, steps * h) - 1e-9 || w - content >= h
+  })
+  for (const n of [10, 14, 22]) {
+    const px = new Map(derive({ preset: PRESETS.affine, n }).map((r) => [r.id, r.px])), h = px.get('controls.control.h')
+    assert.equal(px.get('collections.width.popup-step'), h)
+    assert.equal(px.get('collections.width.popup-cap'), 12 * h)
+    assert.deepEqual(faults(popupWidth, h, PRESETS.affine.popup.steps), [], `n = ${n}`)
+  }
+  assert.deepEqual([31, 30, 1, 500].map((content) => popupWidth({ content, step: 30, steps: 12 })), [60, 30, 30, 360])
+  // negative controls: the content width itself, and a step rounded to the nearest, both leave the steps
+  assert.ok(faults(({ content, steps, step }) => Math.min(content, steps * step), 30, 12).length > 0)
+  assert.ok(faults(({ content, steps, step }) => Math.min(Math.round(content / step), steps) * step, 30, 12).length > 0)
+  assert.throws(() => validatePreset({ popup: { steps: 0 } }), /popup is \{ steps \}/)
+})
+
+test('icon gap scales with the mark: a mark k times the small icon stands k·I off its label; a fixed gap fails at k = 2', async () => {
+  const { markGap } = await import('./derive.mjs')
+  for (const n of [10, 14, 22]) {
+    const px = new Map(derive({ preset: PRESETS.affine, n }).map((r) => [r.id, r.px])), I = px.get('controls.control.i')
+    assert.equal(px.get('controls.icon.mark-2-a.sm'), 2 * px.get('controls.icon.a.sm'))
+    assert.equal(px.get('controls.icon.icon-box-label'), markGap(1, I))
+    assert.equal(px.get('controls.icon.mark-2-a.sm-label'), markGap(2, I))
+    // the ratio holds: gap / I = mark / a.sm
+    assert.equal(px.get('controls.icon.mark-2-a.sm-label') / I, px.get('controls.icon.mark-2-a.sm') / px.get('controls.icon.a.sm'))
+  }
+  // negative control: iconGap 'fixed' prints no scaled row, and a fixed I misses the kit's 2M at 14
+  assert.ok(!derive({ preset: { ...PRESETS.affine, iconGap: 'fixed' }, n: 14 }).some((r) => r.id === 'controls.icon.mark-2-a.sm-label'))
+  assert.notEqual(markGap(1, 5), KIT_0_43['controls.icon.mark-2-a.sm-label'][1])
+  assert.throws(() => validatePreset({ iconGap: 'scaled' }), /iconGap is 'fixed' or 'mark'/)
 })
 
 test('wholeness: affine, with unit presets as negative controls', () => {

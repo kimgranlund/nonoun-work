@@ -157,6 +157,7 @@ Concentric operators:
 | card size 0 | r(κ_card) | 12 | 16 |
 | card size d > 0 | R = d + min(r(κ_card), 3), and 0 when κ_card = 0 (a square child gives no arc to be concentric with); κ_card ½ by default | 4 + 2 = 6q = 24 | 4 + 3 = 28 |
 | any card, nested card or panel, with `cardRadius: 'control'` | r(κ_control), whatever its padding; a flush nested card stays 0. A control inside is then not concentric with the corner | 12 | 16 |
+| card, popover or panel, with `cardRadius: 'surface'` | h/2, whatever its padding; a dialog h/2 + I; a nested card r (› 21) | 16 | 16 |
 | nested card at f | R′ = R − f·d, floored at R/2 (inward; 0 when f = 0) | f = ½: 16 | |
 | panel (a card at d = 2I) | 2I + min(r(κ_card), 3), and 0 when κ_card = 0 | 12 + 8 = 20 | 24 |
 
@@ -252,6 +253,8 @@ Fixed widths, all maximums, all in q:
 | viewport margin | 4 | 16 |
 
 A floating surface's width is w_f = min(max(w_a, min(content, maximum)), W − 2·viewport margin), from `floatingWidth()` in `derive.mjs`, where w_a is the width of the control that opens it and fills it (a select, a combobox, a pair of buttons that share one menu), and 0 otherwise. Its height is h_f = min(content, H − 2·viewport margin), with H the viewport's height (`floatingHeight()`). Content taller than h_f scrolls inside the frame, within its corner R. The frame never grows past the viewport and never scrolls as a whole, so a header and a closing row can hold to its top and bottom.
+
+A preset with `popup: { steps }` widens a menu or listbox in whole steps of h: w = min(max(1, ⌈content / h⌉), steps)·h (`popupWidth()`), so its width is always a whole multiple of a token; past steps·h an item ends in an ellipsis. Its rows are `popup step` (h) and `popup cap` (steps·h). The affine preset sets 12, so 360px at 14.
 
 - Collapse breakpoint: two panels side by side, 2 × panel width = 144q (the `collapse` row of `derive.mjs`).
 - Anchored placement: a popup's start edge sits on its anchor's start edge, d_c from it (section 19), so text at T in a row stands under text at T in the control. An inline control whose value sits at its row's end aligns end edges. When w_f does not fit toward the inline end, the end edges align; when the popup's height plus d_c does not fit below, it opens above. It is centred only when it is wider than the room on either side, and it is never narrowed below its longest row to fit one side.
@@ -446,7 +449,7 @@ Every container, inside out, with its padding, gap and radius. A gap follows den
 | controls | Control row | 0 (0) | min(cap, I) (6) | r each (12) | h (32) |
 | controls | Joined controls | 0 (0) | 0, shared edge (0) | r outside, 0 inside (12) | h (32) |
 | collections | Segmented control, tab list | (h − item)/2 = d_c (3) | 0 (0) | host r (12); segment r − d_c (9) | host h (32); segment h − 2d_c (26) |
-| collections | Listbox, menu, select popup | d_c (3); rows inline: T − d_c (text at T) (9) | rows 0 (0); separator g_c each side (2); popup offset from its trigger d_c (3) | r_f = min(r, soft) (12); rows r_f − d_c (9) | rows h − 2d_c (26) |
+| collections | Listbox, menu, select popup | d_c (3); rows inline: T − d_c (text at T) (9); inside the border d_c − b (2) | rows 0 (0); separator g_c each side (2); popup offset from its trigger d_c (3) | r_f = min(r, soft) (12); rows r_f − d_c (9) | rows h − 2d_c (26) |
 | collections | List, flush | 0, on the content edge (0); text at T = 2I, as a button label (12) | 0, hairline inside the row (0) | outline r, as a button; rows clip (12) | rows h (32) |
 | collections | Table | 0, on the content edge (0); cells I each side (6); edge cells T = 2I, as a button label (12) | columns 2I (12); rows 0, hairline inside the row (0) | outline r, as a button; rows clip (12) | rows and header h (32); control in a cell: item h − 2d_c (26); its inset (h − item)/2 = d_c (3) |
 | collections | List, inset | d_c (3); items inline: T − d_c (text at T) (9) | 0, selection is a fill (0) | outline r (12); selection r − d_c (9) | rows h, as a button (32) |
@@ -509,7 +512,10 @@ An archetype is a named character held as a profile: for each observable, the ba
 **An exact preset** sets `unit` to 0·n + 1 (q is one px), `exact: true` and `crisp: false`, and gives its constants as lines. Three more keys serve it and any other preset:
 
 - `cardRadius: 'level'`: the radius steps one inset per level out, whatever the padding: a nested control r − I (the inward step, so floored at r/2: 5 at 14, where I is 5), a control r, a card or panel r + I, a dialog r + 2I. A card inside a card is one level in, r.
-- `spacing.fieldGap`, `spacing.popover` and `spacing.dialog`: the label gap and the popover and dialog depths as their own lines, where they are not g_c, ¾d and 1½d.
+- `cardRadius: 'surface'`: a card, popover or panel corner is a share of the control height, h/2, and a dialog adds one inset, h/2 + I, whatever the padding (15 and 20 at 14 in affine). A nested control and a card inside a card are as under `'level'`.
+- `spacing.fieldGap`, `spacing.popover` and `spacing.dialog`: the label gap and the popover and dialog depths as their own lines, where they are not g_c, ¾d and 1½d. `spacing.groupGap`: the gap between form fields, where it is not 2I. `spacing.buttonEnd`: a button's empty end (the row `button end`), where it is not T; a text control's end stays T.
+- `popup: { steps }`: a popup's width in whole steps of h, at most steps·h (› 8).
+- `iconGap: 'mark'`: the gap scales with the mark. A mark k times the small icon stands k·I off its label (`markGap(k, I)`), so a mark of 2·a.sm (an alert's icon) sits 2I off its text; its rows are `mark 2·a.sm` and `mark 2·a.sm ↔ label`. Without it every icon sits I off its label.
 - `grid`: `gutter`, `inset` and `columns` for a gutterless grid. The columns touch; what is placed on them pads itself by the column inset, half the gutter, so a rule or a band can still run the full width and nothing needs a negative margin.
 
 - `marks.sizes`: the small controls at each icon size (sm, md, lg), each from the mark of its size alone. `corner` is a check box's corner as a share of the mark; a switch is two marks wide less `switchInset` borders, and its thumb one mark less the same; a range's handle is `rangeThumb` of the mark, and its track (mark − `rangeCut` px) / `rangeParts`, never under a border. The rows are `mark.sm` … `range track.lg`; with it the plain `switch thumb` row follows the same rule at md.
@@ -524,7 +530,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 
 **Finding the lines of a project.** `node scripts/fit.mjs lengths.json --lines` takes lengths measured at two or more n and prints each one's line, its largest residual and the n at which it crosses zero. Every line of a unit system crosses zero at the same n, −b_q / a_q (6 for standard, 9 for ladder); where the zeros spread, no one unit holds the system and each constant is written as its own line.
 
-**The affine preset** is such a system, and the default: `node scripts/derive.mjs` with no `--preset` answers in it. A caller that needs a unit preset names it. The rows below are a measured kit's own lines, and `scripts/derive.test.mjs` holds the calculator to them (`PRESETS.affine.source`); its other constants are the nearest expression of the standard preset's rows in the same lines, and are not that kit's. Two rows are not that kit's and are not in the list: the popover depth and the menu item, which it does not state as lines.
+**The affine preset** is such a system, and the default: `node scripts/derive.mjs` with no `--preset` answers in it. A caller that needs a unit preset names it. The rows below are Affine UI's own lines, fitted at `@affine-ui/tokens` 0.43.0 (its `geometry.css` evaluated at 10, 14 and 22px and run through `fit.mjs --lines`), and `scripts/derive.test.mjs` holds the calculator to them (`PRESETS.affine.source`; the rows 0.43.0 moved, at 10, 14 and 22px). Its other constants are the nearest expression of the standard preset's rows in the same lines, and are not that kit's. Two rows are not that kit's and are not in the list: the popover depth and the menu item, which it does not state as lines. Two rows read the kit through this skill's conventions: the kit's I = M − B is padding inside the border, the row `d_c inner padding` (d_c itself counts the border, as every padding here does), and the kit's M is this skill's I. One row keeps this skill's rule against the kit: r_s is n − 9 from n 12 (the nested floor, › 5), where 0.43.0 still ships r − M, 3 at every n.
 
 <!-- generated:lines -->
 | Length | Row | Line | n = 10 | 14 | 22 |
@@ -562,8 +568,15 @@ An archetype is a named character held as a profile: for each observable, the ba
 | range track.lg | `controls.mark.range-track.lg` | 0.667n − 5.333 | 1.333 | 4 | 9.333 |
 | header | `layout.width.header` | 6n − 34 | 26 | 50 | 98 |
 | docking width | `layout.width.docking-width` | 68n − 36 | 644 | 916 | 1460 |
-| R card-slot | `containers.curvature.r-card-slot` | 2n − 15 | 5 | 13 | 29 |
-| R dialog | `containers.curvature.r-dialog` | 3n − 24 | 6 | 18 | 42 |
+| R card-slot | `containers.curvature.r-card-slot` | 2n − 13 | 7 | 15 | 31 |
+| R dialog | `containers.curvature.r-dialog` | 3n − 22 | 8 | 20 | 44 |
+| d_c inner padding | `collections.border.d_c-inner-padding` | n − 10 | 0 | 4 | 12 |
+| button end | `controls.control.button-end` | 2n − 13 | 7 | 15 | 31 |
+| between form fields | `containers.gap.between-form-fields` | 2n − 13 | 7 | 15 | 31 |
+| popup step | `collections.width.popup-step` | 4n − 26 | 14 | 30 | 62 |
+| popup cap | `collections.width.popup-cap` | 48n − 312 | 168 | 360 | 744 |
+| mark 2·a.sm ↔ label | `controls.icon.mark-2-a.sm-label` | 2n − 18 | 2 | 10 | 26 |
+| M | `layout.grid.m` | 4n − 26 | 14 | 30 | 62 |
 | dialog inset | `containers.frame.dialog-inset` | 4n − 26 | 14 | 30 | 62 |
 | page inset | `containers.frame.page-inset` | 4n − 26 | 14 | 30 | 62 |
 | panel inset | `containers.frame.panel-inset` | 2n − 8 | 12 | 20 | 36 |
@@ -581,7 +594,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 | display-md | `unit.type.display-md` | 4n − 26 | 14 | 30 | 62 |
 | body-md line | `unit.type.body-md-line` | 2n − 8 | 12 | 20 | 36 |
 
-Whole px with nothing snapped, n = 10 to 24: 175 lengths checked, 149 whole at every n.
+Whole px with nothing snapped, n = 10 to 24: 180 lengths checked, 154 whole at every n.
 
 | Row | Whole at |
 |---|---|

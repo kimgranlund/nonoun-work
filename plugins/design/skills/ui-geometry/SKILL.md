@@ -5,7 +5,7 @@ description: Derives every length of a UI as a line in a root font size n, by on
 
 # UI geometry
 
-Every length is a line a·n + b px. One input, the scope font size n in px, and four dials: density δ, curvature κ (one each for controls, frames, cards and panels), card depth d, and a preset. A unit preset makes each a multiple of one unit q, snapped to whole px by default (crisp); an exact preset gives each constant its own line and rounds nothing (› 21). Answer in symbols and multiples of q first, then px at n. The default preset is **affine**, exact (h = 4n − 26; q is 1px). The unit presets are **ladder** (q = ¾n − 6.75, h = 6n − 54) and **standard** (q = n/2 − 3, h = 32 at 14, alias `standard-32`), which the worked values in `references/equations.md` and the archetypes use. Every equation takes any preset's constants.
+Every length is a line a·n + b px. One input, the scope font size n in px, and four dials: density δ, curvature κ (one each for controls, frames, cards and panels), card depth d, and a preset. A unit preset makes each a multiple of one unit q, snapped to whole px by default (crisp); an exact preset gives each constant its own line and rounds nothing (› 21). Answer in symbols and multiples of q first, then px at n. The default preset is **affine**, exact (h = 4n − 26; q is 1px); its `source` rows are Affine UI's own, fitted at `@affine-ui/tokens` 0.43.0 (› 21). The unit presets are **ladder** (q = ¾n − 6.75, h = 6n − 54) and **standard** (q = n/2 − 3, h = 32 at 14, alias `standard-32`), which the worked values in `references/equations.md` and the archetypes use. Every equation takes any preset's constants.
 
 Contents: [Route](#route) · [Axioms](#axioms) · [Presets](#presets) · [Procedure](#procedure) · [Identities](#identities) · [Tiers](#tiers) · [Fitting a project](#fitting-a-project) · [Commands](#commands) · [Files](#files)
 
@@ -21,10 +21,9 @@ Read the row whose question is open. Paths are relative to this file.
 | Which system does an existing project follow? | `references/fit.md` | Fitting, auditing or comparing a project's lengths |
 | What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas and packing belong to ui-showcase-bento |
 | Which archetype is a preset or a page, or what are an archetype's dials? | `node scripts/derive.mjs --archetype <name>`; `references/archetypes.json`; `references/equations.md` › 20 | Asked for a named character (editorial, fashion, an instrument), or classifying a fitted project |
-| Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or evaluate `scripts/observe.js` in the page and score the result with `node scripts/archetypes.mjs observed.json`; `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
+| Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or run `scripts/observe.js` in the page and score it with `node scripts/archetypes.mjs observed.json`; `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
 | How do I define another system? | Presets, below, and `PRESETS.standard` in `scripts/derive.mjs` | Writing a preset file |
-| Which lengths are whole px unrounded, on what line? | `derive.mjs --whole`, `--lines`, `--emit css` (`--scope F` when elements set their own font size), `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
-
+| Which lengths are whole px unrounded, on which line? | `derive.mjs --whole`, `--lines`, `--emit css` (`--scope F` when elements set their own font size), `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
 
 ## Axioms
 
@@ -70,7 +69,7 @@ A preset fixes the constants. The equations never change. **ladder** is standard
 
 An archetype is a profile, not a preset: the band its measured pages fall in, per observable (`references/archetypes.json`; `references/equations.md` › 20). A preset or a fitted page is scored by its distance outside the bands. Its `dials` give an n, a density and a κ inside the bands a preset can reach. Checked: "every archetype's dials hold the identities, land the control on whole px and put h/F inside its band".
 
-To define another system, write a JSON file with any of the keys from `PRESETS.standard` in `scripts/derive.mjs`, plus `name`, `units`, `crisp` or `dials`. Keys left out default to the standard preset. Any other key is refused with a "did you mean" (`validatePreset`; tested in `scripts/knowledge.test.mjs`).
+To define another system, write a JSON file with any of the keys from `PRESETS.standard` in `scripts/derive.mjs`, plus `name`, `units`, `crisp`, `dials`, `popup` or `iconGap`. Keys left out default to the standard preset. Any other key is refused with a "did you mean" (`validatePreset`; tested in `scripts/knowledge.test.mjs`).
 
 ## Procedure
 
@@ -99,6 +98,7 @@ To define another system, write a JSON file with any of the keys from `PRESETS.s
 - Lines and exact presets (› 21). Checked: "affine: every source line is derived" and "wholeness: affine, with unit presets as negative controls".
 - Elevation: blur_k = β·y_k. Σα_k = B_α at every level and every L. α falls with k, so the contact layer is the darkest. Layer k_a sits at e.y·s. Inset: the same with B_i, lengths on ¼q. Checked: the five "elevation" tests and "inset elevation".
 - Gaps: inside a padded container no gap exceeds its largest padding. Checked: "no gap exceeds its container's padding".
+- Popup width (`popup.steps`): whole steps of h up to steps·h (12h in affine), then an ellipsis. `iconGap: 'mark'`: a mark k·a.sm stands k·I off its label. Checked: "popup width" and "icon gap scales with the mark".
 
 ## Tiers
 
@@ -115,7 +115,7 @@ A control in a card reads κ_control, never the card's R. Two tiers share one ch
 
 ## Fitting a project
 
-Read `references/fit.md`. Collect lengths from the rendered components (`scripts/collect.js` in the page) or from tokens, run `node scripts/fit.mjs lengths.json --md report.md --preset-out fitted.json --html compare.html`, check the result, report per tier and show the before/after canvas. `derive.mjs --preset fitted.json` runs the fitted preset.
+Follow `references/fit.md`: collect lengths (`scripts/collect.js` in the page, or tokens), run `scripts/fit.mjs`, check the result, report per tier with the before/after canvas. `derive.mjs --preset fitted.json` runs the fitted preset.
 
 ## Commands
 
@@ -129,13 +129,13 @@ Run from this folder. Done means all three are green.
 
 Paths are relative to this file's folder. Run the calculator by its full path from any working directory.
 
-- `references/equations.md`: every equation in sections 1 to 21, worked at n = 14 with the standard preset; 19 the container ladder, 20 archetypes, 21 lines and exact presets. `references/lines.md`: every row as a line.
-- `references/showcase.md`: the content and geometry a showcase must follow. ui-showcase-bento owns the canvas, packing and checks.
-- `references/fit.md`: fitting a project: the tiers, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template and the canvas.
-- `references/terms.json`: the symbols and words of this skill, one meaning each, with how the sibling skills use the same words.
+- `references/equations.md`: every equation, sections 1 to 21, worked at n = 14 in the standard preset (19 container ladder, 20 archetypes, 21 lines and exact presets). `references/lines.md`: every row as a line.
+- `references/showcase.md`: what a showcase must show; ui-showcase-bento owns the canvas, packing and checks.
+- `references/fit.md`: the tiers, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template and the canvas.
+- `references/terms.json`: this skill's symbols and words, one meaning each, and how the sibling skills use them.
 - `scripts/derive.mjs`: the calculator and its presets. `scripts/derive.test.mjs` asserts the identities (`node --test`).
-- `references/dimensions.json`: the nine dimensions measured pages vary along, six of them named, with each archetype's mean on each. `node scripts/dimensions.mjs observed.json` places a measured page on them; `scripts/dimensions.test.mjs` checks it.
-- `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials), with each observable's meaning and scale. `scripts/archetypes.mjs` scores a preset or values against them; `scripts/archetypes.test.mjs` checks the file and the dials.
-- `scripts/observe.js`: the in-page observer (63 of the 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the nine needing a screenshot or a second load, and ranks the archetypes; `scripts/observe.test.mjs` keeps its names in step with `references/archetypes.json`.
-- `scripts/docs.mjs`: writes and checks the generated tables. `scripts/terms.mjs`: checks `terms.json` against what the scripts emit.
-- `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page); `ROLES` is the one list of length roles. `scripts/collect.js`: the in-page length collector. `scripts/fit.test.mjs` tests both against the standard preset and a Tailwind-like project.
+- `references/dimensions.json`: the nine dimensions pages vary along (six named), with each archetype's mean. `node scripts/dimensions.mjs observed.json` places a page on them; `scripts/dimensions.test.mjs` checks it.
+- `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials), with each observable's meaning and scale. `scripts/archetypes.mjs` scores a preset or values on them; `scripts/archetypes.test.mjs` checks the file and dials.
+- `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the other nine and ranks the archetypes; `scripts/observe.test.mjs` keeps its names in step with `references/archetypes.json`.
+- `scripts/docs.mjs`, `scripts/terms.mjs`: the two checks under Commands.
+- `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page); `ROLES` lists the length roles. `scripts/collect.js` collects lengths in the page. `scripts/fit.test.mjs` tests both on the standard preset and a Tailwind-like project.
