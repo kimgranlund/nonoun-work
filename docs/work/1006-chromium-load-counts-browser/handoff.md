@@ -1,5 +1,6 @@
 ---
 id: T-1006
+issue: 122
 title: "chromium_load counts the user's own browser, not only automation Chromium"
 type: bug             # feature | bug | chore | spike | idea
 status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)

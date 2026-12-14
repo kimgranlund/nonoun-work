@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v1 sha256:ec6cf3785d43 -->
+<!-- sdlc:managed:start v1 sha256:50e20d46e4c5 -->
 # Working in .sdlc
 
 ## Procedures
@@ -11,6 +11,7 @@ Folder layout:
 Create a ticket:
 1. Run `python3 <plugin-root>/scripts/tickets.py --root .sdlc new <feature|bug|chore|spike|idea> <slug> "<title>"`. Never pick an id by hand: `new` stamps the next id above every worktree's.
 2. Fill in the body sections of the new `handoff.md`.
+3. Run `python3 <plugin-root>/scripts/tickets.py --root .sdlc push <id>` to publish the filled handoff to its GitHub issue (`ticket_store: github`).
 
 Ticket fields:
 status: proposed | ready | claimed | paused | blocked | done | dropped
@@ -22,7 +23,7 @@ Claim a ticket:
 1. Open its `handoff.md`. A `claimed_by:` front matter line means another agent holds it: pick another ticket or ask the user.
 2. Run `python3 <plugin-root>/scripts/tickets.py --root .sdlc claim <id>`; `--by <agent>` names the claimant and wins, else it takes `$SDLC_HOST`, else the host (`claude:<session8>`, `codex:<thread>`). In git it first reserves `refs/sdlc/claims/<id>`, so a claim from any worktree refuses naming the holder. It sets `status: claimed`, writes `claimed_by: <agent> <YYYY-MM-DD>` directly after `created:`, and runs `roadmap`. To take over a stale claim, add `--handover --reason "<why>"`.
 3. Start the work through `run.sh`, which puts it in progress: `<plugin-root>/scripts/run.sh planner <level> docs/work/<folder>/handoff.md`, or `/sdlc:chain docs/work/<folder>`. Progress shows on `/board`.
-4. Release: `python3 <plugin-root>/scripts/tickets.py --root .sdlc release <id>`. Pause: set `status: paused` and add a one-line `paused_reason:`, then rerun `roadmap`.
+4. Release: `python3 <plugin-root>/scripts/tickets.py --root .sdlc release <id>`. Pause: set `status: paused` and add a one-line `paused_reason:`, then run `python3 <plugin-root>/scripts/tickets.py --root .sdlc push <id>`.
 
 Open a lane:
 1. Claim the ticket first: `<plugin-root>/scripts/lanes.py open` refuses an unclaimed local ticket.
