@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1006 | [1006-chromium-load-counts-browser](https://github.com/kimgranlund/nonoun-work/issues/122) | chromium_load counts the user's own browser, not only automation Chromium | bug | L1 | P2 | none | 🔵 ready |
+| T-1006 | [1006-chromium-load-counts-browser](https://github.com/kimgranlund/nonoun-work/issues/122) | chromium_load counts the user's own browser, not only automation Chromium | bug | L1 | P2 | none | 🟡 claimed |
 
 Closed: 967 done, 31 dropped (git log or .NNNN-* folders)
 
