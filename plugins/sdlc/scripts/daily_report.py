@@ -6,8 +6,9 @@ Usage: daily_report.py run [--repo PATH] [--target OWNER/NAME] [--since ISO] [--
 
 `run` collects the repo's fingerprint with `fleet_collect.py collect <repo> --since <24 hours ago> --gh`, runs
 `fleet_detect.py detect` on it (the calls /sdlc:fleet-retro steps 1 and 2 make), and posts one issue per new
-finding with `gh api -X POST repos/<target>/issues` (REST only, so it works where GraphQL is refused, as in a Claude
-Code cloud thread, T-0998; `gh issue` is never called). Findings of one rule in one repo share one issue. Target:
+finding with `gh api -X POST repos/<target>/issues` (REST only, never GraphQL, T-0998; `gh issue` is never called).
+It posts, so it needs a local session: a Claude Code cloud thread's proxy refuses every REST write with HTTP 403
+(observed 2026-12-14, T-1013). Findings of one rule in one repo share one issue. Target:
 --target, else a `report_target: OWNER/NAME` line in the repo's `.sdlc/config`, else kimgranlund/nonoun-work.
 
   title    [daily-report] <rule> in <repo name>
@@ -308,7 +309,8 @@ log = os.environ['FAKE_GH_LOG']
 with open(log, 'a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\n')
 a = sys.argv[1:]
-# a cloud thread's proxy (T-0998): REST answers, GraphQL-backed `gh issue`, `gh pr` and `gh api graphql` get 403
+# refuses GraphQL as a cloud thread's proxy does (T-0998): `gh issue`, `gh pr` and `gh api graphql` get 403. The real
+# proxy also refuses the REST post (T-1013); this fake lets it through to test dedupe and redaction.
 if a[:1] != ['api'] or 'graphql' in a:
     sys.stderr.write('HTTP 403: GraphQL is not available; use the REST API\n')
     sys.exit(1)

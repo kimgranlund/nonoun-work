@@ -6,7 +6,9 @@ store is github; the file store never calls gh.
   ticket_issues.py selftest [--no-mutants]
 
 Every GitHub call is one REST `gh api -X <method> <path>` (gh_api), never one of the GraphQL-backed gh subcommands,
-which a Claude Code cloud thread's proxy refuses (T-0998). It runs with cwd = the checkout's git toplevel, so the
+which a Claude Code cloud thread's proxy refuses (T-0998). That proxy also refuses every REST write (POST, PATCH,
+DELETE) with HTTP 403 and answers only reads (observed 2026-12-14, T-1013): a write raises GhError with proxy set, and
+tickets.py prints CLOUD_REFUSAL, so issue-store tickets are read-only in a cloud thread. It runs with cwd = the checkout's git toplevel, so the
 path `repos/{owner}/{repo}` resolves from the checkout when <root>/config has no `ticket_repo: OWNER/NAME` line.
 
 Mapping (one issue per ticket):
@@ -47,12 +49,20 @@ FM_RE = re.compile(r'---\n(.*?)^---[ \t]*$', re.S | re.M)
 OUTCOME_RE = re.compile(r'^## Outcome[ \t]*\n(.*?)(?=^## |\Z)', re.S | re.M)
 
 
-class GhError(roots.Fail):
-    """A gh failure: the message is gh's stderr cut to 300 characters; status is the HTTP code when gh named one."""
+PROXY_TEXT = 'not permitted through this proxy'  # in the cloud proxy's 403 for a REST write (T-1013)
+CLOUD_REFUSAL = ('the Claude Code cloud proxy refuses GitHub writes (HTTP 403), so issue-store tickets are read-only '
+                 'in a cloud thread; run this command from a local session')
 
-    def __init__(self, msg, status=None):
+
+class GhError(roots.Fail):
+    """A gh failure: the message is gh's stderr cut to 300 characters; status is the HTTP code when gh named one;
+    proxy is True for the cloud proxy's 403 refusal of a write (its text, not a bare 403: GitHub's own permission
+    and rate-limit 403s are not the proxy)."""
+
+    def __init__(self, msg, status=None, proxy=False):
         super().__init__(msg)
         self.status = status
+        self.proxy = proxy
 
 
 def gh_api(method, path, body=None, cwd=None):
@@ -68,8 +78,9 @@ def gh_api(method, path, body=None, cwd=None):
         raise GhError(f'gh api {path}: {e}')
     if r.returncode != 0:
         code = re.search(r'HTTP (\d{3})', r.stderr or '') or re.search(r'"status":\s*"?(\d{3})', r.stdout or '')
-        raise GhError((r.stderr.strip() or r.stdout.strip() or f'gh exited {r.returncode}')[:300],
-                      int(code.group(1)) if code else None)
+        status = int(code.group(1)) if code else None
+        raise GhError((r.stderr.strip() or r.stdout.strip() or f'gh exited {r.returncode}')[:300], status,
+                      status == 403 and PROXY_TEXT in (r.stderr or ''))
     try:
         return json.loads(r.stdout) if r.stdout.strip() else None
     except ValueError:
@@ -280,9 +291,10 @@ def issue_id(issue):
 
 # ---------- selftest ----------
 
-# A cloud-thread gh (T-0998): REST `gh api` calls answer, everything else gets the proxy's 403. State lives in
-# FAKE_GH_DIR: issues.json, refs.json and calls.log (one JSON argv per call); a `fail` file fails every call and a
-# `drop-body` file makes PATCH ignore `body`. Error lines follow real gh: `gh: <message> (HTTP <code>)` on stderr.
+# A gh that refuses GraphQL as a cloud thread's proxy does (T-0998): REST `gh api` calls answer, everything else
+# gets a 403. State lives in FAKE_GH_DIR: issues.json, refs.json and calls.log (one JSON argv per call); a `fail` file
+# fails every call, a `drop-body` file makes PATCH ignore `body`, and a `cloud` file is the real cloud proxy
+# (observed 2026-12-14, T-1013): REST reads answer, every REST write gets its 403 and verbatim message. Error lines follow real gh: `gh: <message> (HTTP <code>)` on stderr.
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, sys
 d = os.environ['FAKE_GH_DIR']
@@ -319,6 +331,10 @@ if os.path.exists(os.path.join(d, 'fail')):
     die('gh: Bad Gateway (HTTP 502)')
 i = a.index('-X')
 method, path = a[i + 1], a[i + 2]
+if method != 'GET' and os.path.exists(os.path.join(d, 'cloud')):  # cloud proxy: writes refused
+    die('gh: Write access to this GitHub API path is not permitted through this proxy. To change files or add a '
+        'branch, commit and `git push` instead, where your instructions allow it. If the push is refused, go by '
+        'that refusal. (HTTP 403)')
 body = json.loads(sys.stdin.read() or 'null') if '--input' in a else None
 route, _, query = path.partition('?')
 q = dict(kv.split('=', 1) for kv in query.split('&') if '=' in kv)
@@ -395,11 +411,13 @@ MUTANTS = [
      "False:  # closed: .<slug> too"),
     ('hand-closed', 'tickets.py', "m['status'] = label if label in ('done', 'dropped') else (",
      "m['status'] = label if label else ("),
+    ('cloud-refuse', 'ticket_issues.py', "if method != 'GET' and os.path.exists(os.path.join(d, " + "'cloud')):",
+     "if False:"),
 ]
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
-         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed')
+         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse')
 
 
 def run_cases(here, emit):
@@ -943,6 +961,22 @@ def run_cases(here, emit):
             text = (K / 'roadmap.md').read_text()
             need('Closed: 1 done, 0 dropped' in text and '| T-0001 | [' not in text, text)
         case('hand-closed', c_hand_closed)
+
+        def c_cloud_refuse():  # T-1013: the cloud proxy answers reads and refuses writes; new refuses in one line
+            (C, _), tc, _, crows, cdir = side('cl', numbered=True)
+            (cdir / 'cloud').write_text('')
+            rc, out, err = tc(C, 'new', 'idea', 'cloud-probe', 'Cloud thread probe')
+            lines = err.strip().splitlines()
+            need(rc == 1 and len(lines) == 1 and 'cloud proxy' in lines[0] and 'local session' in lines[0],
+                 (rc, out, err))
+            log = [json.loads(ln) for ln in (cdir / 'calls.log').read_text().splitlines() if ln.strip()]
+            need(any('GET' in x for x in log) and any('POST' in x for x in log), log)
+            need(not (cdir / 'issues.json').exists() and not (cdir / 'refs.json').exists(), 'the fake remote changed')
+            need(not (C / 'tickets').exists() or not any((C / 'tickets').iterdir()), 'a local ticket folder was written')
+            got = subprocess.run(['git', 'for-each-ref', 'refs/sdlc/ids'], cwd=str(C.parent), env=env,
+                                 capture_output=True, text=True)
+            need(got.returncode == 0 and not got.stdout.strip(), ('local id ref left', got.stdout))
+        case('cloud-refuse', c_cloud_refuse)
     return fails
 
 
