@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1019 | [1019-geometry-emit-scope](https://github.com/kimgranlund/nonoun-work/issues/146) | ui-geometry --emit css --scope writes a registered scope length | feature | L2 | P2 | none | 🔵 ready |
+| T-1019 | [1019-geometry-emit-scope](https://github.com/kimgranlund/nonoun-work/issues/146) | ui-geometry --emit css --scope writes a registered scope length | feature | L2 | P2 | none | 🟡 claimed |
 | T-1020 | [1020-geometry-inset-elevation](https://github.com/kimgranlund/nonoun-work/issues/147) | ui-geometry elevation gains an inset series for recesses | feature | L2 | P2 | none | 🔵 ready |
 | T-1021 | [1021-geometry-affine-refit](https://github.com/kimgranlund/nonoun-work/issues/148) | ui-geometry affine preset refit to Affine UI 0.43.0 | feature | L3 | P2 | none | 🔵 ready |
 | T-1025 | [1025-materials-recess-series](https://github.com/kimgranlund/nonoun-work/issues/152) | ui-materials recess, pressed, display and etch shadows use the inset series | feature | L2 | P2 | none | 🔵 ready |
