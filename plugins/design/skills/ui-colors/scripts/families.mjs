@@ -86,7 +86,7 @@ let tokens = 0;
 for (const [g, dir, src] of gamuts) {
   const lv = src.modes[values.light].variables, dv = src.modes[values.dark].variables;
   for (const f of FAM) {
-    const css = [head(g, `${f}: steps 1–12, alpha steps, tonal scale`) + ':root {'], json = { family: f, kind: ACC.has(f) ? 'accent' : 'neutral', gamut: gamutName[g], steps: {}, alpha: {}, tonal: {} }, dt = { colors: { [f]: { light: {}, dark: {}, alpha: { light: {}, dark: {} }, tonal: {} } } };
+    const css = [head(g, `${f}: steps 1–12, alpha steps, tonal scale, on-solid label`) + ':root {'], json = { family: f, kind: ACC.has(f) ? 'accent' : 'neutral', gamut: gamutName[g], steps: {}, alpha: {}, tonal: {} }, dt = { colors: { [f]: { light: {}, dark: {}, alpha: { light: {}, dark: {} }, tonal: {} } } };
     for (const [prefix, group] of [['', 'steps'], ['a', 'alpha']]) for (let s = 1; s <= 12; s++) {
       const n = `--colors-${f}-${prefix}${s}`; if (lv[n] == null || dv[n] == null) continue;
       const l = inGamut(lv[n], g), d = inGamut(dv[n], g); css.push(...trio(n, l, d)); tokens += 2;
@@ -94,6 +94,11 @@ for (const [g, dir, src] of gamuts) {
       const t = group === 'steps' ? dt.colors[f] : dt.colors[f].alpha; t.light[prefix + s] = dtcg(l, g); t.dark[prefix + s] = dtcg(d, g);
     }
     for (const st of src.tonal?.[f]?.stops || []) { const v = inGamut(`oklch(${st.oklch.join(' ')})`, g); css.push(`  --palette-${f}-${st.stop}: ${v};`); json.tonal[st.stop] = describe(v, g); dt.colors[f].tonal[st.stop] = dtcg(v, g); tokens++; }
+    // On-solid: the label colour solidLabels names for this family's step 9 in each scheme (system.json › labelColors).
+    const lw = src.modes[values.light].solidLabels?.[f]?.label, dw = src.modes[values.dark].solidLabels?.[f]?.label;
+    if (!src.labelColors?.[lw] || !src.labelColors?.[dw]) fail(2, `system.json has no labelColors or no solidLabels for ${f}; regenerate it with system.mjs`);
+    const ol = inGamut(src.labelColors[lw].css, g), od = inGamut(src.labelColors[dw].css, g); css.push(...trio(`--colors-${f}-on-solid`, ol, od)); tokens += 2;
+    json.onSolid = { label: { light: lw, dark: dw }, light: describe(ol, g), dark: describe(od, g) }; dt.colors[f]['on-solid'] = { light: dtcg(ol, g), dark: dtcg(od, g) };
     css.push('}', '');
     put(`${dir}/${f}.css`, css.join('\n')); put(`${dir}/${f}.json`, JSON.stringify(json, null, 2) + '\n'); put(`${dir}/${f}.dtcg.json`, JSON.stringify(dt, null, 2) + '\n');
   }
@@ -145,7 +150,7 @@ const STEPS = [['backgrounds', 'Backgrounds', [1, 2], 'The page (1) and quiet ar
 const PAIRINGS = [
   { id: 'text-on-step', text: [11, 12], on: [1, 5], rule: 'text 11–12 on steps 1–5' },
   { id: 'component-border', component: [3, 5], border: 7, hoverBorder: 8, rule: 'a component on 3–5 takes border 7, then 8 on hover' },
-  { id: 'on-solid', solid: [9, 10], token: '-on-solid', rule: 'text on a solid (9–10) is the role\'s `-on-solid`, never a step picked by eye' },
+  { id: 'on-solid', solid: [9, 10], token: '-on-solid', rule: 'text on a solid (9–10) is the role\'s `-on-solid` (a family\'s own `--colors-<family>-on-solid`), never a step picked by eye' },
   { id: 'hover', within: 'group', up: 1, pairs: [[3, 4], [7, 8], [9, 10]], rule: 'Hover is one step up within its group (3→4, 7→8, 9→10)' }];
 const pairingLine = PAIRINGS.filter((p) => p.id !== 'hover').map((p) => p.rule).join('; '), hoverRule = PAIRINGS.find((p) => p.id === 'hover').rule;
 const anchored = (M) => (M.anchorReport || []).map((x) => ({ family: x.family, role: x.role, value: x.source?.value ?? x.value }));
@@ -168,7 +173,7 @@ Pairing: ${pairingLine}.
 - Dark text in both schemes: ${list(darkBoth)}.
 - Dark text in dark only: ${list(darkOnlyDark)}.
 - Dark text in light only: ${list(darkOnlyLight)}.
-- Every other family takes light text. \`manifest.json › families[].solidLabel\` has each family per scheme.
+- Every other family takes light text. \`manifest.json › families[].solidLabel\` has each family per scheme; each family file sets that colour as \`--colors-<family>-on-solid\`.
 ${anchored(L).length ? `\n## Anchored families\n\nThese families have a pinned colour; the rest of each ramp is generated around it, and the pinned step may sit off the contrast spacing (\`manifest.json › anchors\`).\n\n| Family | Pinned | By |\n|---|---|---|\n${anchored(L).map((a) => `| ${a.family} | \`${a.value}\` | ${a.role.startsWith('family:') ? 'family anchor' : a.role + ' anchor'} |`).join('\n')}\n` : ''}
 ## Alpha steps
 
@@ -215,6 +220,7 @@ Use the plain name. \`light-dark()\` resolves from \`color-scheme\`: \`:root\` f
 | Step | \`--colors-<family>-<1…12>\` | \`colors.<family>.<light\\|dark>.<n>\` |
 | Alpha step | \`--colors-<family>-a<1…12>\` | \`colors.<family>.alpha.<light\\|dark>.a<n>\` |
 | Tonal stop | \`--palette-<family>-<050…950>\` | \`colors.<family>.tonal.<stop>\` |
+| On-solid label | \`--colors-<family>-on-solid\` | \`colors.<family>.on-solid.<light\\|dark>\` |
 | Role | \`--colors-<role>\` | \`colors.<role>.<light\\|dark>\` (aliases) |
 
 Regenerate with the request in \`manifest.json › generator.request\` and \`families.mjs\`; hand edits don't survive.
@@ -222,7 +228,7 @@ Regenerate with the request in \`manifest.json › generator.request\` and \`fam
 const sha = (rel) => { const b = readFileSync(join(out, rel)); return { path: rel, bytes: b.length, sha256: createHash('sha256').update(b).digest('hex') }; };
 const manifest = {
   name: 'color-tokens', generated: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), generator: { system: J.generator, request: J.request, from: { light: values.light, dark: values.dark }, ...(JP ? { p3Request: JP.request } : {}) }, target: J.target,
-  conventions: { step: '--colors-<family>-<1…12>', alpha: '--colors-<family>-a<1…12>', tonal: '--palette-<family>-<050…950>', role: '--colors-<role>', modes: '<name>-light, <name>-dark, <name>: light-dark(var(<name>-light), var(<name>-dark)); one variable when equal' },
+  conventions: { step: '--colors-<family>-<1…12>', alpha: '--colors-<family>-a<1…12>', tonal: '--palette-<family>-<050…950>', onSolid: '--colors-<family>-on-solid', role: '--colors-<role>', modes: '<name>-light, <name>-dark, <name>: light-dark(var(<name>-light), var(<name>-dark)); one variable when equal' },
   stepGroups: STEPS.map(([id, name, steps]) => ({ id, name, steps })),
   steps: STEPS.flatMap(([group, , steps, , uses]) => steps.map((step, i) => ({ step, group, use: uses[i] }))),
   pairings: PAIRINGS,

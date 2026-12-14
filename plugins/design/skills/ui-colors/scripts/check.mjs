@@ -424,6 +424,24 @@ function checkFamilyFiles(root, j, vars) {
   for (const doc of ['README.md', 'USAGE.md', 'globals.css']) if (!existsSync(join(root, doc))) f.push(`${doc} missing`);
   return f;
 }
+// Family on-solid (families.mjs): each family's own .css defines --colors-<family>-on-solid, resolving in each scheme to the
+// label solidLabels names for that family (the labels recomputed from the ramps, labelsOf; mapped into sRGB for colors/), and its
+// .json (onSolid) and .dtcg.json (colors.<family>.on-solid) carry the same pair. src: the system behind each folder.
+function checkFamilyOnSolid(root, src) {
+  const f = [];
+  for (const [d, j] of Object.entries(src)) { const labels = labelsOf(j);
+    for (const fam of j.families.all) { const v = {}; for (const m of readFileSync(join(root, d, fam + '.css'), 'utf8').matchAll(/^\s+(--[\w-]+): (.+);$/gm)) v[m[1]] = m[2];
+      const n = `--colors-${fam}-on-solid`, js = readJson(join(root, d, fam + '.json')), dt = readJson(join(root, d, fam + '.dtcg.json'));
+      if (!(n in v)) { f.push(`${d}/${fam}.css: no ${n}`); continue; }
+      for (const mode of ['light', 'dark']) {
+        const res = (x, k = 0) => { if (k > 5) return ''; x = x.replace(/^light-dark\(var\((--[\w-]+)\), var\((--[\w-]+)\)\)$/, (_, a, b) => `var(${mode === 'light' ? a : b})`); const m = x.match(/^var\((--[\w-]+)\)$/); return m ? (m[1] in v ? res(v[m[1]], k + 1) : '') : x; };
+        const word = j.modes[mode].solidLabels?.[fam]?.label, lab0 = labels[word]; if (!lab0) { f.push(`${d}: ${fam} has no ${mode} solid label`); continue; }
+        const want = d === 'colors' ? [lab0[0], clampChroma(lab0[0], lab0[1], lab0[2], 'srgb'), lab0[2]] : lab0, got = res(v[n]);
+        if (!got.startsWith('oklch(') || dE(nums(got), want) > 0.05) f.push(`${d}/${fam}.css: ${n} in ${mode} is ${got || 'unresolved'}, not the ${word} label`);
+        const o = js.onSolid?.[mode]; if (o?.css !== got || !o?.oklch || dE(o.oklch, want) > 0.05) f.push(`${d}/${fam}.json: onSolid.${mode} is ${o?.css}, not the ${word} label ${got}`);
+        const t = dt.colors?.[fam]?.['on-solid']?.[mode]?.$value; if (!t?.hex || t.hex !== o?.hex) f.push(`${d}/${fam}.dtcg.json: colors.${fam}.on-solid.${mode} is ${t?.hex ?? 'missing'}, not ${o?.hex}`); } } }
+  return f;
+}
 // manifest.json › steps (12 entries, group ids from stepGroups, a use each) and › pairings (the four rules); USAGE.md carries each rule's text.
 function checkFamilyManifest(man, usage) {
   const f = [], groups = man.stepGroups ?? [], steps = man.steps, pairs = man.pairings;
@@ -1094,6 +1112,8 @@ try {
   const outE = join(tmp, 'endpoints'), outE2 = join(tmp, 'endpoints-white'); runSystem({ extraModes: false, tonal: false, endpoints: { white: 'pure', black: 'pure' } }, outE); runSystem({ extraModes: false, tonal: false, endpoints: { white: 'pure' } }, outE2);
   const jE = readJson(join(outE, 'system.json')), jE2 = readJson(join(outE2, 'system.json'));
   const outFA = join(tmp, 'family-anchors'); writeFileSync(outFA + '.line', runSystem(FAMILY_REQ, outFA)); const outFF = join(tmp, 'family-files'); execFileSync(process.execPath, [here + 'families.mjs', '--from', outFA, '--out', outFF], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); const jFA = readJson(join(outFA, 'system.json')), cssFA = readFileSync(join(outFA, 'system.css'), 'utf8');
+  const outFL = join(tmp, 'family-anchors-flipped'), jFL = structuredClone(jFA), famFL = jFL.families.all[0], outFFL = join(tmp, 'family-files-flipped'); jFL.modes.dark.solidLabels[famFL].label = jFL.modes.dark.solidLabels[famFL].label === 'light' ? 'dark' : 'light';
+  cpSync(outFA, outFL, { recursive: true }); writeFileSync(join(outFL, 'system.json'), JSON.stringify(jFL)); execFileSync(process.execPath, [here + 'families.mjs', '--from', outFL, '--out', outFFL], { stdio: ['ignore', 'pipe', 'pipe'] });
   const outP3 = join(tmp, 'p3-anchors'), lineP3 = runSystem(P3_REQ, outP3), jP3 = readJson(join(outP3, 'system.json')), outFFP3 = join(tmp, 'family-files-p3'), outFFP3x = join(tmp, 'family-files-p3-both');
   execFileSync(process.execPath, [here + 'families.mjs', '--from', outFA, '--from-p3', outP3, '--out', outFFP3], { stdio: ['ignore', 'pipe', 'pipe'] }); execFileSync(process.execPath, [here + 'families.mjs', '--from', outP3, '--from-p3', outP3, '--out', outFFP3x], { stdio: ['ignore', 'pipe', 'pipe'] });
   const lineFA = readFileSync(outFA + '.line', 'utf8'), outLow = join(tmp, 'p3-low'), lineLow = runSystem({ ...P3_LOW, p3: 'exact' }, outLow), jLow = readJson(join(outLow, 'system.json'));
@@ -1222,6 +1242,9 @@ try {
     'P3 usage: the low-chroma run has a mode to warn about': () => (/^WARNING effectively sRGB/m.test(lineLow) ? [] : ['no effectively-sRGB warning in the low-chroma run']),
     'P3 usage: in system.json only when the request names p3 (default, family anchors)': () => [...checkNoP3Usage(j1), ...checkNoP3Usage(jFA)],
     'P3 option: bad values exit 2': () => checkBadRequests(BAD_P3),
+    'family files: each family file carries --colors-<family>-on-solid, the label solidLabels names in each scheme (css, json, dtcg; one run, --from-p3, both from P3)': () => [...checkFamilyOnSolid(outFF, Object.fromEntries((jFA.target === 'display-p3' ? ['colors-p3', 'colors'] : ['colors']).map((d) => [d, jFA]))), ...checkFamilyOnSolid(outFFP3, { 'colors-p3': jP3, colors: jFA }), ...checkFamilyOnSolid(outFFP3x, { 'colors-p3': jP3, colors: jP3 })],
+    'family files: a family whose label differs by scheme gets --colors-<family>-on-solid-light, -dark and the light-dark() form': () => { const d = jFL.target === 'display-p3' ? ['colors-p3', 'colors'] : ['colors'], t = readFileSync(join(outFFL, 'colors', famFL + '.css'), 'utf8');
+      return [...checkFamilyOnSolid(outFFL, Object.fromEntries(d.map((x) => [x, jFL]))), ...['-light:', '-dark:', ': light-dark('].filter((x) => !t.includes(`--colors-${famFL}-on-solid${x}`)).map((x) => `colors/${famFL}.css: no --colors-${famFL}-on-solid${x}`)]; },
     'family files: --from-p3 lays colors-p3/ out from the P3 run and colors/ from the sRGB run; manifest and README carry the P3 usage': () => [...checkFamilyFiles(outFFP3, jP3), ...checkFromP3(outFFP3, jFA, jP3), ...checkP3Usage(jFA, null, readJson(join(outFF, 'manifest.json')).p3Usage).map((x) => 'manifest without --from-p3: ' + x), ...[outFF, outFFP3].filter((d) => !/ramp swatches/.test(readFileSync(join(d, 'README.md'), 'utf8'))).map((d) => `${d}: README.md does not state the P3 usage`)],
     'radix data: 31 scales × 8 variants × 12 steps, the package version and tarball sha256 named, the scales at their recorded hash': () => checkRadixData(RADIX),
     'compare radix: every Radix-named family compared in every mode (ΔE, ΔL recomputed), a familyAnchors step-9 pin at ΔE 0, the preview column; none without the key': () => [...checkRadixCompare(jRC, Object.keys(RADIX_PIN), j1, readFileSync(join(out1, 'preview.html'), 'utf8')), ...(htmlRC.match(/class="rdx"/g) || []).length === 2 * jRC.families.all.length ? [] : ['the preview lacks a Radix column on some family row']],
@@ -1276,6 +1299,11 @@ try {
   control('a family file with a missing reference', () => { const v = familyVars(join(outFF, 'colors-p3')); delete v['--colors-indigo-9']; return checkFamilyFiles(outFF, jFA, { 'colors-p3': v, colors: familyVars(join(outFF, 'colors')) }); });
   control('a manifest steps entry dropped', () => { const m = clone(readJson(join(outFF, 'manifest.json'))); m.steps.splice(4, 1); return checkFamilyManifest(m, readFileSync(join(outFF, 'USAGE.md'), 'utf8')); });
   control('a manifest pairings rule removed', () => { const m = clone(readJson(join(outFF, 'manifest.json'))); m.pairings = m.pairings.filter((p) => p.id !== 'component-border'); return checkFamilyManifest(m, readFileSync(join(outFF, 'USAGE.md'), 'utf8')); });
+  control('a family file with its dark on-solid label swapped', () => { const o = join(tmp, 'family-files-swapped'); cpSync(outFF, o, { recursive: true });
+    const fam = jFA.families.all[0], n = `--colors-${fam}-on-solid`, p = join(o, 'colors', fam + '.css'), t = readFileSync(p, 'utf8'), lt = (t.match(new RegExp(`^\\s+${n}(?:-light)?: (.+);$`, 'm')) || [])[1];
+    const other = jFA.modes.dark.solidLabels[fam].label === 'light' ? 'dark' : 'light', [L, C, H] = labelsOf(jFA)[other], dk = `oklch(${L} ${clampChroma(L, C, H, 'srgb')} ${H})`;
+    writeFileSync(p, t.replace(new RegExp(`^\\s+${n}(?:-light|-dark)?: .+;\\n`, 'gm'), '').replace(/^}$/m, `  ${n}-light: ${lt};\n  ${n}-dark: ${dk};\n  ${n}: light-dark(var(${n}-light), var(${n}-dark));\n}`));
+    return checkFamilyOnSolid(o, { colors: jFA }); });
   control('a family file with a moved step 9', () => { const v = familyVars(join(outFF, 'colors-p3')); v['--colors-orange-9'] = 'oklch(0.6 0.19 45)'; return checkFamilyFiles(outFF, jFA, { 'colors-p3': v, colors: familyVars(join(outFF, 'colors')) }); });
   control('a family anchor off its step 9', () => { const x = clone(jFA); x.modes.light.ramps.orange[8].oklch[0] -= 0.05; return checkFamilyAnchors(x, cssFA); });
   control('a family anchor that moved a role', () => { const x = clone(jFA); x.modes.dark.roles.primary = 'orange'; return checkFamilyAnchors(x, cssFA); });
