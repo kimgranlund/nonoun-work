@@ -11,9 +11,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1021 | [1021-geometry-affine-refit](https://github.com/kimgranlund/nonoun-work/issues/148) | ui-geometry affine preset refit to Affine UI 0.43.0 | feature | L3 | P2 | none | 🔵 ready |
 | T-1025 | [1025-materials-recess-series](https://github.com/kimgranlund/nonoun-work/issues/152) | ui-materials recess, pressed, display and etch shadows use the inset series | feature | L2 | P2 | none | 🔵 ready |
 | T-1026 | [1026-materials-paint-css](https://github.com/kimgranlund/nonoun-work/issues/153) | ui-materials request.mjs --css emits paint roles for any palette | feature | L2 | P2 | none | 🔵 ready |
-| T-1027 | [1027-colors-family-on-solid](https://github.com/kimgranlund/nonoun-work/issues/154) | ui-colors family files carry the on-solid label colour | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 982 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 983 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
