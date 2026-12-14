@@ -435,3 +435,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1007: A (red) criterion that starts with ( gets its red checkpoint or a deviation (2026-12-13)
 
 - note: `redck.py deviations` on the artifacts dir printed no `process deviation:` line; that dir has no handoff criteria of its own, so the red-checkpoint deviation check does not apply to this build.
+
+## T-1012: Root AGENTS.md passes onboard check: managed block and 60-line target (2026-12-13)
+
+- note: No builder-*.md report exists in the artifacts dir, so the "report lists each move" part of criterion #4 had no builder artifact to check; the move list above is the verifier's.
+- note: redck.py deviations printed no `process deviation:` lines; the handoff has no `(red)` criterion.
+- note: docs/references/councils.md now says it and the maintainer guide are "the only places the two meet", consistent with the section that moved.

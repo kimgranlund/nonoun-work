@@ -3,7 +3,7 @@ id: T-1012
 issue: 128
 title: "Root AGENTS.md passes onboard check: managed block and 60-line target"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,18 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - Every heading and rule removed from the root `AGENTS.md` appears in the file its new line links to; the report lists each move as `<section> -> <path>`.
 - Every link into the root `AGENTS.md` from the repository resolves (`python3 plugins/sdlc/scripts/docs_check.py` reports 0 errors), and `python3 scripts/check-packaging.py` passes.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-13 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5d7acb8c54c8
+- Changed: see commits
+- Commits: 00abffa T-1012: name the root AGENTS.md in the handoff scope; 45dab2b T-1012: handoff scope names the root AGENTS.md; d602ae7 T-1012: root AGENTS.md passes onboard check; invariants stay loaded; 1ac9194 T-1012: replan per maintainer decision (keep invariants loaded; routes block outside the size target); d396d35 T-1012: record lane T-1012-t1012
+- Check: 1 `onboard.py check` exits 0: pass
+- Check: 2 Root AGENTS.md still holds `## Shared invariants` with the authorization rule: pass
+- Check: 3 `onboard.py selftest` size case (block not counted; mutant red): pass
+- Check: 4 Every removed heading and rule appears in the file its new line links to: pass
+- Check: 5 Links into root AGENTS.md resolve; docs_check 0 errors; packaging passes: pass
+- Check: 6 `check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: No builder-.md report exists in the artifacts dir, so the "report... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation: lines; the... -> notes.md
+- Follow-up: note: docs/references/councils.md now says it and the maintainer guide... -> notes.md
