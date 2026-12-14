@@ -21,9 +21,12 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - The root `AGENTS.md` holds the repository guidance, the `## Folder routes` block (`sdlc:routes`, generated) and tables that may have an authoritative home elsewhere (`docs/references/`, plugin `AGENTS.md` files). The repo rule is one home per fact: move a section to its owning file and link it, never drop it.
 - `CLAUDE.md` imports `AGENTS.md`; plugin guidance and `.claude/agents/nonoun-author.md` link into it by section anchor (for example `AGENTS.md#lanes` in `plugins/sdlc/AGENTS.md` is a different file; check every `AGENTS.md#` link that targets the root).
 - Maintainer decision 2026-12-14: file and run this ticket.
+- Maintainer decision 2026-12-14 (the one replan, after the first build moved every rule out of the auto-loaded root): the `## Shared invariants` section and the authorization rules stay in the root `AGENTS.md`, which hosts load automatically; the other sections may move. `onboard.py` counts the generated `sdlc:routes` block outside the root size target, so the root stays at or under 60 lines of authored text.
 
 ## Acceptance criteria
 - `python3 plugins/sdlc/scripts/onboard.py check` exits 0.
+- The root `AGENTS.md` still holds the `## Shared invariants` section, including "Publishing and external writes follow the user's authorization".
+- An `onboard.py selftest` case: a root entry whose authored text is under the target but whose total with the `sdlc:routes` block is over it gets no `size` finding; a mutated copy that counts the block fails the case (red).
 - Every heading and rule removed from the root `AGENTS.md` appears in the file its new line links to; the report lists each move as `<section> -> <path>`.
 - Every link into the root `AGENTS.md` from the repository resolves (`python3 plugins/sdlc/scripts/docs_check.py` reports 0 errors), and `python3 scripts/check-packaging.py` passes.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
