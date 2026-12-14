@@ -827,7 +827,7 @@ def env_info():
 
 
 def classify_process(cmd):
-    """'claude', 'hooks', 'chromium', or None for one `ps` command line."""
+    """'claude', 'hooks', 'chromium' (automation Chromium only), or None for one `ps` command line."""
     toks = cmd.split()
     if not toks:
         return None
@@ -839,7 +839,10 @@ def classify_process(cmd):
         return 'hooks'
     exe = cmd.split(' --')[0].rsplit('/', 1)[-1]   # the executable's own name; a path may hold spaces
     if re.match(r'(chrom(e|ium)|google chrome|headless_shell)', exe, re.I):
-        return 'chromium'
+        # automation Chromium only: the user's own desktop browser (and its --type= helpers) is not counted
+        if re.match(r'headless_shell', exe, re.I) or re.search(
+                r'--headless|--remote-debugging-(port|pipe)|ms-playwright|puppeteer', cmd, re.I):
+            return 'chromium'
     return None
 
 
@@ -1534,7 +1537,14 @@ def selftest():
             ('bash /p/plugins/sdlc/hooks/block-pattern-kill.sh', 'hooks'),
             ('/bin/bash /x/block-disk-scan.sh', 'hooks'),
             ('/Users/x/Library/Caches/ms-playwright/chromium-1100/chrome-mac/Chromium.app/Contents/MacOS/Chromium --headless', 'chromium'),
-            ('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --type=renderer', 'chromium'),
+            ('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --type=renderer', None),
+            ('/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary', None),
+            ('/Applications/Chromium.app/Contents/MacOS/Chromium --type=gpu-process', None),
+            ('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=9222', 'chromium'),
+            ('/usr/bin/chromium --headless=new --type=renderer', 'chromium'),
+            ('/Users/x/Library/Caches/ms-playwright/chromium-1100/chrome-mac/Chromium.app/Contents/MacOS/Chromium Helper --type=renderer', 'chromium'),
+            ('/Users/x/.cache/puppeteer/chrome/mac-1/Google Chrome for Testing --type=gpu-process', 'chromium'),
+            ('/x/chrome-headless-shell/headless_shell --no-sandbox', 'chromium'),
             ('vim notes-about-chromium.md', None),
             ('python3 /x/fleet_collect.py collect /r', None),
         ]
