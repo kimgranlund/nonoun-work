@@ -483,3 +483,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1018: ui-geometry focus ring width has a 2px floor (2026-12-14)
 
 - note: the `references/lines.md` rows for ring width, outer radius, centre radius, clearance and inset radius now read "not a line here" in the standard column, because the floor makes them non-linear. This follows from the change and the docs checks pass.
+
+## T-1019: ui-geometry --emit css --scope writes a registered scope length (2026-12-14)
+
+- note: plugins/design/skills/ui-geometry/SKILL.md (archetype row) lost "(the nearest archetype, its family, and the page's position on the measured dimensions)". That text moved into the equations.md 'Measuring a page' paragraph, which is not in the criteria. It is probably a SKILL.md size trim, and no text was lost.
+- note: plugins/design/AGENTS.md ui-geometry row carries the T-1019 'differs from source' entry as the handoff Context asks.
