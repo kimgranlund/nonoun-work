@@ -3,7 +3,7 @@ id: T-1018
 issue: 145
 title: "ui-geometry focus ring width has a 2px floor"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,14 @@ ui-geometry focus ring width has a 2px floor (issue #136).
 - `plugins/design/skills/ui-geometry/SKILL.md` adds the focus ring to axiom 7's px floors and states the floor beside `w, o`; `equations.md` section 10 has the floor and a row for a control with no inline padding (the ring on an expanded box of I per side, the control's box unmoved).
 - `cd plugins/design/skills/ui-geometry && node --test` exits 0, and `node scripts/docs.mjs --check` and `node scripts/terms.mjs --check` exit 0 there.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f5c59261f134
+- Changed: see commits
+- Commits: f55e19b T-1018: ui-geometry focus ring width has a 2px floor; f5d332f T-1018: ui-geometry focus ring width has a 2px floor; c0d5807 T-1018: record lane T-1018-t1018
+- Check: 1 (red) test "focus ring meets its px floor" in derive.test.mjs: pass
+- Check: 2 SKILL.md axiom 7 and the `w, o` row; equations.md section 10 floor and the no-inline-padding row: pass
+- Check: 3 `node --test`, `docs.mjs --check`, `terms.mjs --check` in ui-geometry: pass
+- Check: 4 `check-packaging.py` and `check.sh --changed $SDLC_BASE_SHA`: pass
+- Follow-up: note: the references/lines.md rows for ring width, outer radius, centre... -> notes.md

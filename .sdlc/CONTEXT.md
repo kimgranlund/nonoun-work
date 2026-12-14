@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:71f56a8f2a2e -->
+<!-- sdlc:managed:start v1 sha256:512f793b4bd3 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -22,11 +22,10 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-1021 ui-geometry affine preset refit to Affine UI 0.43.0 (docs/work/1021-geometry-affine-refit)
   - T-1025 ui-materials recess, pressed, display and etch shadows use the inset series (docs/work/1025-materials-recess-series)
   - T-1026 ui-materials request.mjs --css emits paint roles for any palette (docs/work/1026-materials-paint-css)
-- claimed: 1
-  - T-1018 ui-geometry focus ring width has a 2px floor (docs/work/1018-geometry-ring-floor), claimed by nonoun-author 2026-12-14
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 983
+- done: 984
 - dropped: 31
 
 Create, claim and close a ticket: follow [`INSTRUCTIONS.md`](INSTRUCTIONS.md), which holds the procedures and the folder layout.
