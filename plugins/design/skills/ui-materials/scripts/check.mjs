@@ -4,6 +4,12 @@
 // project code. Exit 0 when every check passes and every control bites; 1 otherwise.
 //
 //   node scripts/check.mjs
+//   node scripts/check.mjs --update-pin   rewrite references/paint-pin.json from paint.json; run it only after a deliberate alpha change
+//   node scripts/check.mjs --help
+//
+// The `pin` check holds the role alphas of references/paint.json (alpha and darkAlpha, per role) against the record in
+// references/paint-pin.json and names each role that moved, was added or was removed, so an in-range change (0.4 to 0.45)
+// cannot pass unseen.
 //
 // Sibling skills are read when installed beside this one (../ui-colors, ../ui-geometry, ../ui-showcase-bento: each one's
 // references/terms.json, ui-geometry's SKILL.md and ui-showcase-bento's sources/ui-materials.json); a check that needs a
@@ -23,6 +29,15 @@ const SKILLS = resolve(ROOT, '..');
 const read = (p) => readFileSync(p, 'utf8');
 const readJson = (p) => JSON.parse(read(p));
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const PIN = join(ROOT, 'references', 'paint-pin.json');
+// The role alphas a paint.json states: { role: { alpha?, darkAlpha? } }, cast and recess roles (ui-geometry's alphas) have none.
+const alphaTable = (paint) => Object.fromEntries(Object.entries(paint.roles).flatMap(([n, r]) => {
+  const a = {}; if (r.alpha != null) a.alpha = r.alpha; if (r.darkAlpha != null) a.darkAlpha = r.darkAlpha;
+  return Object.keys(a).length ? [[n, a]] : [];
+}));
+const pinText = (paint) => JSON.stringify({ $description: 'The role alphas of paint.json, pinned: scripts/check.mjs › pin fails naming each role whose alpha or darkAlpha differs. Rewrite it only after a deliberate change, with `node scripts/check.mjs --update-pin`.', roles: alphaTable(paint) }, null, 2) + '\n';
+if (process.argv.includes('--help')) { console.log('usage: node scripts/check.mjs [--update-pin]\n  (no flag)     run every check and its negative controls\n  --update-pin  rewrite references/paint-pin.json from references/paint.json (after a deliberate alpha change), then run the checks'); process.exit(0); }
+if (process.argv.includes('--update-pin')) { writeFileSync(PIN, pinText(readJson(join(ROOT, 'references', 'paint.json')))); console.log('updated ' + PIN); }
 const REQUEST = join(dirname(fileURLToPath(import.meta.url)), 'request.mjs');
 
 // request.mjs --css with the given flags, on a copy of paint.json when one is given; its stdout, or { error }.
@@ -349,6 +364,14 @@ const CHECKS = {
     return f;
   },
 
+  // The role alphas in paint.json equal the pinned record in references/paint-pin.json: an in-range change is still a change.
+  pin(c) {
+    if (!existsSync(PIN)) return [`references/paint-pin.json is missing; write it with node scripts/check.mjs --update-pin`];
+    const f = [], want = readJson(PIN).roles, got = alphaTable(c.paint), fmt = (a) => (a ? JSON.stringify(a) : 'none');
+    for (const n of new Set([...Object.keys(want), ...Object.keys(got)])) if (JSON.stringify(want[n]) !== JSON.stringify(got[n])) f.push(`paint role ${n}: paint.json has ${fmt(got[n])}, the pin says ${fmt(want[n])}; if deliberate, run node scripts/check.mjs --update-pin`);
+    return f;
+  },
+
   // scripts/request.mjs turns paint.json into a request ui-colors accepts, and the generated system holds every paint role
   // in every mode at the alpha paint.json asks for that mode's scheme (a cast role: ui-geometry's alpha for its layer).
   request(c) {
@@ -581,6 +604,12 @@ const CONTROLS = {
   foreign: (c) => { c.terms.foreign.push({ word: 'gradient', owner: 'ui-geometry', meaning: 'not a ui-geometry word' }); return c; },
   paintPasses: (c) => { c.terms.sets.paintPasses.pop(); return c; },
   canvas: (c) => addDoc(c, 'The sheet sits on a 1280 × 960 canvas.'),
+  pin: [
+    (c) => { c.paint.roles['face-top'].alpha = 0.45; return c; },
+    (c) => { c.paint.roles['face-top'].darkAlpha = 0.04; return c; },
+    (c) => { c.paint.roles['lamp-glow'].alpha = 0.59; return c; },
+    (c) => { delete c.paint.roles['etch-ledge'].alpha; return c; },
+  ],
   paint: [
     (c) => { delete c.paint.roles['bevel-ring']; return c; },
     (c) => { c.paint.roles['spare'] = { base: 'lit', alpha: 0.2, for: 'nothing' }; return c; },

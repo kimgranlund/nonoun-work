@@ -1,0 +1,126 @@
+{
+  "$description": "The role alphas of paint.json, pinned: scripts/check.mjs › pin fails naming each role whose alpha or darkAlpha differs. Rewrite it only after a deliberate change, with `node scripts/check.mjs --update-pin`.",
+  "roles": {
+    "face-top": {
+      "alpha": 0.4,
+      "darkAlpha": 0.03
+    },
+    "face-bottom": {
+      "alpha": 0.015,
+      "darkAlpha": 0.055
+    },
+    "face-top-solid": {
+      "alpha": 0.065,
+      "darkAlpha": 0.07
+    },
+    "face-bottom-solid": {
+      "alpha": 0.03,
+      "darkAlpha": 0.015
+    },
+    "bevel-top": {
+      "alpha": 0.5
+    },
+    "bevel-top-solid": {
+      "alpha": 0.22
+    },
+    "bevel-bottom": {
+      "alpha": 0.05
+    },
+    "bevel-ring": {
+      "alpha": 0.06
+    },
+    "recess-ring": {
+      "alpha": 0.05
+    },
+    "recess-lip": {
+      "alpha": 0.45
+    },
+    "etch-top": {
+      "alpha": 0.08,
+      "darkAlpha": 0.3
+    },
+    "etch-ledge": {
+      "alpha": 1,
+      "darkAlpha": 0.14
+    },
+    "etch-edge": {
+      "alpha": 0.16,
+      "darkAlpha": 0
+    },
+    "display-ring": {
+      "alpha": 0.2
+    },
+    "display-lip": {
+      "alpha": 0.3
+    },
+    "display-sheen": {
+      "alpha": 0.1
+    },
+    "hole-wall": {
+      "alpha": 0.45
+    },
+    "hole-lip": {
+      "alpha": 0.75
+    },
+    "lamp-glow": {
+      "alpha": 0.6
+    },
+    "glass-frosted-top": {
+      "alpha": 0.62
+    },
+    "glass-frosted-bottom": {
+      "alpha": 0.46
+    },
+    "glass-clear-top": {
+      "alpha": 0.66
+    },
+    "glass-clear-bottom": {
+      "alpha": 0.54
+    },
+    "glass-frosted-top-line": {
+      "alpha": 0.62
+    },
+    "glass-frosted-bottom-line": {
+      "alpha": 0.46
+    },
+    "glass-clear-top-line": {
+      "alpha": 0.66
+    },
+    "glass-clear-bottom-line": {
+      "alpha": 0.54
+    },
+    "rim-frosted-top": {
+      "alpha": 0.75
+    },
+    "rim-frosted-ring": {
+      "alpha": 0.4
+    },
+    "rim-frosted-bottom": {
+      "alpha": 0.06
+    },
+    "rim-frosted-outer": {
+      "alpha": 0.1
+    },
+    "rim-clear-ring": {
+      "alpha": 0.45
+    },
+    "rim-clear-top": {
+      "alpha": 0.9
+    },
+    "rim-clear-glow": {
+      "alpha": 0.14
+    },
+    "rim-clear-outer": {
+      "alpha": 0.12
+    },
+    "cover-bottom": {
+      "alpha": 0.16
+    },
+    "cover-reflection-1": {
+      "alpha": 0.1
+    },
+    "cover-reflection-2": {
+      "alpha": 0.03
+    }
+  }
+}
