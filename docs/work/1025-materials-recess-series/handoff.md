@@ -19,6 +19,7 @@ ui-materials recess, pressed, display and etch shadows use the inset series (iss
 - Maintainer decision 2026-12-14: approved the #142 inset series (materials half): shadows from the ui-geometry series, recess paint roles per layer.
 - The skill is synced from the MacBook copy: add this change to the skill's 'differs from source' text in its `plugins/design/AGENTS.md` row (T-0862 style), so the next sync keeps it.
 - Runs after the tickets for #142 land; rebase on main first.
+- Maintainer decision 2026-12-14: T-1020's inset series constants are accepted as built (`derive.mjs --elevation inset-pressed|inset-recessed|inset-display`); use them as they are, and report any level that reads too flat rather than retuning it here.
 
 ## Acceptance criteria
 - `plugins/design/skills/ui-materials/references/lighting.md` writes the recess, pressed, display and etch shadows from ui-geometry's inset series, keeping only the half-pixel rings and 1px lips as fixed lines, and says so beside the no-lengths rule; `paint.json` has recess roles per layer.
