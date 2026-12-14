@@ -344,7 +344,7 @@ handoffs whose `router:` line names them; the first write of a missing CONTEXT.m
 AGENTS.md's block into it byte for byte and leaves the forwarder as its block alone (T-0930). When docs/layout.md also
 declares `## Typed folder files` (T-0996, typed_declared) the router <root>/CONTEXT.md stops before `## Procedures`
 and links <root>/INSTRUCTIONS.md, which holds `# Working in <root>` and the procedures; no forwarder and no CLAUDE.md
-stub is written (an existing one is left for the migration), and write_roadmap ends with onboard.refresh_routes, so
+stub is written (an existing one is left for the migration); its Folder layout lists `CONTEXT.md`, `INSTRUCTIONS.md` and `by-hand.md`, not the AGENTS.md and CLAUDE.md pair, and by-hand.md cites docs/CONTRIBUTING.md for adding a document (T-1008); write_roadmap ends with onboard.refresh_routes, so
 the root AGENTS.md routes block declares a new router or work root file at once; an undeclared repo's
 files are byte for byte the legacy ones. Every command that regenerates the roadmap (new, close, roadmap, archive, number)
 regenerates them. The block uses onboard.py's managed-block format and helpers (wrap_block, find_block,
@@ -3291,6 +3291,9 @@ git update-ref -d refs/sdlc/claims/T-NNNN
 Lanes, verification, lint and dispatch need the plugin.
 """
 
+BY_HAND_DOCS_LINE = '- Adding a document: follow `docs/<DOCS_ENTRY>` "## Adding a document".\n'
+BY_HAND_TYPED_DOCS_LINE = '- Adding a document: follow `docs/CONTRIBUTING.md`.\n'  # T-1008: typed docs/CONTEXT.md has no such section
+
 ROUTER_TEMPLATE = """\
 # Work records
 
@@ -3529,7 +3532,12 @@ def by_hand_body(root, ts):
     if numbered:
         rename = f'mv {t}/{folder} {t}/.{folder}\n'
         note = ' The last command marks the folder closed: fix any link that cites the old path.'
-    return (BY_HAND_TEMPLATE.replace('<HAND_ROADMAP>', roadmap).replace('<HAND_FOLDER>', folder)
+    template = BY_HAND_TEMPLATE
+    if typed_declared(root):  # T-1008: a typed docs/CONTEXT.md has no Adding a document section; CONTRIBUTING.md is it
+        if template.count(BY_HAND_DOCS_LINE) != 1:
+            raise RuntimeError(f'by-hand docs line hits {template.count(BY_HAND_DOCS_LINE)} times, expected 1')
+        template = template.replace(BY_HAND_DOCS_LINE, BY_HAND_TYPED_DOCS_LINE)
+    return (template.replace('<HAND_ROADMAP>', roadmap).replace('<HAND_FOLDER>', folder)
             .replace('<HAND_ROUTER>', f'{r if work_dir(root) is not None else t}/{contract_name(root)}')
             .replace('<HAND_RENAME>', rename).replace('<HAND_CLOSE_NOTE>', note).replace('<T>', t)
             .replace('<DOCS_ENTRY>', contract_name(root)))
@@ -3575,16 +3583,17 @@ def router_bodies(root, ts):
                               .replace(ROUTER_PAUSE_TAIL, ROUTER_PUSH_PAUSE, 1) for b in (body, tickets_body))
     cmd = tickets_cmd(root) or ROUTER_CMD
     work_entry = WORK_ROOT_TEMPLATE
+    typed = typed_declared(root)
     if name != 'AGENTS.md':  # T-0925: the router and the procedures live in CONTEXT.md
-        body, tickets_body = (b.replace('`AGENTS.md`, `CLAUDE.md`, `by-hand.md`',
-                                        f'`{name}`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`')
+        # T-1008: a typed repo lists its own files (CONTEXT.md, INSTRUCTIONS.md), not the AGENTS.md and CLAUDE.md pair
+        allowed = f'`{name}`, `{TYPED_INSTRUCTIONS}`, `by-hand.md`' if typed else f'`{name}`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`'
+        body, tickets_body = (b.replace('`AGENTS.md`, `CLAUDE.md`, `by-hand.md`', allowed)
                               for b in (body.replace(ROUTER_TICKETS, ROUTER_TICKETS.replace('AGENTS.md', name), 1),
                                         tickets_body.replace('`../AGENTS.md`', f'`../{name}`', 1)))
         if body.count(ROUTER_MAILBOX) != 1:
             raise RuntimeError(f'router Mailbox swap hits {body.count(ROUTER_MAILBOX)} times, expected 1')
         body = body.replace(ROUTER_MAILBOX, ROUTER_MAILBOX.replace('AGENTS.md', name))
         work_entry = work_entry.replace('/AGENTS.md', f'/{name}')
-    typed = typed_declared(root)
     if typed:  # T-0996: a supervisor line beside the Mailbox line, so .sdlc/supervisor/CONTEXT.md is reachable
         body = body.replace(ROUTER_MAILBOX_LINE_END, ROUTER_MAILBOX_LINE_END + ROUTER_SUPERVISOR_LINE, 1)
     out = {name: body.replace('<CMD>', cmd).replace('<R>', r).replace('<T>', t)}
@@ -7687,12 +7696,15 @@ def selftest():
         yctx, yins, dctx = typed_blk(yr / 'CONTEXT.md'), typed_blk(yr / 'INSTRUCTIONS.md'), typed_blk(dr / 'CONTEXT.md')
         yh = yw / '0001-a' / 'handoff.md'
         routes = tr_text(yr.parent / 'AGENTS.md') if (yr.parent / 'AGENTS.md').is_file() else ''
-        expect(f'typed: new writes .sdlc/CONTEXT.md and INSTRUCTIONS.md (the declared procedures byte for byte), no '
+        expect(f'typed: new writes .sdlc/CONTEXT.md and INSTRUCTIONS.md (the declared procedures byte for byte, bar the typed Folder layout names, T-1008), no '
                f'stub or mailbox forwarder, keeps an old forwarder, and declares them in the routes block: rc={rc} '
                f'{err!r} {yctx[-200:]!r} {routes!r}',
                rc == 0 and '## Stages' in yctx and '## Procedures' not in yctx and '](INSTRUCTIONS.md)' in yctx
                and '`supervisor/CONTEXT.md`' in yctx and yins.startswith('# Working in .sdlc\n\n## Procedures\n')
-               and '## Procedures' in dctx and yins[yins.index('## Procedures'):] == dctx[dctx.index('## Procedures'):]
+               and '## Procedures' in dctx
+               and yins[yins.index('## Procedures'):].replace('`CONTEXT.md`, `INSTRUCTIONS.md`, `by-hand.md`',
+                                                              '`CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`')
+               == dctx[dctx.index('## Procedures'):]
                and not (yr / 'CLAUDE.md').exists() and not (yr / 'messages' / 'AGENTS.md').exists()
                and not (yr / 'messages' / 'CLAUDE.md').exists() and (yr / 'messages' / 'CONTEXT.md').is_file()
                and tr_text(yr / 'AGENTS.md') == 'old forwarder, left for the migration\n'
@@ -7706,6 +7718,39 @@ def selftest():
         rc, out, err = run(yr, 'check')
         expect(f'typed: a handoff with router: .sdlc/AGENTS.md passes check and resolves to .sdlc/CONTEXT.md: rc={rc} '
                f'{err!r}', rc == 0 and roots.router_target(yr.parent, '.sdlc/AGENTS.md') == yr.parent / '.sdlc' / 'CONTEXT.md')
+        # ---- T-1008: a typed .sdlc/INSTRUCTIONS.md Folder layout names the typed files, and every section
+        # .sdlc/by-hand.md names exists in the file it names; the declared, undeclared text is unchanged ----
+        (yr.parent / 'docs' / 'CONTRIBUTING.md').write_text('# Adding a document\n', encoding='utf-8')
+        (yr.parent / 'docs' / 'CONTEXT.md').write_text('# Docs\n\n## Which home\n', encoding='utf-8')
+
+        def layout_line(text):
+            """The Folder layout `The top of` bullet of an INSTRUCTIONS.md or router text."""
+            return next((ln for ln in text.splitlines() if ln.startswith('- The top of `')), '')
+
+        def typed_prose_ok(instructions, by_hand, docs_top):
+            """Folder layout lists CONTEXT.md and INSTRUCTIONS.md and neither AGENTS.md nor CLAUDE.md, and each
+            `docs/<file>` "## <heading>" by_hand names is a heading of that file under docs_top."""
+            top = layout_line(instructions)
+            if '`CONTEXT.md`' not in top or '`INSTRUCTIONS.md`' not in top or '`AGENTS.md`' in top or '`CLAUDE.md`' in top:
+                return False
+            docs = [pathlib.Path(docs_top, f) for f in re.findall(r'`(docs/[\w./-]+\.md)`', by_hand)]
+            heads = re.findall(r'`(docs/[\w./-]+\.md)` "(## [^"]+)"', by_hand)
+            return (bool(docs) and all(d.is_file() for d in docs)
+                    and all(('\n' + h + '\n') in '\n' + tr_text(pathlib.Path(docs_top, f)) for f, h in heads))
+        yhand = tr_text(yr / BY_HAND)
+        old_ins = yins.replace('`CONTEXT.md`, `INSTRUCTIONS.md`, `by-hand.md`', '`CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`')
+        old_hand = yhand.replace('follow `docs/CONTRIBUTING.md`.', 'follow `docs/CONTEXT.md` "## Adding a document".')
+        expect(f'typed (T-1008): Folder layout lists CONTEXT.md and INSTRUCTIONS.md, not AGENTS.md or CLAUDE.md, and '
+               f'by-hand.md cites docs/CONTRIBUTING.md, which exists: {layout_line(yins)!r}',
+               typed_prose_ok(tr_text(yr / 'INSTRUCTIONS.md'), yhand, yr.parent)
+               and 'follow `docs/CONTRIBUTING.md`.' in yhand and '`INSTRUCTIONS.md`, `by-hand.md`' in layout_line(yins))
+        expect('typed (T-1008) control: the old typed text (AGENTS.md and CLAUDE.md in Folder layout, or a "## Adding a '
+               'document" cite docs/CONTEXT.md lacks) fails the same case',
+               old_ins != yins and old_hand != yhand and not typed_prose_ok(old_ins, yhand, yr.parent)
+               and not typed_prose_ok(yins, old_hand, yr.parent))
+        expect('typed (T-1008): a declared, untyped repo keeps the old Folder layout and the docs/CONTEXT.md cite',
+               '`CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`' in layout_line(dctx)
+               and 'follow `docs/CONTEXT.md` "## Adding a document".' in tr_text(dr / BY_HAND))
         (yr / 'INSTRUCTIONS.md').unlink()  # negative control: the procedures file is checked
         rc, out, err = run(yr, 'check')
         expect(f'typed: a missing .sdlc/INSTRUCTIONS.md fails check: rc={rc} {err!r}',
