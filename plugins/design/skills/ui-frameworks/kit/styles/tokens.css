@@ -2307,7 +2307,7 @@
     --controls-control-t: 12px;
     --controls-curvature-r: 8px;
     --controls-curvature-r_o: 4px;
-    --controls-curvature-r_s: 2px;
+    --controls-curvature-r_s: 6px;
     --controls-focus-ring-offset-o: 2px;
     --controls-focus-ring-width-w: 2px;
     --controls-gap-grouped: 6px;
@@ -2389,8 +2389,8 @@
     --controls-control-i: 8px;
     --controls-control-m_c: 6px;
     --controls-control-t: 16px;
-    --controls-curvature-r_o: 2px;
-    --controls-curvature-r_s: 0;
+    --controls-curvature-r_o: 6px;
+    --controls-curvature-r_s: 8px;
     --controls-gap-grouped: 8px;
     --controls-icon-a-md-offset: 10px;
     --controls-mark-choice-label: 26px;

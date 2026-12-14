@@ -86,9 +86,9 @@ To define another system, write a JSON file with any of the keys from `PRESETS.s
 - An icon of size a sits I + (S − a)/2 from the control edge. A label sits 2I in, or 2I + S after a leading icon. Built without wrappers: padding 2I at a text edge and I at an icon edge, an S-square icon box, a gap I. Checked: "controls pad by edge".
 - r(0) = 0, r(κ_s) = soft, r(1) = h/2. r is continuous and monotonic. Checked: "curvature passes through square, soft and pill" and "curvature is continuous, monotonic and never above h/2".
 - For a card at d > 0 and κ_card > 0, R − d = min(r(κ_card), soft) (at κ_card 0 the card is square, R = 0): 2q at the standard preset's κ_card ½, so every card's content corner is 2q. Checked: "standard cards default to κ ½".
-- Nesting at f: the child has depth (1 − f)·d and radius R − f·d, so depth is conserved. Checked: "nesting keeps the parent curve".
+- Nesting at f: depth (1 − f)·d, inset e = f·d. A corner nested e in: 0 at e = 0, else clamp(R/2, max(R − e, e), R). Checked: "nesting keeps the parent curve", "nested corners floor at half".
 - No radius is negative or larger than half its box. Checked: "chains never go negative at square".
-- Mixed corners stay at or under h/2, or the browser scales all of them and a small one renders square (`references/equations.md` › 5; runs › 7). Measure the rendered shape.
+- Mixed corners stay at or under h/2, or CSS scales them all and a small one goes square (`references/equations.md` › 5; runs › 7).
 - Grid: N·w + (N − 1)·G + 2M = W. Checked: "grid columns fill the width exactly".
 - Grid for several counts: margin = gutter = g·u, u = W / (U + 2g); n columns when n divides U + g (`--field`, `references/equations.md` › 8). Checked: "every listed count fills the field in whole units".
 - Focus ring outer radius = r + o + w. A border leaves R − b and d − b inside. Checked: `checkIdentities()`, "focus ring" and "borders eat padding and radius".

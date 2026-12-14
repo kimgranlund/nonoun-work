@@ -161,9 +161,9 @@ test('fitLines recovers each length\'s line and says that no one unit holds an e
   assert.deepEqual(L['controls.control.s'], [2, -8])
   assert.deepEqual(L['controls.control.i'], [1, -9])
   assert.deepEqual(L['controls.control.h'], [4, -26])
-  assert.deepEqual(L['controls.curvature.r_s'], [0, 3])
+  assert.deepEqual(L['controls.curvature.r_s'], [1, -9])   // the nested floor: I from n 12
   assert.equal(F.unit.single, false)          // S crosses zero at 4, I at 9, h at 6.5
-  assert.equal(F.lines.find((l) => l.id === 'controls.curvature.r_s').zero, null)
+  assert.equal(F.lines.find((l) => l.id === 'controls.curvature.r_s').zero, 9)
   assert.match(linesReport(F), /No one unit holds these lines/)
 })
 
