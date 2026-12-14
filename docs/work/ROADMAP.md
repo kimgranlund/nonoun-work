@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1032 | [1032-geometry-emit-floors](https://github.com/kimgranlund/nonoun-work/issues/159) | ui-geometry --emit css drops a floored row's floor | bug | L2 | P2 | none | 🟡 claimed |
-| T-1033 | [1033-wireframe-red-checks](https://github.com/kimgranlund/nonoun-work/issues/160) | wireframe-review corpus-graph and implementation-ownership checks fail on main | bug | L2 | P2 | none | 🔵 ready |
+| T-1033 | [1033-wireframe-red-checks](https://github.com/kimgranlund/nonoun-work/issues/160) | wireframe-review corpus-graph and implementation-ownership checks fail on main | bug | L2 | P2 | none | 🟡 claimed |
 | T-1034 | [1034-design-gate-dependents](https://github.com/kimgranlund/nonoun-work/issues/161) | check-design.sh --changed misses skills that read another skill's code | bug | L1 | P2 | none | 🔵 ready |
 | T-1035 | [1035-materials-paint-alpha-pin](https://github.com/kimgranlund/nonoun-work/issues/162) | ui-materials check misses an in-range paint alpha change | bug | L1 | P2 | none | 🔵 ready |
 
