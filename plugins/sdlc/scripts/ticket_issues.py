@@ -391,11 +391,15 @@ MUTANTS = [
      'if False:  # read-back'),
     ('gh-issue', 'ticket_issues.py', "['gh', " + "'api'", "['gh', " + "'issue'"),
     ('closed-dep', 'tickets.py', 'out += closed  # closed-dep', 'out += []  # closed-dep'),
+    ('unnumbered', 'tickets.py', "SLUG_RE.fullmatch(name[1:]) and name[:1] == '.':  # closed: .<slug> too",
+     "False:  # closed: .<slug> too"),
+    ('hand-closed', 'tickets.py', "m['status'] = label if label in ('done', 'dropped') else (",
+     "m['status'] = label if label else ("),
 ]
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
-         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun')
+         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed')
 
 
 def run_cases(here, emit):
@@ -836,6 +840,109 @@ def run_cases(here, emit):
             need(not any(c[c.index('-X') + 1] in ('POST', 'PATCH') for c in mcalls()[seen:] if '-X' in c),
                  mcalls()[seen:])
         case('migrate-rerun', c_migrate_rerun)
+
+        # T-1005: two github-store roots on a fresh remote each (gh-u, gh-h). The first root of a pair writes, the
+        # second never had a folder for the closed ticket, so merged_set adds it as a closed entry there.
+        def side(name, numbered):
+            ddir = tmp / f'gh-{name}'
+            ddir.mkdir()
+            e = dict(env, FAKE_GH_DIR=str(ddir))
+            roots = []
+            for n in (name + '1', name + '2'):
+                top = tmp / n
+                top.mkdir()
+                subprocess.run(['git', 'init', '-q', str(top)], check=True, env=e)
+                r = top / '.sdlc'
+                r.mkdir()
+                (r / 'config').write_text('ticket_root: tickets\n' + ('ticket_folders: numbered\n' if numbered else '')
+                                          + 'ticket_store: github\nticket_repo: o/r\n')
+                roots.append(r)
+
+            def run(r, *args):
+                p = subprocess.run([sys.executable, str(here / 'tickets.py'), '--root', str(r), *args],
+                                   cwd=str(r.parent), env=e, capture_output=True, text=True)
+                return p.returncode, p.stdout, p.stderr
+
+            def merged(r):
+                code = ('import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import tickets; '
+                        "b = Path(sys.argv[2]); print([(s, m.get('id'), m.get('status')) "
+                        "for s, m in tickets.merged_set(b, b / 'tickets')[0]])")
+                p = subprocess.run([sys.executable, '-c', code, str(here), str(r)], cwd=str(r.parent), env=e,
+                                   capture_output=True, text=True)
+                need(p.returncode == 0, (p.returncode, p.stdout, p.stderr))
+                return p.stdout.strip()
+
+            def rows():
+                return json.loads((ddir / 'issues.json').read_text())
+            return roots, run, merged, rows, ddir
+
+        def ready(r, folder, depends=None, follow=None):
+            h = handoff(r, folder)
+            t = h.read_text().split('\n## Goal', 1)[0]
+            t += ('\n## Goal\nGoal text.\n\n## Intent\n- Do: build it.\n- Non-goals: none.\n- Done when: it works.\n\n'
+                  '## Context\nContext text.\n\n## Constraints\nNone\n')
+            if follow:
+                t += f'\n## Follow-ups\n- decide: {follow}\n'
+            t = set_value(t, 'status', 'ready')
+            h.write_text(set_value(t, 'depends', depends) if depends else t)
+
+        def c_unnumbered():
+            (U, V), tu, umerged, urows, _ = side('u', numbered=False)
+            for name in ('ualpha', 'ubeta', 'ugamma'):
+                rc, out, err = tu(U, 'new', 'feature', name, name.title() + ' ticket')
+                need(rc == 0 and out.strip().splitlines()[-1].endswith(f'/tickets/{name}/handoff.md'), (rc, out, err))
+            ready(U, 'ualpha')
+            ready(U, 'ubeta', depends='[T-0001]')
+            ready(U, 'ugamma', follow='Ualpha')  # the follow-up slug is ualpha, its title is not Ualpha ticket
+            for tid in ('T-0001', 'T-0002', 'T-0003'):
+                rc, out, err = tu(U, 'push', tid)
+                need(rc == 0, ('push', tid, rc, out, err))
+            rc, out, err = tu(U, 'close', 'ualpha', '--reason', 'selftest work finished here')
+            need(rc == 0 and urows()[0]['state'] == 'closed', ('close', rc, out, err))
+            got = umerged(V)
+            need("('.ualpha', 'T-0001', 'done')" in got, got)
+            for args in (('roadmap',), ('check',), ('claim', 'T-0002', '--by', 'vee')):
+                rc, out, err = tu(V, *args)
+                need(rc == 0, (args, rc, out, err))
+            need('status: claimed' in handoff(V, 'ubeta').read_text(), 'root V has no claimed ubeta')
+            text = (V / 'roadmap.md').read_text()
+            need('Closed: 1 done, 0 dropped' in text and '| T-0001 | [' not in text
+                 and '(https://github.com/o/r/issues/2)' in text, text)
+            rc, out, err = tu(V, 'claim', 'T-0003', '--by', 'vee')
+            need(rc == 0, ('claim', rc, out, err))
+            before = len(urows())
+            rc, out, err = tu(V, 'close', 'ugamma', '--reason', 'selftest work finished here')
+            need(rc == 0 and 'duplicate of T-0001 (.ualpha)' in out + err, ('close', rc, out, err))
+            need(len(urows()) == before, 'the follow-up filed a new ticket issue')
+            for r in (U, V):
+                rc, out, err = tu(r, 'check')
+                need(rc == 0, ('check', r.parent.name, rc, out, err))
+        case('unnumbered', c_unnumbered)
+
+        def c_hand_closed():
+            (H, K), th, hmerged, hrows, hdir = side('h', numbered=True)
+            for name in ('hone', 'htwo'):
+                rc, out, err = th(H, 'new', 'feature', name, name.title() + ' ticket')
+                need(rc == 0, (name, rc, out, err))
+            ready(H, '0001-hone')
+            ready(H, '0002-htwo', depends='[T-0001]')
+            for tid in ('T-0001', 'T-0002'):
+                rc, out, err = th(H, 'push', tid)
+                need(rc == 0, ('push', tid, rc, out, err))
+            rc, out, err = th(K, 'roadmap')
+            need(rc == 0 and 'Closed: 0 done, 0 dropped' in (K / 'roadmap.md').read_text(), (rc, out, err))
+            rows = hrows()  # closed by hand on GitHub: the state changes, the status:ready label stays
+            rows[0].update(state='closed', state_reason='completed')
+            (hdir / 'issues.json').write_text(json.dumps(rows))
+            need('status:ready' in label_names(hrows()[0]), label_names(hrows()[0]))
+            got = hmerged(K)
+            need("('.0001-hone', 'T-0001', 'done')" in got, got)
+            for args in (('roadmap',), ('check',), ('claim', 'T-0002', '--by', 'kay')):
+                rc, out, err = th(K, *args)
+                need(rc == 0, (args, rc, out, err))
+            text = (K / 'roadmap.md').read_text()
+            need('Closed: 1 done, 0 dropped' in text and '| T-0001 | [' not in text, text)
+        case('hand-closed', c_hand_closed)
     return fails
 
 
