@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1033 | [1033-wireframe-red-checks](https://github.com/kimgranlund/nonoun-work/issues/160) | wireframe-review corpus-graph and implementation-ownership checks fail on main | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 996 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 997 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

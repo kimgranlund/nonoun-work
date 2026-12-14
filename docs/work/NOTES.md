@@ -529,3 +529,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1034: check-design.sh --changed misses skills that read another skill's code (2026-12-14)
 
 - note: scripts/check-design.sh --changed now also selects ui-frameworks and ui-showcase-bento for a ui-colors change (they name ui-colors paths); wider than the ticket's example, consistent with its Goal.
+
+## T-1033: wireframe-review corpus-graph and implementation-ownership checks fail on main (2026-12-14)
+
+- note: plugins/design/AGENTS.md wireframe-review row records the T-1033 differs-from-source change as the handoff requires.
+- note: `references/review-patterns.md` and `assets/recipes/review-patterns.*` do not exist in the tree, which supports taking the evidence-comparison, interval-timeline and allocation families out of contract.json instead of restoring them.
