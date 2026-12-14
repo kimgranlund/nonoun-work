@@ -1,0 +1,77 @@
+# Repository maintainer guide
+
+Maintainer reference, moved whole from the root [AGENTS.md](../../AGENTS.md), which links each section here. It applies to every change in this repository. Paths and shell commands in the text are relative to the repository root; links are relative to this file.
+
+## Purpose and ownership
+
+- **Context** (formerly Progressive Context) owns durable intent, capability contracts, context navigation, context routing, system mapping, evidence, and qualification for reuse.
+- **SDLC** owns work execution: tickets, plans, roles, runs, verification, escalation, and closure.
+- **design** owns UI construction, geometry, palettes, and design review.
+- **dev-tools** owns machine, repo, and harness care.
+- **brand-design** owns brand strategy, identity and voice work, and its named-critic council (`council-rules`, `check-brand-council`), which critiques an artifact that already exists.
+- **rsi** owns verified multi-agent deliberation for problems with no cheap verifier (Council: blind relay, scripted convergence, Minority Report), which deliberates an open problem.
+- The brand-design council and rsi Council are two separate engines. They stay strictly separate and never reference each other: no shared code, no handoff, no name or link of one in the other's shipped files. Which ask goes where: [councils](councils.md).
+- Integrate through links to authoritative records. Keep execution status and capability qualification distinct.
+- Repository maintenance instructions are not automatically shipped as consumer skill context.
+
+## Map and how work is done here
+
+- `plugins/` holds the plugins; `docs/` holds contracts, designs, and dated evidence ([docs entry](../CONTEXT.md)); `scripts/` holds repo-level checks; `.sdlc/` holds tickets, plans, and run records (router: `.sdlc/CONTEXT.md`, linked from the root `AGENTS.md` Folder routes).
+- Do not read unless asked: closed `.NNNN-*` ticket folders, `docs/reports/` evidence, and `docs/other/`.
+- Standing maintainer rulings (what was decided, declined or deferred) live in [docs/work/DECISIONS.md](../work/DECISIONS.md); read it before reopening a settled question. Per-ticket follow-ups are in `docs/work/NOTES.md`.
+- Philosophy: "Done is better than perfect. Trust that modern, advanced models are very capable if given useful context and instruction." Give each role a clear brief and the files it needs; do not add steps or checks for doubt the evidence does not support. Improvements are judged against [the four pillars](../specs/sdlc/pillars.md): performance, cost, quality, resilience.
+- Pick the lane first with `steps.py lane <task dir>`: `solo` is the default for ticket levels L1 and L2 (a ticket's `size:` is its level, L1 to L5), `/fix` runs only when the user asks or the lane script prints `fix`, and the full chain needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). One independent verifier per ticket.
+- Worktrees: lanes live in `../<repo>.worktrees/` (`plugins/sdlc/scripts/wtroot.py root`; the rule is the [Lanes section](../../plugins/sdlc/AGENTS.md#lanes)). Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
+- A new idea becomes a new ticket, not a larger one. Freeze a handoff once a role reads it, replan at most once, then ask.
+
+## Read for the task
+
+| Task | Read next |
+|---|---|
+| Context plugin (formerly progressive-context) skill or references | [Plugin guidance](../../plugins/context/AGENTS.md) |
+| SDLC roles, skills, runner, or checks | [Plugin guidance](../../plugins/sdlc/AGENTS.md) |
+| design skills (UI, geometry, palettes, inspectors, wireframes, critique) | [Plugin guidance](../../plugins/design/AGENTS.md) |
+| dev-tools skills or references | [Plugin guidance](../../plugins/dev-tools/AGENTS.md) |
+| brand-design skills, agents, scripts or the `brand-corpus` MCP | [Plugin guidance](../../plugins/brand-design/AGENTS.md) |
+| rsi (Council) skills, agents, scripts or hooks | [Plugin guidance](../../plugins/rsi/AGENTS.md) |
+| Codex execution or generated agents | [Codex execution guide](codex-role-execution.md) |
+| Claude hook behavior | [Hook maintenance](claude-hooks.md) |
+| Cut a release | [Release runbook](release.md) |
+| Marketplace or host packaging | [Compatibility report](plugin-compatibility.md) and `scripts/check-packaging.py` |
+| Design rationale and runtime proposals | [Documentation index](../README.md) |
+
+Read only the linked details needed for the change. Keep scope-specific instructions in their owning plugin; keep implementation explanations in references.
+
+## Authoritative sources
+
+| Concern | Source |
+|---|---|
+| Shared role and output contracts | `plugins/sdlc/agents/*.md` (pipeline roles plus the `factory` and `messenger` session agents) |
+| Claude role models and efforts | `plugins/sdlc/adapters/claude/levels.json`; `run.sh` and the level rubric are checked against it, and `scripts/claude_roles.py` generates one agent definition per row |
+| Codex models and efforts | `plugins/sdlc/adapters/codex/models.json` |
+| Codex agent generation | `plugins/sdlc/scripts/codex_roles.py`; generated TOML files are not edited directly |
+| Skill behavior and conditional references | Each plugin's `skills/` directory |
+| Host manifests | Each plugin's `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` |
+| Marketplace membership | `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`; preserve parity |
+| Current task ordering | `docs/work/ROADMAP.md`, when present; regenerate through the ticket workflow |
+
+## Validation proportional to the change
+
+Run commands from the repository root. Select checks for the affected behavior; passing a structural validator alone does not establish runtime correctness.
+
+| Change | Required validation |
+|---|---|
+| Documentation or reference-only edits | Inspect local links, run `git diff --check`; validate changed skills and run packaging checks when plugin files or routes change |
+| Skill frontmatter or packaging | `python3 scripts/check-packaging.py`, available host/skill validators, and inspection of discovery routes |
+| SDLC role or execution behavior | Relevant regression checks, generated-agent parity, and a focused live run in a throwaway project |
+| Shared runner, cross-workflow behavior, or release | `bash plugins/sdlc/scripts/check.sh` and packaging checks; live evidence for changed host behavior |
+| New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
+
+Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.
+If a required check cannot run, report it as unverified and explain the limitation. Do not silently substitute offline fixtures for live host validation.
+
+## Completion
+
+Summarize the change, checks actually run, and remaining limitations. Update affected guidance, not every document that mentions the subsystem.
+Commit completed maintenance work with `Co-Authored-By: Codex <noreply@openai.com>` when authored by Codex, or the current agent's appropriate attribution. Push only when the user has asked for it.
+Record historical benchmark results and validation evidence in dated reports, not the root `AGENTS.md` or this guide. Git history retains earlier operating decisions.

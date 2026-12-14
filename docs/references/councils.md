@@ -1,6 +1,6 @@
 # Councils: which engine answers which ask
 
-Maintainer reference. This repository ships two council engines in two plugins, and they stay separate. brand-design's council critiques an artifact that already exists. rsi Council deliberates an open problem. Neither plugin names, links or hands work to the other; this file and root [AGENTS.md](../../AGENTS.md) are the only places the two meet. Design and decisions: [council engine design](../specs/council/engine.md).
+Maintainer reference. This repository ships two council engines in two plugins, and they stay separate. brand-design's council critiques an artifact that already exists. rsi Council deliberates an open problem. Neither plugin names, links or hands work to the other; this file and the [maintainer guide](maintainer-guide.md) are the only places the two meet. Design and decisions: [council engine design](../specs/council/engine.md).
 
 ## Ask to council
 

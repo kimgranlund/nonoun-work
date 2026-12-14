@@ -72,7 +72,7 @@ The template text is in [Templates](#templates).
 - The only `@` import is `@AGENTS.md` for the file in the same folder. A parent never imports a child, because the import loads at once and pulls every child into context. Nothing imports a `CONTEXT.md`, and no stub sits beside one.
 - In a `CONTEXT.md` the managed Contents block sits last. Every hand-written section sits above it.
 - Nested entries narrow the root rules and never contradict them. How a host settles a conflict is untested.
-- Size targets are 60 lines for the root entry and the docs entry (`docs/AGENTS.md` or `docs/CONTEXT.md`) and 30 lines for a nested one. The skill reports a file over target and never trims it. These are starting values. This repository's own root entry is 70 lines.
+- Size targets are 60 lines for the root entry and the docs entry (`docs/AGENTS.md` or `docs/CONTEXT.md`) and 30 lines for a nested one; the generated `sdlc:routes` block of the root entry does not count toward its target (T-1012). The skill reports a file over target and never trims it. These are starting values.
 
 ### How roles reach an entry
 

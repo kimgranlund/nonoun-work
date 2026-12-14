@@ -20,7 +20,7 @@ No. Keep two engines with the owners they have today. brand-design keeps `counci
 
 - brand-design: `plugins/brand-design/skills/council-rules/SKILL.md` and `references/INDEX.md`, `blind-fanout-mechanics.md`, `severity-and-voting.md`, `synthesis-shapes.md`, `two-phase-model.md`, `role-agents.md`, `calibration-discipline.md`; `plugins/brand-design/skills/check-brand-council/SKILL.md` and `references/roster.md`; `plugins/brand-design/skills/make-council/SKILL.md` lines 1 to 50; agents `brand-judge.md`, `council-chair-agent.md`, `strategy-convener.md`; the docstrings of `plugins/brand-design/scripts/roster_check.py` and `plugins/brand-design/scripts/calibration_check_deliberation.py`; [brand-design guidance](../../../plugins/brand-design/AGENTS.md).
 - rsi: `plugins/rsi/skills/council-protocol`, `council-frame`, `council-convene`, `council-solve`, `council-review` and `stance-catalog` (`SKILL.md` each); `plugins/rsi/docs/rsi-framework.md`; `plugins/rsi/docs/source/council-requirements.md` sections 1, 3 (ARC-1), S6 and 11; module docstrings of `plugins/rsi/scripts/conductor.py`, `relay.py`, `converge.py`, `stances.py`, `ledger.py`, `validate.py` and `hooks/deny_lateral.py`; `hooks/hooks.json`; agent frontmatter; [rsi guidance](../../../plugins/rsi/AGENTS.md).
-- Rules: root [AGENTS.md](../../../AGENTS.md) "Purpose and ownership" and the [pillars](../sdlc/pillars.md).
+- Rules: [Purpose and ownership](../../references/maintainer-guide.md#purpose-and-ownership) in the maintainer guide and the [pillars](../sdlc/pillars.md).
 
 `council-requirements.md` states intent. Where this document says what a council does today, it cites a skill, an agent, a script or a hook, and the requirements file only for the reason behind it.
 

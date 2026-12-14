@@ -1500,13 +1500,19 @@ def _preflight(root, relpath):
         raise SetupError('%s exists and is not a regular file' % relpath)
 
 
-def _size_note(c, text, tops=TOP_ENTRIES):
+def _size_note(c, text, tops=TOP_ENTRIES, skip_routes=True):
     """Size target report for an entry file, or None. Only entry files have a row. The root entry and the docs/ entry
-    (docs/AGENTS.md or docs/CONTEXT.md, tops) get ROOT_SIZE_TARGET, every other one NESTED_SIZE_TARGET."""
+    (docs/AGENTS.md or docs/CONTEXT.md, tops) get ROOT_SIZE_TARGET, every other one NESTED_SIZE_TARGET. The generated
+    routes block of the root entry (ROUTES_PATH), markers included, is not counted (T-1012): the target is for
+    authored text."""
     if c.row is None or text is None:
         return None
     path = c.path
     lines = text.count('\n') + (1 if text and not text.endswith('\n') else 0)
+    if skip_routes and path == ROUTES_PATH:
+        kind, at = _find_routes(text)
+        if kind == 'block':
+            lines -= at[1] - at[0] + 1
     target = ROOT_SIZE_TARGET if '/' not in path or path in tops else NESTED_SIZE_TARGET
     if lines > target:
         return 'size %s: %d lines, over the %d-line target; not trimmed' % (path, lines, target)
@@ -3430,7 +3436,8 @@ def gate_folder_contracts(impl):
 
 
 def gate_size_targets(size):
-    """docs/CONTEXT.md keeps the 60-line target of docs/AGENTS.md; a nested CONTEXT.md gets 30."""
+    """docs/CONTEXT.md keeps the 60-line target of docs/AGENTS.md; a nested CONTEXT.md gets 30; the root AGENTS.md
+    routes block is not counted toward the root target (T-1012)."""
     text = 'x\n' * 45
     for path, reported in (('AGENTS.md', False), ('docs/AGENTS.md', False), ('docs/' + CONTRACT, False),
                            ('docs/alpha/AGENTS.md', True), ('docs/alpha/' + CONTRACT, True)):
@@ -3438,6 +3445,12 @@ def gate_size_targets(size):
         expect((note is not None) == reported, '%s at 45 lines: size note %r' % (path, note))
     note = size(Change('docs/' + CONTRACT, 1, 'create', 'missing', None, None, []), 'x\n' * 61)
     expect(note is not None and 'the 60-line target' in note, 'docs/CONTEXT.md at 61 lines: size note %r' % note)
+    block = ROUTES_START % (ROUTES_VERSION, digest('- r\n' * 20)) + '\n' + '- r\n' * 20 + ROUTES_END + '\n'
+    for authored, reported in ((50, False), (61, True)):
+        text = 'x\n' * authored + block
+        note = size(Change(ROUTES_PATH, 1, 'create', 'missing', None, text, []), text)
+        expect((note is not None) == reported, 'root AGENTS.md with %d authored lines and a 22-line routes block: '
+               'size note %r' % (authored, note))
 
 
 def gate_preserve(impl):
@@ -4646,6 +4659,7 @@ GATES = [
     ]),
     ('size-targets', gate_size_targets, _size_note, [
         ('holds docs/CONTEXT.md to the nested target', functools.partial(_size_note, tops=('docs/AGENTS.md',))),
+        ('counts the routes block toward the root target', functools.partial(_size_note, skip_routes=False)),
     ]),
     ('preserve', gate_preserve, REAL, [
         ('template variant writes outside the markers', REAL._replace(wrap=_wrap_writing_outside)),
