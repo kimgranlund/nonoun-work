@@ -4,6 +4,20 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14
+
+### Changed
+
+- T-1030: `ui-geometry` affine preset gives the control row gap (`2n - 18`, floor 4px) and the gap between surfaces (`4n - 26`) as Affine UI 0.43.0's own rows.
+
+### Fixed
+
+- `wireframe-review`: `check-corpus-graph.mjs` and `check-implementation-ownership.mjs` pass again (three cited files restored, four unbacked component families removed from `contract.json`), and the design gate runs them (T-1033).
+- `ui-geometry`: `--emit css` keeps every floored, capped and snapped row as an exact `max()`/`min()`/`clamp()`/`round()` form, so each emitted value equals `derive()` at every n; no row is dropped (T-1032).
+- `ui-materials`: `check.mjs` pins every paint role's alpha in `references/paint-pin.json` and names a role that moved; `check.mjs --update-pin` records a deliberate change (T-1035).
+- `ui-colors`: `system.mjs` refuses (exit 2) a `familyNames` value that is a role name, so a family's `--colors-<family>-on-solid` never collides with a role variable (T-1031).
+- `ui-showcase-bento`: the authoring sheet keeps the no-paint-changes-a-box rule without forbidding a constant-width `border`, and a part's bevel follows ui-materials (T-1029).
+
 ## [0.12.0] - 2026-12-14
 
 ### Added

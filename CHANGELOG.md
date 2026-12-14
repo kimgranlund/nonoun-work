@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.47] - 2026-12-14
+
 ### Added
 
 - T-1028: `scripts/check-design.sh` runs the design skills' own checks as a gate (`--changed <base>` for one ticket's skills); the maintainer guide, the design `AGENTS.md` and the release procedure name it beside `check.sh`.
