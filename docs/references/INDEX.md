@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v3 sha256:c5c5e5e3083d -->
+<!-- sdlc:managed:start v3 sha256:4b97709f6cb3 -->
 ## Contents
 
 - [claude-hooks.md](claude-hooks.md)
@@ -6,6 +6,7 @@
 - [councils.md](councils.md)
 - [glossary.md](glossary.md)
 - [layered-context-pattern.md](layered-context-pattern.md)
+- [maintainer-guide.md](maintainer-guide.md)
 - [plugin-compatibility.md](plugin-compatibility.md)
 - [release.md](release.md)
 - [sdlc-internals.md](sdlc-internals.md)
