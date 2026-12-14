@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- T-1010: `dev-tools` ships `claude-code-projects`: prepare a repository for Claude Code cloud sessions (what the VM has, entry file, setup scripts, network, secrets) and hand work between local and cloud sessions.
+
 ## [1.0.42] - 2026-12-14
 
 Report: [docs/reports/2026-12-14-release-1-0-42.md](docs/reports/2026-12-14-release-1-0-42.md). Marketplace release: `sdlc` 1.6.8; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. The daily report stops counting the user's own browser as Chromium load.
