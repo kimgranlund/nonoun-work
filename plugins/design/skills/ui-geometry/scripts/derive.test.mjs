@@ -281,6 +281,55 @@ test('--emit css keeps the focus ring rows: w as max(2px, its line), w and o to 
   assert.ok(at(w.replace('max(2px, ', 'max(0px, '), 12) < 2)
 })
 
+/** A declaration read at font size n as CSS computes it: px lengths, 1em = n, calc, max, min, clamp, mod and round([nearest | down | up,] x, step), nearest half up. */
+const cssAt = (css, n) => {
+  const R = (m, x, s) => { if (typeof m === 'number') [m, x, s] = ['nearest', m, x]; return (m === 'down' ? Math.floor(x / s + 1e-9) : m === 'up' ? Math.ceil(x / s - 1e-9) : Math.floor(x / s + 0.5 + 1e-9)) * s }
+  const js = css.replace(/var\(--F\)|1em/g, String(n)).replace(/(\d)px/g, '$1').replace(/calc\(/g, '(').replace(/max\(/g, 'Math.max(').replace(/min\(/g, 'Math.min(').replace(/clamp\(/g, 'C(').replace(/round\(/g, 'R(').replace(/mod\(/g, 'MOD(')
+  return Function('R', 'MOD', 'C', 'nearest', 'down', 'up', `return ${js}`)(R, (a, b) => ((a % b) + b) % b, (lo, v, hi) => Math.max(lo, Math.min(v, hi)), 'nearest', 'down', 'up')
+}
+/** Where emitted declarations differ from derive() px at a whole n from unit.nMin to 24: [] when every one holds. */
+const emitFaults = (preset, E) => {
+  const out = []
+  for (let n = preset.unit.nMin; n <= 24; n++) {
+    const px = new Map(derive({ preset, n }).map((r) => [r.id, r.px]))
+    for (const e of E) { const v = cssAt(e.css, n); if (!(Math.abs(v - px.get(e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.id)}`) }
+  }
+  return out
+}
+/**
+ * The ids --emit had before it kept floors and snaps: each row that is a line through n 14, 16 and 18 in an emitted
+ * group, with an exact em fallback at 16. Returns those E leaves out, so a fix that drops a row fails.
+ */
+const emitLosses = (preset, E) => {
+  const ids = new Set(E.map((e) => e.id)), exact = (x) => [...Array(256).keys()].some((d) => Math.abs(x * (d + 1) - Math.round(x * (d + 1))) < 1e-9)
+  return lines({ preset }).filter((r) => r.line && !Number.isNaN(r.px) && (r.group === 'scale' || WHOLE_GROUPS.includes(r.group)) && exact((r.line.a * 16 + r.line.b) / 16) && !ids.has(r.id)).map((r) => r.id)
+}
+
+test('--emit css keeps every row, floor, cap and snap: each custom property equals derive() px at every n from unit.nMin to 24', () => {
+  for (const name of ['standard', 'ladder', 'affine']) {
+    const E = emit({ preset: PRESETS[name] })
+    assert.ok(E.length > 50, `${name} emits ${E.length} properties`)
+    assert.deepEqual(emitLosses(PRESETS[name], E), [], `${name} drops a property`)
+    assert.deepEqual(E.filter((e) => e.approximate).map((e) => e.id), [], `${name} has an approximate property`)
+    assert.deepEqual(emitFaults(PRESETS[name], E), [], name)
+  }
+  // the affine control row gap is max(4px, 2n − 18): written with its floor, it holds 4px at n 10
+  const E = emit({ preset: PRESETS.affine }), gap = E.find((e) => e.id === 'controls.gap.grouped')
+  assert.match(gap.css, /^max\(4px, /)
+  // negative control: a copy whose row gap drops its floor fails at n 10
+  const bad = E.map((e) => (e === gap ? { ...e, css: e.css.replace(/^max\(4px, (.+)\)$/, '$1') } : e))
+  assert.notEqual(bad.find((e) => e.id === gap.id).css, gap.css)
+  assert.ok(emitFaults(PRESETS.affine, bad).some((f) => f.startsWith('controls.gap.grouped at n 10:')), 'a row gap without its floor passes')
+  // the ladder inset I snaps half to even (4.5px at n 13 is 4): written with round(), it holds at the tie
+  const L = emit({ preset: PRESETS.ladder }), I = L.find((e) => e.id === 'controls.control.i')
+  assert.match(I.css, /round\(nearest, /)
+  assert.equal(cssAt(I.css, 13), 4)
+  // negative controls: the bare line is off at n 13, half-up rounding is off at the tie, and a copy without I is a loss
+  assert.ok(emitFaults(PRESETS.ladder, L.map((e) => (e === I ? { ...e, css: 'calc(1.125 * 1em - 10.125px)' } : e))).some((f) => f.startsWith('controls.control.i at n 13:')), 'the bare line passes')
+  assert.ok(emitFaults(PRESETS.ladder, L.map((e) => (e === I ? { ...e, css: 'round(nearest, calc(1.125 * 1em - 10.125px), 1px)' } : e))).some((f) => f.startsWith('controls.control.i at n 13:')), 'half-up rounding passes')
+  assert.deepEqual(emitLosses(PRESETS.ladder, L.filter((e) => e !== I)), ['controls.control.i'])
+})
+
 test('hit targets: 32px controls meet 24px pointer targets; touch needs 6px each side', () => {
   const rows = derive()
   close(val(rows, 'expansion of h (pointer)').px, 0)
@@ -653,7 +702,7 @@ test('a field with its help and its own actions is one group: g_c inside, the ga
 })
 
 // ---- lines: the primitive, exact presets, and the proof that replaces snapping ----
-import { lines, lineText, wholeness, emit, resolveLines, isLine, lineAt, containers as containerRows } from './derive.mjs'
+import { lines, lineText, wholeness, emit, resolveLines, isLine, lineAt, containers as containerRows, WHOLE_GROUPS } from './derive.mjs'
 
 const lineOf = (o, id) => lines(o).find((r) => r.id === id)?.line
 
@@ -813,7 +862,7 @@ test('emit: each line becomes a custom property in 1em with an exact em fallback
   assert.equal(by.get('controls.control.h').css, 'calc(4 * 1em - 26px)')
   assert.equal(by.get('controls.control.h').fallback, 'calc(19 / 8 * 1em)')   // (4·16 − 26) / 16
   assert.equal(by.get('controls.control.s').fallback, 'calc(3 / 2 * 1em)')
-  assert.equal(by.get('controls.curvature.r_s').css, 'calc(1 * 1em - 9px)')   // I once I ≥ r − I, from n 12
+  assert.equal(by.get('controls.curvature.r_s').css, 'max(3px, calc(1 * 1em - 9px))')   // I once I ≥ r − I, from n 12; r/2 = 3 below it
   assert.ok(!E.some((e) => /\d\.\d{4,}/.test(e.fallback)), 'no truncated digits')
 })
 
