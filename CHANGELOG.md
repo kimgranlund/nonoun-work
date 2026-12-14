@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- T-1027: `ui-colors` family files carry `--colors-<family>-on-solid` (css, json and dtcg), from the system's solid labels, with a `check.mjs` check (issue #137).
+
 ### Changed
 
 - T-1017: `ui-geometry` nested corners floor at half the container radius, `clamp(R/2, max(R - inset, inset), R)` (Affine UI D167), for every nested chain; the kit tokens and the inspector runtime are regenerated (issue #132).
