@@ -156,6 +156,7 @@ system has more than two.
 Render each component in every material preset × scheme, and at least one off-preset combination (Flat + frosted, Physical + mono):
 
 - [ ] every part's box is identical across materials (compare `getBoundingClientRect()`)
+- [ ] a part with a border width paints its bevel on that border, and its width is the same in every material
 - [ ] every part's attributes agree with its tokens, and overlays use all three
 - [ ] in the computed shadows, no selected, latched or current part has an inset blurred layer; when lit, every part that holds starts with an inset layer falling from the top and has no outer blurred layer
 - [ ] unlit: reliefs distinguishable, operable boundaries at ui-colors' `apca.ui` threshold or marked by an even ring

@@ -46,6 +46,12 @@ fill equals what it floats over (fills.md › Separating reliefs without edges).
 3. **Bevel** (also called the compound edge), raised parts only, never a stroke colour: a lit 1px inset on top, a faint
    shade 1px inset at the bottom, and a half-pixel shade ring.
    `inset 0 1px 0 var(--colors-paint-bevel-top), inset 0 -1px 0 var(--colors-paint-bevel-bottom), 0 0 0 .5px var(--colors-paint-bevel-ring)`.
+   That inset form is for a part with no border. A part with a border width (one control recipe gives every control
+   one, transparent where it shows none) paints its bevel on that border instead, because an inset line lands inside the
+   border and reads as a second contour: `border-color: var(--colors-paint-bevel-top) transparent var(--colors-paint-bevel-bottom)`
+   with `background-origin: border-box`, so the face shading starts under the border, and the half-pixel ring stays as
+   the outer shadow `0 0 0 .5px var(--colors-paint-bevel-ring)`. Only the border's colour changes, never its width. Pressed
+   clears the border colour to transparent.
    Solid faces take the weaker `--colors-paint-bevel-top-solid` on top. A raised part at the popup level that holds parts
    (a card, a panel) takes the lit top alone and its cast: no lower shade and no ring. The half-pixel ring is the first cue
    to drop wherever it reads as a border.
@@ -110,7 +116,7 @@ Each state moves a fixed set of levers and leaves the rest alone.
 |---|---|---|---|---|---|---|
 | rest | the relief's face | lit top, shade low | lit top, shade bottom | at its level (a control: `raised`) | none | none |
 | hover | one step nearer the ink (a ghost: no fill, its ink one step stronger) | unchanged | unchanged | unchanged: hover is not a change of height | none | none |
-| pressed (held) | `--pressed-face` (a solid part: `--solid-pressed-face`) | none | none | none: it falls to the pressed recess | the pressed shadow, from the top, with the lit lower lip. The box doesn't move (no translate) | none |
+| pressed (held) | `--pressed-face` (a solid part: `--solid-pressed-face`) | none | none (a bevel on a border: the border colour clears to transparent) | none: it falls to the pressed recess | the pressed shadow, from the top, with the lit lower lip. The box doesn't move (no translate) | none |
 | focus | unchanged | unchanged | unchanged | unchanged | none | the focus ring outside the box, identical in every material |
 | selected / latched | the solid or selected face | the solid shading | the solid bevel (`--colors-paint-bevel-top-solid`) | unchanged: a control keeps its cast, a row has none | none, ever | none |
 | open (a trigger whose popup is open) | the pressed face as a tint over its own face | unchanged | unchanged | unchanged | none: open is not pressed | none |
@@ -125,7 +131,7 @@ reader can act on (rejected 2026-11-13). Timings are in construction.md › Stat
 - A lit alpha tuned in the light scheme shows up as grey smears in the dark one. Give every lit role a dark alpha: paint.json
   scales it by 0.25 unless the role sets its own.
 - Gradients across many small parts band. Keep the face deltas at 0.03 L or less.
-- `border` for the half-pixel ring changes the box. Use the shadow ring.
+- Never a border whose width changes between materials: it changes the box. The half-pixel ring is a shadow ring.
 - A white or near-white solid face shaded all over turns grey. Limit the shade to the lower edge and keep the top at the fill.
 - A selected part drawn with the pressed recess reads as stuck down. Selected keeps the raised paint; only a held press recesses.
 - Never shade marks. The light falls on the face around a scale, not on the ink.

@@ -362,6 +362,25 @@ const CHECKS = {
     return f;
   },
 
+  // A part's box is identical in every material: no reference table (a doc's css blocks) sets a border width or a
+  // padding inside a setting block (a rule whose selector names a setting or the material). Only a border's colour may
+  // change there.
+  boxes(c) {
+    const f = [], names = [...Object.keys(c.terms.sets.settings), 'material'].join('|');
+    const setting = new RegExp(`\\[data-(${names})[\\]=~|^$*]`);
+    const width = /\b(\d*\.?\d+[a-z%]*|thin|medium|thick)\b/;
+    for (const [doc, text] of Object.entries(c.docs)) {
+      const css = [...text.matchAll(/```css\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
+      for (const r of cssRules(css).filter((x) => setting.test(x.sel))) for (const d of r.body.split(';')) {
+        const [p, ...v] = d.split(':'), prop = p.trim().toLowerCase(), val = v.join(':').trim();
+        if (/^padding(-[a-z-]+)?$/.test(prop) || /^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?-width$/.test(prop)
+          || (/^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?$/.test(prop) && width.test(val)))
+          f.push(`${doc}: ${r.sel} sets ${prop}: ${val}, which changes the box between materials (only a border's colour may change)`);
+      }
+    }
+    return f;
+  },
+
   // ui-showcase-bento's ui-materials source switches over the same sets.
   bento(c) {
     if (!c.bento) return null;
@@ -503,6 +522,10 @@ const CONTROLS = {
   reach: (c) => { c.terms.tokens['--raised-face'].writes.push('transmission'); return c; },
   presets: (c) => { c.docs['references/composition.md'] = c.docs['references/composition.md'].replace("glass:    { lighting: 'lit',  transmission: 'clear'", "glass:    { lighting: 'lit',  transmission: 'frosted'"); return c; },
   selectors: (c) => addDoc(c, '```css\n[data-transmission][data-lighting="lit"] { }\n```'),
+  boxes: [
+    (c) => addDoc(c, '```css\n[data-lighting="lit"] { border-width: 2px }\n```'),
+    (c) => addDoc(c, '```css\n@media (forced-colors: active) {\n  [data-delineation="line"] .key { border: 1px solid CanvasText; padding: 0 }\n}\n```'),
+  ],
   bento: (c) => { c.bento.axes.find((a) => a.name === 'anatomy').values = ['off', 'on']; return c; },
   bentoWords: (c) => { if (c.bento) c.bento.tokens.commands.push('write the role tokens per relief to materials.css'); return c; },
   levels: (c) => addDoc(c, 'A card casts at level 2.'),
