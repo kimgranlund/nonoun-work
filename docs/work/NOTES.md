@@ -431,3 +431,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1009: Onboard in typed repos: migrate v1 topics pairs, extend the refresh rule (2026-12-13)
 
 - note: the red-checkpoint deviation check (redck.py deviations) printed no deviation lines.
+
+## T-1007: A (red) criterion that starts with ( gets its red checkpoint or a deviation (2026-12-13)
+
+- note: `redck.py deviations` on the artifacts dir printed no `process deviation:` line; that dir has no handoff criteria of its own, so the red-checkpoint deviation check does not apply to this build.
