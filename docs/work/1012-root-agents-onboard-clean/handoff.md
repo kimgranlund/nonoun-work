@@ -23,6 +23,8 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - Maintainer decision 2026-12-14: file and run this ticket.
 - Maintainer decision 2026-12-14 (the one replan, after the first build moved every rule out of the auto-loaded root): the `## Shared invariants` section and the authorization rules stay in the root `AGENTS.md`, which hosts load automatically; the other sections may move. `onboard.py` counts the generated `sdlc:routes` block outside the root size target, so the root stays at or under 60 lines of authored text.
 
+- Scope: `AGENTS.md` (the root entry), `docs/references/maintainer-guide.md`, the files that link into moved sections, and `plugins/sdlc/scripts/onboard.py`.
+
 ## Acceptance criteria
 - `python3 plugins/sdlc/scripts/onboard.py check` exits 0.
 - The root `AGENTS.md` still holds the `## Shared invariants` section, including "Publishing and external writes follow the user's authorization".
