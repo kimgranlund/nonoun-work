@@ -802,7 +802,15 @@ def is_command(text):
     in fi, or a { head ending in }. A trailing redirect or pipe after the closing keyword counts
     too (`done < f`, `fi 2>&1`, `} | cat`, never `||`) when a `;`, `&`, or newline comes before
     that keyword. Prose that starts with those words (`for each changed file`, `for each file
-    done < f`) does not."""
+    done < f`) does not. A subshell `( ... )` counts when its last `)` ends the span or is followed
+    by a redirect, pipe, `&&`, `||` or `;`, and its body reads as a command (T-1007); prose such
+    as `(see above) the output` does not."""
+    stripped = text.strip()
+    if stripped.startswith('(') and not stripped.startswith('(('):
+        last = stripped.rfind(')')
+        tail = stripped[last + 1:].strip() if last > 0 else None
+        if tail is not None and (tail == '' or re.match(r'(?:\d*(?:<<<|>>|&>|>&?|<)|\|\|?|&&|;)', tail)):
+            return is_command(stripped[1:last])
     tokens = text.split()
     assigns = []
     i = 0
@@ -5758,6 +5766,10 @@ def selftest():
               and command_spans(parse_steps(d / 'planner-L2.md')[1]) == [form])
         check('(k2) prose `for each file done < f` with a trailing redirect stays a non-command',
               not is_command('for each file done < f'))
+        sub = '( r=$PWD; cd /tmp && test -d "$r" )'
+        check('(k2) T-1007: a subshell span starting with ( is a command span; prose `(see above) the output` is not',
+              line_spans(f'- (red) `{sub}` exits 0') == [sub] and is_command('(cd x && ls) 2>&1 | tail -1')
+              and not is_command('(see above) the output') and not is_command('( see above )'))
         d = task(plan=PLAN.replace('- one works', '- `for each changed file`'))
         rc, out, _ = run_main(['lint', str(d / 'planner-L2.md')])
         check('(k2) prose `for each changed file` stays a non-command span: lint ok',
