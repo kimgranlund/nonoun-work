@@ -6,7 +6,7 @@ description: Paint UI parts in any material (Flat, Physical, Frosted glass, Glas
 # UI materials
 
 A material is how a part is painted: fill, bevel, cast shadow, texture, and what it does to the content behind it.
-**A material never changes a length.** Geometry (heights, insets, radii, gaps, cast-layer lengths) comes from
+**A material never changes a length.** Geometry (heights, insets, radii, gaps, cast and recess layer lengths) comes from
 **ui-geometry** and is identical in every material, so switching material is a set of token overrides and nothing moves.
 
 Contents: [Route](#route) · [Division of labour](#division-of-labour) · [The taxonomy](#the-taxonomy) · [Settings and materials](#settings-and-materials) · [The token contract](#the-token-contract) · [Procedure](#procedure-building-a-component) · [Invariants](#invariants) · [Commands](#commands)
@@ -31,7 +31,7 @@ Read the row whose question is open. Paths are relative to this file.
 
 | Question | Owner |
 |---|---|
-| How tall, how far in, how round, how far apart; a cast's layers and its elevation level | **ui-geometry** (run its calculator, quote its symbols) |
+| How tall, how far in, how round, how far apart; a cast's layers and its elevation level, a recess's inset series | **ui-geometry** (run its calculator, quote its symbols) |
 | What a part is (layer, relief, face), how each setting paints it, how states move it | **this skill** |
 | Which colours fill the faces | the palette, **ui-colors** by default: a material reads them only through its palette inputs |
 | The showcase canvas, its packing and its checks | **ui-showcase-bento**; this skill supplies the material brief |
@@ -169,7 +169,7 @@ catalogue of every token and input, with its writers and defaults, is [terms.jso
 
 ## Procedure: building a component
 
-1. **Geometry.** Get tier, height, insets, radius, nesting and elevation level from **ui-geometry**. Put no lengths in the paint.
+1. **Geometry.** Get tier, height, insets, radius, nesting and elevation level from **ui-geometry**. Put no lengths in the paint: shadows take ui-geometry's elevation and inset series, and only the half-pixel and 1px rings and lips are fixed lines (lighting.md).
 2. **Anatomy.** List the parts. Give each one a layer, relief and face, by job (rule 1). Anything that only informs is a mark.
 3. **Check the rules.** Grounds nest (2), relief alternates (3), pairs are compatible (4).
 4. **States** as attribute moves (rule 5), using the state table in [construction.md](references/construction.md).
