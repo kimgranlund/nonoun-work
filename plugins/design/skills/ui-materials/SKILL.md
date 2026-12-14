@@ -195,7 +195,7 @@ Each names its check. "Render" means the verification matrix in [showcase.md](re
 | Marks are drawn identically in every material apart from chroma, and never take a shadow. | Render, judgement |
 | One word, one meaning: no avoided word or hedge in a rule doc, no alias that names another concept, a value or a sibling's word, and every word listed as a sibling's is in that sibling's vocabulary. | `check.mjs`: `words`, `hedges`, `aliases`, `foreign` |
 | A sibling's value is cited, never copied: no doc here states a canvas size. | `check.mjs`: `canvas` |
-| No table derives a colour: every shade, lit and glass colour is a paint role declared in paint.json, used by a doc, and present at its alpha in a system that ui-colors generates from the request. | `check.mjs`: `derived`, `paint`, `request` |
+| No table derives a colour: every shade, lit and glass colour is a paint role declared in paint.json, used by a doc, and present at its alpha in a system that ui-colors generates from the request. | `check.mjs`: `derived`, `paint`, `pin`, `request` |
 
 ## Commands
 
