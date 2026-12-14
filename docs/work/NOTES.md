@@ -450,3 +450,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/sdlc/scripts/ticket_issues.py:11` and `:296` run past the 120-column wrap the neighbouring lines keep; check.sh does not flag it.
 - note: the daily_report fake gh still lets the REST post through; the comment at `plugins/sdlc/scripts/daily_report.py:312` and the sdlc-internals paragraph say so. This is deliberate, since the dedupe and redaction cases need the post.
+
+## T-1015: lanes.py open moves an untracked main skips.md into the lane (2026-12-14)
+
+- note: plugins/sdlc/scripts/lanes.py case_open_skips opens with `--ticket T-0001 --kind solo` on a fixture ticket already claimed, not `open --claim` as criterion #1 words it; the move path is the same either way.

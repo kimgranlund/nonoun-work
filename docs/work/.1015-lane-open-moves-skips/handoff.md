@@ -3,7 +3,7 @@ id: T-1015
 issue: 131
 title: "lanes.py open moves an untracked main skips.md into the lane"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,13 @@ Opening a lane leaves no untracked `skips.md` behind in the main checkout: `lane
 - (red) A `lanes.py` selftest case runs `steps.py lane` on a ticket folder in a fixture main checkout, then `lanes.py open --claim`, and asserts `git status --porcelain` in main lists no `skips.md` and the lane's `skips.md` holds the `- lane:` line; a copy with the move removed fails it.
 - `python3 plugins/sdlc/scripts/lanes.py selftest` and `python3 plugins/sdlc/scripts/steps.py selftest` exit 0.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 08b2739a86d0
+- Changed: see commits
+- Commits: 22e131a T-1015: lanes.py open moves an untracked main skips.md into the lane; 314d7b0 T-1015: record lane T-1015-t1015
+- Check: 1 (red) lanes.py selftest case: steps.py lane in fixture main, then lanes.py open, asserts no skips...: pass
+- Check: 2 lanes.py selftest and steps.py selftest exit 0: pass
+- Check: 3 check.sh --changed $SDLC_BASE_SHA exits 0: pass
+- Follow-up: note: plugins/sdlc/scripts/lanes.py case_open_skips opens with --ticket... -> notes.md
