@@ -1,7 +1,7 @@
 {
   "name": "dev-tools",
   "version": "0.1.4",
-  "description": "Machine, repo and harness care: bounded verification loops, flaky gates, stale dev servers, bare-repo setup, macOS builds, cross-harness plugins and skill report cards.",
+  "description": "Machine, repo and harness care: bounded verification loops, flaky gates, stale dev servers, bare-repo setup, macOS builds, cross-harness plugins, skill report cards and Claude Code cloud-session setup.",
   "author": {
     "name": "Kim Granlund"
   },
