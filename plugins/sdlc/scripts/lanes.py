@@ -316,6 +316,8 @@ Record fields. .lane.json at the tree root, written by open, added to <git commo
   opened    UTC time of open                       run_id    $SDLC_RUN_ID, or null   setup     ok, failed rc=<n> (<cmd>), or null
   lock      the reason open locked the tree with, or null
   open also writes branch.<b>.description as `<ticket> <title>` (cut to 120 characters).
+  open moves an untracked skips.md of each local ticket's folder in the main checkout (what `steps.py lane` writes before a lane
+  exists) into the same folder of the new lane, merging its lines into the lane's own skips.md without duplicates; a tracked one stays (T-1015).
   Lock (T-0589): the CLI open of a fanout, solo or live lane (the Python open_lane only with lock=True) runs git worktree lock
   --reason "<holder> <tickets>" and prints `locked: <reason>`; the holder is refs/sdlc/claims/<id> (T-0588), else the
   ticket's claimed_by:, its date dropped, else <host>:<session> from the environment (a live lane's whole reason). A locked lane is running: list
@@ -2156,6 +2158,67 @@ def merge_tickets(single, csv):
     return out
 
 
+def merge_skips(old, new):
+    """T-1015: skips.md text old with each list line of new that old lacks, appended under the same ## heading
+    (after that section's last non-blank line), a new section at the end when old has none. Other lines of old are kept."""
+    lines = old.splitlines()
+    have = {x.strip() for x in lines}
+    head = None
+    for x in new.splitlines():
+        if x.startswith('## '):
+            head = x.rstrip()
+            continue
+        if not x.startswith('- ') or x.strip() in have:
+            continue
+        have.add(x.strip())
+        bare = [y.rstrip() for y in lines]
+        start = next((i for i, y in enumerate(bare) if y == head), None) if head else None
+        if start is None:
+            if head:
+                lines += ([''] if lines and lines[-1].strip() else []) + [head]
+            lines.append(x)
+            continue
+        end = next((j for j in range(start + 1, len(bare)) if bare[j].startswith('## ')), len(bare))
+        while end > start + 1 and not bare[end - 1].strip():
+            end -= 1
+        lines.insert(end, x)
+    return '\n'.join(lines) + '\n'
+
+
+def move_main_skips(top, rootp, tree, ids):
+    """T-1015: move each untracked <ticket folder>/skips.md of the main checkout (what `steps.py lane` writes before a
+    lane exists) into the same folder of the new lane tree, merging its lines into one already there without duplicates,
+    so finish and close leave no untracked skips.md in main. A tracked file, or a folder the lane lacks, stays.
+    Returns one `moved` or `not moved` line per ticket that had one."""
+    lines = []
+    try:
+        td = tickets.ticket_dir(rootp)
+        metas = tickets.load(td)
+    except (tickets.Fail, OSError):
+        return lines
+    for t in ids:
+        slug_ = next((s for s, m in metas if m.get('id') == t), None)
+        src = Path(td, slug_, 'skips.md') if slug_ else None
+        if not src or not src.is_file():
+            continue
+        rel = os.path.relpath(os.path.realpath(str(src)), os.path.realpath(str(top)))
+        if rel.startswith('..') or git(top, 'ls-files', '--error-unmatch', '--', rel).returncode == 0:
+            continue
+        dst = Path(tree, rel)
+        if not dst.parent.is_dir():
+            lines.append(f'ticket {t}: skips.md not moved: {rel} has no folder in the lane')
+            continue
+        try:
+            new = src.read_text(encoding='utf-8')
+            old = dst.read_text(encoding='utf-8') if dst.is_file() else None
+            dst.write_text(new if old is None else merge_skips(old, new), encoding='utf-8')
+            src.unlink()
+            lines.append(f'ticket {t}: skips.md moved into the lane')
+        except OSError as e:
+            lines.append(f'ticket {t}: skips.md not moved: {e.strerror or "error"}')
+    return lines
+
+
 def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None, root='.sdlc', dry_run=False, cwd='.', *,
               path=None, branch=None, check_claim=True, record_branch=False, lock=False):
     ctx = Ctx(cwd)
@@ -2302,6 +2365,8 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
             for h in handoffs:
                 if h in pre_paths:
                     lines.append(f'not committed: {h} (dirty before open); commit it yourself')
+    if rootp.is_dir():
+        lines += move_main_skips(top, rootp, tree, [t for t in ids if LOCAL_ID.fullmatch(t)])  # SKIPS-MOVE
     if rec['port']:
         lines.append(f'port {rec["port"]}')
     if not ctx.cfg['lane_setup'] and Path(top, 'package.json').is_file():  # T-0773: a new tree has no node_modules
@@ -5337,6 +5402,35 @@ def case_finish_no_ticket_stray(script, base):
     return fails
 
 
+def case_open_skips(script, base):
+    """T-1015: `steps.py lane` run in main before a lane exists writes an untracked skips.md there; open moves it
+    into the lane (its `- lane:` line in the lane's skips.md, merged without a duplicate into one the lane already has)
+    and main lists no skips.md. A committed skips.md stays in main."""
+    t = Fixture(base, script, 'openskips')
+    h = '.sdlc/0001-one/handoff.md'
+    t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
+                             h: ticket_file('T-0001', claimed=True)})
+    r = subprocess.run([sys.executable, str(HERE / 'steps.py'), 'lane', '.sdlc/0001-one'], cwd=str(t.top), capture_output=True, text=True)
+    sk = t.top / '.sdlc' / '0001-one' / 'skips.md'
+    if r.returncode or not sk.is_file() or '- lane: ' not in sk.read_text(encoding='utf-8'):
+        return [f'open skips: steps.py lane did not write main\'s skips.md: {r.returncode} {(r.stdout + r.stderr).strip()}']
+    line = next(x for x in sk.read_text(encoding='utf-8').splitlines() if x.startswith('- lane: '))
+    rc, o = t.lanes('open', 'one', '--ticket', 'T-0001', '--kind', 'solo')
+    if rc:
+        return [f'open skips: want exit 0, got {rc}: {o}']
+    fails = []
+    lane_sk = t.tree('T-0001-one') / '.sdlc' / '0001-one' / 'skips.md'
+    if any(x.endswith('skips.md') for x in t.g('status', '--porcelain', '--untracked-files=all').splitlines()):
+        fails.append(f'open skips: main still lists a skips.md: {t.g("status", "--porcelain", "--untracked-files=all")!r}')
+    if sk.exists() or not lane_sk.is_file() or line not in lane_sk.read_text(encoding='utf-8').splitlines():
+        fails.append(f'open skips: the lane\'s skips.md lacks the `- lane:` line: {o}')
+    merged = merge_skips('# Skips\n\n## Lane\n- lane: solo; point: a\n\n## Skipped\n- skip: x\n',
+                         '# Skips\n\n## Lane\n- lane: solo; point: a\n- lane: full; point: b\n\n## Skipped\n- skip: y\n- skip: x\n')
+    if merged != '# Skips\n\n## Lane\n- lane: solo; point: a\n- lane: full; point: b\n\n## Skipped\n- skip: x\n- skip: y\n':
+        fails.append(f'open skips: merge_skips repeated or misplaced a line: {merged!r}')
+    return fails
+
+
 MUTANTS = (
     ('HOST-OWNED', "host = wtroot.host_owned(d0['path'])" + '  # HOST-OWNED', 'host = None  # HOST-OWNED', case_host_owned,
      'host-owned tree listed', 'without the host-owned test sweep lists a Codex or agent-x tree'),
@@ -5390,6 +5484,9 @@ MUTANTS = (
     ('STRAY-ROOT-NT', "stray = [] if allow_root else stray_root(tree, into, None)" + '  # STRAY-ROOT-NT',
      'stray = []  # STRAY-ROOT-NT', case_finish_no_ticket_stray, 'no-ticket stray root: want exit 1',
      'without the guard finish --no-ticket commits and lands an unnamed .mcp.json'),
+    ('SKIPS-MOVE', "lines += move_main_skips(top, rootp, tree, [t for t in ids if LOCAL_ID.fullmatch(t)])" + '  # SKIPS-MOVE',
+     'pass  # SKIPS-MOVE', case_open_skips, 'open skips: main still lists',
+     'without the move open leaves the untracked skips.md that steps.py lane wrote in main (T-1015)'),
     ('CHAIN-SKIP', "vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']"
      + '  # CHAIN-SKIP', 'vskips = []  # CHAIN-SKIP', case_finish_chain_skip, 'finish chain skip: want exit 0',
      'passing [] as the skip entries stops finish at verdict on a step that close lets through (T-1004)'),
@@ -6124,6 +6221,8 @@ def run_selftest(script, src, base, cases):
         need('finish moved', case_finish_moved(script, base),
              'main moved between land and settle: a rerun merges main into finish/<lane> and settles')
         need('open claim', case_open_claim(script, base), 'open --claim claims a proposed ticket, commits the claim and opens the lane (T-0800)')
+        need('open skips', case_open_skips(script, base),
+             'open moves the untracked skips.md steps.py lane wrote in main into the lane, merged; main lists none (T-1015)')
         need('open claim upstream', case_open_claim_upstream(script, base),
              'with main tracking an upstream, lane_landing: local commits the claim; a PR repo commits nothing (T-0804)')
         need('finish agent id', case_finish_agent_id(script, base),
