@@ -771,17 +771,44 @@ export function emit(o = {}) {
   const u = o.scope ? `var(--${o.scope})` : '1em'
   const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
   const out = [], names = new Set(), ring = ringEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
+  const span = bounds(o), byN = new Map(span.map((n) => [n, new Map(derive({ ...o, n }).map((r) => [r.id, r.px]))]))
   for (const r of lines(o)) {
     const rg = ring?.[r.id]
     if ((!r.line && !rg) || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
+    // A line held by a floor or a cap at some n is written as max()/min()/clamp() around it; a row that no such form
+    // gives at every n from unit.nMin to 24 (a snapped or line-grid length) is not a line and is left out.
+    const fl = rg ? null : bound(r.line, span.map((n) => [n, byN.get(n).get(r.id)]), (n) => derive({ ...o, n }).find((x) => x.id === r.id)?.px)
+    if (!rg && !fl) continue
     const name = `--${r.id.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
     if (names.has(name) || name === `--${o.scope}`) throw new Error(`emit: two rows would share the name ${name}`)
     names.add(name)
-    const em = rg ? at16.get(r.id) / 16 : (r.line.a * 16 + r.line.b) / 16, ratio = frac(em)
+    const em = rg ? at16.get(r.id) / 16 : fl.at(16) / 16, ratio = frac(em)
     if (ratio === null) continue
-    out.push({ id: r.id, name, line: rg ? null : r.line, text: rg ? rg.text : lineText(r.line), px: r.px, css: rg ? rg.css : css(r.line, u), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
+    out.push({ id: r.id, name, line: rg || fl.lo || fl.hi ? null : r.line, text: rg ? rg.text : fl.text, px: r.px, css: rg ? rg.css : fl.css(u), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
   }
   return out
+}
+
+/** The whole n emit() checks each row at: unit.nMin (12 when a preset names none) to 24, and n itself when it lies outside. */
+const bounds = (o) => { const P = o.preset ?? PRESETS.standard, lo = Math.min(P.unit.nMin ?? 12, o.n ?? 24), hi = Math.max(24, o.n ?? 24); return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i) }
+
+/**
+ * A row's line L with the floor and the cap it meets at the sampled n ([n, px] pairs): each a line fitted through the
+ * samples where px is above L (the floor) or below it (the cap). When one whole n departs, px(n ± ½) gives the second
+ * point, so a floor that is itself a line (n − 1 under a 2n − 12 leading) is not taken for a constant. Returns
+ * { lo, hi, at(n), css(u), text } when max(lo, min(L, hi)) gives every sample, else null.
+ */
+function bound(L, samples, px) {
+  const on = (l, n) => l.a * n + l.b, eps = 1e-9, clean = (x) => Math.round(x * 1e9) / 1e9
+  const fit = (pts) => { if (!pts.length) return undefined; if (pts.length === 1) return { a: 0, b: clean(pts[0][1]) }; const [[n0, y0], [n1, y1]] = [pts[0], pts.at(-1)], a = (y1 - y0) / (n1 - n0); return { a: clean(a), b: clean(y0 - a * n0) } }
+  const side = (s) => { const d = (n, y) => s * (y - on(L, n)) > eps, pts = samples.filter(([n, y]) => d(n, y)); if (pts.length !== 1) return pts
+    const more = [pts[0][0] - 0.5, pts[0][0] + 0.5].map((n) => [n, px(n)]).filter(([n, y]) => typeof y === 'number' && d(n, y)); samples.push(...more); return [...pts, ...more].sort((p, q) => p[0] - q[0]) }
+  const lo = fit(side(1)), hi = fit(side(-1))
+  const at = (n) => { let x = on(L, n); if (lo) x = Math.max(x, on(lo, n)); if (hi) x = Math.min(x, on(hi, n)); return x }
+  if (!samples.every(([n, y]) => Math.abs(at(n) - y) < 1e-6)) return null
+  const css1 = (u) => (lo && hi ? `clamp(${css(lo, u)}, ${css(L, u)}, ${css(hi, u)})` : lo ? `max(${css(lo, u)}, ${css(L, u)})` : hi ? `min(${css(hi, u)}, ${css(L, u)})` : css(L, u))
+  const text = lo && hi ? `clamp(${lineText(lo)}, ${lineText(L)}, ${lineText(hi)})` : lo ? `max(${lineText(lo)}, ${lineText(L)})` : hi ? `min(${lineText(hi)}, ${lineText(L)})` : lineText(L)
+  return { lo, hi, at, css: css1, text }
 }
 
 /** A preset key, never in JSON: crisp() leaves the focus ring without its floor and its snap, so emit() can read its lines. */
@@ -821,7 +848,9 @@ function scopeCss(E, o) {
   const F = `--${o.scope}`, sel = o.scopeSelector ?? ':root, [data-scope]'
   return `/* ${o.preset.name ?? 'preset'}: every length as a line in ${F}, a registered length each scope (${sel}) sets to its own font size, so an element with another font size inside it reads the scope's lengths. */\n@property ${F} { syntax: "<length>"; inherits: true; initial-value: 16px; }\n${sel} {\n  ${F}: 1em;\n${E.map((e) => `  ${e.name}: ${e.css}; /* ${e.text} */`).join('\n')}\n}`
 }
-const css = ({ a, b }, u = '1em') => (a === 0 ? `${fmt(b)}px` : `calc(${fmt(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${fmt(Math.abs(b))}px`})`)
+// Exact to 1e-9, not fmt's three decimals, so a slope such as 1.5625 is written whole.
+const num = (x) => String(Math.round(x * 1e9) / 1e9)
+const css = ({ a, b }, u = '1em') => (a === 0 ? `${num(b)}px` : `calc(${num(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${num(Math.abs(b))}px`})`)
 
 /** A row's stable id: tier.group.symbol, lower-case, with runs of other characters as one hyphen. */
 export const rowId = (tier, group, symbol) => [tier, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
