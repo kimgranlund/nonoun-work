@@ -5,10 +5,10 @@
 # Usage: scripts/check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]
 #   (no flag)          every check below, in parallel
 #   --changed [<base>] only the skills with a path in `git diff --name-only <base>` or an untracked file
-#                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); when
-#                      ui-geometry/scripts/derive.mjs changed, also every skill whose .mjs or .js code names
-#                      derive.mjs (git grep; ui-showcase-bento's sources/ui-geometry.json only cites it, so it
-#                      is not a reader); a change to this script runs every skill
+#                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); also every
+#                      other skill whose .mjs or .js code names a path inside a changed skill (git grep, no hand
+#                      list: ui-materials' check.mjs joins ui-colors/scripts/system.mjs); a change to this script
+#                      runs every skill
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
 #   --jobs N           checks at once (default 4)
 # Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
@@ -100,10 +100,15 @@ if [ -n "$changed" ]; then
     want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
   else
     want=$(printf '%s\n' "$paths" | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p' | sort -u)
-    if printf '%s\n' "$paths" | grep -qx 'plugins/design/skills/ui-geometry/scripts/derive.mjs'; then
-      readers=$(git -C "$repo" grep -l 'derive\.mjs' -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
+    # Dependents: a skill B whose .mjs or .js code names a path inside a changed skill A is selected with A: A, then
+    # one of A's own top-level entries, joined by "/" or as quoted join() arguments ('A', 'scripts'). A list of skill
+    # names ('A', 'ui-colors') or a mention in prose is not a path. B is not followed in turn.
+    for a in $want; do
+      top=$(git -C "$repo" ls-files "plugins/design/skills/$a" | sed "s#^plugins/design/skills/$a/##" | cut -d/ -f1 | sort -u | paste -sd'|' -)
+      [ -n "$top" ] || continue
+      readers=$(git -C "$repo" grep -lE "(^|[^A-Za-z0-9_-])$a(/|['\"\`] *, *['\"\`])($top)" -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
       want=$(printf '%s\n%s\n' "$want" "$readers" | sed '/^$/d' | sort -u)
-    fi
+    done
   fi
   echo "changed since $changed: ${want:-no design skill}" | tr '\n' ' '; echo
 else
