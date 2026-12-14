@@ -13,6 +13,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Changed
 
+- T-1021: `ui-geometry` affine preset refit to `@affine-ui/tokens@0.43.0` (card, dialog, list padding, button end and group gap rows), with popup widths in whole steps of h capped at 12h and an icon gap that scales with the mark (issue #133).
 - T-1025: `ui-materials` recess, pressed, display and etch shadows come from ui-geometry's inset series with per-layer `--colors-paint-recess-<k>` roles; `check.mjs` fails a literal px length in them (issue #142).
 - T-1018: `ui-geometry` focus ring width has a 2px floor in every preset, whole px under crisp; `--emit css` writes the ring rows as `round(max(2px, ...), 1px)` (issue #136).
 - T-1017: `ui-geometry` nested corners floor at half the container radius, `clamp(R/2, max(R - inset, inset), R)` (Affine UI D167), for every nested chain; the kit tokens and the inspector runtime are regenerated (issue #132).
