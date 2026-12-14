@@ -291,6 +291,23 @@ The standard preset: e.y = 1, ρ = 2, k_a = 2, β = 2, σ = 0, θ = 0, λ = ¾, 
 
 Worked at n = 14, popup, 4 layers, light: offsets of 1, 2, 4 and 8px, blurred 2, 4, 8 and 16px, at 7, 5, 4 and 3%.
 
+### Inset series
+
+A recess (a pressed control, a recessed well, a display window) casts inward. It is the same series: the same equations and the same e.y, ρ, k_a, β, σ, θ and λ, with three constants of its own under `elevation.inset`: its layer count L_i, its alpha budget B_i per scheme, and its levels. At a whole s every length is a multiple of ¼q, as the drop lengths are. Each layer is written `inset x_k y_k blur_k spread_k`.
+
+```
+y_k = e.y · s · ρ^(k − k_a)        blur_k = β · y_k        α_k = B_i · (1 − λ) · λ^k / (1 − λ^L_i)
+```
+
+The standard preset: L_i = 2, B_i = 0.12 light and 0.30 dark, levels pressed 1, recessed 2, display 3. Run `--elevation inset-<level>` for one level or `--elevation inset` for all three.
+
+| Level | s | 2-layer offsets y (q) | blur (q) | px at n = 14, standard | α_k light (%) | α_k dark (%) |
+|---|---|---|---|---|---|---|
+| pressed | 1 | ¼, ½ | ½, 1 | 0 1 2, 0 2 4 | 6.9, 5.1 | 17.1, 12.9 |
+| recessed | 2 | ½, 1 | 1, 2 | 0 2 4, 0 4 8 | 6.9, 5.1 | 17.1, 12.9 |
+| display | 3 | ¾, 1½ | 1½, 3 | 0 3 6, 0 6 12 | 6.9, 5.1 | 17.1, 12.9 |
+
+As with casts, the level scales the lengths and never the alpha, and a third layer redistributes B_i rather than adding to it. Half-pixel rings and 1px lips are borders (› 12), not part of the series. Checked: "inset elevation", with a copy whose alpha is raised as its negative control.
 
 ## 10. Focus rings
 

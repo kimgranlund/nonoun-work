@@ -534,7 +534,22 @@
    ],
    "related": [
     "shadow-layer",
-    "alpha-budget"
+    "alpha-budget",
+    "inset-elevation"
+   ]
+  },
+  {
+   "id": "inset-elevation",
+   "term": "inset elevation",
+   "layer": "containers",
+   "definition": "The inset series for recesses: the elevation equations and constants with its own layer count L_i (2), alpha budget B_i (0.12 light, 0.30 dark) and levels (pressed 1, recessed 2, display 3), so every length is a multiple of ¼q. `--elevation inset-<level>`.",
+   "intent": "Recess, pressed and display shadows that scale with q like the casts beside them.",
+   "not": "Not a drop shadow: its levels are not s of raised, popup, floating or modal, and its budget is not B_α.",
+   "names": [
+    "preset:elevation.inset",
+    "preset:elevation.inset.levels",
+    "preset:elevation.inset.budget",
+    "preset:elevation.inset.layers"
    ]
   },
   {
