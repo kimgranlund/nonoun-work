@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-1006: the daily report's `chromium_load` counts only automation Chromium (headless, remote debugging, Playwright or Puppeteer), not the user's own browser.
+
 ## [1.0.41] - 2026-12-14
 
 Report: [docs/reports/2026-12-14-release-1-0-41.md](docs/reports/2026-12-14-release-1-0-41.md). Marketplace release: `sdlc` 1.6.7; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. It fixes the issue store on unnumbered roots and lets `lanes.py finish` honor a skipped step verifier.
