@@ -150,7 +150,7 @@
       "intent": "Dark schemes need glass that darkens its backdrop.",
       "avoid": ["theme constant"], "names": ["--shade", "--shade-k", "--lit-k", "--glass-k"], "related": ["scheme", "lighting", "paint-role"] },
     { "id": "paint-role", "term": "Paint role", "group": "contract",
-      "definition": "A shade, lit or glass colour at a fixed alpha that a lit or transmissive table paints with, named by use: --colors-paint-<use>. references/paint.json declares each one, scripts/request.mjs asks ui-colors for them, and ui-colors generates them as literals in every mode.",
+      "definition": "A shade, lit or glass colour at a fixed alpha that a lit or transmissive table paints with, named by use: --colors-paint-<use>. references/paint.json declares each one, and scripts/request.mjs asks ui-colors to generate them as literals in every mode or, with --css, prints them as literals for any other palette.",
       "intent": "Every colour in the paint is generated and can be audited; nothing is derived in the browser.",
       "not": "Not a palette input (an alias a component can remap) and not a built-in ui-colors role: ui-colors emits a paint role only for a request that asks for it. Flat and Outline use none.",
       "names": ["--colors-paint-<use>"], "related": ["material-token", "palette-input", "scheme-constant", "cast"] }

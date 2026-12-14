@@ -10,10 +10,19 @@ fill equals what it floats over (fills.md › Separating reliefs without edges).
   light straight above is the one alternative: then nothing shifts. Highlights fall on top edges, shadows below.
 - **Two colours**: shade (a near-black tinted toward the neutral) and lit (white). All shading is one of them at an alpha.
 - **Paint roles** carry them. Every shade and lit colour a table uses is a paint role, `--colors-paint-<use>`: a literal
-  colour that ui-colors generates from [paint.json](paint.json) through its `translucent` request key
-  (`node scripts/request.mjs` prints the request). No table derives a colour in the browser.
+  colour made from [paint.json](paint.json) by one of two routes. No table derives a colour in the browser.
+  - **A ui-colors system**: ui-colors generates the roles in every mode through its `translucent` request key
+    (`node scripts/request.mjs` prints the request, `node scripts/request.mjs --merge request.json` merges it in).
+  - **Any other palette** (family files, Radix, a system's own library): `node scripts/request.mjs --css --shade <c> --face <light> <dark> --ground <light> <dark> --signal <light> <dark>`
+    prints a stylesheet of every role as `light-dark(<light>, <dark>)`, with the same alphas, dark rule and cast and
+    recess alphas. Each colour is an opaque `#hex` or `oklch(L C H)`: the shade is the near-black of the neutral, the face
+    the raised neutral face, the ground the base ground's fill and the signal the emissive colour, in the light and the
+    dark scheme. Lit is white and the dark shade black unless `request.mjs --dark-shade <c>` says otherwise. A base not
+    given leaves its roles out, with a note on stderr; so does a missing ui-geometry for the cast and recess roles.
+    `scripts/check.mjs` holds this route to the ui-colors one: given the bases a default system resolves, both give
+    the same roles and values.
 - **Scheme multipliers** scale the alphas, because a dark scheme needs stronger shade and much weaker lit. They are applied
-  when the colour system is generated ([paint.json](paint.json) › `bases`):
+  when the paint roles are made ([paint.json](paint.json) › `bases`):
 
   | base | light scheme | dark scheme |
   |---|---|---|

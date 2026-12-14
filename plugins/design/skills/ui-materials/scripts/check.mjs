@@ -8,7 +8,8 @@
 // Sibling skills are read when installed beside this one (../ui-colors, ../ui-geometry, ../ui-showcase-bento: each one's
 // references/terms.json, ui-geometry's SKILL.md and ui-showcase-bento's sources/ui-materials.json); a check that needs a
 // missing sibling says "skipped" and does not count as a pass. The `request` check also runs two sibling scripts:
-// ui-geometry's derive.mjs (cast and inset alphas) and ui-colors' system.mjs (one colour system, in a temporary directory).
+// ui-geometry's derive.mjs (cast and inset alphas) and ui-colors' system.mjs (one colour system, in a temporary directory);
+// the `paintCss` check runs this skill's request.mjs --css with the bases that system resolved.
 
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -22,6 +23,17 @@ const SKILLS = resolve(ROOT, '..');
 const read = (p) => readFileSync(p, 'utf8');
 const readJson = (p) => JSON.parse(read(p));
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const REQUEST = join(dirname(fileURLToPath(import.meta.url)), 'request.mjs');
+
+// request.mjs --css with the given flags, on a copy of paint.json when one is given; its stdout, or { error }.
+function cssRun(args, paint) {
+  const dir = paint && mkdtempSync(join(tmpdir(), 'ui-materials-css-'));
+  try {
+    if (dir) writeFileSync(join(dir, 'paint.json'), JSON.stringify(paint));
+    return execFileSync(process.execPath, [REQUEST, '--css', ...args, ...(dir ? ['--paint', join(dir, 'paint.json')] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) { return { error: String((e.stderr && e.stderr.toString()) || e.message).trim().slice(0, 200) }; }
+  finally { if (dir) rmSync(dir, { recursive: true, force: true }); }
+}
 
 function load() {
   const docs = { 'SKILL.md': read(join(ROOT, 'SKILL.md')) };
@@ -41,10 +53,19 @@ function load() {
     } catch (e) { paintRun = { error: String((e.stderr && e.stderr.toString()) || e.message).trim().slice(0, 200) }; }
     rmSync(dir, { recursive: true, force: true });
   }
+  // The shade, lit, face, ground and signal the system resolved in its light and dark modes, as request.mjs --css flags.
+  let cssArgs = null, css = null;
+  if (paintRun && !paintRun.error && paintRun.modes.light && paintRun.modes.dark) {
+    const baseOf = (b, id) => { const r = Object.keys(paint.roles).find((n) => paint.roles[n].base === b); return r && paintRun.modes[id].translucent[paint.prefix + r].base; };
+    const pair = (b) => [baseOf(b, 'light'), baseOf(b, 'dark')];
+    const [sl, sd] = pair('shade');
+    cssArgs = ['--shade', sl, '--dark-shade', sd, '--face', ...pair('face'), '--ground', ...pair('ground'), '--signal', ...pair('signal')];
+    css = cssRun(cssArgs);
+  }
   const walk = (rel = '') => readdirSync(join(ROOT, rel), { withFileTypes: true }).flatMap((e) =>
     e.name.startsWith('.') ? [] : e.isDirectory() ? walk(join(rel, e.name)) : [[join(rel, e.name), read(join(ROOT, rel, e.name))]]);
   return {
-    docs, paint, casts, paintRun, files: walk(),
+    docs, paint, casts, paintRun, cssArgs, css, files: walk(),
     terms: readJson(join(ROOT, 'references', 'terms.json')),
     colors: opt(join(SKILLS, 'ui-colors', 'references', 'terms.json'), readJson),
     geometry: opt(join(SKILLS, 'ui-geometry', 'SKILL.md'), read),
@@ -161,11 +182,12 @@ const CHECKS = {
     return f;
   },
 
-  // Every custom property any doc names is a declared token or input, or a ui-colors role (--colors-*).
+  // Every custom property any doc names is a declared token or input, or a ui-colors role (--colors-*). A flag inside an
+  // inline `request.mjs …` command is a command-line flag, not a property.
   closure(c) {
     const f = [], known = new Set([...Object.keys(c.terms.tokens), ...Object.keys(c.terms.inputs)]);
-    const roles = c.colors ? colorRoles(c.colors) : null;
-    for (const [doc, text] of Object.entries(c.docs)) for (const m of text.matchAll(/--[a-z][a-z0-9-]*/g)) {
+    const roles = c.colors ? colorRoles(c.colors) : null, cmd = (t) => t.replace(/`[^`\n]*request\.mjs[^`\n]*`/g, (x) => ' '.repeat(x.length));
+    for (const [doc, text] of Object.entries(c.docs)) for (const m of cmd(text).matchAll(/--[a-z][a-z0-9-]*/g)) {
       const t = m[0]; if (t.endsWith('-')) continue;                       // a pattern such as --colors-<role>
       if (t.startsWith('--colors-paint-')) continue;                       // a paint role: the `paint` check holds these
       const n = t.replace(/-\d+$/, '-<n>');
@@ -340,6 +362,25 @@ const CHECKS = {
       const n = num(got), alpha = n.length > 3 ? n[3] : 1;
       if (Math.abs(alpha - want) > 5e-4 + 1e-9) f.push(`${id}: --colors-${name} has alpha ${alpha}, paint.json asks ${want}`);
     }
+    return f;
+  },
+
+  // request.mjs --css, given the shade, face, ground and signal the generated system resolved, prints every role that
+  // system's translucent output holds, each as light-dark() of its light and dark mode values (every number to 1e-4).
+  paintCss(c) {
+    if (!c.paintRun || c.paintRun.error || !c.cssArgs) return null;
+    if (typeof c.css !== 'string') return [`request.mjs --css failed: ${c.css && c.css.error}`];
+    const f = [], got = {}, num = (s) => { const n = s.match(/-?[\d.]+/g).map(Number); return n.length > 3 ? n : [...n, 1]; };
+    for (const m of c.css.matchAll(/^\s*--colors-(paint-[a-z0-9-]+):\s*light-dark\((oklch\([^)]*\)),\s*(oklch\([^)]*\))\);\s*$/gm)) got[m[1]] = [m[2], m[3]];
+    const L = c.paintRun.modes.light, D = c.paintRun.modes.dark, want = Object.keys(L.translucent);
+    for (const name of want) {
+      if (!got[name]) { f.push(`request.mjs --css lacks --colors-${name}`); continue; }
+      for (const [i, M] of [L, D].entries()) {
+        const a = num(got[name][i]), b = num(M.variables['--colors-' + name]);
+        if (a.length !== b.length || a.some((x, k) => Math.abs(x - b[k]) > 1e-4 + 1e-9)) f.push(`request.mjs --css gives --colors-${name} ${got[name][i]} for ${M.scheme}; the system has ${M.variables['--colors-' + name]}`);
+      }
+    }
+    for (const name of Object.keys(got)) if (!want.includes(name)) f.push(`request.mjs --css prints --colors-${name}, which the system's translucent output lacks`);
     return f;
   },
 
@@ -559,6 +600,10 @@ const CONTROLS = {
     (c) => { c.paint.roles['bevel-top'].alpha = 0.9; return c; },
     (c) => { c.paint.roles['spare'] = { base: 'lit', alpha: 0.2, for: 'nothing' }; return c; },
     (c) => { c.paintRun = { error: 'request: translucent.x.alpha must be a number from 0 to 1' }; return c; },
+  ],
+  paintCss: [
+    (c) => { if (c.cssArgs) { const p = clone(c.paint); p.roles['bevel-top'].alpha = 0.9; c.css = cssRun(c.cssArgs, p); } return c; },
+    (c) => { if (c.cssArgs) { const p = clone(c.paint); p.roles['glass-clear-top'].alpha = 0.6; c.css = cssRun(c.cssArgs, p); } return c; },
   ],
   ratios: [
     (c) => addDoc(c, 'Its boundary must reach 3:1.'),
