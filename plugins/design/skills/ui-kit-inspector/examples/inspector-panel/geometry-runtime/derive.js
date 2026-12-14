@@ -324,8 +324,22 @@ export function crisp(Praw, n, density = 'default') {
   // Icon sizes snap to even px, so each glyph centres in the slot with a whole-px margin (S − a)/2.
   const even = (x) => (2 * roundEven((x * u) / 2)) / u
   const fd = typeof P.frameDepth === 'number' ? snapQ(P.frameDepth) : P.frameDepth
-  return { ...P, frameDepth: fd, slot, icons: Object.fromEntries(Object.entries(P.icons).map(([k, v]) => [k, k === 'full' ? slot : P0.icons[k] === 'F' ? v : even(v)])), inset: Object.fromEntries(Object.entries(P.inset).map(([k, v]) => [k, snapQ(v)])), gutter: snapQ(P.gutter), focus: { ...P.focus, width: snapC(P.focus.width), offset: snapC(P.focus.offset) } }
+  const out = { ...P, frameDepth: fd, slot, icons: Object.fromEntries(Object.entries(P.icons).map(([k, v]) => [k, k === 'full' ? slot : P0.icons[k] === 'F' ? v : even(v)])), inset: Object.fromEntries(Object.entries(P.inset).map(([k, v]) => [k, snapQ(v)])), gutter: snapQ(P.gutter), focus: { ...P.focus, width: snapC(P.focus.width), offset: snapC(P.focus.offset) } }
+  // emit() reads each snap: its value before and after, in px, and moves one by a nudge to see which rows it reaches.
+  const probe = Praw[SNAP]
+  if (probe) {
+    const snap = (name, rawPx, step, set) => { probe.seen[name] = { raw: rawPx, px: set() * u, step }; const dx = probe.nudge?.[name]; if (dx) set(set() + dx / u) }
+    snap('slot', P.slot * u, 2, (v) => (v === undefined ? out.slot : (out.slot = v)))
+    for (const k of Object.keys(P.inset)) snap(`inset.${k}`, P.inset[k] * u, 1, (v) => (v === undefined ? out.inset[k] : (out.inset[k] = v)))
+    snap('gutter', P.gutter * u, 1, (v) => (v === undefined ? out.gutter : (out.gutter = v)))
+    if (typeof P.frameDepth === 'number') snap('frameDepth', P.frameDepth * u, 1, (v) => (v === undefined ? out.frameDepth : (out.frameDepth = v)))
+    for (const k of Object.keys(P.icons)) if (k !== 'full' && P0.icons[k] !== 'F') snap(`icons.${k}`, P.icons[k] * u, 2, (v) => (v === undefined ? out.icons[k] : (out.icons[k] = v)))
+    out.icons.full = out.slot
+  }
+  return out
 }
+/** A preset key, never in JSON: { nudge, seen } that crisp() and derive() fill with each snap they make, for emit(). */
+const SNAP = Symbol('snap probe')
 
 /** The line grid of a preset whose rhythm is 'line': the module L (the body line, or the running text's line under a `text` dial, to an even px that divides by 4), the half-line, and the three roundings. Px. */
 export function lineGrid({ bodyLine }) {
@@ -554,7 +568,16 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   T = 'layout'
   // The page follows the container rule: the gutter between columns and cards is half the margin, snapped to ½q.
   // A stepped margin takes its level from the page width; the gutter stays half the base margin, so columns do not jump at a step.
-  const lp = pageLevel(P, width), stepped = typeof P.levels.page !== 'number', M = lp * from('controls', i), G = P.grid?.gutter ?? (exact ? (pageLevel(P) * from('controls', i)) / 2 : Math.round(pageLevel(P) * from('controls', i)) / 2)
+  const lp = pageLevel(P, width), stepped = typeof P.levels.page !== 'number', M = lp * from('controls', i)
+  // Under a probe, G reads I before its nudge: G has its own snap, so a nudge of I must not move it across a rounding.
+  const iG = i - (P[SNAP]?.nudge?.[`inset.${density}`] ?? 0) / uT('controls')
+  let G = P.grid?.gutter ?? (exact ? (pageLevel(P) * from('controls', i)) / 2 : Math.round(pageLevel(P) * from('controls', iG)) / 2)
+  if (P[SNAP] && P.grid?.gutter === undefined && !exact) {
+    // G is M/2 snapped to ½q, half up: round(ℓ·I, q) / 2 in px, read by emit() from the snap of I.
+    const pr = P[SNAP], uL = uT(T), dx = pr.nudge?.G ?? 0
+    pr.seen.G = { of: `inset.${density}`, k: pageLevel(P), px: G * uL, step: uL }
+    if (dx) G += dx / uL
+  }
   add('grid', 'M', stepped ? `${lp}I (${width == null ? 'base' : `at ${width}px`}; ${P.levels.page.narrow}I under ${(P.marginSteps ?? PRESETS.standard.marginSteps)[0]}px, ${P.levels.page.wide}I from ${(P.marginSteps ?? PRESETS.standard.marginSteps)[1]}px)` : `${lp}I`, M)
   add('grid', 'G', P.grid?.gutter !== undefined ? 'the preset\'s own line' : exact ? 'M/2' : 'M/2, snapped to ½q', G)
   // A gutterless grid: the columns touch, and what is placed on them pads itself by the column inset (half the gutter).
@@ -565,9 +588,17 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   { const sg = ({ ...PRESETS.standard.spacing, ...P.spacing }).surfaceGap
     add('gap', 'card', sg === undefined ? 'G' : "the preset's own line: the gap between surfaces", sg ?? G) }
   // The flow of a page is spaced in body sizes, whole px when crisp: it does not move with density.
-  { const fl = { ...PRESETS.standard.flow, ...P.flow }, uL = uT(T), fq = (m) => (exact ? (m * n) / uL : P.crisp === false ? Math.round(m * n / uL * 2) / 2 : roundEven(m * n) / uL)
-    for (const [name, key] of [['kicker to heading', 'kicker'], ['heading to text', 'heading'], ['paragraphs', 'paragraph'], ['text to actions', 'actions'], ['action to note', 'note']]) add('flow', name, `${fl[key]}·F`, fq(fl[key]))
-    add('flow', 'section padding', `${fl.section}·F above and below`, fq(fl.section)) }
+  { const fl = { ...PRESETS.standard.flow, ...P.flow }, uL = uT(T), pr = P[SNAP]
+    const fq = (m, key) => {
+      if (exact) return (m * n) / uL
+      if (P.crisp === false) return Math.round(m * n / uL * 2) / 2
+      const v = roundEven(m * n) / uL
+      if (!pr) return v
+      pr.seen[`flow.${key}`] = { raw: m * n, px: v * uL, step: 1 }
+      return v + (pr.nudge?.[`flow.${key}`] ?? 0) / uL
+    }
+    for (const [name, key] of [['kicker to heading', 'kicker'], ['heading to text', 'heading'], ['paragraphs', 'paragraph'], ['text to actions', 'actions'], ['action to note', 'note']]) add('flow', name, `${fl[key]}·F`, fq(fl[key], key))
+    add('flow', 'section padding', `${fl.section}·F above and below`, fq(fl.section, 'section')) }
   add('width', 'viewport margin', `${P.viewportMargin}`, P.viewportMargin)
   if (P.widths.measure !== undefined) add('width', 'measure', `${P.widths.measure}`, P.widths.measure)
   // A shell: a preset that gives a header height declares one, and the width at which its side panel docks beside the text follows.
@@ -770,21 +801,77 @@ export function emit(o = {}) {
   const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
   const out = [], names = new Set(), ring = ringEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
   const span = bounds(o), byN = new Map(span.map((n) => [n, new Map(derive({ ...o, n }).map((r) => [r.id, r.px]))]))
+  let snaps
   for (const r of lines(o)) {
     const rg = ring?.[r.id]
     if ((!r.line && !rg) || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
-    // A line held by a floor or a cap at some n is written as max()/min()/clamp() around it; a row that no such form
-    // gives at every n from unit.nMin to 24 (a snapped or line-grid length) is not a line and is left out.
-    const fl = rg ? null : bound(r.line, span.map((n) => [n, byN.get(n).get(r.id)]), (n) => derive({ ...o, n }).find((x) => x.id === r.id)?.px)
-    if (!rg && !fl) continue
+    // A line held by a floor or a cap at some n is written as max()/min()/clamp() around it; a length built on snapped
+    // constants as its line plus each snap in CSS round() (snapEmit). A row that neither gives at every n from unit.nMin
+    // to 24 keeps its line, marked approximate with the n where it is off.
+    const samples = span.map((n) => [n, byN.get(n).get(r.id)])
+    const fl = rg ? null : bound(r.line, samples, (n) => derive({ ...o, n }).find((x) => x.id === r.id)?.px)
+    const sn = rg || fl ? null : (snaps ??= snapEmit(o, span, u))(r.id)
+    const off = rg || fl || sn ? null : samples.filter(([n, y]) => Math.abs(lineAt(r.line, n) - y) > 1e-6).map(([n]) => n)
     const name = `--${r.id.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
     if (names.has(name) || name === `--${o.scope}`) throw new Error(`emit: two rows would share the name ${name}`)
     names.add(name)
-    const em = rg ? at16.get(r.id) / 16 : fl.at(16) / 16, ratio = frac(em)
+    // The fallback is the line at 16, the px there (the line runs through n 14, 16 and 18); a line with no exact ratio is not emitted.
+    const em = rg ? at16.get(r.id) / 16 : (r.line.a * 16 + r.line.b) / 16, ratio = frac(em)
     if (ratio === null) continue
-    out.push({ id: r.id, name, line: rg || fl.lo || fl.hi ? null : r.line, text: rg ? rg.text : fl.text, px: r.px, css: rg ? rg.css : fl.css(u), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
+    const approximate = off ? `derive() is off this line at n ${off.join(', ')}` : undefined
+    out.push({ id: r.id, name, line: rg || sn || fl?.lo || fl?.hi ? null : r.line, text: rg ? rg.text : fl ? fl.text : sn ? sn.text : `approximate: ${approximate}; ${lineText(r.line)}`, px: r.px, css: rg ? rg.css : fl ? fl.css(u) : sn ? sn.css : css(r.line, u), ...(approximate ? { approximate } : {}), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
   }
   return out
+}
+
+/** x rounded to a multiple of s, half to even as crisp() rounds (CSS round() goes half up): the half-up result, less s at a tie where it is an odd multiple. */
+const evenCss = (x, s) => {
+  const y = `round(nearest, ${x}, ${s})`, t = `(${x} - round(down, ${x}, ${s}))`
+  return `calc(${y} - min(${s} - clamp(0px, max(${t} - ${s} / 2, ${s} / 2 - ${t}) * 1000000, ${s}), mod(${y}, 2 * ${s})))`
+}
+
+/**
+ * The rows built on snapped constants (the slot, the insets, g_c, d_c, the icons, the page gutter G, the flow), as CSS.
+ * derive() runs under a probe (SNAP) at each n, once as is and once per snap with that snap nudged, so each row reads as
+ * its rest plus k times each snap; the rest is a line in n. Where the k change with n (a corner that bends from one
+ * inset to another), the row is the max() or min() of its pieces. Returns id → { css, text } or null.
+ */
+function snapEmit(o, span, u) {
+  const preset = o.preset ?? PRESETS.standard, dx = 1 / 64, clean = (x) => Math.round(x * 1e6) / 1e6
+  const at = (n, nudge) => { const pr = { nudge, seen: {} }; return { px: new Map(derive({ ...o, n, preset: { ...preset, [SNAP]: pr } }).map((r) => [r.id, r.px])), seen: pr.seen } }
+  const B = new Map(span.map((n) => [n, at(n, {})])), names = [...new Set(span.flatMap((n) => Object.keys(B.get(n).seen)))]
+  if (!names.length) return () => null
+  const N = new Map(span.map((n) => [n, Object.fromEntries(names.map((s) => [s, at(n, { [s]: dx }).px]))]))
+  const fit = (pts) => { if (pts.length === 1) return { a: 0, b: clean(pts[0][1]) }; const [[n0, y0], [n1, y1]] = [pts[0], pts.at(-1)], a = (y1 - y0) / (n1 - n0), l = { a: clean(a), b: clean(y0 - a * n0) }; return pts.every(([n, y]) => Math.abs(l.a * n + l.b - y) < 1e-6) ? l : null }
+  // Each snap in CSS: a line rounded half to even to its step, or G, round(ℓ·I, q) / 2 half up.
+  const src = {}
+  for (const s of names) {
+    const seen = span.map((n) => [n, B.get(n).seen[s]])
+    if (seen.some(([, v]) => !v)) { src[s] = null; continue }
+    if (s !== 'G') { const L = fit(seen.map(([n, v]) => [n, v.raw])), st = new Set(seen.map(([, v]) => v.step)); src[s] = L && st.size === 1 ? evenCss(css(L, u), `${[...st][0]}px`) : null; continue }
+    const q = fit(seen.map(([n, v]) => [n, v.step])), k = new Set(seen.map(([, v]) => v.k)), of = new Set(seen.map(([, v]) => v.of))
+    src[s] = q && k.size === 1 && of.size === 1 ? `calc(round(nearest, ${num([...k][0])} * ${src[[...of][0]] ?? 'none'}, ${css(q, u)}) / 2)` : null
+    if (src[s]?.includes('none')) src[s] = null
+  }
+  const label = { slot: 'S', gutter: 'g_c', frameDepth: 'd_c', G: 'G' }, sym = (s) => label[s] ?? s.replace(/^inset\./, 'I_').replace(/^icons\./, 'a_').replace(/^flow\./, 'F·')
+  return (id) => {
+    const per = span.map((n) => {
+      const b = B.get(n), y = b.px.get(id), k = Object.fromEntries(names.map((s) => [s, clean((N.get(n)[s].get(id) - y) / dx)]).filter(([, v]) => v !== 0))
+      return { n, y, k, rest: y - Object.entries(k).reduce((t, [s, v]) => t + v * b.seen[s].px, 0) }
+    })
+    if (per.every((p) => !Object.keys(p.k).length) || per.some((p) => Number.isNaN(p.y))) return null
+    const groups = new Map()
+    for (const p of per) { const key = JSON.stringify(Object.entries(p.k).sort()); if (!groups.has(key)) groups.set(key, { k: p.k, pts: [] }); groups.get(key).pts.push([p.n, p.rest]) }
+    const forms = [...groups.values()].map((g) => ({ k: g.k, rest: fit(g.pts) }))
+    if (forms.some((f) => !f.rest || Object.keys(f.k).some((s) => !src[s]))) return null
+    const val = (f, n) => f.rest.a * n + f.rest.b + Object.entries(f.k).reduce((t, [s, v]) => t + v * B.get(n).seen[s].px, 0)
+    const pick = forms.length === 1 ? 'one' : ['max', 'min'].find((m) => per.every((p) => Math.abs(Math[m](...forms.map((f) => val(f, p.n))) - p.y) < 1e-6))
+    if (!pick || (pick === 'one' && !per.every((p) => Math.abs(val(forms[0], p.n) - p.y) < 1e-6))) return null
+    const term = (f) => { const t = [...(f.rest.a || f.rest.b ? [css(f.rest, u)] : []), ...Object.entries(f.k).map(([s, v]) => (v === 1 ? src[s] : `${num(v)} * ${src[s]}`))]; return t.length === 1 ? t[0] : `calc(${t.join(' + ')})` }
+    const word = (f) => [...(f.rest.a || f.rest.b ? [lineText(f.rest)] : []), ...Object.entries(f.k).map(([s, v]) => `${v === 1 ? '' : fmt(v)}${sym(s)}`)].join(' + ')
+    const snapsIn = [...new Set(forms.flatMap((f) => Object.keys(f.k)))].map(sym)
+    return { css: pick === 'one' ? term(forms[0]) : `${pick}(${forms.map(term).join(', ')})`, text: `${pick === 'one' ? word(forms[0]) : `${pick}(${forms.map(word).join(', ')})`}; ${snapsIn.join(', ')} ${snapsIn.length > 1 ? 'each ' : ''}snapped as derive() snaps it` }
+  }
 }
 
 /** The whole n emit() checks each row at: unit.nMin (12 when a preset names none) to 24, and n itself when it lies outside. */
