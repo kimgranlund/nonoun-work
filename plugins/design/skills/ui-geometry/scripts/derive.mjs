@@ -115,7 +115,7 @@ PRESETS.affine = {
   viewportMargin: ln(2, -8),
   focus: { width: 2, offset: 0, minWidth: 2 },
   avatars: { xs: ln(1.5, -4), sm: ln(2, -8), md: ln(3, -17), lg: ln(4, -26), xl: ln(4, -16), xxl: ln(8, -32) },
-  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), buttonEnd: ln(2, -13) },
+  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), buttonEnd: ln(2, -13), rowGap: ln(2, -18, { min: 4 }), surfaceGap: ln(4, -26) },
   grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12 },
   dials: { cardDepth: ln(2, -8) },
   type: {
@@ -133,7 +133,7 @@ PRESETS.affine = {
     soft: 'r = n − 6 at the soft anchor: one px of radius per px of text, capped at a pill',
     cardRadius: "'surface': a card, popover or panel corner is h/2 and a dialog's h/2 + I, not with the padding (Affine D89); a nested card is one level in, r",
     frameDepth: "d_c = m_c = I, border included; inside the border it is d_c − b = n − 10, the kit's list padding (Affine D112: I = M − B)",
-    spacing: 'the field gap I; fields sit h/2 apart (groupGap, Affine levels-group-gap); a button pads an empty end h/2 (buttonEnd, Affine D112), a text control keeps T = 2I',
+    spacing: 'the field gap I; fields sit h/2 apart (groupGap, Affine levels-group-gap); a button pads an empty end h/2 (buttonEnd, Affine D112), a text control keeps T = 2I; controls side by side sit 2I apart, never under 4px (rowGap, Affine control-row-gap); surfaces on a page sit h apart, the page margin (surfaceGap, Affine page-factor)',
     popup: 'a menu or listbox is a whole number of steps of h wide, at most 12h; past it an item ends in an ellipsis (Affine D59, D67): the one length the kit rounds',
     iconGap: "'mark': a mark k times the small icon stands k·I off its label, so an alert's 2·a.sm icon sits 2I off its text (Affine D116)",
     levels: 'the page margin M = h (4n − 26), a factor of the control height',
@@ -161,6 +161,8 @@ PRESETS.affine = {
     // 0.43.0: list padding inside the border, a button's empty end, the gap between fields, popup steps, the large mark's gap, the page margin.
     'collections.border.d_c-inner-padding': [1, -10], 'controls.control.button-end': [2, -13], 'containers.gap.between-form-fields': [2, -13],
     'collections.width.popup-step': [4, -26], 'collections.width.popup-cap': [48, -312], 'controls.icon.mark-2-a.sm-label': [2, -18], 'layout.grid.m': [4, -26],
+    // control row gap 2M with its 4px floor (a third entry is a floor in px), and the gap between surfaces H.
+    'controls.gap.grouped': [2, -18, 4], 'layout.gap.card': [4, -26],
     'containers.frame.dialog-inset': [4, -26], 'containers.frame.page-inset': [4, -26], 'containers.frame.panel-inset': [2, -8],
     'containers.gap.label-control-control-help': [1, -9],
     'containers.width.rail': [8, -42], 'containers.width.panel': [16, 16], 'layout.width.measure': [44, 0],
@@ -473,7 +475,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('gap', 'joined', '0', 0)
   add('gap', 'seam', 'g_c each side', gc)
   add('gap', 'hosted', 'm_c', X.mc(density))
-  add('gap', 'grouped', `min(${P.levelGutterCap}, I)`, X.levelGutter('group', density))
+  add('gap', 'grouped', spc.rowGap === undefined ? `min(${P.levelGutterCap}, I)` : "the preset's own line: controls side by side", spc.rowGap ?? X.levelGutter('group', density))
 
   // Tier 2, collections: listboxes, menus, segmented controls, lists, tables, toolbars. Reads h and r(κ) from controls.
   T = 'collections'
@@ -562,7 +564,8 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   if (P.grid?.columns !== undefined) add('grid', 'columns', `${P.grid.columns}`, P.grid.columns, true)
   // Between columns: G, or nothing where the grid is gutterless and what sits on a column pads itself.
   const Gc = P.grid?.inset !== undefined ? 0 : G
-  add('gap', 'card', 'G', G)
+  { const sg = ({ ...PRESETS.standard.spacing, ...P.spacing }).surfaceGap
+    add('gap', 'card', sg === undefined ? 'G' : "the preset's own line: the gap between surfaces", sg ?? G) }
   // The flow of a page is spaced in body sizes, whole px when crisp: it does not move with density.
   { const fl = { ...PRESETS.standard.flow, ...P.flow }, uL = uT(T), fq = (m) => (exact ? (m * n) / uL : P.crisp === false ? Math.round(m * n / uL * 2) / 2 : roundEven(m * n) / uL)
     for (const [name, key] of [['kicker to heading', 'kicker'], ['heading to text', 'heading'], ['paragraphs', 'paragraph'], ['text to actions', 'actions'], ['action to note', 'note']]) add('flow', name, `${fl[key]}·F`, fq(fl[key]))
@@ -624,7 +627,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
     row('controls', 'Inline control', 'chip, tag: standalone, shorter than a control', [c('g_c', gc), c('I', I)], [], [c('r_o = r − m_c', ro)], [c('h_o = S + 2g_c', ho)]),
     // A button inside an input (clear, reveal, a stepper, an addon) is an item in a host: it takes the item height and inset.
     row('controls', 'Hosted control', 'a button inside an input: an item in a host', [c('inset (h − item)/2 = d_c', X.hostPad(density))], [c('0, or g_c between two', 0)], [c('r − d_c', X.inward(r, X.hostPad(density)))], [c('item h − 2d_c', X.frameRow(density))]),
-    row('controls', 'Control row', 'form actions, toolbar of separate buttons, the two halves of a split button', [c('0', 0)], [c('min(cap, I)', lvl(1))], [c('r each', r)], [c('h', h)]),
+    row('controls', 'Control row', 'form actions, toolbar of separate buttons, the two halves of a split button', [c('0', 0)], [sp.rowGap === undefined ? c('min(cap, I)', lvl(1)) : c("the preset's own line", sp.rowGap)], [c('r each', r)], [c('h', h)]),
     row('controls', 'Joined controls', 'button group: one shape, shared edges, the ring drawn inside', [c('0', 0)], [c('0, shared edge', 0)], [c('r outside, 0 inside', r)], [c('h', h)]),
     // Segments and menu rows share the item height (h − 2d_c by default); the h-tall host pads what is left, (h − item)/2 = d_c.
     row('collections', 'Segmented control, tab list', 'a host of joined controls', [c('(h − item)/2 = d_c', X.hostPad(density))], [c('0', 0)], [c('host r', r), c('segment r − d_c', X.inward(r, X.hostPad(density)))], [c('host h', h), c('segment h − 2d_c', X.frameRow(density))]),
@@ -648,7 +651,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
     row('layout', 'Region', 'sidebar, toolbar band', [c(`${L.panel}·I`, L.panel * I)], [c(`${L.panel}·I / 2`, snap(L.panel * I / 2))], [c('0', 0)], []),
     // A page section shares the page's edge: it pads only above and below, so content never sits 2M in.
     row('layout', 'Page section', 'headings, text and actions in the flow of a page, spaced in F; shares the page edge', [c(`${fl.section}·F block`, flow(fl.section)), c('0 inline', 0)], [c(`flow: kicker → heading ${fl.kicker}·F`, flow(fl.kicker)), c(`flow: heading → text ${fl.heading}·F`, flow(fl.heading)), c(`flow: paragraphs ${fl.paragraph}·F`, flow(fl.paragraph)), c(`flow: text → actions ${fl.actions}·F`, flow(fl.actions)), c(`flow: action → note ${fl.note}·F`, flow(fl.note))], [c('0', 0)], []),
-    row('layout', 'Page', 'grid of columns', [c(`M = ${pageLevel(P)}·I`, pageLevel(P) * I)], [c('G = M / 2', snap(pageLevel(P) * I / 2))], [c('0', 0)], []),
+    row('layout', 'Page', 'grid of columns', [c(`M = ${pageLevel(P)}·I`, pageLevel(P) * I)], [c('G = M / 2', snap(pageLevel(P) * I / 2)), ...(sp.surfaceGap === undefined ? [] : [c("between surfaces: the preset's own line", sp.surfaceGap)])], [c('0', 0)], []),
   ]
 }
 
