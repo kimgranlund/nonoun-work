@@ -445,3 +445,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1014: dev-tools ships the app-as-cli skill (2026-12-14)
 
 - note: `plugins/dev-tools/skills/app-as-cli/SKILL.md:110` pointer sentence and `plugins/dev-tools/AGENTS.md` Source row are the only record of the group D move; close the ticket Outcome with that line so criterion 1's "report names it" holds on record.
+
+## T-1013: Issue store refuses clearly in a cloud thread; docs stop claiming cloud writes (2026-12-14)
+
+- note: `plugins/sdlc/scripts/ticket_issues.py:11` and `:296` run past the 120-column wrap the neighbouring lines keep; check.sh does not flag it.
+- note: the daily_report fake gh still lets the REST post through; the comment at `plugins/sdlc/scripts/daily_report.py:312` and the sdlc-internals paragraph say so. This is deliberate, since the dedupe and redaction cases need the post.

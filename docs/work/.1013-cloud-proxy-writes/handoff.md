@@ -3,7 +3,7 @@ id: T-1013
 issue: 129
 title: "Issue store refuses clearly in a cloud thread; docs stop claiming cloud writes"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,15 @@ The sdlc docs and selftests match what a Claude Code cloud thread's GitHub proxy
 - The `ticket_issues.py` fake gh has a cloud mode that refuses REST writes with HTTP 403 and the proxy's message, and answers REST reads; a selftest case runs `tickets.py new` against it and expects exit 1, one stderr line naming the cloud proxy and a local session, and no local file, id ref or issue written. A negative control that lets writes through in a copy makes that case fail.
 - `python3 plugins/sdlc/scripts/ticket_issues.py selftest` and `python3 plugins/sdlc/scripts/tickets.py selftest` exit 0.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0, and `python3 scripts/check-packaging.py` passes.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 27b50a4ab0c9
+- Changed: see commits
+- Commits: c434c34 T-1013: cloud proxy refusal is clear; docs stop claiming cloud writes; 776f12a T-1013: record lane T-1013-t1013
+- Check: 1 No doc or plugin file claims a cloud thread can write issue-store tickets or post a daily report;...: pass
+- Check: 2 `ticket_issues.py` fake gh has a cloud mode refusing REST writes with 403 and the proxy message, ...: pass
+- Check: 3 `ticket_issues.py selftest` and `tickets.py selftest` exit 0: pass
+- Check: 4 `check.sh --changed $SDLC_BASE_SHA` exits 0 and `scripts/check-packaging.py` passes: pass
+- Follow-up: note: plugins/sdlc/scripts/ticket_issues.py:11 and :296 run past the... -> notes.md
+- Follow-up: note: the daily_report fake gh still lets the REST post through; the... -> notes.md
