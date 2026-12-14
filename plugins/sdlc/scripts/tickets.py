@@ -3899,7 +3899,13 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
 def remote_id(root, tid, git):
     """T-0997: reserve the remote refs/sdlc/ids/<tid> (create only if absent). False when another session holds it;
     the local ref reserved just before is then dropped, so the caller moves on to the next id."""
-    if issue_store(root).create_ref(ID_REFS + tid):
+    try:
+        made = issue_store(root).create_ref(ID_REFS + tid)
+    except Fail:  # T-1013: a refused write (the cloud proxy's 403, say) leaves no local id ref behind
+        if git:
+            git('update-ref', '-d', ID_REFS + tid)
+        raise
+    if made:
         return True
     if git:
         git('update-ref', '-d', ID_REFS + tid)
@@ -5395,7 +5401,15 @@ def run(root, cmd, args=(), **kw):
             return 0, cmd_inventory(root, **kw), ''
         raise Fail(f'unknown command {cmd!r}')
     except Fail as e:
-        return 1, '', str(e)
+        return 1, '', cloud_refusal(e) or str(e)
+
+
+def cloud_refusal(e):
+    """T-1013: the one refusal line for the Claude Code cloud proxy's 403 on a GitHub write, else None."""
+    if not getattr(e, 'proxy', False):
+        return None
+    import ticket_issues as ti
+    return ti.CLOUD_REFUSAL
 
 
 def close_wait_notice(path):
