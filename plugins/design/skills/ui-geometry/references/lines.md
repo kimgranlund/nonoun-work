@@ -131,7 +131,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.gap.joined` | 0 | 0 | 0 | 0 |
 | `controls.gap.seam` | g_c each side | 0.25n − 1.5 | 0.375n − 3.375 | 0 |
 | `controls.gap.hosted` | m_c | 0.5n − 3 | 0.75n − 6.75 | n − 9 |
-| `controls.gap.grouped` | min(2, I) | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
+| `controls.gap.grouped` | min(2, I) | 0.75n − 4.5 | 1.125n − 10.125 | 2n − 18 |
 | `collections.rows.row` | h (read from controls) | 4n − 24 | 6n − 54 | 4n − 26 |
 | `collections.rows.cell-inline-padding` | I | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
 | `collections.rows.cell-label` | ≥ S, one line | 2.5n − 15 | 3.75n − 33.75 | 2n − 8 |
@@ -197,7 +197,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.media.cinema-21-9-height-at-w-40` | w · 9/21 | 8.571n − 51.429 | 12.857n − 115.714 | 17.143 |
 | `layout.grid.m` | 4I | 3n − 18 | 4.5n − 40.5 | 4n − 26 |
 | `layout.grid.g` | M/2, snapped to ½q | 1.5n − 9 | 2.25n − 20.25 | 2n − 18 |
-| `layout.gap.card` | G | 1.5n − 9 | 2.25n − 20.25 | 2n − 18 |
+| `layout.gap.card` | G | 1.5n − 9 | 2.25n − 20.25 | 4n − 26 |
 | `layout.flow.kicker-to-heading` | 1·F | not a line here | not a line here | n |
 | `layout.flow.heading-to-text` | 1.25·F | not a line here | not a line here | n |
 | `layout.flow.paragraphs` | 1.25·F | not a line here | not a line here | n |

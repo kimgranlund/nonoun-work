@@ -719,14 +719,16 @@ const KIT_0_43 = {
   'collections.width.popup-step': [14, 30, 62],             // --popup-step, H (D59)
   'collections.width.popup-cap': [168, 360, 744],           // --popup-cap, 12H (D67)
   'controls.icon.mark-2-a.sm-label': [2, 10, 26],           // an alert's icon gap, 2M (D116)
+  'controls.gap.grouped': [4, 10, 26],                      // --control-row-gap, max(2M, 4px): the floor holds at 10
+  'layout.gap.card': [14, 30, 62],                          // --page-margin, H: the gap between surfaces (page-factor)
 }
 
 test('affine refit to Affine UI 0.43.0: the new source lines hold at 10, 14 and 22px, each equal to the kit', () => {
   for (const [k, n] of [[0, 10], [1, 14], [2, 22]]) {
     const px = new Map(derive({ preset: PRESETS.affine, n }).map((r) => [r.id, r.px]))
     for (const [id, want] of Object.entries(KIT_0_43)) {
-      const [a, b] = PRESETS.affine.source[id] ?? []
-      assert.equal(a * n + b, want[k], `${id}: its source line at n = ${n}`)
+      const [a, b, floor = -Infinity] = PRESETS.affine.source[id] ?? []
+      assert.equal(Math.max(a * n + b, floor), want[k], `${id}: its source line at n = ${n}`)
       assert.equal(px.get(id), want[k], `${id} at n = ${n}`)
     }
   }
@@ -735,6 +737,12 @@ test('affine refit to Affine UI 0.43.0: the new source lines hold at 10, 14 and 
   // negative control: the 0.11.1 card and dialog lines (r + I, r + 2I) disagree with the kit at 14
   const old = new Map(derive({ preset: { ...PRESETS.affine, cardRadius: 'level' }, n: 14 }).map((r) => [r.id, r.px]))
   assert.notEqual(old.get('containers.curvature.r-card-slot'), KIT_0_43['containers.curvature.r-card-slot'][1])
+  // negative controls: the earlier rows, min(cap, I) between controls and G between surfaces, miss the kit at 14 (5 and 10)
+  const { rowGap, surfaceGap, ...earlier } = PRESETS.affine.spacing
+  const prev = new Map(derive({ preset: { ...PRESETS.affine, spacing: earlier }, n: 14 }).map((r) => [r.id, r.px]))
+  assert.deepEqual(['controls.gap.grouped', 'layout.gap.card'].map((id) => prev.get(id)), [5, 10])
+  // the floor bites: without it the row gap is 2 at 10, under the kit's 4
+  assert.equal(derive({ preset: { ...PRESETS.affine, spacing: { ...PRESETS.affine.spacing, rowGap: { a: 2, b: -18 } } }, n: 10 }).find((r) => r.id === 'controls.gap.grouped').px, 2)
   // unit presets do not take the kit's own rows
   assert.ok(!derive({ n: 14 }).some((r) => r.id === 'controls.control.button-end' || r.id === 'collections.width.popup-step' || r.id === 'controls.icon.mark-2-a.sm-label'))
 })
