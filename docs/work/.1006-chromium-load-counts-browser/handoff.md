@@ -3,7 +3,7 @@ id: T-1006
 issue: 122
 title: "chromium_load counts the user's own browser, not only automation Chromium"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -26,3 +26,12 @@ The daily report's `chromium_load` rule fires on automation Chromium only (headl
 - `classify_process` returns `chromium` for a headless or `--remote-debugging-port` command line, a Playwright cache path, and a renderer whose parent tree is automation only if that is decidable from one `ps` snapshot; it returns None for a plain desktop Chrome, Chrome Canary or Chromium command line and its helpers. The selftest pins both sides.
 - A mutated copy that keeps the old name-only match fails the new selftest case.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-13 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: a9c2c159eb85
+- Changed: see commits
+- Commits: 3d8fefe T-1006: chromium_load counts only automation Chromium; 87fb40b T-1006: record lane T-1006-t1006
+- Check: 1 classify_process returns chromium for headless, remote-debugging, Playwright cache path; None for...: pass
+- Check: 2 a mutated copy with the old name-only match fails the new selftest case: pass
+- Check: 3 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0: pass
