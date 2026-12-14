@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.43] - 2026-12-14
+
+Report: [docs/reports/2026-12-14-release-1-0-43.md](docs/reports/2026-12-14-release-1-0-43.md). Marketplace release: `sdlc` 1.6.9 and `dev-tools` 0.2.0; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12 and `brand-design` 0.16.2 are unchanged. It adds the `claude-code-projects` skill to `dev-tools` and fixes four `sdlc` gaps found by the typed-folder and issue-store work.
+
 ### Fixed
 
 - T-1008: in a typed repo, `.sdlc/INSTRUCTIONS.md` lists the typed entry files, and `.sdlc/by-hand.md` points to `docs/CONTRIBUTING.md` instead of a missing section.
