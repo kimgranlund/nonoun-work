@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- T-1020: `ui-geometry` elevation gains an inset series for recesses, `--elevation inset-pressed|inset-recessed|inset-display`, in q with its own alpha budget per scheme (issue #142).
 - T-1019: `ui-geometry` `--emit css --scope F` writes a registered `@property --F` scope length so a nested scope re-derives from its own font size; plain `--emit css` output is unchanged (issue #139).
 - T-1027: `ui-colors` family files carry `--colors-<family>-on-solid` (css, json and dtcg), from the system's solid labels, with a `check.mjs` check (issue #137).
 
