@@ -7,6 +7,8 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - 2026-10-09: maintainer decision (T-0419): conductors may refresh managed blocks of docs/**/AGENTS.md in their own repo under the narrow rule in `plugins/sdlc-lite/skills/onboard/SKILL.md` (Standing authorization). Anything else (root AGENTS.md, template change, new file, `--force`, other repos) is reported to the maintainer with the diff.
 - 2026-10-10: maintainer decision: the L4 full-chain cost replay (docs/reports/2026-10-09-l4-full-chain-cost-replay.md, verdict: allow chunked solo for L3/L4 with at most 4 chunks) stays a report; no build ticket. Revisit when a solo run is priced (K-001) and n is above 2. The scope-vs-tests lint (T-0416) and the delta verifier (T-0417) were both decided "do not build".
 - 2026-10-17: maintainer decision: the tests-gate pilot (T-0496) ends; every ticket keeps one independent verifier, and `tests_gate: pilot` is removed from `.sdlc/config`. The T-0530 (`.sdlc` root in lanes.py) and T-0467 (overlap definitions) caveats are dropped as unused paths.
+- 2026-12-14: maintainer decision: a `messages.py` older than T-0926 that refuses `CONTEXT.md`-stamped messages is not supported; T-0976 already makes `list` skip a message it cannot read, so no further work.
+- 2026-12-14: maintainer decision: the onboard standing refresh rule covers managed blocks in `docs/**/INDEX.md` and the `sdlc:routes` block of the root `AGENTS.md` as well as `docs/**/CONTEXT.md` (T-1009).
 
 ## Lean work records (maintainer decisions 2026-10-13)
 
