@@ -48,7 +48,7 @@ document text), the CONTEXT.md keeping its text outside the block byte for byte,
 verifies; the text outside the .sdlc/AGENTS.md block (and .sdlc/tickets/AGENTS.md) is carried verbatim above the
 <root>/CONTEXT.md block unless it is already there (an AGENTS.md path in it whose file is gone and whose sibling
 CONTEXT.md exists reads as that CONTEXT.md), verified, then the forwarder and its stub are removed; the generated
-mailbox, mailbox stage and .sdlc/supervisor/ pairs go once their CONTEXT.md exists. Last, on every --apply,
+mailbox, mailbox stage, .sdlc/supervisor/ and v1 topics .sdlc/work/ and .sdlc/notes/ pairs go once their CONTEXT.md exists. Last, on every --apply,
 --rewrite-refs rewrites referrers in Markdown outside managed blocks, docs/layout.md gets `## Folder contracts` /
 `- CONTEXT.md` and `## Typed folder files`, tickets.write_router regenerates .sdlc/CONTEXT.md and
 .sdlc/INSTRUCTIONS.md, the managed blocks are refreshed (the root block becomes typed), the missing typed docs/
@@ -2183,7 +2183,9 @@ def _migrate_plan(root, layout, scope, write_once=True, follow_links=True, named
 TYPED_SECTION = '## Typed folder files'
 TYPED_DECLARATION = '\n' + TYPED_SECTION + '\n\n' + ''.join('- %s\n' % n for n in TYPED_EXTRA)
 SDLC_ROUTERS = ('.sdlc', '.sdlc/tickets')  # the router and, under `ticket_root: tickets`, its procedures folder
-SDLC_PAIRS = ('.sdlc/messages', '.sdlc/messages/new', '.sdlc/messages/read', '.sdlc/messages/done', '.sdlc/supervisor')
+SDLC_PAIRS = ('.sdlc/messages', '.sdlc/messages/new', '.sdlc/messages/read', '.sdlc/messages/done', '.sdlc/supervisor',
+              '.sdlc/work', '.sdlc/notes')  # the last two are the v1 `layout: topics` pairs (T-1009)
+TOPIC_PAIRS = ('.sdlc/work', '.sdlc/notes')
 PATH_TOKEN = re.compile(r'[^\s`\'"()\[\]<>]*(?:AGENTS|CLAUDE)\.md')
 Carry = collections.namedtuple('Carry', 'folder old carried there claude stub')
 Carry.__doc__ = ('One .sdlc router folder (T-0996). old: its AGENTS.md text. carried: the text outside the managed block. '
@@ -2354,7 +2356,7 @@ def _claude_plan(root, folder):
     return None, None
 
 
-def _sdlc_plan(root, known=True):
+def _sdlc_plan(root, known=True, topics=True):
     """(carries, pairs, refusals) for the .sdlc/ folders (T-0996, Migration steps 3 and 4); empty without .sdlc/config."""
     carries, pairs, refusals = [], [], []
     if not os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
@@ -2379,6 +2381,8 @@ def _sdlc_plan(root, known=True):
         claude, stub = _claude_plan(root, folder)
         carries.append(Carry(folder, old, carried, _carried_in(root, carried, ctx, folder, known), claude, stub))
     for folder in SDLC_PAIRS:
+        if not topics and folder in TOPIC_PAIRS:
+            continue
         base = os.path.join(root, *folder.split('/'))
         agents = os.path.join(base, 'AGENTS.md')
         if not (os.path.lexists(agents) or os.path.lexists(os.path.join(base, 'CLAUDE.md'))):
@@ -2431,7 +2435,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
              dry_writes=False, check_hash=True, check_links=True, stop_on_mismatch=True, declare_first=False,
              foreign=True, stub_only=True, tail_always=True, refresh=True, write_once=True, edited_root=True,
              follow_links=True, report_kept=True, check_carry=True, known=True, named_evidence=True, trim=True,
-             name_evidence=True):
+             name_evidence=True, topics=True):
     """migrate-context. The keyword switches after tamper exist only for the selftest's defective variants; hook
     (step, folder) runs after each step, and tamper(key, text) alters a text before it is written: key is the folder
     for a docs pair copy, `index:<path>` for a typed docs file, `carry:<folder>` for a .sdlc/ carry."""
@@ -2466,7 +2470,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
         pending = {m.folder: (_append_region(_outside(m.old, foreign), m.region) if m.region else _outside(m.old, foreign))
                    for m in moves if not m.exists}
         indexes = _index_plan(root, layout, scope, pending, write_once, named_evidence, trim)
-        carries, pairs, sdlc_refusals = _sdlc_plan(root, known)
+        carries, pairs, sdlc_refusals = _sdlc_plan(root, known, topics)
         refusals.extend(sdlc_refusals)
     except LayoutError as e:
         err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
@@ -2571,7 +2575,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
             out.write('moved the Contents block of %s\n' % target)
             hook('indexed', folder)
         # T-0996 step 3: the .sdlc/ forwarders; their text outside the block is carried once, verified, then removed.
-        carries, pairs, refusals = _sdlc_plan(root, known)
+        carries, pairs, refusals = _sdlc_plan(root, known, topics)
         if refusals:
             for r in refusals:
                 err.write('refuse %s\n' % r)
@@ -4489,6 +4493,39 @@ def gate_migrate_typed(run):
                'carried before: apply exited %d or carried the text again: %r' % (rc, ctx[:300]))
 
 
+def gate_migrate_topics(run):
+    """T-1009: a v1 `layout: topics` repo keeps its .sdlc/work and .sdlc/notes AGENTS.md + CLAUDE.md pairs after
+    migrate-context unless SDLC_PAIRS lists them. After --apply no pair is left below .sdlc/ or docs/ except the
+    report evidence pair, and onboard.py check, docs_check.py and tickets.py check exit 0."""
+    files = {k: v for k, v in TYPED_MIGRATE_DOCS.items() if not k.startswith('docs/old/')}  # docs/old is no home
+    files['.sdlc/config'] = 'ticket_root: tickets\nlayout: topics\n'
+    with _fixture(files) as base:
+        _git(base, 'add', '-A')
+        rc, out, err = _call(run_setup, base, REAL, init=True)
+        expect(rc == 0, 'topics fixture: setup exited %d: %s' % (rc, err.strip()))
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tickets.py'),
+                            '--root', '.sdlc', 'roadmap'], cwd=base, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True)
+        expect(r.returncode == 0, 'topics fixture: roadmap exited %d: %s' % (r.returncode, r.stderr))
+        for folder in ('.sdlc/work', '.sdlc/notes'):
+            expect(_exists(base, folder + '/' + CONTRACT), 'topics fixture: %s/%s is missing' % (folder, CONTRACT))
+            _put(base, folder + '/AGENTS.md', '# %s\n' % folder)
+            _put(base, folder + '/CLAUDE.md', STUB)
+        _git(base, 'add', '-A')
+        with _copy_of(base) as root:
+            rc, out, err = _mcall(run, root, apply=True, paths=(EVIDENCE,))
+            expect(rc == 0, 'topics apply exited %d: %s %s' % (rc, out.strip(), err.strip()))
+            left = _pairs_left(root)
+            expect(not left, 'topics apply: pairs left: %s' % left)
+            _expect_check_clean(root, 'topics apply')
+            here = os.path.dirname(os.path.abspath(__file__))
+            for script, args in (('docs_check.py', ()), ('tickets.py', ('--root', '.sdlc', 'check'))):
+                r = subprocess.run([sys.executable, os.path.join(here, script)] + list(args), cwd=root,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                expect(r.returncode == 0, 'topics apply: %s %s exited %d: %s %s'
+                       % (script, ' '.join(args), r.returncode, r.stdout.strip(), r.stderr.strip()))
+
+
 GATES = [
     ('migrate-context', gate_migrate_context, _migrate, [
         ('writes without --apply', functools.partial(_migrate, dry_writes=True)),
@@ -4508,6 +4545,9 @@ GATES = [
         ('skips a report evidence folder --path names', functools.partial(_migrate, named_evidence=False)),
         ('leaves a blank line where a Contents block stood', functools.partial(_migrate, trim=False)),
         ('skips an evidence pair without naming the command', functools.partial(_migrate, name_evidence=False)),
+    ]),
+    ('migrate-topics', gate_migrate_topics, _migrate, [
+        ('leaves the .sdlc/work and .sdlc/notes pairs', functools.partial(_migrate, topics=False)),
     ]),
     ('migrate-edited-root', gate_migrate_edited_root, _migrate, [
         ('applies past an edited root block', functools.partial(_migrate, edited_root=False)),
