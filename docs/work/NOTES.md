@@ -516,3 +516,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1030: ui-geometry affine control row gap and surface gap match Affine UI 0.43.0 (2026-12-14)
 
 - note: the first criterion says "the kit's lines ... (fit.mjs --lines)", but the kit's row gap is max(2M, 4px), so `fit.mjs --lines` reports no single line for it (residual 0.857). The build handles this with a px floor as a third source entry, documented in section 21; it matches the kit at all three sizes.
+
+## T-1028: Design skill checks run in no gate (2026-12-14)
+
+- note: `plugins/design/skills/ui-materials/scripts/check.mjs`: a single alpha edit in `references/paint.json` is caught only for `bevel-top` at 0.9 (its own mutation control); the other roles tried pass unchanged, so a paint.json alpha drift mostly goes unnoticed by the gate. Worth a follow-up ticket if drift detection is wanted.
+- note: `scripts/check-design.sh` SKIPS lists two wireframe-review checks (check-corpus-graph, check-implementation-ownership) as red at adda234ee, "left to a follow-up ticket"; confirm that ticket exists.

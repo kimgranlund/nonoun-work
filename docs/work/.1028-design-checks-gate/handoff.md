@@ -3,7 +3,7 @@ id: T-1028
 issue: 155
 title: "Design skill checks run in no gate"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -26,3 +26,15 @@ A design change runs the design skills' own checks in a gate: today no gate runs
 - (red) A copy of ui-materials `paint.json` with one alpha changed makes `scripts/check-design.sh` exit non-zero.
 - The maintainer guide's validation section and the design `AGENTS.md` name it as the gate for a design change, and the release procedure runs it beside `check.sh`.
 - `bash scripts/check-design.sh` exits 0 on main and `python3 scripts/check-packaging.py` passes.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: adda234ee2fd
+- Changed: see commits
+- Commits: 935aeab T-1028: scripts/check-design.sh runs the design skills' own checks as a gate; c79974b T-1028: record lane T-1028-t1028
+- Check: 1 `scripts/check-design.sh` runs every design check, one line per check, non-zero on failure; `--ch...: pass
+- Check: 2 (red) A copy of ui-materials `paint.json` with one alpha changed makes the gate exit non-zero: pass
+- Check: 3 The maintainer guide validation section and the design `AGENTS.md` name it as the gate for a desi...: pass
+- Check: 4 `bash scripts/check-design.sh` exits 0 on main and `python3 scripts/check-packaging.py` passes: pass
+- Follow-up: note: plugins/design/skills/ui-materials/scripts/check.mjs: a single... -> notes.md
+- Follow-up: note: scripts/check-design.sh SKIPS lists two wireframe-review checks... -> notes.md

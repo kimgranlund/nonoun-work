@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1028 | [1028-design-checks-gate](https://github.com/kimgranlund/nonoun-work/issues/155) | Design skill checks run in no gate | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 992 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 993 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
