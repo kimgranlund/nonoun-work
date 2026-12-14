@@ -324,8 +324,16 @@
       "treatment": "kit source"
     },
     {
+      "path": "assets/recipes/control-rail.html",
+      "treatment": "kit source"
+    },
+    {
       "path": "assets/recipes/extended-controller.js",
       "treatment": "review source or report"
+    },
+    {
+      "path": "assets/recipes/field-action.html",
+      "treatment": "kit source"
     },
     {
       "path": "assets/recipes/list-states.html",
@@ -577,6 +585,10 @@
     },
     {
       "path": "evals/tasks.json",
+      "treatment": "review source or report"
+    },
+    {
+      "path": "references/apple-smooth-motion.md",
       "treatment": "review source or report"
     },
     {

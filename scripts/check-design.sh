@@ -50,12 +50,12 @@ wireframe-review|.|node scripts/check-token-membership.mjs
 wireframe-review|.|node scripts/check-context-reader.mjs
 wireframe-review|.|node scripts/check-experimental-boundary.mjs
 wireframe-review|.|node scripts/check-review-ids.mjs
+wireframe-review|.|node scripts/check-corpus-graph.mjs
+wireframe-review|.|node scripts/check-implementation-ownership.mjs
 component-variants|.|node scripts/check-build.mjs'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.
-SKIPS='wireframe-review/scripts/check-corpus-graph.mjs|red at adda234ee (reports broken links), left to a follow-up ticket
-wireframe-review/scripts/check-implementation-ownership.mjs|red at adda234ee (Missing implementation anatomy), left to a follow-up ticket
-wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
+SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
 explore-variants/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 fill-worksheet/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a page and Playwright'
