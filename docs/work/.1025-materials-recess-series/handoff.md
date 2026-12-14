@@ -3,7 +3,7 @@ id: T-1025
 issue: 152
 title: "ui-materials recess, pressed, display and etch shadows use the inset series"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,14 @@ ui-materials recess, pressed, display and etch shadows use the inset series (iss
 - (red) `plugins/design/skills/ui-materials/scripts/check.mjs` checks that no recess, pressed, display or etched shadow in a lit table states a px length other than the 0.5px and 1px rings and lips (the lamp glow and hole wall moved to the series or named exemptions); putting `inset 0 2px 6px` back fails it.
 - `cd plugins/design/skills/ui-materials && node scripts/check.mjs` exits 0.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: de413499cc1d
+- Changed: see commits
+- Commits: e5c0668 T-1025: ui-materials recess shadows use the inset series; 73bdaff T-1025: record lane T-1025-t1025
+- Check: 1 lighting.md writes recess, pressed, display and etch shadows from the inset series, keeping only ...: pass
+- Check: 2 (red) check.mjs fails when `inset 0 2px 6px` is put back: pass
+- Check: 3 `node scripts/check.mjs` exits 0 in ui-materials: pass
+- Check: 4 `python3 scripts/check-packaging.py` passes and `check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: lighting.md writes the series lengths as y_k blur_k placeholders... -> notes.md

@@ -494,3 +494,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: the generated files are in step with their sources. In a throwaway worktree, `npm run build` left a clean `git status` (the committed `geometry-runtime/derive.js` and its `provenance.json` sha256 match `derive.mjs`), the inspector test passed 5/5, and `node scripts/tokens.mjs` left `tokens.css` unchanged.
 - note: `derive.test.mjs:206` checks Σα against the preset's own `inset.budget`, so a changed budget value does not fail it. It is pinned only in the docs and the `terms.json` text, which the tests do not tie to the code.
 - note: `SKILL.md` lost some wording to make room for the new rows: "unknown keys are refused" in the presets row and the `--kappa-*` flag names. Both are still stated elsewhere in the file, and the AGENTS.md row records the change, as the handoff asks.
+
+## T-1025: ui-materials recess, pressed, display and etch shadows use the inset series (2026-12-14)
+
+- note: lighting.md writes the series lengths as `y_k blur_k` placeholders rather than numbers. This is intentional and the doc states it, but a reader needs to run `derive.mjs --elevation inset-<level>` to get the numbers.
