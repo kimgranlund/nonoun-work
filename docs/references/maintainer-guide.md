@@ -65,6 +65,7 @@ Run commands from the repository root. Select checks for the affected behavior; 
 | Skill frontmatter or packaging | `python3 scripts/check-packaging.py`, available host/skill validators, and inspection of discovery routes |
 | SDLC role or execution behavior | Relevant regression checks, generated-agent parity, and a focused live run in a throwaway project |
 | Shared runner, cross-workflow behavior, or release | `bash plugins/sdlc/scripts/check.sh` and packaging checks; live evidence for changed host behavior |
+| Design plugin (`plugins/design/`) | The design gate, `bash scripts/check-design.sh --changed <base>` (a release runs it whole), and packaging checks; `check.sh` selects nothing under `plugins/design/` |
 | New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
 
 Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.

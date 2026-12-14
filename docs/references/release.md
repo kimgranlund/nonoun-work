@@ -16,8 +16,8 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 
 ## Check on the release sha
 
-10. Run the full check through the machine-wide queue: `python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- bash plugins/sdlc/scripts/check.sh`. It writes `.sdlc/runtime/check-last.json`. Read it: `tier` is `full`, `sha` is the release sha, and every job has `rc` 0. A different sha or tier means the run does not count.
-11. Fill the Verification table in the report: `PASS` for the packaging check, `Codex agent definitions verified` for the `--check` run, and `<n> jobs ok, tier full, on <release sha>` for `check.sh`. Record in Still UNVERIFIED what no check covered.
+10. Run the full check through the machine-wide queue: `python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- bash plugins/sdlc/scripts/check.sh`. It writes `.sdlc/runtime/check-last.json`. Read it: `tier` is `full`, `sha` is the release sha, and every job has `rc` 0. A different sha or tier means the run does not count. Beside it, run the design gate whole: `bash scripts/check-design.sh`, which must end `0 failed` and exit 0 (`check.sh` runs no design check).
+11. Fill the Verification table in the report: `PASS` for the packaging check, `Codex agent definitions verified` for the `--check` run, `<n> jobs ok, tier full, on <release sha>` for `check.sh`, and `<n> checks, 0 failed` for the design gate. Record in Still UNVERIFIED what no check covered.
 12. Commit as `release 1.0.N: check results`. This commit touches only the report, so the check result still holds for it.
 
 ## Tag and push (maintainer's request only)

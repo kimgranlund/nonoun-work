@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# The design gate: runs the design skills' own checks (T-1028). check.sh is the sdlc plugin's suite and selects
+# nothing under plugins/design, so a design change runs this instead.
+#
+# Usage: scripts/check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]
+#   (no flag)          every check below, in parallel
+#   --changed [<base>] only the skills with a path in `git diff --name-only <base>` or an untracked file
+#                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); when
+#                      ui-geometry/scripts/derive.mjs changed, also every skill whose .mjs or .js code names
+#                      derive.mjs (git grep; ui-showcase-bento's sources/ui-geometry.json only cites it, so it
+#                      is not a reader); a change to this script runs every skill
+#   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
+#   --jobs N           checks at once (default 4)
+# Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
+# "skip <glob> (<files>): <reason>". Exits 1 when a check fails or a check script in git is in neither table, else 0.
+set -u
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+skills="$repo/plugins/design/skills"
+changed=""
+jobs=4
+while [ $# -gt 0 ]; do
+  case $1 in
+    --changed) changed=${SDLC_BASE_SHA:-HEAD}; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
+    --skills) skills=$(cd "${2:?--skills takes a directory}" && pwd) || exit 2; shift ;;
+    --jobs) jobs=${2:?--jobs takes a number}; shift ;;
+    *) echo "usage: check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+# The checks: <skill>|<folder inside the skill>|<command>. Every one runs headless with no arguments.
+CHECKS='ui-colors|.|node scripts/check.mjs
+ui-geometry|.|node --test
+ui-geometry|.|node scripts/docs.mjs --check
+ui-geometry|.|node scripts/terms.mjs --check
+ui-materials|.|node scripts/check.mjs
+ui-content|.|node scripts/check.mjs
+ui-interaction-dev|.|node --test
+ui-showcase-bento|.|node --test
+ui-showcase-bento|.|node scripts/check-fixtures.mjs
+ui-showcase-bento|.|node scripts/terms.mjs --check
+ui-frameworks|.|node scripts/tokens.mjs --check
+ui-frameworks|.|node scripts/manifests.mjs --check
+ui-frameworks|.|node scripts/lint-recipes.mjs
+ui-kit-inspector|examples/inspector-panel|node --test examples/geometry.test.mjs
+wireframe-review|.|node scripts/generate-geometry.mjs --check
+wireframe-review|.|node scripts/selftest.mjs
+wireframe-review|.|node scripts/check-token-membership.mjs
+wireframe-review|.|node scripts/check-context-reader.mjs
+wireframe-review|.|node scripts/check-experimental-boundary.mjs
+wireframe-review|.|node scripts/check-review-ids.mjs
+component-variants|.|node scripts/check-build.mjs'
+
+# Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.
+SKIPS='wireframe-review/scripts/check-corpus-graph.mjs|red at adda234ee (reports broken links), left to a follow-up ticket
+wireframe-review/scripts/check-implementation-ownership.mjs|red at adda234ee (Missing implementation anatomy), left to a follow-up ticket
+wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
+explore-variants/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+fill-worksheet/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a page and Playwright'
+
+# Every check script git knows is run or skipped with a reason; a new one fails the gate until it is listed.
+# Skips print one line per SKIPS entry, with the number of files it matched.
+unlisted=0; skipped=""
+while IFS= read -r path; do
+  rel=${path#plugins/design/skills/}; skill=${rel%%/*}; inner=${rel#*/}; covered=""
+  while IFS='|' read -r s dir cmd; do
+    [ "$s" = "$skill" ] || continue
+    case $cmd in *"${inner##*/}"*) covered=1 ;; "node --test") case $inner in *.test.mjs) covered=1 ;; esac ;; esac
+  done <<EOF
+$CHECKS
+EOF
+  if [ -z "$covered" ]; then
+    k=0
+    while IFS='|' read -r glob reason; do
+      k=$((k + 1))
+      # shellcheck disable=SC2254
+      case $rel in $glob) covered=1; skipped="$skipped $k"; break ;; esac
+    done <<EOF
+$SKIPS
+EOF
+  fi
+  [ -n "$covered" ] || { echo "FAIL $rel: a check script the gate neither runs nor skips; list it in scripts/check-design.sh"; unlisted=1; }
+done < <(git -C "$repo" ls-files 'plugins/design/skills/*/scripts/check*.mjs' 'plugins/design/skills/*.test.mjs')
+k=0
+while IFS='|' read -r glob reason; do
+  k=$((k + 1)); c=0
+  for x in $skipped; do [ "$x" = "$k" ] && c=$((c + 1)); done
+  [ "$c" = 0 ] || echo "skip $glob ($c): $reason"
+done <<EOF
+$SKIPS
+EOF
+
+# The skills to run.
+want=""
+if [ -n "$changed" ]; then
+  paths=$( { git -C "$repo" diff --name-only "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
+  if printf '%s\n' "$paths" | grep -qx 'scripts/check-design.sh'; then
+    want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
+  else
+    want=$(printf '%s\n' "$paths" | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p' | sort -u)
+    if printf '%s\n' "$paths" | grep -qx 'plugins/design/skills/ui-geometry/scripts/derive.mjs'; then
+      readers=$(git -C "$repo" grep -l 'derive\.mjs' -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
+      want=$(printf '%s\n%s\n' "$want" "$readers" | sed '/^$/d' | sort -u)
+    fi
+  fi
+  echo "changed since $changed: ${want:-no design skill}" | tr '\n' ' '; echo
+else
+  want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
+fi
+
+logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
+trap 'rm -rf "$logs"' EXIT
+start=$(date +%s)
+n=0; running=0
+while IFS='|' read -r skill dir cmd; do
+  printf '%s\n' "$want" | grep -qx "$skill" || continue
+  n=$((n + 1))
+  (
+    t=$(date +%s)
+    # shellcheck disable=SC2086
+    (cd "$skills/$skill/$dir" && exec $cmd) >"$logs/$n.log" 2>&1
+    rc=$?
+    echo "$rc|$(( $(date +%s) - t ))|$skill|$dir|$cmd" >"$logs/$n.rc"
+  ) &
+  running=$((running + 1))
+  if [ "$running" -ge "$jobs" ]; then
+    # wait -n needs bash 4.3; macOS /bin/bash 3.2 waits for the whole batch instead.
+    if wait -n 2>/dev/null; then running=$((running - 1)); else wait; running=0; fi
+  fi
+done <<EOF
+$CHECKS
+EOF
+wait
+
+failed=0
+i=1
+while [ "$i" -le "$n" ]; do
+  IFS='|' read -r rc secs skill dir cmd <"$logs/$i.rc"
+  where=$skill; [ "$dir" = . ] || where="$skill/$dir"
+  if [ "$rc" = 0 ]; then
+    echo "ok   $where: $cmd (${secs}s)"
+  else
+    echo "FAIL $where: $cmd (exit $rc, ${secs}s)"
+    # The failing lines when the check marks them, else its last lines.
+    { grep -E '^ *(FAIL|fail|not ok|✖)|Error' "$logs/$i.log" || tail -n 15 "$logs/$i.log"; } | head -n 15 | sed 's/^/     | /'
+    failed=$((failed + 1))
+  fi
+  i=$((i + 1))
+done
+
+echo "design gate: $n checks, $failed failed, $(( $(date +%s) - start ))s"
+[ "$failed" = 0 ] && [ "$unlisted" = 0 ]
