@@ -46,6 +46,20 @@ a one-sided line or an offset. Parts and states differ only by the ring's weight
   to `Canvas`, selected and highlighted parts to `Highlight` with `HighlightText`). A part that shows only as a fill in
   other materials (a hover or selection highlight) must be given this paint, or it paints nothing. ui-colors serves its
   contrast modes under the same query; both apply.
+- **Marks drawn as paint.** Forced colours replace every ground with `Canvas` and drop `background-image`, so a part
+  whose paint is its content vanishes: a slider's filled track and thumb, a determinate bar, a switch track, a radio
+  dot, a menu item's mark, carousel dots, a caret cut with `clip-path`. Every mark drawn as a background, gradient,
+  mask, image or clip-path gets a forced-colours answer: `currentcolor` with `preserve-parent-color` (the declared
+  `none` before it is the fallback for engines without that value), or a system colour (`CanvasText`, `Highlight`).
+  Hover and press rules that set their own ground need the same answer. A part that also sets its own `color` is still
+  a mark when a mask or clip-path cuts it. `scripts/check.mjs` holds every css block in these references to this rule.
+
+```css
+.tree-caret { clip-path: polygon(0 0, 100% 50%, 0 100%); background: currentcolor; }
+@media (forced-colors: active) {
+  .tree-caret { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+}
+```
 
 ## `chroma: mono`
 

@@ -80,6 +80,42 @@ function codeBlocksAfter(text, heading) {
   return [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]);
 }
 
+// CSS rules in a stylesheet, flat: { sel, body, forced } (forced: inside an @media (forced-colors: active) block).
+function cssRules(css, forced = false, out = []) {
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf('{', i); if (open < 0) break;
+    let depth = 1, j = open + 1;
+    for (; j < css.length && depth; j++) depth += css[j] === '{' ? 1 : css[j] === '}' ? -1 : 0;
+    const head = css.slice(i, open).replace(/[\s\S]*[;}]/, '').trim(), body = css.slice(open + 1, j - 1);
+    if (head.startsWith('@')) cssRules(body, forced || /forced-colors\s*:\s*active/.test(head), out);
+    else out.push({ sel: head, body, forced });
+    i = j;
+  }
+  return out;
+}
+// Marks whose paint is their content: a part painted with a gradient, image, mask or clip-path. A part that sets
+// `color`, `font*` or `text-*` counts as text and may carry a gradient or image (it shows as its glyphs), but a mask or
+// clip-path cuts the part itself to a mark, so those count whatever else the part sets.
+function unansweredMarks(css) {
+  const rules = cssRules(css), f = [];
+  const answered = rules.filter((r) => r.forced).flatMap((r) => r.sel.split(',').map((s) => s.trim()));
+  for (const r of rules.filter((x) => !x.forced)) {
+    const decls = r.body.split(';').map((d) => d.split(':')).filter((d) => d.length > 1).map(([p, ...v]) => [p.trim().toLowerCase(), v.join(':').trim()]);
+    const cut = decls.some(([p, v]) => /^(-webkit-)?(mask|mask-image|clip-path)$/.test(p) && !/^none\b/.test(v));
+    const image = decls.some(([p, v]) => /^(background|background-image)$/.test(p) && /gradient\(|url\(|image(-set)?\(/.test(v));
+    const text = decls.some(([p]) => p === 'color' || /^(font|text-)/.test(p));
+    if (!cut && !(image && !text)) continue;
+    for (const s of r.sel.split(',').map((x) => x.trim())) if (!answered.includes(s)) f.push(s);
+  }
+  return f;
+}
+const MARK_FIXTURES = {
+  caret: '.tree-caret { color: CanvasText; clip-path: polygon(0 0, 100% 50%, 0 100%); background: currentcolor; }',
+  answer: '\n@media (forced-colors: active) {\n  .tree-caret { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }\n}',
+};
+
 // ---------------------------------------------------------------- checks (each returns a list of findings)
 const CHECKS = {
   terms(c) {
@@ -377,6 +413,20 @@ const CHECKS = {
     return f;
   },
 
+  // Forced colours drop every ground and background image, so a mark whose paint is its content needs its own answer:
+  // every stylesheet (a doc's css blocks) that paints a non-text part with a gradient, image, mask or clip-path has a
+  // forced-colors block for that selector. The detector is tested on the clip-path fixture both ways first.
+  forcedMarks(c) {
+    const f = [];
+    if (!unansweredMarks(MARK_FIXTURES.caret).length) f.push('forcedMarks detector passed the clip-path fixture with no forced-colors block');
+    if (unansweredMarks(MARK_FIXTURES.caret + MARK_FIXTURES.answer).length) f.push('forcedMarks detector failed the clip-path fixture with its forced-colors block');
+    for (const [doc, text] of Object.entries(c.docs)) {
+      const css = [...text.matchAll(/```css\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
+      for (const s of unansweredMarks(css)) f.push(`${doc}: ${s} paints a mark with a gradient, image, mask or clip-path and has no forced-colors answer`);
+    }
+    return f;
+  },
+
   // The routing surface: a description within the host's limit that names every nearest NOT-case.
   description(c) {
     const f = [], m = /^description: (.*)$/m.exec(c.docs['SKILL.md']);
@@ -461,6 +511,10 @@ const CONTROLS = {
   description: [
     (c) => { c.docs['SKILL.md'] = c.docs['SKILL.md'].replace('the showcase canvas and its packing (ui-showcase-bento), ', ''); return c; },
     (c) => { c.docs['SKILL.md'] = c.docs['SKILL.md'].replace(/^description: /m, 'description: Paint: '); return c; },
+  ],
+  forcedMarks: [
+    (c) => addDoc(c, '```css\n' + MARK_FIXTURES.caret + '\n```'),
+    (c) => addDoc(c, '```css\n.slider-fill { background: linear-gradient(90deg, Highlight, transparent); }\n```'),
   ],
   entry: (c) => addDoc(c, 'See [the missing file](missing.md).'),
   hostNames: (c) => { c.files = [...c.files, ['references/x.md', 'Built for ' + 'omissam'.split('').reverse().join('').toUpperCase() + ' UI.']]; return c; },
