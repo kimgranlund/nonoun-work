@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-1013: the issue store refuses clearly in a Claude Code cloud thread, whose proxy refuses GitHub REST writes (HTTP 403): `tickets.py` prints one line naming the cloud proxy and a local session and writes nothing; docs no longer claim cloud threads can file, claim or close tickets or post daily reports; a failed remote id reservation no longer leaves a local id ref.
+
 ### Added
 
 - T-1014: `dev-tools` ships `app-as-cli`: design, retrofit or audit an app so every action is a named command applied as data through one kernel, with GUI, agent, shell, MCP and CI as thin clients.
