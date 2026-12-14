@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.42] - 2026-12-14
+
+Report: [docs/reports/2026-12-14-release-1-0-42.md](docs/reports/2026-12-14-release-1-0-42.md). Marketplace release: `sdlc` 1.6.8; `context` 0.10.5, `design` 0.11.1, `rsi` 0.2.12, `dev-tools` 0.1.4 and `brand-design` 0.16.2 are unchanged. The daily report stops counting the user's own browser as Chromium load.
+
 ### Fixed
 
 - T-1006: the daily report's `chromium_load` counts only automation Chromium (headless, remote debugging, Playwright or Puppeteer), not the user's own browser.
