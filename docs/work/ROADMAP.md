@@ -6,9 +6,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1028 | [1028-design-checks-gate](https://github.com/kimgranlund/nonoun-work/issues/155) | Design skill checks run in no gate | bug | L2 | P2 | none | 🟡 claimed |
-| T-1031 | [1031-colors-family-role-collision](https://github.com/kimgranlund/nonoun-work/issues/158) | ui-colors refuses a family name that collides with a role name | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 991 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 992 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
