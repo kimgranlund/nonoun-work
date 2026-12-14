@@ -82,8 +82,35 @@ test('deeper cards stay soft under pill; depth 0 takes the control corner', () =
 
 test('nesting keeps the parent curve and the depth sums to d', () => {
   const R = cardRadius(4, P.softAnchor, 'default')
-  for (const f of [0.25, 0.5, 0.75, 1]) { const [dd, rr] = nested(4, R, f); close(dd + f * 4, 4); close(rr, R - f * 4) }
+  for (const f of [0.25, 0.5, 0.75, 1]) { const [dd, rr] = nested(4, R, f); close(dd + f * 4, 4); close(rr, Math.min(R, Math.max(R / 2, R - f * 4, f * 4))) }
   assert.deepEqual(nested(4, R, 0), [4, 0])
+})
+
+// A nested corner floors at half its container's (issue #132): r_child = 0 at inset 0, else clamp(R/2, max(R − e, e), R).
+const floorFaults = (inward) => {
+  const out = []
+  for (const R of [1, 2, 3, 4, 6, 8, 12, 13, 16, 24, 40]) for (const e of [0.25, 0.5, 1, 2, 3, 4, 5, 6, 8, 12, 13, 16, 24, 40, 80]) {
+    const c = inward(R, e); if (c < R / 2 - 1e-9 || c > R + 1e-9) out.push(`R ${R}, inset ${e}: ${c}`)
+  }
+  return out
+}
+const nestedRowFaults = (preset, n) => {
+  const px = new Map(derive({ preset, n }).map((r) => [r.id, r.px])), out = []
+  const pairs = [['controls.curvature.r', 'controls.curvature.r_o'], ['controls.curvature.r', 'controls.curvature.r_s'], ['collections.curvature.r_frame', 'collections.curvature.r_row']]
+  for (const id of px.keys()) { const m = id.match(/^containers\.curvature\.nest-f-([0-9.]+)-in-card-(.+)$/); if (m && +m[1] > 0 && px.has(`containers.curvature.r-card-${m[2]}`)) pairs.push([`containers.curvature.r-card-${m[2]}`, id]) }
+  for (const [parent, child] of pairs) { const R = px.get(parent), c = px.get(child); if (c < R / 2 - 1e-9 || c > R + 1e-9) out.push(`${preset.name ?? ''} n ${n} ${child} ${c} under ${parent} ${R}`) }
+  return out
+}
+
+test("nested corners floor at half: R/2 ≤ r_child ≤ R at every inset > 0, 0 at inset 0", () => {
+  for (const preset of Object.values(PRESETS)) {
+    const X = system(preset)
+    assert.deepEqual(floorFaults(X.inward), [])
+    for (const R of [4, 8, 16]) close(X.inward(R, 0), 0)
+    for (const n of [10, 14, 22]) assert.deepEqual(nestedRowFaults(preset, n), [])
+  }
+  // negative control: the old rule, max(0, r − e), falls under the floor
+  assert.ok(floorFaults((r, e) => Math.max(0, r - e)).length > 0)
 })
 
 test('chains never go negative at square', () => {
@@ -597,9 +624,9 @@ test('affine (the default) at 10, 14 and 22px: S, I, h and r are 12/1/14/4, 20/5
   assert.deepEqual(checkIdentities(derive({ preset: PRESETS.affine, n: 14 })), [])
 })
 
-test("cardRadius 'level' steps the radius one inset per level: 3, 8, 13 and 18px at 14", () => {
+test("cardRadius 'level' steps the radius one inset per level: a nested control 5 (r − I floored at r/2, then I), 8, 13 and 18px at 14", () => {
   const px = new Map(derive({ preset: PRESETS.affine, n: 14 }).map((r) => [r.id, r.px]))
-  assert.deepEqual(['controls.curvature.r_s', 'controls.curvature.r', 'containers.curvature.r-card-slot', 'containers.curvature.r-dialog'].map((id) => px.get(id)), [3, 8, 13, 18])
+  assert.deepEqual(['controls.curvature.r_s', 'controls.curvature.r', 'containers.curvature.r-card-slot', 'containers.curvature.r-dialog'].map((id) => px.get(id)), [5, 8, 13, 18])
   const dialog = containerRows({ preset: PRESETS.affine, n: 14 }).find((r) => r.container === 'Dialog, sheet')
   assert.equal(dialog.radius[0].q, 18)
 })
@@ -635,7 +662,7 @@ test('emit: each line becomes a custom property in 1em with an exact em fallback
   assert.equal(by.get('controls.control.h').css, 'calc(4 * 1em - 26px)')
   assert.equal(by.get('controls.control.h').fallback, 'calc(19 / 8 * 1em)')   // (4·16 − 26) / 16
   assert.equal(by.get('controls.control.s').fallback, 'calc(3 / 2 * 1em)')
-  assert.equal(by.get('controls.curvature.r_s').css, '3px')
+  assert.equal(by.get('controls.curvature.r_s').css, 'calc(1 * 1em - 9px)')   // I once I ≥ r − I, from n 12
   assert.ok(!E.some((e) => /\d\.\d{4,}/.test(e.fallback)), 'no truncated digits')
 })
 

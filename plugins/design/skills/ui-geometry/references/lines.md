@@ -97,8 +97,8 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.track.slider-thumb` | a.md, round | 2n − 12 | 3n − 27 | 1.5n − 4 |
 | `controls.track.slider-minimum-length` | 10 | 5n − 30 | 7.5n − 67.5 | 8n − 42 |
 | `controls.curvature.r` | r(κ) | 1.5n − 9 | 2.25n − 20.25 | n − 6 |
-| `controls.curvature.r_o` | r − m_c | n − 6 | 1.5n − 13.5 | 3 |
-| `controls.curvature.r_s` | r − I | 0.75n − 4.5 | 1.125n − 10.125 | 3 |
+| `controls.curvature.r_o` | r − m_c | n − 6 | 1.5n − 13.5 | n − 9 |
+| `controls.curvature.r_s` | r − I | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
 | `controls.border.control-inner-radius` | r − b | 1.5n − 10 | 2.25n − 21.25 | n − 7 |
 | `controls.border.heavy-rule` | I | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
 | `controls.focus.ring-width-w` | 0.5 | 0.25n − 1.5 | 0.375n − 3.375 | 2 |
@@ -106,7 +106,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.focus.ring-outer-radius` | r + o + w | 2n − 12 | 3n − 27 | n − 4 |
 | `controls.focus.ring-centre-radius` | r + o + w/2 | 1.875n − 11.25 | 2.813n − 25.313 | n − 5 |
 | `controls.focus.clearance-needed` | o + w (each side; ≤ the gap to a neighbour) | 0.5n − 3 | 0.75n − 6.75 | 2 |
-| `controls.focus.inset-ring-radius-hosted-option` | r_o − w/2, drawn inside | 0.875n − 5.25 | 1.313n − 11.813 | 2 |
+| `controls.focus.inset-ring-radius-hosted-option` | r_o − w/2, drawn inside | 0.875n − 5.25 | 1.313n − 11.813 | n − 10 |
 | `controls.target.t_hit-pointer` | 24px | 24 | 24 | 24 |
 | `controls.target.expansion-of-h-pointer` | max(0, (T_hit − h)/2) each side | 0 | 0 | 0 |
 | `controls.target.expansion-of-h_o-pointer` | max(0, (T_hit − h_o)/2) each side | 0 | not a line here | not a line here |
@@ -127,7 +127,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.media.avatar-xl-radius` | r(κ_control) at size 10: min(r(κ)·size/h, size/2) | 1.875n − 11.25 | 2.813n − 25.313 | not a line here |
 | `controls.media.avatar-xxl` | 20 | 10n − 60 | 15n − 135 | 8n − 32 |
 | `controls.media.avatar-xxl-radius` | r(κ_control) at size 20: min(r(κ)·size/h, size/2) | 3.75n − 22.5 | 5.625n − 50.625 | not a line here |
-| `controls.media.avatar-in-slot-radius` | r − I (concentric with the control) | 0.75n − 4.5 | 1.125n − 10.125 | 3 |
+| `controls.media.avatar-in-slot-radius` | r − I (concentric with the control) | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
 | `controls.gap.joined` | 0 | 0 | 0 | 0 |
 | `controls.gap.seam` | g_c each side | 0.25n − 1.5 | 0.375n − 3.375 | 0 |
 | `controls.gap.hosted` | m_c | 0.5n − 3 | 0.75n − 6.75 | n − 9 |
@@ -143,7 +143,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `collections.gap.popup-offset-from-its-trigger` | d_c (the gap matches the padding inside the popup) | 0.375n − 2.25 | 0.563n − 5.063 | n − 9 |
 | `collections.frame.host-pad` | (h − item)/2 | 0.375n − 2.25 | 0.563n − 5.063 | n − 9 |
 | `collections.curvature.r_frame` | min(r(κ), soft) | 1.5n − 9 | 2.25n − 20.25 | n − 6 |
-| `collections.curvature.r_row` | r_frame − d_c | 1.125n − 6.75 | 1.688n − 15.188 | 3 |
+| `collections.curvature.r_row` | r_frame − d_c | 1.125n − 6.75 | 1.688n − 15.188 | n − 9 |
 | `collections.width.tooltip` | 60 | 30n − 180 | 45n − 405 | 16n + 16 |
 | `collections.width.popover` | 80 | 40n − 240 | 60n − 540 | 24n − 16 |
 | `containers.curvature.r-card-0` | r(κ) | n − 6 | 1.5n − 13.5 | 2n − 15 |
@@ -164,7 +164,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.frame.nest-f-0.5-depth` | (1 − f)·d | n − 6 | 1.5n − 13.5 | n − 4 |
 | `containers.curvature.nest-f-0.75-in-card-4` | R − f·d | 1.5n − 9 | 2.25n − 20.25 | — |
 | `containers.frame.nest-f-0.75-depth` | (1 − f)·d | 0.5n − 3 | 0.75n − 6.75 | 0.5n − 2 |
-| `containers.curvature.nest-f-1-in-card-4` | R − f·d | n − 6 | 1.5n − 13.5 | — |
+| `containers.curvature.nest-f-1-in-card-4` | R − f·d | 2n − 12 | 3n − 27 | — |
 | `containers.frame.nest-f-1-depth` | (1 − f)·d | 0 | 0 | 0 |
 | `containers.curvature.r-panel-card-at-2i` | 2I + min(r(κ_card), soft) | 2.5n − 15 | 3.75n − 33.75 | 2n − 15 |
 | `containers.frame.composite-inset` | 0.5·I | 0.375n − 2.25 | 0.563n − 5.063 | 0.5n − 4.5 |

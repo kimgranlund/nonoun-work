@@ -143,7 +143,7 @@ r(κ) = 3 + ((κ − ¾) / ¼) · (h/2 − 3)   for ¾ < κ ≤ 1
 
 Concentric operators:
 
-- Inward: r′ = max(0, r − e), for a child set in by e.
+- Inward (the nested floor): for a child set in by e, r′ = 0 at e = 0 (the container's clip draws the corner), else r′ = clamp(r/2, max(r − e, e), r). It follows r − e until that meets e at r/2, then grows back with the inset, and never passes r: a nested corner stays between half its container's and the whole of it. Every nested radius written r − e on this page (r − m_c, r − I, r_f − d_c, r − d_c, R − f·d) is this step. Checked: "nested corners floor at half", with the old max(0, r − e) as its negative control. Under affine at 14 a hosted control is 5, not 8 − 5 = 3; at 22 it is 13, not 3.
 - Outward: R = r + e, for a parent wrapping by e.
 - Cap: a frame of depth d > 0 never passes soft. It uses r̂ = min(r(κ), 3).
 
@@ -157,7 +157,7 @@ Concentric operators:
 | card size 0 | r(κ_card) | 12 | 16 |
 | card size d > 0 | R = d + min(r(κ_card), 3), and 0 when κ_card = 0 (a square child gives no arc to be concentric with); κ_card ½ by default | 4 + 2 = 6q = 24 | 4 + 3 = 28 |
 | any card, nested card or panel, with `cardRadius: 'control'` | r(κ_control), whatever its padding; a flush nested card stays 0. A control inside is then not concentric with the corner | 12 | 16 |
-| nested card at f | R′ = R − f·d (0 when f = 0) | f = ½: 16 | |
+| nested card at f | R′ = R − f·d, floored at R/2 (inward; 0 when f = 0) | f = ½: 16 | |
 | panel (a card at d = 2I) | 2I + min(r(κ_card), 3), and 0 when κ_card = 0 | 12 + 8 = 20 | 24 |
 
 - Composition: a chain carries one κ. A child in a different tier recomputes from its own κ, never from the parent's R.
@@ -415,7 +415,7 @@ At n = 16 a Tailwind-like kit (h 40, label inset 16, r 6, card 24 / 12) fits q =
 
 ## 19. Container spacing ladder
 
-Every container, inside out, with its padding, gap and radius. A gap follows density (ℓ·I) or is fixed (a multiple of q). Inner radii stay concentric: inner = outer − the padding between. At n = 14, default density, κ = ¾ for controls and lists and κ = ½ for cards (the standard dials), d = 4 (q = 4, I = 6):
+Every container, inside out, with its padding, gap and radius. A gap follows density (ℓ·I) or is fixed (a multiple of q). Inner radii stay concentric: inner = outer − the padding between, floored at half the outer (section 5, inward). At n = 14, default density, κ = ¾ for controls and lists and κ = ½ for cards (the standard dials), d = 4 (q = 4, I = 6):
 
 <!-- generated:ladder -->
 | Tier | Container | Padding (px) | Gap (px) | Radius (px) | Height (px) |
@@ -490,7 +490,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 
 **An exact preset** sets `unit` to 0·n + 1 (q is one px), `exact: true` and `crisp: false`, and gives its constants as lines. Three more keys serve it and any other preset:
 
-- `cardRadius: 'level'`: the radius steps one inset per level out, whatever the padding: a nested control r − I, a control r, a card or panel r + I, a dialog r + 2I. A card inside a card is one level in, r.
+- `cardRadius: 'level'`: the radius steps one inset per level out, whatever the padding: a nested control r − I (the inward step, so floored at r/2: 5 at 14, where I is 5), a control r, a card or panel r + I, a dialog r + 2I. A card inside a card is one level in, r.
 - `spacing.fieldGap`, `spacing.popover` and `spacing.dialog`: the label gap and the popover and dialog depths as their own lines, where they are not g_c, ¾d and 1½d.
 - `grid`: `gutter`, `inset` and `columns` for a gutterless grid. The columns touch; what is placed on them pads itself by the column inset, half the gutter, so a rule or a band can still run the full width and nothing needs a negative margin.
 
@@ -520,7 +520,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 | a.md | `controls.icon.a.md` | 1.5n − 4 | 11 | 17 | 29 |
 | a.lg | `controls.icon.a.lg` | 2n − 8 | 12 | 20 | 36 |
 | r | `controls.curvature.r` | n − 6 | 4 | 8 | 16 |
-| r_s | `controls.curvature.r_s` | 3 | 3 | 3 | 3 |
+| r_s | `controls.curvature.r_s` | n − 9 | 3 | 5 | 13 |
 | switch track | `controls.mark.switch-track` | 3n − 12 | 18 | 30 | 54 |
 | switch thumb | `controls.mark.switch-thumb` | 1.5n − 8 | 7 | 13 | 25 |
 | checkbox radius | `controls.mark.checkbox-radius` | 0.375n − 1 | 2.75 | 4.25 | 7.25 |

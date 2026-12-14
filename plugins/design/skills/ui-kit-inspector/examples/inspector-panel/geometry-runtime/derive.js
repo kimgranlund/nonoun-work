@@ -120,9 +120,9 @@ PRESETS.affine = {
   reasons: {
     slot: 'S = 2n − 8: the slot grows two px per px of text, and the offset makes the control inset zero at 10px text',
     inset: 'I = n − 9: S − n − 1, so h = S + 2I = 4n − 26; one line for every density, since a denser region is a scope with a smaller n',
-    gutter: '0: a hosted control is the slot itself (h_o = S), and its corner is r − I',
+    gutter: '0: a hosted control is the slot itself (h_o = S), and its corner is r set in by I: clamp(r/2, max(r − I, I), r), I from n 12',
     soft: 'r = n − 6 at the soft anchor: one px of radius per px of text, capped at a pill',
-    cardRadius: "'level': a radius steps one inset per level out (r − I, r, r + I, r + 2I), not with the padding",
+    cardRadius: "'level': a radius steps one inset per level out (r set in by I, floored at r/2; r, r + I, r + 2I), not with the padding",
     focus: 'a 2px ring at no offset: the ring touches the control, so it needs no room of its own beyond its width',
     grid: 'twelve columns with no gap; what sits on them pads itself by the column inset, half the 2I gutter, so nothing needs a negative margin',
   },
@@ -133,7 +133,8 @@ PRESETS.affine = {
   source: {
     'controls.control.s': [2, -8], 'controls.control.i': [1, -9], 'controls.control.h': [4, -26], 'controls.control.h_o': [2, -8], 'controls.control.t': [2, -18],
     'controls.icon.a.sm': [1, 0], 'controls.icon.a.md': [1.5, -4], 'controls.icon.a.lg': [2, -8],
-    'controls.curvature.r': [1, -6], 'controls.curvature.r_s': [0, 3],
+    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11, not yet built there).
+    'controls.curvature.r': [1, -6], 'controls.curvature.r_s': [1, -9],
     'controls.mark.switch-track': [3, -12], 'controls.mark.switch-thumb': [1.5, -8], 'controls.mark.checkbox-radius': [0.375, -1],
     'controls.mark.mark.sm': [1, 0], 'controls.mark.mark.md': [1.5, -4], 'controls.mark.mark.lg': [2, -8],
     'controls.mark.mark-radius.sm': [0.25, 0], 'controls.mark.mark-radius.md': [0.375, -1], 'controls.mark.mark-radius.lg': [0.5, -2],
@@ -168,7 +169,8 @@ export function system(P = PRESETS.standard) {
     return k <= ks ? (k / ks) * soft : soft + ((k - ks) / (1 - ks)) * (half - soft)
   }
   const capped = (kappa, dn) => Math.min(radius(kappa, dn), P.soft)
-  const inward = (r, e) => Math.max(0, r - e)
+  /** A child set in by e from a corner of radius r: 0 at e 0 (the container's clip draws the corner), else clamp(r/2, max(r − e, e), r), so it never falls below half its container's corner. */
+  const inward = (r, e) => (e <= 0 ? 0 : Math.min(r, Math.max(r / 2, r - e, e)))
   /** R = d + min(r(κ), soft); 0 at κ 0, where a square child gives the card no arc to be concentric with. */
   const cardRadius = (d, kappa, dn) => (d === 0 || clamp01(kappa) === 0 ? radius(kappa, dn) : d + capped(kappa, dn))
   const nested = (d, R, f) => [(1 - f) * d, f === 0 ? 0 : inward(R, f * d)]
@@ -465,7 +467,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   T = 'containers'
   const rc = Math.min(from('controls', X.radius(k.card, density)), P.soft)
   // cardRadius 'control': a card takes the control's corner whatever its padding, so one radius serves controls, tables and cards. A control inside is then not concentric with the corner.
-  // cardRadius 'level': a radius steps by one inset per level out, whatever the padding: a nested control r − I, a control r, a card r + I, a dialog r + 2I.
+  // cardRadius 'level': a radius steps by one inset per level out, whatever the padding: a nested control r − I (floored at r/2 by inward), a control r, a card r + I, a dialog r + 2I.
   const levelR = P.cardRadius === 'level', flatR = (P.cardRadius ?? 'concentric') === 'control' || levelR, rCtl = from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
   const cardR = (c) => (flatR ? rCtl : c === 0 || rc === 0 ? from('controls', X.radius(k.card, density)) : c + rc)
   const flatExpr = levelR ? 'r(κ_control) + I' : 'r(κ_control)'
