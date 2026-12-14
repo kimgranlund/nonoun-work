@@ -3,7 +3,7 @@ id: T-1022
 issue: 149
 title: "ui-materials forced colours keep marks drawn as background, gradient, mask or clip-path"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -26,3 +26,14 @@ ui-materials forced colours keep marks drawn as background, gradient, mask or cl
 - (red) `plugins/design/skills/ui-materials/scripts/check.mjs` checks that a stylesheet painting a non-text part with a gradient, mask, image or clip-path has a `forced-colors` block for it (a part setting `color`, `font*` or `text-*` counts as text, with the clip-path case as a fixture); a negative fixture without the block fails it.
 - `cd plugins/design/skills/ui-materials && node scripts/check.mjs` exits 0.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 45d7e93004ad
+- Changed: see commits
+- Commits: 3ee5cb0 T-1022: ui-materials forced colours keep marks drawn as paint; 25c8d2e T-1022: record lane T-1022-t1022
+- Check: 1 line-and-mono.md rule and construction.md checklist line: pass
+- Check: 2 (red) check.mjs forced-colours check with clip-path fixture and negative fixture: pass
+- Check: 3 `cd plugins/design/skills/ui-materials && node scripts/check.mjs` exits 0: pass
+- Check: 4 `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SD...: pass
+- Follow-up: note: plugins/design/skills/ui-materials/scripts/check.mjs matches an... -> notes.md

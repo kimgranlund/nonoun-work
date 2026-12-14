@@ -458,3 +458,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1016: ui-geometry section 13 names text-box trim and a rendered check for label centring (2026-12-14)
 
 - note: plugins/sdlc/scripts/check.sh reported "nothing to check" for this build, so criterion #4's second command passes without checking anything on a docs-only diff in plugins/design.
+
+## T-1022: ui-materials forced colours keep marks drawn as background, gradient, mask or clip-path (2026-12-14)
+
+- note: plugins/design/skills/ui-materials/scripts/check.mjs matches an answering forced-colors rule by exact selector string only, so a forced-colors rule written with a different selector form (for example a compound or descendant selector) is not credited; no criterion names this.
