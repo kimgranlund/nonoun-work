@@ -142,11 +142,12 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `collections.frame.d_c` | 0.75 | 0.375n − 2.25 | 0.563n − 5.063 | n − 9 |
 | `collections.gap.popup-offset-from-its-trigger` | d_c (the gap matches the padding inside the popup) | 0.375n − 2.25 | 0.563n − 5.063 | n − 9 |
 | `collections.frame.host-pad` | (h − item)/2 | 0.375n − 2.25 | 0.563n − 5.063 | n − 9 |
+| `collections.border.d_c-inner-padding` | d_c − b (inside the border) | 0.375n − 3.25 | 0.563n − 6.063 | n − 10 |
 | `collections.curvature.r_frame` | min(r(κ), soft) | 1.5n − 9 | 2.25n − 20.25 | n − 6 |
 | `collections.curvature.r_row` | r_frame − d_c | 1.125n − 6.75 | 1.688n − 15.188 | n − 9 |
 | `collections.width.tooltip` | 60 | 30n − 180 | 45n − 405 | 16n + 16 |
 | `collections.width.popover` | 80 | 40n − 240 | 60n − 540 | 24n − 16 |
-| `containers.curvature.r-card-0` | r(κ) | n − 6 | 1.5n − 13.5 | 2n − 15 |
+| `containers.curvature.r-card-0` | r(κ) | n − 6 | 1.5n − 13.5 | 2n − 13 |
 | `containers.curvature.r-card-1` | d + min(r(κ), soft) | 1.5n − 9 | 2.25n − 20.25 | — |
 | `containers.curvature.r-card-2` | d + min(r(κ), soft) | 2n − 12 | 3n − 27 | — |
 | `containers.curvature.r-card-3` | d + min(r(κ), soft) | 2.5n − 15 | 3.75n − 33.75 | — |
@@ -166,7 +167,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.frame.nest-f-0.75-depth` | (1 − f)·d | 0.5n − 3 | 0.75n − 6.75 | 0.5n − 2 |
 | `containers.curvature.nest-f-1-in-card-4` | R − f·d | 2n − 12 | 3n − 27 | — |
 | `containers.frame.nest-f-1-depth` | (1 − f)·d | 0 | 0 | 0 |
-| `containers.curvature.r-panel-card-at-2i` | 2I + min(r(κ_card), soft) | 2.5n − 15 | 3.75n − 33.75 | 2n − 15 |
+| `containers.curvature.r-panel-card-at-2i` | 2I + min(r(κ_card), soft) | 2.5n − 15 | 3.75n − 33.75 | 2n − 13 |
 | `containers.frame.composite-inset` | 0.5·I | 0.375n − 2.25 | 0.563n − 5.063 | 0.5n − 4.5 |
 | `containers.frame.group-inset` | 1·I | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
 | `containers.frame.collection-inset` | 2·I | 1.5n − 9 | 2.25n − 20.25 | 2n − 18 |
@@ -180,7 +181,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.gap.band-content-card-4` | max(0, d/2 − I) | 0.25n − 1.5 | 0.375n − 3.375 | — |
 | `containers.gap.separate-rows-card-4` | d/4, snapped to ½q | 0.5n − 3 | 0.75n − 6.75 | — |
 | `containers.gap.before-actions-card-4` | d | 2n − 12 | 3n − 27 | — |
-| `containers.gap.between-form-fields` | 2I (as table columns) | 1.5n − 9 | 2.25n − 20.25 | 2n − 18 |
+| `containers.gap.between-form-fields` | 2I (as table columns) | 1.5n − 9 | 2.25n − 20.25 | 2n − 13 |
 | `containers.gap.label-control-control-help` | g_c | 0.25n − 1.5 | 0.375n − 3.375 | n − 9 |
 | `containers.gap.around-a-field-group` | max(d, 3g_c): the gap between groups | 2n − 12 | 3n − 27 | 2n − 8 |
 | `containers.border.card-4-inner-padding` | d − b | 2n − 13 | 3n − 28 | — |
@@ -214,6 +215,9 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `layout.measure.min-45-ch` | c · charWidth · F | 22.5n | 22.5n | 22.5n |
 | `layout.measure.ideal-66-ch` | c · charWidth · F | 33n | 33n | 33n |
 | `layout.measure.max-75-ch` | c · charWidth · F | 37.5n | 37.5n | 37.5n |
+| `controls.control.button-end` | the preset's own line: a button's empty end; a text control's stays T | — | — | 2n − 13 |
+| `controls.icon.mark-2-a.sm` | 2·a.sm (an alert's icon) | — | — | 2n |
+| `controls.icon.mark-2-a.sm-label` | k·I at k = 2: the gap scales with the mark | — | — | 2n − 18 |
 | `controls.mark.mark.sm` | a.sm | — | — | n |
 | `controls.mark.mark-radius.sm` | 0.25·a | — | — | 0.25n |
 | `controls.mark.switch-track.sm` | 2a − 4b | — | — | 2n − 4 |
@@ -232,11 +236,13 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.mark.switch-thumb.lg` | a − 4b | — | — | 2n − 12 |
 | `controls.mark.range-thumb.lg` | 0.5·a | — | — | n − 4 |
 | `controls.mark.range-track.lg` | max((a − 8px)/3, b) | — | — | 0.667n − 5.333 |
-| `containers.curvature.r-card-inset` | r(κ_control) + I | — | — | 2n − 15 |
-| `containers.curvature.r-card-text-edge` | r(κ_control) + I | — | — | 2n − 15 |
-| `containers.curvature.r-card-slot` | r(κ_control) + I | — | — | 2n − 15 |
-| `containers.curvature.r-card-control` | r(κ_control) + I | — | — | 2n − 15 |
-| `containers.curvature.r-dialog` | r(κ_control) + 2I | — | — | 3n − 24 |
+| `collections.width.popup-step` | h: a popup grows in whole steps of h | — | — | 4n − 26 |
+| `collections.width.popup-cap` | 12h: past it an item ends in an ellipsis | — | — | 48n − 312 |
+| `containers.curvature.r-card-inset` | h/2 | — | — | 2n − 13 |
+| `containers.curvature.r-card-text-edge` | h/2 | — | — | 2n − 13 |
+| `containers.curvature.r-card-slot` | h/2 | — | — | 2n − 13 |
+| `containers.curvature.r-card-control` | h/2 | — | — | 2n − 13 |
+| `containers.curvature.r-dialog` | h/2 + I | — | — | 3n − 22 |
 | `containers.curvature.nest-f-0-in-card-d` | r(κ_control): one level in, 0 when flush | — | — | 0 |
 | `containers.curvature.nest-f-0.25-in-card-d` | r(κ_control): one level in, 0 when flush | — | — | n − 6 |
 | `containers.curvature.nest-f-0.5-in-card-d` | r(κ_control): one level in, 0 when flush | — | — | n − 6 |
@@ -249,7 +255,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.gap.separate-rows-card-d` | d/4 | — | — | 0.5n − 2 |
 | `containers.gap.before-actions-card-d` | d | — | — | 2n − 8 |
 | `containers.border.card-d-inner-padding` | d − b | — | — | 2n − 9 |
-| `containers.border.card-d-inner-radius` | R − b | — | — | 2n − 16 |
+| `containers.border.card-d-inner-radius` | R − b | — | — | 2n − 14 |
 | `layout.grid.column-inset` | G/2: what sits on a column pads itself; the columns have no gap | — | — | n − 9 |
 | `layout.width.header` | 50 | — | — | 6n − 34 |
 | `layout.width.docking-width` | panel + measure + 2M: under it the panel does not fit beside a full measure | — | — | 68n − 36 |

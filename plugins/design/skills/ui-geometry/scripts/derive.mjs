@@ -35,7 +35,7 @@ export const PRESETS = {
     levels: { composite: 0.5, group: 1, collection: 2, panel: 2, page: 4 },  // region band 2I, page margin M = 4I. page may also be { narrow, base, wide }: a margin that steps with the page's width
     marginSteps: [600, 1000],                     // px, not q: the page widths at which a stepped page margin changes from narrow to base and from base to wide
     rhythm: 'formula',                            // 'formula': a role's line is its own s_t + k_t·q; 'line': the body line is a vertical module, and lines, gaps, control boxes and rows are multiples of half of it
-    cardRadius: 'concentric',                     // 'concentric': a padded card's corner is d + min(r(κ_card), soft); 'control': every card, nested card and panel takes r(κ_control)
+    cardRadius: 'concentric',                     // 'concentric': a padded card's corner is d + min(r(κ_card), soft); 'control': every card, nested card and panel takes r(κ_control); 'level' and 'surface': see equations.md › 21
     // The flow of a page, in F (the body size), not q: the gaps between a kicker, a heading, paragraphs, actions and a note, and a page section's padding above and below.
     flow: { kicker: 1, heading: 1.25, paragraph: 1.25, actions: 2.5, note: 1, section: 3.25 },
     levelGutterCap: 2,
@@ -87,8 +87,9 @@ PRESETS.ladder = { ...PRESETS.standard, name: 'ladder', unit: { a: 0.75, b: -6.7
 PRESETS['standard-32'] = PRESETS.standard
 // The affine preset: an exact system. Every constant is a line in n with its own slope and offset, so no one unit q
 // holds them (S = 2n − 8 and I = n − 9 share no factor); the unit is one px and nothing is rounded. The lines listed in
-// `source` are a measured kit's own (a light-DOM component kit whose every length is a line in its scope's font size);
-// the rest are the nearest expression of the standard preset's rows in the same lines and are not that kit's.
+// `source` are a measured kit's own (Affine UI, a light-DOM component kit whose every length is a line in its scope's
+// font size), fitted at @affine-ui/tokens 0.43.0 with `fit.mjs --lines` at 10, 14 and 22px; the rest are the nearest
+// expression of the standard preset's rows in the same lines and are not that kit's.
 // Density is not a dial here: a denser or looser region is a scope with another n, so the three insets are one line.
 const ln = (a, b, more) => ({ a, b, ...more })
 PRESETS.affine = {
@@ -99,7 +100,9 @@ PRESETS.affine = {
   gutter: 0,
   soft: ln(1, -6),
   frameDepth: 'm_c', frameRow: 'fit',
-  cardRadius: 'level',
+  cardRadius: 'surface',
+  popup: { steps: 12 },
+  iconGap: 'mark',
   cardDepths: [0, { name: 'inset', ...ln(1, -9) }, { name: 'text-edge', ...ln(2, -18) }, { name: 'slot', ...ln(2, -8) }, { name: 'control', ...ln(4, -26) }],
   levels: { composite: 0.5, group: 1, collection: 2, panel: ln(2, -8), page: ln(4, -26) },
   levelGutterCap: ln(2, -18),
@@ -112,7 +115,7 @@ PRESETS.affine = {
   viewportMargin: ln(2, -8),
   focus: { width: 2, offset: 0, minWidth: 2 },
   avatars: { xs: ln(1.5, -4), sm: ln(2, -8), md: ln(3, -17), lg: ln(4, -26), xl: ln(4, -16), xxl: ln(8, -32) },
-  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26) },
+  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), buttonEnd: ln(2, -13) },
   grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12 },
   dials: { cardDepth: ln(2, -8) },
   type: {
@@ -128,7 +131,12 @@ PRESETS.affine = {
     inset: 'I = n − 9: S − n − 1, so h = S + 2I = 4n − 26; one line for every density, since a denser region is a scope with a smaller n',
     gutter: '0: a hosted control is the slot itself (h_o = S), and its corner is r set in by I: clamp(r/2, max(r − I, I), r), I from n 12',
     soft: 'r = n − 6 at the soft anchor: one px of radius per px of text, capped at a pill',
-    cardRadius: "'level': a radius steps one inset per level out (r set in by I, floored at r/2; r, r + I, r + 2I), not with the padding",
+    cardRadius: "'surface': a card, popover or panel corner is h/2 and a dialog's h/2 + I, not with the padding (Affine D89); a nested card is one level in, r",
+    frameDepth: "d_c = m_c = I, border included; inside the border it is d_c − b = n − 10, the kit's list padding (Affine D112: I = M − B)",
+    spacing: 'the field gap I; fields sit h/2 apart (groupGap, Affine levels-group-gap); a button pads an empty end h/2 (buttonEnd, Affine D112), a text control keeps T = 2I',
+    popup: 'a menu or listbox is a whole number of steps of h wide, at most 12h; past it an item ends in an ellipsis (Affine D59, D67): the one length the kit rounds',
+    iconGap: "'mark': a mark k times the small icon stands k·I off its label, so an alert's 2·a.sm icon sits 2I off its text (Affine D116)",
+    levels: 'the page margin M = h (4n − 26), a factor of the control height',
     focus: 'a 2px ring at no offset: the ring touches the control, so it needs no room of its own beyond its width',
     grid: 'twelve columns with no gap; what sits on them pads itself by the column inset, half the 2I gutter, so nothing needs a negative margin',
   },
@@ -139,7 +147,7 @@ PRESETS.affine = {
   source: {
     'controls.control.s': [2, -8], 'controls.control.i': [1, -9], 'controls.control.h': [4, -26], 'controls.control.h_o': [2, -8], 'controls.control.t': [2, -18],
     'controls.icon.a.sm': [1, 0], 'controls.icon.a.md': [1.5, -4], 'controls.icon.a.lg': [2, -8],
-    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11, not yet built there).
+    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11); 0.43.0 still ships r − M (3 at every n), and the floor stays.
     'controls.curvature.r': [1, -6], 'controls.curvature.r_s': [1, -9],
     'controls.mark.switch-track': [3, -12], 'controls.mark.switch-thumb': [1.5, -8], 'controls.mark.checkbox-radius': [0.375, -1],
     'controls.mark.mark.sm': [1, 0], 'controls.mark.mark.md': [1.5, -4], 'controls.mark.mark.lg': [2, -8],
@@ -149,7 +157,10 @@ PRESETS.affine = {
     'controls.mark.range-thumb.sm': [0.5, 0], 'controls.mark.range-thumb.md': [0.75, -2], 'controls.mark.range-thumb.lg': [1, -4],
     'controls.mark.range-track.sm': [1 / 3, -8 / 3], 'controls.mark.range-track.md': [0.5, -4], 'controls.mark.range-track.lg': [2 / 3, -16 / 3],
     'layout.width.header': [6, -34], 'layout.width.docking-width': [68, -36],
-    'containers.curvature.r-card-slot': [2, -15], 'containers.curvature.r-dialog': [3, -24],
+    'containers.curvature.r-card-slot': [2, -13], 'containers.curvature.r-dialog': [3, -22],
+    // 0.43.0: list padding inside the border, a button's empty end, the gap between fields, popup steps, the large mark's gap, the page margin.
+    'collections.border.d_c-inner-padding': [1, -10], 'controls.control.button-end': [2, -13], 'containers.gap.between-form-fields': [2, -13],
+    'collections.width.popup-step': [4, -26], 'collections.width.popup-cap': [48, -312], 'controls.icon.mark-2-a.sm-label': [2, -18], 'layout.grid.m': [4, -26],
     'containers.frame.dialog-inset': [4, -26], 'containers.frame.page-inset': [4, -26], 'containers.frame.panel-inset': [2, -8],
     'containers.gap.label-control-control-help': [1, -9],
     'containers.width.rail': [8, -42], 'containers.width.panel': [16, 16], 'layout.width.measure': [44, 0],
@@ -384,6 +395,8 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('control', 'B', 'h + 2 (title bar)', X.h(density) + 2)
   add('control', 'T', '2I (text edge)', 2 * i)
   add('control', 'D', 'I/2 (composite edge)', i / 2)
+  const spc = { ...PRESETS.standard.spacing, ...P.spacing }
+  if (spc.buttonEnd !== undefined) add('control', 'button end', "the preset's own line: a button's empty end; a text control's stays T", spc.buttonEnd)
   for (const [t, a] of Object.entries(P.icons)) {
     add('icon', `a.${t}`, `${a}`, a)
     add('icon', `a.${t} offset`, 'I + (S − a)/2', i + (S - a) / 2)
@@ -392,6 +405,8 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('icon', 'padding at a text edge', 'T = 2I', 2 * i)
   add('icon', 'padding at an icon edge', 'I', i)
   add('icon', 'icon box ↔ label', 'I (flex gap; no wrapper, no collapsing margins)', i)
+  // iconGap 'mark': a mark k times the small icon stands k·I off its label (k = 2: an alert's icon).
+  if (P.iconGap === 'mark') { add('icon', 'mark 2·a.sm', '2·a.sm (an alert\'s icon)', 2 * P.icons.sm); add('icon', 'mark 2·a.sm ↔ label', 'k·I at k = 2: the gap scales with the mark', markGap(2, i)) }
   add('icon', 'icon-only', 'h × h', X.h(density))
   const st = { ...PRESETS.standard.iconStroke, ...P.iconStroke }
   for (const [t, a] of Object.entries(P.icons)) add('icon stroke', `a.${t}`, `max(${st.min}px, ${st.ratio}·a)`, Math.max(st.min / uT(T), st.ratio * a))
@@ -474,21 +489,26 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('frame', 'd_c', dcExpr, from('controls', dc))
   add('gap', 'popup offset from its trigger', 'd_c (the gap matches the padding inside the popup)', from('controls', dc))
   add('frame', 'host pad', '(h − item)/2', from('controls', X.hostPad(density)))
+  add('border', 'd_c inner padding', 'd_c − b (inside the border)', from('controls', dc) - b * u / uT(T))
   const rf = Math.min(from('controls', X.radius(k.frame, density)), P.soft)
   add('curvature', `r_frame  κ=${k.frame}`, 'min(r(κ), soft)', rf)
   add('curvature', 'r_row', 'r_frame − d_c', X.inward(rf, from('controls', dc)))
   for (const w of ['tooltip', 'popover']) if (P.widths[w] !== undefined) add('width', w, `${P.widths[w]}`, P.widths[w])
+  // popup: a menu or listbox is a whole number of steps of h wide, capped (popupWidth).
+  if (P.popup) { add('width', 'popup step', 'h: a popup grows in whole steps of h', hC); add('width', 'popup cap', `${P.popup.steps}h: past it an item ends in an ellipsis`, P.popup.steps * hC) }
 
   // Tier 3, containers: cards, dialogs, panels, sheets. Reads r(κ_card) from controls and the content edge.
   T = 'containers'
   const rc = Math.min(from('controls', X.radius(k.card, density)), P.soft)
   // cardRadius 'control': a card takes the control's corner whatever its padding, so one radius serves controls, tables and cards. A control inside is then not concentric with the corner.
   // cardRadius 'level': a radius steps by one inset per level out, whatever the padding: a nested control r − I (floored at r/2 by inward), a control r, a card r + I, a dialog r + 2I.
-  const levelR = P.cardRadius === 'level', flatR = (P.cardRadius ?? 'concentric') === 'control' || levelR, rCtl = from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
+  // cardRadius 'surface': a card, popover or panel corner is h/2 and a dialog's h/2 + I, whatever the padding; a card inside a card is one level in, r.
+  const surfR = P.cardRadius === 'surface', levelR = P.cardRadius === 'level' || surfR, flatR = (P.cardRadius ?? 'concentric') === 'control' || levelR
+  const rCtl = surfR ? from('controls', X.h(density)) / 2 : from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
   const cardR = (c) => (flatR ? rCtl : c === 0 || rc === 0 ? from('controls', X.radius(k.card, density)) : c + rc)
-  const flatExpr = levelR ? 'r(κ_control) + I' : 'r(κ_control)'
+  const flatExpr = surfR ? 'h/2' : levelR ? 'r(κ_control) + I' : 'r(κ_control)'
   P.cardDepths.forEach((c, ci) => add('curvature', `R card-${P.cardDepthNames?.[ci] ?? c}  κ=${flatR ? k.control : k.card}`, flatR ? flatExpr : c === 0 ? 'r(κ)' : rc === 0 ? '0 at κ 0' : 'd + min(r(κ), soft)', cardR(c)))
-  if (levelR) add('curvature', `R dialog  κ=${k.control}`, 'r(κ_control) + 2I', rCtl + from('controls', i))
+  if (levelR) add('curvature', `R dialog  κ=${k.control}`, surfR ? 'h/2 + I' : 'r(κ_control) + 2I', rCtl + from('controls', i))
   const R = cardR(d)
   for (const f of P.nest) {
     const [dd, rr] = X.nested(d, R, f)
@@ -518,7 +538,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('gap', `separate rows card-${dName}`, exact ? 'd/4' : 'd/4, snapped to ½q', exact ? d / 4 : Math.round(d / 2) / 2)
   add('gap', `before actions card-${dName}`, 'd', d)
   // Fields sit 2I apart, as table columns do; label and help text sit g_c from the control.
-  add('gap', 'between form fields', '2I (as table columns)', 2 * i)
+  add('gap', 'between form fields', spc.groupGap === undefined ? '2I (as table columns)' : "the preset's own line", spc.groupGap ?? 2 * i)
   { const fg = ({ ...PRESETS.standard.spacing, ...P.spacing }).fieldGap
     add('gap', 'label → control, control → help', fg === undefined ? 'g_c' : 'the field gap, the preset\'s own line', fg ?? from('controls', gc)) }
   // A field with its label, help and the actions that submit it alone is one group: g_c inside, the gap between groups around it (never under 3 g_c).
@@ -585,7 +605,9 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
   const dp = popoverDepth ?? sp.popover ?? snap(sp.popoverRatio * d), dd = dialogDepth ?? sp.dialog ?? snap(sp.dialogRatio * d)
   const r = X.radius(k.control, density), ro = X.inward(r, mc)
   const dcq = X.dc(density), rf = Math.min(X.radius(k.frame, density), P.soft), rrow = X.inward(rf, dcq)
-  const rk = Math.min(X.radius(k.card, density), P.soft), levelR = P.cardRadius === 'level', R = (x, lv = 1) => (levelR ? r + lv * I : x === 0 || rk === 0 ? X.radius(k.card, density) : x + rk)
+  const rk = Math.min(X.radius(k.card, density), P.soft), surfR = P.cardRadius === 'surface', levelR = P.cardRadius === 'level' || surfR
+  const R = (x, lv = 1) => (surfR ? h / 2 + (lv - 1) * I : levelR ? r + lv * I : x === 0 || rk === 0 ? X.radius(k.card, density) : x + rk)
+  const b = ({ ...PRESETS.standard.border, ...P.border }).width / u
   const lvl = (l) => Math.min(P.levelGutterCap, l * I), L = P.levels
   const off = I + (S - a) / 2, nd = snap((1 - f) * d), nR = f === 0 ? 0 : levelR ? r : X.inward(R(d), d - nd)
   const c = (e, q) => ({ e, q })
@@ -594,7 +616,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
   return [
     // No wrappers: padding follows what sits at each edge (text 2I, icon I); an icon owns an S-square box with its glyph a
     // centred, a margin of (S − a)/2; icon and label are I apart. Glyph at I + (S − a)/2, label after an icon at 2I + S.
-    row('controls', 'Button, input, select', 'padding by edge: text 2I, icon I; icon box S; label is a bare text node', [c('block I', I), c('text edge T = 2I', 2 * I), c('icon edge I', I)], [c('icon box ↔ label I', I), c('glyph margin (S − a)/2', (S - a) / 2)], [c('r(κ)', r)], [c('h = S + 2I', h), c('icon box S', S)]),
+    row('controls', 'Button, input, select', 'padding by edge: text 2I, icon I; icon box S; label is a bare text node', [c('block I', I), c('text edge T = 2I', 2 * I), c('icon edge I', I), ...(sp.buttonEnd === undefined ? [] : [c("a button's empty end, its own line", sp.buttonEnd)])], [c('icon box ↔ label I', I), c('glyph margin (S − a)/2', (S - a) / 2)], [c('r(κ)', r)], [c('h = S + 2I', h), c('icon box S', S)]),
     row('controls', 'Icon button', 'square control: icon edge on both sides; any icon size centres in the S box', [c('icon edge I', I)], [c('glyph margin (S − a)/2, a.md', (S - a) / 2), ...['sm', 'lg', 'full'].filter((t) => P.icons[t] !== undefined).map((t) => c(`a.${t}`, (S - P.icons[t]) / 2))], [c('r', r)], [c('h × h = I + S + I', h)]),
     // One left edge: an unframed choice row (checkbox, radio, switch) has no shape around it, so its mark is the visible edge
     // and starts on the content edge, with headings, captions and shapes. The label follows at I + (S − a)/2.
@@ -606,7 +628,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
     row('controls', 'Joined controls', 'button group: one shape, shared edges, the ring drawn inside', [c('0', 0)], [c('0, shared edge', 0)], [c('r outside, 0 inside', r)], [c('h', h)]),
     // Segments and menu rows share the item height (h − 2d_c by default); the h-tall host pads what is left, (h − item)/2 = d_c.
     row('collections', 'Segmented control, tab list', 'a host of joined controls', [c('(h − item)/2 = d_c', X.hostPad(density))], [c('0', 0)], [c('host r', r), c('segment r − d_c', X.inward(r, X.hostPad(density)))], [c('host h', h), c('segment h − 2d_c', X.frameRow(density))]),
-    row('collections', 'Listbox, menu, select popup', 'a frame of rows', [c(typeof P.frameDepth === 'number' ? 'd_c' : `d_c = ${P.frameDepth}`, dcq), c('rows inline: T − d_c (text at T)', 2 * I - dcq)], [c('rows 0', 0), c('separator g_c each side', gc), c('popup offset from its trigger d_c', dcq)], [c('r_f = min(r, soft)', rf), c('rows r_f − d_c', rrow)], [c(P.frameRow === 'h' ? 'rows h' : P.frameRow === 'h_o' ? 'rows h_o = S + 2g_c' : P.frameRow === 'm_c' ? 'rows S + 2m_c' : 'rows h − 2d_c', X.frameRow(density))]),
+    row('collections', 'Listbox, menu, select popup', 'a frame of rows', [c(typeof P.frameDepth === 'number' ? 'd_c' : `d_c = ${P.frameDepth}`, dcq), c('rows inline: T − d_c (text at T)', 2 * I - dcq), c('inside the border d_c − b', dcq - b)], [c('rows 0', 0), c('separator g_c each side', gc), c('popup offset from its trigger d_c', dcq)], [c('r_f = min(r, soft)', rf), c('rows r_f − d_c', rrow)], [c(P.frameRow === 'h' ? 'rows h' : P.frameRow === 'h_o' ? 'rows h_o = S + 2g_c' : P.frameRow === 'm_c' ? 'rows S + 2m_c' : 'rows h − 2d_c', X.frameRow(density))]),
     // Lists and tables take the control radius r on their outline (rows clip to it) and use the control's insets: they share the content edge with buttons and inputs, and
     // their edge cells pad T = 2I, so cell text lines up with a button label above or below. Hairlines sit inside the row.
     row('collections', 'List, flush', 'rows with hairlines in an r-rounded outline; multi-line rows pad I above and below', [c('0, on the content edge', 0), c('text at T = 2I, as a button label', 2 * I)], [c('0, hairline inside the row', 0)], [c('outline r, as a button; rows clip', r)], [c('rows h', h)]),
@@ -617,12 +639,12 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
     row('collections', 'List, inset', 'navigation, selectable list: text at a button label inset', [c('d_c', dcq), c('items inline: T − d_c (text at T)', 2 * I - dcq)], [c('0, selection is a fill', 0)], [c('outline r', r), c('selection r − d_c', X.inward(r, dcq))], [c('rows h, as a button', h)]),
     // Fields sit 2I apart, the same gap as table columns (the control system's T); proximity groups each label with its control.
     // A field's control sits on the content edge like any control; its label and help text are inset T, over the value text.
-    row('collections', 'Form', 'stacked fields: label, control, help text', [c('control on the content edge', 0), c('label and help at T, over the value', 2 * I)], [c('between fields: 2I, as table columns', 2 * I), c(sp.fieldGap === undefined ? 'label → control g_c' : 'label → control: the field gap', sp.fieldGap ?? gc), c(sp.fieldGap === undefined ? 'control → help g_c' : 'control → help: the field gap', sp.fieldGap ?? gc)], [], [c('fields h', h)]),
+    row('collections', 'Form', 'stacked fields: label, control, help text', [c('control on the content edge', 0), c('label and help at T, over the value', 2 * I)], [sp.groupGap === undefined ? c('between fields: 2I, as table columns', 2 * I) : c("between fields: the preset's own line", sp.groupGap), c(sp.fieldGap === undefined ? 'label → control g_c' : 'label → control: the field gap', sp.fieldGap ?? gc), c(sp.fieldGap === undefined ? 'control → help g_c' : 'control → help: the field gap', sp.fieldGap ?? gc)], [], [c('fields h', h)]),
     // Containers and layout share one rule: gap = depth / 2; under a header the full depth; under a painted band the gap gives back I; before actions it is the full depth.
-    row('containers', 'Popover, tooltip', 'small floating card, d_p = ¾d', [c('d_p', dp)], [c('d_p / 2', snap(dp / 2))], [c(levelR ? 'r + I: one level out' : 'd_p + min(r, soft)', R(dp))], []),
-    row('containers', 'Card', `header row h, its text on the content edge d (with captions, loose text and shapes); d = ${cardDepth}q at default, ${sp.depthStep}·ΔI per density step (depthStep); a panel of controls is a card at d = 2I`, [c('d', d)], [c('blocks in a group d / 2', snap(d / 2)), c('band → content max(0, d/2 − I)', snap(Math.max(0, d / 2 - I))), c('header → content d', d), c('rows d / 4', snap(d / 4)), c('before actions d', d), c('groups d', d), c('group caption → content I', I)], [c(levelR ? 'R = r + I: one level out' : 'R = d + min(r, soft)', R(d))], [c('title row h', h)]),
+    row('containers', 'Popover, tooltip', 'small floating card, d_p = ¾d', [c('d_p', dp)], [c('d_p / 2', snap(dp / 2))], [c(surfR ? 'h/2' : levelR ? 'r + I: one level out' : 'd_p + min(r, soft)', R(dp))], []),
+    row('containers', 'Card', `header row h, its text on the content edge d (with captions, loose text and shapes); d = ${cardDepth}q at default, ${sp.depthStep}·ΔI per density step (depthStep); a panel of controls is a card at d = 2I`, [c('d', d)], [c('blocks in a group d / 2', snap(d / 2)), c('band → content max(0, d/2 − I)', snap(Math.max(0, d / 2 - I))), c('header → content d', d), c('rows d / 4', snap(d / 4)), c('before actions d', d), c('groups d', d), c('group caption → content I', I)], [c(surfR ? 'R = h/2' : levelR ? 'R = r + I: one level out' : 'R = d + min(r, soft)', R(d))], [c('title row h', h)]),
     row('containers', 'Nested card, well', `a card inside a card, f = ${f}`, [c('(1 − f)·d', nd)], [c('(1 − f)·d / 2', snap(nd / 2))], [c(levelR ? 'r: one level in' : 'R − f·d', nR)], []),
-    row('containers', 'Dialog, sheet', 'modal card, d_d = 1½d', [c('d_d', dd)], [c('band → body max(0, d_d/2 − I)', snap(Math.max(0, dd / 2 - I))), c('header → body d_d', dd), c('body blocks d_d / 2', snap(dd / 2)), c('before actions d_d', dd)], [c(levelR ? 'r + 2I: two levels out' : 'd_d + min(r, soft)', R(dd, 2))], [c('title row h', h)]),
+    row('containers', 'Dialog, sheet', 'modal card, d_d = 1½d', [c('d_d', dd)], [c('band → body max(0, d_d/2 − I)', snap(Math.max(0, dd / 2 - I))), c('header → body d_d', dd), c('body blocks d_d / 2', snap(dd / 2)), c('before actions d_d', dd)], [c(surfR ? 'h/2 + I' : levelR ? 'r + 2I: two levels out' : 'd_d + min(r, soft)', R(dd, 2))], [c('title row h', h)]),
     row('layout', 'Region', 'sidebar, toolbar band', [c(`${L.panel}·I`, L.panel * I)], [c(`${L.panel}·I / 2`, snap(L.panel * I / 2))], [c('0', 0)], []),
     // A page section shares the page's edge: it pads only above and below, so content never sits 2M in.
     row('layout', 'Page section', 'headings, text and actions in the flow of a page, spaced in F; shares the page edge', [c(`${fl.section}·F block`, flow(fl.section)), c('0 inline', 0)], [c(`flow: kicker → heading ${fl.kicker}·F`, flow(fl.kicker)), c(`flow: heading → text ${fl.heading}·F`, flow(fl.heading)), c(`flow: paragraphs ${fl.paragraph}·F`, flow(fl.paragraph)), c(`flow: text → actions ${fl.actions}·F`, flow(fl.actions)), c(`flow: action → note ${fl.note}·F`, flow(fl.note))], [c('0', 0)], []),
@@ -635,6 +657,15 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
  * (`anchor`, 0 when there is none), and in any case no wider than the viewport less a margin each side (all in one unit).
  */
 export const floatingWidth = ({ content, max, W, margin, anchor = 0 }) => Math.max(0, Math.min(Math.max(anchor, Math.min(content, max)), W - 2 * margin))
+
+/**
+ * A popup's width under a preset's `popup` rule: its content in whole steps of the step (h), at least one, and at most
+ * `steps` of them, past which an item ends in an ellipsis. Every width it returns is a whole multiple of the step.
+ */
+export const popupWidth = ({ content, step, steps }) => Math.min(Math.max(1, Math.ceil(content / step - 1e-9)), steps) * step
+
+/** The gap from a mark to its label under iconGap 'mark': a mark k times the small icon stands k times the icon gap I off it. */
+export const markGap = (k, I) => k * I
 
 /** A floating surface's height: its content, capped by the viewport's height less a margin each side. Taller content scrolls inside. */
 export const floatingHeight = ({ content, H, margin }) => Math.max(0, Math.min(content, H - 2 * margin))
@@ -800,7 +831,7 @@ export function pageLevel(P, W) {
 }
 
 /** Keys a preset may carry besides those of PRESETS.standard. */
-export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional']
+export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap']
 
 /** Refuse a preset key the calculator does not read, so a typo never falls back to the standard preset unnoticed. */
 export function validatePreset(p, where = 'preset') {
@@ -810,7 +841,9 @@ export function validatePreset(p, where = 'preset') {
   const pg = p.levels?.page, st = p.marginSteps
   if (pg !== undefined && typeof pg !== 'number' && !isLine(pg) && !(pg && ['narrow', 'base', 'wide'].every((k) => typeof pg[k] === 'number') && Object.keys(pg).length === 3)) throw new Error(`${where}: levels.page is a number, or { narrow, base, wide } with a number each`)
   if (st !== undefined && !(Array.isArray(st) && st.length === 2 && st.every((x) => typeof x === 'number') && st[0] < st[1])) throw new Error(`${where}: marginSteps is two page widths in px, the smaller first`)
-  if (p.cardRadius !== undefined && !['concentric', 'control', 'level'].includes(p.cardRadius)) throw new Error(`${where}: cardRadius is 'concentric', 'control' or 'level'`)
+  if (p.cardRadius !== undefined && !['concentric', 'control', 'level', 'surface'].includes(p.cardRadius)) throw new Error(`${where}: cardRadius is 'concentric', 'control', 'level' or 'surface'`)
+  if (p.popup !== undefined && !(Number.isInteger(p.popup?.steps) && p.popup.steps > 0 && Object.keys(p.popup).length === 1)) throw new Error(`${where}: popup is { steps }, a whole number of steps of h above 0`)
+  if (p.iconGap !== undefined && !['fixed', 'mark'].includes(p.iconGap)) throw new Error(`${where}: iconGap is 'fixed' or 'mark'`)
   if (p.rhythm !== undefined && !['formula', 'line'].includes(p.rhythm)) throw new Error(`${where}: rhythm is 'formula' or 'line'`)
   if (bad.length) throw new Error(`${where}: unknown key${bad.length > 1 ? 's' : ''} ${bad.map((k) => { const [x, dist] = near(k); return `"${k}"${dist <= 3 ? ` (did you mean "${x}"?)` : ''}` }).join(', ')}. Known keys: ${[...known].join(', ')}`)
   return p
