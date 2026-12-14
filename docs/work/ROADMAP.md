@@ -5,6 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1015 | [1015-lane-open-moves-skips](https://github.com/kimgranlund/nonoun-work/issues/131) | lanes.py open moves an untracked main skips.md into the lane | bug | L1 | P2 | none | 🔵 ready |
+| T-1015 | [1015-lane-open-moves-skips](https://github.com/kimgranlund/nonoun-work/issues/131) | lanes.py open moves an untracked main skips.md into the lane | bug | L1 | P2 | none | 🟡 claimed |
 
 Closed: 976 done, 31 dropped (git log or .NNNN-* folders)
