@@ -165,6 +165,7 @@ Render each component in every material preset × scheme, and at least one off-p
 - [ ] etched, disabled and editable parts side by side are three different faces in Flat and three different rings under line
 - [ ] disabled parts carry no primary, tinted or status colour
 - [ ] reduced transparency, forced colours and more contrast fall back as composition.md says; a hover or selection highlight still paints under forced colours
+- [ ] under forced colours every mark drawn as a background, gradient, mask, image or clip-path still shows, in `currentcolor` with `preserve-parent-color` or a system colour (line-and-mono.md)
 - [ ] states move attributes as the system's state table says, and every cell of that table cites its rule; focus identical everywhere
 - [ ] no page errors, no overflow, nothing clipped by its container
 
