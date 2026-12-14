@@ -1,0 +1,24 @@
+---
+id: T-1032
+issue: 159
+title: "ui-geometry --emit css drops a floored row's floor"
+type: bug             # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2     # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-14
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+## Goal
+ui-geometry `--emit css` keeps a floored row's floor, so the emitted value matches `derive()` at every n.
+
+## Context
+- Scope: `plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`, and the files generated from `derive.mjs` when its output changes (`ui-frameworks/kit/styles/tokens.css` by `node scripts/tokens.mjs`; `ui-kit-inspector/examples/inspector-panel/geometry-runtime/` by `npm run build`).
+- Found by T-1030: the affine control row gap is `max(4px, 2n - 18)`, but `--emit css` writes `--controls-gap-grouped` as `2n - 18` alone, so it emits 2px at n 10 where `derive()` gives 4px. The report says label and track rows already drop their floors the same way.
+- T-1018 solved the same shape for the focus ring: `ringEmit()` writes `round(max(2px, calc(line)), 1px)` and a test checks each emitted value against `derive()` px at every n. Reuse that pattern.
+
+## Acceptance criteria
+- `--emit css` writes every floored or capped row as `max()`/`min()`/`clamp()` around its line, for every preset.
+- (red) A `derive.test.mjs` test evaluates each emitted custom property at every n from `unit.nMin` to 24 for the standard, ladder and affine presets and compares it with `derive()` px; a copy whose emit drops the row gap's floor fails it.
+- `cd plugins/design/skills/ui-geometry && node --test` exits 0, and `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0.
