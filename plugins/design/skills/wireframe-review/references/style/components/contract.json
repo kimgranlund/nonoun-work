@@ -413,10 +413,6 @@
           "scope": "Applies to opt-in semantic components. Existing legacy md-color roles and unannotated selection controls are unchanged."
         }
       },
-      "allocationPattern": {
-        "family": "allocation",
-        "guide": "references/review-patterns.md"
-      },
       "fieldActionComposition": {
         "anatomy": "div.field-action__root > div.field__root (label + input/select wrapper) + button.button__root",
         "use": "One labelled field and its related command, aligned to control bottoms. Wrap command below when needed. Keep help after group and independent commands in their own actions__root.",
@@ -880,11 +876,6 @@
         "recipe": "assets/recipes/render-restoration.js",
         "ownership": "Consumer chooses persistent state and completion destination. Stable IDs are data, not selectors. Explicit navigation focus takes precedence.",
         "removedTrigger": "restoreUIRestoration(root,snapshot,{fallbackFocusId}) restores a declared programmatically focusable status/heading if the old target is removed, hidden or disabled. No prior focus inside root means no focus steal. Return focus is restored/fallback/not-requested/unresolved; test document.activeElement after confirmation removes its trigger."
-      },
-      "reviewPatterns": {
-        "comparison": "evidence-comparison",
-        "temporal": "interval-timeline",
-        "guide": "references/review-patterns.md"
       },
       "tableAlignment": "Use table.table__root[data-align=start] for multiline records or evidence comparisons so row headers and values share the top rail. Default alignment is unchanged.",
       "boundedIndex": {
@@ -1979,95 +1970,6 @@
       "canonicalClasses": {
         "rich-editor__root": "rich-editor__root"
       }
-    },
-    {
-      "implementation": {
-        "script": "assets/recipes/review-patterns.js",
-        "recipe": "assets/recipes/review-patterns.html",
-        "guide": "references/review-patterns.md",
-        "assembly": "Read and include script once before consumer controller; baseUIReviewPatterns is optional module-scope global. No network or auto-mount."
-      },
-      "geometry": "Use one outer task card with reading-flow__root for nested prose. Internal patterns own flow, not additional card margins.",
-      "id": "evidence-comparison",
-      "classes": [
-        "comparison__root",
-        "comparison__grid"
-      ],
-      "semantics": "Two-record evidence rows with explicitly named records, states and provenance",
-      "requires": [
-        "identity",
-        "disclosure"
-      ],
-      "behavior": "renderComparison returns escaped markup; application owns evidence states and record selection. Narrow region stacks source columns without hiding values.",
-      "canonicalClasses": {
-        "comparison__root": "comparison__root",
-        "comparison__grid": "comparison-grid__root"
-      }
-    },
-    {
-      "implementation": {
-        "script": "assets/recipes/review-patterns.js",
-        "recipe": "assets/recipes/review-patterns.html",
-        "guide": "references/review-patterns.md",
-        "assembly": "Read and include script once before consumer controller; baseUIReviewPatterns is optional module-scope global. No network or auto-mount."
-      },
-      "geometry": "Use one outer task card with reading-flow__root for nested prose. Internal patterns own flow, not additional card margins.",
-      "id": "interval-timeline",
-      "classes": [
-        "intervals__root",
-        "interval__option",
-        "interval__track",
-        "interval__fill"
-      ],
-      "semantics": "Native selectable interval buttons with equivalent time/uncertainty text and decorative proportional tracks",
-      "requires": [
-        "actions"
-      ],
-      "behavior": "renderIntervals accepts numeric domain/endpoints and authored time labels. Bar start/span encode time independently of label/control width. Use onAction and data-interval-id; retain selection/focus in application state. Never infer missing readings or safety decisions.",
-      "canonicalClasses": {
-        "interval__fill": "interval__fill",
-        "interval__option": "interval__option",
-        "interval__track": "interval__track"
-      }
-    },
-    {
-      "implementation": {
-        "script": "assets/recipes/review-patterns.js",
-        "recipe": "assets/recipes/review-patterns.html",
-        "guide": "references/review-patterns.md",
-        "assembly": "Read and include script once before consumer controller; baseUIReviewPatterns is optional module-scope global. No network or auto-mount."
-      },
-      "geometry": "Use one outer task card with reading-flow__root for nested prose. Internal patterns own flow, not additional card margins.",
-      "id": "allocation",
-      "classes": [
-        "allocation__root"
-      ],
-      "semantics": "Conserved whole-unit allocation fieldset with associated labels and total feedback",
-      "requires": [
-        "fields"
-      ],
-      "behavior": "validateAllocation accepts nonnegative safe integer total and explicit nonnegative integer parts; rejects blank, negative, fractional and overflow values; requires exact sum. renderAllocation does not mutate drafts. Host owns inputs, attempted-error timing and commit gating; revalidate at commit and bind decisions to source revision.",
-      "canonicalClasses": {}
-    },
-    {
-      "id": "kbd",
-      "classes": [
-        "kbd__root",
-        "kbd-group__root"
-      ],
-      "canonicalClasses": {
-        "kbd__root": "kbd__root",
-        "kbd-group__root": "kbd__group"
-      },
-      "semantics": "Native kbd.kbd__root for a key or whole chord. One cap displays plus-separated keys, e.g. \u2318+K, with an expanded accessible name. Passive content: no tabindex, action binding or button role.",
-      "states": [
-        "default"
-      ],
-      "geometry": "Badge sizing: minimum square 2n, type n+4, zero block padding and border-inclusive d/2 inline padding. Badge curvature context (margin d/2, frame 2n). Named keys and whole chords grow intrinsically; groups wrap between caps, never inside chords.",
-      "behavior": "Display keyboard input hints only; does not register shortcuts.",
-      "notFor": "Interactive chips or buttons.",
-      "implementation": "assets/wireframe.css",
-      "recipe": "assets/recipes/kbd.html"
     }
   ],
   "limits": [
@@ -2222,6 +2124,23 @@
       ],
       "guidance": "README.md",
       "use": "Collections owns recordIdentifierSizing: use on a short-identifier-only record-choice button or an inner identifier span. Preserve control margin and scoped table overflow; longer labels remain outside the unbroken identifier."
+    },
+    {
+      "id": "review-display",
+      "kind": "composition",
+      "classes": [
+        "kbd__root",
+        "kbd-group__root",
+        "comparison__root",
+        "comparison__grid",
+        "intervals__root",
+        "interval__option",
+        "interval__track",
+        "interval__fill",
+        "allocation__root"
+      ],
+      "guidance": "README.md",
+      "use": "Classes wireframe.css styles with no component family here: kbd__root marks a passive key or chord in native kbd (no tabindex, action or button role) and kbd-group__root wraps caps between chords; comparison__root and comparison__grid stack two evidence columns in a narrow container; interval__option, interval__track and interval__fill draw a native button with a decorative proportional track. intervals__root and allocation__root have no styles. No recipe, runtime helper, ownership or rendered evidence ships for them."
     }
   ],
   "stateVocabulary": [
