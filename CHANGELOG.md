@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- T-1030: `ui-geometry` affine preset gives the control row gap (`2n - 18`, floor 4px) and the gap between surfaces (`4n - 26`) as Affine UI 0.43.0's own rows.
+
 ### Fixed
 
 - `ui-showcase-bento`: the authoring sheet keeps the no-paint-changes-a-box rule without forbidding a constant-width `border`, and a part's bevel follows ui-materials (T-1029).
