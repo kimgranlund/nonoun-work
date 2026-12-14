@@ -521,3 +521,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/design/skills/ui-materials/scripts/check.mjs`: a single alpha edit in `references/paint.json` is caught only for `bevel-top` at 0.9 (its own mutation control); the other roles tried pass unchanged, so a paint.json alpha drift mostly goes unnoticed by the gate. Worth a follow-up ticket if drift detection is wanted.
 - note: `scripts/check-design.sh` SKIPS lists two wireframe-review checks (check-corpus-graph, check-implementation-ownership) as red at adda234ee, "left to a follow-up ticket"; confirm that ticket exists.
+
+## T-1032: ui-geometry --emit css drops a floored row's floor (2026-12-14)
+
+- note: the committed test covers standard, ladder and affine only; standard-32 holds too (checked by hand above) but has no test line.
