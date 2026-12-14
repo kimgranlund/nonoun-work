@@ -1898,7 +1898,8 @@ def selftest_collect():
                    ('tsc -p . -w', 'watchers'), ('python3 supervisor.py watch --run', 'watchers'),
                    ('node jest --watch', 'watchers'), ('fswatch -o src', 'watchers'),
                    ('/x/claude -p --agent sdlc:solo', 'claude'), ('bash /p/hooks/block-publish.sh', 'hooks'),
-                   ('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --type=renderer', 'chromium'),
+                   ('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --type=renderer', None),
+                   ('/x/ms-playwright/chromium-1100/chrome-mac/Chromium.app/Contents/MacOS/Chromium --headless', 'chromium'),
                    ('vim vite.config.ts', None)]
         ok('consumers: classification of known command lines', all(consumer_class(c) == k for c, k in samples))
         cons, ranked = consumers([{'pid': 1, 'cpu': 5.0, 'cmd': 'vite --host'}, {'pid': 2, 'cpu': 40.0, 'cmd': '/x/claude -p'},
