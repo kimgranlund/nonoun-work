@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:2e8098441ec5 -->
+<!-- sdlc:managed:start v1 sha256:cee33e56e165 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -17,7 +17,9 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 
 - proposed: 0
 - ready: 0
-- claimed: 0
+- claimed: 2
+  - T-1013 Issue store refuses clearly in a cloud thread; docs stop claiming cloud writes (docs/work/1013-cloud-proxy-writes), claimed by nonoun-author 2026-12-14
+  - T-1014 dev-tools ships the app-as-cli skill (docs/work/1014-app-as-cli-skill), claimed by nonoun-author 2026-12-14
 - paused: 0
 - blocked: 0
 - done: 974
