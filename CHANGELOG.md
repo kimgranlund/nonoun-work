@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- T-1015: `lanes.py open` moves an untracked `skips.md` that `steps.py lane` wrote in the main checkout into the lane it opens, merging lines without duplicates, so finish leaves main clean (fleet retro 2026-12-14, row 4).
+
 ## [1.0.45] - 2026-12-14
 
 ### Fixed
