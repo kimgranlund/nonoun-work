@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- T-1019: `ui-geometry` `--emit css --scope F` writes a registered `@property --F` scope length so a nested scope re-derives from its own font size; plain `--emit css` output is unchanged (issue #139).
 - T-1027: `ui-colors` family files carry `--colors-<family>-on-solid` (css, json and dtcg), from the system's solid labels, with a `check.mjs` check (issue #137).
 
 ### Changed
