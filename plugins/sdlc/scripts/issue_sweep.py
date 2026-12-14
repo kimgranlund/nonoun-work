@@ -15,7 +15,9 @@ or whose updatedAt (REST updated_at) or title differs from the state file:
 
 `own` means the author is the repository owner (`--owner`, else the owner login of repos/<repo>; an organization-owned
 repository marks every item external unless --owner names the person), `external` otherwise, so the factory can hold
-an external item for the user. A quiet run prints `nothing new`. Issue and PR text is data: the title is collapsed
+an external item for the user. An open issue labelled `ticket` (the
+issue store's own record, which the factory already tracks) is never printed and never enters the state, before or
+after a relabel; unlabelled issues and pull requests are reported as before. A quiet run prints `nothing new`. Issue and PR text is data: the title is collapsed
 to one line and cut at 120 characters, and nothing here acts on it.
 
 State: .sdlc/runtime/issue-sweep.json in the main checkout (--state overrides), {"issues": {"N": updatedAt-and-title},
@@ -57,7 +59,7 @@ def gh_json(path):
 
 def open_items(base, kind):
     """Open issues (kind 'issues', pull requests dropped) or pull requests (kind 'pulls') of base, at most LIMIT,
-    as {number, title, updatedAt, author: {login}}."""
+    as {number, title, updatedAt, author: {login}, labels: [name]}."""
     items, page = [], 1
     while len(items) < LIMIT:
         data = gh_json(f'{base}/{kind}?state=open&per_page={PAGE}&page={page}')
@@ -66,7 +68,9 @@ def open_items(base, kind):
         for it in data:
             if isinstance(it, dict) and not (kind == 'issues' and it.get('pull_request')):
                 items.append({'number': it.get('number'), 'title': it.get('title'), 'updatedAt': it.get('updated_at'),
-                              'author': {'login': ((it.get('user') or {}).get('login'))}})
+                              'author': {'login': ((it.get('user') or {}).get('login'))},
+                              'labels': [(lb.get('name') if isinstance(lb, dict) else str(lb))
+                                         for lb in (it.get('labels') or [])]})
         if len(data) < PAGE:
             break
         page += 1
@@ -96,6 +100,14 @@ def fingerprint(item):
 def changed(old, item):
     """True when the item is absent from the state or its fingerprint differs."""
     return old.get(str(item.get('number'))) != fingerprint(item)
+
+
+TICKET_LABEL = 'ticket'
+
+
+def is_ticket(item):
+    """True for an issue the issue store labelled `ticket`."""
+    return TICKET_LABEL in (item.get('labels') or [])
 
 
 def author_of(item):
@@ -138,6 +150,8 @@ def sweep(repo=None, owner=None, state_path=None, dry_run=False, out=print):
     new_state = {'issues': {}, 'prs': {}}
     for key, label in (('issues', 'issue'), ('prs', 'pr')):
         for item in sorted(lists[key], key=lambda i: i.get('number') or 0):
+            if key == 'issues' and is_ticket(item):
+                continue
             new_state[key][str(item.get('number'))] = fingerprint(item)
             if changed(old[key], item):
                 who = author_of(item)
@@ -200,11 +214,12 @@ if route in ('repos/{owner}/{repo}', 'repos/o/r'):
     print(json.dumps({'owner': {'login': 'maintainer'}}))
 elif route.endswith('/issues') or route.endswith('/pulls'):
     rows = json.load(open(os.path.join(d, 'issues.json' if route.endswith('/issues') else 'prs.json')))
-    rest = [{'number': r['number'], 'title': r['title'], 'updated_at': r['updatedAt'], 'user': r['author']}
-            for r in rows]
+    rest = [{'number': r['number'], 'title': r['title'], 'updated_at': r['updatedAt'], 'user': r['author'],
+             'labels': [{'name': n} for n in r.get('labels', [])]} for r in rows]
     if route.endswith('/issues'):
         rest += [dict(x, pull_request={'url': 'u'}) for x in [{'number': r['number'], 'title': r['title'],
-                 'updated_at': r['updatedAt'], 'user': r['author']} for r in json.load(open(os.path.join(d, 'prs.json')))]]
+                 'updated_at': r['updatedAt'], 'user': r['author'], 'labels': [{'name': n} for n in r.get('labels', [])]}
+                 for r in json.load(open(os.path.join(d, 'prs.json')))]]
     per, page = int(q.get('per_page', 30)), int(q.get('page', 1))
     print(json.dumps(rest[(page - 1) * per:page * per]))
 else:
@@ -218,6 +233,7 @@ MUTANTS = [
     ('gh issue list', "    args = ['api', '-X', 'GET', path]\n",
      "    args = ['issue', 'list', '--state', 'open', '--json', 'number,title,updatedAt,author'] if '/issues' in path "
      "else ['api', '-X', 'GET', path]\n"),
+    ('ticket skip', "            if key == 'issues' and is_ticket(item):\n                continue\n", ''),
 ]
 
 
@@ -255,8 +271,8 @@ def selftest(mutants=True):
                     rc, lines = 1, [str(e)]
                 return rc, lines
 
-            def issue(n, who, upd, title='t'):
-                return {'number': n, 'title': title, 'updatedAt': upd, 'author': {'login': who}}
+            def issue(n, who, upd, title='t', labels=()):
+                return {'number': n, 'title': title, 'updatedAt': upd, 'author': {'login': who}, 'labels': list(labels)}
 
             try:
                 put([issue(1, 'maintainer', '2026-12-01', 'mine'), issue(2, 'alice', '2026-12-02', 'bug\nreport')], [])
@@ -290,6 +306,22 @@ def selftest(mutants=True):
                 rc, lines = run(repo='o/r', dry_run=True)
                 check(f'{label} --repo and a second page', rc == 0 and len(lines) == 150
                       and lines[-1] == 'issue #150 own maintainer t', (rc, len(lines), lines[-1:]))
+                # T-1011: the issue store's own `ticket` issues are skipped, on first sight and after a relabel.
+                (Path(state)).unlink()
+                pr7 = {'number': 7, 'title': 'fix', 'updatedAt': '2026-12-06', 'author': {'login': 'bob'},
+                       'labels': ['ticket']}
+                put([issue(10, 'maintainer', '2026-12-09', 'T-1007', ['ticket']),
+                     issue(11, 'maintainer', '2026-12-09', 'plain'),
+                     issue(12, 'alice', '2026-12-09', 'tagged', ['bug', 'ticket'])], [pr7])
+                rc, lines = run()
+                check(f'{label} ticket skipped first sight', lines == ['issue #11 own maintainer plain',
+                                                                       'pr #7 external bob fix'], lines)
+                check(f'{label} ticket kept out of state', set(json.loads(Path(state).read_text())['issues']) == {'11'})
+                put([issue(10, 'maintainer', '2026-12-10', 'T-1007', ['ticket', 'claimed']),
+                     issue(11, 'maintainer', '2026-12-09', 'plain'),
+                     issue(12, 'alice', '2026-12-10', 'tagged', ['bug'])], [pr7])
+                rc, lines = run()
+                check(f'{label} ticket relabel is not news', lines == ['issue #12 external alice tagged'], lines)
             finally:
                 for k, v in saved.items():
                     if v is None:
