@@ -7,7 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1028 | [1028-design-checks-gate](https://github.com/kimgranlund/nonoun-work/issues/155) | Design skill checks run in no gate | bug | L2 | P2 | none | 🟡 claimed |
 | T-1029 | [1029-bento-border-line](https://github.com/kimgranlund/nonoun-work/issues/156) | ui-showcase-bento still forbids border against the bevel-on-border rule | bug | L1 | P2 | none | 🟡 claimed |
-| T-1030 | [1030-affine-gaps-0-43](https://github.com/kimgranlund/nonoun-work/issues/157) | ui-geometry affine control row gap and surface gap match Affine UI 0.43.0 | feature | L2 | P2 | none | 🔵 ready |
+| T-1030 | [1030-affine-gaps-0-43](https://github.com/kimgranlund/nonoun-work/issues/157) | ui-geometry affine control row gap and surface gap match Affine UI 0.43.0 | feature | L2 | P2 | none | 🟡 claimed |
 | T-1031 | [1031-colors-family-role-collision](https://github.com/kimgranlund/nonoun-work/issues/158) | ui-colors refuses a family name that collides with a role name | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 989 done, 31 dropped (git log or .NNNN-* folders)
