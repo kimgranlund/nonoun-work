@@ -8,7 +8,7 @@
 // Sibling skills are read when installed beside this one (../ui-colors, ../ui-geometry, ../ui-showcase-bento: each one's
 // references/terms.json, ui-geometry's SKILL.md and ui-showcase-bento's sources/ui-materials.json); a check that needs a
 // missing sibling says "skipped" and does not count as a pass. The `request` check also runs two sibling scripts:
-// ui-geometry's derive.mjs (cast alphas) and ui-colors' system.mjs (one colour system, in a temporary directory).
+// ui-geometry's derive.mjs (cast and inset alphas) and ui-colors' system.mjs (one colour system, in a temporary directory).
 
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -111,6 +111,11 @@ function unansweredMarks(css) {
   }
   return f;
 }
+// Shadow layers that keep a px length, written exactly, each with its reason (insetLengths).
+const INSET_EXEMPT = {
+  '0 0 6px var(--colors-paint-lamp-glow)': 'emitted light around a lamp that is on, not depth',
+  'inset 0 -2px 0 var(--colors-paint-etch-edge)': 'a 1px line stacked on the 1px etch ledge, so its offset is two lines',
+};
 const MARK_FIXTURES = {
   caret: '.tree-caret { color: CanvasText; clip-path: polygon(0 0, 100% 50%, 0 100%); background: currentcolor; }',
   answer: '\n@media (forced-colors: active) {\n  .tree-caret { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }\n}',
@@ -252,9 +257,9 @@ const CHECKS = {
 
   // Every paint role a doc names is declared in paint.json, every declared role is used by a doc, and each is well formed.
   paint(c) {
-    const f = [], P = c.paint, roles = P.roles, used = new Set(); let castPattern = false;
+    const f = [], P = c.paint, roles = P.roles, used = new Set(); let castPattern = false, recessPattern = false;
     for (const [doc, text] of Object.entries(c.docs)) for (const m of text.matchAll(/--colors-paint-[a-z0-9<>-]+/g)) {
-      if (m[0].includes('<')) { if (m[0].startsWith('--colors-paint-cast-<')) castPattern = true; continue; }
+      if (m[0].includes('<')) { if (m[0].startsWith('--colors-paint-cast-<')) castPattern = true; if (m[0].startsWith('--colors-paint-recess-<')) recessPattern = true; continue; }
       const name = m[0].slice('--colors-paint-'.length).replace(/-$/, ''); used.add(name);
       if (!(name in roles)) f.push(`${doc}:${lineOf(text, m.index)} --colors-paint-${name} is not a role in paint.json`);
     }
@@ -267,6 +272,11 @@ const CHECKS = {
         if (!castPattern && !used.has(name)) f.push(`paint.json: cast role ${name} is declared, but no doc paints with --colors-paint-cast-<k>`);
         continue;
       }
+      if (r.recess != null) {
+        if (r.alpha != null || r.darkAlpha != null) f.push(`paint.json: recess role ${name} states an alpha; recess alphas are ui-geometry's inset series'`);
+        if (!recessPattern && !used.has(name)) f.push(`paint.json: recess role ${name} is declared, but no doc paints with --colors-paint-recess-<k>`);
+        continue;
+      }
       for (const k of ['alpha', 'darkAlpha']) if ((k === 'alpha' || r[k] != null) && !(typeof r[k] === 'number' && r[k] >= 0 && r[k] <= 1)) f.push(`paint.json: role ${name}.${k} is not a number from 0 to 1`);
       if (!used.has(name)) f.push(`paint.json: role ${name} is declared, but no doc paints with it`);
     }
@@ -275,6 +285,38 @@ const CHECKS = {
     if (JSON.stringify([].concat(face.of)) !== JSON.stringify([el.uiColors, el.fallback].filter(Boolean)) || (face.darkOf ?? null) !== (el.dark ?? null)) f.push('paint.json › bases.face does not follow the --element input (its default, fallback and dark-scheme role)');
     const casts = Object.values(roles).filter((r) => r.cast != null).map((r) => r.cast).sort((a, b) => a - b);
     if (JSON.stringify(casts) !== JSON.stringify([...Array(P.cast.layers)].map((_, i) => i + 1))) f.push(`paint.json: cast roles [${casts.join(', ')}] do not match cast.layers ${P.cast.layers}`);
+    const recesses = Object.values(roles).filter((r) => r.recess != null).map((r) => r.recess).sort((a, b) => a - b);
+    if (!P.recess || JSON.stringify(recesses) !== JSON.stringify([...Array(P.recess.layers)].map((_, i) => i + 1))) f.push(`paint.json: recess roles [${recesses.join(', ')}] do not match recess.layers ${P.recess && P.recess.layers}`);
+    return f;
+  },
+
+  // The recess, pressed, display and etched shadows (and a lamp's glow and hole) take their depth from ui-geometry's inset
+  // series: every layer of those four tokens, whatever its colour, and every layer painted with a lamp or hole role states
+  // a px length only as a fixed line, a ring (inset 0 0 0 .5px or 1px) or a lip (0 ±.5px or 1px 0), unless the layer is a
+  // named exemption (INSET_EXEMPT). Each token must be declared in lighting.md, and each exemption must still be met.
+  insetLengths(c) {
+    const f = [], seen = new Set(), hit = new Set();
+    const ring = /^inset 0 0 0 (?:0?\.5|1)px$/, lip = /^(?:inset )?0 -?(?:0?\.5|1)px 0$/;
+    const judge = (doc, line, layer) => {
+      layer = layer.replace(/\s+/g, ' ').trim();
+      const lengths = layer.replace(/var\([^)]*\)/g, '').trim();
+      if (!/\d*\.?\d+px/.test(lengths) || ring.test(lengths) || lip.test(lengths)) return;
+      if (layer in INSET_EXEMPT) { hit.add(layer); return; }
+      f.push(`${doc}:${line} "${layer}" states a length; take it from ui-geometry's inset series (derive.mjs --elevation inset-<level>)`);
+    };
+    const split = (v) => { const out = []; let depth = 0, cur = ''; for (const ch of v) { depth += ch === '(' ? 1 : ch === ')' ? -1 : 0; if (ch === ',' && !depth) { out.push(cur); cur = ''; } else cur += ch; } return [...out, cur]; };
+    for (const [doc, text] of Object.entries(c.docs)) {
+      for (const m of text.matchAll(/--(recessed|pressed|display|etched)-shadow\s*:([^;`]*)/g)) {
+        const layers = split(m[2].replace(/\/\*[\s\S]*?\*\//g, '')).filter((l) => l.trim());
+        if (doc === 'references/lighting.md' && layers.some((l) => /var\(--colors-paint-/.test(l))) seen.add(m[1]);
+        for (const l of layers) judge(doc, lineOf(text, m.index), l);
+      }
+      text.split('\n').forEach((line, i) => {
+        for (const m of line.matchAll(/var\(--colors-paint-(?:hole|lamp)-[a-z0-9-]+\)/g)) judge(doc, i + 1, line.slice(0, m.index).split(/[,:`]|\*\//).pop() + m[0]);
+      });
+    }
+    for (const t of ['recessed', 'pressed', 'display', 'etched']) if (!seen.has(t)) f.push(`lighting.md declares no lit --${t}-shadow`);
+    for (const l of Object.keys(INSET_EXEMPT)) if (!hit.has(l)) f.push(`insetLengths exempts "${l}", which no doc paints: drop the exemption`);
     return f;
   },
 
@@ -507,6 +549,11 @@ const CONTROLS = {
   derived: [
     (c) => addDoc(c, '`--overlay-face: color-mix(in srgb, var(--element) 62%, transparent)`'),
     (c) => addDoc(c, '`oklch(from var(--shade) l c h / calc(a * var(--shade-k)))`'),
+  ],
+  insetLengths: [
+    (c) => { c.docs['references/lighting.md'] = c.docs['references/lighting.md'].replace('inset 0 y_1 blur_1 var(--colors-paint-recess-2),  /* inset-recessed */', 'inset 0 2px 6px var(--colors-paint-recess-2),  /* inset-recessed */'); return c; },
+    (c) => { c.docs['references/lighting.md'] = c.docs['references/lighting.md'].replace('inset 0 y_1 blur_1 var(--colors-paint-recess-2),  /* inset-recessed */', 'inset 0 2px 6px var(--colors-paint-bevel-bottom),  /* inset-recessed */'); return c; },
+    (c) => { c.docs['references/lighting.md'] = c.docs['references/lighting.md'].replace('inset 0 y_1 blur_1 var(--colors-paint-recess-2),  /* inset-recessed */', 'inset 0 2px 6px var(--colors-paint-etch-edge),  /* inset-recessed */'); return c; },
   ],
   request: [
     (c) => { c.paint.roles['bevel-top'].alpha = 0.9; return c; },

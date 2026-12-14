@@ -1,5 +1,5 @@
 {
-  "$description": "The paint roles of ui-materials as data: every shade, lit and glass colour a lit or transmissive table paints with, named by use. scripts/request.mjs turns this file into a ui-colors request fragment (key `translucent`), and ui-colors generates each role as a literal --colors-paint-<use> in every mode, so no table derives a colour in the browser. A role is a base colour at an alpha. The dark scheme's alpha is the light one times the base's scheme multiplier (capped at 1), unless the role is `fixed` or sets `darkAlpha` itself. Cast roles take their alphas from ui-geometry's elevation layers, never from this file. scripts/check.mjs keeps this file, the references and the generated system in step.",
+  "$description": "The paint roles of ui-materials as data: every shade, lit and glass colour a lit or transmissive table paints with, named by use. scripts/request.mjs turns this file into a ui-colors request fragment (key `translucent`), and ui-colors generates each role as a literal --colors-paint-<use> in every mode, so no table derives a colour in the browser. A role is a base colour at an alpha. The dark scheme's alpha is the light one times the base's scheme multiplier (capped at 1), unless the role is `fixed` or sets `darkAlpha` itself. Cast and recess roles take their alphas from ui-geometry's elevation layers (the recess from its inset series), never from this file. scripts/check.mjs keeps this file, the references and the generated system in step.",
   "version": 1,
   "prefix": "paint-",
   "bases": {
@@ -10,6 +10,7 @@
     "signal": { "of": "primary-solid", "is": "the emissive colour (the --signal input's default; name another role here when a system remaps that input)" }
   },
   "cast": { "base": "shade", "layers": 4, "level": "popup", "source": "ui-geometry: derive.mjs --elevation <level> --json, per scheme; the alphas are the same at every level" },
+  "recess": { "base": "shade", "layers": 2, "level": "inset-recessed", "source": "ui-geometry: derive.mjs --elevation inset-<level> --json, per scheme; the alphas are the same at every level, so pressed, recessed and display share these roles" },
   "roles": {
     "face-top": { "base": "lit", "alpha": 0.4, "darkAlpha": 0.03, "for": "face shading, neutral faces: the top stop of the gradient", "basis": "white at 0.4 over a face at L 0.95 adds about +0.02 lightness, and nothing over a white face; tuned by eye" },
     "face-bottom": { "base": "shade", "alpha": 0.015, "darkAlpha": 0.055, "for": "face shading, neutral faces: the bottom stop", "basis": "about -0.01 lightness on the default face; tuned by eye" },
@@ -21,17 +22,15 @@
     "bevel-bottom": { "base": "shade", "alpha": 0.05, "for": "bevel: the shade inset at the bottom" },
     "bevel-ring": { "base": "shade", "alpha": 0.06, "for": "bevel: the half-pixel shade ring" },
 
-    "recess-1": { "base": "shade", "alpha": 0.12, "for": "recess: the near inner shadow" },
-    "recess-2": { "base": "shade", "alpha": 0.06, "for": "recess: the far inner shadow" },
+    "recess-1": { "base": "shade", "recess": 1, "for": "recess, pressed and display: inset layer k = 0, the contact layer" },
+    "recess-2": { "base": "shade", "recess": 2, "for": "recess, pressed and display: inset layer k = 1, the far layer" },
     "recess-ring": { "base": "shade", "alpha": 0.05, "for": "recess and pressed: the half-pixel shade ring" },
     "recess-lip": { "base": "lit", "alpha": 0.45, "for": "recess and pressed: the lit lower lip" },
-    "pressed-1": { "base": "shade", "alpha": 0.1, "for": "pressed: the inner shadow, shallower than a recess" },
 
     "etch-top": { "base": "shade", "alpha": 0.08, "darkAlpha": 0.3, "for": "etched: the faint shade inside the top edge", "basis": "a starting value from an exploration (2026-11-13); not yet confirmed in a build" },
     "etch-ledge": { "base": "lit", "alpha": 1, "darkAlpha": 0.14, "for": "etched: the lit line inside the bottom edge", "basis": "a starting value from an exploration (2026-11-13); not yet confirmed in a build" },
     "etch-edge": { "base": "shade", "alpha": 0.16, "darkAlpha": 0, "for": "etched: the shade hairline above the ledge, light scheme only", "basis": "a starting value from an exploration (2026-11-13); not yet confirmed in a build" },
 
-    "display-1": { "base": "shade", "alpha": 0.3, "for": "display: the inner shadow, deeper than a recess" },
     "display-ring": { "base": "shade", "alpha": 0.2, "for": "display: the shade ring" },
     "display-lip": { "base": "lit", "alpha": 0.3, "for": "display: the lit lower lip" },
     "display-sheen": { "base": "lit", "alpha": 0.1, "for": "display cover when lit: the pane's reflection" },

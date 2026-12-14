@@ -20,8 +20,8 @@ fill equals what it floats over (fills.md › Separating reliefs without edges).
   | shade | the near-black of the neutral, at the role's alpha | black, at 3 × the alpha, capped at 1 |
   | lit | white, at the role's alpha | white, at 0.25 × the alpha |
 
-  A role may set its own dark alpha. A cover pane's highlights are not scaled (`fixed`). Casts are not scaled either:
-  ui-geometry's alpha budget is already larger in the dark scheme.
+  A role may set its own dark alpha. A cover pane's highlights are not scaled (`fixed`). Casts and the recess layers are
+  not scaled either: ui-geometry's alpha budgets are already larger in the dark scheme.
 - **One scheme constant** remains: `--glass-k`, the brightness a transmissive body applies to its backdrop (≈ 1.4 in the
   light scheme, at most 1 ÷ the base ground's largest sRGB channel; ≈ 0.6 in the dark one; transmission.md). `--shade`, `--shade-k` and `--lit-k` are retired: they stay declared
   for one version, and no table reads them.
@@ -71,13 +71,20 @@ fill equals what it floats over (fills.md › Separating reliefs without edges).
 A recess reverses the light: the shadow is **inside** and falls from the top, and the lit line is the **outer lower lip**,
 where the ground catches the light.
 
+The inner shadow's lengths come from **ui-geometry's inset series** (its `derive.mjs` at `inset-<level>`: L_i layers,
+y and blur in q, a fixed alpha budget per scheme). Each token names its level: `inset-pressed` for a held press,
+`inset-recessed` for a well, `inset-display` for a display window. Layer k takes `--colors-paint-recess-<k>`,
+the shade colour at ui-geometry's alpha for that layer and scheme, the same at every level. Below, `y_k blur_k` stands for
+layer k's lengths at the token's level. The only lengths written here are the fixed lines: the half-pixel and 1px rings
+and the 1px lips, which are borders, not depth. `scripts/check.mjs` (`insetLengths`) holds it.
+
 ```css
---recessed-shadow: inset 0 1px 2px var(--colors-paint-recess-1), inset 0 2px 6px var(--colors-paint-recess-2),
+--recessed-shadow: inset 0 y_0 blur_0 var(--colors-paint-recess-1), inset 0 y_1 blur_1 var(--colors-paint-recess-2),  /* inset-recessed */
                    inset 0 0 0 .5px var(--colors-paint-recess-ring), 0 1px 0 var(--colors-paint-recess-lip);
---pressed-shadow:  inset 0 1px 2px var(--colors-paint-pressed-1), inset 0 0 0 .5px var(--colors-paint-recess-ring),
-                   0 1px 0 var(--colors-paint-recess-lip);                                    /* shallower */
---display-shadow:  inset 0 2px 4px var(--colors-paint-display-1), inset 0 0 0 1px var(--colors-paint-display-ring),
-                   0 1px 0 var(--colors-paint-display-lip);                                   /* deeper */
+--pressed-shadow:  inset 0 y_0 blur_0 var(--colors-paint-recess-1), inset 0 y_1 blur_1 var(--colors-paint-recess-2),  /* inset-pressed */
+                   inset 0 0 0 .5px var(--colors-paint-recess-ring), 0 1px 0 var(--colors-paint-recess-lip);
+--display-shadow:  inset 0 y_0 blur_0 var(--colors-paint-recess-1), inset 0 y_1 blur_1 var(--colors-paint-recess-2),  /* inset-display */
+                   inset 0 0 0 1px var(--colors-paint-display-ring), 0 1px 0 var(--colors-paint-display-lip);
 --display-cover:   linear-gradient(170deg, var(--colors-paint-display-sheen) 0 38%, transparent 38%);   /* the pane's reflection */
 ```
 
@@ -87,13 +94,15 @@ An etched part is level with its ground, so its lit paint is the recess's patter
 light at the bottom, every cue **inside** the box, and no cast, outer lip or top highlight.
 
 ```css
---etched-shadow: inset 0 1px 1px var(--colors-paint-etch-top), inset 0 -1px 0 var(--colors-paint-etch-ledge),
+--etched-shadow: inset 0 y_0 blur_0 var(--colors-paint-etch-top), inset 0 -1px 0 var(--colors-paint-etch-ledge),  /* inset-pressed, layer 0 */
                  inset 0 -2px 0 var(--colors-paint-etch-edge);
 ```
 
+- The top shade is the contact layer of `inset-pressed`, the shallowest level, in the etch's own colour.
 - The ledge is a lit line just inside the bottom edge: the floor of the inlay meeting its lower wall.
 - The edge is a shade hairline directly above the ledge, in the light scheme only (its dark alpha is 0), because a white
-  line on a near-white fill is too faint alone.
+  line on a near-white fill is too faint alone. It is a 1px line stacked on the 1px ledge, so its offset is two lines: a
+  named exemption in `insetLengths`.
 - Known risk: the edge puts shade near the bottom, which can read as a raised part's lower bevel. If it does, set the
   edge's alpha to 0 and keep the top shade. Never strengthen the ledge by moving the fill a step deeper: that step is the
   disabled and editable face.
@@ -102,10 +111,12 @@ light at the bottom, every cue **inside** the box, and no cast, outer lip or top
 ## Lamps and holes
 
 - **Emissive (on)** glows: `0 0 6px var(--colors-paint-lamp-glow)`, its own colour at 60%, plus a lit inset on top and a
-  shade inset below (the bevel's top and bottom roles), so it reads as a lens.
+  shade inset below (the bevel's top and bottom roles), so it reads as a lens. The glow is emitted light, not depth, so it
+  is a named exemption in `insetLengths`.
 - **Hole (off)**: light from above shades its upper wall and catches its lower inner wall, so the lit line is *inside* the
-  hole (a half-pixel inset at the bottom), never a ring around it:
-  `inset 0 1px 1.5px var(--colors-paint-hole-wall), inset 0 -.5px 0 var(--colors-paint-hole-lip)`.
+  hole (a half-pixel inset at the bottom), never a ring around it. The wall is the contact layer of `inset-pressed`, in
+  the hole's own colour:
+  `inset 0 y_0 blur_0 var(--colors-paint-hole-wall), inset 0 -.5px 0 var(--colors-paint-hole-lip)`.
 - An **indicator on a moving part** (a knob's pointer) is recessed into that part.
 
 ## States
