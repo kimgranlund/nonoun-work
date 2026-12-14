@@ -462,3 +462,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1022: ui-materials forced colours keep marks drawn as background, gradient, mask or clip-path (2026-12-14)
 
 - note: plugins/design/skills/ui-materials/scripts/check.mjs matches an answering forced-colors rule by exact selector string only, so a forced-colors rule written with a different selector form (for example a compound or descendant selector) is not credited; no criterion names this.
+
+## T-1023: ui-materials a part with a border width paints its bevel on that border (2026-12-14)
+
+- note: check.sh --changed prints "nothing to check" for this diff, so criterion #4's second half is satisfied but exercises no checker; the real evidence is the ui-materials check.mjs run.
