@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1017 | [1017-geometry-nesting-floor](https://github.com/kimgranlund/nonoun-work/issues/144) | ui-geometry nested corners floor at half the container radius | feature | L2 | P2 | none | 🟡 claimed |
 | T-1018 | [1018-geometry-ring-floor](https://github.com/kimgranlund/nonoun-work/issues/145) | ui-geometry focus ring width has a 2px floor | bug | L2 | P2 | none | 🔵 ready |
 | T-1019 | [1019-geometry-emit-scope](https://github.com/kimgranlund/nonoun-work/issues/146) | ui-geometry --emit css --scope writes a registered scope length | feature | L2 | P2 | none | 🔵 ready |
 | T-1020 | [1020-geometry-inset-elevation](https://github.com/kimgranlund/nonoun-work/issues/147) | ui-geometry elevation gains an inset series for recesses | feature | L2 | P2 | none | 🔵 ready |
@@ -14,4 +13,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1026 | [1026-materials-paint-css](https://github.com/kimgranlund/nonoun-work/issues/153) | ui-materials request.mjs --css emits paint roles for any palette | feature | L2 | P2 | none | 🔵 ready |
 | T-1027 | [1027-colors-family-on-solid](https://github.com/kimgranlund/nonoun-work/issues/154) | ui-colors family files carry the on-solid label colour | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 981 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 982 done, 31 dropped (git log or .NNNN-* folders)
+
+## Open follow-ups
+
+- decide: plugins/design/skills/ui-geometry/SKILL.md:91 the "Mixed corners stay at or under h/2" line was reworded (dropped "Measure the rendered shape"), which no criterion names; confirm the trim was intended (likely a size limit). (from T-1017: ui-geometry nested corners floor at half the container radius (2026-12-14))
+- decide: plugins/design/AGENTS.md ui-geometry row records the T-1017 divergence for the next sync, as the ticket Context asks. (from T-1017: ui-geometry nested corners floor at half the container radius (2026-12-14))

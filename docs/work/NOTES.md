@@ -470,3 +470,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1024: ui-materials nested presets use @scope before the toggle chain (2026-12-14)
 
 - note: criteria #1 and #2 are doc-content criteria checked by reading the diff; no command can go red for them beyond absence, which the base (no 'Nesting presets' text) shows.
+
+## T-1017: ui-geometry nested corners floor at half the container radius (2026-12-14)
+
+- decide: plugins/design/skills/ui-geometry/SKILL.md:91 the "Mixed corners stay at or under h/2" line was reworded (dropped "Measure the rendered shape"), which no criterion names; confirm the trim was intended (likely a size limit).
+- decide: plugins/design/AGENTS.md ui-geometry row records the T-1017 divergence for the next sync, as the ticket Context asks.

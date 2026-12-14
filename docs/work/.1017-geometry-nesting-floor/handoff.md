@@ -3,7 +3,7 @@ id: T-1017
 issue: 144
 title: "ui-geometry nested corners floor at half the container radius"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,16 @@ ui-geometry nested corners floor at half the container radius (issue #132).
 - `plugins/design/skills/ui-geometry/references/equations.md` (curvature and nesting sections) and the identities in `plugins/design/skills/ui-geometry/SKILL.md` state the new rule.
 - `cd plugins/design/skills/ui-geometry && node --test` exits 0, and `node scripts/docs.mjs --check` and `node scripts/terms.mjs --check` exit 0 there.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 145d70c66317
+- Changed: see commits
+- Commits: 07ea006 T-1017: ui-geometry nested corners floor at half the container radius; 3adb5d0 T-1017: scope names the generated tokens.css and inspector geometry-runtime; 09d2680 T-1017: record lane T-1017-t1017
+- Check: 1 `inward` implements the rule; affine `--containers` hosted control r - d_c is 5 at n 14, 13 at n ...: pass
+- Check: 2 (red) identity test holds R/2 <= r_child <= R for every inset > 0, with a negative control: pass
+- Check: 3 equations.md (curvature and nesting sections) and SKILL.md identities state the new rule: pass
+- Check: 4 `node --test` exits 0 in ui-geometry, and `docs.mjs --check` and `terms.mjs --check` exit 0: pass
+- Check: 5 `check-packaging.py` passes and `check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: decide: plugins/design/skills/ui-geometry/SKILL.md:91 the "Mixed corners... -> notes.md
+- Follow-up: decide: plugins/design/AGENTS.md ui-geometry row records the T-1017... -> notes.md
