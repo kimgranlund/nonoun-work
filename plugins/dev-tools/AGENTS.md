@@ -11,6 +11,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships skills for 
 | `macos-build-and-verify` | Build and visually verify the LG Controls Mac app (project-specific) | `/Volumes/kimba/.codex/skills/macos-build-and-verify` |
 | `author-cross-harness-plugins` | One-source plugins for Claude Code and Codex | `~/.claude/skills/author-cross-harness-plugins` |
 | `skill-report-card` | Evidence-backed skill performance report cards | `~/.codex/skills/skill-report-card` |
+| `claude-code-projects` | Prepare a repo for Claude Code cloud sessions; hand work between local and cloud | `/Volumes/kimba/.claude/skills/claude-code-projects` (2026-12-14) |
 
 - `flaky-gates` and `port-zombie-sweep` name each other; keep both here.
 - `closed-loop-run/references/ui-feedback.md` is referenced by name from the design plugin (`dev-tools:closed-loop-run`); keep its path.
