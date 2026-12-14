@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- sdlc: the Claude Code plugin manifest sets `displayName: SDLC`, so the plugin shows as SDLC rather than Sdlc.
+
 ### Fixed
 
 - T-1012: `onboard.py` does not count the generated `sdlc:routes` block toward the root size target; this repo's root `AGENTS.md` keeps its shared invariants and moves the rest to `docs/references/maintainer-guide.md`.
