@@ -45,8 +45,17 @@ One table per setting, keyed by its own attribute. A preset is a shorthand that 
 [data-chroma="mono"]               { /* line-and-mono.md */ }
 ```
 
-Selector tables compose only when all four attributes sit on one element. Where a page nests settings (a lit region inside
-an Outline page), use inherited toggles: each value a custom property that is empty while it holds and `initial` while
+Selector tables compose only when all four attributes sit on one element.
+
+**Nesting presets.** Where a region carries a whole preset (all four settings), write each preset's table as
+`@scope ([data-material="<id>"]) to ([data-material]:not([data-material="<id>"]))`. The scope root is the region that
+names the preset; the limit is any region that names another preset, so the outer table stops at the inner region and the
+inner preset wins below it, in both nesting orders, with no toggles. Without the `to (...)` limit, scoping proximity still
+lets the inner table win the properties both tables set, but a property only the outer table sets leaks into the inner
+region. Keep the toggle chain below for nesting single settings (a lit region inside a page whose other settings come from
+elsewhere) and for targets without `@scope`.
+
+Where a page nests single settings (a lit region inside an Outline page), use inherited toggles: each value a custom property that is empty while it holds and `initial` while
 not; each entry `var(<lit toggle>) var(<fill toggle>) <value>`, valid only while every toggle holds; a token the last valid
 entry in pass order; the tokens declared again on every element that carries a setting or a scheme. Build the fallback
 chain so the last pass is tried first, test the chain by evaluating it, and write an empty toggle as `/**/` where a style

@@ -155,6 +155,7 @@ system has more than two.
 
 Render each component in every material preset × scheme, and at least one off-preset combination (Flat + frosted, Physical + mono):
 
+- [ ] nested presets: render one part in a preset region nested inside another, in both orders, and assert a property only the outer table sets (an inner Physical part's `background-color` is its face, not Outline's `transparent`); a table without the `to (...)` limit lets the outer-only property leak
 - [ ] every part's box is identical across materials (compare `getBoundingClientRect()`)
 - [ ] a part with a border width paints its bevel on that border, and its width is the same in every material
 - [ ] every part's attributes agree with its tokens, and overlays use all three
