@@ -16,6 +16,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1024 | [1024-materials-scope-nesting](https://github.com/kimgranlund/nonoun-work/issues/151) | ui-materials nested presets use @scope before the toggle chain | feature | L1 | P2 | none | 🔵 ready |
 | T-1025 | [1025-materials-recess-series](https://github.com/kimgranlund/nonoun-work/issues/152) | ui-materials recess, pressed, display and etch shadows use the inset series | feature | L2 | P2 | none | 🔵 ready |
 | T-1026 | [1026-materials-paint-css](https://github.com/kimgranlund/nonoun-work/issues/153) | ui-materials request.mjs --css emits paint roles for any palette | feature | L2 | P2 | none | 🔵 ready |
-| T-1027 | [1027-colors-family-on-solid](https://github.com/kimgranlund/nonoun-work/issues/154) | ui-colors family files carry the on-solid label colour | feature | L2 | P2 | none | 🔵 ready |
+| T-1027 | [1027-colors-family-on-solid](https://github.com/kimgranlund/nonoun-work/issues/154) | ui-colors family files carry the on-solid label colour | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 977 done, 31 dropped (git log or .NNNN-* folders)
