@@ -439,6 +439,20 @@ def selftest():
               and lines(d3) == devs(d3) and 'test -f out.txt' in devs(d3)[0] and rc_b == 0 and len(devs(d3)) == 1)
         (repo / 'out.txt').unlink()
 
+        # T-1007: a (red) criterion whose span is a subshell starting with ( gets its checkpoint, or a deviation when skipped
+        sub = '- (red) `( r=$PWD; cd "$r" && test -f out.txt )`'
+        d = task(sub)
+        rc, out, err = run_main(['record', str(d), '--attempt-id', 'A1'])
+        e = entries(d)
+        check('T-1007: a subshell (red) span is recorded as a pre-edit red checkpoint',
+              rc == 0 and len(e) == 1 and e[0]['phase'] == 'pre-edit' and e[0]['result'] == 'red'
+              and e[0]['span'] == '( r=$PWD; cd "$r" && test -f out.txt )')
+        d = task(sub)
+        rc, out, _ = run_main(['audit', str(d), '--attempt-id', 'A1'])
+        check('T-1007: a skipped subshell (red) control makes deviations print a process deviation naming it',
+              rc == 0 and out.rstrip().endswith('audit: missing') and len(devs(d)) == 1
+              and 'test -f out.txt' in devs(d)[0])
+
         # green at baseline is surfaced, never a red control
         d = task('- (red) `test -f README`')
         rc, out, err = run_main(['record', str(d), '--attempt-id', 'A1'])
