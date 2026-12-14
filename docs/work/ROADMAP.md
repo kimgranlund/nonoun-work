@@ -5,6 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1012 | [1012-root-agents-onboard-clean](https://github.com/kimgranlund/nonoun-work/issues/128) | Root AGENTS.md passes onboard check: managed block and 60-line target | chore | L2 | P2 | none | 🔵 ready |
+| T-1012 | [1012-root-agents-onboard-clean](https://github.com/kimgranlund/nonoun-work/issues/128) | Root AGENTS.md passes onboard check: managed block and 60-line target | chore | L2 | P2 | none | 🟡 claimed |
 
 Closed: 973 done, 31 dropped (git log or .NNNN-* folders)
