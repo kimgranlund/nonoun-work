@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.45] - 2026-12-14
+
 ### Fixed
 
 - T-1013: the issue store refuses clearly in a Claude Code cloud thread, whose proxy refuses GitHub REST writes (HTTP 403): `tickets.py` prints one line naming the cloud proxy and a local session and writes nothing; docs no longer claim cloud threads can file, claim or close tickets or post daily reports; a failed remote id reservation no longer leaves a local id ref.
