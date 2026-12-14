@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- T-1028: `scripts/check-design.sh` runs the design skills' own checks as a gate (`--changed <base>` for one ticket's skills); the maintainer guide, the design `AGENTS.md` and the release procedure name it beside `check.sh`.
+
 ### Changed
 
 - T-1030: `ui-geometry` affine preset gives the control row gap (`2n - 18`, floor 4px) and the gap between surfaces (`4n - 26`) as Affine UI 0.43.0's own rows.
