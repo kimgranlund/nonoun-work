@@ -427,3 +427,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1010: dev-tools ships the claude-code-projects skill (2026-12-13)
 
 - note: red-checkpoint deviations: `redck.py deviations` printed no process deviation lines; the handoff has no (red) criteria.
+
+## T-1009: Onboard in typed repos: migrate v1 topics pairs, extend the refresh rule (2026-12-13)
+
+- note: the red-checkpoint deviation check (redck.py deviations) printed no deviation lines.

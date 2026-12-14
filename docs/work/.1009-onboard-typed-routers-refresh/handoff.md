@@ -3,7 +3,7 @@ id: T-1009
 issue: 125
 title: "Onboard in typed repos: migrate v1 topics pairs, extend the refresh rule"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -25,3 +25,13 @@ Onboard handles typed repos end to end: `migrate-context` removes v1 topics pair
 - An `onboard.py selftest` case: a v1 topics fixture holding `.sdlc/work` and `.sdlc/notes` AGENTS.md/CLAUDE.md pairs migrates with no pair left, and `onboard.py check`, `docs_check.py` and `tickets.py check` exit 0 on it; a mutated copy without the new entries fails (red).
 - `plugins/sdlc/skills/onboard/SKILL.md` states the extended rule: managed blocks in `docs/**/CONTEXT.md`, `docs/**/INDEX.md` and the `sdlc:routes` block of the root `AGENTS.md`; nothing outside a managed block.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-13 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 761320c46bc7
+- Changed: see commits
+- Commits: 1726195 T-1009: onboard migrates v1 topics pairs; refresh rule covers INDEX.md and the routes block; c31c2bd T-1009: record lane T-1009-t1009
+- Check: 1 onboard.py selftest case for v1 topics pairs, with a red mutant: pass
+- Check: 2 SKILL.md states the extended rule: pass
+- Check: 3 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: the red-checkpoint deviation check redck.py deviations printed no... -> notes.md
