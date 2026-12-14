@@ -512,3 +512,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-geometry/scripts/derive.mjs:665 `popupWidth` has no floor at the trigger's width; the kit's menu also holds `min-width: anchor-size(width)` (`components/menu/menu.css:59`).
 - note: plugins/design/skills/ui-geometry/references/lines.md:218 the rows the build added carry the generator's empty-cell placeholder, an em dash, as the 71 placeholder lines at Base sha do (76 now).
 - fix-now: plugins/design/skills/ui-showcase-bento/sources/ui-geometry.json:31 the command has no `--preset standard` while line 25 says its numbers are the standard preset's; the default preset is affine. Predates the build.
+
+## T-1030: ui-geometry affine control row gap and surface gap match Affine UI 0.43.0 (2026-12-14)
+
+- note: the first criterion says "the kit's lines ... (fit.mjs --lines)", but the kit's row gap is max(2M, 4px), so `fit.mjs --lines` reports no single line for it (residual 0.857). The build handles this with a px floor as a third source entry, documented in section 21; it matches the kit at all three sizes.
