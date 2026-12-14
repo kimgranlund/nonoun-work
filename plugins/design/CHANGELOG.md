@@ -4,6 +4,29 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-14
+
+### Added
+
+- T-1026: `ui-materials` `request.mjs --css` prints every paint role as `light-dark()` from a shade, face and ground (`--signal` for the lamp glow), so a system on another palette gets its paint roles without a ui-colors run (issue #138).
+- T-1020: `ui-geometry` elevation gains an inset series for recesses, `--elevation inset-pressed|inset-recessed|inset-display`, in q with its own alpha budget per scheme (issue #142).
+- T-1019: `ui-geometry` `--emit css --scope F` writes a registered `@property --F` scope length so a nested scope re-derives from its own font size; plain `--emit css` output is unchanged (issue #139).
+- T-1027: `ui-colors` family files carry `--colors-<family>-on-solid` (css, json and dtcg), from the system's solid labels, with a `check.mjs` check (issue #137).
+
+### Changed
+
+- T-1021: `ui-geometry` affine preset refit to `@affine-ui/tokens@0.43.0` (card, dialog, list padding, button end and group gap rows), with popup widths in whole steps of h capped at 12h and an icon gap that scales with the mark (issue #133).
+- T-1025: `ui-materials` recess, pressed, display and etch shadows come from ui-geometry's inset series with per-layer `--colors-paint-recess-<k>` roles; `check.mjs` fails a literal px length in them (issue #142).
+- T-1018: `ui-geometry` focus ring width has a 2px floor in every preset, whole px under crisp; `--emit css` writes the ring rows as `round(max(2px, ...), 1px)` (issue #136).
+- T-1017: `ui-geometry` nested corners floor at half the container radius, `clamp(R/2, max(R - inset, inset), R)` (Affine UI D167), for every nested chain; the kit tokens and the inspector runtime are regenerated (issue #132).
+
+### Fixed
+
+- `ui-materials`: nested preset regions use `@scope (...) to (...)` so the nearest material wins, before the inherited-toggle chain; the construction checklist renders a nested region in both orders (T-1024, issue #140).
+- `ui-materials`: a part with a border width keeps it in every material and paints its bevel on that border; a `check.mjs` check refuses a setting block that changes a border width or padding (T-1023, issue #135).
+- `ui-materials`: marks drawn as a background, gradient, mask, image or clip-path get a forced-colours answer (`currentcolor` with `preserve-parent-color`, or a system colour), with a `check.mjs` check (T-1022, issue #134).
+- `ui-geometry` section 13 names `text-box: trim-both cap alphabetic` and a rendered cap-band check for label centring; the showcase asks for the measurement (T-1016, issue #141).
+
 ## [0.11.1] - 2026-12-10
 
 ### Fixed

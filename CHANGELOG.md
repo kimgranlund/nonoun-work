@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.46] - 2026-12-14
+
 ### Added
 
 - T-1026: `ui-materials` `request.mjs --css` prints every paint role as `light-dark()` from a shade, face and ground (`--signal` for the lamp glow), so a system on another palette gets its paint roles without a ui-colors run (issue #138).

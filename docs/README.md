@@ -72,6 +72,7 @@
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
+- [Release 1.0.46](reports/2026-12-14-release-1-0-46.md): wave 9 from Affine UI and Nowind issues: ui-geometry nesting floor, focus ring floor, scope emit, inset series and the Affine 0.43.0 refit; ui-materials bevel on border, `@scope` nesting, recess series and palette-free paint CSS; ui-colors on-solid per family; `lanes.py open` moves a stray `skips.md` T-1015 (`sdlc` 1.6.12, `design` 0.12.0).
 - [Release 1.0.45](reports/2026-12-14-release-1-0-45.md): `dev-tools` gains `app-as-cli` T-1014; the issue store refuses clearly in a cloud thread T-1013 (`sdlc` 1.6.11, `dev-tools` 0.3.0).
 - [Release 1.0.44](reports/2026-12-14-release-1-0-44.md): sdlc shows as SDLC in Claude Code; `onboard.py` leaves the routes block out of the root size target T-1012 (`sdlc` 1.6.10).
 - [Release 1.0.43](reports/2026-12-14-release-1-0-43.md): `dev-tools` gains `claude-code-projects` T-1010; sdlc fixes T-1007 to T-1009, T-1011 (`sdlc` 1.6.9, `dev-tools` 0.2.0).
