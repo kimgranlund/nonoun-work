@@ -194,6 +194,7 @@ Two groups show what holds a layout together: the type scale (equations.md secti
 - Ensure numeric labels agree with visual proportions and selected values.
 - Distinguish progress toward completion from a measurement within a bounded range.
 - Use text or shape as well as color to communicate states and status.
+- For controls, show the label centring measured: the cap band's vertical centre against the box's centre (equations.md section 13), as an offset in px at each label size drawn, under 0.5px when centred.
 
 ## Acceptance criteria
 
