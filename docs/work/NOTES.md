@@ -502,3 +502,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1026: ui-materials request.mjs --css emits paint roles for any palette (2026-12-14)
 
 - note: plugins/design/skills/ui-materials/scripts/request.mjs: `--signal` is also accepted and printed, beyond the four flags criterion #1 names. This is consistent with paint.json's `signal` base (lamp-glow).
+
+## T-1021: ui-geometry affine preset refit to Affine UI 0.43.0 (2026-12-14)
+
+- decide: plugins/design/skills/ui-geometry/references/equations.md:533 the new sentence says the table's rows are fitted at 10, 14 and 22px (also `scripts/derive.mjs:91`), but at n 10 three type rows are off the kit: `unit.type.heading-sm`, `heading-md` and `display-md` (`scripts/derive.mjs:168`) derive 10, 12 and 14, where kit 0.43.0 gives 14, 16 and 20 (`--type-subheading`, `--type-heading`, `--type-display`, matched by value at 14 and 22; `geometry.css:81-90` floors each role with `max()`). They agree at 14 and 22. The lines predate the build and issue #133 does not list them; either model the floor or narrow the sentence.
+- note: plugins/design/skills/ui-geometry/scripts/derive.mjs:151 r_s stays n - 9 (5 at 14) where kit 0.43.0 ships `--radius-nested` r - M, 3 at every n (`geometry.css:51`). Kept on purpose (T-1017, D167) and stated at `references/equations.md:533`.
+- decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:651 the `--containers` Page row prints `G = M / 2 = 15px` for affine at n 14 while the row `layout.grid.g` and its `source` line give 10. Same output at Base sha.
+- decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:147 two kit lengths outside issue #133 have no `source` line and differ at n 14: `--control-row-gap` max(2M, 4px) = 10 against the control row gap 5, and the gap between surfaces H = 30 (kit `geometry.css:231`) against G = 10. The builder reported both; I confirmed the kit side.
+- note: plugins/design/skills/ui-geometry/scripts/derive.mjs:665 `popupWidth` has no floor at the trigger's width; the kit's menu also holds `min-width: anchor-size(width)` (`components/menu/menu.css:59`).
+- note: plugins/design/skills/ui-geometry/references/lines.md:218 the rows the build added carry the generator's empty-cell placeholder, an em dash, as the 71 placeholder lines at Base sha do (76 now).
+- fix-now: plugins/design/skills/ui-showcase-bento/sources/ui-geometry.json:31 the command has no `--preset standard` while line 25 says its numbers are the standard preset's; the default preset is affine. Predates the build.

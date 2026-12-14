@@ -3,7 +3,7 @@ id: T-1021
 issue: 148
 title: "ui-geometry affine preset refit to Affine UI 0.43.0"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,21 @@ ui-geometry affine preset refit to Affine UI 0.43.0 (issue #133).
 - `plugins/design/skills/ui-geometry/SKILL.md` section 21 (or the preset note) names which rows are Affine's own and the kit version 0.43.0.
 - `cd plugins/design/skills/ui-geometry && node --test` exits 0, and `node scripts/docs.mjs --check` and `node scripts/terms.mjs --check` exit 0 there.
 - `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 8cb2b9f65517
+- Changed: see commits
+- Commits: 7652286 T-1021: ui-geometry affine preset refit to Affine UI 0.43.0; c33e7ac T-1021: record lane T-1021-t1021
+- Check: 1 `PRESETS.affine.source` is re-fitted to `@affine-ui/tokens@0.43.0`, the issue's rows match the ki...: pass
+- Check: 2 `derive.test.mjs` holds the new source lines at 10, 14 and 22px and tests the popup-width rule an...: pass
+- Check: 3 `SKILL.md` section 21 (or the preset note) names which rows are Affine's own and the kit version ...: pass
+- Check: 4 `cd plugins/design/skills/ui-geometry && node --test` exits 0, and `node scripts/docs.mjs --check...: pass
+- Check: 5 `python3 scripts/check-packaging.py` passes and `bash plugins/sdlc/scripts/check.sh --changed $SD...: pass
+- Follow-up: decide: plugins/design/skills/ui-geometry/references/equations.md:533 the... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/scripts/derive.mjs:151 r_s stays... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:651 the... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:147 two kit... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/scripts/derive.mjs:665 popupWidth... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/references/lines.md:218 the rows... -> notes.md
+- Follow-up: fix-now: plugins/design/skills/ui-showcase-bento/sources/ui-geometry.json:31... -> notes.md
