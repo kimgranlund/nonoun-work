@@ -488,3 +488,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/skills/ui-geometry/SKILL.md (archetype row) lost "(the nearest archetype, its family, and the page's position on the measured dimensions)". That text moved into the equations.md 'Measuring a page' paragraph, which is not in the criteria. It is probably a SKILL.md size trim, and no text was lost.
 - note: plugins/design/AGENTS.md ui-geometry row carries the T-1019 'differs from source' entry as the handoff Context asks.
+
+## T-1020: ui-geometry elevation gains an inset series for recesses (2026-12-14)
+
+- note: the generated files are in step with their sources. In a throwaway worktree, `npm run build` left a clean `git status` (the committed `geometry-runtime/derive.js` and its `provenance.json` sha256 match `derive.mjs`), the inspector test passed 5/5, and `node scripts/tokens.mjs` left `tokens.css` unchanged.
+- note: `derive.test.mjs:206` checks Σα against the preset's own `inset.budget`, so a changed budget value does not fail it. It is pinned only in the docs and the `terms.json` text, which the tests do not tie to the code.
+- note: `SKILL.md` lost some wording to make room for the new rows: "unknown keys are refused" in the presets row and the `--kappa-*` flag names. Both are still stated elsewhere in the file, and the AGENTS.md row records the change, as the handoff asks.
