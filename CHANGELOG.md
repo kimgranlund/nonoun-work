@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- T-1007: a `(red)` criterion whose command is a `( ... )` subshell now gets its pre-edit red checkpoint, and a skipped control shows as a `process deviation:` (`steps.is_command` read the head token only).
 - T-1009: `onboard.py migrate-context` removes the old `.sdlc/work` and `.sdlc/notes` entry pairs of a `layout: topics` repo, and the onboard refresh rule also covers managed blocks in `docs/**/INDEX.md` and the root `AGENTS.md` routes block.
 - T-1011: `issue_sweep.py sweep` skips the issue store's own `ticket` issues, so filing, claiming or closing a ticket is not reported as news.
 
