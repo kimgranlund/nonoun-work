@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.44] - 2026-12-14
+
 ### Changed
 
 - sdlc: the Claude Code plugin manifest sets `displayName: SDLC`, so the plugin shows as SDLC rather than Sdlc.
