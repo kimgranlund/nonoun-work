@@ -3,7 +3,7 @@ id: T-1014
 issue: 130
 title: "dev-tools ships the app-as-cli skill"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,14 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - The description says when to use the skill (design, retrofit, audit, adding an agent, CLI or MCP door to an app) and what it is NOT for, naming `context:generative-systems` and `dev-tools:author-cross-harness-plugins` by name.
 - `plugins/dev-tools/AGENTS.md` has the Source row, and every skill list that names `claude-code-projects` also names `app-as-cli`.
 - `python3 scripts/check-packaging.py` passes, `claude plugin validate .` passes, and `git diff --check` is clean.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8c1b7d25d46d
+- Changed: see commits
+- Commits: b244da3 T-1014: dev-tools ships app-as-cli; 204c150 T-1014: record lane T-1014-t1014
+- Check: 1 SKILL.md body matches the source except frontmatter and named lines: pass
+- Check: 2 Description gives triggers and NOT-for naming both skills: pass
+- Check: 3 AGENTS.md Source row, and every skill list naming `claude-code-projects` also names `app-as-cli`: pass
+- Check: 4 check-packaging, `claude plugin validate .`, `git diff --check`: pass
+- Follow-up: note: plugins/dev-tools/skills/app-as-cli/SKILL.md:110 pointer sentence... -> notes.md

@@ -441,3 +441,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: No builder-*.md report exists in the artifacts dir, so the "report lists each move" part of criterion #4 had no builder artifact to check; the move list above is the verifier's.
 - note: redck.py deviations printed no `process deviation:` lines; the handoff has no `(red)` criterion.
 - note: docs/references/councils.md now says it and the maintainer guide are "the only places the two meet", consistent with the section that moved.
+
+## T-1014: dev-tools ships the app-as-cli skill (2026-12-14)
+
+- note: `plugins/dev-tools/skills/app-as-cli/SKILL.md:110` pointer sentence and `plugins/dev-tools/AGENTS.md` Source row are the only record of the group D move; close the ticket Outcome with that line so criterion 1's "report names it" holds on record.
