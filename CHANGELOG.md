@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- T-1017: `ui-geometry` nested corners floor at half the container radius, `clamp(R/2, max(R - inset, inset), R)` (Affine UI D167), for every nested chain; the kit tokens and the inspector runtime are regenerated (issue #132).
+
 ### Fixed
 
 - `ui-materials`: nested preset regions use `@scope (...) to (...)` so the nearest material wins, before the inherited-toggle chain; the construction checklist renders a nested region in both orders (T-1024, issue #140).
