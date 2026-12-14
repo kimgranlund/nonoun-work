@@ -101,12 +101,12 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.curvature.r_s` | r − I | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
 | `controls.border.control-inner-radius` | r − b | 1.5n − 10 | 2.25n − 21.25 | n − 7 |
 | `controls.border.heavy-rule` | I | 0.75n − 4.5 | 1.125n − 10.125 | n − 9 |
-| `controls.focus.ring-width-w` | 0.5 | 0.25n − 1.5 | 0.375n − 3.375 | 2 |
+| `controls.focus.ring-width-w` | max(2px, 0.5) | 0.25n − 1.5 | not a line here | 2 |
 | `controls.focus.ring-offset-o` | 0.5 | 0.25n − 1.5 | 0.375n − 3.375 | 0 |
-| `controls.focus.ring-outer-radius` | r + o + w | 2n − 12 | 3n − 27 | n − 4 |
-| `controls.focus.ring-centre-radius` | r + o + w/2 | 1.875n − 11.25 | 2.813n − 25.313 | n − 5 |
-| `controls.focus.clearance-needed` | o + w (each side; ≤ the gap to a neighbour) | 0.5n − 3 | 0.75n − 6.75 | 2 |
-| `controls.focus.inset-ring-radius-hosted-option` | r_o − w/2, drawn inside | 0.875n − 5.25 | 1.313n − 11.813 | n − 10 |
+| `controls.focus.ring-outer-radius` | r + o + w | 2n − 12 | not a line here | n − 4 |
+| `controls.focus.ring-centre-radius` | r + o + w/2 | 1.875n − 11.25 | not a line here | n − 5 |
+| `controls.focus.clearance-needed` | o + w (each side; ≤ the gap to a neighbour) | 0.5n − 3 | not a line here | 2 |
+| `controls.focus.inset-ring-radius-hosted-option` | r_o − w/2, drawn inside | 0.875n − 5.25 | not a line here | n − 10 |
 | `controls.target.t_hit-pointer` | 24px | 24 | 24 | 24 |
 | `controls.target.expansion-of-h-pointer` | max(0, (T_hit − h)/2) each side | 0 | 0 | 0 |
 | `controls.target.expansion-of-h_o-pointer` | max(0, (T_hit − h_o)/2) each side | 0 | not a line here | not a line here |

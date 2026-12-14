@@ -294,16 +294,17 @@ Worked at n = 14, popup, 4 layers, light: offsets of 1, 2, 4 and 8px, blurred 2,
 
 ## 10. Focus rings
 
-A ring of width w sits o outside the control. Its outer edge is concentric with the control's corner.
+A ring of width w sits o outside the control. Its outer edge is concentric with the control's corner. Its width has a px floor, as a hit target does (axiom 7): w = max(minWidth, ½q) with `focus.minWidth` 2px in every preset (WCAG 2.2 SC 2.4.13 asks for an indicator at least as large as a 2 CSS px perimeter). Under crisp, w and o snap to whole px; the ladder preset's w is 2 at n 12 and 14 (½q is 1.125 and 1.875) and 3 at 16.
 
 | Symbol | Equation | standard q | 14px |
 |---|---|---|---|
-| w | ring width | ½ | 2 |
+| w | ring width, max(minWidth, ½q) | ½ | 2 |
 | o | ring offset | ½ | 2 |
 | outer radius | r + o + w | 4 | 16 |
 | stroke-centre radius | r + o + w/2 | 3.75 | 15 |
 | clearance | o + w per side | 1 | 4 |
 | inset ring (an option in a host) | drawn inside, r_o − w/2 | 1.75 | 7 |
+| ring on a control with no inline padding (a text trigger) | drawn on a box expanded I per side, I − (S − a)/2 on an icon side; the control's box and alignment do not move | 1.5 (1 by an icon md) | 6 (4) |
 
 - The clearance must not exceed the gap to a neighbour, or the ring overlaps it. That gap is min(2, I) for free buttons, and m_c for hosted controls, which use the inset ring.
 

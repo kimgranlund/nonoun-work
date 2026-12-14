@@ -55,7 +55,7 @@ export const PRESETS = {
       budget: { light: 0.19, dark: 0.45 },  // B_α: the alphas sum to this, whatever the level
       levels: { raised: 0.5, popup: 1, floating: 1.5, modal: 2 },  // s
     },
-    focus: { width: 0.5, offset: 0.5 },             // ring w and offset o, in q
+    focus: { width: 0.5, offset: 0.5, minWidth: 2 }, // ring w and offset o, in q; minWidth, in px, is w's floor (an accessibility floor, as T_hit)
     targets: { pointer: 24, touch: 44 },            // minimum hit target T_hit, in px (an accessibility floor, not a multiple of q)
     border: { width: 1 },                            // b, in device-independent px
     font: { ascent: 0.96875, descent: 0.2421875, cap: 0.727, charWidth: 0.5 },  // em fractions (Inter-like)
@@ -106,7 +106,7 @@ PRESETS.affine = {
   tracks: { track: ln(0.5, -4, { min: 1 }), meter: ln(1, -8, { min: 2 }), sliderMin: ln(8, -42) },
   widths: { tooltip: ln(16, 16), popover: ln(24, -16), dialog: ln(32, 32), rail: ln(8, -42), panel: ln(16, 16), measure: ln(44, 0), header: ln(6, -34) },
   viewportMargin: ln(2, -8),
-  focus: { width: 2, offset: 0 },
+  focus: { width: 2, offset: 0, minWidth: 2 },
   avatars: { xs: ln(1.5, -4), sm: ln(2, -8), md: ln(3, -17), lg: ln(4, -26), xl: ln(4, -16), xxl: ln(8, -32) },
   spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26) },
   grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12 },
@@ -285,22 +285,26 @@ export function resolveLines(P0, n, density = 'default') {
 /**
  * A crisp preset at n: the insets I and the gutter g_c snap to whole px (round half to even) and the slot S to even px,
  * so every length built from them lands on the pixel grid even where q is odd (at 16px: S = 24, I = 8, g_c = 2, h = 40).
- * Set `crisp: false` to keep exact q.
+ * The focus ring's w and o snap to whole px too. Set `crisp: false` to keep exact q. Crisp or not, w has a px floor:
+ * w = max(focus.minWidth, a·q).
  */
 export function crisp(Praw, n, density = 'default') {
   const P0 = resolveLines(Praw, n, density)
   const u = P0.unit.a * n + P0.unit.b
   if (!(u > 0)) return P0
   // Tethered values resolve at n: an icon size of 'F' is the text size, n px.
-  const P = { ...P0, icons: Object.fromEntries(Object.entries(P0.icons).map(([k, v]) => [k, v === 'F' ? n / u : v])) }
+  // The ring width is a px floor, read in the controls unit: w = max(minWidth, a·q).
+  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = tierUnit(P0, 'controls', n)
+  const P = { ...P0, focus: { ...F0, width: Math.max((F0.minWidth ?? 0) / uC, F0.width) }, icons: Object.fromEntries(Object.entries(P0.icons).map(([k, v]) => [k, v === 'F' ? n / u : v])) }
   if (P.crisp === false) return P
+  const snapC = (x) => roundEven(x * uC) / uC
   const snapQ = (x) => roundEven(x * u) / u
   // The slot snaps to an even px count, so an icon centres on whole px and h = S + 2I stays even (40 at 16px, not 41).
   const slot = (2 * roundEven((P.slot * u) / 2)) / u
   // Icon sizes snap to even px, so each glyph centres in the slot with a whole-px margin (S − a)/2.
   const even = (x) => (2 * roundEven((x * u) / 2)) / u
   const fd = typeof P.frameDepth === 'number' ? snapQ(P.frameDepth) : P.frameDepth
-  return { ...P, frameDepth: fd, slot, icons: Object.fromEntries(Object.entries(P.icons).map(([k, v]) => [k, k === 'full' ? slot : P0.icons[k] === 'F' ? v : even(v)])), inset: Object.fromEntries(Object.entries(P.inset).map(([k, v]) => [k, snapQ(v)])), gutter: snapQ(P.gutter) }
+  return { ...P, frameDepth: fd, slot, icons: Object.fromEntries(Object.entries(P.icons).map(([k, v]) => [k, k === 'full' ? slot : P0.icons[k] === 'F' ? v : even(v)])), inset: Object.fromEntries(Object.entries(P.inset).map(([k, v]) => [k, snapQ(v)])), gutter: snapQ(P.gutter), focus: { ...P.focus, width: snapC(P.focus.width), offset: snapC(P.focus.offset) } }
 }
 
 /** The line grid of a preset whose rhythm is 'line': the module L (the body line, or the running text's line under a `text` dial, to an even px that divides by 4), the half-line, and the three roundings. Px. */
@@ -421,8 +425,9 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('border', 'heavy rule', 'I', i)   // where a system has a second, heavy rule (a bar beside a note, under a header band), it is the inset wide; every other rule is b
 
   const F = { ...PRESETS.standard.focus, ...P.focus }
-  add('focus', 'ring width w', `${F.width}`, F.width)
-  add('focus', 'ring offset o', `${F.offset}`, F.offset)
+  const wRaw = { ...PRESETS.standard.focus, ...preset.focus }.width
+  add('focus', 'ring width w', `max(${F.minWidth ?? 0}px, ${isLine(wRaw) ? lineText(wRaw) : wRaw})${P.crisp === false ? '' : ', to whole px'}`, F.width)
+  add('focus', 'ring offset o', `${{ ...PRESETS.standard.focus, ...preset.focus }.offset}${P.crisp === false ? '' : ', to whole px'}`, F.offset)
   add('focus', 'ring outer radius', 'r + o + w', r + F.offset + F.width)
   add('focus', 'ring centre radius', 'r + o + w/2', r + F.offset + F.width / 2)
   add('focus', 'clearance needed', 'o + w (each side; ≤ the gap to a neighbour)', F.offset + F.width)

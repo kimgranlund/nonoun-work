@@ -209,6 +209,27 @@ test('focus ring: its outer corner is concentric, r + o + w', () => {
   assert.ok(val(rows, 'clearance needed').q <= mc('default') + 1e-9 + 0.5 * 2, 'ring fits the grouped gap')
 })
 
+/**
+ * The ring's faults at every whole n from unit.nMin to 24: w under 2px in the preset as given or in its unsnapped copy
+ * (crisp false), and under crisp, a w or o that is not whole px.
+ */
+const ringFaults = (preset) => {
+  const out = [], whole = (x) => Math.abs(x - Math.round(x)) < 1e-9
+  for (let n = preset.unit.nMin; n <= 24; n++) for (const p of [preset, { ...preset, crisp: false }]) {
+    const rows = derive({ preset: p, n }), w = val(rows, 'ring width w').px, o = val(rows, 'ring offset o').px
+    if (w < 2 - 1e-9) out.push(`${n}: w ${w}px under 2px${p === preset ? '' : ' unsnapped'}`)
+    if (p === preset && p.crisp !== false && !(whole(w) && whole(o))) out.push(`${n}: w ${w}px, o ${o}px not whole under crisp`)
+  }
+  return out
+}
+
+test('focus ring meets its px floor', () => {
+  for (const [name, p] of Object.entries(PRESETS)) assert.deepEqual(ringFaults(p), [], name)
+  // A negative control: with no floor, the ladder ring is under 2px at n 12 and 14.
+  const bad = ringFaults({ ...PRESETS.ladder, focus: { ...PRESETS.ladder.focus, minWidth: 0 } })
+  for (const n of [12, 14]) assert.ok(bad.some((f) => f.startsWith(`${n}: w`)), `minWidth 0 passes at n ${n}: ${bad.join('; ')}`)
+})
+
 test('hit targets: 32px controls meet 24px pointer targets; touch needs 6px each side', () => {
   const rows = derive()
   close(val(rows, 'expansion of h (pointer)').px, 0)
