@@ -14,6 +14,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `scripts/check-design.sh --changed` also runs every skill whose code names a changed skill's files, so a ui-colors change reruns ui-materials (T-1034).
 - `ui-geometry`: `--emit css` keeps every floored, capped and snapped row as an exact `max()`/`min()`/`clamp()`/`round()` form, so each emitted value equals `derive()` at every n; no row is dropped (T-1032).
 - `ui-materials`: `check.mjs` pins every paint role's alpha in `references/paint-pin.json` and names a role that moved; `check.mjs --update-pin` records a deliberate change (T-1035).
 - `ui-colors`: `system.mjs` refuses (exit 2) a `familyNames` value that is a role name, so a family's `--colors-<family>-on-solid` never collides with a role variable (T-1031).
