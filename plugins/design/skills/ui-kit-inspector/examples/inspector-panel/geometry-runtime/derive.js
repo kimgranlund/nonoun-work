@@ -10,6 +10,7 @@
 //   node derive.mjs --lines [--preset affine]   (adds each length's line a·n + b)
 //   node derive.mjs --whole [--preset affine] [--from 10 --to 24]   (where each length is whole px with nothing snapped; exit 1 on a fractional row the preset does not name)
 //   node derive.mjs --emit css|json [--preset affine]   (custom properties, each a line in the font size, with an exact em fallback)
+//   node derive.mjs --emit css --scope F [--scope-selector ':root, [data-scope]']   (each line in var(--F), a registered length each scope sets to its 1em)
 // Prints every length of a scope as a multiple of the unit q and in px. Every length is a line in n; --lines prints it.
 // Under the default preset, affine, q is one px, so the q column and --card <d> are px; a caller that needs the earlier
 // answers names its preset (--preset ladder).
@@ -720,19 +721,22 @@ export function wholeness({ preset = PRESETS.standard, from, to = 24, ...o } = {
 /**
  * What a kit reads: one entry per row that is a line, with its custom property, the declaration that computes it from
  * the font size of the element that uses it (1em, left unresolved in an unregistered property), and its fallback at n = 16 as an exact ratio in em (never truncated digits).
+ * With o.scope = 'F' each declaration reads var(--F) in place of 1em: a registered length the scope sets to its own 1em (scopeCss).
  */
 export function emit(o = {}) {
+  if (o.scope !== undefined && !/^[a-zA-Z_][\w-]*$/.test(o.scope)) throw new Error('--scope is a custom property name without its leading --, such as F')
+  const u = o.scope ? `var(--${o.scope})` : '1em'
   const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
-  const out = [], names = new Set(), ring = ringEmit(o), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
+  const out = [], names = new Set(), ring = ringEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
   for (const r of lines(o)) {
     const rg = ring?.[r.id]
     if ((!r.line && !rg) || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
     const name = `--${r.id.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
-    if (names.has(name)) throw new Error(`emit: two rows would share the name ${name}`)
+    if (names.has(name) || name === `--${o.scope}`) throw new Error(`emit: two rows would share the name ${name}`)
     names.add(name)
     const em = rg ? at16.get(r.id) / 16 : (r.line.a * 16 + r.line.b) / 16, ratio = frac(em)
     if (ratio === null) continue
-    out.push({ id: r.id, name, line: rg ? null : r.line, text: rg ? rg.text : lineText(r.line), px: r.px, css: rg ? rg.css : css(r.line), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
+    out.push({ id: r.id, name, line: rg ? null : r.line, text: rg ? rg.text : lineText(r.line), px: r.px, css: rg ? rg.css : css(r.line, u), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
   }
   return out
 }
@@ -747,25 +751,34 @@ const RING_ROWS = [['controls.focus.ring-width-w', 1, 0], ['controls.focus.ring-
  * built on them is its raw line less its share of w and o, plus that share of the CSS w and o. Null when the raw ring is
  * not a line, or the ring needs neither floor nor snap (affine: w = 2 at every n), so its rows stay plain lines.
  */
-function ringEmit(o) {
+function ringEmit(o, u = '1em') {
   const preset = o.preset ?? PRESETS.standard, F = { ...PRESETS.standard.focus, ...preset.focus }, crispOn = preset.crisp !== false
   const raw = new Map(lines({ ...o, preset: { ...preset, [RAW_RING]: true } }).map((r) => [r.id, r.line]))
   const Lw = raw.get(RING_ROWS[0][0]), Lo = raw.get(RING_ROWS[1][0]), min = F.minWidth ?? 0
   if (!Lw || !Lo || (!crispOn && Lw.a === 0 && Lw.b >= min)) return null
   const rnd = (x) => (crispOn ? `round(${x}, 1px)` : x)
-  const W = rnd(min ? `max(${fmt(min)}px, ${css(Lw)})` : css(Lw)), O = rnd(css(Lo))
+  const W = rnd(min ? `max(${fmt(min)}px, ${css(Lw, u)})` : css(Lw, u)), O = rnd(css(Lo, u))
   const wText = `w = max(${fmt(min)}, ${lineText(Lw)})`, oText = `o = ${lineText(Lo)}`
   const out = {}
   for (const [id, kw, ko] of RING_ROWS) {
     const L = raw.get(id); if (!L) continue
     const rest = { a: L.a - kw * Lw.a - ko * Lo.a, b: L.b - kw * Lw.b - ko * Lo.b }, clean = (x) => Math.round(x * 1e9) / 1e9
     rest.a = clean(rest.a); rest.b = clean(rest.b)
-    const terms = [...(rest.a || rest.b ? [css(rest)] : []), ...(kw ? [kw === 1 ? W : `${fmt(kw)} * ${W}`] : []), ...(ko ? [ko === 1 ? O : `${fmt(ko)} * ${O}`] : [])]
+    const terms = [...(rest.a || rest.b ? [css(rest, u)] : []), ...(kw ? [kw === 1 ? W : `${fmt(kw)} * ${W}`] : []), ...(ko ? [ko === 1 ? O : `${fmt(ko)} * ${O}`] : [])]
     out[id] = { css: terms.length === 1 ? terms[0] : `calc(${terms.join(' + ')})`, text: `${rest.a || rest.b ? `${lineText(rest)} + ` : ''}${[kw && `${kw === 1 ? '' : fmt(kw)}w`, ko && 'o'].filter(Boolean).join(' + ')}; ${kw ? wText : ''}${kw && ko ? ', ' : ''}${ko ? oText : ''}${crispOn ? `, ${kw && ko ? 'each ' : ''}to whole px` : ''}` }
   }
   return out
 }
-const css = ({ a, b }) => (a === 0 ? `${fmt(b)}px` : `calc(${fmt(a)} * 1em${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${fmt(Math.abs(b))}px`})`)
+/**
+ * --emit css --scope F: --F registered as a <length>, so each scope's computed --F is its own font size in px, set on
+ * the scope selector with every line beside it, so a nested scope re-derives from its own n and an element with
+ * another font size inside a scope reads the scope's lengths.
+ */
+function scopeCss(E, o) {
+  const F = `--${o.scope}`, sel = o.scopeSelector ?? ':root, [data-scope]'
+  return `/* ${o.preset.name ?? 'preset'}: every length as a line in ${F}, a registered length each scope (${sel}) sets to its own font size, so an element with another font size inside it reads the scope's lengths. */\n@property ${F} { syntax: "<length>"; inherits: true; initial-value: 16px; }\n${sel} {\n  ${F}: 1em;\n${E.map((e) => `  ${e.name}: ${e.css}; /* ${e.text} */`).join('\n')}\n}`
+}
+const css = ({ a, b }, u = '1em') => (a === 0 ? `${fmt(b)}px` : `calc(${fmt(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${fmt(Math.abs(b))}px`})`)
 
 /** A row's stable id: tier.group.symbol, lower-case, with runs of other characters as one hyphen. */
 export const rowId = (tier, group, symbol) => [tier, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')

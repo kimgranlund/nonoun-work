@@ -21,9 +21,9 @@ Read the row whose question is open. Paths are relative to this file.
 | Which system does an existing project follow? | `references/fit.md` | Fitting, auditing or comparing a project's lengths |
 | What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas and packing belong to ui-showcase-bento |
 | Which archetype is a preset or a page, or what are an archetype's dials? | `node scripts/derive.mjs --archetype <name>`; `references/archetypes.json`; `references/equations.md` › 20 | Asked for a named character (editorial, fashion, an instrument), or classifying a fitted project |
-| Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or evaluate `scripts/observe.js` in the page and score the result with `node scripts/archetypes.mjs observed.json` (the nearest archetype, its family, and the page's position on the measured dimensions); `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
+| Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or evaluate `scripts/observe.js` in the page and score the result with `node scripts/archetypes.mjs observed.json`; `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
 | How do I define another system? | Presets, below, and `PRESETS.standard` in `scripts/derive.mjs` | Writing a preset file; unknown keys are refused |
-| Which lengths are whole px unrounded, on what line? | `derive.mjs --whole`, `--lines`, `--emit css`, `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
+| Which lengths are whole px unrounded, on what line? | `derive.mjs --whole`, `--lines`, `--emit css` (`--scope F` when elements set their own font size), `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
 
 
 ## Axioms

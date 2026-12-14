@@ -730,3 +730,41 @@ test('a shell: the header is a row, and the docking width is panel + measure + 2
   assert.equal(new Map(derive({ preset: PRESETS.affine, n: 14 }).map((r) => [r.id, r.px])).get('layout.width.header'), 50)
   assert.ok(!derive({ n: 14 }).some((r) => r.id === 'layout.width.docking-width'))
 })
+
+// --emit css --scope F: the lines read a registered length the scope sets to its own 1em, so an element with another font size inside it reads the scope's.
+import { spawnSync as runSync } from 'node:child_process'
+const emitCss = (...args) => { const r = runSync(process.execPath, [new URL('./derive.mjs', import.meta.url).pathname, '--emit', 'css', ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout }
+const decls = (text) => [...text.matchAll(/^ {2}(--[\w-]+): (.+?);(?: \/\*.*\*\/)?$/gm)].map((m) => [m[1], m[2]])
+/** What the scoped output gets wrong against the unregistered one: [] when it is right. */
+function scopeFaults(scoped, plain, F, sel) {
+  const faults = [], scopeDecl = `  --${F}: 1em;`
+  const props = scoped.match(/@property\b/g) ?? []
+  if (props.length !== 1) faults.push(`${props.length} @property rules`)
+  if (!scoped.includes(`@property --${F} { syntax: "<length>"; inherits: true; initial-value: 16px; }`)) faults.push(`no <length> @property --${F}`)
+  const lines = scoped.split('\n'), at = lines.indexOf(scopeDecl)
+  if (at < 0) faults.push(`no ${scopeDecl.trim()}`)
+  else if (lines[at - 1] !== `${sel} {`) faults.push(`--${F} is not set on ${sel}`)
+  lines.forEach((l, i) => { if (i !== at && l.includes('1em')) faults.push(`1em outside the scope declaration: ${l.trim()}`) })
+  const S = decls(scoped).filter(([k]) => k !== `--${F}`), P = decls(plain)
+  if (S.length !== P.length) faults.push(`${S.length} lines, the unregistered output has ${P.length}`)
+  P.forEach(([k, v], i) => {
+    const [sk, sv] = S[i] ?? []
+    if (sk !== k) faults.push(`line ${i} is ${sk}, not ${k}`)
+    else if (sv !== v.replaceAll('1em', `var(--${F})`)) faults.push(`${k}: ${sv} does not keep a and b of ${v}`)
+  })
+  return faults
+}
+
+test('--emit css --scope F: one registered <length>, set to 1em on the scope selector, and every line in var(--F) with the a and b of the unregistered output', () => {
+  for (const preset of ['ladder', 'affine']) {
+    const plain = emitCss('--preset', preset), scoped = emitCss('--preset', preset, '--scope', 'F')
+    assert.deepEqual(scopeFaults(scoped, plain, 'F', ':root, [data-scope]'), [], preset)
+    assert.ok(decls(scoped).some(([k, v]) => k === '--controls-control-h' && /^calc\(-?[\d.]+ \* var\(--F\)( [+-] [\d.]+px)?\)$/.test(v)), `${preset}: h is calc(a * var(--F) + b px)`)
+    // negative control: a copy that leaves one line on 1em fails the check
+    const leaky = scoped.replace(/(--controls-control-h: calc\([\d.]+ \* )var\(--F\)/, '$11em')
+    assert.notEqual(leaky, scoped)
+    assert.ok(scopeFaults(leaky, plain, 'F', ':root, [data-scope]').length > 0, 'a line left on 1em passes')
+  }
+  const own = emitCss('--preset', 'ladder', '--scope', 'size', '--scope-selector', '.scope')
+  assert.deepEqual(scopeFaults(own, emitCss('--preset', 'ladder'), 'size', '.scope'), [])
+})
