@@ -17,7 +17,7 @@ How to write the specimen fragments and their stylesheet so a sheet passes the c
 
 How a part is painted belongs to ui-materials: its token contract, the light model, line and mono rendering, and the rule that an unlit mode has no direction (`ui-materials/SKILL.md`, `references/fills.md`). Write the material tokens from there. This sheet adds three constraints of its own:
 
-- **No paint may change a box.** Draw lines as inset rings or shadows, never `border`, because the checker compares every box across modes and materials and fails on any move.
+- **No paint may change a box.** The checker compares every box across modes and materials and fails on any move. A border is allowed when its width is the same in every mode and material, because it then moves nothing; only its colour may change. A part's bevel follows ui-materials' rule: on the border when the part has a border width, inset otherwise (`ui-materials/references/lighting.md`). Draw any other line as an inset ring or shadow, which takes no space.
 - **The tile is the ground, one step off the faces.** With ui-colors, put the tile on step 2 (`bg-subtle`) and the page on step 1 (`bg`), so a flat dialog or menu on a step-1 face separates from its tile by fill alone, with the grid off too. Which role paints a face is ui-materials' rule (`ui-materials/references/fills.md`).
 - **Shade from an opaque colour when combining ui-colors with ui-materials.** ui-colors' `--colors-shadow` is already a 14% mix, so shadow alphas built on it come out about seven times too faint. Use `--colors-gray-12` in light modes and `#000` in dark.
 
