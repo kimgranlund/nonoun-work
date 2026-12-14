@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `ui-colors`: `system.mjs` refuses (exit 2) a `familyNames` value that is a role name, so a family's `--colors-<family>-on-solid` never collides with a role variable (T-1031).
 - `ui-showcase-bento`: the authoring sheet keeps the no-paint-changes-a-box rule without forbidding a constant-width `border`, and a part's bevel follows ui-materials (T-1029).
 
 ## [1.0.46] - 2026-12-14
