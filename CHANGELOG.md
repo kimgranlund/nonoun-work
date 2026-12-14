@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- T-1005: in a GitHub-store ticket root without numbered folders, `close` runs the duplicate follow-up check against closed tickets (`strip_prefix` drops the dot of `.<slug>`); new selftest cases cover that root and an issue closed by hand on GitHub.
 - T-1004: `lanes.py finish` honors a chain step's `## Skipped` verifier entry, as `tickets.py close` does.
 
 ## [1.0.40] - 2026-12-13
