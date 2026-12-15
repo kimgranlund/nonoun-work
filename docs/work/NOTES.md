@@ -534,3 +534,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/AGENTS.md wireframe-review row records the T-1033 differs-from-source change as the handoff requires.
 - note: `references/review-patterns.md` and `assets/recipes/review-patterns.*` do not exist in the tree, which supports taking the evidence-comparison, interval-timeline and allocation families out of contract.json instead of restoring them.
+
+## T-1036: ui-geometry emit checked in headless Chrome (2026-12-14)
+
+- note: plugins/design/skills/ui-geometry/SKILL.md Commands and Files sections reword lines unrelated to T-1036 (for example the derive.test.mjs and observe.test.mjs descriptions); harmless but not called for.
+- note: the derive.mjs fix is a real emit bug (`2 * round(...)` bare product, unparseable in Chrome) found by this check; the 1.0.47 "Still UNVERIFIED" item is now verified, and the factory may want a changelog line.

@@ -5,10 +5,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1036 | [1036-emit-browser-check](https://github.com/kimgranlund/nonoun-work/issues/163) | ui-geometry emit checked in headless Chrome | feature | L2 | P2 | none | 🟡 claimed |
 | T-1037 | [1037-ci-design-gate](https://github.com/kimgranlund/nonoun-work/issues/164) | Release CI runs the design gate | chore | L1 | P2 | none | 🟡 claimed |
 
-Closed: 999 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1000 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
