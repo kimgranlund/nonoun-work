@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/check-design-browser.sh` renders the four `wireframe-review` review-pattern families in Chromium, Firefox and WebKit; release CI installs Firefox for it (T-1046).
+
 ### Fixed
 
 - `ui-geometry` `--emit css --preset affine-editorial` writes its four nested corner rows exactly at 10 and 11 px, and `check-emit-browser.mjs` checks the editorial preset (T-1049).
