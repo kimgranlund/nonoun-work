@@ -185,6 +185,77 @@ PRESETS.affine = {
   },
 }
 
+/**
+ * Affine's theme inputs (tokens/themes in affine-ui, D75): the kit's own names in camel case, each at its default. A
+ * theme names only what it moves; affineTheme() rebuilds every line of the affine preset that reads one, so a theme's
+ * page margin, dialog padding or type roles follow from its inputs as the kit's do. Lengths in px, factors and shares
+ * as multiples. Not geometry, so not here: colour, material, faces, a label's case and tracking.
+ */
+export const AFFINE_INPUTS = {
+  marginOffset: -1, // M = S − F + marginOffset, never under the border
+  radiusSlope: 1, radiusOffset: -6, // r = slope·F + offset, never under 0
+  surfaceShare: 0.5, cornerFactor: 1, // a surface's corner share·H; a dialog's adds corner·M
+  rowGapFactor: 2, fieldGapFactor: 1, groupGapFactor: 0.5, // ×M, ×M, ×H
+  surfaceFactor: 1, dialogFactor: 1, regionFactor: 1, pageFactor: 1, // ×S, ×H, ×S, ×H
+  titleStep: 2, subheadingOffset: -2, headingOffset: 0, displayOffset: -10, roleGap: 2, // title F + step; S + offsets; display 2S + offset
+  tiersContent: 1.5, tiersBrand: 2, tiersContentText: 2, tiersBrandText: 4,
+  endCellShare: 1, endEmptyShare: 0.5, // ×H
+}
+
+/**
+ * An affine preset under theme inputs (AFFINE_INPUTS, any subset): every line that reads one, rebuilt. M is floored at
+ * the border b = 1, so each multiple of M carries that floor and each multiple of H the line S + 2b under it (`over`).
+ */
+export function affineTheme(name, inputs = {}, why = {}) {
+  const bad = Object.keys(inputs).filter((k) => !(k in AFFINE_INPUTS))
+  if (bad.length) throw new Error(`${name}: unknown theme input${bad.length > 1 ? 's' : ''} ${bad.join(', ')}; known: ${Object.keys(AFFINE_INPUTS).join(', ')}`)
+  const v = { ...AFFINE_INPUTS, ...inputs }, A = PRESETS.affine, m0 = v.marginOffset - 8
+  const M = ln(1, m0, { min: 1 })
+  const kM = (k, floor = k) => ln(k, k * m0, { min: floor })
+  const kH = (k) => ln(4 * k, k * (2 * m0 - 8), { over: [ln(2 * k, -6 * k)] })
+  const kS = (k) => ln(2 * k, -8 * k)
+  const plusS = (L, k) => ({ ...L, a: L.a + 2 * k, b: L.b - 8 * k, ...(L.over ? { over: L.over.map((o) => ({ ...o, a: o.a + 2 * k, b: o.b - 8 * k })) } : {}) })
+  const type = {}
+  for (const [col, c] of [['sm', -2], ['md', 0], ['lg', 2]]) {
+    const lead = ln(1, -8), f9 = c < 0 ? { min: 9 } : {}
+    type[`label-${col}`] = [ln(1, c - 2, c <= 0 ? { min: 9 } : {}), lead]
+    type[`body-${col}`] = [ln(1, c, f9), lead]
+    type[`title-${col}`] = [ln(1, c + v.titleStep), lead]
+    type[`subheading-${col}`] = [ln(2, 2 * c - 8 + v.subheadingOffset), lead]
+    type[`heading-${col}`] = [ln(2, 2 * c - 8 + v.headingOffset), lead]
+    type[`display-${col}`] = [ln(4, 4 * c - 16 + v.displayOffset), lead]
+  }
+  for (const id of ['kicker-lg', 'kicker-md', 'kicker-sm', 'code']) type[id] = A.type[id]
+  return {
+    ...A, name, inputs: v,
+    inset: { compact: M, default: M, loose: M },
+    soft: ln(v.radiusSlope, v.radiusOffset, { min: 0 }),
+    surfaceRadius: { share: v.surfaceShare, corner: v.cornerFactor },
+    cardDepths: [0, { name: 'inset', ...M }, { name: 'text-edge', ...kM(2) }, { name: 'slot', ...kS(1) }, { name: 'control', ...kH(1) }],
+    levels: { ...A.levels, panel: kS(v.regionFactor), page: kH(v.pageFactor) },
+    levelGutterCap: kM(2),
+    widths: { ...A.widths, rail: plusS(kH(1), 2), header: plusS(kH(1), 1) },
+    spacing: { ...A.spacing, fieldGap: kM(v.fieldGapFactor), popover: M, dialog: kH(v.dialogFactor), groupGap: kH(v.groupGapFactor), rowGap: kM(v.rowGapFactor, 4), surfaceGap: kH(v.pageFactor) },
+    grid: { ...A.grid, gutter: kM(2), inset: M },
+    dials: { ...A.dials, cardDepth: kS(v.surfaceFactor) },
+    type, typeOrder: { ...A.typeOrder, gap: v.roleGap, displayGap: 2 * v.roleGap },
+    spaceTiers: { product: { text: 0, factor: 1 }, content: { text: v.tiersContentText, factor: v.tiersContent }, brand: { text: v.tiersBrandText, factor: v.tiersBrand } },
+    ends: { cell: v.endCellShare, empty: v.endEmptyShare },
+    reasons: { ...why }, source: {},
+  }
+}
+
+// Two of Affine's themes, as their theme files set them (affine-ui tokens/themes; the parity test holds each to the
+// package's build of it). The colour-only themes change no length; Soft and Roomy and Glass are not carried yet.
+PRESETS['affine-square-dense'] = affineTheme('affine-square-dense', {
+  marginOffset: -3, radiusSlope: 0, radiusOffset: 0, surfaceShare: 0, cornerFactor: 0, rowGapFactor: 1,
+  surfaceFactor: 0.5, dialogFactor: 0.5, regionFactor: 0.5, pageFactor: 0.5,
+}, { theme: 'Square and Dense (D81, D92): square controls, cards and dialogs, M = F − 11, controls one margin apart, half the padding of a card, a dialog, a sidebar and the page' })
+PRESETS['affine-editorial'] = affineTheme('affine-editorial', {
+  radiusSlope: 0, radiusOffset: 3, surfaceShare: 0, titleStep: 4, subheadingOffset: 2, headingOffset: 6, displayOffset: 0, roleGap: 4,
+  tiersContent: 2, tiersBrand: 3, tiersContentText: 4, groupGapFactor: 1, pageFactor: 1.5, surfaceFactor: 1.5, endEmptyShare: 1,
+}, { theme: 'Editorial (D76, D81, D94): a 3px corner, square cards, the type roles pushed apart (title F + 4, heading S + 6, display 2S, 4px between roles), content and brand tiers of 2 and 3 with content text +4, a whole H between fields, 1.5H page margin, 1.5S card padding, a whole H at an empty button end' })
+
 /** The preset an answer uses when none is named. */
 export const DEFAULT_PRESET = 'affine'
 
@@ -290,7 +361,7 @@ const roundEven = (x) => { const r = Math.round(x); return Math.abs((x % 1) - 0.
  */
 export const isLine = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.a === 'number' && typeof v.b === 'number'
 /** A line's value at n, in px. */
-export const lineAt = (v, n) => { let x = v.a * n + v.b; if (v.min !== undefined) x = Math.max(x, v.min); if (v.max !== undefined) x = Math.min(x, v.max); return x }
+export const lineAt = (v, n) => { let x = v.a * n + v.b; if (v.over) for (const o of v.over) x = Math.max(x, lineAt(o, n)); if (v.min !== undefined) x = Math.max(x, v.min); if (v.max !== undefined) x = Math.min(x, v.max); return x }
 
 /** The preset keys whose values, or whose members' values, may be lines. `levels` and `type` are resolved apart. */
 const LINE_KEYS = ['slot', 'gutter', 'soft', 'frameDepth', 'viewportMargin', 'columnMin', 'levelGutterCap']
@@ -330,7 +401,7 @@ export function applySpace(P, space = 'product') {
   const f = T[space].factor, inner = Math.max(1, f / 2), k = (l, x) => (isLine(l) && x !== 1 ? { ...l, a: l.a * x, b: l.b * x } : l)
   const sp = { ...P.spacing, surfaceGap: k(P.spacing?.surfaceGap, f), dialog: k(P.spacing?.dialog, inner) }
   const type = Object.fromEntries(Object.entries(P.type).map(([id, [m, kk]]) => [id, [id.startsWith('display') ? k(m, f) : m, kk]]))
-  return { ...P, spaceFactor: f, spacing: sp, type, levels: { ...P.levels, page: k(P.levels.page, f) }, dials: { ...P.dials, cardDepth: k(P.dials?.cardDepth, inner) } }
+  return { ...P, spaceFactor: f, sectionBase: P.dials?.cardDepth, spacing: sp, type, levels: { ...P.levels, page: k(P.levels.page, f) }, dials: { ...P.dials, cardDepth: k(P.dials?.cardDepth, inner) } }
 }
 
 /**
@@ -579,11 +650,12 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   // cardRadius 'level': a radius steps by one inset per level out, whatever the padding: a nested control r − I (floored at r/2 by inward), a control r, a card r + I, a dialog r + 2I.
   // cardRadius 'surface': a card, popover or panel corner is h/2 and a dialog's h/2 + I, whatever the padding; a card inside a card is one level in, r.
   const surfR = P.cardRadius === 'surface', levelR = P.cardRadius === 'level' || surfR, flatR = (P.cardRadius ?? 'concentric') === 'control' || levelR
-  const rCtl = surfR ? from('controls', X.h(density)) / 2 : from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
+  const sr = P.surfaceRadius ?? { share: 0.5, corner: 1 }
+  const rCtl = surfR ? sr.share * from('controls', X.h(density)) : from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
   const cardR = (c) => (flatR ? rCtl : c === 0 || rc === 0 ? from('controls', X.radius(k.card, density)) : c + rc)
-  const flatExpr = surfR ? 'h/2' : levelR ? 'r(κ_control) + I' : 'r(κ_control)'
+  const srText = `${sr.share === 0.5 ? 'h/2' : `${fmt(sr.share)}h`}`, flatExpr = surfR ? srText : levelR ? 'r(κ_control) + I' : 'r(κ_control)'
   P.cardDepths.forEach((c, ci) => add('curvature', `R card-${P.cardDepthNames?.[ci] ?? c}  κ=${flatR ? k.control : k.card}`, flatR ? flatExpr : c === 0 ? 'r(κ)' : rc === 0 ? '0 at κ 0' : 'd + min(r(κ), soft)', cardR(c)))
-  if (levelR) add('curvature', `R dialog  κ=${k.control}`, surfR ? 'h/2 + I' : 'r(κ_control) + 2I', rCtl + from('controls', i))
+  if (levelR) add('curvature', `R dialog  κ=${k.control}`, surfR ? `${srText} + ${sr.corner === 1 ? '' : fmt(sr.corner)}I` : 'r(κ_control) + 2I', rCtl + (surfR ? sr.corner : 1) * from('controls', i))
   const R = cardR(d)
   for (const f of P.nest) {
     const [dd, rr] = X.nested(d, R, f)
@@ -649,7 +721,8 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const Gc = P.grid?.inset !== undefined ? 0 : G
   { const sg = ({ ...PRESETS.standard.spacing, ...P.spacing }).surfaceGap
     add('gap', 'card', sg === undefined ? 'G' : "the preset's own line: the gap between surfaces", sg ?? G) }
-  if (P.spaceTiers) add('gap', 'section', 'tier × S: above a heading that starts a section of text', from('controls', S) * (P.spaceFactor ?? 1))
+  if (P.spaceTiers) { const sb = P.sectionBase ?? preset.dials?.cardDepth, base = isLine(sb) ? lineAt(sb, n) / uT(T) : from('controls', S)
+    add('gap', 'section', 'tier × the card depth before the tier (S): above a heading that starts a section of text', base * (P.spaceFactor ?? 1)) }
   // The flow of a page is spaced in body sizes, whole px when crisp: it does not move with density.
   { const fl = { ...PRESETS.standard.flow, ...P.flow }, uL = uT(T), pr = P[SNAP]
     const fq = (m, key) => {
@@ -1061,7 +1134,7 @@ export function pageLevel(P, W) {
 }
 
 /** Keys a preset may carry besides those of PRESETS.standard. */
-export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder', 'spaceTiers', 'ends']
+export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder', 'spaceTiers', 'ends', 'surfaceRadius', 'inputs']
 
 /** Refuse a preset key the calculator does not read, so a typo never falls back to the standard preset unnoticed. */
 export function validatePreset(p, where = 'preset') {

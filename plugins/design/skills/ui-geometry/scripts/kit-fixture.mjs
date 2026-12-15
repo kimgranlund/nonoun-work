@@ -5,6 +5,8 @@
 //   npm pack @affine-ui/tokens@<version> --ignore-scripts   (in a scratch folder; then tar xzf the .tgz there)
 //   node scripts/kit-fixture.mjs <scratch>/package           writes the fixture from that package's geometry.css
 //   node scripts/kit-fixture.mjs <scratch>/package --check   exits 1 when the committed fixture differs from the package
+//   node scripts/kit-fixture.mjs <scratch>/package --theme square-dense [--check]   the same under one of the package's
+//                                            themes (themes/<id>.css on the root), into references/affine-kit.<id>.json
 // The package is read as data: its scripts never run. Chrome is found as check-emit-browser.mjs finds it
 // (GEOMETRY_CHROME=<binary> picks one); with none it prints "skip: no chrome" and exits 0.
 // Each token is resolved through a registered <length> (--probe: var(--x)), so the browser computes every calc(),
@@ -21,13 +23,15 @@ import { findChrome, chromeFlags } from './check-emit-browser.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const FIXTURE = join(here, '..', 'references', 'affine-kit.json')
+/** The fixture file for a theme of the package, or the base fixture. */
+export const fixtureFile = (theme) => (theme ? join(here, '..', 'references', `affine-kit.${theme}.json`) : FIXTURE)
 export const BASES = Array.from({ length: 13 }, (_, i) => 10 + i)
 export const TIERS = ['product', 'content', 'brand']
 const SENTINEL = -12345
 
 /** The page that resolves every custom property `css` declares, per tier and base. */
-function page(css, names) {
-  return `<!doctype html><html><meta charset="utf-8"><style>
+function page(css, names, theme) {
+  return `<!doctype html><html${theme ? ` data-affine-theme="${theme}"` : ''}><meta charset="utf-8"><style>
 ${css}
 @property --probe { syntax: "<length>"; inherits: false; initial-value: ${SENTINEL}px; }
 </style><body><div id="host"></div><script>
@@ -46,14 +50,16 @@ const pre = document.createElement('pre'); pre.id = 'kit-result'; pre.textConten
 }
 
 /** The fixture for the package folder `pkg`: { package, version, sha256, bases, tiers, tokens: { name: { tier: [px per base] } }, F }. */
-export function resolve(chrome, pkg) {
+export function resolve(chrome, pkg, theme) {
   const meta = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'))
   if (meta.name !== '@affine-ui/tokens') throw new Error(`${pkg} holds ${meta.name}, not @affine-ui/tokens`)
-  const css = readFileSync(join(pkg, 'geometry.css'), 'utf8')
+  if (theme !== undefined && !/^[a-z][a-z0-9-]*$/.test(theme)) throw new Error(`--theme is a theme id such as square-dense, not ${theme}`)
+  const base = readFileSync(join(pkg, 'geometry.css'), 'utf8'), themeCss = theme ? readFileSync(join(pkg, 'themes', `${theme}.css`), 'utf8') : ''
+  const css = base + themeCss
   const names = [...new Set([...css.matchAll(/(--[a-z][a-z0-9-]*)\s*:/g)].map((m) => m[1]))].filter((n) => n !== '--probe')
   const dir = mkdtempSync(join(tmpdir(), 'geometry-kit-')), file = join(dir, 'kit.html')
   try {
-    writeFileSync(file, page(css, names))
+    writeFileSync(file, page(css, names, theme))
     const r = spawnSync(chrome, [...chromeFlags(), '--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=5000', 'file://' + file],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000, maxBuffer: 64 << 20 })
     const m = (r.stdout ?? '').match(/<pre id="kit-result">([\s\S]*?)<\/pre>/)
@@ -63,21 +69,22 @@ export function resolve(chrome, pkg) {
     const lengths = names.filter((n) => TIERS.every((t) => BASES.every((b) => typeof got[`${t}:${b}`][n] === 'number')))
     const tokens = Object.fromEntries(lengths.sort().map((n) => [n, Object.fromEntries(TIERS.map((t) => [t, BASES.map((b) => clean(got[`${t}:${b}`][n]))]))]))
     const F = Object.fromEntries(TIERS.map((t) => [t, BASES.map((b) => got[`${t}:${b}`].F)]))
-    return { package: meta.name, version: meta.version, file: 'geometry.css', sha256: createHash('sha256').update(css).digest('hex'), bases: BASES, tiers: TIERS, F, tokens }
+    return { package: meta.name, version: meta.version, file: theme ? `geometry.css + themes/${theme}.css` : 'geometry.css', ...(theme ? { theme } : {}), sha256: createHash('sha256').update(css).digest('hex'), bases: BASES, tiers: TIERS, F, tokens }
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [pkg, flag] = process.argv.slice(2)
+  const argv = process.argv.slice(2), pkg = argv[0], flag = argv.includes('--check') ? '--check' : undefined
+  const theme = argv.includes('--theme') ? argv[argv.indexOf('--theme') + 1] : undefined, FILE = fixtureFile(theme)
   if (!pkg || !existsSync(join(pkg, 'geometry.css'))) { console.error('usage: node scripts/kit-fixture.mjs <unpacked @affine-ui/tokens folder> [--check]'); process.exit(2) }
   const chrome = findChrome()
   if (!chrome) { console.log('skip: no chrome (set GEOMETRY_CHROME to a Chrome or Chromium binary)'); process.exit(0) }
-  const text = JSON.stringify(resolve(chrome, pkg), null, 1) + '\n'
+  const text = JSON.stringify(resolve(chrome, pkg, theme), null, 1) + '\n'
   if (flag === '--check') {
-    const same = existsSync(FIXTURE) && readFileSync(FIXTURE, 'utf8') === text
+    const same = existsSync(FILE) && readFileSync(FILE, 'utf8') === text
     console.log(same ? 'kit fixture: in step with the package' : 'kit fixture: differs from the package; run without --check to rewrite it')
     process.exit(same ? 0 : 1)
   }
-  writeFileSync(FIXTURE, text)
-  console.log(`kit fixture: ${Object.keys(JSON.parse(text).tokens).length} tokens at ${BASES[0]} to ${BASES.at(-1)}px in ${TIERS.length} tiers -> references/affine-kit.json`)
+  writeFileSync(FILE, text)
+  console.log(`kit fixture: ${Object.keys(JSON.parse(text).tokens).length} tokens at ${BASES[0]} to ${BASES.at(-1)}px in ${TIERS.length} tiers -> references/${FILE.split('/').at(-1)}`)
 }

@@ -273,7 +273,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.border.card-d-inner-radius` | R − b | — | — | 2n − 14 |
 | `layout.grid.m-compact` | max(G, 0.5S): a narrow page's edge, never under a focus ring's room; no tier multiplies it | — | — | 2n − 18 |
 | `layout.grid.column-inset` | G/2: what sits on a column pads itself; the columns have no gap | — | — | n − 9 |
-| `layout.gap.section` | tier × S: above a heading that starts a section of text | — | — | 2n − 8 |
+| `layout.gap.section` | tier × the card depth before the tier (S): above a heading that starts a section of text | — | — | 2n − 8 |
 | `layout.width.header` | 50 | — | — | 6n − 34 |
 | `layout.width.docking-width` | panel + measure + 2M: under it the panel does not fit beside a full measure | — | — | 68n − 36 |
 <!-- /generated:every -->

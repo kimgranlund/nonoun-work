@@ -27,3 +27,20 @@ Every constant a preset fixes, with the standard preset's value. The equations n
 | units, dials | optional: a unit per stratum; default κ per stratum, card depth and density | dials: κ_card ½ |
 | spacing | popover and dialog depth as ratios of d, nesting f | ¾, 1½, ½ |
 | measure, aspects, avatars, ρ_s | characters per line, ratios, avatar ladder, icon stroke ratio | 45 / 66 / 75; 1:1 … 21:9; 4, 5, 6, 8, 10, 20; 3/32 |
+
+## Affine's themes
+
+**affine-square-dense** and **affine-editorial** are two of Affine's themes (`tokens/themes/` in affine-ui), built by `affineTheme(name, inputs)` from the theme inputs in `AFFINE_INPUTS`: the kit's own input names in camel case, each at its default. A theme names only what it moves, and every line of the affine preset that reads one is rebuilt, so the page margin, dialog padding and type roles follow as the kit's do. M is floored at the border, so each multiple of M carries that floor, and each multiple of H the line S + 2b under it. `scripts/kit-parity.test.mjs` holds each to the package's build of that theme (`references/affine-kit.<id>.json`, written by `node scripts/kit-fixture.mjs <package> --theme <id>`) at 10 to 22px in the three tiers.
+
+| Input | Meaning | affine | square-dense | editorial |
+|---|---|---|---|---|
+| marginOffset | M = S − F + offset, never under b | −1 (M = F − 9) | −3 | |
+| radiusSlope, radiusOffset | r = slope·F + offset, never under 0 | 1, −6 | 0, 0 | 0, 3 |
+| surfaceShare, cornerFactor | a surface's corner share·H; a dialog's adds corner·M | ½, 1 | 0, 0 | 0, |
+| rowGapFactor, fieldGapFactor, groupGapFactor | between controls side by side (×M, never under 4px), label to control (×M), between fields (×H) | 2, 1, ½ | 1, , | , , 1 |
+| surfaceFactor, dialogFactor, regionFactor, pageFactor | card padding (×S), dialog padding (×H), sidebar padding (×S), page margin and the gap between surfaces (×H) | 1, 1, 1, 1 | ½, ½, ½, ½ | 1½, , , 1½ |
+| titleStep, subheadingOffset, headingOffset, displayOffset, roleGap | title F + step; sub-heading and heading S + offset; display 2S + offset; least gap between roles from title up (display twice it) | 2, −2, 0, −10, 2 | | 4, 2, 6, 0, 4 |
+| tiersContent, tiersBrand, tiersContentText, tiersBrandText | the space tiers' factors and text steps | 1½, 2, 2, 4 | | 2, 3, 4, |
+| endCellShare, endEmptyShare | a button's icon end and empty end (×H) | 1, ½ | | , 1 |
+
+Colour, material, faces and a label's case and tracking are the theme's too, but not lengths, so not here. The colour-only themes (Mauve and Violet, Sage and Teal) change no length; Soft and Roomy and Glass are not carried yet. Under affine-editorial, `--emit` marks four corner rows nested in its 3px corner (r_o, r_s, r_row and the hosted ring radius) approximate at 10 and 11px: they are clamp(r/2, max(r − M, M), r), which it cannot yet write as CSS; `derive()` and the kit agree on them.

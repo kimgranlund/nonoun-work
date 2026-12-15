@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PRESETS, derive, emit } from './derive.mjs'
+import { PRESETS, derive, emit, affineTheme } from './derive.mjs'
 import { MAP, INPUTS, INTERNAL, GAPS } from './kit-map.mjs'
 
 const KIT = JSON.parse(readFileSync(new URL('../references/affine-kit.json', import.meta.url), 'utf8'))
@@ -59,6 +59,31 @@ test('kit parity: every mapped token equals its affine row at 10 to 22px in the 
   for (const t of ['--small-range-thumb-width', '--page-margin-compact']) assert.ok(unfloored.fail.includes(t), t)
   // negative control: an end share of 0.5 moves the end cell off the kit's default of one h
   assert.ok(parity(KIT, { ...A, ends: { ...A.ends, cell: 0.5 } }).fail.includes('--control-end-cell'))
+})
+
+/** Each theme preset and the package's build of that theme (scripts/kit-fixture.mjs --theme <id>). */
+export const THEMES = { 'affine-square-dense': 'square-dense', 'affine-editorial': 'editorial' }
+const themeKit = (id) => JSON.parse(readFileSync(new URL(`../references/affine-kit.${id}.json`, import.meta.url), 'utf8'))
+
+test('theme parity: each affine theme preset equals the package\'s build of that theme, every mapped token, at 10 to 22px in the three tiers', () => {
+  for (const [preset, id] of Object.entries(THEMES)) {
+    const K = themeKit(id)
+    assert.equal(K.theme, id); assert.equal(K.version, KIT.version, `${id} is read from the same package as the base fixture`)
+    const r = parity(K, PRESETS[preset], { gaps: {} })
+    assert.deepEqual(r.fail, [], `${preset}:\n${r.notes.join('\n')}`)
+    // negative control: the theme's kit is off the plain affine preset
+    assert.ok(parity(K, PRESETS.affine, { gaps: {} }).fail.length > 10, `${id} moves lengths`)
+  }
+  // the builder with no input is the affine preset, token for token
+  assert.deepEqual(parity(KIT, affineTheme('affine', {}), { gaps: {} }).fail, [])
+  // negative control: without the border floor on M, square-dense is off the kit at 10 and 11px, where F − 11 is under 1
+  const sq = PRESETS['affine-square-dense'], unfloored = { ...sq, inset: Object.fromEntries(Object.entries(sq.inset).map(([k, v]) => [k, { a: v.a, b: v.b }])) }
+  assert.ok(parity(themeKit('square-dense'), unfloored, { gaps: {} }).fail.includes('--control-margin'))
+  // negative control: a section gap read from S, not the card depth, is off editorial's (1.5S)
+  const ed = PRESETS['affine-editorial']
+  assert.ok(parity(themeKit('editorial'), { ...ed, dials: { ...ed.dials, cardDepth: { a: 2, b: -8 } } }, { gaps: {} }).fail.includes('--levels-section-gap'))
+  // an unknown input is refused, so a typo never falls back to the default
+  assert.throws(() => affineTheme('x', { pageFactr: 2 }), /unknown theme input/)
 })
 
 test('kit coverage: every length token of the fixture is mapped, an input or an intermediate, once', () => {
