@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1036 | [1036-emit-browser-check](https://github.com/kimgranlund/nonoun-work/issues/163) | ui-geometry emit checked in headless Chrome | feature | L2 | P2 | none | 🔵 ready |
 | T-1037 | [1037-ci-design-gate](https://github.com/kimgranlund/nonoun-work/issues/164) | Release CI runs the design gate | chore | L1 | P2 | none | 🔵 ready |
 | T-1038 | [1038-bento-fixtures-under-load](https://github.com/kimgranlund/nonoun-work/issues/165) | Bento fixture checks hold under load | bug | L1 | P2 | none | 🔵 ready |
-| T-1039 | [1039-wireframe-four-families](1039-wireframe-four-families/handoff.md) | wireframe-review restores four component families | feature | L2 | P2 | none | 🔵 ready |
+| T-1039 | [1039-wireframe-four-families](https://github.com/kimgranlund/nonoun-work/issues/166) | wireframe-review restores four component families | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 997 done, 31 dropped (git log or .NNNN-* folders)
 

@@ -17,10 +17,10 @@ The release CI run executes the design gate: `.github/workflows/release-check.ym
 - Scope: `.github/workflows/release-check.yml`, `docs/references/release.md` (the CI line), `scripts/check-design.sh` only if a check cannot run on Ubuntu.
 - Today CI runs `check-packaging.py` and `check.sh --fast` on ubuntu-24.04 with Node 22 (timeout 15 min). `scripts/check-design.sh` (T-1028) runs 23 checks in about 182 s locally and is not in CI.
 - Checks that need headless Chrome or Playwright must skip cleanly on the runner, or the step installs what they need; pick the cheaper one and say which. Keep `timeout-minutes` within 20.
-- Prove it with `workflow_dispatch` on a branch (`gh workflow run release-check.yml --ref <branch>`), not a tag. No tag, no push to main.
+- The solo pushes nothing and dispatches nothing. Prove the step locally: run the exact step command in a clean clone of the lane (`git clone <lane> <tmp>`, then `bash scripts/check-design.sh` there) and report its last line. The factory dispatches `release-check.yml` on main after landing.
 - outcome metric: the CI job list, before: no design step.
 
 ## Acceptance criteria
-- (red) The workflow has a step that runs `bash scripts/check-design.sh` and its log on a dispatched run shows `design gate: <n> checks, 0 failed`.
-- A dispatched run on the lane branch concludes `success`; the report gives its run id.
+- (red) The workflow has a step that runs `bash scripts/check-design.sh`; `python3 -c "import yaml"`-free check: `grep -n 'check-design.sh' .github/workflows/release-check.yml` prints it after the `check.sh --fast` step.
+- In a clean clone of the lane, `bash scripts/check-design.sh` ends `design gate: <n> checks, 0 failed`; checks that need Chrome or Playwright print a skip line when neither is present, shown by running with `PATH` and the Playwright cache hidden.
 - `python3 scripts/check-packaging.py` exits 0.
