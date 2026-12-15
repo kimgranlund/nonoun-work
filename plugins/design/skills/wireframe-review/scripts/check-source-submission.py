@@ -1,5 +1,5 @@
 import pathlib,sys,json,subprocess,os,tempfile
-s=pathlib.Path(__file__).resolve().parents[1];t=pathlib.Path(tempfile.mkdtemp(prefix='source-submission-check-',dir='/private/tmp'))
+s=pathlib.Path(__file__).resolve().parents[1];t=pathlib.Path(tempfile.mkdtemp(prefix='source-submission-check-'))
 sys.path.insert(0,str(s/'scripts/lib'));from source_submission import submission,seal
 rows=[]
 for mode in ['root','nested','final','custom-final','missing','escape','undeclared']:

@@ -23,6 +23,6 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - outcome metric: the CI design gate's component-variants line, before: FAIL.
 
 ## Acceptance criteria
-- (red) `grep -rn "/private/tmp" plugins/design/skills/*/scripts` prints nothing.
+- `! grep -rn "/private/tmp" plugins/design/skills/*/scripts` exits 0 (no match; the bare grep exits 1 on a clean tree, so the original `(red)` span could not be red-first).
 - `TMPDIR=<a fresh dir> node scripts/check-build.mjs` in the skill exits 0 and its scratch dir is created under that dir.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0.
