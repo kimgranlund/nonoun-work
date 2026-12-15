@@ -24,6 +24,8 @@ For collection-to-task composition, check across engines, widths, schemes and de
 
 After ownership-contract changes, run `check-implementation-ownership.mjs`: all registered pattern declarations, owned CSS/verifier/guidance paths and missing-owner negative controls. Browser support is verified through the linked pattern checks, not by this declaration gate.
 
+After a change to `references/review-patterns.md` or `assets/wireframe.css`, run `check-review-patterns.mjs`: it renders the `html` fence of each review-pattern family (`evidence-comparison`, `interval-timeline`, `allocation`, `kbd`) in headless Chrome at 390 px and 1100 px and fails on overflow or an owned class that does not take effect. It skips without Chrome and covers Chromium only.
+
 For an account/navigation menu, read and adapt assets/recipes/navigation-menu.html with its bundled styles and native popover/anchor behavior, or verify the same behavior in a custom implementation. Replace example destinations with actual routes. Read its contract through style/discovery.json; don't recreate disclosure slot spacing from memory. `check-declarations.mjs PLAYWRIGHT` verifies schemas, negative controls, static reporting and the live recipe.
 
 `check-product-foundation.mjs PLAYWRIGHT OUTPUT` covers controller assembly, dirty approval, rerender persistence, proposal isolation, wrapping navigation and clipped menus, with negative controls. It is an authored fixture, not model efficacy evidence. Check actual text/surface contrast, open-overlay containment, long content and meaningful proposal differences separately from document overflow. No blanket visual pass follows from geometric gates.
