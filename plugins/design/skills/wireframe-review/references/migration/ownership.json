@@ -1088,6 +1088,10 @@
       "treatment": "review source or report"
     },
     {
+      "path": "references/review-patterns.md",
+      "treatment": "review source or report"
+    },
+    {
       "path": "references/runtime-api.json",
       "treatment": "kit source"
     },
