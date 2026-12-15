@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1040 | [1040-variants-tmp-linux](https://github.com/kimgranlund/nonoun-work/issues/167) | component-variants check-build runs on Linux | bug | L1 | P2 | none | 🔵 ready |
+| T-1040 | [1040-variants-tmp-linux](https://github.com/kimgranlund/nonoun-work/issues/167) | component-variants check-build runs on Linux | bug | L1 | P2 | none | 🟡 claimed |
 | T-1041 | [1041-colors-digest-linux](https://github.com/kimgranlund/nonoun-work/issues/168) | ui-colors default output identical on Linux | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1001 done, 31 dropped (git log or .NNNN-* folders)
