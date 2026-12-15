@@ -4,6 +4,16 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.50] - 2026-12-15
+
+### Changed
+
+- design 0.13.0: `ui-geometry` holds the affine preset to `@affine-ui/tokens` 0.45.0 token for token, adds space tiers, Affine type roles and the `affine-square-dense` and `affine-editorial` presets; the four groups are renamed strata, so `--tier` and the row field `tier` become `stratum` (breaking) (#171).
+
+### Fixed
+
+- `ui-geometry` affine output keeps `--unit-type-label` and `--unit-type-label-line`; `fit.mjs` refuses an old `tier` row with exit 2 (T-1044).
+
 ## [1.0.49] - 2026-12-15
 
 ### Added

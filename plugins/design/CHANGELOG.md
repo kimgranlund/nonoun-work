@@ -4,9 +4,22 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15
+
 ### Changed
 
-- `ui-geometry` (#171, breaking): a `lengths.json` row's `tier` field is now `stratum`, `derive.mjs --tier` exits 2 (use `--stratum`), and the affine presets' type roles are re-derived as label, body, title, subheading, heading and display at sm, md and lg; `--emit css` under the affine presets keeps `--unit-type-label` and `--unit-type-label-line` as aliases of label-md, so kit components that read them keep a value, and `fit.mjs` refuses a row that still names `tier` with exit 2 naming `stratum` (T-1044).
+- `ui-geometry`: the four groups are strata (`STRATA`, `--stratum`, the row field `stratum`), so "tier" names only a space tier; `--tier` exits 2 with the new name. `ui-frameworks` manifests and `ui-materials` read `stratum`. Breaking for a reader of `tier` (#171).
+- `ui-geometry`: the affine preset is held to `@affine-ui/tokens` 0.45.0 token for token, at 10 to 22px in its three space tiers, by a fixture evaluated in headless Chrome (`scripts/kit-fixture.mjs`, `references/affine-kit.json`) and `scripts/kit-parity.test.mjs`, with no gap left. The affine type roles are re-derived as label, body, title, subheading, heading and display at sm, md and lg (#171).
+- `ui-geometry`: `--emit css` under the affine presets keeps `--unit-type-label` and `--unit-type-label-line` as aliases of label-md, so kit components that read them keep a value; `fit.mjs` refuses a `lengths.json` row that still names `tier` with exit 2 naming `stratum` (T-1044).
+
+### Added
+
+- `ui-geometry`: Affine's six type roles at sm, md and lg with their floors (`typeOrder`); the space tiers product, content and brand (`spaceTiers`, `--space`, the section gap); a button's end cell and empty end as shares of h (`ends`); the slider handle width and the compact page margin (#171).
+- `ui-geometry`: Affine's theme inputs (`AFFINE_INPUTS`, `affineTheme()`) and the presets `affine-square-dense` and `affine-editorial`, each held to the package's build of that theme (#171).
+
+### Fixed
+
+- `ui-geometry`: `--emit` writes a non-terminating slope as its exact ratio, so the sm and lg range tracks are no longer dropped, and emits the border rows a kit reads (new rows in standard and ladder; no existing value changes); `check-emit-browser.mjs` launches Chrome as root with `--no-sandbox` and finds Playwright's browsers in `PLAYWRIGHT_BROWSERS_PATH` (#171).
 
 ## [0.12.3] - 2026-12-15
 
