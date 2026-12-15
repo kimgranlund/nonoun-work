@@ -1,6 +1,6 @@
 // The affine preset against the kit it is fitted to: references/affine-kit.json, written by scripts/kit-fixture.mjs from
 // a published @affine-ui/tokens. Placement in scripts/kit-map.mjs; the gaps it lists are expected to fail, and one that
-// passes fails the test until it is taken off the list, so the list only shrinks.
+// passes fails the test until it is taken off the list, so the list only shrinks (it is empty at 0.45.0).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -53,6 +53,12 @@ test('kit parity: every mapped token equals its affine row at 10 to 22px in the 
   const flat = parity(KIT, { ...PRESETS.affine, spaceTiers: undefined })
   // (surface and dialog padding are absent: their inner factor max(1, factor / 2) is 1 in every shipped tier)
   for (const t of ['--page-margin', '--levels-section-gap', '--type-display']) assert.ok(flat.fail.includes(t), t)
+  // negative control: the floors that act at small text are what hold the thumb and the compact margin to the kit
+  const A = PRESETS.affine
+  const unfloored = parity(KIT, { ...A, tracks: { ...A.tracks, thumbFloor: 0 }, grid: { ...A.grid, compactFloor: 0 } })
+  for (const t of ['--small-range-thumb-width', '--page-margin-compact']) assert.ok(unfloored.fail.includes(t), t)
+  // negative control: an end share of 0.5 moves the end cell off the kit's default of one h
+  assert.ok(parity(KIT, { ...A, ends: { ...A.ends, cell: 0.5 } }).fail.includes('--control-end-cell'))
 })
 
 test('kit coverage: every length token of the fixture is mapped, an input or an intermediate, once', () => {

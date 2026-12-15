@@ -228,7 +228,8 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `unit.type.subheading-lg` | F + 8q | — | — | 2n − 6 |
 | `unit.type.subheading-lg-line` | size + 6q | — | — | 3n − 14 |
 | `unit.type.leading` | S − F: one leading above every role | — | — | n − 8 |
-| `controls.control.button-end` | the preset's own line: a button's empty end; a text control's stays T | — | — | 2n − 13 |
+| `controls.control.end-cell` | 1h: a button's end that holds an icon or a chevron, before its borders | — | — | 4n − 26 |
+| `controls.control.button-end` | 0.5h: a button's empty end; a text control's stays T | — | — | 2n − 13 |
 | `controls.icon.mark-2-a.sm` | 2·a.sm (an alert's icon) | — | — | 2n |
 | `controls.icon.mark-2-a.sm-label` | k·I at k = 2: the gap scales with the mark | — | — | 2n − 18 |
 | `controls.mark.mark.sm` | a.sm | — | — | n |
@@ -249,6 +250,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `controls.mark.switch-thumb.lg` | a − 4b | — | — | 2n − 12 |
 | `controls.mark.range-thumb.lg` | 0.5·a | — | — | n − 4 |
 | `controls.mark.range-track.lg` | max((a − 8px)/3, b) | — | — | 0.667n − 5.333 |
+| `collections.track.slider-thumb-width` | max(d_c − b, 2b): one width at every size, never under 2 borders | — | — | n − 10 |
 | `collections.width.popup-step` | h: a popup grows in whole steps of h | — | — | 4n − 26 |
 | `collections.width.popup-cap` | 12h: past it an item ends in an ellipsis | — | — | 48n − 312 |
 | `containers.curvature.r-card-inset` | h/2 | — | — | 2n − 13 |
@@ -269,6 +271,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.gap.before-actions-card-d` | d | — | — | 2n − 8 |
 | `containers.border.card-d-inner-padding` | d − b | — | — | 2n − 9 |
 | `containers.border.card-d-inner-radius` | R − b | — | — | 2n − 14 |
+| `layout.grid.m-compact` | max(G, 0.5S): a narrow page's edge, never under a focus ring's room; no tier multiplies it | — | — | 2n − 18 |
 | `layout.grid.column-inset` | G/2: what sits on a column pads itself; the columns have no gap | — | — | n − 9 |
 | `layout.gap.section` | tier × S: above a heading that starts a section of text | — | — | 2n − 8 |
 | `layout.width.header` | 50 | — | — | 6n − 34 |

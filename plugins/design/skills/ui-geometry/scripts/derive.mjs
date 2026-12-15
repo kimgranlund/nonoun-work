@@ -111,13 +111,16 @@ PRESETS.affine = {
   flow: { kicker: 1, heading: 1, paragraph: 1, actions: 2, note: 1, section: 3 },
   icons: { sm: 'F', md: ln(1.5, -4), lg: ln(2, -8), full: ln(2, -8) },
   marks: { checkRadius: ln(0.375, -1), switchWidth: ln(3, -12), badgeDot: ln(1, -9), sizes: { corner: 0.25, switchInset: 4, rangeThumb: 0.5, rangeCut: 8, rangeParts: 3 } },
-  tracks: { track: ln(0.5, -4, { min: 1 }), meter: ln(1, -8, { min: 2 }), sliderMin: ln(8, -42) },
+  tracks: { track: ln(0.5, -4, { min: 1 }), meter: ln(1, -8, { min: 2 }), sliderMin: ln(8, -42), thumbFloor: 2 },
   widths: { tooltip: ln(16, 16), popover: ln(24, -16), dialog: ln(32, 32), rail: ln(8, -42), panel: ln(16, 16), measure: ln(44, 0), header: ln(6, -34) },
   viewportMargin: ln(2, -8),
   focus: { width: 2, offset: 0, minWidth: 2 },
   avatars: { xs: ln(1.5, -4), sm: ln(2, -8), md: ln(3, -17), lg: ln(4, -26), xl: ln(4, -16), xxl: ln(8, -32) },
-  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), buttonEnd: ln(2, -13), rowGap: ln(2, -18, { min: 4 }), surfaceGap: ln(4, -26) },
-  grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12 },
+  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), rowGap: ln(2, -18, { min: 4 }), surfaceGap: ln(4, -26) },
+  grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12, compactFloor: 0.5 },
+  // A button's two ends as shares of h (Affine D85): one that holds an icon or a chevron, and an empty one. A multiple of
+  // 0.5 keeps either whole, since h is even.
+  ends: { cell: 1, empty: 0.5 },
   dials: { cardDepth: ln(2, -8) },
   // Six roles, each at three columns: sm and lg are the whole scale read at text 2px smaller and larger (f = n ∓ 2), so
   // roles keep their order in every column. Label f − 2, body f, title f + 2, sub-heading S(f) − 2, heading S(f), display
@@ -466,7 +469,10 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('control', 'T', '2I (text edge)', 2 * i)
   add('control', 'D', 'I/2 (composite edge)', i / 2)
   const spc = { ...PRESETS.standard.spacing, ...P.spacing }
-  if (spc.buttonEnd !== undefined) add('control', 'button end', "the preset's own line: a button's empty end; a text control's stays T", spc.buttonEnd)
+  if (P.ends) {
+    add('control', 'end cell', `${fmt(P.ends.cell)}h: a button's end that holds an icon or a chevron, before its borders`, P.ends.cell * X.h(density))
+    add('control', 'button end', `${fmt(P.ends.empty)}h: a button's empty end; a text control's stays T`, P.ends.empty * X.h(density))
+  } else if (spc.buttonEnd !== undefined) add('control', 'button end', "the preset's own line: a button's empty end; a text control's stays T", spc.buttonEnd)
   for (const [t, a] of Object.entries(P.icons)) {
     add('icon', `a.${t}`, `${a}`, a)
     add('icon', `a.${t} offset`, 'I + (S − a)/2', i + (S - a) / 2)
@@ -560,6 +566,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('gap', 'popup offset from its trigger', 'd_c (the gap matches the padding inside the popup)', from('controls', dc))
   add('frame', 'host pad', '(h − item)/2', from('controls', X.hostPad(density)))
   add('border', 'd_c inner padding', 'd_c − b (inside the border)', from('controls', dc) - b * u / uT(T))
+  if (P.tracks.thumbFloor !== undefined) add('track', 'slider thumb width', `max(d_c − b, ${P.tracks.thumbFloor}b): one width at every size, never under ${P.tracks.thumbFloor} borders`, Math.max(from('controls', dc) - b * u / uT(T), P.tracks.thumbFloor * b * u / uT(T)))
   const rf = Math.min(from('controls', X.radius(k.frame, density)), P.soft)
   add('curvature', `r_frame  κ=${k.frame}`, 'min(r(κ), soft)', rf)
   add('curvature', 'r_row', 'r_frame − d_c', X.inward(rf, from('controls', dc)))
@@ -636,6 +643,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   }
   add('grid', 'M', stepped ? `${lp}I (${width == null ? 'base' : `at ${width}px`}; ${P.levels.page.narrow}I under ${(P.marginSteps ?? PRESETS.standard.marginSteps)[0]}px, ${P.levels.page.wide}I from ${(P.marginSteps ?? PRESETS.standard.marginSteps)[1]}px)` : `${lp}I`, M)
   add('grid', 'G', P.grid?.gutter !== undefined ? 'the preset\'s own line' : exact ? 'M/2' : 'M/2, snapped to ½q', G)
+  if (P.grid?.compactFloor !== undefined) add('grid', 'M compact', `max(G, ${fmt(P.grid.compactFloor)}S): a narrow page's edge, never under a focus ring's room; no tier multiplies it`, Math.max(G, P.grid.compactFloor * from('controls', S)))
   // A gutterless grid: the columns touch, and what is placed on them pads itself by the column inset (half the gutter).
   if (P.grid?.inset !== undefined) add('grid', 'column inset', 'G/2: what sits on a column pads itself; the columns have no gap', P.grid.inset)
   if (P.grid?.columns !== undefined) add('grid', 'columns', `${P.grid.columns}`, P.grid.columns, true)
@@ -1055,7 +1063,7 @@ export function pageLevel(P, W) {
 }
 
 /** Keys a preset may carry besides those of PRESETS.standard. */
-export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder', 'spaceTiers']
+export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder', 'spaceTiers', 'ends']
 
 /** Refuse a preset key the calculator does not read, so a typo never falls back to the standard preset unnoticed. */
 export function validatePreset(p, where = 'preset') {

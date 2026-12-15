@@ -75,6 +75,8 @@ A role has two numbers m_t and k_t. Its size is s_t = F + m_t·q and its line he
 
 These nest: control box (margin m_c) › content (gutter g_c) › slot S. So the slot sits exactly I in, and h = S + 2I.
 
+**A button's ends (affine, D85).** A preset with `ends: { cell, empty }` sizes a button's two ends as shares of h: the end that holds an icon or a chevron is cell·h (the row `end cell`, before its borders), an empty end empty·h (the row `button end`). Affine sets 1 and 0.5; a multiple of 0.5 keeps either whole, since h is even. Only the button reads them: a text control's end stays T, and a field, select or menu row keeps h.
+
 I may be any value from 0. At I = 0 the control is its slot, h = S, and g_c must also be 0 so that m_c is not negative. Control height over the font size, h/F, is the figure to compare across systems: 2 / 2.29 / 2.57 with the standard insets at n = 14. A system outside that band sets its own `inset`. Checked: "a control with no inset is its slot, and h/F is 2 to 2.57 with the standard insets".
 
 ## 4. Icons in controls
@@ -133,6 +135,8 @@ A mark beside a column of lines (an avatar or an icon beside a title line over a
 | slider hit area | S tall | | 20 |
 | slider thumb | a.md | round | 16 |
 | slider minimum length | 10 | | 40 |
+
+With `tracks.thumbFloor` (affine: 2), a slider's handle is a pill as wide as the row `slider thumb width`, max(d_c − b, thumbFloor·b): the inset inside the border, one width at every size, never under two borders (at 10px text the inset is 0, so it is 2).
 
 Rows and cells:
 
@@ -254,6 +258,7 @@ Write a gap as gap(relation). G alone is the page gutter (section 8).
 
 - **A stepped margin.** `levels.page` is a number (4 in the standard preset, so M is one length at every width) or `{ narrow, base, wide }`, with `marginSteps` giving the two page widths in px at which it changes (600 and 1000 by default): M = narrow·I below the first, base·I between, wide·I from the second. `node scripts/derive.mjs --width W` reports M at W. The gutter G stays half the base margin, so columns do not jump at a step. Marketing carries 2, 4 and 8: its measured pages have a margin of 20px at 390 and 80px at 1440, which at I = 10 is 2I and 8I; the step widths are a starting choice, not measured.
 - **A grid for several column counts.** Where one page holds passages of different column counts on one field, choose U and g so that every count you need divides U + g, and set the margin equal to the gutter. U = 58, g = 2 (Gerstner) gives 1–6, 10 and 12; U + g = 60 is the smallest field for 1–6. The field may also divide vertically into rows on the same counts (a square matrix). Snap u to the device grid as for w (section 12), so the columns line up across every count. `node scripts/derive.mjs --field U --gutter g --width W [--dpr 2]` prints u, the margin and every whole count up to 12 (`--max-columns`) with its column width in units and px. Checked: "every listed count fills the field in whole units".
+- **A compact margin (affine).** With `grid.compactFloor` the row `M compact` is max(G, compactFloor·S), the edge of a page below its compact width: one gutter, floored so that at 10px text it is half a slot (6px), not the 2px of the gutter, since a 2px focus ring needs the room. Affine sets 0.5; the two meet at 14px. No tier multiplies it.
 - **Space tiers (affine).** A preset with `spaceTiers` is read in one of them: product (text +0, factor 1), content (+2, 1.5) and brand (+4, 2), as Affine's `--space-*` scopes. The tier's text step is added to n, so n stays the product text size and F = n + step. The page margin, the gap between surfaces, the section gap (`layout.gap.section`, factor × S, above a heading that starts a section) and the display role take the full factor; the dialog and card depths take the inner factor max(1, factor / 2), which is 1 in all three shipped tiers. At 14px product text: content page 57, section 36, display 57; brand 92, 56, 92. `node scripts/derive.mjs --space content [--n 14]`; with `--emit`, the tier's lines are written in its own font size (1em is F), so a tier scope sets only its font size. Checked: kit parity in every tier at 10 to 22px, and the emitted lines in headless Chrome.
 - **Margin from the measure.** Where text is held to a measure, the page's margin is what the measure leaves, max(M, (W − content) / 2). A page with wide margins and one column (a public service page, an article) has not got a large M; `marginShare` in the profiles records the result (0.17 of the width for civic, 0.03 for instrument), not the constant.
 
@@ -614,7 +619,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 | body-md line | `unit.type.body-md-line` | 2n − 8 | 12 | 20 | 36 |
 | leading | `unit.type.leading` | n − 8 | 2 | 6 | 14 |
 
-Whole px with nothing snapped, n = 10 to 24: 192 lengths checked, 166 whole at every n.
+Whole px with nothing snapped, n = 10 to 24: 195 lengths checked, 169 whole at every n.
 
 | Row | Whole at |
 |---|---|

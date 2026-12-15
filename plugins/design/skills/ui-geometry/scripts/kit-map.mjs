@@ -16,7 +16,7 @@ export const MAP = {
   '--control-icon-lg': 'controls.icon.a.lg',
   '--control-text-edge': 'controls.control.t',
   '--control-end-empty': 'controls.control.button-end',
-  '--control-end-cell': null,
+  '--control-end-cell': 'controls.control.end-cell',
   '--radius-control': 'controls.curvature.r',
   '--radius-nested': 'controls.curvature.r_s',
   '--radius-surface': 'containers.curvature.r-card-slot',
@@ -61,7 +61,7 @@ export const MAP = {
   '--small-range-track-sm': 'controls.mark.range-track.sm',
   '--small-range-track-md': 'controls.mark.range-track.md',
   '--small-range-track-lg': 'controls.mark.range-track.lg',
-  '--small-range-thumb-width': null,
+  '--small-range-thumb-width': 'collections.track.slider-thumb-width',
   '--small-nested-height': 'controls.control.h_o',
   '--levels-field-gap': 'containers.gap.label-control-control-help',
   '--levels-group-gap': 'containers.gap.between-form-fields',
@@ -80,7 +80,7 @@ export const MAP = {
   '--page-gutter': 'layout.grid.g',
   '--page-inset': 'layout.grid.column-inset',
   '--page-margin-regular': 'layout.width.viewport-margin',
-  '--page-margin-compact': null,
+  '--page-margin-compact': 'layout.grid.m-compact',
 }
 
 /** Constants the kit names as inputs: a preset key, not a row. */
@@ -118,6 +118,4 @@ export const INTERNAL = {
 }
 
 /** Tokens that differ from the preset (or have no row), with the plan's gap id, in the product tier. */
-export const GAPS = {
-  '--control-end-cell': 'G6', '--small-range-thumb-width': 'G5', '--page-margin-compact': 'G9',
-}
+export const GAPS = {}
