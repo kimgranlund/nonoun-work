@@ -26,7 +26,8 @@ export function findChrome() {
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   for (const p of fixed) if (p && existsSync(p)) return p
-  for (const cache of [join(homedir(), 'Library/Caches/ms-playwright'), join(homedir(), '.cache/ms-playwright')]) {
+  for (const cache of [process.env.PLAYWRIGHT_BROWSERS_PATH, join(homedir(), 'Library/Caches/ms-playwright'), join(homedir(), '.cache/ms-playwright')]) {
+    if (!cache) continue
     if (!existsSync(cache)) continue
     for (const d of readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse())
       for (const sub of readdirSync(join(cache, d))) {
@@ -35,6 +36,13 @@ export function findChrome() {
       }
   }
   return null
+}
+
+// Chrome's sandbox cannot start as root or on a hosted CI runner, so there --no-sandbox and a disk-backed /dev/shm are
+// added, as ui-showcase-bento/scripts/check-fixtures.mjs does; the page is a local file this script just wrote.
+export function chromeFlags() {
+  const ci = !!process.env.CI || process.getuid?.() === 0
+  return ci ? ['--no-sandbox', '--disable-dev-shm-usage'] : []
 }
 
 /** The declarations `derive.mjs --emit css --preset <name>` prints: [[--name, value]]. */
@@ -72,7 +80,7 @@ export function check(chrome, sets) {
   try {
     writeFileSync(file, page(sets))
     // Chrome can exit non-zero after it has printed the page (a teardown crash), so the verdict is the result element.
-    const r = spawnSync(chrome, ['--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=5000', 'file://' + file],
+    const r = spawnSync(chrome, [...chromeFlags(), '--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=5000', 'file://' + file],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000, maxBuffer: 64 << 20 })
     const m = (r.stdout ?? '').match(/<pre id="emit-result">([\s\S]*?)<\/pre>/)
     if (!m) throw new Error(`no result in the page (chrome exit ${r.status}${r.error ? `, ${r.error.message}` : ''}): ${(r.stderr ?? '').trim().split('\n').slice(-3).join(' | ')}`)

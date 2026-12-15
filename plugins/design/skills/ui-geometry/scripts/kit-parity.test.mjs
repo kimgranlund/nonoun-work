@@ -1,0 +1,90 @@
+// The affine preset against the kit it is fitted to: references/affine-kit.json, written by scripts/kit-fixture.mjs from
+// a published @affine-ui/tokens. Placement in scripts/kit-map.mjs; the gaps it lists are expected to fail, and one that
+// passes fails the test until it is taken off the list, so the list only shrinks.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { PRESETS, derive, emit } from './derive.mjs'
+import { MAP, INPUTS, INTERNAL, GAPS, TIER_GAPS } from './kit-map.mjs'
+
+const KIT = JSON.parse(readFileSync(new URL('../references/affine-kit.json', import.meta.url), 'utf8'))
+const TOL = 1e-4 // the fixture keeps six decimals of the browser's value
+
+/** Every mapped token compared at each base and tier: { fail: [token], fixed: [token], notes: [text] }. */
+export function parity(kit, preset, { gaps = GAPS, tierGaps = TIER_GAPS, map = MAP } = {}) {
+  const cache = new Map(), at = (n) => cache.get(n) ?? cache.set(n, new Map(derive({ preset, n }).map((r) => [r.id, r.px]))).get(n)
+  const fail = new Set(), notes = []
+  for (const [token, id] of Object.entries(map)) {
+    if (!kit.tokens[token]) { fail.add(token); notes.push(`${token}: not in the fixture`); continue }
+    for (const tier of kit.tiers) {
+      if (tier !== 'product' && (tierGaps[token] || gaps[token])) continue
+      kit.bases.forEach((base, i) => {
+        const F = kit.F[tier][i], want = kit.tokens[token][tier][i], got = id === null ? undefined : at(F).get(id)
+        if (got === undefined || !(Math.abs(got - want) <= TOL)) {
+          if (!fail.has(token)) notes.push(`${token} (${id ?? 'no row'}) ${tier} at F ${F}: kit ${want}, preset ${got ?? 'none'}`)
+          fail.add(token)
+        }
+      })
+    }
+  }
+  const expected = new Set(Object.keys(gaps))
+  return { fail: [...fail].filter((t) => !expected.has(t)), fixed: [...expected].filter((t) => !fail.has(t)), notes }
+}
+
+/** Fixture tokens in none of MAP, INPUTS and INTERNAL, and tokens placed twice. */
+export function coverage(kit) {
+  const placed = [MAP, INPUTS, INTERNAL].flatMap((o) => Object.keys(o))
+  return { unplaced: Object.keys(kit.tokens).filter((t) => !placed.includes(t)), twice: placed.filter((t, i) => placed.indexOf(t) !== i) }
+}
+
+test('kit parity: every mapped token equals its affine row at 10 to 22px in the three tiers, but the listed gaps', () => {
+  assert.equal(KIT.package, '@affine-ui/tokens')
+  const r = parity(KIT, PRESETS.affine)
+  assert.deepEqual(r.fail, [], `off the kit:\n${r.notes.filter((n) => r.fail.some((t) => n.startsWith(t))).join('\n')}`)
+  assert.deepEqual(r.fixed, [], 'these gaps now match the kit: take them off GAPS in kit-map.mjs')
+  // negative control: a slot offset of −6 moves S, H and what reads them off the kit
+  const bad = parity(KIT, { ...PRESETS.affine, slot: { a: 2, b: -6 } })
+  assert.ok(bad.fail.includes('--control-slot') && bad.fail.includes('--control-height'), bad.fail.join(', '))
+  // negative control: a gap that matches is reported, so the list cannot hold a fixed gap
+  assert.deepEqual(parity(KIT, PRESETS.affine, { gaps: { ...GAPS, '--control-slot': 'none' } }).fixed, ['--control-slot'])
+  // negative control: a tier the preset does not read fails outside the product tier when it is not a listed tier gap
+  const { '--page-margin': _, ...noTier } = TIER_GAPS
+  assert.ok(parity(KIT, PRESETS.affine, { tierGaps: noTier }).fail.includes('--page-margin'))
+})
+
+test('kit coverage: every length token of the fixture is mapped, an input or an intermediate, once', () => {
+  const c = coverage(KIT)
+  assert.deepEqual(c.unplaced, [], 'place each in kit-map.mjs')
+  assert.deepEqual(c.twice, [])
+  // negative control: a token the kit adds is unplaced
+  assert.deepEqual(coverage({ ...KIT, tokens: { ...KIT.tokens, '--control-new': {} } }).unplaced, ['--control-new'])
+})
+
+/** The groups --emit leaves out, each with its reason; every other row of derive() must be emitted. */
+export const EMIT_EXCLUDED = {
+  text: 'font metrics in em of a typeface, not lengths of the layout',
+  'icon stroke': 'an icon stroke is the icon set\'s, drawn at its own scale',
+  measure: 'a measure in characters; the emitted length is layout.width.measure',
+  media: 'aspect heights at a sample width and avatar sizes are content, not the system',
+  target: 'hit targets are floors in px the geometry is checked against (axiom 7), not lengths it sets',
+}
+
+/** Single rows left out for their own reason. */
+export const EMIT_EXCLUDED_ROWS = { 'layout.grid.columns': 'a count of columns, not a length' }
+
+export function emitGaps(preset, n = 14, emitted = emit({ preset, n })) {
+  const out = new Set(emitted.map((e) => e.id))
+  return derive({ preset, n }).filter((r) => !out.has(r.id) && !EMIT_EXCLUDED[r.group] && !EMIT_EXCLUDED_ROWS[r.id] && !Number.isNaN(r.px)).map((r) => r.id)
+}
+
+test('emit coverage: every affine row is emitted unless its group is excluded with a reason', () => {
+  // Affine only: under the unit presets a snapped row with no exact CSS form is still left out (53 rows of standard, 21
+  // of ladder at n 14), which this overhaul does not change.
+  assert.deepEqual(emitGaps(PRESETS.affine), [])
+  // negative control: an emit that drops the floored thirds (range-track sm) is caught
+  const E = emit({ preset: PRESETS.affine })
+  assert.deepEqual(emitGaps(PRESETS.affine, 14, E.filter((e) => e.id !== 'controls.mark.range-track.sm')), ['controls.mark.range-track.sm'])
+  // a third is written as its ratio, never truncated digits
+  const t = E.find((e) => e.id === 'controls.mark.range-track.sm')
+  assert.match(t.css, /\(1 \/ 3\) \* 1em/); assert.doesNotMatch(t.css + t.fallback, /3333/)
+})

@@ -136,7 +136,8 @@ Paths are relative to this file's folder. Run the calculator by its full path fr
 - `references/terms.json`: this skill's symbols and words, one meaning each, and how the sibling skills use them.
 - `scripts/derive.mjs`: the calculator and its presets, asserted by `scripts/derive.test.mjs`.
 - `references/dimensions.json`: the nine dimensions pages vary along (six named), with each archetype's mean. `node scripts/dimensions.mjs observed.json` places a page on them; `scripts/dimensions.test.mjs` checks it.
-- `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials), with each observable's meaning and scale. `scripts/archetypes.mjs` scores a preset or values on them; `scripts/archetypes.test.mjs` checks the file and dials.
-- `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the other nine and ranks the archetypes; `scripts/observe.test.mjs` matches its names to `references/archetypes.json`.
+- `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials) and each observable's meaning. `scripts/archetypes.mjs` scores a preset or values on them; `scripts/archetypes.test.mjs` checks them.
+- `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds nine and ranks the archetypes; `scripts/observe.test.mjs` checks its names.
 - `scripts/docs.mjs`, `scripts/terms.mjs`: the two checks under Commands.
-- `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page); `ROLES` lists the length roles. `scripts/collect.js` collects lengths in the page. `scripts/fit.test.mjs` tests both on the standard preset and a Tailwind-like project.
+- `scripts/kit-parity.test.mjs`: affine against `references/affine-kit.json` (`scripts/kit-fixture.mjs`) by `scripts/kit-map.mjs`.
+- `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page; `ROLES`, the length roles); `scripts/collect.js` collects lengths in the page; `scripts/fit.test.mjs` tests both.

@@ -760,16 +760,21 @@ export function lines(o = {}) {
   return derive({ ...o, n }).map((r) => {
     const y0 = r.px, y2 = p2.get(r.id), y4 = p4.get(r.id)
     if ([y0, y2, y4].some((y) => y === undefined || Number.isNaN(y)) || Math.abs(y4 - y2 - (y2 - y0)) > 1e-9) return { ...r, line: null }
-    const a = (y2 - y0) / 2, clean = (x) => Math.round(x * 1e9) / 1e9
+    const a = (y2 - y0) / 2, clean = ratio
     return { ...r, line: { a: clean(a), b: clean(y0 - a * n) } }
   })
 }
+
+/** x as the nearest ratio k / d with d up to 256 when it is one to 1e-7 (a third stays a third), else to 1e-9. */
+export const ratio = (x) => { for (let d = 1; d <= 256; d++) { const k = Math.round(x * d); if (Math.abs(x * d - k) < 1e-7) return k / d } return Math.round(x * 1e9) / 1e9 }
 
 /** A line as text: 4n − 26, 1.5n − 4, 3, n. */
 export const lineText = (l) => (l === null ? 'not a line here' : l.a === 0 ? fmt(l.b) : `${l.a < 0 ? '−' : ''}${Math.abs(l.a) === 1 ? '' : fmt(Math.abs(l.a))}n${l.b === 0 ? '' : ` ${l.b < 0 ? '−' : '+'} ${fmt(Math.abs(l.b))}`}`)
 
 /** The groups whose lengths must land on whole px. Text metrics, strokes, media ratios, targets and the measure are not held to it. */
 export const WHOLE_GROUPS = ['control', 'icon', 'mark', 'track', 'curvature', 'frame', 'gap', 'rows', 'grid', 'width', 'focus', 'type', 'flow', 'breakpoint']
+/** The groups --emit writes: the whole-px groups, the scale, and the border rows (a kit reads its inset inside the border, M − B). */
+export const EMIT_GROUPS = ['scale', 'border', ...WHOLE_GROUPS]
 
 /**
  * Where each length is a whole number of px, with nothing snapped: derive() runs with the preset's rounding off (crisp
@@ -800,13 +805,14 @@ export function wholeness({ preset = PRESETS.standard, from, to = 24, ...o } = {
 export function emit(o = {}) {
   if (o.scope !== undefined && !/^[a-zA-Z_][\w-]*$/.test(o.scope)) throw new Error('--scope is a custom property name without its leading --, such as F')
   const u = o.scope ? `var(--${o.scope})` : '1em'
-  const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
+  // lines() keeps a slope to 1e-9, so a third is 0.333333333: a ratio is found to 1e-6 and written exact.
+  const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-6) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
   const out = [], names = new Set(), ring = ringEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
   const span = bounds(o), byN = new Map(span.map((n) => [n, new Map(derive({ ...o, n }).map((r) => [r.id, r.px]))]))
   let snaps
   for (const r of lines(o)) {
     const rg = ring?.[r.id]
-    if ((!r.line && !rg) || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
+    if ((!r.line && !rg) || Number.isNaN(r.px) || !EMIT_GROUPS.includes(r.group)) continue
     // A line held by a floor or a cap at some n is written as max()/min()/clamp() around it; a length built on snapped
     // constants as its line plus each snap in CSS round() (snapEmit). A row that neither gives at every n from unit.nMin
     // to 24 keeps its line, marked approximate with the n where it is off.
@@ -936,9 +942,19 @@ function scopeCss(E, o) {
   const F = `--${o.scope}`, sel = o.scopeSelector ?? ':root, [data-scope]'
   return `/* ${o.preset.name ?? 'preset'}: every length as a line in ${F}, a registered length each scope (${sel}) sets to its own font size, so an element with another font size inside it reads the scope's lengths. */\n@property ${F} { syntax: "<length>"; inherits: true; initial-value: 16px; }\n${sel} {\n  ${F}: 1em;\n${E.map((e) => `  ${e.name}: ${e.css}; /* ${e.text} */`).join('\n')}\n}`
 }
-// Exact to 1e-9, not fmt's three decimals, so a slope such as 1.5625 is written whole.
-const num = (x) => String(Math.round(x * 1e9) / 1e9)
-const css = ({ a, b }, u = '1em') => (a === 0 ? `${num(b)}px` : `calc(${num(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${num(Math.abs(b))}px`})`)
+// Exact, not fmt's three decimals: a slope such as 1.5625 is written whole, and one that does not terminate, such as a
+// third, as its ratio in parentheses, never truncated digits.
+const num = (x) => {
+  for (let d = 1; d <= 256; d++) {
+    const k = Math.round(x * d)
+    if (Math.abs(x * d - k) >= 1e-6) continue
+    let e = d; while (e % 2 === 0) e /= 2; while (e % 5 === 0) e /= 5
+    return e === 1 ? String(Math.round((k / d) * 1e9) / 1e9) : `(${k} / ${d})`
+  }
+  return String(Math.round(x * 1e9) / 1e9)
+}
+const px = (x) => { const t = num(x); return t.startsWith('(') ? `${t} * 1px` : `${t}px` }
+const css = ({ a, b }, u = '1em') => (a === 0 ? (num(b).startsWith('(') ? `calc(${px(b)})` : px(b)) : `calc(${num(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${px(Math.abs(b))}`})`)
 
 /** A row's stable id: tier.group.symbol, lower-case, with runs of other characters as one hyphen. */
 export const rowId = (tier, group, symbol) => [tier, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
