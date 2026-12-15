@@ -548,3 +548,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1041: ui-colors default output identical on Linux (2026-12-14)
 
 - note: the digest was verified on Node 22 and Node 24 on macOS only. The ubuntu-24.04 run (release-check.yml dispatch on main) stays the factory's final proof, as the handoff states.
+
+## T-1042: wireframe-review renders the four review-pattern families (2026-12-15)
+
+- note: plugins/design/skills/wireframe-review/scripts/check-review-patterns.mjs checks Chromium only, which the guide and contract.json evidence say plainly.
