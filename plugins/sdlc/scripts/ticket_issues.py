@@ -8,7 +8,8 @@ store is github; the file store never calls gh.
 Every GitHub call is one REST `gh api -X <method> <path>` (gh_api), never one of the GraphQL-backed gh subcommands,
 which a Claude Code cloud thread's proxy refuses (T-0998). That proxy also refuses every REST write (POST, PATCH,
 DELETE) with HTTP 403 and answers only reads (observed 2026-12-14, T-1013): a write raises GhError with proxy set, and
-tickets.py prints CLOUD_REFUSAL, so issue-store tickets are read-only in a cloud thread. It runs with cwd = the checkout's git toplevel, so the
+tickets.py prints CLOUD_REFUSAL, so issue-store tickets are read-only in a cloud thread, except that `new` writes a
+ticket draft for a local session to file (T-1048). It runs with cwd = the checkout's git toplevel, so the
 path `repos/{owner}/{repo}` resolves from the checkout when <root>/config has no `ticket_repo: OWNER/NAME` line.
 
 Mapping (one issue per ticket):
@@ -962,20 +963,28 @@ def run_cases(here, emit):
             need('Closed: 1 done, 0 dropped' in text and '| T-0001 | [' not in text, text)
         case('hand-closed', c_hand_closed)
 
-        def c_cloud_refuse():  # T-1013: the cloud proxy answers reads and refuses writes; new refuses in one line
+        def c_cloud_refuse():  # T-1013: the cloud proxy answers reads and refuses writes; push refuses in one line
             (C, _), tc, _, crows, cdir = side('cl', numbered=True)
+            rc, out, err = tc(C, 'new', 'idea', 'cloud-seed', 'Cloud seed')  # before the cloud file: a real ticket
+            need(rc == 0 and out.startswith('T-0001 #1 '), (rc, out, err))
+            rows, rf = crows(), json.loads((cdir / 'refs.json').read_text())
             (cdir / 'cloud').write_text('')
-            rc, out, err = tc(C, 'new', 'idea', 'cloud-probe', 'Cloud thread probe')
+            (cdir / 'calls.log').write_text('')
+            rc, out, err = tc(C, 'push', 'T-0001')
             lines = err.strip().splitlines()
             need(rc == 1 and len(lines) == 1 and 'cloud proxy' in lines[0] and 'local session' in lines[0],
                  (rc, out, err))
             log = [json.loads(ln) for ln in (cdir / 'calls.log').read_text().splitlines() if ln.strip()]
-            need(any('GET' in x for x in log) and any('POST' in x for x in log), log)
-            need(not (cdir / 'issues.json').exists() and not (cdir / 'refs.json').exists(), 'the fake remote changed')
-            need(not (C / 'tickets').exists() or not any((C / 'tickets').iterdir()), 'a local ticket folder was written')
-            got = subprocess.run(['git', 'for-each-ref', 'refs/sdlc/ids'], cwd=str(C.parent), env=env,
-                                 capture_output=True, text=True)
-            need(got.returncode == 0 and not got.stdout.strip(), ('local id ref left', got.stdout))
+            need(any('GET' in x for x in log) and any('PATCH' in x for x in log), log)
+            # T-1048: new writes a ticket draft instead of refusing; the remote and the local id refs stay as they were
+            rc, out, err = tc(C, 'new', 'idea', 'cloud-probe', 'Cloud thread probe')
+            need(rc == 0 and (C / 'drafts' / 'cloud-probe.md').is_file() and 'commit and push' in err, (rc, out, err))
+            need(crows() == rows and json.loads((cdir / 'refs.json').read_text()) == rf, 'the fake remote changed')
+            need(sorted(x.name for x in (C / 'tickets').iterdir() if x.is_dir()) == ['0001-cloud-seed'],
+                 'a local ticket folder was written')
+            got = subprocess.run(['git', 'for-each-ref', '--format=%(refname)', 'refs/sdlc/ids'], cwd=str(C.parent),
+                                 env=env, capture_output=True, text=True)
+            need(got.returncode == 0 and got.stdout.split() == ['refs/sdlc/ids/T-0001'], ('local id ref left', got.stdout))
         case('cloud-refuse', c_cloud_refuse)
     return fails
 

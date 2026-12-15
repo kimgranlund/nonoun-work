@@ -11,3 +11,9 @@ Upgrading to the topics layout (`migrate-layout [--dry-run] [--rewrite-refs]`): 
 ## Issue store
 
 A `ticket_store: github` line in `.sdlc/config` makes each ticket a GitHub issue (an optional `ticket_repo: OWNER/NAME` line names the repository, else the checkout's remote). `new` still writes the local handoff and posts the issue, `push <id>` publishes the filled handoff to its GitHub issue, `claim` takes the remote claim ref and writes the local handoff from the issue, and `release` and `close` update the issue; every call is REST `gh api`. `list` prints one line per open ticket, in either store. With no line the file store stays, the default with no GitHub remote or no gh auth.
+
+## Cloud ticket drafts
+
+In a Claude Code cloud thread with `ticket_store: github`, the proxy refuses every GitHub write, so `new` exits 0 with a ticket draft instead: `<work>/drafts/<slug>.md` (`docs/work/drafts/` under `work_root: docs/work`), holding `type`, `slug`, `title` and `size` and the template body, with no id and no issue. Fill in its sections, then commit and push it on the session's `claude/` branch; it reaches main when the user merges that branch. Every other write still refuses in a cloud thread.
+
+From a local session, `drafts` lists the drafts on main and `drafts --apply` files each one through `new` (id, issue, roadmap) with the draft's size and body, then removes the draft. `tickets.py` commits nothing, so commit the new ticket folders and the removed drafts together, in one commit. A malformed draft (no front matter, a missing key, an unknown type, a slug that differs from the file name, a size that is not a level, an `id:` or `issue:` line, no `## Goal` text) is refused by name on stderr and left in place, and the command exits 1.

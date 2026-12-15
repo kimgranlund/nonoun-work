@@ -113,10 +113,11 @@ CLOSED_TICKET = re.compile(r'/\.\d{4}-[^/]*/')
 LINK = re.compile(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 GENERATED_NAME = re.compile(r'^(runs\.jsonl|skips\.md|budget-ack\.md|[a-z][a-z-]*-L\d(-\d+)?\.md|.*\.attempt\.json|.*\.request\.json|.*\.running|.*\.log)$')
 RETRY_NAME = re.compile(r'^[a-z][a-z-]*-L\d-\d+\.md$')
-SDLC_RECORD_DIRS = ('tickets', 'work', 'notes', 'messages', 'evals', 'proposals', 'supervisor', '_templates', 'decompose')
+SDLC_RECORD_DIRS = ('tickets', 'work', 'notes', 'messages', 'evals', 'proposals', 'supervisor', '_templates', 'decompose',
+                    'drafts')  # drafts: ticket drafts a cloud thread wrote (T-1048)
 SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
 TICKET_DIR = re.compile(r'^\.?\d{4}-')
-WORK_RECORD_DIRS = ('archive', 'evals', 'proposals')
+WORK_RECORD_DIRS = ('archive', 'evals', 'proposals', 'drafts')  # drafts: T-1048
 WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES)
 PLANNING_AGE_DAYS = 30
 OTHER_MAX_AHEAD_DAYS = 90
