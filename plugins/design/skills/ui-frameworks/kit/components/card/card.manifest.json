@@ -4,7 +4,7 @@
   "id": "card",
   "kind": "recipe",
   "family": "card",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/tutorials/page-structure/content/",
   "summary": "A framed group of content, such as one item of a set.",
   "element": "div",

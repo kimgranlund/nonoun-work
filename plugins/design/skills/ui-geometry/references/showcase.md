@@ -56,9 +56,9 @@ The group regions are cards at the tile depth, 5q. Their chrome:
 
 The title row keeps the compact gap of a flush title band, d/2 − I, though a tile's title is unpainted and a card's header takes d below it. The sheet is a fixed canvas: d would add 16px to each of the five rows of tiles, and 1,509 + 80 no longer fits the 1,528 usable height. A showcase on a taller canvas may use d.
 
-All listed defaults land on whole pixels; the crisp preset keeps lengths whole at other sizes. Flag any off-grid value (only radii can fall off at odd q). `node ../scripts/derive.mjs --containers` lists the padding, gap and radius of every container.
+All listed defaults land on whole pixels; the crisp preset keeps lengths whole at other sizes. Flag any off-grid value (only radii can fall off at odd q). `node ../scripts/derive.mjs --preset standard --containers` lists the padding, gap and radius of every container.
 
-Derive remaining lengths from the equations, including type sizes and line heights. Marks, tracks, rows and cells (checkbox, radio, switch, slider, meter, progress, tree indent, menu separator, data grid, tabs) are in section 4b of equations.md; floating widths are in its grid section. Every specimen dimension comes from one of these; do not invent a length. Preserve tier boundaries: a control uses its own curvature calculation, independently of its containing card. Geometry does not determine typeface selection or color.
+Derive remaining lengths from the equations, including type sizes and line heights. Marks, tracks, rows and cells (checkbox, radio, switch, slider, meter, progress, tree indent, menu separator, data grid, tabs) are in section 4b of equations.md; floating widths are in its grid section. Every specimen dimension comes from one of these; do not invent a length. Preserve stratum boundaries: a control uses its own curvature calculation, independently of its containing card. Geometry does not determine typeface selection or color.
 
 ## Grouping
 
@@ -136,7 +136,7 @@ The eight pattern minimums were measured on the reference sheet of the 24 patter
 | Meter | Bounded measurement with value, unit, and capacity or range |
 | Data grid | Column headers, at least two data rows, and one focused or selected cell |
 
-Include one annotated construction specimen within an existing entry. Identify its **slot, inset, control height, and concentric radius relationship**. At the default equal tier curvatures, a control inset by d inside a card demonstrates R − d = r. Do not add a twenty-fifth pattern for this annotation.
+Include one annotated construction specimen within an existing entry. Identify its **slot, inset, control height, and concentric radius relationship**. At the default equal stratum curvatures, a control inset by d inside a card demonstrates R − d = r. Do not add a twenty-fifth pattern for this annotation.
 
 Derived treatments that every specimen follows, from equations.md:
 
@@ -202,7 +202,7 @@ Two groups show what holds a layout together: the type scale (equations.md secti
 2. Each entry contains its required anatomy and states; state variants stay within their entry. Each Type and Space specimen contains its required depiction: all 16 type roles, the six gaps and the four paddings.
 3. The full composition fits within the canvas (1280 wide, at least 1,509 tall) at the default parameters, and no element runs into a region's padding.
 4. No component or type role has been scaled down, and no pattern dropped, to compensate for insufficient space.
-5. Dimensions satisfy the geometry equations, including control height, tier radii, nesting, grid closure, each role's size and line height, and every marked gap and padding.
+5. Dimensions satisfy the geometry equations, including control height, stratum radii, nesting, grid closure, each role's size and line height, and every marked gap and padding.
 6. The construction annotation matches the rendered dimensions.
 7. Labels, content, overlays, and comparison states remain readable and unobstructed.
 8. Numeric labels match their visual representations.

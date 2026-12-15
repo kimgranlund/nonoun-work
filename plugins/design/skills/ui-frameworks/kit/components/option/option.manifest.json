@@ -4,7 +4,7 @@
   "id": "option",
   "kind": "component",
   "family": "listbox",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
   "summary": "One option of a listbox.",
   "role": "option",

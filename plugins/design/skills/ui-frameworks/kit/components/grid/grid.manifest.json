@@ -4,7 +4,7 @@
   "id": "grid",
   "kind": "component",
   "family": "grid",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
   "summary": "A table whose cells the user moves among with the arrow keys, to read, select or act on them. It wraps the browser's own table.",
   "role": null,

@@ -4,7 +4,7 @@
   "id": "date-field",
   "kind": "component",
   "family": "date-field",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
   "summary": "A text field for a date the user can type, with a calendar to choose it from.",
   "role": null,

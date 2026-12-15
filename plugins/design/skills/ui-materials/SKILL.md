@@ -38,7 +38,7 @@ Read the row whose question is open. Paths are relative to this file.
 | One system's token names, recipes and components | that system's skill; **instrumental-modernism** is a reference implementation |
 
 When asked to generate any UI, derive the geometry with ui-geometry first, then paint it with this skill. Words the
-siblings own keep their meaning here: surface, ink, role, accent, mode, scheme and theme are ui-colors'; edge, tier
+siblings own keep their meaning here: surface, ink, role, accent, mode, scheme and theme are ui-colors'; edge, stratum
 and elevation levels are ui-geometry's; specimen and group are ui-showcase-bento's ([terms.json](references/terms.json) › `foreign`,
 and its scheme and elevation-level concepts). The one exception is `ground`: ui-colors' word for the page's neutral family
 is this skill's relief value, a public name ([terms.json](references/terms.json) › ground).
@@ -170,7 +170,7 @@ catalogue of every token and input, with its writers and defaults, is [terms.jso
 
 ## Procedure: building a component
 
-1. **Geometry.** Get tier, height, insets, radius, nesting and elevation level from **ui-geometry**. Put no lengths in the paint: shadows take ui-geometry's elevation and inset series, and only the half-pixel and 1px rings and lips are fixed lines (lighting.md).
+1. **Geometry.** Get stratum, height, insets, radius, nesting and elevation level from **ui-geometry**. Put no lengths in the paint: shadows take ui-geometry's elevation and inset series, and only the half-pixel and 1px rings and lips are fixed lines (lighting.md).
 2. **Anatomy.** List the parts. Give each one a layer, relief and face, by job (rule 1). Anything that only informs is a mark.
 3. **Check the rules.** Grounds nest (2), relief alternates (3), pairs are compatible (4).
 4. **States** as attribute moves (rule 5), using the state table in [construction.md](references/construction.md).

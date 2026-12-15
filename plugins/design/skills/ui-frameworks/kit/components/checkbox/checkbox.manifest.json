@@ -4,7 +4,7 @@
   "id": "checkbox",
   "kind": "component",
   "family": "checkbox",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/",
   "summary": "A choice that is on, off, or partly on, and that a form submits when it is on.",
   "role": "checkbox",

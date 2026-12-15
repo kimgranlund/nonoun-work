@@ -4,7 +4,7 @@
   "principles": [
     { "id": "paint-only", "rule": "A material never changes a length.", "why": "Lengths are ui-geometry's; if paint moved a box, switching material would move the layout." },
     { "id": "attributes-not-material", "rule": "A component knows each part's layer, relief and face, never the material.", "why": "A new material is then a new preset, and no component changes." },
-    { "id": "one-term-one-meaning", "rule": "A word names one concept, and a word a sibling skill owns keeps that skill's meaning.", "why": "ui-colors owns ground, surface, ink, role, accent, mode, scheme and theme; ui-geometry owns edge, tier and elevation levels; ui-showcase-bento owns specimen, group and the canvas. Reusing them for something else lets two skills agree on a word and disagree on the paint." }
+    { "id": "one-term-one-meaning", "rule": "A word names one concept, and a word a sibling skill owns keeps that skill's meaning.", "why": "ui-colors owns ground, surface, ink, role, accent, mode, scheme and theme; ui-geometry owns edge, stratum and elevation levels; ui-showcase-bento owns specimen, group and the canvas. Reusing them for something else lets two skills agree on a word and disagree on the paint." }
   ],
   "concepts": [
     { "id": "material", "term": "Material", "group": "material",
@@ -172,7 +172,7 @@
     { "word": "theme", "owner": "ui-colors", "meaning": "a named request with all its modes" },
     { "word": "step", "owner": "ui-colors", "meaning": "a position on a 12-step ramp" },
     { "word": "edge", "owner": "ui-geometry", "meaning": "where content starts or a box ends" },
-    { "word": "tier", "owner": "ui-geometry", "meaning": "controls, collections, containers, layout" },
+    { "word": "stratum", "owner": "ui-geometry", "meaning": "controls, collections, containers, layout" },
     { "word": "specimen", "owner": "ui-showcase-bento", "meaning": "a labelled drawing in a group" },
     { "word": "group", "owner": "ui-showcase-bento", "meaning": "a labelled set of specimens on the canvas" }
   ],

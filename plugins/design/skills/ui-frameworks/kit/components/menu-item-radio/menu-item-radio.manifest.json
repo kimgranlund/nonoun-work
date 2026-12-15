@@ -4,7 +4,7 @@
   "id": "menu-item-radio",
   "kind": "component",
   "family": "menu-button",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A menu item that is one choice of a group in a menu.",
   "role": "menuitemradio",

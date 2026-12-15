@@ -4,7 +4,7 @@
   "id": "calendar",
   "kind": "component",
   "family": "calendar",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/",
   "summary": "One month of days in a grid, for choosing a date.",
   "role": "group",

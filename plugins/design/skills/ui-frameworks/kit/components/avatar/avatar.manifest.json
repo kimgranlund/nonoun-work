@@ -4,7 +4,7 @@
   "id": "avatar",
   "kind": "recipe",
   "family": "avatar",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/",
   "summary": "A small picture or initials that stand for a person or a thing.",
   "element": "span",

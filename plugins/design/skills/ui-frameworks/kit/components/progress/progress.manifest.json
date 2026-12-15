@@ -4,7 +4,7 @@
   "id": "progress",
   "kind": "component",
   "family": "progress",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#progressbar",
   "summary": "How far a task has got, shown as a filled track, or that it is running when how far is not known.",
   "role": "progressbar",

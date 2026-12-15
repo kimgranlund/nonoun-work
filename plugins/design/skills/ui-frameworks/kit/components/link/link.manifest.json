@@ -4,7 +4,7 @@
   "id": "link",
   "kind": "recipe",
   "family": "link",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/link/",
   "summary": "A link: the browser's own anchor, in the kit's ink.",
   "element": "a",

@@ -4,7 +4,7 @@
   "id": "feed",
   "kind": "component",
   "family": "feed",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/feed/",
   "summary": "A list of articles that grows as the user reads, such as a timeline. Page keys move from article to article.",
   "role": "feed",

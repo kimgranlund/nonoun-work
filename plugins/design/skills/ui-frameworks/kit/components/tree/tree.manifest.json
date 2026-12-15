@@ -4,7 +4,7 @@
   "id": "tree",
   "kind": "component",
   "family": "tree",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/",
   "summary": "A list whose items can hold more items, which the user opens and closes. It is one stop in the Tab order.",
   "role": "tree",

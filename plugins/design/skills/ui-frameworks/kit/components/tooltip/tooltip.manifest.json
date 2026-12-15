@@ -4,7 +4,7 @@
   "id": "tooltip",
   "kind": "component",
   "family": "tooltip",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
   "summary": "A short description that appears beside an element while the pointer rests on it or it has focus.",
   "role": null,

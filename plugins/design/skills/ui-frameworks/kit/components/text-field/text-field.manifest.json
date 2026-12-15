@@ -4,7 +4,7 @@
   "id": "text-field",
   "kind": "component",
   "family": "text-field",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/forms/",
   "summary": "One line of text entry: the kit's field around the browser's own input.",
   "role": null,

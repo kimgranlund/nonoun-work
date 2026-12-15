@@ -4,7 +4,7 @@
   "id": "radio-group",
   "kind": "component",
   "family": "radio-group",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
   "summary": "A set of choices of which one can be chosen. It is one form control and one stop in the Tab order.",
   "role": "radiogroup",

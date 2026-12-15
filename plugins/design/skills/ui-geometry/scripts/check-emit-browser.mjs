@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks `derive.mjs --emit css` in headless Chrome: each emitted custom property, read at every whole n from the
-// preset's unit.nMin to 24 under standard, ladder and affine, equals derive() px there within 0.01px.
+// preset's unit.nMin to 24 under standard, ladder, affine and affine-square-dense, and affine's content and brand space tiers (--space, n
+// the tier's own font size), equals derive() px there within 0.01px.
 //   node scripts/check-emit-browser.mjs   one line per preset, a FAIL line per property off derive(); exits 1 on any,
 //                                          and 0 with "skip: no chrome" when no Chrome is found, so CI without Chrome stays green
 //                                          (GEOMETRY_CHROME=<binary> picks one; GEOMETRY_CHROME=none forces the skip)
@@ -13,7 +14,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PRESETS, derive, emit } from './derive.mjs'
+import { PRESETS, derive, emit, applySpace } from './derive.mjs'
 
 const TOL = 0.01, SENTINEL = -12345
 const here = dirname(fileURLToPath(import.meta.url))
@@ -26,7 +27,8 @@ export function findChrome() {
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   for (const p of fixed) if (p && existsSync(p)) return p
-  for (const cache of [join(homedir(), 'Library/Caches/ms-playwright'), join(homedir(), '.cache/ms-playwright')]) {
+  for (const cache of [process.env.PLAYWRIGHT_BROWSERS_PATH, join(homedir(), 'Library/Caches/ms-playwright'), join(homedir(), '.cache/ms-playwright')]) {
+    if (!cache) continue
     if (!existsSync(cache)) continue
     for (const d of readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell-')).sort().reverse())
       for (const sub of readdirSync(join(cache, d))) {
@@ -37,9 +39,16 @@ export function findChrome() {
   return null
 }
 
+// Chrome's sandbox cannot start as root or on a hosted CI runner, so there --no-sandbox and a disk-backed /dev/shm are
+// added, as ui-showcase-bento/scripts/check-fixtures.mjs does; the page is a local file this script just wrote.
+export function chromeFlags() {
+  const ci = !!process.env.CI || process.getuid?.() === 0
+  return ci ? ['--no-sandbox', '--disable-dev-shm-usage'] : []
+}
+
 /** The declarations `derive.mjs --emit css --preset <name>` prints: [[--name, value]]. */
-export function emitted(name) {
-  const out = execFileSync(process.execPath, [join(here, 'derive.mjs'), '--emit', 'css', '--preset', name], { encoding: 'utf8' })
+export function emitted(name, space) {
+  const out = execFileSync(process.execPath, [join(here, 'derive.mjs'), '--emit', 'css', '--preset', name, ...(space ? ['--space', space] : [])], { encoding: 'utf8' })
   return [...out.matchAll(/^\s+(--[\w-]+): (.+?); \/\*/gm)].map((m) => [m[1], m[2]])
 }
 
@@ -72,7 +81,7 @@ export function check(chrome, sets) {
   try {
     writeFileSync(file, page(sets))
     // Chrome can exit non-zero after it has printed the page (a teardown crash), so the verdict is the result element.
-    const r = spawnSync(chrome, ['--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=5000', 'file://' + file],
+    const r = spawnSync(chrome, [...chromeFlags(), '--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=5000', 'file://' + file],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000, maxBuffer: 64 << 20 })
     const m = (r.stdout ?? '').match(/<pre id="emit-result">([\s\S]*?)<\/pre>/)
     if (!m) throw new Error(`no result in the page (chrome exit ${r.status}${r.error ? `, ${r.error.message}` : ''}): ${(r.stderr ?? '').trim().split('\n').slice(-3).join(' | ')}`)
@@ -94,10 +103,13 @@ export function check(chrome, sets) {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
-export const sets = (names = ['standard', 'ladder', 'affine']) => names.map((key) => {
-  const preset = PRESETS[key], ns = []
+/** A name is a preset, or preset-tier for one of its space tiers: that tier's lines, read at n as its own font size. */
+// affine-editorial is left out: its 3px corner nests by clamp(r/2, max(r − M, M), r), which --emit cannot yet write, so
+// four corner rows are marked approximate at 10 and 11px (references/presets.md).
+export const sets = (names = ['standard', 'ladder', 'affine', 'affine-content', 'affine-brand', 'affine-square-dense']) => names.map((key) => {
+  const cut = key.lastIndexOf('-'), [name, space] = key in PRESETS ? [key] : [key.slice(0, cut), key.slice(cut + 1)], preset = space ? applySpace(PRESETS[name], space) : PRESETS[name], ns = []
   for (let n = preset.unit.nMin; n <= 24; n++) ns.push(n)
-  return { key, preset, ns, decls: emitted(key) }
+  return { key, preset, ns, decls: emitted(name, space) }
 })
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -4,7 +4,7 @@
   "id": "listbox",
   "kind": "component",
   "family": "listbox",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
   "summary": "A list from which one option, or several, can be chosen. It is a form control and one stop in the Tab order.",
   "role": "listbox",

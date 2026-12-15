@@ -37,7 +37,7 @@ function derive(n){
   if(r.error||r.status!==0||r.stderr.trim())throw Error('derive.mjs failed at n='+n+': '+(r.error?.message||r.stderr||r.stdout));
   const table=JSON.parse(r.stdout);cache.set(key,table);return table;
 }
-const px=(table,[tier,group,symbol],where)=>{const hit=table.filter(r=>r.tier===tier&&r.group===group&&r.symbol===symbol);if(hit.length!==1||!Number.isFinite(hit[0].px))throw Error('Missing derive row '+[tier,group,symbol].join('/')+' for '+where);return hit[0].px;};
+const px=(table,[stratum,group,symbol],where)=>{const hit=table.filter(r=>r.stratum===stratum&&r.group===group&&r.symbol===symbol);if(hit.length!==1||!Number.isFinite(hit[0].px))throw Error('Missing derive row '+[stratum,group,symbol].join('/')+' for '+where);return hit[0].px;};
 function cell(n,where){
   const t=derive(n),out={};
   for(const [property,row] of Object.entries(rows))out[property]=px(t,row,where);

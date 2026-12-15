@@ -4,7 +4,7 @@
   "id": "stepper",
   "kind": "recipe",
   "family": "stepper",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#aria-current",
   "summary": "The steps of a task in order, showing which are done and which one the user is on.",
   "element": "ol",

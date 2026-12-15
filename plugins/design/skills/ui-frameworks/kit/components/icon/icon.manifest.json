@@ -4,7 +4,7 @@
   "id": "icon",
   "kind": "component",
   "family": "icon",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/decorative/",
   "summary": "One icon from the kit's set, drawn by CSS in the ink of whatever it sits in.",
   "role": null,

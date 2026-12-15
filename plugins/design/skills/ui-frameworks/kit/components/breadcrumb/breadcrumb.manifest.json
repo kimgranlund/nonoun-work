@@ -4,7 +4,7 @@
   "id": "breadcrumb",
   "kind": "component",
   "family": "breadcrumb",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/",
   "summary": "The trail of links from the top of a site to the current page.",
   "role": "navigation",

@@ -4,7 +4,7 @@
   "id": "spinbutton",
   "kind": "component",
   "family": "spinbutton",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/",
   "summary": "A number the user types or steps up and down, in a field with two small buttons.",
   "role": null,

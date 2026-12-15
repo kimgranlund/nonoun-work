@@ -5,7 +5,7 @@
     {
       "id": "one-term-one-meaning",
       "rule": "A word names one concept, and a word a sibling skill owns keeps that skill's meaning.",
-      "why": "ui-geometry owns host, slot, tier and item; ui-materials owns layer, relief, face and material; ui-colors owns role, mode, theme and surface. An agent that loads two of these skills reads one word one way."
+      "why": "ui-geometry owns host, slot, stratum and item; ui-materials owns layer, relief, face and material; ui-colors owns role, mode, theme and surface. An agent that loads two of these skills reads one word one way."
     },
     {
       "id": "one-name-every-target",
@@ -57,7 +57,7 @@
       "not": "Not a recipe. A card or a badge has styles and no behaviour, so it is a recipe with no component.",
       "aliases": [],
       "avoid": [
-        { "word": "control", "why": "ui-geometry's first tier; a dialog or a table is a component and not a control" },
+        { "word": "control", "why": "ui-geometry's first stratum; a dialog or a table is a component and not a control" },
         { "word": "owner", "why": "maison-ui's word" },
         { "word": "widget", "why": "APG's word for the pattern, not for the kit's unit" }
       ],
@@ -241,7 +241,7 @@
   "foreign": [
     { "word": "host", "owner": "ui-geometry", "meaning": "a segmented control or a tab list that holds joined items", "here": "root" },
     { "word": "slot", "owner": "ui-geometry", "meaning": "S, the 5q box that holds a label line or an icon", "here": "part" },
-    { "word": "tier", "owner": "ui-geometry", "meaning": "controls, collections, containers or layout", "here": "a manifest names a component's tier and takes ui-geometry's meaning" },
+    { "word": "stratum", "owner": "ui-geometry", "meaning": "controls, collections, containers or layout", "here": "a manifest names a component's stratum and takes ui-geometry's meaning" },
     { "word": "item", "owner": "ui-geometry", "meaning": "an entry in a frame or a host, such as a menu row or a tab", "here": "used with ui-geometry's meaning" },
     { "word": "preset", "owner": "ui-geometry", "meaning": "a set of geometry constants", "here": "Panda preset, always qualified, for the file a Panda consumer adds" },
     { "word": "layer", "owner": "ui-materials", "meaning": "a part attribute: base or overlay", "here": "cascade layer" },

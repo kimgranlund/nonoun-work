@@ -12,7 +12,7 @@ One file per component, `kit/components/<id>/<id>.manifest.json`. Its fields fal
 
 | Group | Fields | A reader uses it to |
 |---|---|---|
-| Identity | `id`, `kind`, `family`, `tier` | find the component and place it |
+| Identity | `id`, `kind`, `family`, `stratum` | find the component and place it |
 | Intent | `summary` | decide whether it is the one they need |
 | Contract | `role`, `focus`, `tabindex`, `formAssociated`, `attributes`, `resets`, `states`, `parts`, `tokens`, `behaviours`, `keys`, `events`, `messages` | use it, and generate from it |
 | Relations | `family`, `uses`, `writes` | know what else comes with it and what touches what |
@@ -51,7 +51,7 @@ A status is `planned` or `built`. `built` is a claim about evidence: the files e
 | # | Rule | Basis | Check |
 |---|---|---|---|
 | H12 | The registry shall be exactly what `scripts/manifests.mjs` generates from the manifests. | One home per fact: the manifest | `node scripts/manifests.mjs --check`, and a test that edits the registry and expects a failure |
-| H13 | The registry shall have one entry per manifest and none without one. An entry shall keep `kind`, `family`, `tier`, `role` and `focus` unchanged, carry the summary and the path of the manifest, and name only files that exist. The registry shall say that it is generated. | context-system: a registry keeps every field consumers route by | A test, and context-system's `check_registry.py` with a negative control |
+| H13 | The registry shall have one entry per manifest and none without one. An entry shall keep `kind`, `family`, `stratum`, `role` and `focus` unchanged, carry the summary and the path of the manifest, and name only files that exist. The registry shall say that it is generated. | context-system: a registry keeps every field consumers route by | A test, and context-system's `check_registry.py` with a negative control |
 | H14 | An entry shall list, under `with`, the other members of the component's family and then what it uses; under `writtenBy`, each component that writes an attribute on it, with the attributes; and under `modules`, every module its defining module loads, however indirectly. | D3: a component is copied in with everything it needs | Test |
 
 `with`, `writtenBy` and `modules` are derived, which is why no manifest states them. A manifest used to say in prose who writes its attributes; that is now the other side of a `writes`, computed once.

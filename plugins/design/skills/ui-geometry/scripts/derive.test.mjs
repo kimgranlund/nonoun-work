@@ -63,7 +63,7 @@ test('a card at curvature 0 is square at every depth, and its nested cards with 
 })
 
 test("cardRadius 'control' gives every card, nested card and panel the control's corner; the default is unchanged; another value is refused", () => {
-  const cur = (o) => Object.fromEntries(derive(o).filter((r) => r.tier === 'containers' && r.group === 'curvature').map((r) => [r.id, r.px]))
+  const cur = (o) => Object.fromEntries(derive(o).filter((r) => r.stratum === 'containers' && r.group === 'curvature').map((r) => [r.id, r.px]))
   for (const density of densities) for (const kc of [0.25, 0.5, 1]) {
     const kappa = { control: kc, frame: kc, card: 0.5, panel: kc }, r = derive({ density, kappa }).find((x) => x.id === 'controls.curvature.r').px
     const flat = cur({ preset: { ...P, cardRadius: 'control' }, density, kappa })
@@ -282,7 +282,8 @@ test('--emit css keeps the focus ring rows: w as max(2px, its line), w and o to 
 })
 
 /** A declaration read at font size n as CSS computes it: px lengths, 1em = n, calc, max, min, clamp, mod and round([nearest | down | up,] x, step), nearest half up. */
-const cssAt = (css, n) => {
+const cssAt = (css, n, env = {}) => {
+  css = css.replace(/var\((--(?!F\))[\w-]+)\)/g, (_, name) => { if (env[name] === undefined) throw new Error(`no ${name} in the emitted set`); return `(${cssAt(env[name], n, env)})` })
   const R = (m, x, s) => { if (typeof m === 'number') [m, x, s] = ['nearest', m, x]; return (m === 'down' ? Math.floor(x / s + 1e-9) : m === 'up' ? Math.ceil(x / s - 1e-9) : Math.floor(x / s + 0.5 + 1e-9)) * s }
   const js = css.replace(/var\(--F\)|1em/g, String(n)).replace(/(\d)px/g, '$1').replace(/calc\(/g, '(').replace(/max\(/g, 'Math.max(').replace(/min\(/g, 'Math.min(').replace(/clamp\(/g, 'C(').replace(/round\(/g, 'R(').replace(/mod\(/g, 'MOD(')
   return Function('R', 'MOD', 'C', 'nearest', 'down', 'up', `return ${js}`)(R, (a, b) => ((a % b) + b) % b, (lo, v, hi) => Math.max(lo, Math.min(v, hi)), 'nearest', 'down', 'up')
@@ -292,7 +293,8 @@ const emitFaults = (preset, E) => {
   const out = []
   for (let n = preset.unit.nMin; n <= 24; n++) {
     const px = new Map(derive({ preset, n }).map((r) => [r.id, r.px]))
-    for (const e of E) { const v = cssAt(e.css, n); if (!(Math.abs(v - px.get(e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.id)}`) }
+    const env = Object.fromEntries(E.map((e) => [e.name, e.css]))
+    for (const e of E) { const v = cssAt(e.css, n, env); if (!(Math.abs(v - px.get(e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.id)}`) }
   }
   return out
 }
@@ -380,7 +382,7 @@ test('breakpoints: k columns fit exactly at their breakpoint', () => {
   close(bp, 3 * 40 + 2 * 3 + 2 * 6)  // M = 4I = 6q, G = M/2 = 3q
 })
 
-test('crisp tiers: n ≡ 2 mod 4 makes half-q lengths whole; n ≡ 6 mod 8 makes quarter-q lengths whole too', () => {
+test('crisp steps: n ≡ 2 mod 4 makes half-q lengths whole; n ≡ 6 mod 8 makes quarter-q lengths whole too', () => {
   const groups = ['control', 'icon', 'curvature', 'gap']
   const offAt = (n, keep) => derive({ n }).filter((r) => groups.includes(r.group) && keep(r.q) && !onGrid(r.px)).map((r) => r.symbol)
   const isHalf = (x) => Math.abs(x * 2 - Math.round(x * 2)) < 1e-9
@@ -420,7 +422,7 @@ test('gap rule: inside every container the gap is half its padding, before actio
   const { containers } = await import('./derive.mjs')
   for (const density of Object.keys(P.inset)) for (const d of [2, 3, 4, 5, 6, 8]) {
     const rows = containers({ n: 14, density, cardDepth: d })
-    for (const r of rows.filter((x) => x.tier === 'containers' || x.tier === 'layout')) {
+    for (const r of rows.filter((x) => x.stratum === 'containers' || x.stratum === 'layout')) {
       const p = r.pad[0].q
       for (const g of r.gap) {
         assert.ok(Math.abs(g.q * 4 - Math.round(g.q * 4)) < 1e-9, `${r.container} ${g.e} = ${g.q * 4}px is off the pixel grid`)
@@ -624,7 +626,7 @@ test('identities hold at every density under checkIdentities(), and a mutated ta
 })
 
 /** Gaps that exceed the largest padding of a padded container (popover, card, dialog, region, page section, page). */
-export const gapOverruns = (rows) => rows.filter((r) => ['containers', 'layout'].includes(r.tier) && r.pad.some((p) => p.q > 0))
+export const gapOverruns = (rows) => rows.filter((r) => ['containers', 'layout'].includes(r.stratum) && r.pad.some((p) => p.q > 0))
   .flatMap((r) => r.gap.filter((g) => g.q > Math.max(...r.pad.map((p) => p.q)) + 1e-9).map((g) => `${r.container}: ${g.e}`))
 
 test("no gap exceeds its container's padding, at every density and card depth", () => {
@@ -726,13 +728,14 @@ test('every length of a unit preset is a line in n: standard, unsnapped, has h =
 })
 
 test('a floored length is not a line across its floor', () => {
-  assert.equal(lineOf({ preset: PRESETS.affine, n: 10 }, 'unit.type.label'), null)   // n − 2 under the 9px floor at 10
-  assert.deepEqual(lineOf({ preset: PRESETS.affine, n: 14 }, 'unit.type.label'), { a: 1, b: -2 })
+  assert.equal(lineOf({ preset: PRESETS.affine, n: 10 }, 'unit.type.label-md'), null)   // n − 2 under the 9px floor at 10
+  assert.deepEqual(lineOf({ preset: PRESETS.affine, n: 14 }, 'unit.type.label-md'), { a: 1, b: -2 })
 })
 
 test('affine: every source line is derived', () => {
   const diff = (preset, n) => { const L = new Map(lines({ preset, n }).map((r) => [r.id, r.line])); return Object.entries(PRESETS.affine.source).filter(([id, [a, b]]) => { const l = L.get(id); return !l || Math.abs(l.a - a) > 1e-6 || Math.abs(l.b - b) > 1e-6 }).map(([id]) => id) }
-  for (const n of [12, 14, 22]) assert.deepEqual(diff(PRESETS.affine, n), [], `at n = ${n}`)
+  // the type roles' floors (typeOrder) act under 14px text, so their lines are read from 14 up
+  for (const n of [12, 14, 22]) assert.deepEqual(diff(PRESETS.affine, n).filter((id) => n >= 14 || !id.startsWith('unit.type.')), [], `at n = ${n}`)
   // negative control: a slot offset of −6 moves S, h and what reads them
   const bad = diff({ ...PRESETS.affine, slot: { a: 2, b: -6 } }, 14)
   assert.ok(bad.includes('controls.control.s') && bad.includes('controls.control.h'), bad.join(', '))
@@ -842,7 +845,7 @@ test('wholeness: affine, with unit presets as negative controls', () => {
   assert.deepEqual(wholeness({ preset: { ...PRESETS.affine, fractional: PRESETS.affine.fractional.filter((id) => id !== 'controls.icon.a.md') } }).unnamed.map((r) => r.id), ['controls.icon.a.md'])
   assert.deepEqual(wholeness({ preset: { ...PRESETS.affine, fractional: [...PRESETS.affine.fractional, 'controls.control.h'] } }).stale, ['controls.control.h'])
   assert.ok(w.halfStep.some((r) => r.id === 'controls.icon.a.md'))
-  // A whole-slope, whole-offset line is whole at every n: none of the control tier's own constants appears.
+  // A whole-slope, whole-offset line is whole at every n: none of the control stratum's own constants appears.
   for (const id of ['controls.control.s', 'controls.control.i', 'controls.control.h', 'controls.curvature.r']) assert.ok(![...w.fractional, ...w.halfStep].some((r) => r.id === id), id)
   // negative controls: without snapping, standard (q = ½n − 3) and ladder (q = ¾n − 6.75) leave the pixel grid
   assert.ok(wholeness({ preset: PRESETS.standard }).fractional.length > 20 && wholeness({ preset: PRESETS.standard }).unnamed.length > 20)
@@ -930,4 +933,51 @@ test('--emit css --scope F: one registered <length>, set to 1em on the scope sel
   }
   const own = emitCss('--preset', 'ladder', '--scope', 'size', '--scope-selector', '.scope')
   assert.deepEqual(scopeFaults(own, emitCss('--preset', 'ladder'), 'size', '.scope'), [])
+})
+
+/** Where an ordered type scale breaks its order at n: label ≤ body < title < subheading < heading < display per column (label and body meet at the 9px floor), 2px apart from title up (display 4), none under the floor. */
+const typeOrderFaults = (preset, n) => {
+  const O = PRESETS.affine.typeOrder, px = new Map(derive({ preset, n }).map((r) => [r.id, r.px])), out = []
+  for (const col of O.columns) O.roles.forEach((role, i) => {
+    const z = px.get(`unit.type.${role}-${col}`), below = i ? px.get(`unit.type.${O.roles[i - 1]}-${col}`) : undefined
+    if (z < O.floor) out.push(`${role}-${col} at n ${n} is ${z}, under ${O.floor}`)
+    if (below !== undefined && z < below) out.push(`${role}-${col} at n ${n} is under ${O.roles[i - 1]}`)
+    if (i >= O.roles.indexOf(O.from) && z - below < (role === 'display' ? O.displayGap : O.gap)) out.push(`${role}-${col} at n ${n} sits ${z - below} above ${O.roles[i - 1]}`)
+  })
+  return out
+}
+
+test('type order: in each column the six roles rise, 2px apart from title up (display 4), none under 9px, at every n from 10 to 24', () => {
+  for (let n = 10; n <= 24; n++) assert.deepEqual(typeOrderFaults(PRESETS.affine, n), [], `n = ${n}`)
+  // the floors act only under 14px: from 14 every role is its own line
+  assert.equal(derive({ preset: PRESETS.affine, n: 12 }).find((r) => r.id === 'unit.type.heading-md').px, 18) // the line gives 16
+  // negative control: without typeOrder the bare lines cross under 14px
+  const { typeOrder, ...bare } = PRESETS.affine
+  assert.ok(typeOrderFaults(bare, 10).length > 0)
+})
+
+test('space tiers: the page margin, section gap and display take the full factor, the dialog and card the inner max(1, factor / 2)', () => {
+  const px = (o) => new Map(derive({ preset: PRESETS.affine, n: 16, ...o }).map((r) => [r.id, r.px]))
+  const wide = { ...PRESETS.affine, spaceTiers: { ...PRESETS.affine.spaceTiers, wide: { text: 0, factor: 4 } } }
+  const base = px({}), w = new Map(derive({ preset: wide, n: 16, space: 'wide' }).map((r) => [r.id, r.px]))
+  for (const id of ['layout.grid.m', 'layout.gap.section', 'unit.type.display-md']) close(w.get(id), 4 * base.get(id))
+  close(w.get('containers.frame.dialog-inset'), 2 * base.get('containers.frame.dialog-inset'))
+  // the shipped tiers: content and brand at 14px product text read the kit (page 57 and 92, section 36 and 56)
+  close(px({ n: 14, space: 'content' }).get('layout.grid.m'), 57); close(px({ n: 14, space: 'brand' }).get('layout.gap.section'), 56)
+  // negative control: a tier the preset does not hold, and a tier on a preset with none, are refused
+  assert.throws(() => derive({ preset: PRESETS.affine, space: 'poster' }), /not one of/)
+  assert.throws(() => derive({ preset: PRESETS.standard, space: 'content' }), /no space tiers/)
+})
+
+test('--emit in a space tier: each declaration read at the tier\'s font size gives derive() in that tier', () => {
+  for (const space of ['content', 'brand']) {
+    const P = PRESETS.affine, E = emit({ preset: P, n: 14, space }), env = Object.fromEntries(E.map((e) => [e.name, e.css])), text = P.spaceTiers[space].text
+    for (const F of [14, 16, 20]) {
+      const want = new Map(derive({ preset: P, n: F - text, space }).map((r) => [r.id, r.px]))
+      for (const e of E) assert.ok(Math.abs(cssAt(e.css, F, env) - want.get(e.id)) < 1e-9, `${space} ${e.id} at F ${F}`)
+    }
+  }
+  // negative control: the product emit read in the content tier is off at the page margin
+  const E = emit({ preset: PRESETS.affine, n: 14 }), m = E.find((e) => e.id === 'layout.grid.m')
+  assert.notEqual(cssAt(m.css, 16), derive({ preset: PRESETS.affine, n: 14, space: 'content' }).find((r) => r.id === 'layout.grid.m').px)
 })

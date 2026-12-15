@@ -4,7 +4,7 @@
   "id": "select",
   "kind": "component",
   "family": "select",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
   "summary": "A button that shows one chosen option and opens a list to choose another.",
   "role": "combobox",

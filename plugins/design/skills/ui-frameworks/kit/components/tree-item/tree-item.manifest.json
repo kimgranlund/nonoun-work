@@ -4,7 +4,7 @@
   "id": "tree-item",
   "kind": "component",
   "family": "tree",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/",
   "summary": "One item of a tree. It may hold a group of items of its own.",
   "role": "treeitem",

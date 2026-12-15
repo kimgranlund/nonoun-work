@@ -4,7 +4,7 @@
   "id": "slider",
   "kind": "component",
   "family": "slider",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
   "summary": "A value in a range, set by dragging a thumb along a track or with the arrow keys. It is a form control.",
   "role": "slider",

@@ -4,7 +4,7 @@
   "id": "dialog",
   "kind": "component",
   "family": "dialog",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
   "summary": "A window over the page that holds focus until it is closed. It wraps the browser's own dialog element.",
   "role": null,

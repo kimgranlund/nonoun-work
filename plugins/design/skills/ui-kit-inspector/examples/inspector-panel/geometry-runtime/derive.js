@@ -5,7 +5,8 @@
 //   node derive.mjs --elevation popup|raised|floating|modal|all|<s> [--layers 5] [--scheme light|dark] [--n 14]
 //   node derive.mjs --elevation inset-pressed|inset-recessed|inset-display|inset [--layers 3] [--scheme dark]   (the inset series for recesses)
 //   node derive.mjs --viewport 1024 [--dpr 2]   (n from the fluid scale; lengths off the device grid are listed)
-//   node derive.mjs --tier controls|collections|containers|layout   (one tier, with the shared unit)
+//   node derive.mjs --stratum controls|collections|containers|layout   (one stratum, with the shared unit)
+//   node derive.mjs --space product|content|brand [--n 14]   (a space tier of affine: n is the product text size; with --emit, lines in the tier's own font size)
 //   node derive.mjs --containers [--card 4 --popover 3 --dialog 6 --nest 0.5]   (padding, gap, radius for every container; popover and dialog default to ¾d and 1½d)
 //   node derive.mjs --field 58 --gutter 2 --width 1440 [--dpr 2] [--max-columns 12]   (a grid for several column counts, in units u)
 //   node derive.mjs --lines [--preset affine]   (adds each length's line a·n + b)
@@ -67,7 +68,7 @@ export const PRESETS = {
     avatars: { xs: 4, sm: 5, md: 6, lg: 8, xl: 10, xxl: 20 },  // a.md, S, h_o, h, 2S, 4S
     iconStroke: { ratio: 0.09375, min: 1 },          // stroke = max(min px, ratio · a): 1.5px at 16px
     spacing: { popoverRatio: 0.75, dialogRatio: 1.5, nest: 0.5, depthStep: 2 },  // depthStep: card depth moves 2·ΔI per density step (3q / 4q / 5q)  // popover and dialog depths as ratios of the card depth d (snapped to ½q), nest is f
-    dials: { kappa: { card: 0.5 } },                  // default κ per tier where it differs from κ_s: cards ½, so R = d + 2q
+    dials: { kappa: { card: 0.5 } },                  // default κ per stratum where it differs from κ_s: cards ½, so R = d + 2q
     type: {
       'display-lg': [12.5, 1], 'display-md': [8.5, 1], 'display-sm': [5.5, 1],
       'heading-lg': [4, 1.5], 'heading-md': [2.5, 1.5], 'heading-sm': [1.5, 1.5],
@@ -86,8 +87,9 @@ PRESETS['standard-32'] = PRESETS.standard
 // The affine preset: an exact system. Every constant is a line in n with its own slope and offset, so no one unit q
 // holds them (S = 2n − 8 and I = n − 9 share no factor); the unit is one px and nothing is rounded. The lines listed in
 // `source` are a measured kit's own (Affine UI, a light-DOM component kit whose every length is a line in its scope's
-// font size), fitted at @affine-ui/tokens 0.43.0 with `fit.mjs --lines` at 10, 14 and 22px; the rest are the nearest
-// expression of the standard preset's rows in the same lines and are not that kit's.
+// font size), first fitted at @affine-ui/tokens 0.43.0 with `fit.mjs --lines`; at 0.45.0 kit-parity.test.mjs holds every
+// mapped token of the package to its row at 10 to 22px in its three space tiers. The rest are the nearest expression of
+// the standard preset's rows in the same lines and are not that kit's.
 // Density is not a dial here: a denser or looser region is a scope with another n, so the three insets are one line.
 const ln = (a, b, more) => ({ a, b, ...more })
 PRESETS.affine = {
@@ -108,21 +110,35 @@ PRESETS.affine = {
   flow: { kicker: 1, heading: 1, paragraph: 1, actions: 2, note: 1, section: 3 },
   icons: { sm: 'F', md: ln(1.5, -4), lg: ln(2, -8), full: ln(2, -8) },
   marks: { checkRadius: ln(0.375, -1), switchWidth: ln(3, -12), badgeDot: ln(1, -9), sizes: { corner: 0.25, switchInset: 4, rangeThumb: 0.5, rangeCut: 8, rangeParts: 3 } },
-  tracks: { track: ln(0.5, -4, { min: 1 }), meter: ln(1, -8, { min: 2 }), sliderMin: ln(8, -42) },
+  tracks: { track: ln(0.5, -4, { min: 1 }), meter: ln(1, -8, { min: 2 }), sliderMin: ln(8, -42), thumbFloor: 2 },
   widths: { tooltip: ln(16, 16), popover: ln(24, -16), dialog: ln(32, 32), rail: ln(8, -42), panel: ln(16, 16), measure: ln(44, 0), header: ln(6, -34) },
   viewportMargin: ln(2, -8),
   focus: { width: 2, offset: 0, minWidth: 2 },
   avatars: { xs: ln(1.5, -4), sm: ln(2, -8), md: ln(3, -17), lg: ln(4, -26), xl: ln(4, -16), xxl: ln(8, -32) },
-  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), buttonEnd: ln(2, -13), rowGap: ln(2, -18, { min: 4 }), surfaceGap: ln(4, -26) },
-  grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12 },
+  spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), rowGap: ln(2, -18, { min: 4 }), surfaceGap: ln(4, -26) },
+  grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12, compactFloor: 0.5 },
+  // A button's two ends as shares of h (Affine D85): one that holds an icon or a chevron, and an empty one. A multiple of
+  // 0.5 keeps either whole, since h is even.
+  ends: { cell: 1, empty: 0.5 },
   dials: { cardDepth: ln(2, -8) },
+  // Six roles, each at three columns: sm and lg are the whole scale read at text 2px smaller and larger (f = n ∓ 2), so
+  // roles keep their order in every column. Label f − 2, body f, title f + 2, sub-heading S(f) − 2, heading S(f), display
+  // 2·S(f) − 10, with S(f) = 2f − 8; every line one leading S − F = n − 8 above its size. typeOrder floors them (Affine).
   type: {
-    'display-lg': [ln(4, -18), ln(1, -6)], 'display-md': [ln(4, -26), ln(1, -8)], 'display-sm': [ln(4, -34), ln(1, -10)],
-    'heading-lg': [ln(2, -4), ln(1, -6)], 'heading-md': [ln(2, -8), ln(1, -8)], 'heading-sm': [ln(2, -10), ln(1, -8)],
-    'title-lg': [ln(1, 4), ln(1, -6)], 'title-md': [ln(1, 2), ln(1, -8)], 'title-sm': [ln(1, 0), ln(1, -10)],
-    'body-lg': [ln(1, 2), ln(1, -6)], 'body-md': [ln(1, 0), ln(1, -8)], 'body-sm': [ln(1, -2, { min: 9 }), ln(1, -10)],
-    label: [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-lg': [ln(1, 0), ln(1, -8)], 'kicker-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], code: [ln(1, -2, { min: 9 }), ln(1, -8)],
+    'label-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], 'label-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'label-lg': [ln(1, 0), ln(1, -8)],
+    'body-sm': [ln(1, -2, { min: 9 }), ln(1, -8)], 'body-md': [ln(1, 0), ln(1, -8)], 'body-lg': [ln(1, 2), ln(1, -8)],
+    'title-sm': [ln(1, 0), ln(1, -8)], 'title-md': [ln(1, 2), ln(1, -8)], 'title-lg': [ln(1, 4), ln(1, -8)],
+    'subheading-sm': [ln(2, -14), ln(1, -8)], 'subheading-md': [ln(2, -10), ln(1, -8)], 'subheading-lg': [ln(2, -6), ln(1, -8)],
+    'heading-sm': [ln(2, -12), ln(1, -8)], 'heading-md': [ln(2, -8), ln(1, -8)], 'heading-lg': [ln(2, -4), ln(1, -8)],
+    'display-sm': [ln(4, -34), ln(1, -8)], 'display-md': [ln(4, -26), ln(1, -8)], 'display-lg': [ln(4, -18), ln(1, -8)],
+    // Not the kit's roles: the skill's own, on the label scale.
+    'kicker-lg': [ln(1, 0), ln(1, -8)], 'kicker-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], code: [ln(1, -2, { min: 9 }), ln(1, -8)],
   },
+  typeOrder: { roles: ['label', 'body', 'title', 'subheading', 'heading', 'display'], columns: ['sm', 'md', 'lg'], from: 'title', gap: 2, displayGap: 4, floor: 9 },
+  // Affine's space tiers: a tier sets its text this much larger than product and multiplies the space at the page and
+  // between sections (factor), and by half inside a surface or a dialog (never under 1); display is the one type role it
+  // multiplies. Read through derive({ space }) or --space; product is the default.
+  spaceTiers: { product: { text: 0, factor: 1 }, content: { text: 2, factor: 1.5 }, brand: { text: 4, factor: 2 } },
   // Why each input is what it is. A constant with no reason here is derived from these or inherited from standard.
   reasons: {
     slot: 'S = 2n − 8: the slot grows two px per px of text, and the offset makes the control inset zero at 10px text',
@@ -145,7 +161,7 @@ PRESETS.affine = {
   source: {
     'controls.control.s': [2, -8], 'controls.control.i': [1, -9], 'controls.control.h': [4, -26], 'controls.control.h_o': [2, -8], 'controls.control.t': [2, -18],
     'controls.icon.a.sm': [1, 0], 'controls.icon.a.md': [1.5, -4], 'controls.icon.a.lg': [2, -8],
-    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11); 0.43.0 still ships r − M (3 at every n), and the floor stays.
+    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11), as 0.45.0 ships it (--radius-nested).
     'controls.curvature.r': [1, -6], 'controls.curvature.r_s': [1, -9],
     'controls.mark.switch-track': [3, -12], 'controls.mark.switch-thumb': [1.5, -8], 'controls.mark.checkbox-radius': [0.375, -1],
     'controls.mark.mark.sm': [1, 0], 'controls.mark.mark.md': [1.5, -4], 'controls.mark.mark.lg': [2, -8],
@@ -165,10 +181,81 @@ PRESETS.affine = {
     'containers.gap.label-control-control-help': [1, -9],
     'containers.width.rail': [8, -42], 'containers.width.panel': [16, 16], 'layout.width.measure': [44, 0],
     'layout.grid.g': [2, -18], 'layout.grid.column-inset': [1, -9],
-    'unit.type.label': [1, -2], 'unit.type.body-md': [1, 0], 'unit.type.title-md': [1, 2], 'unit.type.heading-sm': [2, -10], 'unit.type.heading-md': [2, -8], 'unit.type.display-md': [4, -26],
-    'unit.type.body-md-line': [2, -8],
+    'unit.type.label-md': [1, -2], 'unit.type.body-md': [1, 0], 'unit.type.title-md': [1, 2], 'unit.type.subheading-md': [2, -10], 'unit.type.heading-md': [2, -8], 'unit.type.display-md': [4, -26],
+    'unit.type.body-md-line': [2, -8], 'unit.type.leading': [1, -8],
   },
 }
+
+/**
+ * Affine's theme inputs (tokens/themes in affine-ui, D75): the kit's own names in camel case, each at its default. A
+ * theme names only what it moves; affineTheme() rebuilds every line of the affine preset that reads one, so a theme's
+ * page margin, dialog padding or type roles follow from its inputs as the kit's do. Lengths in px, factors and shares
+ * as multiples. Not geometry, so not here: colour, material, faces, a label's case and tracking.
+ */
+export const AFFINE_INPUTS = {
+  marginOffset: -1, // M = S − F + marginOffset, never under the border
+  radiusSlope: 1, radiusOffset: -6, // r = slope·F + offset, never under 0
+  surfaceShare: 0.5, cornerFactor: 1, // a surface's corner share·H; a dialog's adds corner·M
+  rowGapFactor: 2, fieldGapFactor: 1, groupGapFactor: 0.5, // ×M, ×M, ×H
+  surfaceFactor: 1, dialogFactor: 1, regionFactor: 1, pageFactor: 1, // ×S, ×H, ×S, ×H
+  titleStep: 2, subheadingOffset: -2, headingOffset: 0, displayOffset: -10, roleGap: 2, // title F + step; S + offsets; display 2S + offset
+  tiersContent: 1.5, tiersBrand: 2, tiersContentText: 2, tiersBrandText: 4,
+  endCellShare: 1, endEmptyShare: 0.5, // ×H
+}
+
+/**
+ * An affine preset under theme inputs (AFFINE_INPUTS, any subset): every line that reads one, rebuilt. M is floored at
+ * the border b = 1, so each multiple of M carries that floor and each multiple of H the line S + 2b under it (`over`).
+ */
+export function affineTheme(name, inputs = {}, why = {}) {
+  const bad = Object.keys(inputs).filter((k) => !(k in AFFINE_INPUTS))
+  if (bad.length) throw new Error(`${name}: unknown theme input${bad.length > 1 ? 's' : ''} ${bad.join(', ')}; known: ${Object.keys(AFFINE_INPUTS).join(', ')}`)
+  const v = { ...AFFINE_INPUTS, ...inputs }, A = PRESETS.affine, m0 = v.marginOffset - 8
+  const M = ln(1, m0, { min: 1 })
+  const kM = (k, floor = k) => ln(k, k * m0, { min: floor })
+  const kH = (k) => ln(4 * k, k * (2 * m0 - 8), { over: [ln(2 * k, -6 * k)] })
+  const kS = (k) => ln(2 * k, -8 * k)
+  const plusS = (L, k) => ({ ...L, a: L.a + 2 * k, b: L.b - 8 * k, ...(L.over ? { over: L.over.map((o) => ({ ...o, a: o.a + 2 * k, b: o.b - 8 * k })) } : {}) })
+  const type = {}
+  for (const [col, c] of [['sm', -2], ['md', 0], ['lg', 2]]) {
+    const lead = ln(1, -8), f9 = c < 0 ? { min: 9 } : {}
+    type[`label-${col}`] = [ln(1, c - 2, c <= 0 ? { min: 9 } : {}), lead]
+    type[`body-${col}`] = [ln(1, c, f9), lead]
+    type[`title-${col}`] = [ln(1, c + v.titleStep), lead]
+    type[`subheading-${col}`] = [ln(2, 2 * c - 8 + v.subheadingOffset), lead]
+    type[`heading-${col}`] = [ln(2, 2 * c - 8 + v.headingOffset), lead]
+    type[`display-${col}`] = [ln(4, 4 * c - 16 + v.displayOffset), lead]
+  }
+  for (const id of ['kicker-lg', 'kicker-md', 'kicker-sm', 'code']) type[id] = A.type[id]
+  return {
+    ...A, name, inputs: v,
+    inset: { compact: M, default: M, loose: M },
+    soft: ln(v.radiusSlope, v.radiusOffset, { min: 0 }),
+    surfaceRadius: { share: v.surfaceShare, corner: v.cornerFactor },
+    cardDepths: [0, { name: 'inset', ...M }, { name: 'text-edge', ...kM(2) }, { name: 'slot', ...kS(1) }, { name: 'control', ...kH(1) }],
+    levels: { ...A.levels, panel: kS(v.regionFactor), page: kH(v.pageFactor) },
+    levelGutterCap: kM(2),
+    widths: { ...A.widths, rail: plusS(kH(1), 2), header: plusS(kH(1), 1) },
+    spacing: { ...A.spacing, fieldGap: kM(v.fieldGapFactor), popover: M, dialog: kH(v.dialogFactor), groupGap: kH(v.groupGapFactor), rowGap: kM(v.rowGapFactor, 4), surfaceGap: kH(v.pageFactor) },
+    grid: { ...A.grid, gutter: kM(2), inset: M },
+    dials: { ...A.dials, cardDepth: kS(v.surfaceFactor) },
+    type, typeOrder: { ...A.typeOrder, gap: v.roleGap, displayGap: 2 * v.roleGap },
+    spaceTiers: { product: { text: 0, factor: 1 }, content: { text: v.tiersContentText, factor: v.tiersContent }, brand: { text: v.tiersBrandText, factor: v.tiersBrand } },
+    ends: { cell: v.endCellShare, empty: v.endEmptyShare },
+    reasons: { ...why }, source: {},
+  }
+}
+
+// Two of Affine's themes, as their theme files set them (affine-ui tokens/themes; the parity test holds each to the
+// package's build of it). The colour-only themes change no length; Soft and Roomy and Glass are not carried yet.
+PRESETS['affine-square-dense'] = affineTheme('affine-square-dense', {
+  marginOffset: -3, radiusSlope: 0, radiusOffset: 0, surfaceShare: 0, cornerFactor: 0, rowGapFactor: 1,
+  surfaceFactor: 0.5, dialogFactor: 0.5, regionFactor: 0.5, pageFactor: 0.5,
+}, { theme: 'Square and Dense (D81, D92): square controls, cards and dialogs, M = F − 11, controls one margin apart, half the padding of a card, a dialog, a sidebar and the page' })
+PRESETS['affine-editorial'] = affineTheme('affine-editorial', {
+  radiusSlope: 0, radiusOffset: 3, surfaceShare: 0, titleStep: 4, subheadingOffset: 2, headingOffset: 6, displayOffset: 0, roleGap: 4,
+  tiersContent: 2, tiersBrand: 3, tiersContentText: 4, groupGapFactor: 1, pageFactor: 1.5, surfaceFactor: 1.5, endEmptyShare: 1,
+}, { theme: 'Editorial (D76, D81, D94): a 3px corner, square cards, the type roles pushed apart (title F + 4, heading S + 6, display 2S, 4px between roles), content and brand tiers of 2 and 3 with content text +4, a whole H between fields, 1.5H page margin, 1.5S card padding, a whole H at an empty button end' })
 
 /** The preset an answer uses when none is named. */
 export const DEFAULT_PRESET = 'affine'
@@ -248,20 +335,20 @@ export function elevation({ preset = PRESETS.standard, level = 'popup', layers, 
 }
 
 /**
- * The four tiers. Each owns its constants and reads only the values named in TIER_READS from the tier below.
- * `unit` is not a tier: F, q, the type scale and text metrics are shared inputs.
+ * The four strata. Each owns its constants and reads only the values named in STRATUM_READS from the stratum below.
+ * `unit` is not a stratum: F, q, the type scale and text metrics are shared inputs.
  */
-export const TIERS = ['controls', 'collections', 'containers', 'layout']
-export const TIER_READS = {
+export const STRATA = ['controls', 'collections', 'containers', 'layout']
+export const STRATUM_READS = {
   controls: [],
   collections: ['h', 'r(κ) via κ_frame'],
   containers: ['r(κ) via κ_card', 'the content edge'],
   layout: ['minimum card width'],
 }
 
-/** q for a tier: a preset may give a tier its own unit in `units`; otherwise every tier uses `unit`. */
-export function tierUnit(P, tier, n) {
-  const U = (P.units && P.units[tier]) || P.unit
+/** q for a stratum: a preset may give a stratum its own unit in `units`; otherwise every stratum uses `unit`. */
+export function stratumUnit(P, stratum, n) {
+  const U = (P.units && P.units[stratum]) || P.unit
   return U.a * n + U.b
 }
 
@@ -275,7 +362,7 @@ const roundEven = (x) => { const r = Math.round(x); return Math.abs((x % 1) - 0.
  */
 export const isLine = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.a === 'number' && typeof v.b === 'number'
 /** A line's value at n, in px. */
-export const lineAt = (v, n) => { let x = v.a * n + v.b; if (v.min !== undefined) x = Math.max(x, v.min); if (v.max !== undefined) x = Math.min(x, v.max); return x }
+export const lineAt = (v, n) => { let x = v.a * n + v.b; if (v.over) for (const o of v.over) x = Math.max(x, lineAt(o, n)); if (v.min !== undefined) x = Math.max(x, v.min); if (v.max !== undefined) x = Math.min(x, v.max); return x }
 
 /** The preset keys whose values, or whose members' values, may be lines. `levels` and `type` are resolved apart. */
 const LINE_KEYS = ['slot', 'gutter', 'soft', 'frameDepth', 'viewportMargin', 'columnMin', 'levelGutterCap']
@@ -297,8 +384,47 @@ export function resolveLines(P0, n, density = 'default') {
   for (const k of LINE_GROUPS) if (P[k]) P[k] = group(P[k])
   if (P.levels && Object.values(P.levels).some(isLine)) { const I = P.inset[density] ?? P.inset.default; P.levels = Object.fromEntries(Object.entries(P.levels).map(([k, v]) => [k, isLine(v) ? lineAt(v, n) / u / I : v])) }
   if (P.type && Object.values(P.type).some((t) => t.some(isLine))) P.type = Object.fromEntries(Object.entries(P.type).map(([id, [m, k]]) => [id, [isLine(m) ? (lineAt(m, n) - n) / u : m, q(k)]]))
+  if (P0.typeOrder) P.type = typeOrdered(P.type, P0.typeOrder, n, u)
   if (Array.isArray(P.cardDepths) && P.cardDepths.some(isLine)) { P.cardDepthNames = P.cardDepths.map((c, i) => (isLine(c) ? c.name ?? `l${i}` : String(c))); P.cardDepths = P.cardDepths.map(q) }
   return P
+}
+
+/**
+ * A preset read in one of its space tiers (`spaceTiers`): the page margin and the gap between surfaces times the
+ * factor, the card and dialog depths times the inner factor max(1, factor / 2), and each display role times the factor
+ * before its floors. The tier's text step is the caller's: derive({ space }) adds it to n. Lines only; a preset with no
+ * spaceTiers, or the product tier, comes back unchanged but for `spaceFactor`, which the section gap reads.
+ */
+export function applySpace(P, space = 'product') {
+  const T = P.spaceTiers
+  if (!T) { if (space !== 'product') throw new Error(`this preset has no space tiers; --space ${space} needs one that does (affine)`); return P }
+  if (!T[space]) throw new Error(`space tier "${space}" is not one of ${Object.keys(T).join(', ')}`)
+  const f = T[space].factor, inner = Math.max(1, f / 2), k = (l, x) => (isLine(l) && x !== 1 ? { ...l, a: l.a * x, b: l.b * x } : l)
+  const sp = { ...P.spacing, surfaceGap: k(P.spacing?.surfaceGap, f), dialog: k(P.spacing?.dialog, inner) }
+  const type = Object.fromEntries(Object.entries(P.type).map(([id, [m, kk]]) => [id, [id.startsWith('display') ? k(m, f) : m, kk]]))
+  return { ...P, spaceFactor: f, sectionBase: P.dials?.cardDepth, spacing: sp, type, levels: { ...P.levels, page: k(P.levels.page, f) }, dials: { ...P.dials, cardDepth: k(P.dials?.cardDepth, inner) } }
+}
+
+/**
+ * A type scale with its roles kept apart (`typeOrder`): in each column, from the `from` role up, a role is at least `gap`
+ * px above the one below it (`displayGap` for the display), and no role is under `floor` px. Below 14px text the lines
+ * alone would cross (heading 2n − 8 under sub-heading + 2 at 12px); this is the kit's max() on each role. T is
+ * { id: [m, k] } in q at n; returns it with each m raised where a floor acts.
+ */
+export function typeOrdered(T, O, n, u) {
+  const out = { ...T }, at = O.roles.indexOf(O.from)
+  for (const col of O.columns) {
+    let prev
+    O.roles.forEach((role, i) => {
+      const id = `${role}-${col}`
+      if (!out[id]) throw new Error(`typeOrder: no type role ${id}`)
+      let px = n + out[id][0] * u
+      px = Math.max(px, O.floor ?? 0)
+      if (i >= at && prev !== undefined) px = Math.max(px, prev + (role === 'display' ? O.displayGap : O.gap))
+      out[id] = [(px - n) / u, out[id][1]]; prev = px
+    })
+  }
+  return out
 }
 
 /**
@@ -313,7 +439,7 @@ export function crisp(Praw, n, density = 'default') {
   if (!(u > 0)) return P0
   // Tethered values resolve at n: an icon size of 'F' is the text size, n px.
   // The ring width is a px floor, read in the controls unit: w = max(minWidth, a·q). emit() reads the raw ring (RAW_RING).
-  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = tierUnit(P0, 'controls', n), raw = Praw[RAW_RING] === true
+  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = stratumUnit(P0, 'controls', n), raw = Praw[RAW_RING] === true
   const P = { ...P0, focus: { ...F0, width: raw ? F0.width : Math.max((F0.minWidth ?? 0) / uC, F0.width) }, icons: Object.fromEntries(Object.entries(P0.icons).map(([k, v]) => [k, v === 'F' ? n / u : v])) }
   if (P.crisp === false) return P
   // The ring rounds half up, as CSS round() does, so the --emit css form gives the same px.
@@ -347,7 +473,9 @@ export function lineGrid({ bodyLine }) {
   return { L, half, up: (v) => Math.ceil(v / half - 1e-6) * half, near: (v) => Math.max(half, Math.round(v / half) * half), heading: (size) => Math.round(size * 1.15) }
 }
 
-export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, tier: only, text } = {}) {
+export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, stratum: only, text, space } = {}) {
+  // A space tier: its multipliers on the preset, its text step on n (n is the product text size, F the tier's).
+  if (space !== undefined) { preset = applySpace(preset, space); n += preset.spaceTiers[space].text }
   const P = crisp(preset, n, density), X = system(P)
   // exact: nothing is rounded anywhere, so every length stays the line its constants give. `wholeness()` is the proof.
   const exact = P.exact === true
@@ -356,23 +484,24 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const ks = P.softAnchor
   const k = { control: ks, frame: ks, card: ks, panel: ks, ...P.dials?.kappa, ...kappa }
   const u = X.q(n), rows = []
-  const uT = (t) => (t === 'unit' ? u : tierUnit(P, t, n))
+  const uT = (t) => (t === 'unit' ? u : stratumUnit(P, t, n))
   let T = 'unit'
-  /** A value of tier `src`, expressed in the current tier's q (identity when both share a unit). */
+  /** A value of stratum `src`, expressed in the current stratum's q (identity when both share a unit). */
   const from = (src, v) => (v * uT(src)) / uT(T)
-  // id: a stable key per row (tier.group.symbol, slugged), unique in every run; `alias` keeps a symbol's earlier spelling.
-  const add = (group, symbol, expr, inQ, count = false, alias) => rows.push({ id: rowId(T, group, symbol), tier: T, group, symbol, ...(alias ? { alias } : {}), expr, q: inQ, px: count ? NaN : inQ * uT(T) })
-  const i = X.I(density), d = isLine(rawD) ? lineAt(rawD, n) / tierUnit(P, 'containers', n) : rawD, S = P.slot, gc = P.gutter, dc = X.dc(density)
+  // id: a stable key per row (stratum.group.symbol, slugged), unique in every run; `alias` keeps a symbol's earlier spelling.
+  const add = (group, symbol, expr, inQ, count = false, alias) => rows.push({ id: rowId(T, group, symbol), stratum: T, group, symbol, ...(alias ? { alias } : {}), expr, q: inQ, px: count ? NaN : inQ * uT(T) })
+  const i = X.I(density), d = isLine(rawD) ? lineAt(rawD, n) / stratumUnit(P, 'containers', n) : rawD, S = P.slot, gc = P.gutter, dc = X.dc(density)
   const dcExpr = typeof P.frameDepth === 'number' ? `${P.frameDepth}` : P.frameDepth === 'g_c' ? 'g_c' : 'm_c = I − g_c'
 
   // unit: shared inputs
   add('scale', 'F', 'n', n / u)
   add('scale', 'q', `${P.unit.a}·n ${P.unit.b < 0 ? '−' : '+'} ${Math.abs(P.unit.b)}`, 1)
-  for (const t of TIERS) if (P.units && P.units[t]) add('scale', `q_${t}`, `${P.units[t].a}·n ${P.units[t].b < 0 ? '−' : '+'} ${Math.abs(P.units[t].b)} (own unit)`, uT(t) / u)
+  for (const t of STRATA) if (P.units && P.units[t]) add('scale', `q_${t}`, `${P.units[t].a}·n ${P.units[t].b < 0 ? '−' : '+'} ${Math.abs(P.units[t].b)} (own unit)`, uT(t) / u)
   for (const [id, [m, kk]] of Object.entries(P.type)) {
     add('type', id, `F + ${m}q`, n / u + m)
     add('type', `${id} line`, `size + ${kk}q`, n / u + m + kk)
   }
+  if (P.typeOrder) add('type', 'leading', 'S − F: one leading above every role', P.type['body-md'][1])
   // rhythm 'line': one vertical module. Text lines, gaps, control boxes and rows are multiples of the half-line; a heading keeps its own line and its block is padded to the grid.
   if ((P.rhythm ?? 'formula') === 'line') {
     const size = (id) => n + P.type[id][0] * u, tr = text ? P.type[text.role] : null
@@ -398,7 +527,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
     if (rem > 1e-6) add('text', `${id} off the q grid by`, 'line height mod q', rem)
   }
 
-  // Tier 1, controls: buttons, inputs, menus' items, widgets, marks
+  // Stratum 1, controls: buttons, inputs, menus' items, widgets, marks
   T = 'controls'
   add('control', 'I', 'by density', i)
   add('control', 'm_c', 'I − g_c', X.mc(density))
@@ -410,7 +539,10 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('control', 'T', '2I (text edge)', 2 * i)
   add('control', 'D', 'I/2 (composite edge)', i / 2)
   const spc = { ...PRESETS.standard.spacing, ...P.spacing }
-  if (spc.buttonEnd !== undefined) add('control', 'button end', "the preset's own line: a button's empty end; a text control's stays T", spc.buttonEnd)
+  if (P.ends) {
+    add('control', 'end cell', `${fmt(P.ends.cell)}h: a button's end that holds an icon or a chevron, before its borders`, P.ends.cell * X.h(density))
+    add('control', 'button end', `${fmt(P.ends.empty)}h: a button's empty end; a text control's stays T`, P.ends.empty * X.h(density))
+  } else if (spc.buttonEnd !== undefined) add('control', 'button end', "the preset's own line: a button's empty end; a text control's stays T", spc.buttonEnd)
   for (const [t, a] of Object.entries(P.icons)) {
     add('icon', `a.${t}`, `${a}`, a)
     add('icon', `a.${t} offset`, 'I + (S − a)/2', i + (S - a) / 2)
@@ -489,7 +621,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('gap', 'hosted', 'm_c', X.mc(density))
   add('gap', 'grouped', spc.rowGap === undefined ? `min(${P.levelGutterCap}, I)` : "the preset's own line: controls side by side", spc.rowGap ?? X.levelGutter('group', density))
 
-  // Tier 2, collections: listboxes, menus, segmented controls, lists, tables, toolbars. Reads h and r(κ) from controls.
+  // Stratum 2, collections: listboxes, menus, segmented controls, lists, tables, toolbars. Reads h and r(κ) from controls.
   T = 'collections'
   const hC = from('controls', X.h(density))
   add('rows', 'row', 'h (read from controls)', hC)
@@ -504,6 +636,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('gap', 'popup offset from its trigger', 'd_c (the gap matches the padding inside the popup)', from('controls', dc))
   add('frame', 'host pad', '(h − item)/2', from('controls', X.hostPad(density)))
   add('border', 'd_c inner padding', 'd_c − b (inside the border)', from('controls', dc) - b * u / uT(T))
+  if (P.tracks.thumbFloor !== undefined) add('track', 'slider thumb width', `max(d_c − b, ${P.tracks.thumbFloor}b): one width at every size, never under ${P.tracks.thumbFloor} borders`, Math.max(from('controls', dc) - b * u / uT(T), P.tracks.thumbFloor * b * u / uT(T)))
   const rf = Math.min(from('controls', X.radius(k.frame, density)), P.soft)
   add('curvature', `r_frame  κ=${k.frame}`, 'min(r(κ), soft)', rf)
   add('curvature', 'r_row', 'r_frame − d_c', X.inward(rf, from('controls', dc)))
@@ -511,18 +644,19 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   // popup: a menu or listbox is a whole number of steps of h wide, capped (popupWidth).
   if (P.popup) { add('width', 'popup step', 'h: a popup grows in whole steps of h', hC); add('width', 'popup cap', `${P.popup.steps}h: past it an item ends in an ellipsis`, P.popup.steps * hC) }
 
-  // Tier 3, containers: cards, dialogs, panels, sheets. Reads r(κ_card) from controls and the content edge.
+  // Stratum 3, containers: cards, dialogs, panels, sheets. Reads r(κ_card) from controls and the content edge.
   T = 'containers'
   const rc = Math.min(from('controls', X.radius(k.card, density)), P.soft)
   // cardRadius 'control': a card takes the control's corner whatever its padding, so one radius serves controls, tables and cards. A control inside is then not concentric with the corner.
   // cardRadius 'level': a radius steps by one inset per level out, whatever the padding: a nested control r − I (floored at r/2 by inward), a control r, a card r + I, a dialog r + 2I.
   // cardRadius 'surface': a card, popover or panel corner is h/2 and a dialog's h/2 + I, whatever the padding; a card inside a card is one level in, r.
   const surfR = P.cardRadius === 'surface', levelR = P.cardRadius === 'level' || surfR, flatR = (P.cardRadius ?? 'concentric') === 'control' || levelR
-  const rCtl = surfR ? from('controls', X.h(density)) / 2 : from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
+  const sr = P.surfaceRadius ?? { share: 0.5, corner: 1 }
+  const rCtl = surfR ? sr.share * from('controls', X.h(density)) : from('controls', X.radius(k.control, density)) + (levelR ? from('controls', i) : 0)
   const cardR = (c) => (flatR ? rCtl : c === 0 || rc === 0 ? from('controls', X.radius(k.card, density)) : c + rc)
-  const flatExpr = surfR ? 'h/2' : levelR ? 'r(κ_control) + I' : 'r(κ_control)'
+  const srText = `${sr.share === 0.5 ? 'h/2' : `${fmt(sr.share)}h`}`, flatExpr = surfR ? srText : levelR ? 'r(κ_control) + I' : 'r(κ_control)'
   P.cardDepths.forEach((c, ci) => add('curvature', `R card-${P.cardDepthNames?.[ci] ?? c}  κ=${flatR ? k.control : k.card}`, flatR ? flatExpr : c === 0 ? 'r(κ)' : rc === 0 ? '0 at κ 0' : 'd + min(r(κ), soft)', cardR(c)))
-  if (levelR) add('curvature', `R dialog  κ=${k.control}`, surfR ? 'h/2 + I' : 'r(κ_control) + 2I', rCtl + from('controls', i))
+  if (levelR) add('curvature', `R dialog  κ=${k.control}`, surfR ? `${srText} + ${sr.corner === 1 ? '' : fmt(sr.corner)}I` : 'r(κ_control) + 2I', rCtl + (surfR ? sr.corner : 1) * from('controls', i))
   const R = cardR(d)
   for (const f of P.nest) {
     const [dd, rr] = X.nested(d, R, f)
@@ -564,7 +698,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const base = 40
   for (const [name, [aw, ah]] of Object.entries(P.aspects ?? PRESETS.standard.aspects)) add('media', `${name} ${aw}:${ah} height at w = ${base}`, `w · ${ah}/${aw}`, (base * ah) / aw)
 
-  // Tier 4, layout: pages, grids, regions. Reads the minimum card width.
+  // Stratum 4, layout: pages, grids, regions. Reads the minimum card width.
   T = 'layout'
   // The page follows the container rule: the gutter between columns and cards is half the margin, snapped to ½q.
   // A stepped margin takes its level from the page width; the gutter stays half the base margin, so columns do not jump at a step.
@@ -580,6 +714,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   }
   add('grid', 'M', stepped ? `${lp}I (${width == null ? 'base' : `at ${width}px`}; ${P.levels.page.narrow}I under ${(P.marginSteps ?? PRESETS.standard.marginSteps)[0]}px, ${P.levels.page.wide}I from ${(P.marginSteps ?? PRESETS.standard.marginSteps)[1]}px)` : `${lp}I`, M)
   add('grid', 'G', P.grid?.gutter !== undefined ? 'the preset\'s own line' : exact ? 'M/2' : 'M/2, snapped to ½q', G)
+  if (P.grid?.compactFloor !== undefined) add('grid', 'M compact', `max(G, ${fmt(P.grid.compactFloor)}S): a narrow page's edge, never under a focus ring's room; no tier multiplies it`, Math.max(G, P.grid.compactFloor * from('controls', S)))
   // A gutterless grid: the columns touch, and what is placed on them pads itself by the column inset (half the gutter).
   if (P.grid?.inset !== undefined) add('grid', 'column inset', 'G/2: what sits on a column pads itself; the columns have no gap', P.grid.inset)
   if (P.grid?.columns !== undefined) add('grid', 'columns', `${P.grid.columns}`, P.grid.columns, true)
@@ -587,6 +722,8 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const Gc = P.grid?.inset !== undefined ? 0 : G
   { const sg = ({ ...PRESETS.standard.spacing, ...P.spacing }).surfaceGap
     add('gap', 'card', sg === undefined ? 'G' : "the preset's own line: the gap between surfaces", sg ?? G) }
+  if (P.spaceTiers) { const sb = P.sectionBase ?? preset.dials?.cardDepth, base = isLine(sb) ? lineAt(sb, n) / uT(T) : from('controls', S)
+    add('gap', 'section', 'tier × the card depth before the tier (S): above a heading that starts a section of text', base * (P.spaceFactor ?? 1)) }
   // The flow of a page is spaced in body sizes, whole px when crisp: it does not move with density.
   { const fl = { ...PRESETS.standard.flow, ...P.flow }, uL = uT(T), pr = P[SNAP]
     const fq = (m, key) => {
@@ -615,7 +752,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const Ms = { ...PRESETS.standard.measure, ...P.measure }
   for (const [kname, c] of Object.entries(Ms)) add('measure', `${kname} (${c} ch)`, 'c · charWidth · F', (c * fm.charWidth * n) / uT(T))
 
-  return only ? rows.filter((x) => x.tier === only || (only !== 'unit' && x.tier === 'unit' && x.group === 'scale')) : rows
+  return only ? rows.filter((x) => x.stratum === only || (only !== 'unit' && x.stratum === 'unit' && x.group === 'scale')) : rows
 }
 
 /**
@@ -644,7 +781,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
   const off = I + (S - a) / 2, nd = snap((1 - f) * d), nR = f === 0 ? 0 : levelR ? r : X.inward(R(d), d - nd)
   const c = (e, q) => ({ e, q })
   const fl = { ...PRESETS.standard.flow, ...P.flow }, flow = (m) => snap(m * n / u)   // a multiple of F, in q
-  const row = (tier, container, members, pad, gap, radius, height) => ({ tier, container, members, pad, gap, radius, height })
+  const row = (stratum, container, members, pad, gap, radius, height) => ({ stratum, container, members, pad, gap, radius, height })
   return [
     // No wrappers: padding follows what sits at each edge (text 2I, icon I); an icon owns an S-square box with its glyph a
     // centred, a margin of (S − a)/2; icon and label are I apart. Glyph at I + (S − a)/2, label after an icon at 2I + S.
@@ -758,16 +895,21 @@ export function lines(o = {}) {
   return derive({ ...o, n }).map((r) => {
     const y0 = r.px, y2 = p2.get(r.id), y4 = p4.get(r.id)
     if ([y0, y2, y4].some((y) => y === undefined || Number.isNaN(y)) || Math.abs(y4 - y2 - (y2 - y0)) > 1e-9) return { ...r, line: null }
-    const a = (y2 - y0) / 2, clean = (x) => Math.round(x * 1e9) / 1e9
+    const a = (y2 - y0) / 2, clean = ratio
     return { ...r, line: { a: clean(a), b: clean(y0 - a * n) } }
   })
 }
+
+/** x as the nearest ratio k / d with d up to 256 when it is one to 1e-7 (a third stays a third), else to 1e-9. */
+export const ratio = (x) => { for (let d = 1; d <= 256; d++) { const k = Math.round(x * d); if (Math.abs(x * d - k) < 1e-7) return k / d } return Math.round(x * 1e9) / 1e9 }
 
 /** A line as text: 4n − 26, 1.5n − 4, 3, n. */
 export const lineText = (l) => (l === null ? 'not a line here' : l.a === 0 ? fmt(l.b) : `${l.a < 0 ? '−' : ''}${Math.abs(l.a) === 1 ? '' : fmt(Math.abs(l.a))}n${l.b === 0 ? '' : ` ${l.b < 0 ? '−' : '+'} ${fmt(Math.abs(l.b))}`}`)
 
 /** The groups whose lengths must land on whole px. Text metrics, strokes, media ratios, targets and the measure are not held to it. */
 export const WHOLE_GROUPS = ['control', 'icon', 'mark', 'track', 'curvature', 'frame', 'gap', 'rows', 'grid', 'width', 'focus', 'type', 'flow', 'breakpoint']
+/** The groups --emit writes: the whole-px groups, the scale, and the border rows (a kit reads its inset inside the border, M − B). */
+export const EMIT_GROUPS = ['scale', 'border', ...WHOLE_GROUPS]
 
 /**
  * Where each length is a whole number of px, with nothing snapped: derive() runs with the preset's rounding off (crisp
@@ -796,15 +938,19 @@ export function wholeness({ preset = PRESETS.standard, from, to = 24, ...o } = {
  * With o.scope = 'F' each declaration reads var(--F) in place of 1em: a registered length the scope sets to its own 1em (scopeCss).
  */
 export function emit(o = {}) {
+  // A space tier is written in its own font size: a tier scope sets 1em to its F, so the tier's multipliers apply and
+  // its text step does not (n here is that F).
+  if (o.space !== undefined) o = { ...o, preset: applySpace(o.preset ?? PRESETS.standard, o.space), space: undefined }
   if (o.scope !== undefined && !/^[a-zA-Z_][\w-]*$/.test(o.scope)) throw new Error('--scope is a custom property name without its leading --, such as F')
   const u = o.scope ? `var(--${o.scope})` : '1em'
-  const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
-  const out = [], names = new Set(), ring = ringEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
+  // lines() keeps a slope to 1e-9, so a third is 0.333333333: a ratio is found to 1e-6 and written exact.
+  const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-6) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
+  const out = [], names = new Set(), ring = specialEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
   const span = bounds(o), byN = new Map(span.map((n) => [n, new Map(derive({ ...o, n }).map((r) => [r.id, r.px]))]))
   let snaps
   for (const r of lines(o)) {
     const rg = ring?.[r.id]
-    if ((!r.line && !rg) || Number.isNaN(r.px) || !(r.group === 'scale' || WHOLE_GROUPS.includes(r.group))) continue
+    if ((!r.line && !rg) || Number.isNaN(r.px) || !EMIT_GROUPS.includes(r.group)) continue
     // A line held by a floor or a cap at some n is written as max()/min()/clamp() around it; a length built on snapped
     // constants as its line plus each snap in CSS round() (snapEmit). A row that neither gives at every n from unit.nMin
     // to 24 keeps its line, marked approximate with the n where it is off.
@@ -925,6 +1071,36 @@ function ringEmit(o, u = '1em') {
   }
   return out
 }
+/** The rows emit() writes in their own form: the focus ring (ringEmit) and an ordered type scale (typeEmit). */
+function specialEmit(o, u) {
+  const all = { ...(ringEmit(o, u) ?? {}), ...(typeEmit(o, u) ?? {}) }
+  return Object.keys(all).length ? all : null
+}
+
+/**
+ * An ordered type scale (`typeOrder`) as CSS, keyed by row id: each role is the max() of the floor, its own line and,
+ * from the `from` role up, the role below it plus the gap, read through that role's custom property, as the kit writes
+ * it; each line is its role plus --unit-type-leading. Null when the preset has no typeOrder or a role is not a line.
+ */
+function typeEmit(o, u = '1em') {
+  const P = o.preset ?? PRESETS.standard, O = P.typeOrder
+  if (!O) return null
+  const v = (id) => `var(--unit-type-${id})`, out = {}, at = O.roles.indexOf(O.from)
+  for (const col of O.columns) {
+    let prev
+    for (const [i, role] of O.roles.entries()) {
+      const id = `${role}-${col}`, m = P.type[id]?.[0]
+      if (!isLine(m)) return null
+      const L = { a: m.a, b: m.b }, g = role === 'display' ? O.displayGap : O.gap, up = i >= at && prev
+      const parts = [`${fmt(O.floor)}px`, css(L, u), ...(up ? [`calc(${v(prev)} + ${fmt(g)}px)`] : [])]
+      out[`unit.type.${id}`] = { css: `max(${parts.join(', ')})`, text: `max(${fmt(O.floor)}, ${lineText(L)}${up ? `, ${prev} + ${fmt(g)}` : ''})` }
+      out[`unit.type.${id}-line`] = { css: `calc(${v(id)} + ${v('leading')})`, text: `${id} + leading` }
+      prev = id
+    }
+  }
+  return out
+}
+
 /**
  * --emit css --scope F: --F registered as a <length>, so each scope's computed --F is its own font size in px, set on
  * the scope selector with every line beside it, so a nested scope re-derives from its own n and an element with
@@ -934,12 +1110,22 @@ function scopeCss(E, o) {
   const F = `--${o.scope}`, sel = o.scopeSelector ?? ':root, [data-scope]'
   return `/* ${o.preset.name ?? 'preset'}: every length as a line in ${F}, a registered length each scope (${sel}) sets to its own font size, so an element with another font size inside it reads the scope's lengths. */\n@property ${F} { syntax: "<length>"; inherits: true; initial-value: 16px; }\n${sel} {\n  ${F}: 1em;\n${E.map((e) => `  ${e.name}: ${e.css}; /* ${e.text} */`).join('\n')}\n}`
 }
-// Exact to 1e-9, not fmt's three decimals, so a slope such as 1.5625 is written whole.
-const num = (x) => String(Math.round(x * 1e9) / 1e9)
-const css = ({ a, b }, u = '1em') => (a === 0 ? `${num(b)}px` : `calc(${num(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${num(Math.abs(b))}px`})`)
+// Exact, not fmt's three decimals: a slope such as 1.5625 is written whole, and one that does not terminate, such as a
+// third, as its ratio in parentheses, never truncated digits.
+const num = (x) => {
+  for (let d = 1; d <= 256; d++) {
+    const k = Math.round(x * d)
+    if (Math.abs(x * d - k) >= 1e-6) continue
+    let e = d; while (e % 2 === 0) e /= 2; while (e % 5 === 0) e /= 5
+    return e === 1 ? String(Math.round((k / d) * 1e9) / 1e9) : `(${k} / ${d})`
+  }
+  return String(Math.round(x * 1e9) / 1e9)
+}
+const px = (x) => { const t = num(x); return t.startsWith('(') ? `${t} * 1px` : `${t}px` }
+const css = ({ a, b }, u = '1em') => (a === 0 ? (num(b).startsWith('(') ? `calc(${px(b)})` : px(b)) : `calc(${num(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${px(Math.abs(b))}`})`)
 
-/** A row's stable id: tier.group.symbol, lower-case, with runs of other characters as one hyphen. */
-export const rowId = (tier, group, symbol) => [tier, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
+/** A row's stable id: stratum.group.symbol, lower-case, with runs of other characters as one hyphen. */
+export const rowId = (stratum, group, symbol) => [stratum, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
 
 /** The page level ℓ_page at a page width: a number, or the narrow, base or wide step of { narrow, base, wide } (base when no width is given). */
 export function pageLevel(P, W) {
@@ -949,7 +1135,7 @@ export function pageLevel(P, W) {
 }
 
 /** Keys a preset may carry besides those of PRESETS.standard. */
-export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap']
+export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder', 'spaceTiers', 'ends', 'surfaceRadius', 'inputs']
 
 /** Refuse a preset key the calculator does not read, so a typo never falls back to the standard preset unnoticed. */
 export function validatePreset(p, where = 'preset') {

@@ -4,7 +4,7 @@
   "id": "badge",
   "kind": "recipe",
   "family": "badge",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/informative/",
   "summary": "A short label or count beside something, such as New or 12.",
   "element": "span",

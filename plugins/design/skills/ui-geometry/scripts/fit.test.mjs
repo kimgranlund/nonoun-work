@@ -1,7 +1,7 @@
 // node --test fit.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRESETS, TIERS, derive, system, crisp } from './derive.mjs'
+import { PRESETS, STRATA, derive, system, crisp } from './derive.mjs'
 import { fit, fitUnit, kappaFor, targetPx, compareHtml, report } from './fit.mjs'
 
 const P = PRESETS.standard, X = system(P)
@@ -23,8 +23,8 @@ function standardProject(n, dn = 'default', d = 5) {
 
 test('standard at 14 fits itself: q 4, I 1.5q, every length at both targets, every identity holds', () => {
   const R = fit(standardProject(14))
-  close(R.q, 4); close(R.tiers.controls.I, 6); close(R.tiers.controls.S, 20); close(R.kappa.control, 0.75)
-  for (const t of TIERS) { assert.equal(R.conformance[t].fitted, 1, t); assert.equal(R.conformance[t].preset, 1, t) }
+  close(R.q, 4); close(R.strata.controls.I, 6); close(R.strata.controls.S, 20); close(R.kappa.control, 0.75)
+  for (const t of STRATA) { assert.equal(R.conformance[t].fitted, 1, t); assert.equal(R.conformance[t].preset, 1, t) }
   assert.ok(R.checks.every((c) => c.ok), JSON.stringify(R.checks.filter((c) => !c.ok)))
   assert.equal(R.refDensity, 'default')
 })
@@ -32,8 +32,8 @@ test('standard at 14 fits itself: q 4, I 1.5q, every length at both targets, eve
 // At odd q (16px gives q = 5) the crisp preset puts S, I and g_c on whole px, off exact q multiples, so a self-fit is tested at 18px.
 test('standard at 18 loose fits itself: q 6, I 2q', () => {
   const R = fit(standardProject(18, 'loose', 4))
-  close(R.q, 6); close(R.tiers.controls.I, 12); assert.equal(R.refDensity, 'loose')
-  for (const t of TIERS) assert.equal(R.conformance[t].preset, 1, t)
+  close(R.q, 6); close(R.strata.controls.I, 12); assert.equal(R.refDensity, 'loose')
+  for (const t of STRATA) assert.equal(R.conformance[t].preset, 1, t)
 })
 
 test('an outlier is flagged and pulled to the fitted value', () => {
@@ -53,7 +53,7 @@ test('a tailwind-like project: q 4, I 2q, S 6q; the card that is less round than
     { id: 'card.card-depth', role: 'card-depth', px: 24 }, { id: 'card.card-radius', role: 'card-radius', px: 12 },
     { id: 'page.gutter', role: 'gutter', px: 24 }, { id: 'page.margin', role: 'margin', px: 32 },
   ] })
-  close(R.q, 4); close(R.tiers.controls.I, 8); close(R.tiers.controls.S, 24)
+  close(R.q, 4); close(R.strata.controls.I, 8); close(R.strata.controls.S, 24)
   assert.equal(R.preset.slot, 6); assert.equal(R.preset.inset.default, 2)
   assert.ok(R.checks.find((c) => c.name.startsWith('concentric rows')).ok)
   assert.equal(R.checks.find((c) => c.name.startsWith('concentric card')).ok, false)
@@ -78,7 +78,7 @@ test('kappaFor inverts r(κ) at every density', () => {
   }
 })
 
-test('a tier on another grid gets its own unit; the others keep the shared one', () => {
+test('a stratum on another grid gets its own unit; the others keep the shared one', () => {
   const p = standardProject(14)
   p.lengths = p.lengths.filter((l) => !l.id.startsWith('card.')).concat([
     { id: 'card.card-depth', role: 'card-depth', px: 25 }, { id: 'card.card-radius', role: 'card-radius', px: 35 }, { id: 'card.card-gap', role: 'card-gap', px: 15 },
@@ -86,24 +86,24 @@ test('a tier on another grid gets its own unit; the others keep the shared one',
   const R = fit(p)
   close(R.q, 4); assert.ok(R.units.containers); close(R.units.containers.a * 14 + R.units.containers.b, 5)
   assert.equal(R.units.controls, undefined)
-  const d = targetPx({ role: 'card-depth', tier: 'containers', px: 25 }, { P: R.preset, n: 14, density: 'default', kappa: R.kappa, d: 5 })
+  const d = targetPx({ role: 'card-depth', stratum: 'containers', px: 25 }, { P: R.preset, n: 14, density: 'default', kappa: R.kappa, d: 5 })
   close(d, 25)
 })
 
-test('derive tags every row with a tier and filters by one', () => {
+test('derive tags every row with a stratum and filters by one', () => {
   const rows = derive({ n: 14 })
-  assert.ok(rows.every((r) => ['unit', ...TIERS].includes(r.tier)))
-  for (const t of TIERS) {
-    const only = derive({ n: 14, tier: t })
-    assert.ok(only.some((r) => r.tier === t)); assert.ok(only.every((r) => r.tier === t || r.group === 'scale'))
+  assert.ok(rows.every((r) => ['unit', ...STRATA].includes(r.stratum)))
+  for (const t of STRATA) {
+    const only = derive({ n: 14, stratum: t })
+    assert.ok(only.some((r) => r.stratum === t)); assert.ok(only.every((r) => r.stratum === t || r.group === 'scale'))
   }
-  assert.equal(rows.find((r) => r.symbol === 'h').tier, 'controls')
-  assert.equal(rows.find((r) => r.symbol === 'r_row').tier, 'collections')
-  assert.equal(rows.find((r) => r.symbol.startsWith('R card-4')).tier, 'containers')
-  assert.equal(rows.find((r) => r.symbol === 'G').tier, 'layout')
+  assert.equal(rows.find((r) => r.symbol === 'h').stratum, 'controls')
+  assert.equal(rows.find((r) => r.symbol === 'r_row').stratum, 'collections')
+  assert.equal(rows.find((r) => r.symbol.startsWith('R card-4')).stratum, 'containers')
+  assert.equal(rows.find((r) => r.symbol === 'G').stratum, 'layout')
 })
 
-test('a preset unit per tier changes only that tier’s px', () => {
+test('a preset unit per stratum changes only that stratum’s px', () => {
   const Q = { ...P, units: { containers: { a: 0.5, b: -2 } } }
   const a = derive({ n: 14 }), b = derive({ preset: Q, n: 14 })
   const px = (rows, sym) => rows.find((r) => r.symbol === sym).px
@@ -122,14 +122,14 @@ test('two scopes recover the unit line q = a·n + b', () => {
   const tag = (p, n) => p.lengths.map((l) => ({ ...l, id: `${n}.${l.id}`, n }))
   const R = fit({ n: 14, lengths: [...tag(standardProject(14), 14), ...tag(standardProject(18), 18)] })
   close(R.unit.a, 0.5); close(R.unit.b, -3); close(R.q, 4)
-  for (const t of TIERS) assert.equal(R.conformance[t].preset, 1, t)
+  for (const t of STRATA) assert.equal(R.conformance[t].preset, 1, t)
 })
 
 test('a padding that did not absorb its border is read without it and named', () => {
   const p = standardProject(14)
   for (const l of p.lengths) if (l.role === 'card-depth') { l.px += 1; l.border = 1 }
   const R = fit(p)
-  close(R.tiers.containers.d, 20)
+  close(R.strata.containers.d, 20)
   assert.ok(R.notes.some((n) => /does not absorb the border/.test(n)))
   assert.ok(R.lengths.find((l) => l.role === 'card-depth').borderOnly)
 })
@@ -140,7 +140,7 @@ test('control sizes that keep the slot are read as densities', () => {
     { id: 'button-sm.height', role: 'height', px: 32 }, { id: 'button-sm.label-inset', role: 'label-inset', px: 12, border: 0 },
     { id: 'list.row', role: 'row', px: 32 }, { id: 'tabs.host-depth', role: 'host-depth', px: 3, border: 0 },
   ] })
-  close(R.tiers.controls.S, 20); close(R.tiers.controls.I, 8)
+  close(R.strata.controls.S, 20); close(R.strata.controls.I, 8)
   assert.equal(R.preset.inset.default, 2); assert.equal(R.preset.inset.compact, 1.5)
   const sm = R.lengths.find((l) => l.id === 'button-sm.height')
   assert.equal(sm.density, 'compact'); close(sm.dFitted, 0)
