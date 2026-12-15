@@ -282,7 +282,8 @@ test('--emit css keeps the focus ring rows: w as max(2px, its line), w and o to 
 })
 
 /** A declaration read at font size n as CSS computes it: px lengths, 1em = n, calc, max, min, clamp, mod and round([nearest | down | up,] x, step), nearest half up. */
-const cssAt = (css, n) => {
+const cssAt = (css, n, env = {}) => {
+  css = css.replace(/var\((--(?!F\))[\w-]+)\)/g, (_, name) => { if (env[name] === undefined) throw new Error(`no ${name} in the emitted set`); return `(${cssAt(env[name], n, env)})` })
   const R = (m, x, s) => { if (typeof m === 'number') [m, x, s] = ['nearest', m, x]; return (m === 'down' ? Math.floor(x / s + 1e-9) : m === 'up' ? Math.ceil(x / s - 1e-9) : Math.floor(x / s + 0.5 + 1e-9)) * s }
   const js = css.replace(/var\(--F\)|1em/g, String(n)).replace(/(\d)px/g, '$1').replace(/calc\(/g, '(').replace(/max\(/g, 'Math.max(').replace(/min\(/g, 'Math.min(').replace(/clamp\(/g, 'C(').replace(/round\(/g, 'R(').replace(/mod\(/g, 'MOD(')
   return Function('R', 'MOD', 'C', 'nearest', 'down', 'up', `return ${js}`)(R, (a, b) => ((a % b) + b) % b, (lo, v, hi) => Math.max(lo, Math.min(v, hi)), 'nearest', 'down', 'up')
@@ -292,7 +293,8 @@ const emitFaults = (preset, E) => {
   const out = []
   for (let n = preset.unit.nMin; n <= 24; n++) {
     const px = new Map(derive({ preset, n }).map((r) => [r.id, r.px]))
-    for (const e of E) { const v = cssAt(e.css, n); if (!(Math.abs(v - px.get(e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.id)}`) }
+    const env = Object.fromEntries(E.map((e) => [e.name, e.css]))
+    for (const e of E) { const v = cssAt(e.css, n, env); if (!(Math.abs(v - px.get(e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.id)}`) }
   }
   return out
 }
@@ -726,13 +728,14 @@ test('every length of a unit preset is a line in n: standard, unsnapped, has h =
 })
 
 test('a floored length is not a line across its floor', () => {
-  assert.equal(lineOf({ preset: PRESETS.affine, n: 10 }, 'unit.type.label'), null)   // n − 2 under the 9px floor at 10
-  assert.deepEqual(lineOf({ preset: PRESETS.affine, n: 14 }, 'unit.type.label'), { a: 1, b: -2 })
+  assert.equal(lineOf({ preset: PRESETS.affine, n: 10 }, 'unit.type.label-md'), null)   // n − 2 under the 9px floor at 10
+  assert.deepEqual(lineOf({ preset: PRESETS.affine, n: 14 }, 'unit.type.label-md'), { a: 1, b: -2 })
 })
 
 test('affine: every source line is derived', () => {
   const diff = (preset, n) => { const L = new Map(lines({ preset, n }).map((r) => [r.id, r.line])); return Object.entries(PRESETS.affine.source).filter(([id, [a, b]]) => { const l = L.get(id); return !l || Math.abs(l.a - a) > 1e-6 || Math.abs(l.b - b) > 1e-6 }).map(([id]) => id) }
-  for (const n of [12, 14, 22]) assert.deepEqual(diff(PRESETS.affine, n), [], `at n = ${n}`)
+  // the type roles' floors (typeOrder) act under 14px text, so their lines are read from 14 up
+  for (const n of [12, 14, 22]) assert.deepEqual(diff(PRESETS.affine, n).filter((id) => n >= 14 || !id.startsWith('unit.type.')), [], `at n = ${n}`)
   // negative control: a slot offset of −6 moves S, h and what reads them
   const bad = diff({ ...PRESETS.affine, slot: { a: 2, b: -6 } }, 14)
   assert.ok(bad.includes('controls.control.s') && bad.includes('controls.control.h'), bad.join(', '))
@@ -930,4 +933,25 @@ test('--emit css --scope F: one registered <length>, set to 1em on the scope sel
   }
   const own = emitCss('--preset', 'ladder', '--scope', 'size', '--scope-selector', '.scope')
   assert.deepEqual(scopeFaults(own, emitCss('--preset', 'ladder'), 'size', '.scope'), [])
+})
+
+/** Where an ordered type scale breaks its order at n: label ≤ body < title < subheading < heading < display per column (label and body meet at the 9px floor), 2px apart from title up (display 4), none under the floor. */
+const typeOrderFaults = (preset, n) => {
+  const O = PRESETS.affine.typeOrder, px = new Map(derive({ preset, n }).map((r) => [r.id, r.px])), out = []
+  for (const col of O.columns) O.roles.forEach((role, i) => {
+    const z = px.get(`unit.type.${role}-${col}`), below = i ? px.get(`unit.type.${O.roles[i - 1]}-${col}`) : undefined
+    if (z < O.floor) out.push(`${role}-${col} at n ${n} is ${z}, under ${O.floor}`)
+    if (below !== undefined && z < below) out.push(`${role}-${col} at n ${n} is under ${O.roles[i - 1]}`)
+    if (i >= O.roles.indexOf(O.from) && z - below < (role === 'display' ? O.displayGap : O.gap)) out.push(`${role}-${col} at n ${n} sits ${z - below} above ${O.roles[i - 1]}`)
+  })
+  return out
+}
+
+test('type order: in each column the six roles rise, 2px apart from title up (display 4), none under 9px, at every n from 10 to 24', () => {
+  for (let n = 10; n <= 24; n++) assert.deepEqual(typeOrderFaults(PRESETS.affine, n), [], `n = ${n}`)
+  // the floors act only under 14px: from 14 every role is its own line
+  assert.equal(derive({ preset: PRESETS.affine, n: 12 }).find((r) => r.id === 'unit.type.heading-md').px, 18) // the line gives 16
+  // negative control: without typeOrder the bare lines cross under 14px
+  const { typeOrder, ...bare } = PRESETS.affine
+  assert.ok(typeOrderFaults(bare, 10).length > 0)
 })

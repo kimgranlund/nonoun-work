@@ -43,6 +43,22 @@ A role has two numbers m_t and k_t. Its size is s_t = F + m_t·q and its line he
 - Line height in the text's own em: s_t·(1 + k_t/(2 + m_t)) + k_t·(3m_t/(2 + m_t) − 3) px.
 - Weight is not a length, but it sets a label's width. Control text (labels, input values and placeholders) takes one weight, chosen by the consuming system (500 or less in product interfaces; 600 to 700 is common in civic, calm and toy ones), and keeps it in every state, so a selected or current item is exactly as wide as it was at rest. Which weights a typeface has, and the weight of headings and body text, belong to the consuming system.
 
+**Affine's type scale** (the affine preset, Affine UI's six roles). With f the text size of a column (sm f = n − 2, md f = n, lg f = n + 2) and S(f) = 2f − 8, the slot at f:
+
+| Role | Size at f | md line in n | At 14px: sm, md, lg |
+|---|---|---|---|
+| label | f − 2 | n − 2 | 10, 12, 14 |
+| body | f | n | 12, 14, 16 |
+| title | f + 2 | n + 2 | 14, 16, 18 |
+| subheading | S(f) − 2 | 2n − 10 | 16, 18, 22 |
+| heading | S(f) | 2n − 8 | 18, 20, 24 |
+| display | 2·S(f) − 10 | 4n − 26 | 22, 30, 38 |
+
+- Every role's line height is its size plus one leading, S − F = n − 8, the same in every column (row `leading`).
+- sm and lg are the whole scale read at text 2px smaller and larger, so the roles keep their order in every column.
+- `typeOrder` keeps them apart: from title up a role is at least 2px above the one below it (display 4px), and no text is under 9px. These floors act only under 14px text (heading md is 18 at 12px, where its line gives 16); `--emit css` writes each as the kit does, `max(9px, line, var(--role below) + gap)`. Checked: "type order".
+- kicker (sm, md, lg) and code are this skill's roles on the label scale, not the kit's.
+
 ## 3. Control
 
 | Symbol | Equation | q (compact / default / loose) | 14px |
@@ -588,15 +604,16 @@ An archetype is a named character held as a profile: for each observable, the ba
 | measure | `layout.width.measure` | 44n | 440 | 616 | 968 |
 | G | `layout.grid.g` | 2n − 18 | 2 | 10 | 26 |
 | column inset | `layout.grid.column-inset` | n − 9 | 1 | 5 | 13 |
-| label | `unit.type.label` | n − 2 | 9 | 12 | 20 |
+| label-md | `unit.type.label-md` | n − 2 | 9 | 12 | 20 |
 | body-md | `unit.type.body-md` | n | 10 | 14 | 22 |
 | title-md | `unit.type.title-md` | n + 2 | 12 | 16 | 24 |
-| heading-sm | `unit.type.heading-sm` | 2n − 10 | 10 | 18 | 34 |
-| heading-md | `unit.type.heading-md` | 2n − 8 | 12 | 20 | 36 |
-| display-md | `unit.type.display-md` | 4n − 26 | 14 | 30 | 62 |
+| subheading-md | `unit.type.subheading-md` | 2n − 10 | 14 | 18 | 34 |
+| heading-md | `unit.type.heading-md` | 2n − 8 | 16 | 20 | 36 |
+| display-md | `unit.type.display-md` | 4n − 26 | 20 | 30 | 62 |
 | body-md line | `unit.type.body-md-line` | 2n − 8 | 12 | 20 | 36 |
+| leading | `unit.type.leading` | n − 8 | 2 | 6 | 14 |
 
-Whole px with nothing snapped, n = 10 to 24: 180 lengths checked, 154 whole at every n.
+Whole px with nothing snapped, n = 10 to 24: 191 lengths checked, 165 whole at every n.
 
 | Row | Whole at |
 |---|---|

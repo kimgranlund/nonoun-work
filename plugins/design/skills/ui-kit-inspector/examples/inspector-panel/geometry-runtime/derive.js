@@ -116,13 +116,20 @@ PRESETS.affine = {
   spacing: { ...PRESETS.standard.spacing, fieldGap: ln(1, -9), popover: ln(1, -9), dialog: ln(4, -26), groupGap: ln(2, -13), buttonEnd: ln(2, -13), rowGap: ln(2, -18, { min: 4 }), surfaceGap: ln(4, -26) },
   grid: { gutter: ln(2, -18), inset: ln(1, -9), columns: 12 },
   dials: { cardDepth: ln(2, -8) },
+  // Six roles, each at three columns: sm and lg are the whole scale read at text 2px smaller and larger (f = n ∓ 2), so
+  // roles keep their order in every column. Label f − 2, body f, title f + 2, sub-heading S(f) − 2, heading S(f), display
+  // 2·S(f) − 10, with S(f) = 2f − 8; every line one leading S − F = n − 8 above its size. typeOrder floors them (Affine).
   type: {
-    'display-lg': [ln(4, -18), ln(1, -6)], 'display-md': [ln(4, -26), ln(1, -8)], 'display-sm': [ln(4, -34), ln(1, -10)],
-    'heading-lg': [ln(2, -4), ln(1, -6)], 'heading-md': [ln(2, -8), ln(1, -8)], 'heading-sm': [ln(2, -10), ln(1, -8)],
-    'title-lg': [ln(1, 4), ln(1, -6)], 'title-md': [ln(1, 2), ln(1, -8)], 'title-sm': [ln(1, 0), ln(1, -10)],
-    'body-lg': [ln(1, 2), ln(1, -6)], 'body-md': [ln(1, 0), ln(1, -8)], 'body-sm': [ln(1, -2, { min: 9 }), ln(1, -10)],
-    label: [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-lg': [ln(1, 0), ln(1, -8)], 'kicker-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], code: [ln(1, -2, { min: 9 }), ln(1, -8)],
+    'label-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], 'label-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'label-lg': [ln(1, 0), ln(1, -8)],
+    'body-sm': [ln(1, -2, { min: 9 }), ln(1, -8)], 'body-md': [ln(1, 0), ln(1, -8)], 'body-lg': [ln(1, 2), ln(1, -8)],
+    'title-sm': [ln(1, 0), ln(1, -8)], 'title-md': [ln(1, 2), ln(1, -8)], 'title-lg': [ln(1, 4), ln(1, -8)],
+    'subheading-sm': [ln(2, -14), ln(1, -8)], 'subheading-md': [ln(2, -10), ln(1, -8)], 'subheading-lg': [ln(2, -6), ln(1, -8)],
+    'heading-sm': [ln(2, -12), ln(1, -8)], 'heading-md': [ln(2, -8), ln(1, -8)], 'heading-lg': [ln(2, -4), ln(1, -8)],
+    'display-sm': [ln(4, -34), ln(1, -8)], 'display-md': [ln(4, -26), ln(1, -8)], 'display-lg': [ln(4, -18), ln(1, -8)],
+    // Not the kit's roles: the skill's own, on the label scale.
+    'kicker-lg': [ln(1, 0), ln(1, -8)], 'kicker-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], code: [ln(1, -2, { min: 9 }), ln(1, -8)],
   },
+  typeOrder: { roles: ['label', 'body', 'title', 'subheading', 'heading', 'display'], columns: ['sm', 'md', 'lg'], from: 'title', gap: 2, displayGap: 4, floor: 9 },
   // Why each input is what it is. A constant with no reason here is derived from these or inherited from standard.
   reasons: {
     slot: 'S = 2n − 8: the slot grows two px per px of text, and the offset makes the control inset zero at 10px text',
@@ -165,8 +172,8 @@ PRESETS.affine = {
     'containers.gap.label-control-control-help': [1, -9],
     'containers.width.rail': [8, -42], 'containers.width.panel': [16, 16], 'layout.width.measure': [44, 0],
     'layout.grid.g': [2, -18], 'layout.grid.column-inset': [1, -9],
-    'unit.type.label': [1, -2], 'unit.type.body-md': [1, 0], 'unit.type.title-md': [1, 2], 'unit.type.heading-sm': [2, -10], 'unit.type.heading-md': [2, -8], 'unit.type.display-md': [4, -26],
-    'unit.type.body-md-line': [2, -8],
+    'unit.type.label-md': [1, -2], 'unit.type.body-md': [1, 0], 'unit.type.title-md': [1, 2], 'unit.type.subheading-md': [2, -10], 'unit.type.heading-md': [2, -8], 'unit.type.display-md': [4, -26],
+    'unit.type.body-md-line': [2, -8], 'unit.type.leading': [1, -8],
   },
 }
 
@@ -297,8 +304,31 @@ export function resolveLines(P0, n, density = 'default') {
   for (const k of LINE_GROUPS) if (P[k]) P[k] = group(P[k])
   if (P.levels && Object.values(P.levels).some(isLine)) { const I = P.inset[density] ?? P.inset.default; P.levels = Object.fromEntries(Object.entries(P.levels).map(([k, v]) => [k, isLine(v) ? lineAt(v, n) / u / I : v])) }
   if (P.type && Object.values(P.type).some((t) => t.some(isLine))) P.type = Object.fromEntries(Object.entries(P.type).map(([id, [m, k]]) => [id, [isLine(m) ? (lineAt(m, n) - n) / u : m, q(k)]]))
+  if (P0.typeOrder) P.type = typeOrdered(P.type, P0.typeOrder, n, u)
   if (Array.isArray(P.cardDepths) && P.cardDepths.some(isLine)) { P.cardDepthNames = P.cardDepths.map((c, i) => (isLine(c) ? c.name ?? `l${i}` : String(c))); P.cardDepths = P.cardDepths.map(q) }
   return P
+}
+
+/**
+ * A type scale with its roles kept apart (`typeOrder`): in each column, from the `from` role up, a role is at least `gap`
+ * px above the one below it (`displayGap` for the display), and no role is under `floor` px. Below 14px text the lines
+ * alone would cross (heading 2n − 8 under sub-heading + 2 at 12px); this is the kit's max() on each role. T is
+ * { id: [m, k] } in q at n; returns it with each m raised where a floor acts.
+ */
+export function typeOrdered(T, O, n, u) {
+  const out = { ...T }, at = O.roles.indexOf(O.from)
+  for (const col of O.columns) {
+    let prev
+    O.roles.forEach((role, i) => {
+      const id = `${role}-${col}`
+      if (!out[id]) throw new Error(`typeOrder: no type role ${id}`)
+      let px = n + out[id][0] * u
+      px = Math.max(px, O.floor ?? 0)
+      if (i >= at && prev !== undefined) px = Math.max(px, prev + (role === 'display' ? O.displayGap : O.gap))
+      out[id] = [(px - n) / u, out[id][1]]; prev = px
+    })
+  }
+  return out
 }
 
 /**
@@ -373,6 +403,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
     add('type', id, `F + ${m}q`, n / u + m)
     add('type', `${id} line`, `size + ${kk}q`, n / u + m + kk)
   }
+  if (P.typeOrder) add('type', 'leading', 'S − F: one leading above every role', P.type['body-md'][1])
   // rhythm 'line': one vertical module. Text lines, gaps, control boxes and rows are multiples of the half-line; a heading keeps its own line and its block is padded to the grid.
   if ((P.rhythm ?? 'formula') === 'line') {
     const size = (id) => n + P.type[id][0] * u, tr = text ? P.type[text.role] : null
@@ -805,7 +836,7 @@ export function emit(o = {}) {
   const u = o.scope ? `var(--${o.scope})` : '1em'
   // lines() keeps a slope to 1e-9, so a third is 0.333333333: a ratio is found to 1e-6 and written exact.
   const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-6) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
-  const out = [], names = new Set(), ring = ringEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
+  const out = [], names = new Set(), ring = specialEmit(o, u), at16 = ring ? new Map(derive({ ...o, n: 16 }).map((r) => [r.id, r.px])) : null
   const span = bounds(o), byN = new Map(span.map((n) => [n, new Map(derive({ ...o, n }).map((r) => [r.id, r.px]))]))
   let snaps
   for (const r of lines(o)) {
@@ -931,6 +962,36 @@ function ringEmit(o, u = '1em') {
   }
   return out
 }
+/** The rows emit() writes in their own form: the focus ring (ringEmit) and an ordered type scale (typeEmit). */
+function specialEmit(o, u) {
+  const all = { ...(ringEmit(o, u) ?? {}), ...(typeEmit(o, u) ?? {}) }
+  return Object.keys(all).length ? all : null
+}
+
+/**
+ * An ordered type scale (`typeOrder`) as CSS, keyed by row id: each role is the max() of the floor, its own line and,
+ * from the `from` role up, the role below it plus the gap, read through that role's custom property, as the kit writes
+ * it; each line is its role plus --unit-type-leading. Null when the preset has no typeOrder or a role is not a line.
+ */
+function typeEmit(o, u = '1em') {
+  const P = o.preset ?? PRESETS.standard, O = P.typeOrder
+  if (!O) return null
+  const v = (id) => `var(--unit-type-${id})`, out = {}, at = O.roles.indexOf(O.from)
+  for (const col of O.columns) {
+    let prev
+    for (const [i, role] of O.roles.entries()) {
+      const id = `${role}-${col}`, m = P.type[id]?.[0]
+      if (!isLine(m)) return null
+      const L = { a: m.a, b: m.b }, g = role === 'display' ? O.displayGap : O.gap, up = i >= at && prev
+      const parts = [`${fmt(O.floor)}px`, css(L, u), ...(up ? [`calc(${v(prev)} + ${fmt(g)}px)`] : [])]
+      out[`unit.type.${id}`] = { css: `max(${parts.join(', ')})`, text: `max(${fmt(O.floor)}, ${lineText(L)}${up ? `, ${prev} + ${fmt(g)}` : ''})` }
+      out[`unit.type.${id}-line`] = { css: `calc(${v(id)} + ${v('leading')})`, text: `${id} + leading` }
+      prev = id
+    }
+  }
+  return out
+}
+
 /**
  * --emit css --scope F: --F registered as a <length>, so each scope's computed --F is its own font size in px, set on
  * the scope selector with every line beside it, so a nested scope re-derives from its own n and an element with
@@ -965,7 +1026,7 @@ export function pageLevel(P, W) {
 }
 
 /** Keys a preset may carry besides those of PRESETS.standard. */
-export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap']
+export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder']
 
 /** Refuse a preset key the calculator does not read, so a typo never falls back to the standard preset unnoticed. */
 export function validatePreset(p, where = 'preset') {

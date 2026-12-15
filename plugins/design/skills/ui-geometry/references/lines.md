@@ -8,31 +8,31 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `unit.scale.f` | n | n | n | n |
 | `unit.scale.q` | 0.5·n − 3 | 0.5n − 3 | 0.75n − 6.75 | 1 |
 | `unit.type.display-lg` | F + 12.5q | 7.25n − 37.5 | 10.375n − 84.375 | 4n − 18 |
-| `unit.type.display-lg-line` | size + 1q | 7.75n − 40.5 | 11.125n − 91.125 | 5n − 24 |
+| `unit.type.display-lg-line` | size + 1q | 7.75n − 40.5 | 11.125n − 91.125 | 5n − 26 |
 | `unit.type.display-md` | F + 8.5q | 5.25n − 25.5 | 7.375n − 57.375 | 4n − 26 |
 | `unit.type.display-md-line` | size + 1q | 5.75n − 28.5 | 8.125n − 64.125 | 5n − 34 |
 | `unit.type.display-sm` | F + 5.5q | 3.75n − 16.5 | 5.125n − 37.125 | 4n − 34 |
-| `unit.type.display-sm-line` | size + 1q | 4.25n − 19.5 | 5.875n − 43.875 | 5n − 44 |
+| `unit.type.display-sm-line` | size + 1q | 4.25n − 19.5 | 5.875n − 43.875 | 5n − 42 |
 | `unit.type.heading-lg` | F + 4q | 3n − 12 | 4n − 27 | 2n − 4 |
-| `unit.type.heading-lg-line` | size + 1.5q | 3.75n − 16.5 | 5.125n − 37.125 | 3n − 10 |
+| `unit.type.heading-lg-line` | size + 1.5q | 3.75n − 16.5 | 5.125n − 37.125 | 3n − 12 |
 | `unit.type.heading-md` | F + 2.5q | 2.25n − 7.5 | 2.875n − 16.875 | 2n − 8 |
 | `unit.type.heading-md-line` | size + 1.5q | 3n − 12 | 4n − 27 | 3n − 16 |
-| `unit.type.heading-sm` | F + 1.5q | 1.75n − 4.5 | 2.125n − 10.125 | 2n − 10 |
-| `unit.type.heading-sm-line` | size + 1.5q | 2.5n − 9 | 3.25n − 20.25 | 3n − 18 |
+| `unit.type.heading-sm` | F + 1.5q | 1.75n − 4.5 | 2.125n − 10.125 | not a line here |
+| `unit.type.heading-sm-line` | size + 1.5q | 2.5n − 9 | 3.25n − 20.25 | not a line here |
 | `unit.type.title-lg` | F + 0.75q | 1.375n − 2.25 | 1.563n − 5.063 | n + 4 |
-| `unit.type.title-lg-line` | size + 1q | 1.875n − 5.25 | 2.313n − 11.813 | 2n − 2 |
+| `unit.type.title-lg-line` | size + 1q | 1.875n − 5.25 | 2.313n − 11.813 | 2n − 4 |
 | `unit.type.title-md` | F + 0.25q | 1.125n − 0.75 | 1.188n − 1.688 | n + 2 |
 | `unit.type.title-md-line` | size + 1q | 1.625n − 3.75 | 1.938n − 8.438 | 2n − 6 |
 | `unit.type.title-sm` | F + 0q | n | n | n |
-| `unit.type.title-sm-line` | size + 1q | 1.5n − 3 | 1.75n − 6.75 | 2n − 10 |
+| `unit.type.title-sm-line` | size + 1q | 1.5n − 3 | 1.75n − 6.75 | 2n − 8 |
 | `unit.type.body-lg` | F + 0.5q | 1.25n − 1.5 | 1.375n − 3.375 | n + 2 |
-| `unit.type.body-lg-line` | size + 1.5q | 2n − 6 | 2.5n − 13.5 | 2n − 4 |
+| `unit.type.body-lg-line` | size + 1.5q | 2n − 6 | 2.5n − 13.5 | 2n − 6 |
 | `unit.type.body-md` | F + 0q | n | n | n |
 | `unit.type.body-md-line` | size + 1.5q | 1.75n − 4.5 | 2.125n − 10.125 | 2n − 8 |
 | `unit.type.body-sm` | F + -0.25q | 0.875n + 0.75 | 0.813n + 1.688 | n − 2 |
-| `unit.type.body-sm-line` | size + 1.5q | 1.625n − 3.75 | 1.938n − 8.438 | 2n − 12 |
-| `unit.type.label` | F + -0.5q | 0.75n + 1.5 | 0.625n + 3.375 | n − 2 |
-| `unit.type.label-line` | size + 1q | 1.25n − 1.5 | 1.375n − 3.375 | 2n − 10 |
+| `unit.type.body-sm-line` | size + 1.5q | 1.625n − 3.75 | 1.938n − 8.438 | 2n − 10 |
+| `unit.type.label` | F + -0.5q | 0.75n + 1.5 | 0.625n + 3.375 | — |
+| `unit.type.label-line` | size + 1q | 1.25n − 1.5 | 1.375n − 3.375 | — |
 | `unit.type.kicker-lg` | F + 0q | n | n | n |
 | `unit.type.kicker-lg-line` | size + 0.5q | 1.25n − 1.5 | 1.375n − 3.375 | 2n − 8 |
 | `unit.type.kicker-md` | F + -0.5q | 0.75n + 1.5 | 0.625n + 3.375 | n − 2 |
@@ -215,6 +215,19 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `layout.measure.min-45-ch` | c · charWidth · F | 22.5n | 22.5n | 22.5n |
 | `layout.measure.ideal-66-ch` | c · charWidth · F | 33n | 33n | 33n |
 | `layout.measure.max-75-ch` | c · charWidth · F | 37.5n | 37.5n | 37.5n |
+| `unit.type.label-sm` | F + -4q | — | — | n − 4 |
+| `unit.type.label-sm-line` | size + 6q | — | — | 2n − 12 |
+| `unit.type.label-md` | F + -2q | — | — | n − 2 |
+| `unit.type.label-md-line` | size + 6q | — | — | 2n − 10 |
+| `unit.type.label-lg` | F + 0q | — | — | n |
+| `unit.type.label-lg-line` | size + 6q | — | — | 2n − 8 |
+| `unit.type.subheading-sm` | F + 2q | — | — | not a line here |
+| `unit.type.subheading-sm-line` | size + 6q | — | — | not a line here |
+| `unit.type.subheading-md` | F + 4q | — | — | 2n − 10 |
+| `unit.type.subheading-md-line` | size + 6q | — | — | 3n − 18 |
+| `unit.type.subheading-lg` | F + 8q | — | — | 2n − 6 |
+| `unit.type.subheading-lg-line` | size + 6q | — | — | 3n − 14 |
+| `unit.type.leading` | S − F: one leading above every role | — | — | n − 8 |
 | `controls.control.button-end` | the preset's own line: a button's empty end; a text control's stays T | — | — | 2n − 13 |
 | `controls.icon.mark-2-a.sm` | 2·a.sm (an alert's icon) | — | — | 2n |
 | `controls.icon.mark-2-a.sm-label` | k·I at k = 2: the gap scales with the mark | — | — | 2n − 18 |
