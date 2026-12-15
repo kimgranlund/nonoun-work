@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.48] - 2026-12-15
+
 ### Added
 
 - Release CI runs `scripts/check-design.sh` after the sdlc fast check; the two `ui-showcase-bento` browser checks run with the runner's Chrome (`--no-sandbox` under CI), the Playwright checks skip (T-1037).

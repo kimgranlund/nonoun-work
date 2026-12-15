@@ -4,6 +4,20 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-15
+
+### Added
+
+- `ui-geometry`: `scripts/check-emit-browser.mjs` resolves every `--emit css` variable in headless Chrome and compares it with `derive()` at every n for the three presets; the design gate runs it (T-1036).
+- `wireframe-review`: `contract.json` lists the `evidence-comparison`, `interval-timeline`, `allocation` and `kbd` families again, each with anatomy, native, javascript and fallback guidance, and a new `references/review-patterns.md` (T-1039).
+
+### Fixed
+
+- `ui-colors`: `system.json` rounds fractional values to 6 decimals, so the default output is byte-identical across Node versions and host `pow` implementations (Node 22 and 24 differed in the last bit); a new check nudges Math results one ulp and asserts the same bytes (T-1041).
+- `component-variants` `check-build.mjs` and three `wireframe-review` scripts make their scratch dirs under the system temp dir instead of the macOS-only `/private/tmp`, so they run on Linux (T-1040).
+- `ui-geometry`: `--emit css` wraps a scaled snapped row in `calc()`; 1.0.47 emitted 117 `ladder` rows such as `2 * calc(round(...))` that browsers reject (T-1036).
+- `ui-showcase-bento`: `check-fixtures.mjs` reads Chrome's dump instead of its exit status and retries once only on a timeout or empty dump, so a loaded host no longer turns a passing sheet red (T-1038).
+
 ## [0.12.1] - 2026-12-14
 
 ### Changed
