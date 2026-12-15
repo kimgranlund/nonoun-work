@@ -34,16 +34,18 @@ jobs:
       # The design gate (T-1037): 25 node checks, about 3 minutes. The two ui-showcase-bento browser checks run with the
       # runner's /usr/bin/google-chrome (check-fixtures.mjs adds --no-sandbox when CI is set). The Playwright checks
       # (wireframe-review, explore-variants, fill-worksheet, ui-kit-inspector jig) are listed as skips in the script, so
-      # this job installs no Playwright; the design-browser job below runs the explore-variants and fill-worksheet ones.
+      # this job installs no Playwright; the design-browser job below runs those in its script's run lists.
       - run: bash scripts/check-design.sh
 
-  # The design browser gate (T-1043): explore-variants and fill-worksheet check.mjs (Chromium and WebKit) and the
-  # ui-kit-inspector inspector-panel test (examples/test.mjs, never in that gate), run by scripts/check-design-browser.sh
-  # against a scratch Playwright project made under RUNNER_TEMP, never in the checkout. The wireframe-review
-  # argument-taking checks and the jig check stay out.
+  # The design browser gate (T-1043, T-1046, T-1047), run by scripts/check-design-browser.sh against a scratch
+  # Playwright project made under RUNNER_TEMP, never in the checkout: explore-variants and fill-worksheet check.mjs,
+  # the wireframe-review review-pattern render in three engines, the wireframe-review checks that take only a
+  # Playwright path and an output dir, the ui-kit-inspector inspector-panel test and the jig check on
+  # minimal-system-jig. The script prints a left-out line with its reason for each wireframe-review Playwright check
+  # it does not run. About 16 minutes on a Mac; compound-save and delivery-integration take most of it.
   design-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,5 +59,5 @@ jobs:
           npm i playwright
           npx playwright install --with-deps chromium firefox webkit
       - name: Design browser gate
-        timeout-minutes: 10
+        timeout-minutes: 45
         run: bash scripts/check-design-browser.sh "$RUNNER_TEMP/pw"
