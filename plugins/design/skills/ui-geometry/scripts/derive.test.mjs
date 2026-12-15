@@ -294,7 +294,7 @@ const emitFaults = (preset, E) => {
   for (let n = preset.unit.nMin; n <= 24; n++) {
     const px = new Map(derive({ preset, n }).map((r) => [r.id, r.px]))
     const env = Object.fromEntries(E.map((e) => [e.name, e.css]))
-    for (const e of E) { const v = cssAt(e.css, n, env); if (!(Math.abs(v - px.get(e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.id)}`) }
+    for (const e of E) { const v = cssAt(e.css, n, env); if (!(Math.abs(v - px.get(e.alias ?? e.id)) < 1e-9)) out.push(`${e.id} at n ${n}: ${e.css} gives ${v}, derive() ${px.get(e.alias ?? e.id)}`) }
   }
   return out
 }
@@ -974,10 +974,30 @@ test('--emit in a space tier: each declaration read at the tier\'s font size giv
     const P = PRESETS.affine, E = emit({ preset: P, n: 14, space }), env = Object.fromEntries(E.map((e) => [e.name, e.css])), text = P.spaceTiers[space].text
     for (const F of [14, 16, 20]) {
       const want = new Map(derive({ preset: P, n: F - text, space }).map((r) => [r.id, r.px]))
-      for (const e of E) assert.ok(Math.abs(cssAt(e.css, F, env) - want.get(e.id)) < 1e-9, `${space} ${e.id} at F ${F}`)
+      for (const e of E) assert.ok(Math.abs(cssAt(e.css, F, env) - want.get(e.alias ?? e.id)) < 1e-9, `${space} ${e.id} at F ${F}`)
     }
   }
   // negative control: the product emit read in the content tier is off at the page margin
   const E = emit({ preset: PRESETS.affine, n: 14 }), m = E.find((e) => e.id === 'layout.grid.m')
   assert.notEqual(cssAt(m.css, 16), derive({ preset: PRESETS.affine, n: 14, space: 'content' }).find((r) => r.id === 'layout.grid.m').px)
+})
+
+test('affine keeps --unit-type-label and its line for the kit: each an alias of label-md, every other preset unchanged', () => {
+  for (const name of ['affine', 'affine-square-dense', 'affine-editorial']) {
+    const D = new Map(decls(emitCss('--preset', name)))
+    // each name resolves, through var() chains, to a declaration that is not itself a var()
+    const resolve = (k, seen = 0) => { const v = D.get(k); assert.ok(v !== undefined, `${name}: ${k} is not declared`); const m = v.match(/^var\((--[\w-]+)\)$/); return m && seen < 8 ? resolve(m[1], seen + 1) : v }
+    assert.equal(D.get('--unit-type-label'), 'var(--unit-type-label-md)', name)
+    assert.equal(D.get('--unit-type-label-line'), 'var(--unit-type-label-md-line)', name)
+    assert.equal(resolve('--unit-type-label'), D.get('--unit-type-label-md'), name)
+    assert.ok(resolve('--unit-type-label-line'), name)
+    // the alias reads label-md's derive() row, so a check that maps names to rows compares the same px
+    const E = emit({ preset: PRESETS[name] }), al = E.find((e) => e.name === '--unit-type-label')
+    assert.equal(al.alias, 'unit.type.label-md'); assert.equal(al.px, E.find((e) => e.id === 'unit.type.label-md').px)
+  }
+  // standard and ladder keep their own label row, a line, with no alias
+  for (const name of ['standard', 'ladder']) {
+    const E = emit({ preset: PRESETS[name] }), l = E.find((e) => e.name === '--unit-type-label')
+    assert.ok(l && !l.alias && !l.css.startsWith('var('), name)
+  }
 })

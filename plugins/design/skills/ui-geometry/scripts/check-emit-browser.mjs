@@ -88,7 +88,7 @@ export function check(chrome, sets) {
     const got = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))
     const faults = {}
     for (const s of sets) {
-      const ids = new Map(emit({ preset: s.preset }).map((e) => [e.name, e.id]))
+      const ids = new Map(emit({ preset: s.preset }).map((e) => [e.name, e.alias ?? e.id]))
       faults[s.key] = []
       for (const n of s.ns) {
         const px = new Map(derive({ preset: s.preset, n }).map((r) => [r.id, r.px]))

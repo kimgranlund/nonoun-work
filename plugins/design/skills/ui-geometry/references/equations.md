@@ -58,6 +58,7 @@ A role has two numbers m_t and k_t. Its size is s_t = F + m_t·q and its line he
 - sm and lg are the whole scale read at text 2px smaller and larger, so the roles keep their order in every column.
 - `typeOrder` keeps them apart: from title up a role is at least 2px above the one below it (display 4px), and no text is under 9px. These floors act only under 14px text (heading md is 18 at 12px, where its line gives 16); `--emit css` writes each as the kit does, `max(9px, line, var(--role below) + gap)`. Checked: "type order".
 - kicker (sm, md, lg) and code are this skill's roles on the label scale, not the kit's.
+- The scale has no single label role, but kit components still read `--unit-type-label` and `--unit-type-label-line`, so `--emit css` keeps both as aliases of label-md (`var(--unit-type-label-md)` and its line), the size the single label had (n − 2). Standard and ladder keep their own label row. Checked: "affine keeps --unit-type-label and its line for the kit".
 
 ## 3. Control
 
