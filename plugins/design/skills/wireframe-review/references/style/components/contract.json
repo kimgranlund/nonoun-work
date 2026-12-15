@@ -2001,10 +2001,11 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px",
+            "Playwright Chromium, Firefox and WebKit through scripts/check-review-patterns.mjs <scratch> in scripts/check-design-browser.sh at 390px and 1100px"
           ],
           "guide": "../../review-patterns.md#evidence-comparison",
-          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, records side by side then stacked, badges fit their content. Other engines unverified."
+          "scope": "Rendered in Chromium, Firefox and WebKit at 390px and 1100px: no overflow, records side by side then stacked, badges fit their content."
         }
       },
       "canonicalClasses": {
@@ -2034,10 +2035,11 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px",
+            "Playwright Chromium, Firefox and WebKit through scripts/check-review-patterns.mjs <scratch> in scripts/check-design-browser.sh at 390px and 1100px"
           ],
           "guide": "../../review-patterns.md#interval-timeline",
-          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, fills placed by their inline percentages, uncertain fill dashed, pressed border in --ui-ink. Other engines unverified."
+          "scope": "Rendered in Chromium, Firefox and WebKit at 390px and 1100px: no overflow, fills placed by their inline percentages, uncertain fill dashed, pressed border in --ui-ink."
         }
       },
       "canonicalClasses": {
@@ -2065,10 +2067,11 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px",
+            "Playwright Chromium, Firefox and WebKit through scripts/check-review-patterns.mjs <scratch> in scripts/check-design-browser.sh at 390px and 1100px"
           ],
           "guide": "../../review-patterns.md#allocation",
-          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, parts in grid field__root with labels above inputs; allocation__root has no styles. Other engines unverified."
+          "scope": "Rendered in Chromium, Firefox and WebKit at 390px and 1100px: no overflow, parts in grid field__root with labels above inputs; allocation__root has no styles."
         }
       },
       "canonicalClasses": {}
@@ -2098,10 +2101,11 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px",
+            "Playwright Chromium, Firefox and WebKit through scripts/check-review-patterns.mjs <scratch> in scripts/check-design-browser.sh at 390px and 1100px"
           ],
           "guide": "../../review-patterns.md#kbd",
-          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, caps one line --g-icon high and at least square, group wraps. Other engines unverified."
+          "scope": "Rendered in Chromium, Firefox and WebKit at 390px and 1100px: no overflow, caps one line --g-icon high and at least square, group wraps."
         }
       }
     }

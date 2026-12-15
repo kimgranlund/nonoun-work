@@ -55,7 +55,7 @@ jobs:
           mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y
           npm i playwright
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium firefox webkit
       - name: Design browser gate
         timeout-minutes: 10
         run: bash scripts/check-design-browser.sh "$RUNNER_TEMP/pw"

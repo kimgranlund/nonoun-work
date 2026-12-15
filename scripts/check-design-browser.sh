@@ -2,14 +2,15 @@
 # The design browser gate (T-1043): runs the design skills' Playwright checks that scripts/check-design.sh lists
 # under SKIPS, as plugins/design/AGENTS.md › Checks describes. check-design.sh stays Playwright-free; this script
 # needs a scratch Playwright project made outside the repository:
-#   mkdir <scratch> && cd <scratch> && npm init -y && npm i playwright && npx playwright install chromium webkit
+#   mkdir <scratch> && cd <scratch> && npm init -y && npm i playwright && npx playwright install chromium firefox webkit
 #
 # Usage: scripts/check-design-browser.sh <scratch> [--skills <dir>]
-#   <scratch>          a folder with node_modules/playwright-core and its Chromium and WebKit browsers
+#   <scratch>          a folder with node_modules/playwright-core and its Chromium, Firefox and WebKit browsers
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
 # Runs, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   fill-worksheet:   node scripts/check.mjs <scratch>          (Chromium and WebKit)
+#   wireframe-review: node scripts/check-review-patterns.mjs <scratch> <engine>, once each in chromium, firefox, webkit
 #   ui-kit-inspector: examples/test.mjs against examples/demo.html, the inspector-panel folder served on a free port
 # Prints one line per check: "ok   <skill>: <command> (<s>s)" or "FAIL <skill>: ..." with the log tail.
 # Exits 2 on bad usage (no scratch, or a scratch without Playwright), 1 when a check fails, else 0.
@@ -55,6 +56,13 @@ for skill in explore-variants fill-worksheet; do
   t=$(date +%s)
   (cd "$skills/$skill" && exec node scripts/check.mjs "$scratch") >"$logs/$skill.log" 2>&1
   report $? $(( $(date +%s) - t )) "$skill" "node scripts/check.mjs <scratch>" "$logs/$skill.log"
+done
+
+# The four review-pattern families, rendered with the same page and asserts as the design gate's Chrome mode.
+for engine in chromium firefox webkit; do
+  t=$(date +%s)
+  (cd "$skills/wireframe-review" && exec node scripts/check-review-patterns.mjs "$scratch" "$engine") >"$logs/review-$engine.log" 2>&1
+  report $? $(( $(date +%s) - t )) "wireframe-review" "node scripts/check-review-patterns.mjs <scratch> $engine" "$logs/review-$engine.log"
 done
 
 # The inspector panel test loads demo.html over http from the inspector-panel folder itself.

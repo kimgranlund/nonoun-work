@@ -39,7 +39,7 @@ JavaScript: none ships. The application owns record selection, evidence states a
 
 Fallback: without script the two records render as static columns, stacked in a narrow region.
 
-Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` in headless Chromium at 390 px and 1100 px: no overflow, the records side by side at 1100 px and stacked at 390 px, each badge no wider than its content. Firefox and WebKit are unverified.
+Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` at 390 px and 1100 px in headless Chromium, and through Playwright in Chromium, Firefox and WebKit (`scripts/check-design-browser.sh`): no overflow, the records side by side at 1100 px and stacked at 390 px, each badge no wider than its content.
 
 ## interval-timeline
 
@@ -68,7 +68,7 @@ JavaScript: none ships. The application handles activation (for example through 
 
 Fallback: without script the intervals remain a readable list of labelled buttons with static tracks; selection does not change.
 
-Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` in headless Chromium at 390 px and 1100 px: no overflow, each fill placed and sized by its inline percentages of the track, the uncertain fill dashed and the pressed border in `--ui-ink`. Firefox and WebKit are unverified.
+Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` at 390 px and 1100 px in headless Chromium, and through Playwright in Chromium, Firefox and WebKit (`scripts/check-design-browser.sh`): no overflow, each fill placed and sized by its inline percentages of the track, the uncertain fill dashed and the pressed border in `--ui-ink`.
 
 ## allocation
 
@@ -90,7 +90,7 @@ JavaScript: none ships. The application validates on attempt and again at commit
 
 Fallback: without script the fieldset still submits its parts; the total is not checked until the application validates.
 
-Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` in headless Chromium at 390 px and 1100 px: no overflow, each part a grid `field__root` with its input below its label. `allocation__root` has no styles of its own. Firefox and WebKit are unverified.
+Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` at 390 px and 1100 px in headless Chromium, and through Playwright in Chromium, Firefox and WebKit (`scripts/check-design-browser.sh`): no overflow, each part a grid `field__root` with its input below its label. `allocation__root` has no styles of its own.
 
 ## kbd
 
@@ -107,4 +107,4 @@ JavaScript: none. A kbd cap displays an input hint and registers no shortcut.
 
 Fallback: plain `kbd` text in the monospace font when the stylesheet does not load.
 
-Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` in headless Chromium at 390 px and 1100 px: no overflow, each cap one line `--g-icon` high and at least square in the monospace font (badge sizing: minimum square 2n, type n+4, zero block padding and d/2 inline padding inclusive of the border), and the group a wrapping flex row. Firefox and WebKit are unverified.
+Evidence: `scripts/check-review-patterns.mjs` renders the fence above with `wireframe.css` at 390 px and 1100 px in headless Chromium, and through Playwright in Chromium, Firefox and WebKit (`scripts/check-design-browser.sh`): no overflow, each cap one line `--g-icon` high and at least square in the monospace font (badge sizing: minimum square 2n, type n+4, zero block padding and d/2 inline padding inclusive of the border), and the group a wrapping flex row.

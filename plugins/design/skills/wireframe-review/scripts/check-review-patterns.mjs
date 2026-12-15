@@ -8,9 +8,15 @@
 //   node scripts/check-review-patterns.mjs   one "ok" or "FAIL" line per family and width; exits 1 on any FAIL,
 //                                             and 0 with "skip: no chrome" when no Chrome is found
 //                                             (GEOMETRY_CHROME=<binary> picks one; GEOMETRY_CHROME=none forces the skip)
+//   node scripts/check-review-patterns.mjs <scratch> [chromium,firefox,webkit]
+//                                             the same page and asserts through Playwright from a scratch project
+//                                             (node_modules/playwright or playwright-core and its browsers), one line
+//                                             per engine, family and width; exits 1 on any FAIL, 2 without Playwright
 // Chrome is found by ui-geometry's findChrome() and run with ui-showcase-bento's chromeFlags() (--no-sandbox under CI).
+// The no-argument mode is the one scripts/check-design.sh runs; scripts/check-design-browser.sh runs the Playwright one.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -119,12 +125,17 @@ function probe() {
   })
 }
 
+/** The parent page every mode loads: the data, then probe(), which appends <pre id="review-result">. */
+function page(markup, css) {
+  const data = JSON.stringify({ css, fixtures: markup, widths: WIDTHS }).replace(/</g, '\\u003c')
+  return `<!doctype html><html><meta charset="utf-8"><body><script>const DATA = ${data};(${probe.toString()})()</script></body></html>`
+}
+
 /** Renders the fixtures in Chrome and returns { family: { width: [fault lines] } }. */
 export function render(chrome, markup = fixtures(), css = styles()) {
   const dir = mkdtempSync(join(tmpdir(), 'review-patterns-')), file = join(dir, 'page.html')
-  const data = JSON.stringify({ css, fixtures: markup, widths: WIDTHS }).replace(/</g, '\\u003c')
   try {
-    writeFileSync(file, `<!doctype html><html><meta charset="utf-8"><body><script>const DATA = ${data};(${probe.toString()})()</script></body></html>`)
+    writeFileSync(file, page(markup, css))
     let r, m
     for (let attempt = 0; attempt < 2 && !m; attempt++) {
       // A dump that holds a result is final; only a timeout or an empty dump gets the one retry.
@@ -137,16 +148,45 @@ export function render(chrome, markup = fixtures(), css = styles()) {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const chrome = findChrome()
-  if (!chrome) { console.log('skip: no chrome (set GEOMETRY_CHROME to a Chrome or Chromium binary)'); process.exit(0) }
-  const got = render(chrome)
+/** Renders the fixtures in one Playwright engine and returns { family: { width: [fault lines] } }. */
+export async function renderPlaywright(pw, engine, markup = fixtures(), css = styles()) {
+  const dir = mkdtempSync(join(tmpdir(), 'review-patterns-')), file = join(dir, 'page.html')
+  const browser = await pw[engine].launch()
+  try {
+    writeFileSync(file, page(markup, css))
+    const tab = await browser.newPage({ viewport: { width: 1400, height: 1000 } })
+    await tab.goto('file://' + file)
+    const pre = await tab.waitForSelector('#review-result', { state: 'attached', timeout: 60000 })
+    return JSON.parse(await pre.textContent())
+  } finally { await browser.close(); rmSync(dir, { recursive: true, force: true }) }
+}
+
+/** Prints one line per family and width (and its first faults); returns the fault count. */
+function print(got, label = '') {
   let bad = 0
   for (const family of FAMILIES) for (const width of WIDTHS) {
     const f = got[family]?.[width] ?? ['no result for this family and width']
     bad += f.length
-    console.log(`${f.length ? 'FAIL' : 'ok  '} ${family} at ${width}px: ${f.length ? `${f.length} fault(s)` : 'no overflow, owned classes take effect'}`)
+    console.log(`${f.length ? 'FAIL' : 'ok  '} ${label}${family} at ${width}px: ${f.length ? `${f.length} fault(s)` : 'no overflow, owned classes take effect'}`)
     for (const line of f.slice(0, 10)) console.log(`FAIL   ${line}`)
   }
-  process.exit(bad ? 1 : 0)
+  return bad
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [scratch, list] = process.argv.slice(2)
+  if (scratch) {
+    let pw
+    try { const req = createRequire(join(resolve(scratch), 'package.json')); try { pw = req('playwright') } catch { pw = req('playwright-core') } }
+    catch { console.log(`usage: node scripts/check-review-patterns.mjs [<scratch-with-playwright> [chromium,firefox,webkit]]; no Playwright in ${scratch}`); process.exit(2) }
+    let bad = 0
+    for (const engine of (list || 'chromium,firefox,webkit').split(',')) {
+      try { bad += print(await renderPlaywright(pw, engine), `${engine} `) }
+      catch (e) { bad++; console.log(`FAIL ${engine}: ${e.message.split('\n')[0]}`) }
+    }
+    process.exit(bad ? 1 : 0)
+  }
+  const chrome = findChrome()
+  if (!chrome) { console.log('skip: no chrome (set GEOMETRY_CHROME to a Chrome or Chromium binary)'); process.exit(0) }
+  process.exit(print(render(chrome)) ? 1 : 0)
 }
