@@ -544,3 +544,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs:66 the `CI`-set path (--no-sandbox, --disable-dev-shm-usage) was not exercised locally; the factory's post-land dispatch of release-check.yml is the first proof it works on ubuntu-24.04.
 - note: plugins/design/AGENTS.md:16 says "keep all three on the next sync" while now listing four local differences.
+
+## T-1041: ui-colors default output identical on Linux (2026-12-14)
+
+- note: the digest was verified on Node 22 and Node 24 on macOS only. The ubuntu-24.04 run (release-check.yml dispatch on main) stays the factory's final proof, as the handoff states.

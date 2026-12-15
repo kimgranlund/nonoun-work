@@ -3,7 +3,7 @@ id: T-1041
 issue: 168
 title: "ui-colors default output identical on Linux"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - (red) A test in the skill perturbs the platform-dependent input the report names and asserts `system.css` and `system.json` stay byte-identical; it fails on the base code and passes after the fix.
 - `node scripts/check.mjs` in the skill exits 0 on macOS.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ba2f04ef1972
+- Changed: see commits
+- Commits: 4adb0f3 T-1041: ui-colors system.json rounds to 6 decimals so output is identical across Node and libm pow; 07a2188 T-1041: record lane T-1041-t1041
+- Check: 1 (red) A test perturbs the platform-dependent input and asserts system.css and system.json stay by...: pass
+- Check: 2 `node scripts/check.mjs` in the skill exits 0 on macOS: pass
+- Check: 3 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: the digest was verified on Node 22 and Node 24 on macOS only -> notes.md

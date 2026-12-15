@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1041 | [1041-colors-digest-linux](https://github.com/kimgranlund/nonoun-work/issues/168) | ui-colors default output identical on Linux | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1002 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1003 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
