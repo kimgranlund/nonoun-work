@@ -87,8 +87,9 @@ PRESETS['standard-32'] = PRESETS.standard
 // The affine preset: an exact system. Every constant is a line in n with its own slope and offset, so no one unit q
 // holds them (S = 2n − 8 and I = n − 9 share no factor); the unit is one px and nothing is rounded. The lines listed in
 // `source` are a measured kit's own (Affine UI, a light-DOM component kit whose every length is a line in its scope's
-// font size), fitted at @affine-ui/tokens 0.43.0 with `fit.mjs --lines` at 10, 14 and 22px; the rest are the nearest
-// expression of the standard preset's rows in the same lines and are not that kit's.
+// font size), first fitted at @affine-ui/tokens 0.43.0 with `fit.mjs --lines`; at 0.45.0 kit-parity.test.mjs holds every
+// mapped token of the package to its row at 10 to 22px in its three space tiers. The rest are the nearest expression of
+// the standard preset's rows in the same lines and are not that kit's.
 // Density is not a dial here: a denser or looser region is a scope with another n, so the three insets are one line.
 const ln = (a, b, more) => ({ a, b, ...more })
 PRESETS.affine = {
@@ -160,7 +161,7 @@ PRESETS.affine = {
   source: {
     'controls.control.s': [2, -8], 'controls.control.i': [1, -9], 'controls.control.h': [4, -26], 'controls.control.h_o': [2, -8], 'controls.control.t': [2, -18],
     'controls.icon.a.sm': [1, 0], 'controls.icon.a.md': [1.5, -4], 'controls.icon.a.lg': [2, -8],
-    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11); 0.43.0 still ships r − M (3 at every n), and the floor stays.
+    // r_s: I from n 12 under the nested floor (Affine D167, decided 2026-12-11), as 0.45.0 ships it (--radius-nested).
     'controls.curvature.r': [1, -6], 'controls.curvature.r_s': [1, -9],
     'controls.mark.switch-track': [3, -12], 'controls.mark.switch-thumb': [1.5, -8], 'controls.mark.checkbox-radius': [0.375, -1],
     'controls.mark.mark.sm': [1, 0], 'controls.mark.mark.md': [1.5, -4], 'controls.mark.mark.lg': [2, -8],

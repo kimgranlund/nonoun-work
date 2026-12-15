@@ -22,7 +22,7 @@
   "captionGap": 6,
   "title": 14,
   "caption": 12,
-  "derived": "n 14, standard preset, default density: margin 36 from the brief's 1208 × 1528 usable area on its 1280 × 1600 canvas, gutter G = M/2 = 12, pad d = 5q = 20, radius R = d + 2q = 28, title gap d/2 − I = 4, specimen gap d = 20, caption gap I = 6. Re-derive with derive.mjs --containers --card 5 at another n or density. Grid paper: minor 2q = 8, major 8q = h = 32, ruled from the content edge.",
+  "derived": "n 14, standard preset, default density: margin 36 from the brief's 1208 × 1528 usable area on its 1280 × 1600 canvas, gutter G = M/2 = 12, pad d = 5q = 20, radius R = d + 2q = 28, title gap d/2 − I = 4, specimen gap d = 20, caption gap I = 6. Re-derive with derive.mjs --preset standard --containers --card 5 at another n or density. Grid paper: minor 2q = 8, major 8q = h = 32, ruled from the content edge.",
   "grid": 8,
   "gridMajor": 4
  },

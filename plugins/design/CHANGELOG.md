@@ -4,6 +4,22 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15
+
+### Changed
+
+- `ui-geometry`: the four groups are strata (`STRATA`, `--stratum`, the row field `stratum`), so "tier" names only a space tier; `--tier` exits 2 with the new name. `ui-frameworks` manifests and `ui-materials` read `stratum`. Breaking for a reader of `tier`.
+- `ui-geometry`: the affine preset is held to `@affine-ui/tokens` 0.45.0 token for token, at 10 to 22px in its three space tiers, by a fixture evaluated in headless Chrome (`scripts/kit-fixture.mjs`, `references/affine-kit.json`) and `scripts/kit-parity.test.mjs`, with no gap left.
+
+### Added
+
+- `ui-geometry`: Affine's six type roles at sm, md and lg with their floors (`typeOrder`); the space tiers product, content and brand (`spaceTiers`, `--space`, the section gap); a button's end cell and empty end as shares of h (`ends`); the slider handle width and the compact page margin.
+- `ui-geometry`: Affine's theme inputs (`AFFINE_INPUTS`, `affineTheme()`) and the presets `affine-square-dense` and `affine-editorial`, each held to the package's build of that theme.
+
+### Fixed
+
+- `ui-geometry`: `--emit` writes a non-terminating slope as its exact ratio, so the sm and lg range tracks are no longer dropped, and emits the border rows a kit reads; `check-emit-browser.mjs` launches Chrome as root with `--no-sandbox` and finds Playwright's browsers in `PLAYWRIGHT_BROWSERS_PATH`.
+
 ## [0.12.2] - 2026-12-15
 
 ### Added
