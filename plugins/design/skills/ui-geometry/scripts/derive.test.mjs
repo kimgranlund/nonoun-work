@@ -312,6 +312,8 @@ test('--emit css keeps every row, floor, cap and snap: each custom property equa
     assert.deepEqual(emitLosses(PRESETS[name], E), [], `${name} drops a property`)
     assert.deepEqual(E.filter((e) => e.approximate).map((e) => e.id), [], `${name} has an approximate property`)
     assert.deepEqual(emitFaults(PRESETS[name], E), [], name)
+    // a bare product (2 * round(…)) is no length where var() lands it; cssAt reads it, a browser does not (T-1036)
+    assert.deepEqual(E.filter((e) => /^[\d.]+ \* /.test(e.css)).map((e) => e.id), [], `${name} has a product outside calc()`)
   }
   // the affine control row gap is max(4px, 2n − 18): written with its floor, it holds 4px at n 10
   const E = emit({ preset: PRESETS.affine }), gap = E.find((e) => e.id === 'controls.gap.grouped')

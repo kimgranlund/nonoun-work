@@ -119,23 +119,24 @@ Follow `references/fit.md`: collect lengths (`scripts/collect.js` in the page, o
 
 ## Commands
 
-Run from this folder. Done means all three are green.
+Run from this folder. Done means all four are green.
 
-- `node --test`: the identities, the calculator, the fitter, terms and the generated blocks.
-- `node scripts/docs.mjs --check`: the generated tables in `references/` match their sources (`node scripts/docs.mjs` rewrites them).
-- `node scripts/terms.mjs --check`: every symbol and role the scripts emit has one entry in `references/terms.json`, and no doc uses a phrase it bans outright (`avoidExact`).
+- `node --test`: the identities, calculator, fitter, terms and generated blocks.
+- `node scripts/docs.mjs --check`: the generated tables in `references/` match their sources (`docs.mjs` rewrites them).
+- `node scripts/terms.mjs --check`: every symbol and role the scripts emit has one entry in `references/terms.json`, and no doc uses a phrase it bans (`avoidExact`).
+- `node scripts/check-emit-browser.mjs`: `--emit css` in Chrome equals `derive()` (skips without it).
 
 ## Files
 
-Paths are relative to this file's folder. Run the calculator by its full path from any working directory.
+Paths are relative to this file's folder. Run the calculator by its full path from any folder.
 
 - `references/equations.md`: every equation, sections 1 to 21, worked at n = 14 in the standard preset (19 container ladder, 20 archetypes, 21 lines and exact presets). `references/lines.md`: every row as a line.
 - `references/showcase.md`: what a showcase must show; ui-showcase-bento owns the canvas, packing and checks.
 - `references/fit.md`: the tiers, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template and the canvas.
 - `references/terms.json`: this skill's symbols and words, one meaning each, and how the sibling skills use them.
-- `scripts/derive.mjs`: the calculator and its presets. `scripts/derive.test.mjs` asserts the identities (`node --test`).
+- `scripts/derive.mjs`: the calculator and its presets, asserted by `scripts/derive.test.mjs`.
 - `references/dimensions.json`: the nine dimensions pages vary along (six named), with each archetype's mean. `node scripts/dimensions.mjs observed.json` places a page on them; `scripts/dimensions.test.mjs` checks it.
 - `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials), with each observable's meaning and scale. `scripts/archetypes.mjs` scores a preset or values on them; `scripts/archetypes.test.mjs` checks the file and dials.
-- `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the other nine and ranks the archetypes; `scripts/observe.test.mjs` keeps its names in step with `references/archetypes.json`.
+- `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds the other nine and ranks the archetypes; `scripts/observe.test.mjs` matches its names to `references/archetypes.json`.
 - `scripts/docs.mjs`, `scripts/terms.mjs`: the two checks under Commands.
 - `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page); `ROLES` lists the length roles. `scripts/collect.js` collects lengths in the page. `scripts/fit.test.mjs` tests both on the standard preset and a Tailwind-like project.

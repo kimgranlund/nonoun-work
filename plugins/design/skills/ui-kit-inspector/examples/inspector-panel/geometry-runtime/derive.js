@@ -867,7 +867,8 @@ function snapEmit(o, span, u) {
     const val = (f, n) => f.rest.a * n + f.rest.b + Object.entries(f.k).reduce((t, [s, v]) => t + v * B.get(n).seen[s].px, 0)
     const pick = forms.length === 1 ? 'one' : ['max', 'min'].find((m) => per.every((p) => Math.abs(Math[m](...forms.map((f) => val(f, p.n))) - p.y) < 1e-6))
     if (!pick || (pick === 'one' && !per.every((p) => Math.abs(val(forms[0], p.n) - p.y) < 1e-6))) return null
-    const term = (f) => { const t = [...(f.rest.a || f.rest.b ? [css(f.rest, u)] : []), ...Object.entries(f.k).map(([s, v]) => (v === 1 ? src[s] : `${num(v)} * ${src[s]}`))]; return t.length === 1 ? t[0] : `calc(${t.join(' + ')})` }
+    // A product such as 2 * round(…) is valid only inside a math function, so a lone scaled snap is wrapped in calc().
+    const term = (f) => { const t = [...(f.rest.a || f.rest.b ? [css(f.rest, u)] : []), ...Object.entries(f.k).map(([s, v]) => (v === 1 ? src[s] : `${num(v)} * ${src[s]}`))]; const scaled = !(f.rest.a || f.rest.b) && Object.values(f.k)[0] !== 1; return t.length === 1 && !scaled ? t[0] : `calc(${t.join(' + ')})` }
     const word = (f) => [...(f.rest.a || f.rest.b ? [lineText(f.rest)] : []), ...Object.entries(f.k).map(([s, v]) => `${v === 1 ? '' : fmt(v)}${sym(s)}`)].join(' + ')
     const snapsIn = [...new Set(forms.flatMap((f) => Object.keys(f.k)))].map(sym)
     return { css: pick === 'one' ? term(forms[0]) : `${pick}(${forms.map(term).join(', ')})`, text: `${pick === 'one' ? word(forms[0]) : `${pick}(${forms.map(word).join(', ')})`}; ${snapsIn.join(', ')} ${snapsIn.length > 1 ? 'each ' : ''}snapped as derive() snaps it` }
