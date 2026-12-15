@@ -69,4 +69,6 @@ The two browser checks need Playwright, which the repository does not track. Mak
 
 A third browser check uses the same scratch project: inside `skills/fill-worksheet`, `node scripts/check.mjs <scratch>` (Chromium and WebKit; it also builds the demo spec and checks the build's refusals in Node).
 
+`bash scripts/check-design-browser.sh <scratch>`, from the repository root, runs these three browser checks (it serves the inspector-panel folder itself on a free port), prints one `ok` or `FAIL` line each, exits 1 when one fails and 2 with no scratch or a scratch without Playwright; `--skills <dir>` runs them in a copy of `skills/`. Release CI runs it in the `design-browser` job of `.github/workflows/release-check.yml`, which makes the scratch project under `$RUNNER_TEMP` with `npx playwright install --with-deps chromium webkit`. `check-design.sh` keeps the two `check.mjs` files in `SKIPS`; the inspector-panel test was never in that gate.
+
 Run `git diff --check` for doc edits.

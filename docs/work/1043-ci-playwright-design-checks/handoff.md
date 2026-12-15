@@ -24,4 +24,4 @@ Release CI runs the design skills' Playwright browser checks: `explore-variants/
 ## Acceptance criteria
 - (red) `bash scripts/check-design-browser.sh <scratch>` with a scratch Playwright project prints one `ok` line per check and exits 0 on macOS; with one check's script made to throw in a scratch copy, it prints `FAIL` for that check and exits 1; with no argument or a scratch dir lacking Playwright it exits 2 with a usage line.
 - `.github/workflows/release-check.yml` parses as YAML and its new step runs `scripts/check-design-browser.sh`; `python3 -c "import yaml,sys;yaml.safe_load(open('.github/workflows/release-check.yml'))"` exits 0.
-- `bash scripts/check-design.sh` still lists the three checks as `skip` and exits 0; `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+- `bash scripts/check-design.sh` still lists the explore-variants and fill-worksheet `check.mjs` checks as `skip` (the inspector-panel test is `examples/test.mjs`, outside the gate's glob) and exits 0; `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
