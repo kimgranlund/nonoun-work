@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui-geometry` `--emit css --preset affine-editorial` writes its four nested corner rows exactly at 10 and 11 px, and `check-emit-browser.mjs` checks the editorial preset (T-1049).
+
 ## [1.0.50] - 2026-12-15
 
 ### Changed
