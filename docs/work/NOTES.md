@@ -561,3 +561,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1044: ui-geometry keeps the affine label tokens and refuses the old tier field (2026-12-15)
 
 - note: plugins/design/skills/ui-geometry/scripts/derive.test.mjs and check-emit-browser.mjs now read `e.alias ?? e.id` in the emit-versus-derive comparisons. That is correct for the new alias rows and the checks stayed green.
+
+## T-1049: ui-geometry emits affine-editorial exactly and the browser check covers it (2026-12-15)
+
+- note: derive.mjs (the line that throws "emit: ... reads ..., which is not emitted") guards the var() dependencies of the nested rows; no test exercises that throw, so it is untested defensive code.

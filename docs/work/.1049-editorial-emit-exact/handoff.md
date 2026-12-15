@@ -3,7 +3,7 @@ id: T-1049
 issue: 176
 title: "ui-geometry emits affine-editorial exactly and the browser check covers it"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,14 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `node scripts/derive.mjs --emit css --preset affine-editorial` marks no row approximate (no approximate comment or flag the emitter uses today), and `--emit css` for `standard`, `ladder`, `affine`, `affine-square-dense` is byte-identical to `v1.0.50`.
 - `node --test` in `skills/ui-geometry` and `node --test examples/geometry.test.mjs` in `skills/ui-kit-inspector/examples/inspector-panel` exit 0.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-15 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: baf46bf296c4
+- Changed: see commits
+- Commits: d98f9c4 T-1049: ui-geometry emits affine-editorial nested corners exactly; 8f61f31 T-1049: record lane T-1049-t1049
+- Check: 1 (red) check-emit-browser checks affine-editorial and exits 0; on v1.0.50 with only the exclusion ...: pass
+- Check: 2 editorial emit marks no row approximate; the other four presets are byte-identical to v1.0.50: pass
+- Check: 3 `node --test` in ui-geometry and `node --test examples/geometry.test.mjs` in inspector-panel exit 0: pass
+- Check: 4 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: derive.mjs the line that throws "emit: .. -> notes.md
