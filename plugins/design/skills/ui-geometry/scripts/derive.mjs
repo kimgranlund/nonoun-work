@@ -955,11 +955,13 @@ export function emit(o = {}) {
     if ((!r.line && !rg) || Number.isNaN(r.px) || !EMIT_GROUPS.includes(r.group)) continue
     // A line held by a floor or a cap at some n is written as max()/min()/clamp() around it; a length built on snapped
     // constants as its line plus each snap in CSS round() (snapEmit). A row that neither gives at every n from unit.nMin
-    // to 24 keeps its line, marked approximate with the n where it is off.
+    // to 24 is written, when it is a nested corner, through the rows it reads (nestEmit), else keeps its line, marked
+    // approximate with the n where it is off.
     const samples = span.map((n) => [n, byN.get(n).get(r.id)])
     const fl = rg ? null : bound(r.line, samples, (n) => derive({ ...o, n }).find((x) => x.id === r.id)?.px)
     const sn = rg || fl ? null : (snaps ??= snapEmit(o, span, u))(r.id)
-    const off = rg || fl || sn ? null : samples.filter(([n, y]) => Math.abs(lineAt(r.line, n) - y) > 1e-6).map(([n]) => n)
+    const ne = rg || fl || sn ? null : nestEmit(r.id, byN)
+    const off = rg || fl || sn || ne ? null : samples.filter(([n, y]) => Math.abs(lineAt(r.line, n) - y) > 1e-6).map(([n]) => n)
     const name = `--${r.id.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
     if (names.has(name) || name === `--${o.scope}`) throw new Error(`emit: two rows would share the name ${name}`)
     names.add(name)
@@ -967,8 +969,10 @@ export function emit(o = {}) {
     const em = rg ? at16.get(r.id) / 16 : (r.line.a * 16 + r.line.b) / 16, ratio = frac(em)
     if (ratio === null) continue
     const approximate = off ? `derive() is off this line at n ${off.join(', ')}` : undefined
-    out.push({ id: r.id, name, line: rg || sn || fl?.lo || fl?.hi ? null : r.line, text: rg ? rg.text : fl ? fl.text : sn ? sn.text : `approximate: ${approximate}; ${lineText(r.line)}`, px: r.px, css: rg ? rg.css : fl ? fl.css(u) : sn ? sn.css : css(r.line, u), ...(approximate ? { approximate } : {}), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
+    out.push({ id: r.id, name, line: rg || sn || ne || fl?.lo || fl?.hi ? null : r.line, text: rg ? rg.text : fl ? fl.text : sn ? sn.text : ne ? ne.text : `approximate: ${approximate}; ${lineText(r.line)}`, px: r.px, css: rg ? rg.css : fl ? fl.css(u) : sn ? sn.css : ne ? ne.css : css(r.line, u), ...(approximate ? { approximate } : {}), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
   }
+  // A nested corner reads its rows through var(), so each of them must be emitted too.
+  for (const e of out) for (const m of e.css.matchAll(/var\((--[\w-]+)\)/g)) if (NEST_ROWS.some(([id]) => id === e.id) && m[1] !== `--${o.scope}` && !names.has(m[1])) throw new Error(`emit: ${e.name} reads ${m[1]}, which is not emitted`)
   // A preset with the six-role scale (affine) has no single label role, yet kit components still read --unit-type-label
   // and its line: each stays as an alias of label-md, the role the old label was (f − 2 at md), placed right after it.
   // `alias` names the row it reads, so a check that resolves names to derive() rows reads that one.
@@ -1051,6 +1055,30 @@ function bound(L, samples, px) {
   const css1 = (u) => (lo && hi ? `clamp(${css(lo, u)}, ${css(L, u)}, ${css(hi, u)})` : lo ? `max(${css(lo, u)}, ${css(L, u)})` : hi ? `min(${css(hi, u)}, ${css(L, u)})` : css(L, u))
   const text = lo && hi ? `clamp(${lineText(lo)}, ${lineText(L)}, ${lineText(hi)})` : lo ? `max(${lineText(lo)}, ${lineText(L)})` : hi ? `min(${lineText(hi)}, ${lineText(L)})` : lineText(L)
   return { lo, hi, at, css: css1, text }
+}
+
+/**
+ * The nested corners emit() writes through the rows they read, [id, r, e, w]: inward(r, e) = clamp(r/2, max(r − e, e), r),
+ * less w/2 and floored at 0 for a ring drawn inside. Used only for a row no line, floor, cap or snap gives (the 3px corner
+ * of affine-editorial, whose inward step bends at 10 and 11px).
+ */
+const NEST_ROWS = [
+  ['controls.curvature.r_o', 'controls.curvature.r', 'controls.control.m_c'],
+  ['controls.curvature.r_s', 'controls.curvature.r', 'controls.control.i'],
+  ['controls.focus.inset-ring-radius-hosted-option', 'controls.curvature.r', 'controls.control.m_c', 'controls.focus.ring-width-w'],
+  ['collections.curvature.r_row', 'collections.curvature.r_frame', 'collections.frame.d_c'],
+]
+
+/** A NEST_ROWS row as CSS that reads r, e (and w) through var(): { css, text } when it gives derive() px at every sampled n (e above 0), else null. */
+function nestEmit(id, byN) {
+  const spec = NEST_ROWS.find(([x]) => x === id)
+  if (!spec) return null
+  const [, rId, eId, wId] = spec, v = (x) => `var(--${x.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')})`, sym = (x) => ({ i: 'I', 'ring-width-w': 'w' })[x.split('.').pop()] ?? x.split('.').pop()
+  const value = (m) => { const r = m.get(rId), e = m.get(eId), x = Math.min(r, Math.max(r / 2, r - e, e)); return wId ? Math.max(0, x - m.get(wId) / 2) : x }
+  if (![...byN.values()].every((m) => m.get(eId) > 0 && Math.abs(value(m) - m.get(id)) < 1e-6)) return null
+  const [R, E] = [v(rId), v(eId)], cl = `clamp(${R} / 2, max(${R} - ${E}, ${E}), ${R})`
+  const [r, e] = [sym(rId), sym(eId)], word = `clamp(${r}/2, max(${r} − ${e}, ${e}), ${r})`
+  return wId ? { css: `max(0px, ${cl} - ${v(wId)} / 2)`, text: `max(0, ${word} − ${sym(wId)}/2), read through ${r}, ${e} and ${sym(wId)}` } : { css: cl, text: `${word}, read through ${r} and ${e}` }
 }
 
 /** A preset key, never in JSON: crisp() leaves the focus ring without its floor and its snap, so emit() can read its lines. */
