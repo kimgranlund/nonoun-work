@@ -12,6 +12,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `component-variants` `check-build.mjs` and three `wireframe-review` scripts make their scratch dirs under the system temp dir instead of the macOS-only `/private/tmp`, so they run on Linux (T-1040).
 - `ui-geometry`: `--emit css` wraps a scaled snapped row in `calc()`; 1.0.47 emitted 117 `ladder` rows such as `2 * calc(round(...))` that browsers reject (T-1036).
 - `ui-showcase-bento`: `check-fixtures.mjs` reads Chrome's dump instead of its exit status and retries once only on a timeout or empty dump, so a loaded host no longer turns a passing sheet red (T-1038).
 
