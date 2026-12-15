@@ -24,7 +24,7 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 
 13. `git tag -a v1.0.N -m "release 1.0.N: <summary>"` on the check-results commit.
 14. `git push origin main` and `git push origin v1.0.N`, then the backup `git push origin main:wip/main --force-with-lease`.
-15. `gh run watch` the `release-check` run that the tag started (`.github/workflows/release-check.yml`: package check and the fast tier on a clean machine). It runs on `v*` tags and manual dispatch only, never on a push to a branch. Report its result; a red run is a finding, not a reason to move the tag.
+15. `gh run watch` the `release-check` run that the tag started (`.github/workflows/release-check.yml`: package check, the fast tier and the design gate `scripts/check-design.sh` on a clean machine; its browser checks are skips, so the runner installs no browser). It runs on `v*` tags and manual dispatch only, never on a push to a branch. Report its result; a red run is a finding, not a reason to move the tag.
 
 ## Notes
 
