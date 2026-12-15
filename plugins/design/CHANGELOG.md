@@ -4,6 +4,13 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-15
+
+### Added
+
+- `wireframe-review`: `scripts/check-review-patterns.mjs` renders the `evidence-comparison`, `interval-timeline`, `allocation` and `kbd` families from the html fences now in `references/review-patterns.md` with the skill's stylesheets in headless Chrome at 390 and 1100 px, and asserts no overflow and per-family geometry; the design gate runs it, and the contract evidence names the Chromium render (T-1042).
+- `scripts/check-design-browser.sh <scratch>` runs the explore-variants and fill-worksheet Playwright checks and the ui-kit-inspector inspector-panel test against a scratch Playwright project; release CI runs it in a new `design-browser` job (T-1043).
+
 ## [0.12.2] - 2026-12-15
 
 ### Added

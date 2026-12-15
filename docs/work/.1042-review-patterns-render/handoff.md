@@ -3,14 +3,12 @@ id: T-1042
 issue: 169
 title: "wireframe-review renders the four review-pattern families"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-15
 claimed_by: nonoun-author 2026-12-15
-branch: lane/T-1042-t1042
-worktree: ../nonoun-work.worktrees/T-1042-t1042
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
@@ -27,3 +25,13 @@ The four review-pattern families `wireframe-review` restored in T-1039 (`evidenc
 - (red) `node scripts/check-review-patterns.mjs` in the skill prints one ok line per family and width and exits 0; a scratch copy of `wireframe.css` with the `interval__fill` rule removed (or the guide's markup for one family emptied) makes it exit 1.
 - With `GEOMETRY_CHROME=none` (or the check's own documented override) it prints a skip line and exits 0.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0 and lists the new check as `ok`.
+
+## Outcome
+
+2026-12-15 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ae9333595d57
+- Changed: see commits
+- Commits: 7f416d6 T-1042: wireframe-review renders the four review-pattern families in headless Chrome; 1b8ca9d T-1042: record lane T-1042-t1042
+- Check: 1 (red) check prints one ok line per family and width, exits 0; broken css or emptied markup exits 1: pass
+- Check: 2 `GEOMETRY_CHROME=none` prints a skip line and exits 0: pass
+- Check: 3 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0 and lists the new check as ok: pass
+- Follow-up: note: plugins/design/skills/wireframe-review/scripts/check-review-pattern... -> notes.md
