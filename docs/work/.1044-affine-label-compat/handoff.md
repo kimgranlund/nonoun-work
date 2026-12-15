@@ -3,7 +3,7 @@ id: T-1044
 issue: 172
 title: "ui-geometry keeps the affine label tokens and refuses the old tier field"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,14 @@ After #171, `derive.mjs --emit css --preset affine` still writes `--unit-type-la
 - (red) A new `fit.test.mjs` case runs `fit.mjs` on a lengths file with a `"tier"` row and asserts exit 2 with `stratum` in stderr; it fails on `d21c94a15`.
 - `node --test` in `skills/ui-geometry` and `node --test examples/geometry.test.mjs` in `skills/ui-kit-inspector/examples/inspector-panel` exit 0.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-15 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6a3737649f96
+- Changed: see commits
+- Commits: 640d8da T-1044: ui-geometry keeps the affine label tokens and refuses the old tier field; ea80129 T-1044: record lane T-1044-t1044
+- Check: 1 (red) affine emit has two label lines and a new derive.test.mjs case asserts both resolve, failin...: pass
+- Check: 2 (red) new fit.test.mjs case runs fit.mjs on a lengths file with a tier row, asserts exit 2 with s...: pass
+- Check: 3 `node --test` in ui-geometry and `node --test examples/geometry.test.mjs` in ui-kit-inspector/exa...: pass
+- Check: 4 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: plugins/design/skills/ui-geometry/scripts/derive.test.mjs and... -> notes.md

@@ -557,3 +557,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: .github/workflows/release-check.yml design-browser job uses setup-node `node-version: 24` while the check job uses 22; this is consistent with the inspector test needing Node 24 or later (plugins/design/AGENTS.md › Checks).
 - note: the Linux runner behaviour (`--with-deps` install, WebKit on ubuntu-24.04, the 10-minute step timeouts against about 60s locally) is unproven until the post-landing dispatched run.
+
+## T-1044: ui-geometry keeps the affine label tokens and refuses the old tier field (2026-12-15)
+
+- note: plugins/design/skills/ui-geometry/scripts/derive.test.mjs and check-emit-browser.mjs now read `e.alias ?? e.id` in the emit-versus-derive comparisons. That is correct for the new alias rows and the checks stayed green.
