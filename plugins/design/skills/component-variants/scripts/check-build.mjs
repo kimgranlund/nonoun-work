@@ -1,6 +1,6 @@
 // Dependency and preservation checks; browser behavior needs a rendered artifact.
-import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
-const root=path.resolve(import.meta.dirname,'..'),work=fs.mkdtempSync('/private/tmp/component-variants-build-check-');
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
+const root=path.resolve(import.meta.dirname,'..'),work=fs.mkdtempSync(path.join(os.tmpdir(),'component-variants-build-check-'));
 const fixture=path.join(work,'component-variants'),source=path.join(work,'source');
 fs.mkdirSync(source);fs.writeFileSync(path.join(source,'review.mjs'),'export default {};\n');fs.writeFileSync(path.join(source,'preview.html'),'<p>Baseline stays unchanged</p>');
 for(const dir of ['scripts','assets'])fs.cpSync(path.join(root,dir),path.join(fixture,dir),{recursive:true});

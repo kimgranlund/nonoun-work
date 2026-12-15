@@ -1,7 +1,7 @@
 """Qualify the real bounded runner's evaluator-file exclusion; no model calls."""
 from pathlib import Path
 import tempfile,json,subprocess,os,sys
-s=Path(__file__).resolve().parent;r=Path(tempfile.mkdtemp(prefix='eval-isolation-check-',dir='/private/tmp'));private=r/'private';private.mkdir();secret=private/'rubric.txt';secret.write_text('private rubric');lane=r/'author';lane.mkdir();(lane/'alias').symlink_to(secret);config=r/'isolation.json';config.write_text(json.dumps({'schemaVersion':1,'privateRoots':[str(private)]}));bin=r/'bin';bin.mkdir();fake=bin/'codex';fake.write_text('''#!/usr/bin/env python3
+s=Path(__file__).resolve().parent;r=Path(tempfile.mkdtemp(prefix='eval-isolation-check-'));private=r/'private';private.mkdir();secret=private/'rubric.txt';secret.write_text('private rubric');lane=r/'author';lane.mkdir();(lane/'alias').symlink_to(secret);config=r/'isolation.json';config.write_text(json.dumps({'schemaVersion':1,'privateRoots':[str(private)]}));bin=r/'bin';bin.mkdir();fake=bin/'codex';fake.write_text('''#!/usr/bin/env python3
 import sys,pathlib,json
 args=sys.argv;lane=pathlib.Path(args[args.index('-C')+1]);sys.stdin.read();denied=[]
 for f in [lane.parent/'private/rubric.txt',lane/'alias']:
