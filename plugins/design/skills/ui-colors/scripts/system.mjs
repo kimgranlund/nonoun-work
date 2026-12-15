@@ -1226,12 +1226,19 @@ mkdirSync(values.out, { recursive: true });
 writeFileSync(values.out + '/request.json', JSON.stringify(R0, null, 2) + '\n');
 writeFileSync(values.out + '/system.css', css);
 for (const [f, s] of Object.entries(splitFiles)) writeFileSync(values.out + '/' + f, s);
-writeFileSync(values.out + '/system.json', JSON.stringify(json, null, 2) + '\n');
+// system.json rounds every fractional number, and each number inside a string, to 6 decimals: x ** y and Math.pow differ in
+// the last bit between V8's own pow (Node 22) and the host libm (Node 24: Apple libm, glibc), and full-precision floats carried
+// that difference into the file. showcase.html reads the same rounded values. Six decimals leave a margin of about 10^4 over
+// the largest drift seen (3e-11).
+const r6 = (x) => (Number.isInteger(x) ? x : Math.round(x * 1e6) / 1e6 || 0);
+const stable6 = (k, v) => (typeof v === 'number' && Number.isFinite(v) ? r6(v) : typeof v === 'string' ? v.replace(/-?\d+\.\d{7,}/g, (t) => String(r6(Number(t)))) : v);
+const jsonText = JSON.stringify(json, stable6, 2) + '\n';
+writeFileSync(values.out + '/system.json', jsonText);
 if (opt.dtcg) writeFileSync(values.out + '/tokens.dtcg.json', JSON.stringify(dtcg, null, 2) + '\n');
 if (tailwind) writeFileSync(values.out + '/tailwind.css', tailwind);
 if (figma) writeFileSync(values.out + '/figma-variables.json', JSON.stringify(figma, null, 2) + '\n');
 writeFileSync(values.out + '/preview.html', preview);
-if (opt.showcase) writeFileSync(values.out + '/showcase.html', showcaseHtml({ json, css, forced, p3 }));
+if (opt.showcase) writeFileSync(values.out + '/showcase.html', showcaseHtml({ json: JSON.parse(jsonText), css, forced, p3 }));
 const weak = (id) => Object.entries(json.modes[id].solidLabelContrast).sort((a, b) => a[1] - b[1])[0];
 const lcLine = [...ids].map((id) => `${id} ${modes[id].contrastMatrix.summary.fail}`).join(', ');
 const sepLine = neutrals ? '; separation surface 1 vs ground 1 (OKLab ΔE): ' + [...ids].map((id) => `${id} ${modes[id].separation.dE}`).join(', ') + ([...ids].some((id) => !modes[id].separation.pass) ? `; WARNING separation under ${SEPARATION_MIN} in ${[...ids].filter((id) => !modes[id].separation.pass).join(', ')}` : '')
