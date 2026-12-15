@@ -31,7 +31,7 @@ jobs:
       - run: git config --global user.name ci && git config --global user.email ci@localhost
       - run: python3 scripts/check-packaging.py
       - run: bash plugins/sdlc/scripts/check.sh --fast
-      # The design gate (T-1037): 24 node checks, about 3 minutes. The two ui-showcase-bento browser checks run with the
+      # The design gate (T-1037): 25 node checks, about 3 minutes. The two ui-showcase-bento browser checks run with the
       # runner's /usr/bin/google-chrome (check-fixtures.mjs adds --no-sandbox when CI is set). The Playwright checks
       # (wireframe-review, explore-variants, fill-worksheet, ui-kit-inspector jig) are listed as skips in the script, so
       # this job installs no Playwright; the design-browser job below runs the explore-variants and fill-worksheet ones.

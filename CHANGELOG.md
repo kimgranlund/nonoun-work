@@ -7,6 +7,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Added
 
 - design 0.12.3: wireframe-review `check-review-patterns.mjs` renders the four review-pattern families (evidence-comparison, interval-timeline, allocation, kbd) in headless Chrome at 390 and 1100 px; the design gate runs it (T-1042).
+- Release CI `design-browser` job: `scripts/check-design-browser.sh <scratch>` runs the explore-variants and fill-worksheet Playwright checks (Chromium and WebKit) and the ui-kit-inspector inspector-panel test against a scratch Playwright project made under `$RUNNER_TEMP` (T-1043).
 
 ## [1.0.48] - 2026-12-15
 
