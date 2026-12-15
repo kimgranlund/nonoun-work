@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- design 0.12.3: wireframe-review `check-review-patterns.mjs` renders the four review-pattern families (evidence-comparison, interval-timeline, allocation, kbd) in headless Chrome at 390 and 1100 px; the design gate runs it (T-1042).
+
 ## [1.0.48] - 2026-12-15
 
 ### Added
