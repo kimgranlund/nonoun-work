@@ -4,7 +4,7 @@
 //   node scripts/check-fixtures.mjs        prints one line per case and exits 1 on a wrong verdict, 0 with "skipped" when no Chromium is found
 // Chromium: $BENTO_CHROME, else Google Chrome, Chrome Canary or Chromium in /Applications, else Playwright's cache.
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
 import { merge, pack } from './lib.mjs'
@@ -58,6 +58,26 @@ const RESULT = `<script>document.fonts.ready.then(() => { const r = uiBentoCheck
 p.id = 'bento-result'; p.textContent = JSON.stringify(r); document.body.append(p) })</script>`
 const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 
+// One headless Chrome run. The page sets #bento-result once fonts are ready and the check has run, so that marker is
+// the ready signal. Under load Chrome can exit non-zero after it printed a complete dump, so the exit status is not
+// read: the dump decides. A timeout and an empty dump are the two Chrome-side failures; both are worth one retry.
+export function chromeDump(chrome, file) {
+  const r = spawnSync(chrome, ['--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=3000', '--window-size=900,700', 'file://' + file],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000, maxBuffer: 64 * 1024 * 1024 })
+  return { dom: r.stdout ?? '', timedOut: r.error?.code === 'ETIMEDOUT' || r.signal === 'SIGKILL' }
+}
+
+// Retry once, and only when Chrome timed out or printed nothing. A dump that holds a verdict, pass or fail, is final
+// on the first attempt, so a broken fixture never gets a second chance. The retry is named in the case's line.
+export function dumpDom(run) {
+  let r = run()
+  if (!r.timedOut && r.dom.trim()) return { dom: r.dom, retried: '' }
+  const first = r.timedOut ? 'Chrome timed out' : 'Chrome printed an empty dump'
+  r = run()
+  if (!r.timedOut && r.dom.trim()) return { dom: r.dom, retried: ` (retried once: ${first})` }
+  return { dom: null, retried: ` (first: ${first})` }
+}
+
 export function runFixtures(chrome = findChrome()) {
   if (!chrome) return null
   const dir = mkdtempSync(join(tmpdir(), 'bento-fixtures-'))
@@ -70,17 +90,17 @@ export function runFixtures(chrome = findChrome()) {
     let html = '<!doctype html>\n<html lang="en"><meta charset="utf-8">\n' + render(spec, p, { specimens: sp, style: join(sp, 'style.css') }) + RESULT
     if (c.mutate) html = c.mutate(html)
     const file = join(dir, c.name + '.html'); writeFileSync(file, html)
-    const dom = execFileSync(chrome, ['--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=3000', '--window-size=900,700', 'file://' + file],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 })
+    const { dom, retried } = dumpDom(() => chromeDump(chrome, file))
+    if (dom === null) return { name: c.name, pass: false, why: 'no dump from Chrome after the one retry' + retried }
     const m = dom.match(/<pre id="bento-result">([\s\S]*?)<\/pre>/)
-    if (!m) return { name: c.name, pass: false, why: 'no result in the page' }
+    if (!m) return { name: c.name, pass: false, why: 'no result in the page' + retried }
     const r = JSON.parse(unescape(m[1]))
     if (!c.expect) {
       const sampled = r.warnings.find((w) => w.startsWith('axes: checked'))
-      return { name: c.name, pass: r.ok && !sampled, why: r.ok ? sampled ?? 'ok, every combination checked' : r.errors[0] }
+      return { name: c.name, pass: r.ok && !sampled, why: (r.ok ? sampled ?? 'ok, every combination checked' : r.errors[0]) + retried }
     }
     const hit = r.errors.find((e) => c.expect.test(e))
-    return { name: c.name, pass: !r.ok && !!hit, why: hit ?? `expected ${c.expect}, got ${r.errors[0] ?? 'no error'}` }
+    return { name: c.name, pass: !r.ok && !!hit, why: (hit ?? `expected ${c.expect}, got ${r.errors[0] ?? 'no error'}`) + retried }
   })
 }
 

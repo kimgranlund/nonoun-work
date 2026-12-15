@@ -61,7 +61,7 @@ Run scripts by full path from `scripts/`. `--work <dir>` is where generated toke
 ## Commands
 
 - `node --test`: packer, merge, scaffold, closed sets, terms closure, brief and catalogue agreement, and the checker fixtures in headless Chromium (skipped when none is found).
-- `node scripts/check-fixtures.mjs`: the checker fixtures alone, one line per case.
+- `node scripts/check-fixtures.mjs`: the checker fixtures alone, one line per case. It reads the headless Chrome dump rather than its exit status, and retries a case once, saying so in its line, only when Chrome timed out or printed nothing; a broken fixture fails on its first attempt.
 - `node scripts/terms.mjs`: `references/terms.json` against every name the skill emits.
 
 Files: `scripts/lib.mjs` (load, validate, merge, pack), `scripts/pack.mjs` and `scripts/scaffold.mjs` (command lines), `scripts/check.js` (the in-page checker), `catalogues/` (shared group sets), `layouts/` (tested layout sources), `sources/` (the three skill sources, templates, the anatomy overlay), `evals/triggers.json` (trigger cases for the description; rerun them when the description or scope changes).

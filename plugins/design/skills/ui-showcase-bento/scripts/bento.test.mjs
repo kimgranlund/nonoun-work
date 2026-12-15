@@ -168,7 +168,7 @@ test('the grid has its own switch, and texture none removes it', () => {
 import { readdirSync, existsSync as exists } from 'node:fs'
 import { SETS, SKILL, SKILLS, validateSource } from './lib.mjs'
 import { termsReport, loadTerms, emitted } from './terms.mjs'
-import { runFixtures, findChrome } from './check-fixtures.mjs'
+import { runFixtures, findChrome, dumpDom } from './check-fixtures.mjs'
 const read = (p) => readFileSync(join(SKILL, p), 'utf8')
 
 test('negative controls: values and keys outside the closed sets fail loudly', () => {
@@ -343,6 +343,21 @@ test('checker fixtures: the clean sheet passes every combination, each broken co
   const res = runFixtures()
   assert.deepEqual(res.filter((r) => !r.pass), [])
   assert.equal(res.length, 6)
+})
+
+test('dumpDom retries once, and only on a Chrome timeout or an empty dump', () => {
+  const run = (...seq) => { let n = 0; const f = () => seq[n++]; f.calls = () => n; return f }
+  const ok = { dom: '<pre id="bento-result">{}</pre>', timedOut: false }
+  let f = run(ok)
+  assert.deepEqual(dumpDom(f), { dom: ok.dom, retried: '' }); assert.equal(f.calls(), 1, 'a dump with a verdict is final at once')
+  f = run({ dom: '', timedOut: true }, ok)
+  assert.match(dumpDom(f).retried, /retried once: Chrome timed out/); assert.equal(f.calls(), 2)
+  f = run({ dom: '  \n', timedOut: false }, ok)
+  assert.match(dumpDom(f).retried, /retried once: Chrome printed an empty dump/)
+  f = run({ dom: '', timedOut: true }, { dom: '', timedOut: true }, ok)
+  assert.equal(dumpDom(f).dom, null); assert.equal(f.calls(), 2, 'never a third attempt')
+  f = run({ dom: '<html>no marker</html>', timedOut: false }, ok)
+  assert.equal(dumpDom(f).retried, ''); assert.equal(f.calls(), 1, 'a page without a verdict is not retried: negative control')
 })
 
 // ---- entry file and statements ----
