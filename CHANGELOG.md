@@ -6,10 +6,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `ui-geometry`: `scripts/check-emit-browser.mjs` resolves every `--emit css` variable in headless Chrome and compares it with `derive()` at every n for the three presets; the design gate runs it (T-1036).
 - `wireframe-review`: `contract.json` lists the `evidence-comparison`, `interval-timeline`, `allocation` and `kbd` families again, each with anatomy, native, javascript and fallback guidance, and a new `references/review-patterns.md` (T-1039).
 
 ### Fixed
 
+- `ui-geometry`: `--emit css` wraps a scaled snapped row in `calc()`; 1.0.47 emitted 117 `ladder` rows such as `2 * calc(round(...))` that browsers reject (T-1036).
 - `ui-showcase-bento`: `check-fixtures.mjs` reads Chrome's dump instead of its exit status and retries once only on a timeout or empty dump, so a loaded host no longer turns a passing sheet red (T-1038).
 
 ## [1.0.47] - 2026-12-14
