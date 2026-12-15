@@ -493,6 +493,10 @@ if (isMain()) {
   const get = (k) => { const i = argv.indexOf(`--${k}`); return i < 0 ? undefined : argv[i + 1] }
   const file = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'))
   if (!file) { console.error('usage: node fit.mjs lengths.json [--preset standard|file.json] [--json] [--md out.md] [--preset-out fitted.json] [--html compare.html]'); process.exit(2) }
+  // A row's group was its tier until it became its stratum: a row that still names tier is refused, as derive.mjs --tier
+  // is, rather than counted under controls.
+  const old = (JSON.parse(readFileSync(file, 'utf8')).lengths ?? []).filter((l) => l && 'tier' in l)
+  if (old.length) { console.error(`${file}: ${old.length} row${old.length > 1 ? 's name' : ' names'} tier (${old.slice(0, 3).map((l) => l.id ?? '?').join(', ')}${old.length > 3 ? ', …' : ''}); the field is now stratum (controls, collections, containers or layout)`); process.exit(2) }
   if (argv.includes('--lines')) { const F = fitLines(JSON.parse(readFileSync(file, 'utf8')).lengths); console.log(argv.includes('--json') ? JSON.stringify(F, null, 2) : linesReport(F)); process.exit(0) }
   const pname = get('preset') ?? 'standard'
   const preset = pname in PRESETS ? PRESETS[pname] : { ...PRESETS.standard, ...JSON.parse(readFileSync(pname, 'utf8')) }

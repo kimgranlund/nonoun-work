@@ -38,7 +38,7 @@ Use this to analyse an existing project: find the nearest geometry system its co
 ```
 
 - `n` is the control text size in px (the font size of the primary button), not the document's root font size, when they differ.
-- `stratum` defaults from the role. `n` on a length tags another scope; with two or more scopes the fit solves q = a_q·n + b_q, otherwise it keeps the preset's slope a_q.
+- `stratum` defaults from the role. A row that still names the old `tier` field is refused: `fit.mjs` exits 2 and names `stratum`. `n` on a length tags another scope; with two or more scopes the fit solves q = a_q·n + b_q, otherwise it keeps the preset's slope a_q.
 - Paddings include the border (the system measures depth from the outer edge, and d − b is inside). Record the border a padding includes as `border` (the collector does). Only a recorded border is ever taken off; without the field none is assumed, because ¼q paddings (a ¾q frame) sit off the ½q grid by design.
 
 <!-- generated:roles -->

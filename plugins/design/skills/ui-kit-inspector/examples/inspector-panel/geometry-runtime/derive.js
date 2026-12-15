@@ -967,6 +967,14 @@ export function emit(o = {}) {
     const approximate = off ? `derive() is off this line at n ${off.join(', ')}` : undefined
     out.push({ id: r.id, name, line: rg || sn || fl?.lo || fl?.hi ? null : r.line, text: rg ? rg.text : fl ? fl.text : sn ? sn.text : `approximate: ${approximate}; ${lineText(r.line)}`, px: r.px, css: rg ? rg.css : fl ? fl.css(u) : sn ? sn.css : css(r.line, u), ...(approximate ? { approximate } : {}), fallback: em === 0 ? '0em' : `${ratio}${ratio.startsWith('calc') ? '' : 'em'}`.replace(/^calc\((.+)\)$/, 'calc($1 * 1em)') })
   }
+  // A preset with the six-role scale (affine) has no single label role, yet kit components still read --unit-type-label
+  // and its line: each stays as an alias of label-md, the role the old label was (f − 2 at md), placed right after it.
+  // `alias` names the row it reads, so a check that resolves names to derive() rows reads that one.
+  const at = out.findIndex((e) => e.id === 'unit.type.label-md-line')
+  if (at >= 0 && !out.some((e) => e.id === 'unit.type.label')) {
+    const al = (id, to) => { const t = out.find((e) => e.id === to); return { ...t, id, name: `--${id.replace(/\./g, '-')}`, line: null, alias: to, css: `var(--${to.replace(/\./g, '-')})`, text: `${to.split('.').pop()}, under the name kit components read` } }
+    out.splice(at + 1, 0, al('unit.type.label', 'unit.type.label-md'), al('unit.type.label-line', 'unit.type.label-md-line'))
+  }
   return out
 }
 

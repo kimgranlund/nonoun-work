@@ -182,3 +182,17 @@ test('fitLines finds the one unit of a unit system: standard, unsnapped, crosses
 test('fitLines skips a length measured at one n only', () => {
   assert.deepEqual(fitLines([{ id: 'a', n: 14, px: 30 }, { id: 'a', n: 14, px: 30 }]).lines, [])
 })
+
+test('fit.mjs refuses a lengths row that still names tier: exit 2, naming stratum', async () => {
+  const { spawnSync } = await import('node:child_process'), { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path')
+  const dir = mkdtempSync(join(tmpdir(), 'fit-tier-')), cli = new URL('./fit.mjs', import.meta.url).pathname
+  const run = (lengths) => { const f = join(dir, 'lengths.json'); writeFileSync(f, JSON.stringify({ source: 'tier', n: 14, lengths })); return spawnSync(process.execPath, [cli, f], { encoding: 'utf8' }) }
+  try {
+    const rows = standardProject(14).lengths
+    const r = run(rows.map((l, i) => (i === 0 ? { ...l, tier: 'collections' } : l)))
+    assert.equal(r.status, 2, r.stderr); assert.match(r.stderr, /stratum/); assert.match(r.stderr, /tier/)
+    // negative control: the same rows with stratum fit as usual
+    const ok = run(rows.map((l, i) => (i === 0 ? { ...l, stratum: 'controls' } : l)))
+    assert.equal(ok.status, 0, ok.stderr)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})

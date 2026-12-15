@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Changed
+
+- `ui-geometry` (#171, breaking): a `lengths.json` row's `tier` field is now `stratum`, `derive.mjs --tier` exits 2 (use `--stratum`), and the affine presets' type roles are re-derived as label, body, title, subheading, heading and display at sm, md and lg; `--emit css` under the affine presets keeps `--unit-type-label` and `--unit-type-label-line` as aliases of label-md, so kit components that read them keep a value, and `fit.mjs` refuses a row that still names `tier` with exit 2 naming `stratum` (T-1044).
+
 ## [0.12.3] - 2026-12-15
 
 ### Added
