@@ -14,7 +14,7 @@ worktree: ../nonoun-work.worktrees/T-1047-t1047
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
-Release CI's `design-browser` job also runs the `ui-kit-inspector` jig check on the inspector-panel example and every `wireframe-review` Playwright check whose only arguments are a Playwright path and an output dir, so the design checks still skipped in CI are only the ones that need a per-artifact input.
+Release CI's `design-browser` job also runs the `ui-kit-inspector` jig check on the example that is a jig (`examples/minimal-system-jig/jig.html`; the inspector-panel example has no jig markers) and every `wireframe-review` Playwright check whose only arguments are a Playwright path and an output dir, so the design checks still skipped in CI are only the ones that need a per-artifact input.
 
 ## Context
 - Scope: `scripts/check-design-browser.sh`, `.github/workflows/release-check.yml` (browsers to install, timeout), `plugins/design/AGENTS.md` › Checks, `plugins/design/skills/wireframe-review/references/workflows/build-checks.md` if it routes these checks, and the `SKIPS` reasons in `scripts/check-design.sh` (they stay skips there; reword a reason only if it becomes false).
