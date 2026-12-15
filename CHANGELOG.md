@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `wireframe-review`: `contract.json` lists the `evidence-comparison`, `interval-timeline`, `allocation` and `kbd` families again, each with anatomy, native, javascript and fallback guidance, and a new `references/review-patterns.md` (T-1039).
+
 ## [1.0.47] - 2026-12-14
 
 ### Added
