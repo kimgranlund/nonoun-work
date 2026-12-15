@@ -3,7 +3,7 @@ id: T-1040
 issue: 167
 title: "component-variants check-build runs on Linux"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -26,3 +26,12 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `! grep -rn "/private/tmp" plugins/design/skills/*/scripts` exits 0 (no match; the bare grep exits 1 on a clean tree, so the original `(red)` span could not be red-first).
 - `TMPDIR=<a fresh dir> node scripts/check-build.mjs` in the skill exits 0 and its scratch dir is created under that dir.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-14 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: b7a8605801cf
+- Changed: see commits
+- Commits: e78459a T-1040: design scripts use os.tmpdir(), not /private/tmp; acc5cb3 T-1040: record lane T-1040-t1040
+- Check: 1 `! grep -rn "/private/tmp" plugins/design/skills/*/scripts` exits 0: pass
+- Check: 2 `TMPDIR=<fresh dir> node scripts/check-build.mjs` exits 0 with scratch under that dir: pass
+- Check: 3 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exits 0: pass
