@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- Release CI runs `scripts/check-design.sh` after the sdlc fast check; the two `ui-showcase-bento` browser checks run with the runner's Chrome (`--no-sandbox` under CI), the Playwright checks skip (T-1037).
 - `ui-geometry`: `scripts/check-emit-browser.mjs` resolves every `--emit css` variable in headless Chrome and compares it with `derive()` at every n for the three presets; the design gate runs it (T-1036).
 - `wireframe-review`: `contract.json` lists the `evidence-comparison`, `interval-timeline`, `allocation` and `kbd` families again, each with anatomy, native, javascript and fallback guidance, and a new `references/review-patterns.md` (T-1039).
 
