@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1043 | [1043-ci-playwright-design-checks](https://github.com/kimgranlund/nonoun-work/issues/170) | Release CI runs the design Playwright checks | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1004 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1005 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

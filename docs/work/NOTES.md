@@ -552,3 +552,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1042: wireframe-review renders the four review-pattern families (2026-12-15)
 
 - note: plugins/design/skills/wireframe-review/scripts/check-review-patterns.mjs checks Chromium only, which the guide and contract.json evidence say plainly.
+
+## T-1043: Release CI runs the design Playwright checks (2026-12-15)
+
+- note: .github/workflows/release-check.yml design-browser job uses setup-node `node-version: 24` while the check job uses 22; this is consistent with the inspector test needing Node 24 or later (plugins/design/AGENTS.md › Checks).
+- note: the Linux runner behaviour (`--with-deps` install, WebKit on ubuntu-24.04, the 10-minute step timeouts against about 60s locally) is unproven until the post-landing dispatched run.
