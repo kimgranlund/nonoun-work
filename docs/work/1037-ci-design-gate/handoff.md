@@ -21,6 +21,6 @@ The release CI run executes the design gate: `.github/workflows/release-check.ym
 - outcome metric: the CI job list, before: no design step.
 
 ## Acceptance criteria
-- (red) The workflow has a step that runs `bash scripts/check-design.sh`; `python3 -c "import yaml"`-free check: `grep -n 'check-design.sh' .github/workflows/release-check.yml` prints it after the `check.sh --fast` step.
+- (red) The workflow has a step that runs `bash scripts/check-design.sh`; `grep -n 'check-design.sh' .github/workflows/release-check.yml` prints it after the `check.sh --fast` step.
 - In a clean clone of the lane, `bash scripts/check-design.sh` ends `design gate: <n> checks, 0 failed`; checks that need Chrome or Playwright print a skip line when neither is present, shown by running with `PATH` and the Playwright cache hidden.
 - `python3 scripts/check-packaging.py` exits 0.
