@@ -4,7 +4,7 @@
   "id": "popover",
   "kind": "component",
   "family": "popover",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
   "summary": "A panel beside the control that opens it, for content the user can act on without leaving the page.",
   "role": null,

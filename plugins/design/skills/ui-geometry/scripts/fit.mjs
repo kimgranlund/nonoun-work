@@ -1,55 +1,55 @@
 #!/usr/bin/env node
-// Fit: find the nearest UI-geometry system behind a project's measured lengths, tier by tier.
+// Fit: find the nearest UI-geometry system behind a project's measured lengths, stratum by stratum.
 //   node fit.mjs lengths.json [--preset standard|file.json] [--json] [--md report.md]
 //   node fit.mjs lengths.json --lines [--json]   (lengths measured at two or more n: each one's line, and whether one unit holds them)
 //                [--preset-out fitted.json] [--html compare.html] [--target fitted|preset]
-// lengths.json: { "source": "…", "n": 16, "lengths": [ { "id": "button.height", "role": "height", "px": 40, "tier"?: "controls", "n"?: 16 } ] }
-// Prints a report: the unit, each tier's constants in notation, identity checks, and every length against
+// lengths.json: { "source": "…", "n": 16, "lengths": [ { "id": "button.height", "role": "height", "px": 40, "stratum"?: "controls", "n"?: 16 } ] }
+// Prints a report: the unit, each stratum's constants in notation, identity checks, and every length against
 // two targets: the project's own system made consistent ("fitted") and the reference preset at the project's n.
 
 import { readFileSync, writeFileSync, realpathSync } from 'node:fs'
 import { rank } from './archetypes.mjs'
 import { fileURLToPath } from 'node:url'
-import { PRESETS, TIERS, system, tierUnit, crisp, pageLevel } from './derive.mjs'
+import { PRESETS, STRATA, system, stratumUnit, crisp, pageLevel } from './derive.mjs'
 
-/** Roles a length can play. Each belongs to one tier and is compared with one symbol. */
+/** Roles a length can play. Each belongs to one stratum and is compared with one symbol. */
 export const ROLES = {
-  height: { tier: 'controls', symbol: 'h', says: 'control height', compare: 'h = S + 2I' },
-  'label-inset': { tier: 'controls', symbol: 'T = 2I', says: 'inline padding to the label (border included)', compare: 'T = 2I' },
-  inset: { tier: 'controls', symbol: 'I', says: 'block padding of a control', compare: 'I', collect: false },
-  icon: { tier: 'controls', symbol: 'a', says: 'icon size in a control', compare: 'the nearest icon size' },
-  radius: { tier: 'controls', symbol: 'r', says: 'control corner radius', compare: 'r(κ_control)' },
-  'control-gap': { tier: 'controls', symbol: 'gap', says: 'gap between sibling controls', compare: 'the nearest of 0, g_c, m_c, min(cap, I)' },
-  mark: { tier: 'controls', symbol: 'mark', says: 'checkbox, radio, switch, badge size', compare: 'itself, snapped to q/2' },
-  row: { tier: 'collections', symbol: 'row', says: 'row or item height in a list, menu, table', compare: 'h at the nearest density' },
-  'row-radius': { tier: 'collections', symbol: 'r_row', says: 'item radius inside a frame', compare: 'r_frame − d_c, or r when the frame has no radius' },
-  'frame-depth': { tier: 'collections', symbol: 'd_c', says: 'padding of a listbox, menu or segmented host (border included)', compare: 'd_c' },
-  'frame-radius': { tier: 'collections', symbol: 'r_frame', says: 'radius of that frame', compare: 'r_frame = min(r(κ_frame), soft)' },
-  'row-gap': { tier: 'collections', symbol: 'row gap', says: 'gap between rows or segments', compare: 'the nearest of 0, g_c, the level gutter' },
-  'cell-inset': { tier: 'collections', symbol: 'I', says: 'inline padding of a cell or item', compare: 'I (table cells)', collect: false },
-  'item-inset': { tier: 'collections', symbol: 'T − d_c', says: 'inline padding of a menu or listbox row (text then sits at T)', compare: 'T − d_c (menu and listbox rows, text at T)' },
-  'cell-control': { tier: 'collections', symbol: 'item = h − 2d_c', says: 'height of an input, select or button inside a table cell', compare: 'the item height h − 2d_c', collect: false },
-  'host-height': { tier: 'collections', symbol: 'h', says: 'height of a segmented control or tab list (a host of joined controls)', compare: 'h' },
-  'host-depth': { tier: 'collections', symbol: '(h − item)/2 = d_c', says: 'padding of that host (border included)', compare: '(h − item)/2 = d_c' },
-  'host-radius': { tier: 'collections', symbol: 'r', says: 'radius of that host', compare: 'r' },
-  segment: { tier: 'collections', symbol: 'item = h − 2d_c', says: 'height of a segment or tab inside the host', compare: 'the item height h − 2d_c' },
-  'segment-radius': { tier: 'collections', symbol: 'r − d_c', says: 'radius of that segment', compare: 'r − d_c' },
-  'card-depth': { tier: 'containers', symbol: 'd', says: 'card, dialog or panel padding (border included)', compare: 'd' },
-  'card-radius': { tier: 'containers', symbol: 'R', says: 'card corner radius', compare: 'd + min(r(κ_card), soft); 0 at κ_card 0' },
-  'card-gap': { tier: 'containers', symbol: 'gap in card', says: 'gap between a card’s children', compare: 'the nearest of d/4, d/2 − I, d/2, d' },
-  gutter: { tier: 'layout', symbol: 'G = M/2', says: 'gap between cards or grid columns', compare: 'G = M/2' },
-  margin: { tier: 'layout', symbol: 'M', says: 'page margin', compare: 'M = ℓ_page·I' },
+  height: { stratum: 'controls', symbol: 'h', says: 'control height', compare: 'h = S + 2I' },
+  'label-inset': { stratum: 'controls', symbol: 'T = 2I', says: 'inline padding to the label (border included)', compare: 'T = 2I' },
+  inset: { stratum: 'controls', symbol: 'I', says: 'block padding of a control', compare: 'I', collect: false },
+  icon: { stratum: 'controls', symbol: 'a', says: 'icon size in a control', compare: 'the nearest icon size' },
+  radius: { stratum: 'controls', symbol: 'r', says: 'control corner radius', compare: 'r(κ_control)' },
+  'control-gap': { stratum: 'controls', symbol: 'gap', says: 'gap between sibling controls', compare: 'the nearest of 0, g_c, m_c, min(cap, I)' },
+  mark: { stratum: 'controls', symbol: 'mark', says: 'checkbox, radio, switch, badge size', compare: 'itself, snapped to q/2' },
+  row: { stratum: 'collections', symbol: 'row', says: 'row or item height in a list, menu, table', compare: 'h at the nearest density' },
+  'row-radius': { stratum: 'collections', symbol: 'r_row', says: 'item radius inside a frame', compare: 'r_frame − d_c, or r when the frame has no radius' },
+  'frame-depth': { stratum: 'collections', symbol: 'd_c', says: 'padding of a listbox, menu or segmented host (border included)', compare: 'd_c' },
+  'frame-radius': { stratum: 'collections', symbol: 'r_frame', says: 'radius of that frame', compare: 'r_frame = min(r(κ_frame), soft)' },
+  'row-gap': { stratum: 'collections', symbol: 'row gap', says: 'gap between rows or segments', compare: 'the nearest of 0, g_c, the level gutter' },
+  'cell-inset': { stratum: 'collections', symbol: 'I', says: 'inline padding of a cell or item', compare: 'I (table cells)', collect: false },
+  'item-inset': { stratum: 'collections', symbol: 'T − d_c', says: 'inline padding of a menu or listbox row (text then sits at T)', compare: 'T − d_c (menu and listbox rows, text at T)' },
+  'cell-control': { stratum: 'collections', symbol: 'item = h − 2d_c', says: 'height of an input, select or button inside a table cell', compare: 'the item height h − 2d_c', collect: false },
+  'host-height': { stratum: 'collections', symbol: 'h', says: 'height of a segmented control or tab list (a host of joined controls)', compare: 'h' },
+  'host-depth': { stratum: 'collections', symbol: '(h − item)/2 = d_c', says: 'padding of that host (border included)', compare: '(h − item)/2 = d_c' },
+  'host-radius': { stratum: 'collections', symbol: 'r', says: 'radius of that host', compare: 'r' },
+  segment: { stratum: 'collections', symbol: 'item = h − 2d_c', says: 'height of a segment or tab inside the host', compare: 'the item height h − 2d_c' },
+  'segment-radius': { stratum: 'collections', symbol: 'r − d_c', says: 'radius of that segment', compare: 'r − d_c' },
+  'card-depth': { stratum: 'containers', symbol: 'd', says: 'card, dialog or panel padding (border included)', compare: 'd' },
+  'card-radius': { stratum: 'containers', symbol: 'R', says: 'card corner radius', compare: 'd + min(r(κ_card), soft); 0 at κ_card 0' },
+  'card-gap': { stratum: 'containers', symbol: 'gap in card', says: 'gap between a card’s children', compare: 'the nearest of d/4, d/2 − I, d/2, d' },
+  gutter: { stratum: 'layout', symbol: 'G = M/2', says: 'gap between cards or grid columns', compare: 'G = M/2' },
+  margin: { stratum: 'layout', symbol: 'M', says: 'page margin', compare: 'M = ℓ_page·I' },
   // Read from tokens or measured by hand: the collector does not record these (collect: false).
-  'hosted-control': { tier: 'controls', symbol: 'item = h − 2d_c', says: 'a button inside an input (clear, stepper, addon)', compare: 'the item height h − 2d_c', collect: false },
-  'inline-control': { tier: 'controls', symbol: 'h_o = S + 2g_c', says: 'height of a chip or tag', compare: 'h_o = S + 2g_c', collect: false },
-  'focus-ring': { tier: 'controls', symbol: 'w', says: 'focus ring width', compare: 'w', collect: false },
-  'popup-offset': { tier: 'collections', symbol: 'd_c', says: 'gap between a popup and its trigger', compare: 'd_c', collect: false },
-  'field-gap': { tier: 'collections', symbol: '2I', says: 'gap between stacked form fields', compare: '2I, as table columns', collect: false },
-  'label-gap': { tier: 'collections', symbol: 'g_c', says: 'field label → control, control → help text', compare: 'g_c', collect: false },
-  'popover-depth': { tier: 'containers', symbol: 'd_p = ¾d', says: 'popover padding (border included)', compare: 'd_p = popoverRatio·d, snapped to q/2', collect: false },
-  'dialog-depth': { tier: 'containers', symbol: 'd_d = 1½d', says: 'dialog padding (border included)', compare: 'd_d = dialogRatio·d, snapped to q/2', collect: false },
-  'title-gap': { tier: 'containers', symbol: 'd/2 − I', says: 'gap under a card\'s painted, flush title band (a header takes d)', compare: 'max(0, d/2 − I)', collect: false },
-  'section-pad': { tier: 'layout', symbol: '3¼F', says: 'page section padding above and below', compare: 'flow.section·F = 3¼F', collect: false },
+  'hosted-control': { stratum: 'controls', symbol: 'item = h − 2d_c', says: 'a button inside an input (clear, stepper, addon)', compare: 'the item height h − 2d_c', collect: false },
+  'inline-control': { stratum: 'controls', symbol: 'h_o = S + 2g_c', says: 'height of a chip or tag', compare: 'h_o = S + 2g_c', collect: false },
+  'focus-ring': { stratum: 'controls', symbol: 'w', says: 'focus ring width', compare: 'w', collect: false },
+  'popup-offset': { stratum: 'collections', symbol: 'd_c', says: 'gap between a popup and its trigger', compare: 'd_c', collect: false },
+  'field-gap': { stratum: 'collections', symbol: '2I', says: 'gap between stacked form fields', compare: '2I, as table columns', collect: false },
+  'label-gap': { stratum: 'collections', symbol: 'g_c', says: 'field label → control, control → help text', compare: 'g_c', collect: false },
+  'popover-depth': { stratum: 'containers', symbol: 'd_p = ¾d', says: 'popover padding (border included)', compare: 'd_p = popoverRatio·d, snapped to q/2', collect: false },
+  'dialog-depth': { stratum: 'containers', symbol: 'd_d = 1½d', says: 'dialog padding (border included)', compare: 'd_d = dialogRatio·d, snapped to q/2', collect: false },
+  'title-gap': { stratum: 'containers', symbol: 'd/2 − I', says: 'gap under a card\'s painted, flush title band (a header takes d)', compare: 'max(0, d/2 − I)', collect: false },
+  'section-pad': { stratum: 'layout', symbol: '3¼F', says: 'page section padding above and below', compare: 'flow.section·F = 3¼F', collect: false },
 }
 
 const median = (a) => { if (!a.length) return undefined; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
@@ -132,10 +132,10 @@ export function kappaFor(r, h, soft, ks = 0.75) {
   return ks + ((1 - ks) * (r - s)) / (half - s)
 }
 
-/** Fit a measured project. Returns the unit, each tier's constants, a fitted preset, identity checks and targets. */
+/** Fit a measured project. Returns the unit, each stratum's constants, a fitted preset, identity checks and targets. */
 export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   const P = preset, X = system(P)
-  const lengths = data.lengths.map((l) => ({ ...l, tier: l.tier ?? ROLES[l.role]?.tier ?? 'controls', px: Number(l.px) }))
+  const lengths = data.lengths.map((l) => ({ ...l, stratum: l.stratum ?? ROLES[l.role]?.stratum ?? 'controls', px: Number(l.px) }))
   const ns = [...new Set(lengths.map((l) => l.n ?? data.n).filter(Boolean))]
   const n = data.n ?? ns[0] ?? 16
   const prior = X.q(n)
@@ -148,36 +148,36 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   // 1. The unit. Several scopes (lengths tagged with different n) fit q = a·n + b; one scope keeps the preset's slope.
   let unit, q
   if (ns.length >= 2) {
-    const pts = ns.map((nn) => { const at = lengths.filter((l) => (l.n ?? data.n) === nn), c = at.filter((l) => l.tier === 'controls'); return [nn, fitUnit((c.length >= 3 ? c : at).map(unitVal), { prior: X.q(nn), tol }).q] })
+    const pts = ns.map((nn) => { const at = lengths.filter((l) => (l.n ?? data.n) === nn), c = at.filter((l) => l.stratum === 'controls'); return [nn, fitUnit((c.length >= 3 ? c : at).map(unitVal), { prior: X.q(nn), tol }).q] })
     const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length
     const a = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0)
     unit = { a: r2(a), b: r2(my - a * mx), scopes: pts }
     q = unit.a * n + unit.b
   } else {
-    // Controls own q: the shared unit is fitted on them (when there are enough), so one deviant tier cannot drag it to a divisor.
-    const base = lengths.filter((l) => l.tier === 'controls')
+    // Controls own q: the shared unit is fitted on them (when there are enough), so one deviant stratum cannot drag it to a divisor.
+    const base = lengths.filter((l) => l.stratum === 'controls')
     const u = fitUnit((base.length >= 3 ? base : lengths).map(unitVal), { prior, tol })
     q = u.q
     unit = { a: P.unit.a, b: r2(q - P.unit.a * n), hit: u.hit, whole: u.whole, candidates: u.candidates, slopeAssumed: true }
   }
 
-  // 2. A tier may run on its own unit: only when the shared q misses most of its lengths and its own q catches them.
+  // 2. A stratum may run on its own unit: only when the shared q misses most of its lengths and its own q catches them.
   //    A padding that lands on the shared grid once its border is taken off counts as on it.
   const bpx = (P.border ?? PRESETS.standard.border).width
   const onG = (px, qq) => Math.abs(px - Math.round(px / (qq / 2)) * (qq / 2)) <= tol
   const PADS = ['label-inset', 'frame-depth', 'card-depth', 'host-depth']
   /** The border to take off a padding: the measured one when the length says, else the preset's (assumed). */
   const bOf = (l) => (l.border > 0 ? l.border : 0)
-  const units = {}, tierFit = {}
-  for (const t of TIERS) {
-    const ls = lengths.filter((l) => l.tier === t), vs = ls.map((l) => l.px)
+  const units = {}, stratumFit = {}
+  for (const t of STRATA) {
+    const ls = lengths.filter((l) => l.stratum === t), vs = ls.map((l) => l.px)
     // Frame and host paddings, item insets and item radii may sit on ¼q (a ¾q frame padding is part of the system),
     // so on the shared grid they count when they land on a quarter of q.
     const QUARTER = ['frame-depth', 'host-depth', 'item-inset', 'row-radius', 'segment-radius']
     const onQ = (px) => Math.abs(px - Math.round(px / (q / 4)) * (q / 4)) <= tol
     const shared = fitUnit(ls.map((l) => (QUARTER.includes(l.role) && onQ(l.px) ? Math.round(l.px / (q / 2)) * (q / 2) : PADS.includes(l.role) && l.border > 0 && !onG(l.px, q) && onG(l.px - bOf(l), q) ? l.px - bOf(l) : l.px)), { prior: q, tol, lo: q, hi: q })
     const own = fitUnit(vs, { prior: q, tol })
-    tierFit[t] = { count: vs.length, sharedHit: shared.hit, ownQ: own.q, ownHit: own.hit }
+    stratumFit[t] = { count: vs.length, sharedHit: shared.hit, ownQ: own.q, ownHit: own.hit }
     if (vs.length >= 3 && shared.hit < 0.75 && own.hit >= shared.hit + 0.25 && Math.abs(own.q - q) > 1e-9) {
       units[t] = { a: P.unit.a, b: r2(own.q - P.unit.a * n) }
       notes.push(`${t} runs on its own unit q = ${own.q}px (shared q catches ${Math.round(shared.hit * 100)}%, its own ${Math.round(own.hit * 100)}%).`)
@@ -200,13 +200,13 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   const pickL = (role) => { const v = mode(of(role)); return v === undefined ? undefined : lengths.find((l) => l.role === role && l.px === v) }
   const compOf = (l) => l.component ?? l.id.split('.')[0]
 
-  // 3. Tier 1, controls.
+  // 3. Stratum 1, controls.
   //    Control sizes are densities when the slot holds still: S = h − 2I is the same at each size and only I changes.
   //    The first listed control sets the default density.
   const sizes = []
   //    Sizes are read in the main scope; lengths from other scopes keep the default density.
   const main = lengths.filter((l) => (l.n ?? n) === n)
-  for (const c of [...new Set(main.filter((l) => l.tier === 'controls').map(compOf))]) {
+  for (const c of [...new Set(main.filter((l) => l.stratum === 'controls').map(compOf))]) {
     const ls = main.filter((l) => compOf(l) === c)
     const hl = ls.find((l) => l.role === 'height'), tl = ls.find((l) => l.role === 'label-inset'), il = ls.find((l) => l.role === 'inset')
     if (!hl || (!tl && !il)) continue
@@ -231,17 +231,17 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   const icons = [...new Set(of('icon'))].sort((a, b) => a - b)
   const controls = { h, I, S, r, icons, sizes: sizes.map((x) => ({ ...x, density: compDensity[x.c] })), kappa: r === undefined ? P.softAnchor : kappaFor(r, h, soft, P.softAnchor), gaps: [...new Set(of('control-gap'))] }
 
-  // 4. Tier 2, collections.
+  // 4. Stratum 2, collections.
   const dc = unborderL(pickL('frame-depth'), q2, 'The frame depth'), rf = mode(of('frame-radius')), rr = mode(of('row-radius')), row = mode(of('row'))
   const host = { hh: mode(of('host-height')), hd: unborderL(pickL('host-depth'), q2, 'The host depth'), hr: mode(of('host-radius')), seg: mode(of('segment')), segR: mode(of('segment-radius')) }
   const collections = { row, dc, rf, rr, host, kappa: rf === undefined ? controls.kappa : kappaFor(rf, h, soft, P.softAnchor), gaps: [...new Set(of('row-gap'))] }
 
-  // 5. Tier 3, containers.
+  // 5. Stratum 3, containers.
   const d = unborderL(pickL('card-depth'), q3, 'The card depth'), R = mode(of('card-radius'))
   const inner = d !== undefined && R !== undefined ? R - d : undefined
   const containers = { d, R, inner, kappa: inner === undefined ? controls.kappa : kappaFor(Math.max(0, inner), h, soft, P.softAnchor), gaps: [...new Set(of('card-gap'))] }
 
-  // 6. Tier 4, layout.
+  // 6. Stratum 4, layout.
   const G = mode(of('gutter')), M = mode(of('margin'))
   const layout = { G, M }
 
@@ -276,7 +276,7 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   const rowsOut = lengths.map((l0) => {
     const l = l0.role === 'row-radius' && !rounded.has(compOf(l0)) ? { ...l0, squareFrame: true } : l0
     // A length from another scope is compared at its own n.
-    const nn = l.n ?? n, U = units[l.tier] ?? unit, qt = U.a * nn + U.b
+    const nn = l.n ?? n, U = units[l.stratum] ?? unit, qt = U.a * nn + U.b
     const m = Math.round(l.px / (qt / 2)), onGrid = Math.abs(l.px - m * (qt / 2)) <= tol
     // A control is compared at its own size's density.
     const c = compOf(l), inMain = (l.n ?? n) === n
@@ -288,7 +288,7 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
 
   // 9. Identities.
   const checks = []
-  const chk = (tier, name, ok, detail) => checks.push({ tier, name, ok, detail })
+  const chk = (stratum, name, ok, detail) => checks.push({ stratum, name, ok, detail })
   if (h !== undefined) chk('controls', 'h = S + 2I gives a slot at least the icon', icons.every((a) => a <= S + tol), `S = h − 2I = ${r2(S)}px; icons ${icons.join(', ') || '—'}px`)
   if (h !== undefined) chk('controls', `h meets the pointer target (${P.targets?.pointer ?? 24}px)`, h >= (P.targets?.pointer ?? 24), `h = ${h}px`)
   if (rf !== undefined && rr !== undefined && dc !== undefined) chk('collections', 'concentric rows: r_row = r_frame − d_c', Math.abs(rr - Math.max(0, rf - dc)) <= tol, `${rr} vs ${rf} − ${dc} = ${Math.max(0, rf - dc)}px`)
@@ -302,21 +302,21 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   if (G !== undefined && M !== undefined) chk('layout', 'G = M/2 (the gutter is half the margin)', Math.abs(G - M / 2) <= q4 / 2 + tol, `G ${G}px, M/2 ${r2(M / 2)}px`)
   if (G !== undefined && M !== undefined) chk('layout', 'M is a whole multiple of I', Math.abs(M / I - Math.round(M / I)) < 0.01, `M = ${M}px = ${r2(M / I)}·I`)
 
-  // 10. Conformance per tier: the share of lengths already at the target.
-  const conformance = Object.fromEntries(TIERS.map((t) => {
-    const ls = rowsOut.filter((x) => x.tier === t)
+  // 10. Conformance per stratum: the share of lengths already at the target.
+  const conformance = Object.fromEntries(STRATA.map((t) => {
+    const ls = rowsOut.filter((x) => x.stratum === t)
     const at = (k) => (ls.length ? ls.filter((x) => Math.abs(x[k]) <= tol).length / ls.length : null)
     return [t, { count: ls.length, onGrid: ls.length ? ls.filter((x) => x.onGrid).length / ls.length : null, fitted: at('dFitted'), preset: at('dPreset') }]
   }))
 
-  return { source: data.source, n, q, unit, units, tierFit, notes, tiers: { controls, collections, containers, layout }, kappa, preset: Pf, refDensity, targets: { fitted: { density: 'default', d: dq }, preset: { density: refDensity, d: targets.preset.d } }, checks, conformance, lengths: rowsOut }
+  return { source: data.source, n, q, unit, units, stratumFit, notes, strata: { controls, collections, containers, layout }, kappa, preset: Pf, refDensity, targets: { fitted: { density: 'default', d: dq }, preset: { density: refDensity, d: targets.preset.d } }, checks, conformance, lengths: rowsOut }
 }
 
 /** The px a length would have in a target system. */
 export function targetPx(l, { P: P0, n, density: dn, kappa: k, d }) {
   // Targets use the crisp preset at n, as derive does: I, g_c and S on whole px.
   const P = crisp(P0, n), X = system(P)
-  const u = (t) => tierUnit(P, t, n), uC = u('controls'), u2 = u('collections'), u3 = u('containers'), u4 = u('layout')
+  const u = (t) => stratumUnit(P, t, n), uC = u('controls'), u2 = u('collections'), u3 = u('containers'), u4 = u('layout')
   const I = X.I(dn), gc = P.gutter
   const rf = Math.min(X.radius(k.frame, dn) * uC, P.soft * u2)
   const dcPx = X.dc(dn) * (typeof P.frameDepth === 'number' ? u2 : uC)
@@ -357,7 +357,7 @@ export function targetPx(l, { P: P0, n, density: dn, kappa: k, d }) {
     case 'dialog-depth': return snapHalf((P.spacing?.dialogRatio ?? 1.5) * d) * u3
     case 'title-gap': return Math.max(0, snapHalf(d / 2 - I * uC / u3)) * u3
     case 'section-pad': return Math.round((P.flow?.section ?? 3.25) * n)
-    default: return snapIn(l.tier)
+    default: return snapIn(l.stratum)
   }
 }
 
@@ -367,14 +367,14 @@ const sign = (x) => (Math.abs(x) < 0.005 ? '0' : x > 0 ? `+${r2(x)}` : String(r2
 
 /** The report as Markdown. */
 export function report(R, presetName = 'standard') {
-  const { tiers: T, q } = R, Pf = R.preset, qI = (v, qq = q) => (v === undefined ? '—' : `${f(v / qq)}q`)
+  const { strata: T, q } = R, Pf = R.preset, qI = (v, qq = q) => (v === undefined ? '—' : `${f(v / qq)}q`)
   const out = []
   out.push(`# Geometry fit${R.source ? `: ${R.source}` : ''}\n`)
   out.push(`n = ${R.n}px · q = ${f(q)}px${R.unit.slopeAssumed ? ` (one scope: slope a = ${R.unit.a} assumed, so q = ${R.unit.a}·n ${R.unit.b < 0 ? '−' : '+'} ${Math.abs(R.unit.b)})` : ` = ${R.unit.a}·n ${R.unit.b < 0 ? '−' : '+'} ${Math.abs(R.unit.b)} from ${R.unit.scopes.length} scopes`}`)
   if (R.unit.candidates) out.push(`Units that fit as well: ${R.unit.candidates.map((c) => `${c.q}px (${pct(c.hit)} on grid, ${pct(c.whole)} whole)`).join(' · ')}`)
   for (const nt of R.notes) out.push(`- ${nt}`)
-  out.push('\n## Tiers\n\n| tier | lengths | on the q/2 grid | at fitted target | at ' + presetName + ' target |\n|---|---|---|---|---|')
-  for (const t of TIERS) { const c = R.conformance[t]; out.push(`| ${t} | ${c.count} | ${pct(c.onGrid)} | ${pct(c.fitted)} | ${pct(c.preset)} |`) }
+  out.push('\n## Strata\n\n| stratum | lengths | on the q/2 grid | at fitted target | at ' + presetName + ' target |\n|---|---|---|---|---|')
+  for (const t of STRATA) { const c = R.conformance[t]; out.push(`| ${t} | ${c.count} | ${pct(c.onGrid)} | ${pct(c.fitted)} | ${pct(c.preset)} |`) }
   out.push(`\n${presetName} target: density ${R.refDensity}, card depth ${R.targets.preset.d}q, κ as fitted.`)
 
   out.push('\n## Notation\n')
@@ -406,10 +406,10 @@ export function report(R, presetName = 'standard') {
     out.push(`\n## Archetype\n\nh/F = ${f(hh / R.n)}. Nearest by n, h/F and control curvature: ${ranked.slice(0, 3).map((x) => `${x.name} (${f(x.distance)})`).join(', ')}. A distance of 0 is inside every band; text and image coverage, which a fit does not measure, decide between near ones (references/archetypes.json).`)
   }
   out.push('\n## Identities\n')
-  for (const c of R.checks) out.push(`- ${c.ok ? '✓' : '✗'} ${c.tier}: ${c.name}. ${c.detail}`)
+  for (const c of R.checks) out.push(`- ${c.ok ? '✓' : '✗'} ${c.stratum}: ${c.name}. ${c.detail}`)
 
-  out.push(`\n## Lengths\n\n| id | tier | role | px | q | grid | fitted | Δ | ${presetName} | Δ |\n|---|---|---|---|---|---|---|---|---|---|`)
-  for (const t of TIERS) for (const l of R.lengths.filter((x) => x.tier === t)) out.push(`| ${l.id} | ${l.tier} | ${l.role} | ${f(l.px)} | ${f(l.inQ)} | ${l.onGrid ? '✓' : '✗'} | ${f(l.fitted)} | ${sign(l.dFitted)} | ${f(l.preset)} | ${sign(l.dPreset)} |`)
+  out.push(`\n## Lengths\n\n| id | stratum | role | px | q | grid | fitted | Δ | ${presetName} | Δ |\n|---|---|---|---|---|---|---|---|---|---|`)
+  for (const t of STRATA) for (const l of R.lengths.filter((x) => x.stratum === t)) out.push(`| ${l.id} | ${l.stratum} | ${l.role} | ${f(l.px)} | ${f(l.inQ)} | ${l.onGrid ? '✓' : '✗'} | ${f(l.fitted)} | ${sign(l.dFitted)} | ${f(l.preset)} | ${sign(l.dPreset)} |`)
   const out2 = R.lengths.filter((l) => !l.onGrid || Math.abs(l.dFitted) > 0.26)
   if (out2.length) { out.push('\n## Outliers\n'); for (const l of out2) out.push(`- ${l.id}: ${f(l.px)}px${l.onGrid ? '' : l.borderOnly ? ' is on the grid only without its border' : ' is off the q/2 grid'}${Math.abs(l.dFitted) > 0.26 ? `; the fitted system puts it at ${f(l.fitted)}px` : ''}`) }
   return out.join('\n') + '\n'
@@ -421,7 +421,7 @@ export function compareHtml(R, presetName = 'standard') {
   const comps = new Map()
   for (const l of R.lengths) {
     const c = l.component ?? l.id.split('.')[0]
-    if (!comps.has(c)) comps.set(c, { name: c, tier: l.tier, roles: {} })
+    if (!comps.has(c)) comps.set(c, { name: c, stratum: l.stratum, roles: {} })
     comps.get(c).roles[l.role] = l
   }
   const v = (c, role, key) => c.roles[role]?.[key]
@@ -457,8 +457,8 @@ export function compareHtml(R, presetName = 'standard') {
     return `<div class="row">${vals.map((l) => `<span class="sq" style="width:${l[key]}px;height:${l[key]}px" title="${esc(l.id)}"></span>`).join('')}</div>`
   }
   const deltas = (c, key, dk) => Object.values(c.roles).filter((l) => Math.abs(l[dk]) > 0.26).map((l) => `${esc(l.role)} ${f(l.px)}→${f(l[key])}`).join(' · ') || 'no change'
-  const sections = TIERS.map((t) => {
-    const cs = [...comps.values()].filter((c) => c.tier === t)
+  const sections = STRATA.map((t) => {
+    const cs = [...comps.values()].filter((c) => c.stratum === t)
     if (!cs.length) return ''
     const c0 = R.conformance[t]
     return `<section><h2>${t}<small>${pct(c0.onGrid)} on grid · ${pct(c0.fitted)} at fitted · ${pct(c0.preset)} at ${esc(presetName)}</small></h2>${cs.map((c) => `
@@ -484,7 +484,7 @@ figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}figcaptio
 .card{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--bg);max-width:280px}.card b{display:flex;align-items:center;padding:0 12px}.bar{height:12px;border-radius:6px;background:var(--fill)}.bar.short{width:60%}
 .page{display:grid;grid-template-columns:repeat(3,1fr);height:64px;background:var(--fill);border-radius:8px}.page span{background:var(--panel);border:1px dashed var(--line)}
 .sq{display:inline-block;background:var(--fill);border:1px solid var(--line);margin-right:8px}
-</style></head><body><header><h1>Geometry fit${R.source ? `: ${esc(R.source)}` : ''}</h1><p>n ${R.n}px · q ${f(R.q)}px · κ control ${f(R.kappa.control)}, frame ${f(R.kappa.frame)}, card ${f(R.kappa.card)}. Each specimen is drawn with the measured lengths, the project's own system made consistent, and ${esc(presetName)}.</p><ul class="findings">${R.notes.map((x) => `<li class="bad"><b>!</b><span>${esc(x)}</span></li>`).join('')}${R.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><b>${c.ok ? '✓' : '✗'}</b><span>${esc(c.tier)}: ${esc(c.name)}. ${esc(c.detail)}</span></li>`).join('')}</ul></header>${sections}</body></html>`
+</style></head><body><header><h1>Geometry fit${R.source ? `: ${esc(R.source)}` : ''}</h1><p>n ${R.n}px · q ${f(R.q)}px · κ control ${f(R.kappa.control)}, frame ${f(R.kappa.frame)}, card ${f(R.kappa.card)}. Each specimen is drawn with the measured lengths, the project's own system made consistent, and ${esc(presetName)}.</p><ul class="findings">${R.notes.map((x) => `<li class="bad"><b>!</b><span>${esc(x)}</span></li>`).join('')}${R.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><b>${c.ok ? '✓' : '✗'}</b><span>${esc(c.stratum)}: ${esc(c.name)}. ${esc(c.detail)}</span></li>`).join('')}</ul></header>${sections}</body></html>`
 }
 
 const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }

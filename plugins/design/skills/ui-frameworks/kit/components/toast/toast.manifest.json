@@ -4,7 +4,7 @@
   "id": "toast",
   "kind": "component",
   "family": "toast",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
   "summary": "A short message that appears over the page for a while, then leaves.",
   "role": null,

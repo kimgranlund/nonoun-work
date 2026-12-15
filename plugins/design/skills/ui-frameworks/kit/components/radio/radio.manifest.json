@@ -4,7 +4,7 @@
   "id": "radio",
   "kind": "component",
   "family": "radio-group",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
   "summary": "One choice of a radio group.",
   "role": "radio",

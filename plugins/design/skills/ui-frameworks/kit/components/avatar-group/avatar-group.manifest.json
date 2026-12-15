@@ -4,7 +4,7 @@
   "id": "avatar-group",
   "kind": "recipe",
   "family": "avatar",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#group",
   "summary": "A row of avatars that overlap, each cut where the one before it lies.",
   "element": "div",

@@ -4,7 +4,7 @@
   "id": "pagination",
   "kind": "recipe",
   "family": "pagination",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html",
   "summary": "Links to the pages of a long list: previous, next and page numbers.",
   "element": "nav",

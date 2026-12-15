@@ -4,7 +4,7 @@
   "id": "range-slider",
   "kind": "component",
   "family": "range-slider",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/",
   "summary": "A low and a high value in one range, each with its own thumb.",
   "role": "group",

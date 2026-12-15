@@ -1,5 +1,5 @@
 {
- "$description": "ui-geometry's symbols and words: one meaning each. names are what the scripts emit (symbol:, alias:, id:, role:, preset:, tier:, flag:, file:); `node scripts/terms.mjs --check` keeps them in step. avoid explains a use to stay away from; avoidExact lists exact phrases that are always wrong, which the same check refuses in SKILL.md and the references.",
+ "$description": "ui-geometry's symbols and words: one meaning each. names are what the scripts emit (symbol:, alias:, id:, role:, preset:, stratum:, flag:, file:); `node scripts/terms.mjs --check` keeps them in step. avoid explains a use to stay away from; avoidExact lists exact phrases that are always wrong, which the same check refuses in SKILL.md and the references.",
  "version": 1,
  "principles": [
   {
@@ -232,8 +232,8 @@
    "id": "curvature",
    "term": "κ",
    "layer": "controls",
-   "definition": "Curvature in [0, 1] per tier: square 0, soft κ_s (¾), pill 1.",
-   "intent": "One dial for roundness per tier.",
+   "definition": "Curvature in [0, 1] per stratum: square 0, soft κ_s (¾), pill 1.",
+   "intent": "One dial for roundness per stratum.",
    "names": [
     "preset:softAnchor",
     "preset:soft",
@@ -249,7 +249,7 @@
    "term": "r",
    "layer": "controls",
    "definition": "The control radius r(κ_control); r_o = r − m_c for an option in a host, r_s = r − I for a key cap in the slot.",
-   "intent": "Concentric corners within the control tier.",
+   "intent": "Concentric corners within the control stratum.",
    "names": [
     "symbol:r",
     "symbol:r_o",
@@ -713,18 +713,25 @@
    ]
   },
   {
-   "id": "tier",
-   "term": "tier",
+   "id": "stratum",
+   "term": "stratum",
    "layer": "system",
    "definition": "One of four groups that own their constants and κ: controls, collections, containers, layout.",
    "intent": "Fitting, tuning or adopting one group alone.",
-   "not": "Not a ui-materials layer or relief.",
+   "not": "Not a tier: a tier is a space tier (product, content, brand), as in Affine UI and the sibling skills. Not a ui-materials layer or relief.",
+   "avoid": [
+    "tier (for one of the four groups; it was this word until the strata rename)"
+   ],
+   "avoidExact": [
+    "four tiers",
+    "--tier"
+   ],
    "names": [
-    "tier:controls",
-    "tier:collections",
-    "tier:containers",
-    "tier:layout",
-    "flag:--tier"
+    "stratum:controls",
+    "stratum:collections",
+    "stratum:containers",
+    "stratum:layout",
+    "flag:--stratum"
    ]
   },
   {
@@ -743,7 +750,7 @@
    "term": "length role",
    "layer": "fit",
    "definition": "What a measured length is (height, frame-depth, …), which fixes the target it is compared with.",
-   "intent": "Fitting a project tier by tier.",
+   "intent": "Fitting a project stratum by stratum.",
    "not": "Not a colour role (ui-colors) or a type role.",
    "avoid": [
     "role, alone"

@@ -4,7 +4,7 @@
   "id": "file-field",
   "kind": "component",
   "family": "file-field",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://html.spec.whatwg.org/multipage/input.html#file-upload-state-(type=file)",
   "summary": "A place to choose files or drop them, around a native file input.",
   "role": null,

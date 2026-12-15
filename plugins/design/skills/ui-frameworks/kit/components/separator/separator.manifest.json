@@ -4,7 +4,7 @@
   "id": "separator",
   "kind": "recipe",
   "family": "separator",
-  "tier": "layout",
+  "stratum": "layout",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#separator",
   "summary": "A line between two groups of content.",
   "element": "hr",

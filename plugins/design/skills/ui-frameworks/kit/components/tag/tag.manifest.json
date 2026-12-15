@@ -4,7 +4,7 @@
   "id": "tag",
   "kind": "recipe",
   "family": "tag",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/informative/",
   "summary": "A word that labels or filters something, which the user may be able to remove.",
   "element": "span",

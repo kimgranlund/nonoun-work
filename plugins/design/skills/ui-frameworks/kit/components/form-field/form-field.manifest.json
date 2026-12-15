@@ -4,7 +4,7 @@
   "id": "form-field",
   "kind": "component",
   "family": "form-field",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/tutorials/forms/labels/",
   "summary": "A control with its label, its help text and its error message, wired to each other.",
   "role": null,

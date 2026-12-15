@@ -4,7 +4,7 @@
   "id": "toaster",
   "kind": "component",
   "family": "toast",
-  "tier": "layout",
+  "stratum": "layout",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/",
   "summary": "The place toasts show: a stack in a corner of the window, above everything else.",
   "role": "region",

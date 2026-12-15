@@ -5,7 +5,7 @@
 //   node derive.mjs --elevation popup|raised|floating|modal|all|<s> [--layers 5] [--scheme light|dark] [--n 14]
 //   node derive.mjs --elevation inset-pressed|inset-recessed|inset-display|inset [--layers 3] [--scheme dark]   (the inset series for recesses)
 //   node derive.mjs --viewport 1024 [--dpr 2]   (n from the fluid scale; lengths off the device grid are listed)
-//   node derive.mjs --tier controls|collections|containers|layout   (one tier, with the shared unit)
+//   node derive.mjs --stratum controls|collections|containers|layout   (one stratum, with the shared unit)
 //   node derive.mjs --containers [--card 4 --popover 3 --dialog 6 --nest 0.5]   (padding, gap, radius for every container; popover and dialog default to ¾d and 1½d)
 //   node derive.mjs --field 58 --gutter 2 --width 1440 [--dpr 2] [--max-columns 12]   (a grid for several column counts, in units u)
 //   node derive.mjs --lines [--preset affine]   (adds each length's line a·n + b)
@@ -67,7 +67,7 @@ export const PRESETS = {
     avatars: { xs: 4, sm: 5, md: 6, lg: 8, xl: 10, xxl: 20 },  // a.md, S, h_o, h, 2S, 4S
     iconStroke: { ratio: 0.09375, min: 1 },          // stroke = max(min px, ratio · a): 1.5px at 16px
     spacing: { popoverRatio: 0.75, dialogRatio: 1.5, nest: 0.5, depthStep: 2 },  // depthStep: card depth moves 2·ΔI per density step (3q / 4q / 5q)  // popover and dialog depths as ratios of the card depth d (snapped to ½q), nest is f
-    dials: { kappa: { card: 0.5 } },                  // default κ per tier where it differs from κ_s: cards ½, so R = d + 2q
+    dials: { kappa: { card: 0.5 } },                  // default κ per stratum where it differs from κ_s: cards ½, so R = d + 2q
     type: {
       'display-lg': [12.5, 1], 'display-md': [8.5, 1], 'display-sm': [5.5, 1],
       'heading-lg': [4, 1.5], 'heading-md': [2.5, 1.5], 'heading-sm': [1.5, 1.5],
@@ -248,20 +248,20 @@ export function elevation({ preset = PRESETS.standard, level = 'popup', layers, 
 }
 
 /**
- * The four tiers. Each owns its constants and reads only the values named in TIER_READS from the tier below.
- * `unit` is not a tier: F, q, the type scale and text metrics are shared inputs.
+ * The four strata. Each owns its constants and reads only the values named in STRATUM_READS from the stratum below.
+ * `unit` is not a stratum: F, q, the type scale and text metrics are shared inputs.
  */
-export const TIERS = ['controls', 'collections', 'containers', 'layout']
-export const TIER_READS = {
+export const STRATA = ['controls', 'collections', 'containers', 'layout']
+export const STRATUM_READS = {
   controls: [],
   collections: ['h', 'r(κ) via κ_frame'],
   containers: ['r(κ) via κ_card', 'the content edge'],
   layout: ['minimum card width'],
 }
 
-/** q for a tier: a preset may give a tier its own unit in `units`; otherwise every tier uses `unit`. */
-export function tierUnit(P, tier, n) {
-  const U = (P.units && P.units[tier]) || P.unit
+/** q for a stratum: a preset may give a stratum its own unit in `units`; otherwise every stratum uses `unit`. */
+export function stratumUnit(P, stratum, n) {
+  const U = (P.units && P.units[stratum]) || P.unit
   return U.a * n + U.b
 }
 
@@ -313,7 +313,7 @@ export function crisp(Praw, n, density = 'default') {
   if (!(u > 0)) return P0
   // Tethered values resolve at n: an icon size of 'F' is the text size, n px.
   // The ring width is a px floor, read in the controls unit: w = max(minWidth, a·q). emit() reads the raw ring (RAW_RING).
-  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = tierUnit(P0, 'controls', n), raw = Praw[RAW_RING] === true
+  const F0 = { ...PRESETS.standard.focus, ...P0.focus }, uC = stratumUnit(P0, 'controls', n), raw = Praw[RAW_RING] === true
   const P = { ...P0, focus: { ...F0, width: raw ? F0.width : Math.max((F0.minWidth ?? 0) / uC, F0.width) }, icons: Object.fromEntries(Object.entries(P0.icons).map(([k, v]) => [k, v === 'F' ? n / u : v])) }
   if (P.crisp === false) return P
   // The ring rounds half up, as CSS round() does, so the --emit css form gives the same px.
@@ -347,7 +347,7 @@ export function lineGrid({ bodyLine }) {
   return { L, half, up: (v) => Math.ceil(v / half - 1e-6) * half, near: (v) => Math.max(half, Math.round(v / half) * half), heading: (size) => Math.round(size * 1.15) }
 }
 
-export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, tier: only, text } = {}) {
+export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, stratum: only, text } = {}) {
   const P = crisp(preset, n, density), X = system(P)
   // exact: nothing is rounded anywhere, so every length stays the line its constants give. `wholeness()` is the proof.
   const exact = P.exact === true
@@ -356,19 +356,19 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const ks = P.softAnchor
   const k = { control: ks, frame: ks, card: ks, panel: ks, ...P.dials?.kappa, ...kappa }
   const u = X.q(n), rows = []
-  const uT = (t) => (t === 'unit' ? u : tierUnit(P, t, n))
+  const uT = (t) => (t === 'unit' ? u : stratumUnit(P, t, n))
   let T = 'unit'
-  /** A value of tier `src`, expressed in the current tier's q (identity when both share a unit). */
+  /** A value of stratum `src`, expressed in the current stratum's q (identity when both share a unit). */
   const from = (src, v) => (v * uT(src)) / uT(T)
-  // id: a stable key per row (tier.group.symbol, slugged), unique in every run; `alias` keeps a symbol's earlier spelling.
-  const add = (group, symbol, expr, inQ, count = false, alias) => rows.push({ id: rowId(T, group, symbol), tier: T, group, symbol, ...(alias ? { alias } : {}), expr, q: inQ, px: count ? NaN : inQ * uT(T) })
-  const i = X.I(density), d = isLine(rawD) ? lineAt(rawD, n) / tierUnit(P, 'containers', n) : rawD, S = P.slot, gc = P.gutter, dc = X.dc(density)
+  // id: a stable key per row (stratum.group.symbol, slugged), unique in every run; `alias` keeps a symbol's earlier spelling.
+  const add = (group, symbol, expr, inQ, count = false, alias) => rows.push({ id: rowId(T, group, symbol), stratum: T, group, symbol, ...(alias ? { alias } : {}), expr, q: inQ, px: count ? NaN : inQ * uT(T) })
+  const i = X.I(density), d = isLine(rawD) ? lineAt(rawD, n) / stratumUnit(P, 'containers', n) : rawD, S = P.slot, gc = P.gutter, dc = X.dc(density)
   const dcExpr = typeof P.frameDepth === 'number' ? `${P.frameDepth}` : P.frameDepth === 'g_c' ? 'g_c' : 'm_c = I − g_c'
 
   // unit: shared inputs
   add('scale', 'F', 'n', n / u)
   add('scale', 'q', `${P.unit.a}·n ${P.unit.b < 0 ? '−' : '+'} ${Math.abs(P.unit.b)}`, 1)
-  for (const t of TIERS) if (P.units && P.units[t]) add('scale', `q_${t}`, `${P.units[t].a}·n ${P.units[t].b < 0 ? '−' : '+'} ${Math.abs(P.units[t].b)} (own unit)`, uT(t) / u)
+  for (const t of STRATA) if (P.units && P.units[t]) add('scale', `q_${t}`, `${P.units[t].a}·n ${P.units[t].b < 0 ? '−' : '+'} ${Math.abs(P.units[t].b)} (own unit)`, uT(t) / u)
   for (const [id, [m, kk]] of Object.entries(P.type)) {
     add('type', id, `F + ${m}q`, n / u + m)
     add('type', `${id} line`, `size + ${kk}q`, n / u + m + kk)
@@ -398,7 +398,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
     if (rem > 1e-6) add('text', `${id} off the q grid by`, 'line height mod q', rem)
   }
 
-  // Tier 1, controls: buttons, inputs, menus' items, widgets, marks
+  // Stratum 1, controls: buttons, inputs, menus' items, widgets, marks
   T = 'controls'
   add('control', 'I', 'by density', i)
   add('control', 'm_c', 'I − g_c', X.mc(density))
@@ -489,7 +489,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   add('gap', 'hosted', 'm_c', X.mc(density))
   add('gap', 'grouped', spc.rowGap === undefined ? `min(${P.levelGutterCap}, I)` : "the preset's own line: controls side by side", spc.rowGap ?? X.levelGutter('group', density))
 
-  // Tier 2, collections: listboxes, menus, segmented controls, lists, tables, toolbars. Reads h and r(κ) from controls.
+  // Stratum 2, collections: listboxes, menus, segmented controls, lists, tables, toolbars. Reads h and r(κ) from controls.
   T = 'collections'
   const hC = from('controls', X.h(density))
   add('rows', 'row', 'h (read from controls)', hC)
@@ -511,7 +511,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   // popup: a menu or listbox is a whole number of steps of h wide, capped (popupWidth).
   if (P.popup) { add('width', 'popup step', 'h: a popup grows in whole steps of h', hC); add('width', 'popup cap', `${P.popup.steps}h: past it an item ends in an ellipsis`, P.popup.steps * hC) }
 
-  // Tier 3, containers: cards, dialogs, panels, sheets. Reads r(κ_card) from controls and the content edge.
+  // Stratum 3, containers: cards, dialogs, panels, sheets. Reads r(κ_card) from controls and the content edge.
   T = 'containers'
   const rc = Math.min(from('controls', X.radius(k.card, density)), P.soft)
   // cardRadius 'control': a card takes the control's corner whatever its padding, so one radius serves controls, tables and cards. A control inside is then not concentric with the corner.
@@ -564,7 +564,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const base = 40
   for (const [name, [aw, ah]] of Object.entries(P.aspects ?? PRESETS.standard.aspects)) add('media', `${name} ${aw}:${ah} height at w = ${base}`, `w · ${ah}/${aw}`, (base * ah) / aw)
 
-  // Tier 4, layout: pages, grids, regions. Reads the minimum card width.
+  // Stratum 4, layout: pages, grids, regions. Reads the minimum card width.
   T = 'layout'
   // The page follows the container rule: the gutter between columns and cards is half the margin, snapped to ½q.
   // A stepped margin takes its level from the page width; the gutter stays half the base margin, so columns do not jump at a step.
@@ -615,7 +615,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const Ms = { ...PRESETS.standard.measure, ...P.measure }
   for (const [kname, c] of Object.entries(Ms)) add('measure', `${kname} (${c} ch)`, 'c · charWidth · F', (c * fm.charWidth * n) / uT(T))
 
-  return only ? rows.filter((x) => x.tier === only || (only !== 'unit' && x.tier === 'unit' && x.group === 'scale')) : rows
+  return only ? rows.filter((x) => x.stratum === only || (only !== 'unit' && x.stratum === 'unit' && x.group === 'scale')) : rows
 }
 
 /**
@@ -644,7 +644,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
   const off = I + (S - a) / 2, nd = snap((1 - f) * d), nR = f === 0 ? 0 : levelR ? r : X.inward(R(d), d - nd)
   const c = (e, q) => ({ e, q })
   const fl = { ...PRESETS.standard.flow, ...P.flow }, flow = (m) => snap(m * n / u)   // a multiple of F, in q
-  const row = (tier, container, members, pad, gap, radius, height) => ({ tier, container, members, pad, gap, radius, height })
+  const row = (stratum, container, members, pad, gap, radius, height) => ({ stratum, container, members, pad, gap, radius, height })
   return [
     // No wrappers: padding follows what sits at each edge (text 2I, icon I); an icon owns an S-square box with its glyph a
     // centred, a margin of (S − a)/2; icon and label are I apart. Glyph at I + (S − a)/2, label after an icon at 2I + S.
@@ -954,8 +954,8 @@ const num = (x) => {
 const px = (x) => { const t = num(x); return t.startsWith('(') ? `${t} * 1px` : `${t}px` }
 const css = ({ a, b }, u = '1em') => (a === 0 ? (num(b).startsWith('(') ? `calc(${px(b)})` : px(b)) : `calc(${num(a)} * ${u}${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${px(Math.abs(b))}`})`)
 
-/** A row's stable id: tier.group.symbol, lower-case, with runs of other characters as one hyphen. */
-export const rowId = (tier, group, symbol) => [tier, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
+/** A row's stable id: stratum.group.symbol, lower-case, with runs of other characters as one hyphen. */
+export const rowId = (stratum, group, symbol) => [stratum, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
 
 /** The page level ℓ_page at a page width: a number, or the narrow, base or wide step of { narrow, base, wide } (base when no width is given). */
 export function pageLevel(P, W) {

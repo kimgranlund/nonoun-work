@@ -4,7 +4,7 @@
   "id": "menu-item",
   "kind": "component",
   "family": "menu-button",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "One action in a menu.",
   "role": "menuitem",

@@ -83,7 +83,7 @@ function load() {
     docs, paint, casts, paintRun, cssArgs, css, files: walk(),
     terms: readJson(join(ROOT, 'references', 'terms.json')),
     colors: opt(join(SKILLS, 'ui-colors', 'references', 'terms.json'), readJson),
-    geometry: opt(join(SKILLS, 'ui-geometry', 'SKILL.md'), read),
+    geometry: opt(join(SKILLS, 'ui-geometry', 'references', 'presets.md'), read),
     geometryTerms: opt(join(SKILLS, 'ui-geometry', 'references', 'terms.json'), readJson),
     bentoTerms: opt(join(SKILLS, 'ui-showcase-bento', 'references', 'terms.json'), readJson),
     bento: opt(join(SKILLS, 'ui-showcase-bento', 'sources', 'ui-materials.json'), readJson),
@@ -513,7 +513,7 @@ const CHECKS = {
     if (c.geometry) {
       const m = /elevation levels: ([a-z, ]+)\|/.exec(c.geometry);
       const names = m ? m[1].split(',').map((s) => s.trim()) : [];
-      if (!names.length) f.push('ui-geometry SKILL.md no longer lists its elevation levels');
+      if (!names.length) f.push('ui-geometry references/presets.md no longer lists its elevation levels');
       for (const [part, lvl] of Object.entries(c.terms.sets.levels)) if (!names.includes(lvl)) f.push(`level for ${part} is ${lvl}, not one of ui-geometry's (${names.join(', ')})`);
     }
     for (const [doc, text] of Object.entries(c.docs)) for (const m of text.matchAll(/\blevel[- ][12]\b/gi)) f.push(`${doc}:${lineOf(text, m.index)} "${m[0]}": name ui-geometry's level instead`);

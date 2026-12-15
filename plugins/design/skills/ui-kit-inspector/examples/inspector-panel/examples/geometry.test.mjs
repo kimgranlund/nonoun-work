@@ -7,9 +7,9 @@ import { derive, PRESETS } from '../../../../ui-geometry/scripts/derive.mjs';
 import { source, target, browserRuntime, sha256 } from '../scripts/build.mjs';
 
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6, `${why}: ${a} != ${b}`);
-const rowPx = (rows, tier, symbol) => {
-  const row = rows.find((r) => r.tier === tier && r.symbol === symbol);
-  assert.ok(row, `derive() has no ${tier} row ${symbol}`);
+const rowPx = (rows, stratum, symbol) => {
+  const row = rows.find((r) => r.stratum === stratum && r.symbol === symbol);
+  assert.ok(row, `derive() has no ${stratum} row ${symbol}`);
   return row.px;
 };
 const DENSITIES = ['compact', 'default', 'loose'];

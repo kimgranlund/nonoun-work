@@ -1,7 +1,7 @@
 # Component construction
 
 How to build a component so it renders correctly in every material without per-material code. The geometry for every part
-(tier, height, insets, radius, nesting inset, elevation level) comes from **ui-geometry**. This file assigns layer, relief and face.
+(stratum, height, insets, radius, nesting inset, elevation level) comes from **ui-geometry**. This file assigns layer, relief and face.
 
 ## The rule of construction
 

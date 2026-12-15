@@ -4,7 +4,7 @@
   "id": "disclosure",
   "kind": "component",
   "family": "disclosure",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
   "summary": "A button that shows and hides a panel of content.",
   "role": null,

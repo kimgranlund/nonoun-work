@@ -4,7 +4,7 @@
   "id": "submenu",
   "kind": "component",
   "family": "menu-button",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A menu item that opens another menu beside it.",
   "role": null,

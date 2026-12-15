@@ -4,7 +4,7 @@
   "id": "meter",
   "kind": "component",
   "family": "meter",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/meter/",
   "summary": "A value within a known range, such as disk use, shown as a filled track.",
   "role": "meter",

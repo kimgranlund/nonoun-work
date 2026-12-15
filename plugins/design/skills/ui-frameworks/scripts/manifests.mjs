@@ -17,7 +17,7 @@ const FILES = (m) => (m.kind === 'recipe' ? [`${m.id}.css`, `${m.id}.manifest.js
 /** The framework targets whose files the checker knows, and the files a built component has in each (X10). */
 export const TARGET_FILES = { targets: ['react', 'svelte'], files: (/** @type {string} */ id, /** @type {string} */ target = 'react') => [target === 'svelte' ? `${id}.svelte` : `${id}.js`, `${id}.css`] };
 /** The fields a consumer routes by. The registry keeps each one unchanged (H11). */
-export const ROUTING = ['kind', 'family', 'tier', 'role', 'focus'];
+export const ROUTING = ['kind', 'family', 'stratum', 'role', 'focus'];
 
 // ---------- the subset of JSON Schema the manifest schema uses ----------
 const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);

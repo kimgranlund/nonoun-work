@@ -4,7 +4,7 @@
   "id": "menu-button",
   "kind": "component",
   "family": "menu-button",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/",
   "summary": "A button that opens a menu. It holds the button and the menu, and keeps them in step.",
   "role": null,

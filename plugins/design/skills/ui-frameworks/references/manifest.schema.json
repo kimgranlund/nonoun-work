@@ -10,7 +10,7 @@
     "id",
     "kind",
     "family",
-    "tier",
+    "stratum",
     "pattern",
     "summary",
     "role",
@@ -51,14 +51,14 @@
       "$ref": "#/$defs/id",
       "description": "Identity. The pattern the component belongs to, named by the id of the component that leads it. A component alone is its own family."
     },
-    "tier": {
+    "stratum": {
       "enum": [
         "controls",
         "collections",
         "containers",
         "layout"
       ],
-      "description": "Identity. ui-geometry's tier."
+      "description": "Identity. ui-geometry's stratum."
     },
     "pattern": {
       "type": "string",

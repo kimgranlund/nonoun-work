@@ -4,7 +4,7 @@
   "id": "tab",
   "kind": "component",
   "family": "tabs",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
   "summary": "One tab of a tab list. Selecting it shows its panel.",
   "role": "tab",

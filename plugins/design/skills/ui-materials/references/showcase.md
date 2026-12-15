@@ -86,7 +86,7 @@ Not included   anything explicitly out of scope
 
 ### Layout
 
-- Page margin, gutter, columns and breakpoints from ui-geometry's layout tier. The scene sits on the base ground.
+- Page margin, gutter, columns and breakpoints from ui-geometry's layout stratum. The scene sits on the base ground.
 - Group with ui-geometry's spacing ladder. Use recessed wells to hold groups of values, and panels to hold groups of controls.
 - Touch versions use the large size and keep interactive parts out of safe areas. Bars that content scrolls under are overlays.
 

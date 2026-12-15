@@ -4,7 +4,7 @@
   "id": "table",
   "kind": "recipe",
   "family": "table",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
   "summary": "Rows and columns of data: the browser's own table, in the kit's geometry.",
   "element": "table",

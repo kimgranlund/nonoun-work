@@ -4,7 +4,7 @@
   "id": "tab-list",
   "kind": "component",
   "family": "tabs",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
   "summary": "The row or column of tabs. It is one stop in the Tab order, and the arrow keys move among its tabs.",
   "role": "tablist",

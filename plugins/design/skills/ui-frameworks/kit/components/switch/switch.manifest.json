@@ -4,7 +4,7 @@
   "id": "switch",
   "kind": "component",
   "family": "switch",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/switch/",
   "summary": "A setting that is on or off, and that a form submits while it is on.",
   "role": "switch",

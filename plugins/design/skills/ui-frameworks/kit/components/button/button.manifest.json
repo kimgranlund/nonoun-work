@@ -4,7 +4,7 @@
   "id": "button",
   "kind": "component",
   "family": "button",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
   "summary": "Runs one action when activated, or submits or resets the form it belongs to.",
   "role": "button",

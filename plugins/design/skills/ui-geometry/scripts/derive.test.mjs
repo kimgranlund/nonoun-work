@@ -63,7 +63,7 @@ test('a card at curvature 0 is square at every depth, and its nested cards with 
 })
 
 test("cardRadius 'control' gives every card, nested card and panel the control's corner; the default is unchanged; another value is refused", () => {
-  const cur = (o) => Object.fromEntries(derive(o).filter((r) => r.tier === 'containers' && r.group === 'curvature').map((r) => [r.id, r.px]))
+  const cur = (o) => Object.fromEntries(derive(o).filter((r) => r.stratum === 'containers' && r.group === 'curvature').map((r) => [r.id, r.px]))
   for (const density of densities) for (const kc of [0.25, 0.5, 1]) {
     const kappa = { control: kc, frame: kc, card: 0.5, panel: kc }, r = derive({ density, kappa }).find((x) => x.id === 'controls.curvature.r').px
     const flat = cur({ preset: { ...P, cardRadius: 'control' }, density, kappa })
@@ -380,7 +380,7 @@ test('breakpoints: k columns fit exactly at their breakpoint', () => {
   close(bp, 3 * 40 + 2 * 3 + 2 * 6)  // M = 4I = 6q, G = M/2 = 3q
 })
 
-test('crisp tiers: n ≡ 2 mod 4 makes half-q lengths whole; n ≡ 6 mod 8 makes quarter-q lengths whole too', () => {
+test('crisp steps: n ≡ 2 mod 4 makes half-q lengths whole; n ≡ 6 mod 8 makes quarter-q lengths whole too', () => {
   const groups = ['control', 'icon', 'curvature', 'gap']
   const offAt = (n, keep) => derive({ n }).filter((r) => groups.includes(r.group) && keep(r.q) && !onGrid(r.px)).map((r) => r.symbol)
   const isHalf = (x) => Math.abs(x * 2 - Math.round(x * 2)) < 1e-9
@@ -420,7 +420,7 @@ test('gap rule: inside every container the gap is half its padding, before actio
   const { containers } = await import('./derive.mjs')
   for (const density of Object.keys(P.inset)) for (const d of [2, 3, 4, 5, 6, 8]) {
     const rows = containers({ n: 14, density, cardDepth: d })
-    for (const r of rows.filter((x) => x.tier === 'containers' || x.tier === 'layout')) {
+    for (const r of rows.filter((x) => x.stratum === 'containers' || x.stratum === 'layout')) {
       const p = r.pad[0].q
       for (const g of r.gap) {
         assert.ok(Math.abs(g.q * 4 - Math.round(g.q * 4)) < 1e-9, `${r.container} ${g.e} = ${g.q * 4}px is off the pixel grid`)
@@ -624,7 +624,7 @@ test('identities hold at every density under checkIdentities(), and a mutated ta
 })
 
 /** Gaps that exceed the largest padding of a padded container (popover, card, dialog, region, page section, page). */
-export const gapOverruns = (rows) => rows.filter((r) => ['containers', 'layout'].includes(r.tier) && r.pad.some((p) => p.q > 0))
+export const gapOverruns = (rows) => rows.filter((r) => ['containers', 'layout'].includes(r.stratum) && r.pad.some((p) => p.q > 0))
   .flatMap((r) => r.gap.filter((g) => g.q > Math.max(...r.pad.map((p) => p.q)) + 1e-9).map((g) => `${r.container}: ${g.e}`))
 
 test("no gap exceeds its container's padding, at every density and card depth", () => {
@@ -842,7 +842,7 @@ test('wholeness: affine, with unit presets as negative controls', () => {
   assert.deepEqual(wholeness({ preset: { ...PRESETS.affine, fractional: PRESETS.affine.fractional.filter((id) => id !== 'controls.icon.a.md') } }).unnamed.map((r) => r.id), ['controls.icon.a.md'])
   assert.deepEqual(wholeness({ preset: { ...PRESETS.affine, fractional: [...PRESETS.affine.fractional, 'controls.control.h'] } }).stale, ['controls.control.h'])
   assert.ok(w.halfStep.some((r) => r.id === 'controls.icon.a.md'))
-  // A whole-slope, whole-offset line is whole at every n: none of the control tier's own constants appears.
+  // A whole-slope, whole-offset line is whole at every n: none of the control stratum's own constants appears.
   for (const id of ['controls.control.s', 'controls.control.i', 'controls.control.h', 'controls.curvature.r']) assert.ok(![...w.fractional, ...w.halfStep].some((r) => r.id === id), id)
   // negative controls: without snapping, standard (q = ½n − 3) and ladder (q = ¾n − 6.75) leave the pixel grid
   assert.ok(wholeness({ preset: PRESETS.standard }).fractional.length > 20 && wholeness({ preset: PRESETS.standard }).unnamed.length > 20)

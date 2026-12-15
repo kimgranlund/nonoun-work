@@ -4,7 +4,7 @@
   "id": "menubar",
   "kind": "component",
   "family": "menubar",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A row of menus, such as File, Edit and View. It is one stop in the Tab order.",
   "role": "menubar",

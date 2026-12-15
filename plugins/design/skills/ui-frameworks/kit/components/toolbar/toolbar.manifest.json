@@ -4,7 +4,7 @@
   "id": "toolbar",
   "kind": "component",
   "family": "toolbar",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
   "summary": "A row of controls that is one stop in the Tab order; the arrow keys move among them.",
   "role": "toolbar",

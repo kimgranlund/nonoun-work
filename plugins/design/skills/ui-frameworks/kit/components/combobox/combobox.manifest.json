@@ -4,7 +4,7 @@
   "id": "combobox",
   "kind": "component",
   "family": "combobox",
-  "tier": "controls",
+  "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
   "summary": "A text field with a list of suggestions that narrows as the user types.",
   "role": null,

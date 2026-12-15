@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PRESETS, derive, containers, validatePreset, floatingWidth, floatingHeight, TIERS } from './derive.mjs'
+import { PRESETS, derive, containers, validatePreset, floatingWidth, floatingHeight, STRATA } from './derive.mjs'
 import { ROLES, fit } from './fit.mjs'
 import { checkTerms, checkProse, loadTerms, loadDocs, emitted } from './terms.mjs'
 import { sync } from './docs.mjs'
@@ -64,7 +64,7 @@ const roleClosure = (roles, got) => [
 
 test('roles are declared once in ROLES and match collect.js both ways', () => {
   assert.deepEqual(roleClosure(ROLES, collected()), [])
-  assert.equal(roleClosure({ ...ROLES, ghost: { tier: 'controls' } }, collected()).length, 1, 'negative control: a declared role nobody collects')
+  assert.equal(roleClosure({ ...ROLES, ghost: { stratum: 'controls' } }, collected()).length, 1, 'negative control: a declared role nobody collects')
   for (const k of ['host-depth', 'segment', 'cell-control', 'segment-radius']) assert.match(ROLES[k].symbol + ROLES[k].compare, /d_c/, k)
 })
 
@@ -85,23 +85,23 @@ test('no doc uses a phrase terms.json bans outright, and a planted one is caught
   assert.deepEqual(checkProse(T, [['x.md', 'The budget B_α is redistributed.']]), [], 'the subscripted symbol passes')
 })
 
-/** Symbols a tier's Owns cell uses that another tier owns and its Reads cell does not name. rows: [tier, owns, reads]. */
+/** Symbols a stratum's Owns cell uses that another stratum owns and its Reads cell does not name. rows: [stratum, owns, reads]. */
 const SYMBOL = /(?<![A-Za-z_])([A-Za-zκ](?:_[a-z]+)?)(?![A-Za-z_])/g
 const unread = (rows, terms) => {
-  const tierOf = new Map(terms.concepts.flatMap((c) => (c.names ?? []).filter((n) => n.startsWith('symbol:')).map((n) => [n.slice(7), c.layer])))
-  return rows.flatMap(([tier, owns, reads]) => {
+  const stratumOf = new Map(terms.concepts.flatMap((c) => (c.names ?? []).filter((n) => n.startsWith('symbol:')).map((n) => [n.slice(7), c.layer])))
+  return rows.flatMap(([stratum, owns, reads]) => {
     const named = new Set([...reads.matchAll(SYMBOL)].map((m) => m[1]))
     return [...new Set([...owns.matchAll(SYMBOL)].map((m) => m[1]))]
-      .filter((s) => TIERS.includes(tierOf.get(s)) && tierOf.get(s) !== tier && !named.has(s))
-      .map((s) => `${tier} uses ${s} (${tierOf.get(s)}) but does not list it under Reads`)
+      .filter((s) => STRATA.includes(stratumOf.get(s)) && stratumOf.get(s) !== stratum && !named.has(s))
+      .map((s) => `${stratum} uses ${s} (${stratumOf.get(s)}) but does not list it under Reads`)
   })
 }
 
-test("a tier's Reads column names every symbol it takes from another tier, and a missing one is caught", () => {
+test("a stratum's Reads column names every symbol it takes from another stratum, and a missing one is caught", () => {
   const T = loadTerms()
   const skill = [...read('SKILL.md').matchAll(/^\| \d (\w+) \| [^|]* \| ([^|]*) \| ([^|]*) \|/gm)].map((m) => [m[1], m[2], m[3]])
   const eq = [...read('references/equations.md').split('## 18.')[1].split('##')[0].matchAll(/^\| (controls|collections|containers|layout) \| ([^|]*) \| ([^|]*) \|/gm)].map((m) => [m[1], m[2], m[3]])
-  assert.equal(skill.length, TIERS.length); assert.equal(eq.length, TIERS.length)
+  assert.equal(skill.length, STRATA.length); assert.equal(eq.length, STRATA.length)
   assert.deepEqual(unread(skill, T), []); assert.deepEqual(unread(eq, T), [])
   assert.deepEqual(unread([['layout', 'M = 4I, G = M/2', 'minimum card width']], T), ['layout uses I (controls) but does not list it under Reads'], 'negative control')
 })
@@ -119,12 +119,12 @@ test('SKILL.md fits its hosts: the description is a plain YAML scalar of at most
   assert.deepEqual(descriptionProblems(desc), [])
   assert.ok(md.length < 18000, `SKILL.md is ${md.length} characters`)
   assert.equal(descriptionProblems('x'.repeat(1025)).length, 2, 'negative control: too long, in characters and in bytes')
-  assert.equal(descriptionProblems('in four tiers (controls, layout): insets, slots').length, 1, 'negative control: a colon and a space')
+  assert.equal(descriptionProblems('in four strata (controls, layout): insets, slots').length, 1, 'negative control: a colon and a space')
 })
 
 test('generated tables in references/ match their sources, and drift is caught', () => {
   assert.deepEqual(sync({ check: true }), [])
-  ROLES.zz = { tier: 'controls', symbol: 'z', says: 'z', compare: 'z' }
+  ROLES.zz = { stratum: 'controls', symbol: 'z', says: 'z', compare: 'z' }
   try { assert.equal(sync({ check: true }).length, 1, 'negative control: a role missing from fit.md') } finally { delete ROLES.zz }
 })
 
@@ -139,11 +139,11 @@ test('every check SKILL.md and equations.md name exists as a test', () => {
   assert.deepEqual(unnamed(['Checked: "a test nobody wrote".'], names), ['a test nobody wrote'], 'negative control')
 })
 
-test('the tiers are copied into SKILL.md and equations.md as TIERS declares them', () => {
+test('the strata are copied into SKILL.md and equations.md as STRATA declares them', () => {
   const skill = [...read('SKILL.md').matchAll(/^\| \d (\w+) \|/gm)].map((m) => m[1])
   const eq = [...read('references/equations.md').split('## 18.')[1].split('##')[0].matchAll(/^\| (controls|collections|containers|layout) \|/gm)].map((m) => m[1])
-  assert.deepEqual(skill, TIERS); assert.deepEqual(eq, TIERS)
-  assert.notDeepEqual([...TIERS].reverse(), TIERS, 'negative control: order matters')
+  assert.deepEqual(skill, STRATA); assert.deepEqual(eq, STRATA)
+  assert.notDeepEqual([...STRATA].reverse(), STRATA, 'negative control: order matters')
 })
 
 // Host-project names, stored reversed so this file does not contain them.
@@ -155,4 +155,16 @@ const walk = (dir, rel = '') => readdirSync(join(dir, rel), { withFileTypes: tru
 test('no file names a host project, and a planted name is caught', () => {
   assert.deepEqual(hostNames(walk(ROOT)), [])
   assert.equal(hostNames([['references/x.md', `Built for ${HOST_NAMES[0].toUpperCase()} UI.`]]).length, 1)
+})
+
+test('strata: --tier is refused with the new name, and the old sense of tier is an avoided phrase', async () => {
+  const { spawnSync } = await import('node:child_process')
+  const r = spawnSync(process.execPath, [new URL('./derive.mjs', import.meta.url).pathname, '--tier', 'controls'], { encoding: 'utf8' })
+  assert.equal(r.status, 2); assert.match(r.stderr, /--stratum/)
+  const ok = spawnSync(process.execPath, [new URL('./derive.mjs', import.meta.url).pathname, '--stratum', 'controls'], { encoding: 'utf8' })
+  assert.equal(ok.status, 0); assert.match(ok.stdout, /# controls/)
+  const { checkProse, loadTerms } = await import('./terms.mjs')
+  assert.deepEqual(checkProse(loadTerms()), [])
+  // negative control: a doc line in the old sense is caught
+  assert.equal(checkProse(loadTerms(), [['SKILL.md', 'Lengths in four tiers.']]).length, 1)
 })

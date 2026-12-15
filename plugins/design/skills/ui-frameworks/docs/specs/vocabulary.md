@@ -20,7 +20,7 @@ The state words pressed and active also collide with ui-materials. The [state ma
 <!-- generated:principles:start -->
 | Rule | Why |
 |---|---|
-| A word names one concept, and a word a sibling skill owns keeps that skill's meaning. | ui-geometry owns host, slot, tier and item; ui-materials owns layer, relief, face and material; ui-colors owns role, mode, theme and surface. An agent that loads two of these skills reads one word one way. |
+| A word names one concept, and a word a sibling skill owns keeps that skill's meaning. | ui-geometry owns host, slot, stratum and item; ui-materials owns layer, relief, face and material; ui-colors owns role, mode, theme and surface. An agent that loads two of these skills reads one word one way. |
 | A part, a state, a condition and a component token each have one name in all four targets. | The manifest, the recipe and the four implementations meet only through these names. A second name is a second contract. |
 | ARIA role, cascade layer, Panda preset and Panda recipe always carry their qualifier. | Role, layer, preset and recipe each mean something else in this family of skills. |
 <!-- generated:principles:end -->
@@ -32,7 +32,7 @@ The state words pressed and active also collide with ui-materials. The [state ma
 |---|---|---|---|
 | **Kit** | The set of components, recipes, tokens and behaviours this skill writes into one project, in one target with one styling system. | Not the skill, which produces kits. Not the core set, which is what the skill ships before a project adds to it. |  |
 | **Target** | One of the four frameworks a kit can be implemented in: Web Components, React, Svelte or Solid. | Not a styling system. Plain CSS or Panda is chosen separately. | renderer (maison-ui's word for the same thing); framework (it also names the libraries themselves; use target for the choice a kit makes) |
-| **Component** | A unit of a kit that has behaviour: a root, named parts, author attributes, states and keyboard handling, described by one manifest and styled by one recipe. | Not a recipe. A card or a badge has styles and no behaviour, so it is a recipe with no component. | control (ui-geometry's first tier; a dialog or a table is a component and not a control); owner (maison-ui's word); widget (APG's word for the pattern, not for the kit's unit) |
+| **Component** | A unit of a kit that has behaviour: a root, named parts, author attributes, states and keyboard handling, described by one manifest and styled by one recipe. | Not a recipe. A card or a badge has styles and no behaviour, so it is a recipe with no component. | control (ui-geometry's first stratum; a dialog or a table is a component and not a control); owner (maison-ui's word); widget (APG's word for the pattern, not for the kit's unit) |
 | **Recipe** | The style definition of one component or of one style-only item: a hand-written CSS file that reads component tokens and holds the rules for the root, the parts, the variants and the conditions. | Not a Panda recipe, which is a class-generating object in a Panda config. The kit authors none. | component recipe (in instrumental-modernism and massimo-ui it means a construction pattern); stylesheet (reset.css and tokens.css are stylesheets and not recipes) |
 | **Root** | The outermost element of a component: the custom element in the Web Components target, a native element in the other three. It carries the author attributes, the ARIA role and the states. | Not ui-geometry's host, which is a segmented control or a tab list. | host (ui-geometry owns it, and there is no host in the React, Svelte or Solid targets) |
 | **Part** | A named element of a component's anatomy. The manifest lists a component's parts, every target renders them under the same names, and the recipe selects them by name. | Wider than in ui-materials, where a part is a painted element with a layer, a relief and a face. An anatomy part that is only ink, such as a label or an icon, is a mark there and has none of the three. | slot (ui-geometry's S, the 5q box; also the HTML element, which light DOM does not use) |
@@ -56,7 +56,7 @@ How this project says the nearby thing when a sibling skill, or Panda, already o
 |---|---|---|---|
 | host | ui-geometry | a segmented control or a tab list that holds joined items | root |
 | slot | ui-geometry | S, the 5q box that holds a label line or an icon | part |
-| tier | ui-geometry | controls, collections, containers or layout | a manifest names a component's tier and takes ui-geometry's meaning |
+| stratum | ui-geometry | controls, collections, containers or layout | a manifest names a component's stratum and takes ui-geometry's meaning |
 | item | ui-geometry | an entry in a frame or a host, such as a menu row or a tab | used with ui-geometry's meaning |
 | preset | ui-geometry | a set of geometry constants | Panda preset, always qualified, for the file a Panda consumer adds |
 | layer | ui-materials | a part attribute: base or overlay | cascade layer |

@@ -4,7 +4,7 @@
   "id": "accordion",
   "kind": "component",
   "family": "accordion",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/",
   "summary": "A stack of disclosures, of which it can keep only one open.",
   "role": null,

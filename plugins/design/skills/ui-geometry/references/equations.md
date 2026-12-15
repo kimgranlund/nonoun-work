@@ -130,7 +130,7 @@ Rows and cells:
 
 ## 5. Curvature
 
-Base curve, one per tier, with κ ∈ [0, 1]:
+Base curve, one per stratum, with κ ∈ [0, 1]:
 
 ```
 r(κ) = (κ / ¾) · 3                     for 0 ≤ κ ≤ ¾
@@ -147,7 +147,7 @@ Concentric operators:
 - Outward: R = r + e, for a parent wrapping by e.
 - Cap: a frame of depth d > 0 never passes soft. It uses r̂ = min(r(κ), 3).
 
-| Tier | Radius | 14px, κ = ¾ | κ = 1 |
+| Stratum | Radius | 14px, κ = ¾ | κ = 1 |
 |---|---|---|---|
 | control | r = r(κ_control) | 12 | 16 |
 | option in host | r_o = r − m_c | 8 | 12 |
@@ -161,7 +161,7 @@ Concentric operators:
 | nested card at f | R′ = R − f·d, floored at R/2 (inward; 0 when f = 0) | f = ½: 16 | |
 | panel (a card at d = 2I) | 2I + min(r(κ_card), 3), and 0 when κ_card = 0 | 12 + 8 = 20 | 24 |
 
-- Composition: a chain carries one κ. A child in a different tier recomputes from its own κ, never from the parent's R.
+- Composition: a chain carries one κ. A child in a different stratum recomputes from its own κ, never from the parent's R.
 - When κ_card = κ_control and r ≤ 3, a control at nest inset 1 inside a card is concentric for free: R − d = r. At the standard preset's κ_card ½, R − d = 2q and controls inside keep their own 3q.
 - **Mixed corners on one box.** Where two adjacent radii sum past the side they share, the browser scales every radius of the box by one factor (CSS Backgrounds, corner overlap). A pill written as a huge length (9999px) beside a small corner sends the small one to almost 0, so a joined control's inner corner renders square though its computed value is right. Write a pill as h/2, or cap every corner at min(r, h/2), before giving one corner its own value. Check the rendered shape, not the computed radius.
 
@@ -410,27 +410,27 @@ A fixed measure width (the standard preset's 160q) can be checked against this: 
 
 ## 17. Icon stroke
 
-stroke(a) = max(s_min, ρ_s · a). With ρ_s = 3/32 and s_min = 1px, strokes are 1.31, 1.5, 1.69 and 1.88px for icons sm to full at 14px. The stroke-to-size ratio stays fixed, so every tier reads at the same weight. Below the floor, the stroke stops thinning.
+stroke(a) = max(s_min, ρ_s · a). With ρ_s = 3/32 and s_min = 1px, strokes are 1.31, 1.5, 1.69 and 1.88px for icons sm to full at 14px. The stroke-to-size ratio stays fixed, so every stratum reads at the same weight. Below the floor, the stroke stops thinning.
 
-## 18. Tiers and fitting
+## 18. Strata and fitting
 
-Every length belongs to one tier; `unit` (F, q, type, b) is shared.
+Every length belongs to one stratum; `unit` (F, q, type, b) is shared.
 
-| Tier | Owns | Reads from below |
+| Stratum | Owns | Reads from below |
 |---|---|---|
 | controls | q, I, S, h, g_c, κ_control, icons, marks, focus, targets | — |
 | collections | rows (menus h − 2d_c, lists and tables h), d_c = ¾q, r_f = min(r(κ_frame), soft), r_row = r_f − d_c | h, r(κ) |
 | containers | d, R = d + min(r(κ_card), soft), nesting, gaps p/2 (title p/2 − I, actions p) | r(κ), I |
 | layout | G, M = ℓ_page·I, columns, breakpoints; the flow gaps and section padding, in F | I, F (unit), w_min |
 
-A tier t may run on its own unit q_t = a_t·n + b_t. A value read across tiers converts through px: v_t = v_s·q_s / q_t.
+A stratum t may run on its own unit q_t = a_t·n + b_t. A value read across strata converts through px: v_t = v_s·q_s / q_t.
 
 **Fitting** reverses the derivation. For measured lengths x_i:
 
-- Unit: q* = argmax hit(q) − ¼·|ln(q / q(n))|, where hit(q) is the share of x_i within ¼px of a multiple of q/2. Fitted on the controls tier. A padding on the grid only at x − b is read as x − b. With scopes n_i, q = a_q·n + b_q by least squares through (n_i, q*_i).
+- Unit: q* = argmax hit(q) − ¼·|ln(q / q(n))|, where hit(q) is the share of x_i within ¼px of a multiple of q/2. Fitted on the controls stratum. A padding on the grid only at x − b is read as x − b. With scopes n_i, q = a_q·n + b_q by least squares through (n_i, q*_i).
 - Controls: I = T/2 from the label inset, S = h − 2I.
 - Curvature: κ(r) = κ_s·r/soft for r ≤ soft; κ_s + (1 − κ_s)(r − soft)/(h/2 − soft) above; 1 at r ≥ h/2. For a card, r = R − d.
-- Conformance of a tier: the share of its lengths within ¼px of the target.
+- Conformance of a stratum: the share of its lengths within ¼px of the target.
 
 At n = 16 a Tailwind-like kit (h 40, label inset 16, r 6, card 24 / 12) fits q = 4, I = 2q, S = 6q, κ_control = 0.38, and fails R − d ≥ 0: its cards are less round than their padding.
 
@@ -439,7 +439,7 @@ At n = 16 a Tailwind-like kit (h 40, label inset 16, r 6, card 24 / 12) fits q =
 Every container, inside out, with its padding, gap and radius. A gap follows density (ℓ·I) or is fixed (a multiple of q). Inner radii stay concentric: inner = outer − the padding between, floored at half the outer (section 5, inward). At n = 14, default density, κ = ¾ for controls and lists and κ = ½ for cards (the standard dials), d = 4 (q = 4, I = 6):
 
 <!-- generated:ladder -->
-| Tier | Container | Padding (px) | Gap (px) | Radius (px) | Height (px) |
+| Stratum | Container | Padding (px) | Gap (px) | Radius (px) | Height (px) |
 |---|---|---|---|---|---|
 | controls | Button, input, select | block I (6); text edge T = 2I (12); icon edge I (6) | icon box ↔ label I (6); glyph margin (S − a)/2 (2) | r(κ) (12) | h = S + 2I (32); icon box S (20) |
 | controls | Icon button | icon edge I (6) | glyph margin (S − a)/2, a.md (2); a.sm (3); a.lg (1); a.full (0) | r (12) | h × h = I + S + I (32) |
@@ -468,8 +468,8 @@ The table is generated from `containers()` (`node scripts/docs.mjs`); `node scri
 - **Items.** Menus, listboxes, segmented controls and tab lists run items of h − 2d_c (22 / 26 / 30 by density) in a frame or host padded d_c = ¾q, so one item plus its padding is exactly h, the height of the select that opens the menu. Items take the corner r_f − d_c. A button inside an input (a hosted control) and a control in a table cell are items too: h − 2d_c, inset d_c.
 - **Heights.** Three heights: h = S + 2I for a control and a list or table row, h − 2d_c for an item, h_o = S + 2g_c for an inline control (chip, tag).
 - **Lists and tables.** They take the control radius r on their outline (rows clip to it), keep rows h with the hairline drawn inside the row, sit on the content edge with buttons and inputs, and pad their edge cells T = 2I, so cell text lines up with a button label. Between columns, each cell pads half the column gap on each side, so neighbours split it and columns stand one gap apart, not two; only the edge cells keep T. A checkbox column centres its box where a leading icon would sit and keeps the half gap on its far side. A row height that is a fractional multiple of h (1.25h) lands on half px at some n: prefer h, or h plus whole q. An inset list pads d_c, with a concentric selection r − d_c and text at T. A table may run its own density.
-- **Gaps from the card tier out.** The gap is half the padding (p/2), the gap under a header is the full padding (equal space above and below its text), the gap under a painted, flush title band gives back the row's inset (p/2 − I), and the gap before actions is the full padding. Gaps snap to ½q, then to whole px under crisp (section 12).
-- **Popover and dialog** depths follow the card depth, ¾d and 1½d (`spacing.popoverRatio`, `spacing.dialogRatio`); nesting f is the one free rung. Cards default to κ = ½ (`dials.kappa.card`), so their corner is d + 2q and the content area inside has 2q corners. Controls in the card keep their own r, because the chain restarts at the tier boundary. At κ_card = ¾ the corner is d + 3q.
+- **Gaps from the card stratum out.** The gap is half the padding (p/2), the gap under a header is the full padding (equal space above and below its text), the gap under a painted, flush title band gives back the row's inset (p/2 − I), and the gap before actions is the full padding. Gaps snap to ½q, then to whole px under crisp (section 12).
+- **Popover and dialog** depths follow the card depth, ¾d and 1½d (`spacing.popoverRatio`, `spacing.dialogRatio`); nesting f is the one free rung. Cards default to κ = ½ (`dials.kappa.card`), so their corner is d + 2q and the content area inside has 2q corners. Controls in the card keep their own r, because the chain restarts at the stratum boundary. At κ_card = ¾ the corner is d + 3q.
 - **Layout** levels: region 2I and page margin M = 4I, each with gaps of half that. A page section is padded 3¼F above and below and 0 at the sides (it shares the page's side edge, so content never sits 2M in); its gaps are the flow gaps of section 7.
 - **Touch.** An item of 26px meets the 24px pointer target, not the 44px touch target: on touch, set `frameRow: 'h'` or raise the density (section 11).
 
@@ -480,7 +480,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 - **Distance.** For a value v and a band [lo, hi], the distance is max(0, lo − v, v − hi) over the observable's scale (its 10th to 90th percentile spread across all pages), capped at 3. An archetype's distance is the mean over the observables given, and 0 means inside every band. Nearest first; at equal distance the archetype with more bands for those values comes first. Checked: "an archetype's own medians score 0 against it, its dials rank it nearest among the derived values, and distance grows outside a band".
 - **What a preset fixes.** Six observables: the body size n, h/F, control curvature r / (h/2), icon size over F, control text over F, and the measure. Type contrast is a cap: the largest type role whose size over F is inside the band. Everything else in a profile is page composition, which no preset sets: text and image coverage, capitals and weight; the typeface (serif share, stroke contrast, face weight); colour (tone of page and text, chroma, hues, contrast); grouping (gap sizes and their number, regions, radii in use, centring); and layout and pixels (columns, margins, white space, colourfulness, page length). A fit or a preset cannot tell two archetypes apart when they differ only there, as product and instrument do, and toy and marketing.
 - **Measuring a page.** `scripts/observe.js`, evaluated in the page, returns 63 observables from the first three viewports at the current width: sizes and coverage, the typeface from pixels, colour in HCT with APCA and WCAG contrast, grouping, and layout. `scripts/observe.mjs` adds the other nine: pixel measures of a first-viewport screenshot, whether the page turns dark under a dark preference, and body size at 390px over body size at 1440px. `node scripts/archetypes.mjs observed.json` scores the result: the nearest archetype, its family, and the page's position on the measured dimensions. Measure at 1440 × 900 preferring light, as the profiles were. A null is an observable that was looked for and not found, and is left out of the distance. Checked: "observe.js loads without a page and names exactly the observables of archetypes.json, and a stray one is caught".
-- **Dials.** Each archetype carries an n, a density, κ per tier, an icon size and a type cap that land inside its bands, with the control on whole px. Where no standard density reaches its h/F it also carries `constants` (an `inset`, a `gutter`). A dial may sit outside its own band where the owner set it from a drawn specimen; `outsideBand` names the observable and the reason. Marketing's body size is one (18px, chosen over the measured 14 to 16px; by dials alone it then ranks calm first). Civic's is another (16px at the default density, chosen over the measured 18 to 19px; it still ranks civic first, with instrument close). Terminal's h/F is another: an inset of 0 reaches the band but takes every spacing to 0 with it, so it uses the standard compact density. Product carries `cardRadius: 'control'` in its `constants`: drawn, a 24px card beside 8px buttons and tables was called too big, and measured products draw surfaces nearly square (`kappaSurface` 0 to 0.07). Calm is 18px on the default density, chosen from a drawn specimen over the loose density of the measured middle; its h/F of 2.67 is the bottom edge of its band. Toy is 18px on the loose density with the `full` icon and `cardRadius: 'control'`, chosen from a drawn specimen: the body is above the measured 14 to 17px, the icon moves from 1.25 to 1.67 times the body (measured 1.29 to 2.29), and the derived card corner (36px) turned small tiles into circles; by dials alone toy then ranks first, where the measured middle ranked marketing first. Editorial is 16px on the default density with a `text` dial, chosen from a drawn specimen over the measured middle of 20px for both: controls stay at 16px and the article is set in the heading-sm role, 23.5px, above the measured 20 to 21px; its kickers are capitals (`label`), and its cards take the control's corner. Product, civic, editorial, calm and marketing carry `rhythm: 'line'` in their `constants`: each was drawn on the line grid and kept. Toy was drawn on it and kept off it. A dial may also be chosen inside its band: instrument's are 13px with the `lg` icon (16px), chosen from a drawn specimen over the measured middle of 14px; at 13px q is 3.5px, so half-unit lengths are fractions that snap to whole px. `node scripts/derive.mjs --archetype <name>` starts from them; flags override. Checked: "--archetype takes n, density and κ from the dials, a flag still overrides them, and an unknown name is refused".
+- **Dials.** Each archetype carries an n, a density, κ per stratum, an icon size and a type cap that land inside its bands, with the control on whole px. Where no standard density reaches its h/F it also carries `constants` (an `inset`, a `gutter`). A dial may sit outside its own band where the owner set it from a drawn specimen; `outsideBand` names the observable and the reason. Marketing's body size is one (18px, chosen over the measured 14 to 16px; by dials alone it then ranks calm first). Civic's is another (16px at the default density, chosen over the measured 18 to 19px; it still ranks civic first, with instrument close). Terminal's h/F is another: an inset of 0 reaches the band but takes every spacing to 0 with it, so it uses the standard compact density. Product carries `cardRadius: 'control'` in its `constants`: drawn, a 24px card beside 8px buttons and tables was called too big, and measured products draw surfaces nearly square (`kappaSurface` 0 to 0.07). Calm is 18px on the default density, chosen from a drawn specimen over the loose density of the measured middle; its h/F of 2.67 is the bottom edge of its band. Toy is 18px on the loose density with the `full` icon and `cardRadius: 'control'`, chosen from a drawn specimen: the body is above the measured 14 to 17px, the icon moves from 1.25 to 1.67 times the body (measured 1.29 to 2.29), and the derived card corner (36px) turned small tiles into circles; by dials alone toy then ranks first, where the measured middle ranked marketing first. Editorial is 16px on the default density with a `text` dial, chosen from a drawn specimen over the measured middle of 20px for both: controls stay at 16px and the article is set in the heading-sm role, 23.5px, above the measured 20 to 21px; its kickers are capitals (`label`), and its cards take the control's corner. Product, civic, editorial, calm and marketing carry `rhythm: 'line'` in their `constants`: each was drawn on the line grid and kept. Toy was drawn on it and kept off it. A dial may also be chosen inside its band: instrument's are 13px with the `lg` icon (16px), chosen from a drawn specimen over the measured middle of 14px; at 13px q is 3.5px, so half-unit lengths are fractions that snap to whole px. `node scripts/derive.mjs --archetype <name>` starts from them; flags override. Checked: "--archetype takes n, density and κ from the dials, a flag still overrides them, and an unknown name is refused".
 - **Recognised** counts how often the profile model names the archetype for one of its own pages left out of the bands: first, and within two guesses. Product is the default: it is the middle, with no extreme of its own, so it is recognised least.
 - **Families and soft edges.** The names are regions, not kinds. Clustering the measured pages with no knowledge of the names recovers most of them (adjusted Rand index 0.37 to 0.46 against at most 0.05 for shuffled names), but the grouping is weak (mean silhouette 0.18), with no preferred number of groups. So each archetype carries a `family`, and `near` lists those it cannot be told from: instrument and product are one family (application); calm and toy sit inside marketing's spread (expressive); editorial and civic are reading; fashion and terminal stand alone, terminal on six pages. When the runner-up is `near` the nearest and within 0.05, the report names the family.
 - **Position.** `scripts/dimensions.mjs` places a measured page on the nine dimensions the pages vary along (`references/dimensions.json`): principal components of 66 rank-normalised observables that pass parallel analysis, together 51 percent of the variance. Six can be named from what loads on them: richness (type contrast, sizes in use, columns, largest type, colours, fills, image cover), body size, colour, white space, text cover, lightness. Three cannot. A score is in standard deviations of the measured pages; the report gives the archetypes whose means lie on either side. Nine scores name a page as well as the 68 bands do (120 of 156, each page left out, against 120), so position is the fuller answer for a page or a kit that sits between names. It needs 40 of the 66 observables: a preset alone fixes six and is refused. Curvature, though a dial, does not load at 0.5 on any kept dimension: pages differ more in richness, body size and colour than in corner radius.

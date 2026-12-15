@@ -4,7 +4,7 @@
   "id": "splitter",
   "kind": "component",
   "family": "splitter",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/",
   "summary": "Two panes side by side with a bar between them that the user drags, or moves with the arrow keys, to give one more room.",
   "role": null,

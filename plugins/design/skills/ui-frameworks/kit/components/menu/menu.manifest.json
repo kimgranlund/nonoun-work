@@ -4,7 +4,7 @@
   "id": "menu",
   "kind": "component",
   "family": "menu-button",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A list of actions that opens over the page. It shows in the top layer while it has the open attribute.",
   "role": "menu",

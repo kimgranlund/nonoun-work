@@ -4,7 +4,7 @@
   "id": "tag-group",
   "kind": "component",
   "family": "tag-group",
-  "tier": "collections",
+  "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
   "summary": "A set of tags the user can walk through and remove with the keyboard.",
   "role": "group",

@@ -4,7 +4,7 @@
   "id": "alert",
   "kind": "component",
   "family": "alert",
-  "tier": "containers",
+  "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
   "summary": "A short message that assistive technology announces as soon as it appears.",
   "role": "alert",

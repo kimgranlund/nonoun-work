@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { containers, system, PRESETS, TIERS, lines, lineText, wholeness } from './derive.mjs'
+import { containers, system, PRESETS, STRATA, lines, lineText, wholeness } from './derive.mjs'
 import { ROLES } from './fit.mjs'
 import { loadArchetypes, applyArchetype, observe } from './archetypes.mjs'
 
@@ -16,17 +16,17 @@ const REF = join(dirname(fileURLToPath(import.meta.url)), '..', 'references')
 const num = (x) => String(Math.round(x * 1000) / 1000)
 
 export function rolesTable() {
-  const rows = Object.entries(ROLES).map(([k, r]) => `| ${k} | ${r.tier} | ${r.compare}${r.collect === false ? ' (not collected)' : ''} |`)
-  return ['| Role | Tier | Compared with |', '|---|---|---|', ...rows].join('\n')
+  const rows = Object.entries(ROLES).map(([k, r]) => `| ${k} | ${r.stratum} | ${r.compare}${r.collect === false ? ' (not collected)' : ''} |`)
+  return ['| Role | Stratum | Compared with |', '|---|---|---|', ...rows].join('\n')
 }
 
 export function ladderTable() {
   const u = system(PRESETS.standard).q(14)
   const cell = (xs) => (xs.length ? xs.map((x) => `${x.e} (${num(x.q * u)})`).join('; ') : '—')
   const rows = []
-  for (const t of TIERS) for (const r of containers({ n: 14, cardDepth: 4 }).filter((x) => x.tier === t))
+  for (const t of STRATA) for (const r of containers({ n: 14, cardDepth: 4 }).filter((x) => x.stratum === t))
     rows.push(`| ${t} | ${r.container} | ${cell(r.pad)} | ${cell(r.gap)} | ${cell(r.radius)} | ${cell(r.height)} |`)
-  return ['| Tier | Container | Padding (px) | Gap (px) | Radius (px) | Height (px) |', '|---|---|---|---|---|---|', ...rows].join('\n')
+  return ['| Stratum | Container | Padding (px) | Gap (px) | Radius (px) | Height (px) |', '|---|---|---|---|---|---|', ...rows].join('\n')
 }
 
 export function archetypesTable() {
