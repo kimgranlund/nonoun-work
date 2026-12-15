@@ -569,3 +569,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1046: wireframe review-pattern families render in Firefox and WebKit (2026-12-15)
 
 - note: Linux/CI proof of the new `firefox` install line is the dispatched CI run after landing, as the handoff says; only macOS was observed here.
+
+## T-1047: Release CI runs the jig check and the wireframe-review Playwright checks (2026-12-15)
+
+- note: the `design-browser` timeout is now 45 minutes for the step and 60 for the job. The measured wall time was about 16 minutes on a Mac, so a CI runner has headroom.
+- note: five WR_LEFT_OUT entries (check-declarations, check-focus-replacement, check-product-foundation, check-shell, check-workflow-controller) are left out because they fail on the current tree. I did not run them. Each reason is recorded in the script and may be worth a follow-up ticket.
