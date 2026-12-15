@@ -12,8 +12,10 @@ posts the issue and prints `T-NNNN #<n> <url>` before the handoff path; push <id
 the issue when absent; release and close update the issue (close writes the ## Outcome to the issue and reads it back
 before closing it); roadmap and check read the merged set of open ticket issues and local folders, plus each closed
 ticket issue no local folder holds, as a done or dropped entry. list prints one line per open ticket in either store.
+In a Claude Code cloud thread the proxy refuses every GitHub write (T-1013), so new writes a ticket draft instead
+(T-1048, below) and drafts --apply files it later from a local session.
 
-Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | migrate-issues [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
+Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | migrate-issues [--apply] | drafts [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
   --root    dir holding roadmap.md, config, notes.md, _templates and the ticket dirs (default: .sdlc in the cwd,
             like board.py). With a `ticket_root: tickets` line in <root>/config the ticket dirs live in
             <root>/tickets (the ticket root) instead; roadmap.md, config, notes.md and _templates stay at <root>
@@ -26,7 +28,14 @@ Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close
             stamp the next id, today's date and the title, then regenerate the roadmap.
             Numbered mode (--numbered, or a `ticket_folders: numbered` line in <root>/config) names
             the folder NNNN-<slug> after the stamped id; the slug is given bare. On success,
-            new --numbered persists the mode by adding that line to <root>/config if it is absent
+            new --numbered persists the mode by adding that line to <root>/config if it is absent.
+            When the cloud proxy refuses the issue-store write (T-1013 CLOUD_REFUSAL), new writes the draft
+            <work>/drafts/<slug>.md instead (T-1048: type, slug, title and the template size in its front
+            matter, the template body after it, no id and no issue), prints its path, says on stderr to
+            commit and push it on the claude/ branch, and exits 0. Every other refusal is unchanged.
+  drafts    list each <work>/drafts/*.md draft (T-1048); --apply files each one through new with the
+            draft's size and body (id, issue, roadmap) and removes it, so one commit holds both. A malformed
+            draft is refused by name on stderr and left in place (exit 1). Never writes in a cloud thread.
   close     check the verifier verdict (the verdict gate, below), file at most one follow-up item as a
             proposed idea ticket with from: <id>, append the rest to <root>/notes.md, set the ticket done,
             append ## Outcome (below), then regenerate the roadmap. The items are the ## Notes lines of each
@@ -1065,7 +1074,7 @@ def root_strays(root):
 
 TOP_ALLOWED = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'by-hand.md', 'config', 'layout.md', 'roadmap.md', 'board.md', 'notes.md', 'notes',
                'fleet.json', 'gate-ledger.jsonl', 'messages', 'runtime', 'supervisor', 'evals', 'proposals', 'goals',
-               'tickets', 'work', 'archive', 'dogfood')
+               'tickets', 'work', 'archive', 'dogfood', 'drafts')
 
 
 def config_top_level_allow(root):
@@ -3135,7 +3144,7 @@ ROUTER_FLAT_ALLOWED = """\
 - The top of `<R>` holds only ticket and task folders (a folder with a `handoff.md` or `plan-doc.md`), \
 `AGENTS.md`, `CLAUDE.md`, `by-hand.md`, `config`, `roadmap.md`, `board.md`, `notes.md`, `notes/`, `fleet.json`, \
 `gate-ledger.jsonl`, `messages/`, `runtime/`, `supervisor/`, `evals/`, `proposals/`, `goals/`, `tickets/`, `work/`, \
-`archive/`, and `_`- or `.`-prefixed entries. A `top_level_allow: <glob>, ...` line in `<R>/config` allows more.
+`archive/`, `drafts/`, and `_`- or `.`-prefixed entries. A `top_level_allow: <glob>, ...` line in `<R>/config` allows more.
 """
 
 ROUTER_TOPICS_ALLOWED = """\
@@ -3360,7 +3369,8 @@ WORK_ROOT_TEMPLATE = """\
 # Work records
 
 This folder is the SDLC work root: ticket and task folders, the generated `<ROADMAP>`, and `<NOTES>`. How to \
-create, claim, and close a ticket, and the ticket list, are in [`<R>/AGENTS.md`](<UP>/AGENTS.md). `tickets.py \
+create, claim, and close a ticket, and the ticket list, are in [`<R>/AGENTS.md`](<UP>/AGENTS.md). `drafts/` holds \
+ticket drafts a cloud thread wrote; `tickets.py drafts --apply` files them from a local session. `tickets.py \
 roadmap` generates this block: do not edit inside it.
 
 <stage counts>
@@ -3768,12 +3778,13 @@ def template(root, kind):
     raise Fail(f'no template for type {kind!r}; available types: {", ".join(template_types(root))}')
 
 
-def stamp(root, ts, kind, slug, title='', origin=None, context=None, numbered=False, floor=0):
+def stamp(root, ts, kind, slug, title='', origin=None, context=None, numbered=False, floor=0, draft=None):
     """Text and meta of a new ticket, validated against ts (which must already be clean). Writes nothing.
     The new id is one above the max of ts's ids and floor (id_floor: the max in every other git worktree).
     origin adds `from: <id>` right after the created: line; context replaces the body of ## Context.
     numbered checks for and validates under the folder name folder_name(slug, <new id>, True). The template
-    comes from <root>; the exists check is under ticket_dir(root)."""
+    comes from <root>; the exists check is under ticket_dir(root). draft (T-1048, drafts --apply): a dict whose
+    size replaces the template's size value and whose body replaces everything after the front matter."""
     if not SLUG_RE.fullmatch(slug):
         raise Fail(f'slug {slug!r} must match ^[a-z0-9]+(-[a-z0-9]+)*$')
     tpl = template(root, kind)
@@ -3805,6 +3816,12 @@ def stamp(root, ts, kind, slug, title='', origin=None, context=None, numbered=Fa
         t = r if work_dir(root) is not None else t  # the router stays in <root> under a work root (T-0623)
         text = (text[:fm.start(1)] + f'router: {t}/{contract_name(root)}  # how to claim and close this ticket\n'
                 + text[fm.start(1):])
+    if draft is not None:  # T-1048: a filed draft keeps its own size and body
+        head = re.match(r'---\r?\n.*?^---[ \t]*\r?\n', text, re.S | re.M)
+        if not head:
+            raise Fail(f'{tpl}: template has no front matter; nothing written')
+        text = re.sub(r'^(size[ \t]*:[ \t]*)[^\s#]+', lambda m: m.group(1) + draft['size'], head.group(0), count=1,
+                      flags=re.M) + draft['body']
     text = normalize_size_text(text)[0]  # an older consumer template's alias size is stored as its level
     meta = parse(text)
     if meta is None:
@@ -3841,9 +3858,11 @@ def new_repo_config(root):
     return old + NEW_REPO_LINE + '\n'
 
 
-def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=False, auto_root=True, notes=None):
+def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=False, auto_root=True, notes=None,
+            draft=None):
     """Stamp a ticket. auto_root (T-0814): in a new repo (new_repo) first append NEW_REPO_LINE to <root>/config,
-    so the ticket lands in <root>/tickets, and add NEW_REPO_NOTE to the notes list."""
+    so the ticket lands in <root>/tickets, and add NEW_REPO_NOTE to the notes list. draft goes to stamp (T-1048).
+    The cloud proxy's refusal raises here as for any write; only run's `new` turns it into a draft (write_draft)."""
     flag = numbered
     numbered = numbered or config_numbered(root)
     if not SLUG_RE.fullmatch(slug):
@@ -3873,7 +3892,7 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
     if gh:  # T-0997: above every T-id in a ticket issue title, open or closed
         floor = max(floor, issue_store(root).max_id())
     while True:  # T-0588: reserve refs/sdlc/ids/<id> before writing; an id another tree reserved moves on to the next
-        text, meta = stamp(root, ts, kind, slug, title, origin, context, numbered, floor=floor)
+        text, meta = stamp(root, ts, kind, slug, title, origin, context, numbered, floor=floor, draft=draft)
         if not git or ref_write(git, ID_REFS + meta['id'], folder_name(slug, meta['id'], numbered)):
             if not gh or remote_id(root, meta['id'], git):
                 break
@@ -3923,6 +3942,112 @@ def create_issue(root, text, meta, slug):
     if not isinstance(n, int):
         raise Fail(f'{tid}: gh created no issue number; the id is reserved, nothing written locally')
     return ti.with_issue(text, n), f'{tid} #{n} {it.get("html_url") or ""}'.rstrip()
+
+
+# ---------- drafts (T-1048) ----------
+# A Claude Code cloud thread cannot write ticket issues (T-1013: its proxy refuses every GitHub write), so there `new`
+# writes a draft, <work>/drafts/<slug>.md, that the thread commits and pushes on its claude/ branch. Once the branch
+# is merged, a local session runs `drafts --apply`, which files each draft through the normal new path (id, issue,
+# roadmap) and removes it, so one commit holds the new ticket folders and the removed drafts.
+
+DRAFTS = 'drafts'
+DRAFT_KEYS = ('type', 'slug', 'title', 'size')
+DRAFT_NOTE = ('draft: the Claude Code cloud proxy refuses GitHub writes (HTTP 403), so this is a ticket draft with no '
+              'id and no issue: fill in its sections, then commit and push it on your claude/ branch; once it is on '
+              'main, a local session files it with `tickets.py drafts --apply`')
+
+
+def drafts_dir(root):
+    """T-1048: <work>/drafts, the work dir of layout_paths: docs/work/drafts under `work_root: docs/work`, <root>/drafts
+    in the flat layout, <root>/work/drafts under `layout: topics`."""
+    return layout_paths(root).work / DRAFTS
+
+
+def write_draft(root, kind, slug, title=''):
+    """T-1048: write <drafts_dir>/<slug>.md for a `new` the cloud proxy refused: front matter type, slug, title and the
+    template's size (no id, no issue), then the template body from `## Goal` on. Returns (path, DRAFT_NOTE). Refuses,
+    writing nothing, when that draft exists."""
+    text = template(root, kind).read_text(encoding='utf-8')
+    head = re.match(r'---\r?\n.*?^---[ \t]*(?:\r?\n|\Z)', text, re.S | re.M)
+    size = (parse(normalize_size_text(text)[0]) or {}).get('size') or 'L2'
+    path = drafts_dir(root) / f'{slug}.md'
+    if path.exists():
+        raise Fail(f'{path}: a draft named {slug} already exists; nothing written')
+    clean = ' '.join(title.replace('"', "'").split())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'---\ntype: {kind}\nslug: {slug}\ntitle: "{clean}"\nsize: {size}\n---\n'
+                    + (text[head.end():] if head else text), encoding='utf-8')
+    return str(path), DRAFT_NOTE
+
+
+def draft_problems(root, path):
+    """T-1048: why the draft at path cannot be filed, [] when it can: front matter with every DRAFT_KEYS key, a known
+    type, a slug that matches the file name, a level size, no id: or issue: line, and a `## Goal` with text."""
+    try:
+        text = path.read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError) as e:
+        return [f'unreadable ({e})']
+    meta = parse(text)
+    if meta is None:
+        return ['no front matter']
+    out = [f'no {k}: line' for k in DRAFT_KEYS if k not in meta]
+    if 'type' in meta and meta['type'] not in template_types(root):
+        out.append(f"type {meta['type']!r} is not one of {', '.join(template_types(root))}")
+    slug = meta.get('slug')
+    if 'slug' in meta and not (isinstance(slug, str) and SLUG_RE.fullmatch(slug)):
+        out.append(f'slug {slug!r} must match ^[a-z0-9]+(-[a-z0-9]+)*$')
+    elif 'slug' in meta and slug != path.stem:
+        out.append(f'slug {slug} differs from the file name {path.name}')
+    if 'size' in meta and meta['size'] not in ENUMS['size']:
+        out.append(f"size {meta['size']!r} is not one of {', '.join(ENUMS['size'])}")
+    out += [f'a draft has no {k}: line; it gets one when filed' for k in ('id', 'issue') if k in meta]
+    if not section(text, 'Goal'):
+        out.append('no ## Goal text')
+    return out
+
+
+def cmd_drafts(root, apply=False):
+    """T-1048: (stdout, stderr). Lists each <drafts_dir>/*.md, by name: `file <draft> -> <type> <slug> "<title>"` and a
+    last line `dry run: N to file; nothing written`; with apply it files each one through cmd_new with the draft's size
+    and body (a new id, the issue under ticket_store: github, the roadmap), prints `filed <draft> -> <new output>` and
+    removes the draft, then says to commit the new folders and the removed drafts together. A malformed draft, or one
+    new refuses, is refused by name on stderr and left in place (exit 1); the others still file. The cloud proxy's
+    refusal stops the run at once (a cloud thread cannot file), leaving every unfiled draft in place."""
+    d = drafts_dir(root)
+    paths = sorted(p for p in d.glob('*.md') if p.is_file()) if d.is_dir() else []
+    show = lambda p: os.path.relpath(p)  # noqa: E731
+    if not paths:
+        return f'no drafts in {show(d)}', ''
+    lines, refused, filed = [], [], 0
+    for p in paths:
+        errs = draft_problems(root, p)
+        if errs:
+            refused.append(f'refused {show(p)}: {"; ".join(errs)}; left in place')
+            continue
+        text = p.read_text(encoding='utf-8')
+        meta = parse(text)
+        if not apply:
+            lines.append(f'file {show(p)} -> {meta["type"]} {meta["slug"]} "{meta["title"]}"')
+            continue
+        head = re.match(r'---\r?\n.*?^---[ \t]*(?:\r?\n|\Z)', text, re.S | re.M)
+        try:
+            out = cmd_new(root, meta['type'], meta['slug'], meta['title'], auto_root=False,
+                          draft={'size': meta['size'], 'body': text[head.end():]})
+        except Fail as e:
+            if getattr(e, 'proxy', False):  # a cloud thread: nothing more can file here
+                raise
+            refused.append(f'refused {show(p)}: {" ".join(str(e).split())}; left in place')
+            continue
+        p.unlink()
+        filed += 1
+        lines.append(f'filed {show(p)} -> ' + ' '.join(out.split('\n')))
+    if apply and filed:
+        if not any(d.iterdir()):
+            d.rmdir()
+        lines.append('commit the new ticket folders and the removed drafts together, in one commit')
+    if not apply:
+        lines.append(f'dry run: {len(lines)} to file; nothing written')
+    return '\n'.join(lines), '\n'.join(refused)
 
 
 def section(text, heading):
@@ -5361,9 +5486,18 @@ def run(root, cmd, args=(), **kw):
     try:
         if cmd == 'new':
             notes = []
-            path = cmd_new(root, *args, notes=notes, **kw)
+            try:
+                path = cmd_new(root, *args, notes=notes, **kw)
+            except Fail as e:
+                if not cloud_refusal(e):  # T-1048: only the cloud proxy's refusal turns new into a draft
+                    raise
+                path, note = write_draft(root, *args)
+                notes.append(note)
             return 0, path, '\n'.join(notes)
         root_guard(root)
+        if cmd == 'drafts':
+            out, err = cmd_drafts(root, **kw)
+            return (1 if err else 0), out, err
         if cmd == 'close':
             return 0, cmd_close(root, *args, **kw), ''
         if cmd == 'roadmap':
@@ -10260,6 +10394,109 @@ def selftest():
                    rc == 0 and err == '' and (refs / '.sdlc' / 'alpha').is_dir()
                    and not (refs / '.sdlc' / 'config').exists())
 
+    # T-1048: a cloud thread's new (the T-1013 fake gh with its cloud file: reads answer, writes get the proxy's 403)
+    # writes a draft under docs/work/drafts/ and exits 0, with no id ref, issue or numbered folder; a copy of the
+    # scripts with the draft write removed exits 1 with the T-1013 refusal. Then drafts --apply, with the fake gh
+    # working, files two drafts as numbered tickets with issues, removes both, refreshes the roadmap, and refuses a
+    # malformed draft by name, leaving it in place. The fake gh is first on PATH: no case here reaches GitHub.
+    if shutil.which('git') is not None:
+        import ticket_issues as ti
+        with tempfile.TemporaryDirectory(prefix='tickets-drafts.') as t:
+            t = pathlib.Path(os.path.realpath(t))
+            bindir, ghd, repo = t / 'bin', t / 'gh', t / 'repo'
+            bindir.mkdir()
+            ghd.mkdir()
+            (bindir / 'gh').write_text(ti.FAKE_GH, encoding='utf-8')
+            (bindir / 'gh').chmod(0o755)
+            denv = {k: v for k, v in os.environ.items()
+                    if not k.startswith(('SDLC_', 'GIT_')) and k not in ('PYTHONPATH', 'CLAUDE_PLUGIN_ROOT')}
+            denv.update(PATH=f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", FAKE_GH_DIR=str(ghd),
+                        SDLC_ALLOW_STALE_PLUGIN='1', GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+            subprocess.run(['git', 'init', '-q', '-b', 'main', str(repo)], env=denv, check=True)
+            (repo / '.sdlc').mkdir()
+            (repo / '.sdlc' / 'config').write_text('work_root: docs/work\nticket_folders: numbered\n'
+                                                   'ticket_store: github\nticket_repo: o/r\n', encoding='utf-8')
+            here = pathlib.Path(__file__).resolve().parent
+            drafts = repo / 'docs' / 'work' / 'drafts'
+
+            def tk(scripts, *args):
+                return subprocess.run([sys.executable, str(scripts / 'tickets.py'), '--root', '.sdlc', *args],
+                                      cwd=str(repo), env=denv, capture_output=True, text=True)
+
+            def remote():
+                return {n: json.loads((ghd / n).read_text()) for n in ('issues.json', 'refs.json') if (ghd / n).exists()}
+
+            def numbered():
+                return sorted(x.name for x in (repo / 'docs' / 'work').glob('[0-9][0-9][0-9][0-9]-*'))
+
+            def id_refs():
+                return subprocess.run(['git', 'for-each-ref', 'refs/sdlc/ids'], cwd=str(repo), env=denv,
+                                      capture_output=True, text=True).stdout.strip()
+
+            (ghd / 'cloud').write_text('')
+            p = tk(here, 'new', 'feature', 'cloud-idea', 'Cloud idea')
+            d = drafts / 'cloud-idea.md'
+            dt = d.read_text(encoding='utf-8') if d.is_file() else ''
+            dm = parse(dt) or {}
+            expect(f'(T-1048) cloud new writes docs/work/drafts/cloud-idea.md and exits 0: rc={p.returncode} '
+                   f'{p.stdout!r} {p.stderr!r}', p.returncode == 0 and p.stdout.strip().endswith('drafts/cloud-idea.md'))
+            expect(f'(T-1048) the draft holds type, slug, title and size, no id or issue, and the goal text: {dt!r}',
+                   {k: dm.get(k) for k in DRAFT_KEYS} == {'type': 'feature', 'slug': 'cloud-idea',
+                                                          'title': 'Cloud idea', 'size': 'L2'}
+                   and 'id' not in dm and 'issue' not in dm
+                   and section(dt, 'Goal') == 'One or two sentences: the outcome, not the method.')
+            expect(f'(T-1048) cloud new says on stderr it wrote a draft to commit and push: {p.stderr!r}',
+                   any('draft' in ln and 'commit and push' in ln and 'claude/' in ln for ln in p.stderr.splitlines()))
+            expect(f'(T-1048) cloud new leaves no id ref, issue or numbered folder: {id_refs()!r} {remote()!r} '
+                   f'{numbered()!r}', not id_refs() and not remote() and not numbered())
+            p = tk(here, 'check')
+            expect(f'(T-1048) check reports nothing for docs/work/drafts/: rc={p.returncode} {p.stdout!r} {p.stderr!r}',
+                   p.returncode == 0 and 'drafts' not in p.stdout + p.stderr)
+            with tempfile.TemporaryDirectory(prefix='tickets-drafts-mut.') as mt:
+                why = ti.mutant_copy(here, pathlib.Path(mt), 'tickets.py', 'path, note = write_' + 'draft(root, *args)',
+                                     'raise  # the draft write removed')
+                p = None if why else tk(pathlib.Path(mt) / 'plugin' / 'scripts', 'new', 'idea', 'mut-idea', 'Mutant')
+                expect(f'(T-1048) control: a copy with the draft write removed exits 1 with the T-1013 refusal and '
+                       f'writes no draft: {why or (p.returncode, p.stdout, p.stderr)!r}',
+                       p is not None and p.returncode == 1 and p.stderr.strip() == ti.CLOUD_REFUSAL
+                       and not (drafts / 'mut-idea.md').exists())
+            (ghd / 'cloud').unlink()
+            d.write_text(dt.replace('One or two sentences: the outcome, not the method.', 'Cloud goal text.', 1)
+                         .replace('size: L2', 'size: L3', 1), encoding='utf-8')
+            (drafts / 'second-idea.md').write_text('---\ntype: bug\nslug: second-idea\ntitle: "Second idea"\n'
+                                                   'size: L1\n---\n\n## Goal\nSecond goal text.\n', encoding='utf-8')
+            bad = '---\ntype: epic\nslug: other\nsize: L2\n---\n\n## Goal\nBad.\n'
+            (drafts / 'bad.md').write_text(bad, encoding='utf-8')
+            p = tk(here, 'drafts')
+            expect(f'(T-1048) drafts lists the two good drafts, refuses bad.md by name and writes nothing: '
+                   f'rc={p.returncode} {p.stdout!r} {p.stderr!r}',
+                   p.returncode == 1 and p.stdout.splitlines() == [
+                       'file docs/work/drafts/cloud-idea.md -> feature cloud-idea "Cloud idea"',
+                       'file docs/work/drafts/second-idea.md -> bug second-idea "Second idea"',
+                       'dry run: 2 to file; nothing written']
+                   and p.stderr.startswith('refused docs/work/drafts/bad.md: ') and not remote() and not numbered())
+            p = tk(here, 'drafts', '--apply')
+            rows = remote().get('issues.json', [])
+            rm = (repo / 'docs' / 'work' / 'ROADMAP.md')
+            rm = rm.read_text(encoding='utf-8') if rm.is_file() else ''
+            h1 = repo / 'docs' / 'work' / '0001-cloud-idea' / 'handoff.md'
+            h1 = h1.read_text(encoding='utf-8') if h1.is_file() else ''
+            expect(f'(T-1048) drafts --apply files two numbered tickets with issues and refuses bad.md by name: '
+                   f'rc={p.returncode} {p.stdout!r} {p.stderr!r} {numbered()!r}',
+                   p.returncode == 1 and numbered() == ['0001-cloud-idea', '0002-second-idea']
+                   and [r['title'] for r in rows] == ['T-0001: Cloud idea', 'T-0002: Second idea']
+                   and p.stderr.strip().startswith('refused docs/work/drafts/bad.md: ')
+                   and 'filed docs/work/drafts/cloud-idea.md -> T-0001 #1 ' in p.stdout)
+            expect(f'(T-1048) the filed ticket and its issue keep the draft goal and size: {h1!r}',
+                   'issue: 1\n' in h1 and section(h1, 'Goal') == 'Cloud goal text.' and parse(h1).get('size') == 'L3'
+                   and rows and 'Cloud goal text.' in rows[0]['body'] and 'size:L3' in ti.label_names(rows[0]))
+            expect(f'(T-1048) drafts --apply removes both filed drafts and leaves bad.md as it was: '
+                   f'{sorted(x.name for x in drafts.iterdir()) if drafts.is_dir() else None}',
+                   not d.exists() and not (drafts / 'second-idea.md').exists()
+                   and (drafts / 'bad.md').read_text(encoding='utf-8') == bad)
+            expect(f'(T-1048) drafts --apply refreshes the roadmap with both tickets: {rm!r}',
+                   '| T-0001 |' in rm and '| T-0002 |' in rm)
+
     # T-0877: tickets.py and lanes.py run from an older install folder in the plugin cache, beside a newer one, refuse a
     # state-changing command with exit 2 naming the restart; a read-only one (check, list) warns and runs, and
     # SDLC_ALLOW_STALE_PLUGIN=1 runs a state-changing one with the warning only. lanes.py keeps its case here (T-0873).
@@ -10460,6 +10697,10 @@ def main(argv):
                                               'run unless --apply, which also sets ticket_store: github')
     p.add_argument('--apply', action='store_true', help='create the issues, write the issue: lines, set '
                                                         'ticket_store: github and regenerate the roadmap')
+    p = sub.add_parser('drafts', help='list the ticket drafts a cloud thread wrote in <work>/drafts/; a dry run '
+                                      'unless --apply (T-1048)')
+    p.add_argument('--apply', action='store_true', help='file each draft as a ticket (id, issue, roadmap) through new '
+                                                        'and remove it; a malformed draft is refused by name and kept')
     p = sub.add_parser('blockers', help='list open blocked or ## Deferred tickets in the configured layout')
     p.add_argument('--scope', metavar='PATH',
                    help='keep only tickets whose folder holds PATH or sits under it; never changes root resolution')
@@ -10496,7 +10737,7 @@ def main(argv):
         kw['to'] = a.to
         kw['dry_run'] = a.dry_run
         kw['rewrite_refs'] = a.rewrite_refs
-    if cmd in ('migrate-size', 'migrate-issues', 'tidy'):
+    if cmd in ('migrate-size', 'migrate-issues', 'tidy', 'drafts'):
         kw['apply'] = a.apply
     if cmd == 'blockers':
         kw['scope'] = a.scope
