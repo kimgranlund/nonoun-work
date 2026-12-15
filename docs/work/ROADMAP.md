@@ -7,7 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1046 | [1046-review-patterns-all-engines](https://github.com/kimgranlund/nonoun-work/issues/173) | wireframe review-pattern families render in Firefox and WebKit | feature | L2 | P2 | none | 🟡 claimed |
 | T-1047 | [1047-ci-more-design-browser-checks](https://github.com/kimgranlund/nonoun-work/issues/174) | Release CI runs the jig check and the wireframe-review Playwright checks | feature | L2 | P2 | T-1046 | 🔵 ready |
-| T-1048 | [1048-cloud-ticket-drafts](https://github.com/kimgranlund/nonoun-work/issues/175) | Cloud threads file ticket drafts that a local session files | feature | L3 | P2 | none | 🔵 ready |
+| T-1048 | [1048-cloud-ticket-drafts](https://github.com/kimgranlund/nonoun-work/issues/175) | Cloud threads file ticket drafts that a local session files | feature | L3 | P2 | none | 🟡 claimed |
 | T-1049 | [1049-editorial-emit-exact](https://github.com/kimgranlund/nonoun-work/issues/176) | ui-geometry emits affine-editorial exactly and the browser check covers it | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1006 done, 31 dropped (git log or .NNNN-* folders)
