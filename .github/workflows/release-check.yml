@@ -18,7 +18,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,3 +31,8 @@ jobs:
       - run: git config --global user.name ci && git config --global user.email ci@localhost
       - run: python3 scripts/check-packaging.py
       - run: bash plugins/sdlc/scripts/check.sh --fast
+      # The design gate (T-1037): 23 node checks, about 3 minutes. The two ui-showcase-bento browser checks run with the
+      # runner's /usr/bin/google-chrome (check-fixtures.mjs adds --no-sandbox when CI is set). The Playwright checks
+      # (wireframe-review, explore-variants, fill-worksheet, ui-kit-inspector jig) are listed as skips in the script, so the
+      # runner installs no Playwright.
+      - run: bash scripts/check-design.sh
