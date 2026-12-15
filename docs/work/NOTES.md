@@ -574,3 +574,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the `design-browser` timeout is now 45 minutes for the step and 60 for the job. The measured wall time was about 16 minutes on a Mac, so a CI runner has headroom.
 - note: five WR_LEFT_OUT entries (check-declarations, check-focus-replacement, check-product-foundation, check-shell, check-workflow-controller) are left out because they fail on the current tree. I did not run them. Each reason is recorded in the script and may be worth a follow-up ticket.
+
+## T-1048: Cloud threads file ticket drafts that a local session files (2026-12-15)
+
+- fix-now: plugins/sdlc/scripts/tickets.py:3966 `write_draft` names the file `<slug>.md` and `handoff` is a valid slug (read from the code, not run), so a cloud `new <type> handoff` would write `docs/work/drafts/handoff.md`. With that file hand-written in a throwaway worktree at HEAD, `tickets.py --root .sdlc check` exits 1 with `drafts: missing id, status, priority, depends, created`. I did not observe whether `drafts --apply` can still file such a draft.
+- fix-now: plugins/sdlc/scripts/tickets.py:10453 the expect `(T-1048) check reports nothing for docs/work/drafts/` stays green with `'drafts'` removed from TOP_ALLOWED (tickets.py:1077), because the case runs under `work_root: docs/work`. The entry bites only in the flat layout: in a scratch repo with `.sdlc/drafts/`, the copy without the entry prints `warning: drafts: loose entry at the top of .sdlc` and the HEAD copy does not. A flat-layout expect would cover it.
+- note: plugins/sdlc/scripts/tickets.py:10464 in my block harness (not a full `selftest` run), with the draft write removed the block raises FileNotFoundError at `d.write_text`; in the selftest that would come before it prints its misses, so the regression would show as a traceback and not as the named expects.
+- decide: .sdlc/runtime/tasks/1048-cloud-ticket-drafts/red-checkpoint.jsonl:1 records exit 127 (command not found, span `tickets.py selftest`) as `"result":"red"`, and `redck.py deviations` prints nothing for it.
+- note: plugins/sdlc/scripts/tickets.py:3361 ROUTER_WORK_ALLOWED does not name `drafts/` (0 matches) while TOP_ALLOWED now allows `.sdlc/drafts`; under `work_root` the drafts go to the work root, so nothing depends on it.
+- note: docs/work/1048-cloud-ticket-drafts/handoff.md:1 `tickets.py check` warns `T-1048 is open but commit 54bd862ef on origin/main starts with "T-1048:"`, from the scope commit's subject on main.

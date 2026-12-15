@@ -5,10 +5,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1048 | [1048-cloud-ticket-drafts](https://github.com/kimgranlund/nonoun-work/issues/175) | Cloud threads file ticket drafts that a local session files | feature | L3 | P2 | none | 🟡 claimed |
 | T-1050 | [1050-wireframe-playwright-reds](https://github.com/kimgranlund/nonoun-work/issues/177) | Five wireframe-review Playwright checks pass and the browser gate runs them | bug | L2 | P2 | T-1047 | 🟡 claimed |
 
-Closed: 1009 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1010 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -17,3 +16,4 @@ Closed: 1009 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ui-geometry/references/equations.md:533 the new sentence says the table's rows are fitted at 10, 14 and 22px (also `scripts/derive.mjs:91`), but at n 10 three type rows are off the kit: `unit.type.heading-sm`, `heading-md` and `display-md` (`scripts/derive.mjs:168`) derive 10, 12 and 14, where kit 0.43.0 gives 14, 16 and 20 (`--type-subheading`, `--type-heading`, `--type-display`, matched by value at 14 and 22; `geometry.css:81-90` floors each role with `max()`). They agree at 14 and 22. The lines predate the build and issue #133 does not list them; either model the floor or narrow the sentence. (from T-1021: ui-geometry affine preset refit to Affine UI 0.43.0 (2026-12-14))
 - decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:651 the `--containers` Page row prints `G = M / 2 = 15px` for affine at n 14 while the row `layout.grid.g` and its `source` line give 10. Same output at Base sha. (from T-1021: ui-geometry affine preset refit to Affine UI 0.43.0 (2026-12-14))
 - decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:147 two kit lengths outside issue #133 have no `source` line and differ at n 14: `--control-row-gap` max(2M, 4px) = 10 against the control row gap 5, and the gap between surfaces H = 30 (kit `geometry.css:231`) against G = 10. The builder reported both; I confirmed the kit side. (from T-1021: ui-geometry affine preset refit to Affine UI 0.43.0 (2026-12-14))
+- decide: .sdlc/runtime/tasks/1048-cloud-ticket-drafts/red-checkpoint.jsonl:1 records exit 127 (command not found, span `tickets.py selftest`) as `"result":"red"`, and `redck.py deviations` prints nothing for it. (from T-1048: Cloud threads file ticket drafts that a local session files (2026-12-15))
