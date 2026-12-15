@@ -565,3 +565,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1049: ui-geometry emits affine-editorial exactly and the browser check covers it (2026-12-15)
 
 - note: derive.mjs (the line that throws "emit: ... reads ..., which is not emitted") guards the var() dependencies of the nested rows; no test exercises that throw, so it is untested defensive code.
+
+## T-1046: wireframe review-pattern families render in Firefox and WebKit (2026-12-15)
+
+- note: Linux/CI proof of the new `firefox` install line is the dispatched CI run after landing, as the handoff says; only macOS was observed here.
