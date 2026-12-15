@@ -2001,10 +2001,10 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "static read of wireframe.css and the authored markup; no engine rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
           ],
           "guide": "../../review-patterns.md#evidence-comparison",
-          "scope": "Markup and CSS read only; stacking and badge alignment unverified in any engine."
+          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, records side by side then stacked, badges fit their content. Other engines unverified."
         }
       },
       "canonicalClasses": {
@@ -2034,10 +2034,10 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "static read of wireframe.css and the authored markup; no engine rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
           ],
           "guide": "../../review-patterns.md#interval-timeline",
-          "scope": "Markup and CSS read only; track proportion and pressed/uncertain paint unverified in any engine."
+          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, fills placed by their inline percentages, uncertain fill dashed, pressed border in --ui-ink. Other engines unverified."
         }
       },
       "canonicalClasses": {
@@ -2065,10 +2065,10 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "static read of wireframe.css and the authored markup; no engine rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
           ],
           "guide": "../../review-patterns.md#allocation",
-          "scope": "Markup read only; allocation__root has no styles and no engine rendered the pattern."
+          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, parts in grid field__root with labels above inputs; allocation__root has no styles. Other engines unverified."
         }
       },
       "canonicalClasses": {}
@@ -2098,10 +2098,10 @@
         "guide": "../../review-patterns.md",
         "evidence": {
           "environments": [
-            "static read of wireframe.css and the authored markup; no engine rendered"
+            "headless Chromium through scripts/check-review-patterns.mjs at 390px and 1100px; Firefox and WebKit not rendered"
           ],
           "guide": "../../review-patterns.md#kbd",
-          "scope": "CSS read only (badge sizing in wireframe.css); no engine rendered the pattern."
+          "scope": "Rendered in Chromium at 390px and 1100px: no overflow, caps one line --g-icon high and at least square, group wraps. Other engines unverified."
         }
       }
     }

@@ -53,6 +53,7 @@ wireframe-review|.|node scripts/check-experimental-boundary.mjs
 wireframe-review|.|node scripts/check-review-ids.mjs
 wireframe-review|.|node scripts/check-corpus-graph.mjs
 wireframe-review|.|node scripts/check-implementation-ownership.mjs
+wireframe-review|.|node scripts/check-review-patterns.mjs
 component-variants|.|node scripts/check-build.mjs'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.

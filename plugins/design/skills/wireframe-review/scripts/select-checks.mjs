@@ -14,6 +14,7 @@ export function selectChecks(files){
   route(file.startsWith('assets/foundation/')||file==='assets/wireframe.css','node scripts/check-select-contract.mjs PLAYWRIGHT NEW_OUTPUT','browser');
   route(file.startsWith('assets/recipes/'),'node scripts/lint-artifact.mjs CHANGED_HTML PLAYWRIGHT NEW_REPORT','browser-parser');
   route(file==='references/style/components/contract.json','node scripts/check-implementation-ownership.mjs','source');
+  route(file==='references/review-patterns.md'||file==='assets/wireframe.css','node scripts/check-review-patterns.mjs','browser');
   if(file.startsWith('assets/recipes/')||file==='assets/wireframe.css'||file.startsWith('assets/foundation/'))manual.push({file,reason:'Also select affected state/behavior checks from references/workflows/build-checks.md; this selector is not an exhaustive dependency graph.'});
   if(!matched)manual.push({file,reason:'Unmapped change: consult references/workflows/build-checks.md before claiming coverage.'});
  }
