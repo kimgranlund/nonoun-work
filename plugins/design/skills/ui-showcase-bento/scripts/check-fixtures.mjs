@@ -61,8 +61,15 @@ const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&
 // One headless Chrome run. The page sets #bento-result once fonts are ready and the check has run, so that marker is
 // the ready signal. Under load Chrome can exit non-zero after it printed a complete dump, so the exit status is not
 // read: the dump decides. A timeout and an empty dump are the two Chrome-side failures; both are worth one retry.
+// Chrome's sandbox cannot start as root or on a hosted CI runner (ubuntu-24.04 restricts unprivileged user namespaces), so
+// there --no-sandbox and a disk-backed /dev/shm are added; the page is a local fixture file this script just wrote.
+export function chromeFlags() {
+  const ci = !!process.env.CI || process.env.BENTO_NO_SANDBOX === '1' || process.getuid?.() === 0
+  return ci ? ['--no-sandbox', '--disable-dev-shm-usage'] : []
+}
+
 export function chromeDump(chrome, file) {
-  const r = spawnSync(chrome, ['--headless=new', '--disable-gpu', '--dump-dom', '--virtual-time-budget=3000', '--window-size=900,700', 'file://' + file],
+  const r = spawnSync(chrome, ['--headless=new', ...chromeFlags(), '--disable-gpu', '--dump-dom', '--virtual-time-budget=3000', '--window-size=900,700', 'file://' + file],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000, maxBuffer: 64 * 1024 * 1024 })
   return { dom: r.stdout ?? '', timedOut: r.error?.code === 'ETIMEDOUT' || r.signal === 'SIGKILL' }
 }
