@@ -31,8 +31,31 @@ jobs:
       - run: git config --global user.name ci && git config --global user.email ci@localhost
       - run: python3 scripts/check-packaging.py
       - run: bash plugins/sdlc/scripts/check.sh --fast
-      # The design gate (T-1037): 23 node checks, about 3 minutes. The two ui-showcase-bento browser checks run with the
+      # The design gate (T-1037): 24 node checks, about 3 minutes. The two ui-showcase-bento browser checks run with the
       # runner's /usr/bin/google-chrome (check-fixtures.mjs adds --no-sandbox when CI is set). The Playwright checks
-      # (wireframe-review, explore-variants, fill-worksheet, ui-kit-inspector jig) are listed as skips in the script, so the
-      # runner installs no Playwright.
+      # (wireframe-review, explore-variants, fill-worksheet, ui-kit-inspector jig) are listed as skips in the script, so
+      # this job installs no Playwright; the design-browser job below runs the explore-variants and fill-worksheet ones.
       - run: bash scripts/check-design.sh
+
+  # The design browser gate (T-1043): explore-variants and fill-worksheet check.mjs (Chromium and WebKit) and the
+  # ui-kit-inspector inspector-panel test (examples/test.mjs, never in that gate), run by scripts/check-design-browser.sh
+  # against a scratch Playwright project made under RUNNER_TEMP, never in the checkout. The wireframe-review
+  # argument-taking checks and the jig check stay out.
+  design-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Scratch Playwright project
+        timeout-minutes: 10
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y
+          npm i playwright
+          npx playwright install --with-deps chromium webkit
+      - name: Design browser gate
+        timeout-minutes: 10
+        run: bash scripts/check-design-browser.sh "$RUNNER_TEMP/pw"
