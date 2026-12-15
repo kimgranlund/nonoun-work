@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `scripts/check-design-browser.sh` also runs the ui-kit-inspector jig check on `minimal-system-jig/jig.html` and 16 `wireframe-review` Playwright checks, prints a reason for each one left out, and fails on a Playwright check in neither list; the CI `design-browser` job timeout rises to 60 min (T-1047).
 - `scripts/check-design-browser.sh` renders the four `wireframe-review` review-pattern families in Chromium, Firefox and WebKit; release CI installs Firefox for it (T-1046).
 
 ### Fixed
