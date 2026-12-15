@@ -308,7 +308,7 @@ const emitLosses = (preset, E) => {
 }
 
 test('--emit css keeps every row, floor, cap and snap: each custom property equals derive() px at every n from unit.nMin to 24', () => {
-  for (const name of ['standard', 'ladder', 'affine']) {
+  for (const name of ['standard', 'ladder', 'affine', 'affine-editorial']) {
     const E = emit({ preset: PRESETS[name] })
     assert.ok(E.length > 50, `${name} emits ${E.length} properties`)
     assert.deepEqual(emitLosses(PRESETS[name], E), [], `${name} drops a property`)
@@ -324,6 +324,11 @@ test('--emit css keeps every row, floor, cap and snap: each custom property equa
   const bad = E.map((e) => (e === gap ? { ...e, css: e.css.replace(/^max\(4px, (.+)\)$/, '$1') } : e))
   assert.notEqual(bad.find((e) => e.id === gap.id).css, gap.css)
   assert.ok(emitFaults(PRESETS.affine, bad).some((f) => f.startsWith('controls.gap.grouped at n 10:')), 'a row gap without its floor passes')
+  // editorial's nested corners are clamp(r/2, max(r − e, e), r) through var(): r_s is 2px at n 10, under the 3px corner
+  const ED = emit({ preset: PRESETS['affine-editorial'] }), rs = ED.find((e) => e.id === 'controls.curvature.r_s')
+  assert.match(rs.css, /^clamp\(var\(--controls-curvature-r\) \/ 2, /)
+  // negative control: the constant 3px line it kept before is off at n 10 and 11
+  assert.deepEqual(emitFaults(PRESETS['affine-editorial'], ED.map((e) => (e === rs ? { ...e, css: '3px' } : e))).map((f) => f.split(':')[0]), ['controls.curvature.r_s at n 10', 'controls.curvature.r_s at n 11'])
   // the ladder inset I snaps half to even (4.5px at n 13 is 4): written with round(), it holds at the tie
   const L = emit({ preset: PRESETS.ladder }), I = L.find((e) => e.id === 'controls.control.i')
   assert.match(I.css, /round\(nearest, /)

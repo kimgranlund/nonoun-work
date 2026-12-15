@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks `derive.mjs --emit css` in headless Chrome: each emitted custom property, read at every whole n from the
-// preset's unit.nMin to 24 under standard, ladder, affine and affine-square-dense, and affine's content and brand space tiers (--space, n
+// preset's unit.nMin to 24 under standard, ladder, affine, affine-square-dense and affine-editorial, and affine's content and brand space tiers (--space, n
 // the tier's own font size), equals derive() px there within 0.01px.
 //   node scripts/check-emit-browser.mjs   one line per preset, a FAIL line per property off derive(); exits 1 on any,
 //                                          and 0 with "skip: no chrome" when no Chrome is found, so CI without Chrome stays green
@@ -104,9 +104,7 @@ export function check(chrome, sets) {
 }
 
 /** A name is a preset, or preset-tier for one of its space tiers: that tier's lines, read at n as its own font size. */
-// affine-editorial is left out: its 3px corner nests by clamp(r/2, max(r − M, M), r), which --emit cannot yet write, so
-// four corner rows are marked approximate at 10 and 11px (references/presets.md).
-export const sets = (names = ['standard', 'ladder', 'affine', 'affine-content', 'affine-brand', 'affine-square-dense']) => names.map((key) => {
+export const sets = (names = ['standard', 'ladder', 'affine', 'affine-content', 'affine-brand', 'affine-square-dense', 'affine-editorial']) => names.map((key) => {
   const cut = key.lastIndexOf('-'), [name, space] = key in PRESETS ? [key] : [key.slice(0, cut), key.slice(cut + 1)], preset = space ? applySpace(PRESETS[name], space) : PRESETS[name], ns = []
   for (let n = preset.unit.nMin; n <= 24; n++) ns.push(n)
   return { key, preset, ns, decls: emitted(name, space) }

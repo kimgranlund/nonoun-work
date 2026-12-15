@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui-geometry`: `--emit css --preset affine-editorial` writes its four nested corner rows (r_o, r_s, r_row and the hosted ring radius) exactly at 10 and 11px as clamp(r/2, max(r − M, M), r) through `var()`, where 1.0.50 marked them approximate, and `scripts/check-emit-browser.mjs` checks affine-editorial like the other presets; the other presets emit byte for byte as before (T-1049).
+
 ## [0.13.0] - 2026-12-15
 
 ### Changed
