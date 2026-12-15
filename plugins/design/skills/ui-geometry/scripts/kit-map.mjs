@@ -66,7 +66,7 @@ export const MAP = {
   '--levels-field-gap': 'containers.gap.label-control-control-help',
   '--levels-group-gap': 'containers.gap.between-form-fields',
   '--levels-surface-padding': 'containers.frame.nest-f-0-depth',
-  '--levels-section-gap': null,
+  '--levels-section-gap': 'layout.gap.section',
   '--levels-dialog-padding': 'containers.frame.dialog-inset',
   '--levels-region-padding': 'containers.frame.panel-inset',
   '--layout-sidebar-width': 'containers.width.panel',
@@ -120,10 +120,4 @@ export const INTERNAL = {
 /** Tokens that differ from the preset (or have no row), with the plan's gap id, in the product tier. */
 export const GAPS = {
   '--control-end-cell': 'G6', '--small-range-thumb-width': 'G5', '--page-margin-compact': 'G9',
-  '--levels-section-gap': 'G4',
-}
-
-/** Tokens the content and brand tiers multiply, which the preset does not yet read a tier for (G3), beyond GAPS. */
-export const TIER_GAPS = {
-  '--page-margin': 'G3', '--layout-dock-width': 'G3', '--type-display-lg': 'G3', '--type-display': 'G3', '--type-display-sm': 'G3', '--levels-section-gap': 'G3',
 }

@@ -5,21 +5,23 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PRESETS, derive, emit } from './derive.mjs'
-import { MAP, INPUTS, INTERNAL, GAPS, TIER_GAPS } from './kit-map.mjs'
+import { MAP, INPUTS, INTERNAL, GAPS } from './kit-map.mjs'
 
 const KIT = JSON.parse(readFileSync(new URL('../references/affine-kit.json', import.meta.url), 'utf8'))
 const TOL = 1e-4 // the fixture keeps six decimals of the browser's value
 
-/** Every mapped token compared at each base and tier: { fail: [token], fixed: [token], notes: [text] }. */
-export function parity(kit, preset, { gaps = GAPS, tierGaps = TIER_GAPS, map = MAP } = {}) {
-  const cache = new Map(), at = (n) => cache.get(n) ?? cache.set(n, new Map(derive({ preset, n }).map((r) => [r.id, r.px]))).get(n)
+/**
+ * Every mapped token compared at each base and tier: { fail: [token], fixed: [token], notes: [text] }. A preset with
+ * space tiers is read in each (derive({ n: base, space })); one without is read at the tier's own text size F, unscaled.
+ */
+export function parity(kit, preset, { gaps = GAPS, map = MAP } = {}) {
+  const cache = new Map(), at = (base, tier, F) => { const key = `${tier}:${base}`; if (!cache.has(key)) cache.set(key, new Map(derive(preset.spaceTiers ? { preset, n: base, space: tier } : { preset, n: F }).map((r) => [r.id, r.px]))); return cache.get(key) }
   const fail = new Set(), notes = []
   for (const [token, id] of Object.entries(map)) {
     if (!kit.tokens[token]) { fail.add(token); notes.push(`${token}: not in the fixture`); continue }
     for (const tier of kit.tiers) {
-      if (tier !== 'product' && (tierGaps[token] || gaps[token])) continue
       kit.bases.forEach((base, i) => {
-        const F = kit.F[tier][i], want = kit.tokens[token][tier][i], got = id === null ? undefined : at(F).get(id)
+        const F = kit.F[tier][i], want = kit.tokens[token][tier][i], got = id === null ? undefined : at(base, tier, F).get(id)
         if (got === undefined || !(Math.abs(got - want) <= TOL)) {
           if (!fail.has(token)) notes.push(`${token} (${id ?? 'no row'}) ${tier} at F ${F}: kit ${want}, preset ${got ?? 'none'}`)
           fail.add(token)
@@ -47,9 +49,10 @@ test('kit parity: every mapped token equals its affine row at 10 to 22px in the 
   assert.ok(bad.fail.includes('--control-slot') && bad.fail.includes('--control-height'), bad.fail.join(', '))
   // negative control: a gap that matches is reported, so the list cannot hold a fixed gap
   assert.deepEqual(parity(KIT, PRESETS.affine, { gaps: { ...GAPS, '--control-slot': 'none' } }).fixed, ['--control-slot'])
-  // negative control: a tier the preset does not read fails outside the product tier when it is not a listed tier gap
-  const { '--page-margin': _, ...noTier } = TIER_GAPS
-  assert.ok(parity(KIT, PRESETS.affine, { tierGaps: noTier }).fail.includes('--page-margin'))
+  // negative control: without its space tiers the preset is off the kit wherever a tier multiplies
+  const flat = parity(KIT, { ...PRESETS.affine, spaceTiers: undefined })
+  // (surface and dialog padding are absent: their inner factor max(1, factor / 2) is 1 in every shipped tier)
+  for (const t of ['--page-margin', '--levels-section-gap', '--type-display']) assert.ok(flat.fail.includes(t), t)
 })
 
 test('kit coverage: every length token of the fixture is mapped, an input or an intermediate, once', () => {

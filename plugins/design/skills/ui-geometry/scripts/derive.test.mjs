@@ -955,3 +955,29 @@ test('type order: in each column the six roles rise, 2px apart from title up (di
   const { typeOrder, ...bare } = PRESETS.affine
   assert.ok(typeOrderFaults(bare, 10).length > 0)
 })
+
+test('space tiers: the page margin, section gap and display take the full factor, the dialog and card the inner max(1, factor / 2)', () => {
+  const px = (o) => new Map(derive({ preset: PRESETS.affine, n: 16, ...o }).map((r) => [r.id, r.px]))
+  const wide = { ...PRESETS.affine, spaceTiers: { ...PRESETS.affine.spaceTiers, wide: { text: 0, factor: 4 } } }
+  const base = px({}), w = new Map(derive({ preset: wide, n: 16, space: 'wide' }).map((r) => [r.id, r.px]))
+  for (const id of ['layout.grid.m', 'layout.gap.section', 'unit.type.display-md']) close(w.get(id), 4 * base.get(id))
+  close(w.get('containers.frame.dialog-inset'), 2 * base.get('containers.frame.dialog-inset'))
+  // the shipped tiers: content and brand at 14px product text read the kit (page 57 and 92, section 36 and 56)
+  close(px({ n: 14, space: 'content' }).get('layout.grid.m'), 57); close(px({ n: 14, space: 'brand' }).get('layout.gap.section'), 56)
+  // negative control: a tier the preset does not hold, and a tier on a preset with none, are refused
+  assert.throws(() => derive({ preset: PRESETS.affine, space: 'poster' }), /not one of/)
+  assert.throws(() => derive({ preset: PRESETS.standard, space: 'content' }), /no space tiers/)
+})
+
+test('--emit in a space tier: each declaration read at the tier\'s font size gives derive() in that tier', () => {
+  for (const space of ['content', 'brand']) {
+    const P = PRESETS.affine, E = emit({ preset: P, n: 14, space }), env = Object.fromEntries(E.map((e) => [e.name, e.css])), text = P.spaceTiers[space].text
+    for (const F of [14, 16, 20]) {
+      const want = new Map(derive({ preset: P, n: F - text, space }).map((r) => [r.id, r.px]))
+      for (const e of E) assert.ok(Math.abs(cssAt(e.css, F, env) - want.get(e.id)) < 1e-9, `${space} ${e.id} at F ${F}`)
+    }
+  }
+  // negative control: the product emit read in the content tier is off at the page margin
+  const E = emit({ preset: PRESETS.affine, n: 14 }), m = E.find((e) => e.id === 'layout.grid.m')
+  assert.notEqual(cssAt(m.css, 16), derive({ preset: PRESETS.affine, n: 14, space: 'content' }).find((r) => r.id === 'layout.grid.m').px)
+})

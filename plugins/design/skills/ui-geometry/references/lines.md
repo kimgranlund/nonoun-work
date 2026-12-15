@@ -270,6 +270,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `containers.border.card-d-inner-padding` | d − b | — | — | 2n − 9 |
 | `containers.border.card-d-inner-radius` | R − b | — | — | 2n − 14 |
 | `layout.grid.column-inset` | G/2: what sits on a column pads itself; the columns have no gap | — | — | n − 9 |
+| `layout.gap.section` | tier × S: above a heading that starts a section of text | — | — | 2n − 8 |
 | `layout.width.header` | 50 | — | — | 6n − 34 |
 | `layout.width.docking-width` | panel + measure + 2M: under it the panel does not fit beside a full measure | — | — | 68n − 36 |
 <!-- /generated:every -->

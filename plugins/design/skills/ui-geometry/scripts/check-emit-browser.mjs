@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks `derive.mjs --emit css` in headless Chrome: each emitted custom property, read at every whole n from the
-// preset's unit.nMin to 24 under standard, ladder and affine, equals derive() px there within 0.01px.
+// preset's unit.nMin to 24 under standard, ladder and affine, and affine's content and brand space tiers (--space, n
+// the tier's own font size), equals derive() px there within 0.01px.
 //   node scripts/check-emit-browser.mjs   one line per preset, a FAIL line per property off derive(); exits 1 on any,
 //                                          and 0 with "skip: no chrome" when no Chrome is found, so CI without Chrome stays green
 //                                          (GEOMETRY_CHROME=<binary> picks one; GEOMETRY_CHROME=none forces the skip)
@@ -13,7 +14,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PRESETS, derive, emit } from './derive.mjs'
+import { PRESETS, derive, emit, applySpace } from './derive.mjs'
 
 const TOL = 0.01, SENTINEL = -12345
 const here = dirname(fileURLToPath(import.meta.url))
@@ -46,8 +47,8 @@ export function chromeFlags() {
 }
 
 /** The declarations `derive.mjs --emit css --preset <name>` prints: [[--name, value]]. */
-export function emitted(name) {
-  const out = execFileSync(process.execPath, [join(here, 'derive.mjs'), '--emit', 'css', '--preset', name], { encoding: 'utf8' })
+export function emitted(name, space) {
+  const out = execFileSync(process.execPath, [join(here, 'derive.mjs'), '--emit', 'css', '--preset', name, ...(space ? ['--space', space] : [])], { encoding: 'utf8' })
   return [...out.matchAll(/^\s+(--[\w-]+): (.+?); \/\*/gm)].map((m) => [m[1], m[2]])
 }
 
@@ -102,10 +103,11 @@ export function check(chrome, sets) {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
-export const sets = (names = ['standard', 'ladder', 'affine']) => names.map((key) => {
-  const preset = PRESETS[key], ns = []
+/** A name is a preset, or preset-tier for one of its space tiers: that tier's lines, read at n as its own font size. */
+export const sets = (names = ['standard', 'ladder', 'affine', 'affine-content', 'affine-brand']) => names.map((key) => {
+  const [name, space] = key.split('-'), preset = space ? applySpace(PRESETS[name], space) : PRESETS[name], ns = []
   for (let n = preset.unit.nMin; n <= 24; n++) ns.push(n)
-  return { key, preset, ns, decls: emitted(key) }
+  return { key, preset, ns, decls: emitted(name, space) }
 })
 
 if (import.meta.url === `file://${process.argv[1]}`) {

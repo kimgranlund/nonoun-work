@@ -254,6 +254,7 @@ Write a gap as gap(relation). G alone is the page gutter (section 8).
 
 - **A stepped margin.** `levels.page` is a number (4 in the standard preset, so M is one length at every width) or `{ narrow, base, wide }`, with `marginSteps` giving the two page widths in px at which it changes (600 and 1000 by default): M = narrow·I below the first, base·I between, wide·I from the second. `node scripts/derive.mjs --width W` reports M at W. The gutter G stays half the base margin, so columns do not jump at a step. Marketing carries 2, 4 and 8: its measured pages have a margin of 20px at 390 and 80px at 1440, which at I = 10 is 2I and 8I; the step widths are a starting choice, not measured.
 - **A grid for several column counts.** Where one page holds passages of different column counts on one field, choose U and g so that every count you need divides U + g, and set the margin equal to the gutter. U = 58, g = 2 (Gerstner) gives 1–6, 10 and 12; U + g = 60 is the smallest field for 1–6. The field may also divide vertically into rows on the same counts (a square matrix). Snap u to the device grid as for w (section 12), so the columns line up across every count. `node scripts/derive.mjs --field U --gutter g --width W [--dpr 2]` prints u, the margin and every whole count up to 12 (`--max-columns`) with its column width in units and px. Checked: "every listed count fills the field in whole units".
+- **Space tiers (affine).** A preset with `spaceTiers` is read in one of them: product (text +0, factor 1), content (+2, 1.5) and brand (+4, 2), as Affine's `--space-*` scopes. The tier's text step is added to n, so n stays the product text size and F = n + step. The page margin, the gap between surfaces, the section gap (`layout.gap.section`, factor × S, above a heading that starts a section) and the display role take the full factor; the dialog and card depths take the inner factor max(1, factor / 2), which is 1 in all three shipped tiers. At 14px product text: content page 57, section 36, display 57; brand 92, 56, 92. `node scripts/derive.mjs --space content [--n 14]`; with `--emit`, the tier's lines are written in its own font size (1em is F), so a tier scope sets only its font size. Checked: kit parity in every tier at 10 to 22px, and the emitted lines in headless Chrome.
 - **Margin from the measure.** Where text is held to a measure, the page's margin is what the measure leaves, max(M, (W − content) / 2). A page with wide margins and one column (a public service page, an article) has not got a large M; `marginShare` in the profiles records the result (0.17 of the width for civic, 0.03 for instrument), not the constant.
 
 Fixed widths, all maximums, all in q:
@@ -613,7 +614,7 @@ An archetype is a named character held as a profile: for each observable, the ba
 | body-md line | `unit.type.body-md-line` | 2n − 8 | 12 | 20 | 36 |
 | leading | `unit.type.leading` | n − 8 | 2 | 6 | 14 |
 
-Whole px with nothing snapped, n = 10 to 24: 191 lengths checked, 165 whole at every n.
+Whole px with nothing snapped, n = 10 to 24: 192 lengths checked, 166 whole at every n.
 
 | Row | Whole at |
 |---|---|

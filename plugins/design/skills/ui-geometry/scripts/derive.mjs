@@ -6,6 +6,7 @@
 //   node derive.mjs --elevation inset-pressed|inset-recessed|inset-display|inset [--layers 3] [--scheme dark]   (the inset series for recesses)
 //   node derive.mjs --viewport 1024 [--dpr 2]   (n from the fluid scale; lengths off the device grid are listed)
 //   node derive.mjs --stratum controls|collections|containers|layout   (one stratum, with the shared unit)
+//   node derive.mjs --space product|content|brand [--n 14]   (a space tier of affine: n is the product text size; with --emit, lines in the tier's own font size)
 //   node derive.mjs --containers [--card 4 --popover 3 --dialog 6 --nest 0.5]   (padding, gap, radius for every container; popover and dialog default to ¾d and 1½d)
 //   node derive.mjs --field 58 --gutter 2 --width 1440 [--dpr 2] [--max-columns 12]   (a grid for several column counts, in units u)
 //   node derive.mjs --lines [--preset affine]   (adds each length's line a·n + b)
@@ -132,6 +133,10 @@ PRESETS.affine = {
     'kicker-lg': [ln(1, 0), ln(1, -8)], 'kicker-md': [ln(1, -2, { min: 9 }), ln(1, -8)], 'kicker-sm': [ln(1, -4, { min: 9 }), ln(1, -8)], code: [ln(1, -2, { min: 9 }), ln(1, -8)],
   },
   typeOrder: { roles: ['label', 'body', 'title', 'subheading', 'heading', 'display'], columns: ['sm', 'md', 'lg'], from: 'title', gap: 2, displayGap: 4, floor: 9 },
+  // Affine's space tiers: a tier sets its text this much larger than product and multiplies the space at the page and
+  // between sections (factor), and by half inside a surface or a dialog (never under 1); display is the one type role it
+  // multiplies. Read through derive({ space }) or --space; product is the default.
+  spaceTiers: { product: { text: 0, factor: 1 }, content: { text: 2, factor: 1.5 }, brand: { text: 4, factor: 2 } },
   // Why each input is what it is. A constant with no reason here is derived from these or inherited from standard.
   reasons: {
     slot: 'S = 2n − 8: the slot grows two px per px of text, and the offset makes the control inset zero at 10px text',
@@ -312,6 +317,22 @@ export function resolveLines(P0, n, density = 'default') {
 }
 
 /**
+ * A preset read in one of its space tiers (`spaceTiers`): the page margin and the gap between surfaces times the
+ * factor, the card and dialog depths times the inner factor max(1, factor / 2), and each display role times the factor
+ * before its floors. The tier's text step is the caller's: derive({ space }) adds it to n. Lines only; a preset with no
+ * spaceTiers, or the product tier, comes back unchanged but for `spaceFactor`, which the section gap reads.
+ */
+export function applySpace(P, space = 'product') {
+  const T = P.spaceTiers
+  if (!T) { if (space !== 'product') throw new Error(`this preset has no space tiers; --space ${space} needs one that does (affine)`); return P }
+  if (!T[space]) throw new Error(`space tier "${space}" is not one of ${Object.keys(T).join(', ')}`)
+  const f = T[space].factor, inner = Math.max(1, f / 2), k = (l, x) => (isLine(l) && x !== 1 ? { ...l, a: l.a * x, b: l.b * x } : l)
+  const sp = { ...P.spacing, surfaceGap: k(P.spacing?.surfaceGap, f), dialog: k(P.spacing?.dialog, inner) }
+  const type = Object.fromEntries(Object.entries(P.type).map(([id, [m, kk]]) => [id, [id.startsWith('display') ? k(m, f) : m, kk]]))
+  return { ...P, spaceFactor: f, spacing: sp, type, levels: { ...P.levels, page: k(P.levels.page, f) }, dials: { ...P.dials, cardDepth: k(P.dials?.cardDepth, inner) } }
+}
+
+/**
  * A type scale with its roles kept apart (`typeOrder`): in each column, from the `from` role up, a role is at least `gap`
  * px above the one below it (`displayGap` for the display), and no role is under `floor` px. Below 14px text the lines
  * alone would cross (heading 2n − 8 under sub-heading + 2 at 12px); this is the kit's max() on each role. T is
@@ -379,7 +400,9 @@ export function lineGrid({ bodyLine }) {
   return { L, half, up: (v) => Math.ceil(v / half - 1e-6) * half, near: (v) => Math.max(half, Math.round(v / half) * half), heading: (size) => Math.round(size * 1.15) }
 }
 
-export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, stratum: only, text } = {}) {
+export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, stratum: only, text, space } = {}) {
+  // A space tier: its multipliers on the preset, its text step on n (n is the product text size, F the tier's).
+  if (space !== undefined) { preset = applySpace(preset, space); n += preset.spaceTiers[space].text }
   const P = crisp(preset, n, density), X = system(P)
   // exact: nothing is rounded anywhere, so every length stays the line its constants give. `wholeness()` is the proof.
   const exact = P.exact === true
@@ -620,6 +643,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const Gc = P.grid?.inset !== undefined ? 0 : G
   { const sg = ({ ...PRESETS.standard.spacing, ...P.spacing }).surfaceGap
     add('gap', 'card', sg === undefined ? 'G' : "the preset's own line: the gap between surfaces", sg ?? G) }
+  if (P.spaceTiers) add('gap', 'section', 'tier × S: above a heading that starts a section of text', from('controls', S) * (P.spaceFactor ?? 1))
   // The flow of a page is spaced in body sizes, whole px when crisp: it does not move with density.
   { const fl = { ...PRESETS.standard.flow, ...P.flow }, uL = uT(T), pr = P[SNAP]
     const fq = (m, key) => {
@@ -834,6 +858,9 @@ export function wholeness({ preset = PRESETS.standard, from, to = 24, ...o } = {
  * With o.scope = 'F' each declaration reads var(--F) in place of 1em: a registered length the scope sets to its own 1em (scopeCss).
  */
 export function emit(o = {}) {
+  // A space tier is written in its own font size: a tier scope sets 1em to its F, so the tier's multipliers apply and
+  // its text step does not (n here is that F).
+  if (o.space !== undefined) o = { ...o, preset: applySpace(o.preset ?? PRESETS.standard, o.space), space: undefined }
   if (o.scope !== undefined && !/^[a-zA-Z_][\w-]*$/.test(o.scope)) throw new Error('--scope is a custom property name without its leading --, such as F')
   const u = o.scope ? `var(--${o.scope})` : '1em'
   // lines() keeps a slope to 1e-9, so a third is 0.333333333: a ratio is found to 1e-6 and written exact.
@@ -1028,7 +1055,7 @@ export function pageLevel(P, W) {
 }
 
 /** Keys a preset may carry besides those of PRESETS.standard. */
-export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder']
+export const PRESET_EXTRA_KEYS = ['name', 'units', 'crisp', 'dials', '$comment', 'exact', 'grid', 'reasons', 'source', 'fractional', 'popup', 'iconGap', 'typeOrder', 'spaceTiers']
 
 /** Refuse a preset key the calculator does not read, so a typo never falls back to the standard preset unnoticed. */
 export function validatePreset(p, where = 'preset') {
@@ -1085,7 +1112,7 @@ function parse(argv) {
     preset, viewport, dpr: Number(get('dpr') ?? 1),
     archetype: get('archetype'), n: get('n') !== undefined ? Number(get('n')) : viewport ? fluidN(viewport, preset) : arch?.n ?? 14, density: get('density') ?? D.density ?? 'default', kappa,
     width: get('width') && Number(get('width')), columns: get('columns') && Number(get('columns')),
-    cardDepth: get('card') !== undefined ? Number(get('card')) : isLine(D.cardDepth) ? undefined : D.cardDepth ?? 4, json: argv.includes('--json'), stratum: get('stratum'),
+    cardDepth: get('card') !== undefined ? Number(get('card')) : isLine(D.cardDepth) ? undefined : D.cardDepth ?? 4, json: argv.includes('--json'), stratum: get('stratum'), space: get('space'),
     elevation: get('elevation'), layers: get('layers') && Number(get('layers')), scheme: get('scheme') ?? 'light',
     containers: argv.includes('--containers'),
     lines: argv.includes('--lines'), whole: argv.includes('--whole'), emit: get('emit'), scope: get('scope'), scopeSelector: get('scope-selector'), from: get('from') && Number(get('from')), to: get('to') && Number(get('to')),
