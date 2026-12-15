@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - `wireframe-review`: `contract.json` lists the `evidence-comparison`, `interval-timeline`, `allocation` and `kbd` families again, each with anatomy, native, javascript and fallback guidance, and a new `references/review-patterns.md` (T-1039).
 
+### Fixed
+
+- `ui-showcase-bento`: `check-fixtures.mjs` reads Chrome's dump instead of its exit status and retries once only on a timeout or empty dump, so a loaded host no longer turns a passing sheet red (T-1038).
+
 ## [1.0.47] - 2026-12-14
 
 ### Added
