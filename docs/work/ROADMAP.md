@@ -7,6 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1047 | [1047-ci-more-design-browser-checks](https://github.com/kimgranlund/nonoun-work/issues/174) | Release CI runs the jig check and the wireframe-review Playwright checks | feature | L2 | P2 | T-1046 | 🟡 claimed |
 | T-1048 | [1048-cloud-ticket-drafts](https://github.com/kimgranlund/nonoun-work/issues/175) | Cloud threads file ticket drafts that a local session files | feature | L3 | P2 | none | 🟡 claimed |
+| T-1050 | [1050-wireframe-playwright-reds](https://github.com/kimgranlund/nonoun-work/issues/177) | Five wireframe-review Playwright checks pass and the browser gate runs them | bug | L2 | P2 | T-1047 | 🔵 ready |
 
 Closed: 1008 done, 31 dropped (git log or .NNNN-* folders)
 
