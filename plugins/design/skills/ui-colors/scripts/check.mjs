@@ -1046,6 +1046,21 @@ const DIGEST = here + 'system/fixtures/default-digest.json';
 const checkDigest = (css, jsonText) => { const d = existsSync(DIGEST) ? readJson(DIGEST) : {}; const f = [];
   if (d['system.css'] !== sha(css)) f.push(`default system.css sha256 ${sha(css).slice(0, 12)} ≠ recorded ${String(d['system.css']).slice(0, 12)}`);
   if (d['system.json'] !== sha(jsonText)) f.push(`default system.json sha256 ${sha(jsonText).slice(0, 12)} ≠ recorded ${String(d['system.json']).slice(0, 12)}`); return f; };
+// 13f'. Last-bit stability: the default run again with Math.pow, cbrt, exp, log, atan2, sin, cos and hypot each nudged up one
+// ulp (a --require preload in NODE_OPTIONS, so the generate.cjs child gets it too) writes byte-identical system.css and
+// system.json. The x ** y operator follows Math.pow's implementation, which differs in the last bit between V8's own pow (Node 22)
+// and the host libm std::pow (Node 24, Apple libm on macOS, glibc on Linux); the preload cannot reach the operator itself.
+const ULP_PRELOAD = join(tmp, 'ulp-preload.cjs');
+writeFileSync(ULP_PRELOAD, `const f64 = new Float64Array(1), u64 = new BigUint64Array(f64.buffer);
+const up = (y) => { if (!Number.isFinite(y) || y === 0) return y; f64[0] = y; u64[0] += 1n; return f64[0]; };
+for (const k of ['pow', 'cbrt', 'exp', 'log', 'atan2', 'sin', 'cos', 'hypot']) { const g = Math[k]; Math[k] = (...a) => up(g(...a)); }
+`);
+function checkUlpStable(outRef) {
+  const out = join(tmp, 'default-ulp'), rq = out + '.request.json'; writeFileSync(rq, '{}');
+  execFileSync(process.execPath, [here + 'system.mjs', '--request', rq, '--out', out], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require "${ULP_PRELOAD}"` } });
+  return ['system.css', 'system.json'].flatMap((f) => { const a = readFileSync(join(outRef, f), 'utf8'), b = readFileSync(join(out, f), 'utf8'); if (a === b) return [];
+    const la = a.split('\n'), lb = b.split('\n'), i = la.findIndex((x, n) => x !== lb[n]); return [`${f} changes under a one-ulp Math perturbation (line ${i + 1}: ${la[i]?.trim().slice(0, 80)} → ${lb[i]?.trim().slice(0, 80)})`]; });
+}
 const BAD_NEUTRALS = [[], { foo: 1 }, { ground: { from: 'Blue' } }, { ground: { from: 'Sand', tint: 3 } }, { cross: 'yes' }, { ground: { tint: 200 } }, { ground: { neutralFrom: 12 } }, { ground: { hue: 400 } }, { surface: 'Sand' }, { ground: { hue: 30, neutralFrom: 2 } }].map((neutrals) => ({ neutrals }))
   .concat([{ anchors: [{ role: 'surface', value: '#ffffff' }] }, { neutrals: {}, anchors: [{ role: 'surface', value: '#ffffff', step: 2 }] }, { neutrals: { ink: { from: 'Sand' } }, anchors: [{ role: 'neutral', value: '#888888' }] }, { neutrals: {}, roles: { neutral: 'neutral' } }, { neutrals: { ground: { from: 'Sand' } }, settings: { generator: 'oklch' } }]);
 
@@ -1219,6 +1234,7 @@ try {
     'showcase: scoped attribute sRGB request with failing anchors': () => checkShowcase(out4, j4),
     'showcase: APCA-override anchored request': () => checkShowcase(out5, j5),
     'neutrals: default run byte-identical to the recorded digest (system.css, system.json)': () => checkDigest(css1, json1Text),
+    'neutrals: default run byte-identical with every Math result one ulp off (system.css, system.json)': () => checkUlpStable(out1),
     'neutrals: default run has no split families, roles or fields': () => checkNoSplit(j1),
     'neutrals: roles mapped to ground / surface / ink, gray an alias of ink (cross, tinted, anchored)': () => [...checkNeutralRoles(j6), ...checkNeutralRoles(j7), ...checkNeutralRoles(j8)],
     'neutrals: families regenerated from their specs, surface lifted, cross swaps in dark (cross, tinted)': () => [...checkNeutralSources(j6), ...checkNeutralSources(j7)],
