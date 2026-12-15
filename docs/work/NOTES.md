@@ -539,3 +539,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/skills/ui-geometry/SKILL.md Commands and Files sections reword lines unrelated to T-1036 (for example the derive.test.mjs and observe.test.mjs descriptions); harmless but not called for.
 - note: the derive.mjs fix is a real emit bug (`2 * round(...)` bare product, unparseable in Chrome) found by this check; the 1.0.47 "Still UNVERIFIED" item is now verified, and the factory may want a changelog line.
+
+## T-1037: Release CI runs the design gate (2026-12-14)
+
+- note: plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs:66 the `CI`-set path (--no-sandbox, --disable-dev-shm-usage) was not exercised locally; the factory's post-land dispatch of release-check.yml is the first proof it works on ubuntu-24.04.
+- note: plugins/design/AGENTS.md:16 says "keep all three on the next sync" while now listing four local differences.

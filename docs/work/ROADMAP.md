@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1037 | [1037-ci-design-gate](https://github.com/kimgranlund/nonoun-work/issues/164) | Release CI runs the design gate | chore | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1000 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1001 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
