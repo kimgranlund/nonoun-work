@@ -1,7 +1,7 @@
 import fs from'node:fs';import path from'node:path';import assert from'node:assert/strict';import{createRequire}from'node:module';import{root}from'./token-index.mjs';
 const[pw,out]=process.argv.slice(2);if(!out||fs.existsSync(out))throw Error('Fresh output directory required');fs.mkdirSync(out,{recursive:true});const read=f=>fs.readFileSync(path.join(root,f),'utf8');const b=await createRequire(import.meta.url)(pw).chromium.launch();
 try{const page=await b.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const all=read('assets/recipes/components.html');
- const markup=all.slice(all.indexOf('<section class="card__root section__flow"><h2>Searchable selection'),all.lastIndexOf('</main>'));
+ const heading=all.indexOf('<h2>Searchable selection</h2>'),start=all.lastIndexOf('<section',heading),end=all.lastIndexOf('</main>');assert(heading>0&&start>=0&&end>heading,'components.html lost its Searchable selection section');const markup=all.slice(start,end);
  const css=['assets/foundation/ultimate-tokens/colors.css','assets/foundation/ultimate-tokens/typography.css','assets/foundation/maison/geometry.css','assets/foundation/maison/layout.css','assets/wireframe.css'].map(read).join('\n');
  await page.setContent(`<style>${css}</style><div data-unit-id="workflow" data-variant-id="A">${markup}</div>`);
  await page.addScriptTag({content:read('assets/prototype-runtime.js')+'\n'+read('assets/recipes/components.js')+'\n'+read('assets/recipes/workflow-controller.js')+'\nregisterWorkflowExample("workflow");prototypeMount(document,false);'});

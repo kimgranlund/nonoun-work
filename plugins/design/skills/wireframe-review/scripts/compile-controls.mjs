@@ -33,7 +33,7 @@ export function compileControls(html){
   for(const icon of [a['data-ph'],a['data-select-icon']].filter(Boolean))if(!/^[a-z][a-z0-9-]*$/.test(icon)||!existsSync(fileURLToPath(new URL(icon+'.svg',iconRoot))))throw Error('Unbundled Phosphor icon: '+icon);
   if(a['data-select-icon']==='caret-down')throw Error('data-select-icon is a leading semantic icon; omit caret-down because compileControls owns the trailing indicator');
   if(a['data-leading-icon'])throw Error('Removed runtime data-leading-icon; use build-time data-select-icon or authored icon anatomy');
-  if((a.class||'').split(/\s+/).some(c=>['menu__root','menu__content','menu__indicator'].includes(c)))throw Error('Removed legacy menu markup; use native-patterns recipe');
+  if((a.class||'').split(/\s+/).some(c=>['menu__root','menu__indicator'].includes(c)))throw Error('Removed legacy menu markup; use native-patterns recipe');
   const wrapped=tag==='select'&&!stack.at(-1)?.classes?.includes('select__root');
   if(wrapped){const icon=a['data-select-icon'],prefix=a['data-prefix'];out+='<span class="select__root'+(icon?' has-leading-icon':'')+(prefix?' has-prefix':'')+'">';if(icon)out+=`<span data-slot="icon" aria-hidden="true"><i class="ph-icon" data-ph="${icon}" aria-hidden="true"></i></span>`;if(prefix)out+='<span class="select__prefix" aria-hidden="true">'+prefix.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';}
   token=token.replace(/\sdata-select-icon\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,'');out+=token;

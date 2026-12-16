@@ -30,16 +30,23 @@ try{
  await page.emulateMedia({colorScheme:'light'});assert.equal(await surface(),light);
  console.log('PASS scheme toggle, iframe inheritance, new frames, reload persistence and System preference.');
  const freshFrame=await (await page.locator('iframe').first().elementHandle()).contentFrame();await freshFrame.waitForSelector('button');
- const artifactChecks=await freshFrame.evaluate(()=>{
-   const errors=[],button=document.querySelector('button'),style=getComputedStyle(button),label=getComputedStyle(button.querySelector('[data-slot=label]'));
-   for(const [actual,expected] of [[style.height,'32px'],[style.paddingLeft,'8px'],[style.fontSize,'14px'],[style.columnGap,'4px'],[style.borderRadius,'21px'],[label.paddingLeft,'4px']])if(actual!==expected)errors.push([actual,expected]);
-   const outer=document.createElement('div');outer.dataset.tier='product';outer.dataset.scale='lg';const inner=document.createElement('div');inner.dataset.size='sm';inner.dataset.radius='sharp';inner.innerHTML='<button><span data-slot="icon"><svg></svg></span><span data-slot="label">Nested</span><span data-slot="indicator"><svg></svg></span></button>';outer.append(inner);document.body.append(outer);
+ // Expected lengths come from the generated geometry (assets/foundation/maison/geometry.json, product tier) and the
+ // contract in references/geometry-spacing.md: outer button inset m includes the border, label padding m/2, zero
+ // internal slot gaps, Sharp radius by default, card inset 3m; data-curvature drives curvature (round: 2I + m, capped
+ // at h/2). The nested axes are product lg/sm.
+ const geometry=JSON.parse(readFileSync(join(root,'assets/foundation/maison/geometry.json'),'utf8')).tiers.product,cells={md:geometry['md/md'],nested:geometry['lg/sm']};
+ const artifactChecks=await freshFrame.evaluate(({md,nested})=>{
+   const errors=[],px=v=>`${v}px`,button=document.querySelector('button'),style=getComputedStyle(button),label=getComputedStyle(button.querySelector('[data-slot=label]'));
+   button.style.transition='none';
+   const inset=s=>px(parseFloat(s.paddingLeft)+parseFloat(s.borderLeftWidth));
+   for(const [actual,expected] of [[style.height,px(md.height)],[inset(style),px(md.margin)],[style.fontSize,px(md.text)],[style.columnGap,'0px'],[style.borderRadius,'0px'],[label.paddingLeft,px(md.margin/2)]])if(actual!==expected)errors.push([actual,expected]);
+   const outer=document.createElement('div');outer.dataset.tier='product';outer.dataset.scale='lg';const inner=document.createElement('div');inner.dataset.size='sm';inner.dataset.curvature='round';inner.innerHTML='<button><span data-slot="icon"><svg></svg></span><span data-slot="label">Nested</span><span data-slot="indicator"><svg></svg></span></button>';outer.append(inner);document.body.append(outer);
    const b=inner.firstChild,s=getComputedStyle(b),icon=getComputedStyle(b.querySelector('[data-slot=icon] svg')),glyph=getComputedStyle(b.querySelector('[data-slot=indicator] svg'));
-   for(const [actual,expected] of [[s.height,'28px'],[s.paddingLeft,'7px'],[s.fontSize,'13px'],[s.borderRadius,'4.875px'],[icon.width,'14px'],[glyph.width,'13px']])if(actual!==expected)errors.push([actual,expected]);
+   for(const [actual,expected] of [[s.height,px(nested.height)],[inset(s),px(nested.margin)],[s.fontSize,px(nested.text)],[s.borderRadius,px(Math.min(3*nested.margin,nested.height/2))],[icon.width,px(nested.icon)],[glyph.width,px(nested.glyph)]])if(actual!==expected)errors.push([actual,expected]);
    b.focus();if(getComputedStyle(b).borderLeftColor!=='rgba(0, 0, 0, 0)')errors.push('focus border');
-   const card=document.createElement('div');card.className='card__root';document.body.append(card);const cs=getComputedStyle(card);if(cs.paddingLeft!=='32px'||cs.borderRadius!=='27px')errors.push('card geometry');
-   document.documentElement.style.setProperty('--ui-action','rgb(1, 2, 3)');if(getComputedStyle(button).backgroundColor!=='rgb(1, 2, 3)')errors.push('theme override');document.documentElement.style.removeProperty('--ui-action');outer.remove();card.remove();return errors;
- });assert.deepEqual(artifactChecks,[]);console.log('PASS iframe control defaults, independent nested axes, icon/glyph sizes, focus border, card geometry, and theme override.');
+   const card=document.createElement('div');card.className='card__root';document.body.append(card);const cs=getComputedStyle(card);if(px(parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth))!==px(3*md.margin)||cs.borderRadius!=='0px')errors.push(['card geometry',cs.paddingLeft,cs.borderRadius]);
+   document.documentElement.style.setProperty('--ui-action','rgb(1, 2, 3)');if(getComputedStyle(button).backgroundColor!=='rgb(1, 2, 3)')errors.push('theme override');document.documentElement.style.removeProperty('--ui-action');button.style.removeProperty('transition');outer.remove();card.remove();return errors;
+ },cells);assert.deepEqual(artifactChecks,[]);console.log('PASS iframe control defaults, independent nested axes, icon/glyph sizes, focus border, card geometry, and theme override.');
  assert.equal(await page.locator('.page-map').count(),2);assert.equal(await page.locator('#review-panel').getAttribute('data-scope'),'global');
  await page.locator('#summary').fill('Global feedback survives navigation');
  await page.getByRole('combobox',{name:'Review section on Home proposal A',exact:true}).selectOption({label:'Hero'});assert.equal(await page.locator('#unit').inputValue(),'hero');assert.equal(await page.locator('#review-panel').getAttribute('data-scope'),'context');
@@ -61,9 +68,11 @@ try{
  assert(Math.abs(await page.locator('.workspace > main').evaluate(e=>e.scrollTop)-beforeChoiceY)<2,'page scroll changed after choosing on a lower row');
  await page.locator('#page').selectOption('home');
  console.log('PASS lower-page selection preserves scroll through asynchronous frame layout.');
- const spacing=await page.evaluate(()=>{
+ // Shell controls use the product md scale; each size's inset and height come from the generated geometry.
+ const shellSizes=['sm','md','lg'].map(size=>[size,geometry[`md/${size}`].margin,geometry[`md/${size}`].height]);
+ const spacing=await page.evaluate(sizes=>{
    const failures=[];
-   for(const [size,inset,height] of [['sm',5.5,24],['md',8,32],['lg',10,40]]){
+   for(const [size,inset,height] of sizes){
      document.documentElement.dataset.size=size;
      for(const button of document.querySelectorAll('button')){
        const style=getComputedStyle(button),label=button.querySelector(':scope > [data-slot=label]');
@@ -76,7 +85,7 @@ try{
      }
    }
    document.documentElement.dataset.size='md';return failures;
- });assert.deepEqual(spacing,[]);
+ },shellSizes);assert.deepEqual(spacing,[]);
  await page.keyboard.press('Tab');
  for(const selector of ['#open-feedback','#reviewer','#filter','#summary']){
    const control=page.locator(selector);

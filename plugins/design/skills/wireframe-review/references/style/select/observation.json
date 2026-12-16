@@ -24,11 +24,11 @@
     },
     {
       "path": "scripts/compile-controls.mjs",
-      "sha256": "90ddc0034be4680444ad23da02b70b91e12e072baee12fdd4e1ace638250f556"
+      "sha256": "dcff4318979fd32224ae892dcfcec8974a3709337ff8b198ad4e59317ff4282a"
     },
     {
       "path": "assets/wireframe.css",
-      "sha256": "fc694a883a2f831485f77a63a156c3099560c8c2ab28ffed7e32f5f82cad548a"
+      "sha256": "73b278786332bae21f1aca86b925a6d26c420381f812bae58f5fd759609778f3"
     },
     {
       "path": "assets/foundation/maison/geometry.css",

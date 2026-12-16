@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The design browser gate (T-1043, T-1047): runs the design skills' Playwright checks that scripts/check-design.sh
+# The design browser gate (T-1043, T-1047, T-1050): runs the design skills' Playwright checks that scripts/check-design.sh
 # lists under SKIPS, as plugins/design/AGENTS.md › Checks describes. check-design.sh stays Playwright-free; this script
 # needs a scratch Playwright project made outside the repository:
 #   mkdir <scratch> && cd <scratch> && npm init -y && npm i playwright && npx playwright install chromium firefox webkit
@@ -78,17 +78,22 @@ check-authoring-starter.mjs
 check-composition-specimens.mjs
 check-compound-save.mjs
 check-control-boundary-contrast.mjs
+check-declarations.mjs
 check-delivery-integration.mjs
 check-delivery-remediation.mjs
 check-extended-controller.mjs
+check-focus-replacement.mjs
 check-generation-pipeline.mjs
 check-native-patterns.mjs
 check-preventive-lint.mjs
+check-product-foundation.mjs
 check-proposal-count.mjs
 check-select-contract.mjs
 check-shell-fallback.mjs
+check-shell.mjs
 check-style-contract.mjs
-check-transfer-drift.mjs'
+check-transfer-drift.mjs
+check-workflow-controller.mjs'
 # Each wireframe-review check that loads Playwright and is not run here, as "<file>|<reason>".
 WR_LEFT_OUT='check-blank-frame-regression.mjs|needs two built sheet folders (OLD NEW PLAYWRIGHT REPORT)
 check-choice-context-parity.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
@@ -97,26 +102,21 @@ check-component-catalog.mjs|needs a built and a baseline sheets folder (NEW BASE
 check-component-review-routing.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-component-static-fallback.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-composition-source.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
-check-declarations.mjs|takes PLAYWRIGHT but fails on the current tree (build.mjs: Removed legacy menu markup); run it here once fixed
 check-demo-suite.mjs|needs a built demo suite folder (SUITE PLAYWRIGHT)
 check-demonstration-guidance.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-extended-generated.mjs|needs a generated artifact folder (GENERATED PLAYWRIGHT REPORT)
-check-focus-replacement.mjs|takes PLAYWRIGHT OUTPUT but fails on the current tree (assert ring(track)&&transparent(track)); run it here once fixed
 check-gaps-delivery.mjs|needs an output folder and a work register (OUTPUT REGISTER PLAYWRIGHT REPORT)
 check-generation-history.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-index-source-chain.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-page-rhythm.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT)
-check-product-foundation.mjs|takes PLAYWRIGHT OUTPUT but fails on the current tree (build.mjs: Removed legacy menu markup); run it here once fixed
 check-runtime-startup.mjs|needs a manifest and its artifact (MANIFEST HTML PLAYWRIGHT REPORT)
 check-semantic-colors.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-sheet-fallback.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-sheet-link-switch.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-sheets.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT)
-check-shell.mjs|takes PLAYWRIGHT but fails on the current tree (a padding deepEqual after the scheme toggle pass); run it here once fixed
 check-staged-focus.mjs|needs a generated artifact folder (GENERATED PLAYWRIGHT REPORT)
 check-static-select.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT)
 check-token-rhythm.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
-check-workflow-controller.mjs|takes PLAYWRIGHT OUTPUT but fails on the current tree (fill [name=contact] times out); run it here once fixed
 check-workflow-generated.mjs|needs a generated artifact folder (GENERATED PLAYWRIGHT REPORT)'
 
 wrdir="$skills/wireframe-review"
