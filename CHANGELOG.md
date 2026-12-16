@@ -12,6 +12,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `wireframe-review`: the control compiler no longer bans `menu__content` (still used by every menu recipe), the switch track drops `border-color` from its focus transition like every other control, and five Playwright checks whose expectations had gone stale now pass; the browser gate runs all five (T-1050).
 - `ui-geometry` `--emit css --preset affine-editorial` writes its four nested corner rows exactly at 10 and 11 px, and `check-emit-browser.mjs` checks the editorial preset (T-1049).
 
 ## [1.0.50] - 2026-12-15
