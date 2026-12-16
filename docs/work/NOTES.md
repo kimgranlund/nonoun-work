@@ -583,3 +583,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: .sdlc/runtime/tasks/1048-cloud-ticket-drafts/red-checkpoint.jsonl:1 records exit 127 (command not found, span `tickets.py selftest`) as `"result":"red"`, and `redck.py deviations` prints nothing for it.
 - note: plugins/sdlc/scripts/tickets.py:3361 ROUTER_WORK_ALLOWED does not name `drafts/` (0 matches) while TOP_ALLOWED now allows `.sdlc/drafts`; under `work_root` the drafts go to the work root, so nothing depends on it.
 - note: docs/work/1048-cloud-ticket-drafts/handoff.md:1 `tickets.py check` warns `T-1048 is open but commit 54bd862ef on origin/main starts with "T-1048:"`, from the scope commit's subject on main.
+
+## T-1050: Five wireframe-review Playwright checks pass and the browser gate runs them (2026-12-15)
+
+- note: the solo's open items stand as follow-up candidates: `data-radius` is documented in shell-foundations.md and artifact-styling.md but maps to nothing in the CSS, and references/style/native-first.md still calls prototype-controller.js the "draft/approval/save/restore examples" although it is the minimal counter.
+- note: the full gate run takes about 14 minutes, so it cannot be run as one foreground call under the 600 s cap.

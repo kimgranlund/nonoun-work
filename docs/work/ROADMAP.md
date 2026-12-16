@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1050 | [1050-wireframe-playwright-reds](https://github.com/kimgranlund/nonoun-work/issues/177) | Five wireframe-review Playwright checks pass and the browser gate runs them | bug | L2 | P2 | T-1047 | 🟡 claimed |
 
-Closed: 1010 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1011 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
