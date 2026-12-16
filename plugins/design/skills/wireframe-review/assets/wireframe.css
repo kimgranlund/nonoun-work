@@ -924,7 +924,7 @@ a.nav__item,a.record-choice__root { transition-property:box-shadow,outline-color
 
 /* Only the visible focus owner trades its border for the flush ring. */
 :root:not([data-focus-modality=pointer]) :is(:focus-visible,.input-group__root:has(input:focus-visible),.select__root.has-prefix:has(select:focus-visible),.disclosure__root:has(> summary:focus-visible)) { border-color:transparent !important; outline-offset:var(--m-focus-ring-offset); transition-property:box-shadow,opacity; }
-:root:not([data-focus-modality=pointer]) .switch__root > input:focus-visible + .switch__control { border-color:transparent !important; }
+:root:not([data-focus-modality=pointer]) .switch__root > input:focus-visible + .switch__control { border-color:transparent !important; transition-property:background-color,color,outline-color,box-shadow,opacity; }
 
 /* BEGIN MATHEMATICAL CURVATURE */
 [data-curvature=sharp] { --curve-baseline:0; --curve-allowance:0; }

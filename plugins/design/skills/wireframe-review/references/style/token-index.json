@@ -918,7 +918,7 @@
     },
     "profile": {
       "source": "assets/wireframe.css",
-      "sha256": "fc694a883a2f831485f77a63a156c3099560c8c2ab28ffed7e32f5f82cad548a",
+      "sha256": "73b278786332bae21f1aca86b925a6d26c420381f812bae58f5fd759609778f3",
       "names": [
         "--button-border-width",
         "--button-compensation",
