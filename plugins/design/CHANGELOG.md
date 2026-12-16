@@ -4,8 +4,15 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-16
+
+### Added
+
+- `wireframe-review`: `check-review-patterns.mjs <scratch> [engines]` renders the four review-pattern families through Playwright in Chromium, Firefox and WebKit; the evidence lines in `review-patterns.md` and `contract.json` name all three (T-1046).
+
 ### Fixed
 
+- `wireframe-review`: `compile-controls.mjs` no longer bans `menu__content`, which `class-naming.md`, `wireframe.css` and every menu recipe use (only `menu__root` and `menu__indicator` stay banned); the switch track's focus border drops `border-color` from its transition like every other control; `check-declarations`, `check-product-foundation`, `check-shell`, `check-focus-replacement` and `check-workflow-controller` had stale expectations and now pass (T-1050).
 - `ui-geometry`: `--emit css --preset affine-editorial` writes its four nested corner rows (r_o, r_s, r_row and the hosted ring radius) exactly at 10 and 11px as clamp(r/2, max(r − M, M), r) through `var()`, where 1.0.50 marked them approximate, and `scripts/check-emit-browser.mjs` checks affine-editorial like the other presets; the other presets emit byte for byte as before (T-1049).
 
 ## [0.13.0] - 2026-12-15

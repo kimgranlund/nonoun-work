@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.51] - 2026-12-16
+
 ### Added
 
 - sdlc: in a Claude Code cloud thread, `tickets.py new` writes a ticket draft under `docs/work/drafts/` for the session to commit and push on its `claude/` branch, instead of refusing on the proxy's 403; `tickets.py drafts --apply` in a local session files each draft as a numbered ticket with its issue and removes it, refusing a malformed draft by name (T-1048).
