@@ -24,7 +24,7 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 
 [Validation proportional to the change](docs/references/maintainer-guide.md#validation-proportional-to-the-change) and [Completion](docs/references/maintainer-guide.md#completion).
 
-<!-- sdlc:routes:start v1 sha256:dbb4504bbe7e -->
+<!-- sdlc:routes:start v1 sha256:dd2a4048c3c2 -->
 ## Folder routes
 
 - `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; [INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there
@@ -32,7 +32,7 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 - `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; [INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or changing a file there
 - `docs/goals/`: [CONTEXT.md](docs/goals/CONTEXT.md) first; [INDEX.md](docs/goals/INDEX.md) to find a file
 - `docs/kpi/`: [CONTEXT.md](docs/kpi/CONTEXT.md) first; [INDEX.md](docs/kpi/INDEX.md) to find a file
-- `docs/other/`: [CONTEXT.md](docs/other/CONTEXT.md) first; [INDEX.md](docs/other/INDEX.md) to find a file
+- `docs/other/`: [CONTEXT.md](docs/other/CONTEXT.md) first
 - `docs/planning/`: [CONTEXT.md](docs/planning/CONTEXT.md) first; [INDEX.md](docs/planning/INDEX.md) to find a file
 - `docs/planning/generative-constructs/`: [CONTEXT.md](docs/planning/generative-constructs/CONTEXT.md) first; [INDEX.md](docs/planning/generative-constructs/INDEX.md) to find a file
 - `docs/planning/repo-onboarding/`: [CONTEXT.md](docs/planning/repo-onboarding/CONTEXT.md) first; [INDEX.md](docs/planning/repo-onboarding/INDEX.md) to find a file
