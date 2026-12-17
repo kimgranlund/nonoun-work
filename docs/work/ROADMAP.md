@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1055 | [1055-app-as-cli-door-testing](https://github.com/kimgranlund/nonoun-work/issues/206) | app-as-cli: shared door case file, stateless doors, door as a function | feature | L2 | P2 | none | 🔵 ready |
+| T-1055 | [1055-app-as-cli-door-testing](https://github.com/kimgranlund/nonoun-work/issues/206) | app-as-cli: shared door case file, stateless doors, door as a function | feature | L2 | P2 | none | 🟡 claimed |
 | T-1056 | [1056-app-as-cli-protocol-doors](https://github.com/kimgranlund/nonoun-work/issues/207) | app-as-cli: MCP, WebMCP and in-app chat doors | feature | L2 | P2 | none | 🔵 ready |
 | T-1057 | [1057-app-as-cli-kernel-actor](https://github.com/kimgranlund/nonoun-work/issues/208) | app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits | feature | L2 | P2 | none | 🔵 ready |
 | T-1058 | [1058-app-as-cli-names-registry](https://github.com/kimgranlund/nonoun-work/issues/209) | app-as-cli: tool names, contract lock, domain catalog, generated registry and typed API | feature | L2 | P2 | none | 🔵 ready |
