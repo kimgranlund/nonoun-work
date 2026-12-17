@@ -59,7 +59,7 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Check:* every op name matches the pattern. An old name still runs and warns. An unknown word lands in the queue, not in an op.
 - *Where it bends:* once a model and saved scripts depend on a name, renaming it is a breaking API change. Treat the verb list as public.
 
-Naming choices, host actions (effects per host, `unavailable`), input spellings, id lookups and contract locks: [language details](references/language.md).
+Naming choices, host actions (effects per host, `unavailable`), input spellings and id lookups: [language details](references/language.md). Tool names, the contract lock and its CI check, the registry file and the typed API: [registry](references/registry.md).
 
 ### B. The kernel
 
@@ -113,7 +113,7 @@ Plans, script formats, replay drift, one digest per runtime, pipes and stub tool
 
 ### D. The doors
 
-Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP, WebMCP or chat [the protocol notes](references/protocols.md), before building or auditing a door. Gesture-gated acts: [the policy gate](references/policy-gate.md).
+Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) with its domain catalog, and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP, WebMCP or chat [the protocol notes](references/protocols.md), before building or auditing a door. Gesture-gated acts: [the policy gate](references/policy-gate.md).
 
 ### E. Growth
 
@@ -177,4 +177,4 @@ Then answer the ten questions. Each "no" marks a place where one interface knows
 
 ## Lineage
 
-These are classic patterns that pay off together once the newest user reads and writes text: Command (taken literally as data), Memento (undo records that are readable steps), Interpreter (one grammar, layers compiling down), Facade (one session surface), Ports and Adapters (doors over one core), Pipes and Filters (handles, not text), Strategy (swappable algorithms behind one interface), CQRS at the tool boundary (separate read and write tools, one model), and a policy decision point (the gate). Each analogy breaks somewhere; the "where it bends" lines above are those breaks, and they are where the design decisions live.
+The classic patterns behind the parts, and where each analogy breaks: [lineage](references/lineage.md).
