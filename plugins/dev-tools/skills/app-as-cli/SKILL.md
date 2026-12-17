@@ -59,6 +59,8 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Check:* every op name matches the pattern. An old name still runs and warns. An unknown word lands in the queue, not in an op.
 - *Where it bends:* once a model and saved scripts depend on a name, renaming it is a breaking API change. Treat the verb list as public.
 
+Naming choices, host actions, input spellings, id lookups and contract locks: [language details](references/language.md).
+
 ### B. The kernel
 
 **B1. Layers that compile to primitives**
@@ -78,6 +80,8 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Steps:* Every call carries a caller kind (person, agent, ci, …) set by the surface, never by the caller. One function, `decide(caller, act, settings) → direct | propose | refuse`, with the reason, reads a table keyed by caller and by what the act does (read, small edit, large edit, ops on an always-propose list, export, delete). A proposal is a previewable diff the person accepts whole or in part. A few acts belong to the person alone (delete, free storage, discard unsaved work, accept an export); the agent is refused with a teaching error that names the command for the person to run.
 - *Check:* one test per table cell. Negative controls: an agent call claiming to be the person is still the agent; a proposal-only act through `commit` is refused.
 - *Where it bends:* a proposal changes the result's type (applied vs proposed), so every caller must understand both. Decide the thresholds (how many targets before propose) as settings, not code.
+
+Side doors, caller versus surface, replay marks and edits made at once: read [the policy gate](references/policy-gate.md) before writing the caller table.
 
 **B4. Dry runs and one diff format**
 - *Intent:* any caller can see what a line would do, and throw it away.
@@ -105,9 +109,11 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Check:* every write op is run by at least one passing case. The negative controls fail.
 - *Where it bends:* there are many right ways to do most edits. Comparing calls to a golden transcript fails good runs and passes lucky ones.
 
+Plans, script formats, replay drift, pipes and stub tools: [replay](references/replay.md).
+
 ### D. The doors
 
-Surface manifest (D1), thin adapters (D2), self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md) before building or auditing an interface (CLI, MCP, CI, a browser tab).
+Surface manifest (D1), thin adapters (D2), self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP or WebMCP [the protocol notes](references/protocols.md), before building or auditing an interface (CLI, MCP, CI, a browser tab).
 
 ### E. Growth
 
