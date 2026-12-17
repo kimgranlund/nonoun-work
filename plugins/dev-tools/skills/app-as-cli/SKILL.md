@@ -109,11 +109,11 @@ Side doors, caller versus surface, replay marks and edits made at once: read [th
 - *Check:* every write op is run by at least one passing case. The negative controls fail.
 - *Where it bends:* there are many right ways to do most edits. Comparing calls to a golden transcript fails good runs and passes lucky ones.
 
-Plans, script formats, replay drift, pipes and stub tools: [replay](references/replay.md).
+Plans, script formats, replay drift, one digest per runtime, pipes and stub tools: [replay](references/replay.md).
 
 ### D. The doors
 
-Surface manifest (D1), thin adapters (D2), self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP or WebMCP [the protocol notes](references/protocols.md), before building or auditing an interface (CLI, MCP, CI, a browser tab).
+Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP or WebMCP [the protocol notes](references/protocols.md), before building or auditing an interface (CLI, MCP, CI, a browser tab).
 
 ### E. Growth
 
