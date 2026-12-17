@@ -3,7 +3,7 @@ id: T-1052
 issue: 179
 title: "context review pass 1: inventory and routing probes"
 type: spike           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,19 @@ Run the first pass of the marketplace context review in `docs/planning/marketpla
 - `probes.jsonl` in the records dir holds one line per probe (arm, set, request, expected, routed skill, cost), with both arms complete or the run stopped by the budget rule.
 - `docs/reports/2026-12-17-context-review.md` scores rubrics A, C and D and the static criteria of B per plugin, with A2 and A3 from the probes. Every finding row carries an evidence pointer and [V] or [U]; B1, B4, B6 and C5 are marked `not run`.
 - `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+
+## Outcome
+
+2026-12-17 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 31424f46a771
+- Changed: see commits
+- Commits: 786f4ec T-1052: verifier corrections; redact personal skills from public evidence; 8fa6387 T-1052: context review pass 1 (inventory, probes, report); 6fc6a09 T-1052: record lane T-1052-t1052
+- Check: 1 `python3 scripts/context_review.py inventory --out .sdlc/runtime/tasks/<this folder>/inventory.js...: pass
+- Check: 2 `python3 scripts/context_review.py selftest` exits 0 and includes a negative control (a 1,600-cha...: pass
+- Check: 3 `probes.jsonl` holds one line per probe (arm, set, request, expected, routed skill, cost), both a...: pass
+- Check: 4 `docs/reports/2026-12-17-context-review.md` scores rubrics A, C and D and the static criteria of ...: pass
+- Check: 5 `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors: pass
+- Follow-up: fix-now: docs/reports/2026-12-17-context-review.md:22 says the first 35... -> notes.md
+- Follow-up: fix-now: docs/reports/2026-12-17-context-review.md:24 and :167 say 34 probes... -> notes.md
+- Follow-up: fix-now: docs/reports/2026-12-17-context-review.md:151 says "the 13 blocking... -> notes.md
+- Follow-up: decide: docs/reports/2026-12-17-context-review.md:78 the B table scores... -> notes.md
+- Follow-up: decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.tx... -> notes.md

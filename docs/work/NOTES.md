@@ -592,3 +592,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1053: Ship code-projects 0.2.0 as the seventh plugin (2026-12-17)
 
 - note: plugins/code-projects/README.md has no marketplace install line; `claude plugin validate .` flags it as advice only.
+
+## T-1052: context review pass 1: inventory and routing probes (2026-12-17)
+
+- fix-now: docs/reports/2026-12-17-context-review.md:22 says the first 35 clean probes ran without `dontAsk`; the init lines in `probes.jsonl` show 37 clean probes with permission mode `default`. No route or score depends on it.
+- fix-now: docs/reports/2026-12-17-context-review.md:24 and :167 say 34 probes tried `Bash` or `Grep`; the 34 is right, but the tools were `Bash` 27, `Grep` 5 and `Glob` 4, and 2 probes tried `Glob` alone.
+- fix-now: docs/reports/2026-12-17-context-review.md:151 says "the 13 blocking hooks" of `sdlc`; `plugins/sdlc/adapters/claude/hooks.json` holds 14 PreToolUse commands, 11 of them `block-*` scripts. The row's claim (project threads and cloud named nowhere) holds: 0 hits for either word in `plugins/sdlc/HARNESS-NOTES.md` and `docs/references/claude-hooks.md`.
+- decide: docs/reports/2026-12-17-context-review.md:78 the B table scores B-G3 `pass` for `context`, `design`, `dev-tools` and `brand-design` and B7 `2` for five plugins, and B3 `1` for `sdlc`, `context`, `design` and `rsi`, with no finding row and no stated [V] or [U]; the B-G3 grep the report names covers `plugins/rsi` only. Add a row or mark those cells [U].
+- decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.txt:13 the committed as-installed listing carries the names and descriptions of this machine's personal skills (`i-have-adhd` at :13, `rag-board` at :20, 21 in all). No home path is in any committed evidence file; decide whether the personal skill text belongs in the repo.

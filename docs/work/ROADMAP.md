@@ -5,9 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1052 | [1052-context-review-pass-1](https://github.com/kimgranlund/nonoun-work/issues/179) | context review pass 1: inventory and routing probes | spike | L3 | P2 | none | 🟡 claimed |
 
-Closed: 1013 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1014 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -17,3 +16,5 @@ Closed: 1013 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:651 the `--containers` Page row prints `G = M / 2 = 15px` for affine at n 14 while the row `layout.grid.g` and its `source` line give 10. Same output at Base sha. (from T-1021: ui-geometry affine preset refit to Affine UI 0.43.0 (2026-12-14))
 - decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:147 two kit lengths outside issue #133 have no `source` line and differ at n 14: `--control-row-gap` max(2M, 4px) = 10 against the control row gap 5, and the gap between surfaces H = 30 (kit `geometry.css:231`) against G = 10. The builder reported both; I confirmed the kit side. (from T-1021: ui-geometry affine preset refit to Affine UI 0.43.0 (2026-12-14))
 - decide: .sdlc/runtime/tasks/1048-cloud-ticket-drafts/red-checkpoint.jsonl:1 records exit 127 (command not found, span `tickets.py selftest`) as `"result":"red"`, and `redck.py deviations` prints nothing for it. (from T-1048: Cloud threads file ticket drafts that a local session files (2026-12-15))
+- decide: docs/reports/2026-12-17-context-review.md:78 the B table scores B-G3 `pass` for `context`, `design`, `dev-tools` and `brand-design` and B7 `2` for five plugins, and B3 `1` for `sdlc`, `context`, `design` and `rsi`, with no finding row and no stated [V] or [U]; the B-G3 grep the report names covers `plugins/rsi` only. Add a row or mark those cells [U]. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
+- decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.txt:13 the committed as-installed listing carries the names and descriptions of this machine's personal skills (`i-have-adhd` at :13, `rag-board` at :20, 21 in all). No home path is in any committed evidence file; decide whether the personal skill text belongs in the repo. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
