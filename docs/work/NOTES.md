@@ -600,3 +600,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - fix-now: docs/reports/2026-12-17-context-review.md:151 says "the 13 blocking hooks" of `sdlc`; `plugins/sdlc/adapters/claude/hooks.json` holds 14 PreToolUse commands, 11 of them `block-*` scripts. The row's claim (project threads and cloud named nowhere) holds: 0 hits for either word in `plugins/sdlc/HARNESS-NOTES.md` and `docs/references/claude-hooks.md`.
 - decide: docs/reports/2026-12-17-context-review.md:78 the B table scores B-G3 `pass` for `context`, `design`, `dev-tools` and `brand-design` and B7 `2` for five plugins, and B3 `1` for `sdlc`, `context`, `design` and `rsi`, with no finding row and no stated [V] or [U]; the B-G3 grep the report names covers `plugins/rsi` only. Add a row or mark those cells [U].
 - decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.txt:13 the committed as-installed listing carries the names and descriptions of this machine's personal skills (`i-have-adhd` at :13, `rag-board` at :20, 21 in all). No home path is in any committed evidence file; decide whether the personal skill text belongs in the repo.
+
+## T-1055: app-as-cli: shared door case file, stateless doors, door as a function (2026-12-17)
+
+- note: the new sections add no em dashes (`git diff | grep '^+' | grep '—'` finds none), which fits the user's no-em-dash rule.
+- note: the criteria are documentation claims, so there is no runtime behavior to observe. Each ask-to-text mapping above was checked against the issue text. The builder's claims were not taken on trust.

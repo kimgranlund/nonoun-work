@@ -3,7 +3,7 @@ id: T-1055
 issue: 206
 title: "app-as-cli: shared door case file, stateless doors, door as a function"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,15 @@ Every door is thin and testable as a data contract: a checked-in shared case fil
 - No reference names a source app: `grep -rniE 'stemma|noise' plugins/dev-tools/skills/app-as-cli` exits 1.
 - Each new section is reachable from a SKILL.md pointer.
 - `python3 scripts/check-packaging.py` prints `PASS` and `git diff --check` is clean.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c96ecc3baf4a
+- Changed: see commits
+- Commits: 0ef8c1c T-1055: app-as-cli door case file, stateless doors, door as a function; ab681aa T-1055: record lane T-1055-t1055
+- Check: 1 Each missing ask in the triage rows is in the skill text, with a check and a negative control whe...: pass
+- Check: 2 `grep -rniE 'stemma|noise' plugins/dev-tools/skills/app-as-cli` exits 1: pass
+- Check: 3 Each new section is reachable from a SKILL.md pointer: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints `PASS` and `git diff --check` is clean: pass
+- Follow-up: note: the new sections add no em dashes git diff | grep '^+' | grep '—'... -> notes.md
+- Follow-up: note: the criteria are documentation claims, so there is no runtime... -> notes.md
