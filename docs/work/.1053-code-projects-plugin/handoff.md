@@ -3,7 +3,7 @@ id: T-1053
 issue: 180
 title: "Ship code-projects 0.2.0 as the seventh plugin"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,16 @@ Files: `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `A
 - The root `AGENTS.md` and `README.md` say seven plugins and list `code-projects`.
 - `python3 scripts/check-packaging.py` prints `PASS`, `claude plugin validate .` passes, and `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 1008200e2f69
+- Changed: see commits
+- Commits: 61b9e2e T-1053: Files line for the landing scope check; 3bc3e0c T-1053: name the host-loaded root files in the handoff; 67b2db9 T-1053: code-projects 0.2.0 as the seventh plugin; dde947e T-1053: record lane T-1053-t1053
+- Check: 1 plugins/code-projects holds three skills, both manifests (name code-projects, version 0.2.0), AGE...: pass
+- Check: 2 each SKILL.md under 18,000 characters, instructions moves whole sections to references/ with a li...: pass
+- Check: 3 each description names use-when and a NOT clause for the owning neighbour; instructions carries t...: pass
+- Check: 4 root AGENTS.md and README.md say seven plugins and list code-projects: pass
+- Check: 5 check-packaging PASS, `claude plugin validate .` passes, docs_check 0 errors: pass
+- Check: 6 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: plugins/code-projects/README.md has no marketplace install line... -> notes.md

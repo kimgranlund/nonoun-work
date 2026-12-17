@@ -588,3 +588,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the solo's open items stand as follow-up candidates: `data-radius` is documented in shell-foundations.md and artifact-styling.md but maps to nothing in the CSS, and references/style/native-first.md still calls prototype-controller.js the "draft/approval/save/restore examples" although it is the minimal counter.
 - note: the full gate run takes about 14 minutes, so it cannot be run as one foreground call under the 600 s cap.
+
+## T-1053: Ship code-projects 0.2.0 as the seventh plugin (2026-12-17)
+
+- note: plugins/code-projects/README.md has no marketplace install line; `claude plugin validate .` flags it as advice only.
