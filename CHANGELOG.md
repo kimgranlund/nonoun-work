@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `dev-tools`: `app-as-cli` adds `references/hardening.md` (a hardening checklist with one test per item, and a domain gate on the rendered result), and SKILL.md now reaches every reference section (T-1059; #200, #203, #191, #196).
 - `dev-tools`: `app-as-cli` adds `references/registry.md` (tool-name mapping, the contract lock with additive versus breaking rules, the generated registry file and typed API door) and the domain catalog in self-description; Lineage moves whole to `references/lineage.md` (T-1058; #184, #185, #192, #204).
 - `dev-tools`: `app-as-cli` completes the MCP door (output schemas, structuredContent, annotations) and the WebMCP door, adds an in-app chat door section with three ways to hold the model key, and sources each dated protocol line (T-1056; #187, #188, #193).
 - `dev-tools`: `app-as-cli` finishes the host-effect kind (`unavailable`), splits `needs_person` from policy refusals, records the actor on every step with one agent turn as one undo step, and adds concurrency level 3 (T-1057; #181, #182, #189, #190).
