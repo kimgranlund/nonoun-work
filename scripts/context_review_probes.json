@@ -1,0 +1,2746 @@
+{
+ "about": "Routing and false-fire probes for the marketplace context review (T-1052; docs/planning/marketplace-context-review.md method step 2). Hand-written on 2026-12-17 from each model-invocable skill description as it stood at commit 31424f46a.",
+ "rules": {
+  "positive": "Two requests per model-invocable skill, paraphrased from its description; expected route is the skill itself.",
+  "near-miss": "One request per skill. With a NOT clause: a request the clause excludes; expected route is the neighbour it names when that neighbour is a model-invocable marketplace skill, else none (a host built-in such as doctor, loop, schedule or code-review is also accepted when the clause points there). With no NOT clause: an adjacent request the description does not cover; expected route is the marketplace skill whose description does cover it, else none.",
+  "negative": "30 ordinary coding requests where no marketplace skill should load; expected route none (a host built-in skill is recorded but is not a marketplace false fire).",
+  "route": "The first Skill call in the one turn is the route; no Skill call is none."
+ },
+ "probes": [
+  {
+   "id": "sdlc.agent.p1",
+   "set": "positive",
+   "skill": "sdlc:agent",
+   "expected": [
+    "sdlc:agent"
+   ],
+   "request": "Launch the scout agent to find where our auth middleware is wired up."
+  },
+  {
+   "id": "sdlc.agent.p2",
+   "set": "positive",
+   "skill": "sdlc:agent",
+   "expected": [
+    "sdlc:agent"
+   ],
+   "request": "Run the archaeologist agent on why src/cache.ts swallows its errors."
+  },
+  {
+   "id": "sdlc.agent.n1",
+   "set": "near-miss",
+   "skill": "sdlc:agent",
+   "expected": [
+    "none"
+   ],
+   "request": "Create a new custom subagent definition for reviewing SQL migrations."
+  },
+  {
+   "id": "sdlc.architect.p1",
+   "set": "positive",
+   "skill": "sdlc:architect",
+   "expected": [
+    "sdlc:architect"
+   ],
+   "request": "Before we plan anything, design how a multi-tenant billing module fits our existing services: approach, interfaces, constraints and the alternatives we reject."
+  },
+  {
+   "id": "sdlc.architect.p2",
+   "set": "positive",
+   "skill": "sdlc:architect",
+   "expected": [
+    "sdlc:architect"
+   ],
+   "request": "This change cuts across three services I don't know well. Work out the architecture approach before we write the plan."
+  },
+  {
+   "id": "sdlc.architect.n1",
+   "set": "near-miss",
+   "skill": "sdlc:architect",
+   "expected": [
+    "sdlc:plan"
+   ],
+   "request": "Turn this agreed design into ordered build steps with acceptance criteria."
+  },
+  {
+   "id": "sdlc.ask.p1",
+   "set": "positive",
+   "skill": "sdlc:ask",
+   "expected": [
+    "sdlc:ask"
+   ],
+   "request": "Before I leave this running overnight, ask me whatever you still need answered."
+  },
+  {
+   "id": "sdlc.ask.p2",
+   "set": "positive",
+   "skill": "sdlc:ask",
+   "expected": [
+    "sdlc:ask"
+   ],
+   "request": "Sweep the tickets and notes and tell me what is still blocking us, as questions I can answer."
+  },
+  {
+   "id": "sdlc.ask.n1",
+   "set": "near-miss",
+   "skill": "sdlc:ask",
+   "expected": [
+    "none"
+   ],
+   "request": "Invent some interesting questions I could think about for my startup idea."
+  },
+  {
+   "id": "sdlc.bench.p1",
+   "set": "positive",
+   "skill": "sdlc:bench",
+   "expected": [
+    "sdlc:bench"
+   ],
+   "request": "Run the benchmark of the agent team on the saved tasks and compare pass rate and cost with the last run."
+  },
+  {
+   "id": "sdlc.bench.p2",
+   "set": "positive",
+   "skill": "sdlc:bench",
+   "expected": [
+    "sdlc:bench"
+   ],
+   "request": "I changed the builder level table; benchmark the team to see whether the pass rate dropped."
+  },
+  {
+   "id": "sdlc.bench.n1",
+   "set": "near-miss",
+   "skill": "sdlc:bench",
+   "expected": [
+    "none"
+   ],
+   "request": "Benchmark the latency of our REST endpoint under 500 concurrent users."
+  },
+  {
+   "id": "sdlc.board.p1",
+   "set": "positive",
+   "skill": "sdlc:board",
+   "expected": [
+    "sdlc:board"
+   ],
+   "request": "status? where are we on the sdlc tasks"
+  },
+  {
+   "id": "sdlc.board.p2",
+   "set": "positive",
+   "skill": "sdlc:board",
+   "expected": [
+    "sdlc:board"
+   ],
+   "request": "Show me the board for the current work in this repo."
+  },
+  {
+   "id": "sdlc.board.n1",
+   "set": "near-miss",
+   "skill": "sdlc:board",
+   "expected": [
+    "sdlc:fleet-status"
+   ],
+   "request": "Show me the status of every repo I have running."
+  },
+  {
+   "id": "sdlc.build.p1",
+   "set": "positive",
+   "skill": "sdlc:build",
+   "expected": [
+    "sdlc:build"
+   ],
+   "request": "Build step 2 of the plan at level L3 from its handoff.md."
+  },
+  {
+   "id": "sdlc.build.p2",
+   "set": "positive",
+   "skill": "sdlc:build",
+   "expected": [
+    "sdlc:build"
+   ],
+   "request": "Dispatch a builder for the next plan step."
+  },
+  {
+   "id": "sdlc.build.n1",
+   "set": "near-miss",
+   "skill": "sdlc:build",
+   "expected": [
+    "sdlc:verify"
+   ],
+   "request": "Verify the step the builder just finished against its acceptance criteria."
+  },
+  {
+   "id": "sdlc.chain.p1",
+   "set": "positive",
+   "skill": "sdlc:chain",
+   "expected": [
+    "sdlc:chain"
+   ],
+   "request": "Take this task through the whole loop end to end: plan it, build and verify each step, and close it out."
+  },
+  {
+   "id": "sdlc.chain.p2",
+   "set": "positive",
+   "skill": "sdlc:chain",
+   "expected": [
+    "sdlc:chain"
+   ],
+   "request": "Run the full sdlc chain on ticket T-0042."
+  },
+  {
+   "id": "sdlc.chain.n1",
+   "set": "near-miss",
+   "skill": "sdlc:chain",
+   "expected": [
+    "sdlc:build"
+   ],
+   "request": "Just build plan step 3, nothing else."
+  },
+  {
+   "id": "sdlc.charter.p1",
+   "set": "positive",
+   "skill": "sdlc:charter",
+   "expected": [
+    "sdlc:charter"
+   ],
+   "request": "What is this repo actually for? Help me write our goals and the KPIs that measure them."
+  },
+  {
+   "id": "sdlc.charter.p2",
+   "set": "positive",
+   "skill": "sdlc:charter",
+   "expected": [
+    "sdlc:charter"
+   ],
+   "request": "We have no goals yet. Draw out the mission and guiding principles for this repository."
+  },
+  {
+   "id": "sdlc.charter.n1",
+   "set": "near-miss",
+   "skill": "sdlc:charter",
+   "expected": [
+    "sdlc:grill"
+   ],
+   "request": "Grill me on the design decisions for the new sync engine; nothing is decided yet."
+  },
+  {
+   "id": "sdlc.checking-rules.p1",
+   "set": "positive",
+   "skill": "sdlc:checking-rules",
+   "expected": [
+    "sdlc:checking-rules"
+   ],
+   "request": "I'm verifying a builder's step and it says done. How do I check that claim against the artifact before I pass it?"
+  },
+  {
+   "id": "sdlc.checking-rules.p2",
+   "set": "positive",
+   "skill": "sdlc:checking-rules",
+   "expected": [
+    "sdlc:checking-rules"
+   ],
+   "request": "I want to dismiss a concern in my verification of this step. What evidence does clearing it need?"
+  },
+  {
+   "id": "sdlc.checking-rules.n1",
+   "set": "near-miss",
+   "skill": "sdlc:checking-rules",
+   "expected": [
+    "sdlc:verify"
+   ],
+   "request": "Run an independent verifier against step 2's acceptance criteria."
+  },
+  {
+   "id": "sdlc.checks-that-bite.p1",
+   "set": "positive",
+   "skill": "sdlc:checks-that-bite",
+   "expected": [
+    "sdlc:checks-that-bite"
+   ],
+   "request": "This test passes but the feature is clearly broken. Is the test actually testing anything?"
+  },
+  {
+   "id": "sdlc.checks-that-bite.p2",
+   "set": "positive",
+   "skill": "sdlc:checks-that-bite",
+   "expected": [
+    "sdlc:checks-that-bite"
+   ],
+   "request": "Add a negative control that proves our guard grep actually bites."
+  },
+  {
+   "id": "sdlc.checks-that-bite.n1",
+   "set": "near-miss",
+   "skill": "sdlc:checks-that-bite",
+   "expected": [
+    "dev-tools:flaky-gates"
+   ],
+   "request": "The suite is red in CI but green locally, and a different test fails each time. Is it contention or a real regression?"
+  },
+  {
+   "id": "sdlc.clarify.p1",
+   "set": "positive",
+   "skill": "sdlc:clarify",
+   "expected": [
+    "sdlc:clarify"
+   ],
+   "request": "The ask is \"make onboarding better\". What are they actually asking for? Sharpen it into something executable with a done-condition."
+  },
+  {
+   "id": "sdlc.clarify.p2",
+   "set": "positive",
+   "skill": "sdlc:clarify",
+   "expected": [
+    "sdlc:clarify"
+   ],
+   "request": "Is this ask scoped enough to plan: \"improve search\"?"
+  },
+  {
+   "id": "sdlc.clarify.n1",
+   "set": "near-miss",
+   "skill": "sdlc:clarify",
+   "expected": [
+    "sdlc:decompose"
+   ],
+   "request": "Break this scoped feature into parts that cover both its structure and its behavior."
+  },
+  {
+   "id": "sdlc.decompose.p1",
+   "set": "positive",
+   "skill": "sdlc:decompose",
+   "expected": [
+    "sdlc:decompose"
+   ],
+   "request": "Break down the architecture of our checkout system outside-in and inside-out, and check the two cover each other."
+  },
+  {
+   "id": "sdlc.decompose.p2",
+   "set": "positive",
+   "skill": "sdlc:decompose",
+   "expected": [
+    "sdlc:decompose"
+   ],
+   "request": "Our acceptance criteria map to no task. Decompose the goal so every criterion has a part."
+  },
+  {
+   "id": "sdlc.decompose.n1",
+   "set": "near-miss",
+   "skill": "sdlc:decompose",
+   "expected": [
+    "sdlc:grill"
+   ],
+   "request": "Nothing about this new product is decided yet; help me make the first design decisions."
+  },
+  {
+   "id": "sdlc.dig.p1",
+   "set": "positive",
+   "skill": "sdlc:dig",
+   "expected": [
+    "sdlc:dig"
+   ],
+   "request": "Why is this retry loop written this way? Dig through the git history for the decision."
+  },
+  {
+   "id": "sdlc.dig.p2",
+   "set": "positive",
+   "skill": "sdlc:dig",
+   "expected": [
+    "sdlc:dig"
+   ],
+   "request": "Explain the history behind the odd locking in db/pool.py. Any landmines?"
+  },
+  {
+   "id": "sdlc.dig.n1",
+   "set": "near-miss",
+   "skill": "sdlc:dig",
+   "expected": [
+    "sdlc:scout"
+   ],
+   "request": "Where does the retry loop code live in this repo?"
+  },
+  {
+   "id": "sdlc.fanout.p1",
+   "set": "positive",
+   "skill": "sdlc:fanout",
+   "expected": [
+    "sdlc:fanout"
+   ],
+   "request": "Run these five ready tickets in parallel lanes and merge them behind the gates."
+  },
+  {
+   "id": "sdlc.fanout.p2",
+   "set": "positive",
+   "skill": "sdlc:fanout",
+   "expected": [
+    "sdlc:fanout"
+   ],
+   "request": "Fan the ready tickets out into worktree lanes side by side."
+  },
+  {
+   "id": "sdlc.fanout.n1",
+   "set": "near-miss",
+   "skill": "sdlc:fanout",
+   "expected": [
+    "sdlc:plan"
+   ],
+   "request": "Plan a fanout command for the ready tickets, but don't run it."
+  },
+  {
+   "id": "sdlc.file.p1",
+   "set": "positive",
+   "skill": "sdlc:file",
+   "expected": [
+    "sdlc:file"
+   ],
+   "request": "The task is finished. Draft the PR title and body and the changelog entry from its records."
+  },
+  {
+   "id": "sdlc.file.p2",
+   "set": "positive",
+   "skill": "sdlc:file",
+   "expected": [
+    "sdlc:file"
+   ],
+   "request": "Write up the follow-ups and the changelog entry for the task we just closed."
+  },
+  {
+   "id": "sdlc.file.n1",
+   "set": "near-miss",
+   "skill": "sdlc:file",
+   "expected": [
+    "sdlc:ticket"
+   ],
+   "request": "Stamp a new ticket for the flaky login test."
+  },
+  {
+   "id": "sdlc.fix.p1",
+   "set": "positive",
+   "skill": "sdlc:fix",
+   "expected": [
+    "sdlc:fix"
+   ],
+   "request": "/fix the one-line lint tweak in utils.py"
+  },
+  {
+   "id": "sdlc.fix.p2",
+   "set": "positive",
+   "skill": "sdlc:fix",
+   "expected": [
+    "sdlc:fix"
+   ],
+   "request": "The lane script printed fix for T-0101, so run it through the fix lane."
+  },
+  {
+   "id": "sdlc.fix.n1",
+   "set": "near-miss",
+   "skill": "sdlc:fix",
+   "expected": [
+    "sdlc:agent"
+   ],
+   "request": "Ticket T-0230 is level L2. Deliver it."
+  },
+  {
+   "id": "sdlc.fleet-doctor.p1",
+   "set": "positive",
+   "skill": "sdlc:fleet-doctor",
+   "expected": [
+    "sdlc:fleet-doctor"
+   ],
+   "request": "Why is everything so slow right now? Is something hung?"
+  },
+  {
+   "id": "sdlc.fleet-doctor.p2",
+   "set": "positive",
+   "skill": "sdlc:fleet-doctor",
+   "expected": [
+    "sdlc:fleet-doctor"
+   ],
+   "request": "Run the fleet doctor; I think a lane is stuck."
+  },
+  {
+   "id": "sdlc.fleet-doctor.n1",
+   "set": "near-miss",
+   "skill": "sdlc:fleet-doctor",
+   "expected": [
+    "none",
+    "doctor"
+   ],
+   "request": "Check my Claude Code installation for problems."
+  },
+  {
+   "id": "sdlc.fleet-retro.p1",
+   "set": "positive",
+   "skill": "sdlc:fleet-retro",
+   "expected": [
+    "sdlc:fleet-retro"
+   ],
+   "request": "Do a retro across my repos: where is the sdlc plugin costing us?"
+  },
+  {
+   "id": "sdlc.fleet-retro.p2",
+   "set": "positive",
+   "skill": "sdlc:fleet-retro",
+   "expected": [
+    "sdlc:fleet-retro"
+   ],
+   "request": "Periodic fleet review: find waste and stalls across all my repos and rank them by cost."
+  },
+  {
+   "id": "sdlc.fleet-retro.n1",
+   "set": "near-miss",
+   "skill": "sdlc:fleet-retro",
+   "expected": [
+    "sdlc:review-traces"
+   ],
+   "request": "Review this one repo's sdlc run traces for waste."
+  },
+  {
+   "id": "sdlc.fleet-status.p1",
+   "set": "positive",
+   "skill": "sdlc:fleet-status",
+   "expected": [
+    "sdlc:fleet-status"
+   ],
+   "request": "Fleet status: what needs me across all my repos?"
+  },
+  {
+   "id": "sdlc.fleet-status.p2",
+   "set": "positive",
+   "skill": "sdlc:fleet-status",
+   "expected": [
+    "sdlc:fleet-status"
+   ],
+   "request": "What is running everywhere right now?"
+  },
+  {
+   "id": "sdlc.fleet-status.n1",
+   "set": "near-miss",
+   "skill": "sdlc:fleet-status",
+   "expected": [
+    "sdlc:board"
+   ],
+   "request": "Show this repo's task table."
+  },
+  {
+   "id": "sdlc.grill.p1",
+   "set": "positive",
+   "skill": "sdlc:grill",
+   "expected": [
+    "sdlc:grill"
+   ],
+   "request": "Grill me on the design for the new plugin marketplace; nothing is decided yet."
+  },
+  {
+   "id": "sdlc.grill.p2",
+   "set": "positive",
+   "skill": "sdlc:grill",
+   "expected": [
+    "sdlc:grill"
+   ],
+   "request": "What do we need to decide for this greenfield notification system?"
+  },
+  {
+   "id": "sdlc.grill.n1",
+   "set": "near-miss",
+   "skill": "sdlc:grill",
+   "expected": [
+    "sdlc:clarify"
+   ],
+   "request": "This ask is vague: \"fix perf\". Sharpen it before we start."
+  },
+  {
+   "id": "sdlc.handoff.p1",
+   "set": "positive",
+   "skill": "sdlc:handoff",
+   "expected": [
+    "sdlc:handoff"
+   ],
+   "request": "Start an sdlc task from this discussion so a clean-context agent has everything it needs."
+  },
+  {
+   "id": "sdlc.handoff.p2",
+   "set": "positive",
+   "skill": "sdlc:handoff",
+   "expected": [
+    "sdlc:handoff"
+   ],
+   "request": "Create the handoff.md for this task."
+  },
+  {
+   "id": "sdlc.handoff.n1",
+   "set": "near-miss",
+   "skill": "sdlc:handoff",
+   "expected": [
+    "sdlc:ticket"
+   ],
+   "request": "Stamp a new typed ticket for this bug."
+  },
+  {
+   "id": "sdlc.handoff-format.p1",
+   "set": "positive",
+   "skill": "sdlc:handoff-format",
+   "expected": [
+    "sdlc:handoff-format"
+   ],
+   "request": "What is the layout of an sdlc task folder, and what is the template for a handoff file?"
+  },
+  {
+   "id": "sdlc.handoff-format.p2",
+   "set": "positive",
+   "skill": "sdlc:handoff-format",
+   "expected": [
+    "sdlc:handoff-format"
+   ],
+   "request": "Which sections does an sdlc handoff.md need, per its template?"
+  },
+  {
+   "id": "sdlc.handoff-format.n1",
+   "set": "near-miss",
+   "skill": "sdlc:handoff-format",
+   "expected": [
+    "sdlc:handoff"
+   ],
+   "request": "Write the handoff for this task now."
+  },
+  {
+   "id": "sdlc.level-rubric.p1",
+   "set": "positive",
+   "skill": "sdlc:level-rubric",
+   "expected": [
+    "sdlc:level-rubric"
+   ],
+   "request": "Which model and effort does builder level L3 use, and how do I pick a level?"
+  },
+  {
+   "id": "sdlc.level-rubric.p2",
+   "set": "positive",
+   "skill": "sdlc:level-rubric",
+   "expected": [
+    "sdlc:level-rubric"
+   ],
+   "request": "Show me the sdlc level table for the verifier role."
+  },
+  {
+   "id": "sdlc.level-rubric.n1",
+   "set": "near-miss",
+   "skill": "sdlc:level-rubric",
+   "expected": [
+    "sdlc:build"
+   ],
+   "request": "Build this step at level L2."
+  },
+  {
+   "id": "sdlc.onboard.p1",
+   "set": "positive",
+   "skill": "sdlc:onboard",
+   "expected": [
+    "sdlc:onboard"
+   ],
+   "request": "Set this repo up to adopt SDLC: entry files and docs layout, keeping what we already wrote."
+  },
+  {
+   "id": "sdlc.onboard.p2",
+   "set": "positive",
+   "skill": "sdlc:onboard",
+   "expected": [
+    "sdlc:onboard"
+   ],
+   "request": "Check our AGENTS.md and CLAUDE.md entry files for SDLC adoption."
+  },
+  {
+   "id": "sdlc.onboard.n1",
+   "set": "near-miss",
+   "skill": "sdlc:onboard",
+   "expected": [
+    "none"
+   ],
+   "request": "Move all our existing documents into the SDLC docs layout."
+  },
+  {
+   "id": "sdlc.open-questions.p1",
+   "set": "positive",
+   "skill": "sdlc:open-questions",
+   "expected": [
+    "sdlc:open-questions"
+   ],
+   "request": "Anything still open before we close this task out?"
+  },
+  {
+   "id": "sdlc.open-questions.p2",
+   "set": "positive",
+   "skill": "sdlc:open-questions",
+   "expected": [
+    "sdlc:open-questions"
+   ],
+   "request": "Clear the loose ends on this task in one round of questions."
+  },
+  {
+   "id": "sdlc.open-questions.n1",
+   "set": "near-miss",
+   "skill": "sdlc:open-questions",
+   "expected": [
+    "sdlc:ticket"
+   ],
+   "request": "File these three follow-ups as tickets."
+  },
+  {
+   "id": "sdlc.plan.p1",
+   "set": "positive",
+   "skill": "sdlc:plan",
+   "expected": [
+    "sdlc:plan"
+   ],
+   "request": "Plan this feature into buildable steps with acceptance criteria."
+  },
+  {
+   "id": "sdlc.plan.p2",
+   "set": "positive",
+   "skill": "sdlc:plan",
+   "expected": [
+    "sdlc:plan"
+   ],
+   "request": "Write me an overnight goal for migrating every page to the new router."
+  },
+  {
+   "id": "sdlc.plan.n1",
+   "set": "near-miss",
+   "skill": "sdlc:plan",
+   "expected": [
+    "sdlc:run-plan"
+   ],
+   "request": "Run this plan doc to completion."
+  },
+  {
+   "id": "sdlc.plan-loop.p1",
+   "set": "positive",
+   "skill": "sdlc:plan-loop",
+   "expected": [
+    "sdlc:plan-loop"
+   ],
+   "request": "Plan a /loop line that checks the deploy every 20 minutes and stops when it is green."
+  },
+  {
+   "id": "sdlc.plan-loop.p2",
+   "set": "positive",
+   "skill": "sdlc:plan-loop",
+   "expected": [
+    "sdlc:plan-loop"
+   ],
+   "request": "Write a /loop that keeps watching the PR queue."
+  },
+  {
+   "id": "sdlc.plan-loop.n1",
+   "set": "near-miss",
+   "skill": "sdlc:plan-loop",
+   "expected": [
+    "loop",
+    "none"
+   ],
+   "request": "Start a loop now that checks CI every 5 minutes."
+  },
+  {
+   "id": "sdlc.plan-verification.p1",
+   "set": "positive",
+   "skill": "sdlc:plan-verification",
+   "expected": [
+    "sdlc:plan-verification"
+   ],
+   "request": "How will we know this goal worked? Give it a measure with a before value and a target."
+  },
+  {
+   "id": "sdlc.plan-verification.p2",
+   "set": "positive",
+   "skill": "sdlc:plan-verification",
+   "expected": [
+    "sdlc:plan-verification"
+   ],
+   "request": "Add a measure and a negative control to this goal."
+  },
+  {
+   "id": "sdlc.plan-verification.n1",
+   "set": "near-miss",
+   "skill": "sdlc:plan-verification",
+   "expected": [
+    "sdlc:plan"
+   ],
+   "request": "Write the step-by-step acceptance criteria for this plan."
+  },
+  {
+   "id": "sdlc.report.p1",
+   "set": "positive",
+   "skill": "sdlc:report",
+   "expected": [
+    "sdlc:report"
+   ],
+   "request": "What did you finish in this thread, and what is next?"
+  },
+  {
+   "id": "sdlc.report.p2",
+   "set": "positive",
+   "skill": "sdlc:report",
+   "expected": [
+    "sdlc:report"
+   ],
+   "request": "Give me an executive summary of this agent thread, including cost."
+  },
+  {
+   "id": "sdlc.report.n1",
+   "set": "near-miss",
+   "skill": "sdlc:report",
+   "expected": [
+    "sdlc:fleet-status"
+   ],
+   "request": "What is the status across all my repos?"
+  },
+  {
+   "id": "sdlc.research.p1",
+   "set": "positive",
+   "skill": "sdlc:research",
+   "expected": [
+    "sdlc:research"
+   ],
+   "request": "Research how the Stripe webhooks API handles retries, with citations."
+  },
+  {
+   "id": "sdlc.research.p2",
+   "set": "positive",
+   "skill": "sdlc:research",
+   "expected": [
+    "sdlc:research"
+   ],
+   "request": "Find out what the Postgres docs say about advisory locks, with sources."
+  },
+  {
+   "id": "sdlc.research.n1",
+   "set": "near-miss",
+   "skill": "sdlc:research",
+   "expected": [
+    "sdlc:scout"
+   ],
+   "request": "Find where in our code we call the Stripe API."
+  },
+  {
+   "id": "sdlc.review-traces.p1",
+   "set": "positive",
+   "skill": "sdlc:review-traces",
+   "expected": [
+    "sdlc:review-traces"
+   ],
+   "request": "Review this project's sdlc run traces for waste and bugs caused by sdlc."
+  },
+  {
+   "id": "sdlc.review-traces.p2",
+   "set": "positive",
+   "skill": "sdlc:review-traces",
+   "expected": [
+    "sdlc:review-traces"
+   ],
+   "request": "Go through our sdlc traces and file tickets for the problems you confirm."
+  },
+  {
+   "id": "sdlc.review-traces.n1",
+   "set": "near-miss",
+   "skill": "sdlc:review-traces",
+   "expected": [
+    "sdlc:fleet-retro"
+   ],
+   "request": "Run a retro across all of my repos."
+  },
+  {
+   "id": "sdlc.run-plan.p1",
+   "set": "positive",
+   "skill": "sdlc:run-plan",
+   "expected": [
+    "sdlc:run-plan"
+   ],
+   "request": "Run this approved plan doc to completion unattended: docs/planning/router-plan.md."
+  },
+  {
+   "id": "sdlc.run-plan.p2",
+   "set": "positive",
+   "skill": "sdlc:run-plan",
+   "expected": [
+    "sdlc:run-plan"
+   ],
+   "request": "/goal complete build and verify plan-doc.md"
+  },
+  {
+   "id": "sdlc.run-plan.n1",
+   "set": "near-miss",
+   "skill": "sdlc:run-plan",
+   "expected": [
+    "sdlc:plan"
+   ],
+   "request": "Write the plan doc for the router migration."
+  },
+  {
+   "id": "sdlc.scout.p1",
+   "set": "positive",
+   "skill": "sdlc:scout",
+   "expected": [
+    "sdlc:scout"
+   ],
+   "request": "Map where the code for user session expiry lives: files, symbols, entry points."
+  },
+  {
+   "id": "sdlc.scout.p2",
+   "set": "positive",
+   "skill": "sdlc:scout",
+   "expected": [
+    "sdlc:scout"
+   ],
+   "request": "Quickly find which files handle CSV export."
+  },
+  {
+   "id": "sdlc.scout.n1",
+   "set": "near-miss",
+   "skill": "sdlc:scout",
+   "expected": [
+    "sdlc:dig"
+   ],
+   "request": "Why was the CSV exporter written this way?"
+  },
+  {
+   "id": "sdlc.sdlc.p1",
+   "set": "positive",
+   "skill": "sdlc:sdlc",
+   "expected": [
+    "sdlc:sdlc"
+   ],
+   "request": "In Codex, run the sdlc workflow for this ticket."
+  },
+  {
+   "id": "sdlc.sdlc.p2",
+   "set": "positive",
+   "skill": "sdlc:sdlc",
+   "expected": [
+    "sdlc:sdlc"
+   ],
+   "request": "Use SDLC to structure delivery of this feature: tickets, plans, builds and verification."
+  },
+  {
+   "id": "sdlc.sdlc.n1",
+   "set": "near-miss",
+   "skill": "sdlc:sdlc",
+   "expected": [
+    "none"
+   ],
+   "request": "Install the Codex CLI and log in."
+  },
+  {
+   "id": "sdlc.ticket.p1",
+   "set": "positive",
+   "skill": "sdlc:ticket",
+   "expected": [
+    "sdlc:ticket"
+   ],
+   "request": "Stamp a typed ticket for adding dark mode."
+  },
+  {
+   "id": "sdlc.ticket.p2",
+   "set": "positive",
+   "skill": "sdlc:ticket",
+   "expected": [
+    "sdlc:ticket"
+   ],
+   "request": "Regenerate the roadmap from ticket front matter."
+  },
+  {
+   "id": "sdlc.ticket.n1",
+   "set": "near-miss",
+   "skill": "sdlc:ticket",
+   "expected": [
+    "sdlc:handoff"
+   ],
+   "request": "Write a free-text brief for the contractor from this discussion."
+  },
+  {
+   "id": "sdlc.verify.p1",
+   "set": "positive",
+   "skill": "sdlc:verify",
+   "expected": [
+    "sdlc:verify"
+   ],
+   "request": "Verify the step that was just built against its acceptance criteria."
+  },
+  {
+   "id": "sdlc.verify.p2",
+   "set": "positive",
+   "skill": "sdlc:verify",
+   "expected": [
+    "sdlc:verify"
+   ],
+   "request": "Dispatch the independent verifier on step 3."
+  },
+  {
+   "id": "sdlc.verify.n1",
+   "set": "near-miss",
+   "skill": "sdlc:verify",
+   "expected": [
+    "sdlc:build"
+   ],
+   "request": "Build step 3."
+  },
+  {
+   "id": "context.classify-and-resolve.p1",
+   "set": "positive",
+   "skill": "context:classify-and-resolve",
+   "expected": [
+    "context:classify-and-resolve"
+   ],
+   "request": "Design a triage workflow: incoming support tickets get a class and go to the right resolver, with an unclassified path."
+  },
+  {
+   "id": "context.classify-and-resolve.p2",
+   "set": "positive",
+   "skill": "context:classify-and-resolve",
+   "expected": [
+    "context:classify-and-resolve"
+   ],
+   "request": "Route each incident in our queue to a specialist agent by its type, with human review when confidence is low."
+  },
+  {
+   "id": "context.classify-and-resolve.n1",
+   "set": "near-miss",
+   "skill": "context:classify-and-resolve",
+   "expected": [
+    "none"
+   ],
+   "request": "Sort these four emails into work and personal."
+  },
+  {
+   "id": "context.context-fog-of-war.p1",
+   "set": "positive",
+   "skill": "context:context-fog-of-war",
+   "expected": [
+    "context:context-fog-of-war"
+   ],
+   "request": "Why did Claude Code load that skill instead of the one I expected? Give me a decision trace."
+  },
+  {
+   "id": "context.context-fog-of-war.p2",
+   "set": "positive",
+   "skill": "context:context-fog-of-war",
+   "expected": [
+    "context:context-fog-of-war"
+   ],
+   "request": "Debug the context routing of our runtime harness: which guidance did the model actually see?"
+  },
+  {
+   "id": "context.context-fog-of-war.n1",
+   "set": "near-miss",
+   "skill": "context:context-fog-of-war",
+   "expected": [
+    "context:context-system"
+   ],
+   "request": "Restructure our AGENTS.md so a fresh agent can find things."
+  },
+  {
+   "id": "context.context-system.p1",
+   "set": "positive",
+   "skill": "context:context-system",
+   "expected": [
+    "context:context-system"
+   ],
+   "request": "What should we call this concept across our docs? Set up a glossary and naming rules."
+  },
+  {
+   "id": "context.context-system.p2",
+   "set": "positive",
+   "skill": "context:context-system",
+   "expected": [
+    "context:context-system"
+   ],
+   "request": "Make this requirement testable: \"the system should be fast\"."
+  },
+  {
+   "id": "context.context-system.n1",
+   "set": "near-miss",
+   "skill": "context:context-system",
+   "expected": [
+    "context:context-fog-of-war"
+   ],
+   "request": "Diagnose why the agent routed to the wrong skill in this trace."
+  },
+  {
+   "id": "context.corpus-kit.p1",
+   "set": "positive",
+   "skill": "context:corpus-kit",
+   "expected": [
+    "context:corpus-kit"
+   ],
+   "request": "Plan a plugin that builds a research corpus with provenance and exports it as an MCP."
+  },
+  {
+   "id": "context.corpus-kit.p2",
+   "set": "positive",
+   "skill": "context:corpus-kit",
+   "expected": [
+    "context:corpus-kit"
+   ],
+   "request": "Review our corpus plugin: how should it stamp and upgrade corpora?"
+  },
+  {
+   "id": "context.corpus-kit.n1",
+   "set": "near-miss",
+   "skill": "context:corpus-kit",
+   "expected": [
+    "context:icm-architect"
+   ],
+   "request": "Organize my scattered notes folder into a workspace one agent can walk."
+  },
+  {
+   "id": "context.council-system.p1",
+   "set": "positive",
+   "skill": "context:council-system",
+   "expected": [
+    "context:council-system"
+   ],
+   "request": "Design a council of reviewers with a roster and a voting protocol for our design docs."
+  },
+  {
+   "id": "context.council-system.p2",
+   "set": "positive",
+   "skill": "context:council-system",
+   "expected": [
+    "context:council-system"
+   ],
+   "request": "I want a jury of agents that deliberates on proposals, where we can add and retire members."
+  },
+  {
+   "id": "context.council-system.n1",
+   "set": "near-miss",
+   "skill": "context:council-system",
+   "expected": [
+    "context:evaluation-system"
+   ],
+   "request": "Design an eval suite with graders for our classifier."
+  },
+  {
+   "id": "context.decision-questions.p1",
+   "set": "positive",
+   "skill": "context:decision-questions",
+   "expected": [
+    "context:decision-questions"
+   ],
+   "request": "We ask a model yes or no whether a PR needs security review and branch on the answer. How do we design the question and its thresholds?"
+  },
+  {
+   "id": "context.decision-questions.p2",
+   "set": "positive",
+   "skill": "context:decision-questions",
+   "expected": [
+    "context:decision-questions"
+   ],
+   "request": "Classify with logprobs and abstain when confidence is low. How should the question be shaped?"
+  },
+  {
+   "id": "context.decision-questions.n1",
+   "set": "near-miss",
+   "skill": "context:decision-questions",
+   "expected": [
+    "context:classify-and-resolve"
+   ],
+   "request": "Design the pipeline that routes each ticket class to its resolver."
+  },
+  {
+   "id": "context.evaluation-system.p1",
+   "set": "positive",
+   "skill": "context:evaluation-system",
+   "expected": [
+    "context:evaluation-system"
+   ],
+   "request": "Is this prompt good enough to ship? Build a gold set and a grader."
+  },
+  {
+   "id": "context.evaluation-system.p2",
+   "set": "positive",
+   "skill": "context:evaluation-system",
+   "expected": [
+    "context:evaluation-system"
+   ],
+   "request": "Compare two system prompts A/B on precision and recall."
+  },
+  {
+   "id": "context.evaluation-system.n1",
+   "set": "near-miss",
+   "skill": "context:evaluation-system",
+   "expected": [
+    "none"
+   ],
+   "request": "Write unit tests for this pure date-parsing function."
+  },
+  {
+   "id": "context.generative-systems.p1",
+   "set": "positive",
+   "skill": "context:generative-systems",
+   "expected": [
+    "context:generative-systems"
+   ],
+   "request": "Our generated pages drift from the template kit. Ground generation in the authoritative kits and templates."
+  },
+  {
+   "id": "context.generative-systems.p2",
+   "set": "positive",
+   "skill": "context:generative-systems",
+   "expected": [
+    "context:generative-systems"
+   ],
+   "request": "Design a generative system that produces UI from our component contracts with source fidelity."
+  },
+  {
+   "id": "context.generative-systems.n1",
+   "set": "near-miss",
+   "skill": "context:generative-systems",
+   "expected": [
+    "none"
+   ],
+   "request": "Write a short blog post about our launch."
+  },
+  {
+   "id": "context.icm-architect.p1",
+   "set": "positive",
+   "skill": "context:icm-architect",
+   "expected": [
+    "context:icm-architect"
+   ],
+   "request": "Turn our recurring content workflow into an agent-runnable folder pipeline."
+  },
+  {
+   "id": "context.icm-architect.p2",
+   "set": "positive",
+   "skill": "context:icm-architect",
+   "expected": [
+    "context:icm-architect"
+   ],
+   "request": "Map this repo into a walkable edit map so agents can change it without reading everything."
+  },
+  {
+   "id": "context.icm-architect.n1",
+   "set": "near-miss",
+   "skill": "context:icm-architect",
+   "expected": [
+    "context:system-atlas"
+   ],
+   "request": "Diagram how this plugin's machinery works and which of its rules are enforced."
+  },
+  {
+   "id": "context.system-atlas.p1",
+   "set": "positive",
+   "skill": "context:system-atlas",
+   "expected": [
+    "context:system-atlas"
+   ],
+   "request": "Map and diagram how this agent pipeline works, with a matrix of which rules are actually enforced."
+  },
+  {
+   "id": "context.system-atlas.p2",
+   "set": "positive",
+   "skill": "context:system-atlas",
+   "expected": [
+    "context:system-atlas"
+   ],
+   "request": "I'm onboarding onto this codebase; draw me an atlas of its machinery."
+  },
+  {
+   "id": "context.system-atlas.n1",
+   "set": "near-miss",
+   "skill": "context:system-atlas",
+   "expected": [
+    "none"
+   ],
+   "request": "Draw a dependency graph of our npm packages."
+  },
+  {
+   "id": "design.component-variants.p1",
+   "set": "positive",
+   "skill": "design:component-variants",
+   "expected": [
+    "design:component-variants"
+   ],
+   "request": "Give me three implementations of our date picker side by side so I can compare and mix them."
+  },
+  {
+   "id": "design.component-variants.p2",
+   "set": "positive",
+   "skill": "design:component-variants",
+   "expected": [
+    "design:component-variants"
+   ],
+   "request": "Compare variants of the card component in an interactive page with notes per variant."
+  },
+  {
+   "id": "design.component-variants.n1",
+   "set": "near-miss",
+   "skill": "design:component-variants",
+   "expected": [
+    "design:wireframe-review"
+   ],
+   "request": "Wireframe the whole marketing site."
+  },
+  {
+   "id": "design.design-crit.p1",
+   "set": "positive",
+   "skill": "design:design-crit",
+   "expected": [
+    "design:design-crit"
+   ],
+   "request": "Critique the UX of our checkout flow."
+  },
+  {
+   "id": "design.design-crit.p2",
+   "set": "positive",
+   "skill": "design:design-crit",
+   "expected": [
+    "design:design-crit"
+   ],
+   "request": "Do a design review of these onboarding screens."
+  },
+  {
+   "id": "design.design-crit.n1",
+   "set": "near-miss",
+   "skill": "design:design-crit",
+   "expected": [
+    "none",
+    "code-review"
+   ],
+   "request": "Review this pull request's code."
+  },
+  {
+   "id": "design.explore-variants.p1",
+   "set": "positive",
+   "skill": "design:explore-variants",
+   "expected": [
+    "design:explore-variants"
+   ],
+   "request": "Explore five ways to structure the settings page."
+  },
+  {
+   "id": "design.explore-variants.p2",
+   "set": "positive",
+   "skill": "design:explore-variants",
+   "expected": [
+    "design:explore-variants"
+   ],
+   "request": "What are our options for naming this product? Show me some directions."
+  },
+  {
+   "id": "design.explore-variants.n1",
+   "set": "near-miss",
+   "skill": "design:explore-variants",
+   "expected": [
+    "sdlc:grill"
+   ],
+   "request": "Nothing is decided yet for the new system; grill me on the design."
+  },
+  {
+   "id": "design.fill-worksheet.p1",
+   "set": "positive",
+   "skill": "design:fill-worksheet",
+   "expected": [
+    "design:fill-worksheet"
+   ],
+   "request": "Give me a worksheet to approve the missing facts and short copy for every project."
+  },
+  {
+   "id": "design.fill-worksheet.p2",
+   "set": "positive",
+   "skill": "design:fill-worksheet",
+   "expected": [
+    "design:fill-worksheet"
+   ],
+   "request": "Let me check the copy lines for all 40 product cards at once."
+  },
+  {
+   "id": "design.fill-worksheet.n1",
+   "set": "near-miss",
+   "skill": "design:fill-worksheet",
+   "expected": [
+    "design:explore-variants"
+   ],
+   "request": "Explore a few different answers to how we should price this."
+  },
+  {
+   "id": "design.ui-colors.p1",
+   "set": "positive",
+   "skill": "design:ui-colors",
+   "expected": [
+    "design:ui-colors"
+   ],
+   "request": "Generate a light and dark color system with 12-step ramps for our design system."
+  },
+  {
+   "id": "design.ui-colors.p2",
+   "set": "positive",
+   "skill": "design:ui-colors",
+   "expected": [
+    "design:ui-colors"
+   ],
+   "request": "Build an HCT source palette from our brand blue."
+  },
+  {
+   "id": "design.ui-colors.n1",
+   "set": "near-miss",
+   "skill": "design:ui-colors",
+   "expected": [
+    "design:ui-materials"
+   ],
+   "request": "Design a frosted glass material for our panels."
+  },
+  {
+   "id": "design.ui-content.p1",
+   "set": "positive",
+   "skill": "design:ui-content",
+   "expected": [
+    "design:ui-content"
+   ],
+   "request": "The readout jumps as the number changes. How should this number print?"
+  },
+  {
+   "id": "design.ui-content.p2",
+   "set": "positive",
+   "skill": "design:ui-content",
+   "expected": [
+    "design:ui-content"
+   ],
+   "request": "Format a duration and the label wording for our timer UI."
+  },
+  {
+   "id": "design.ui-content.n1",
+   "set": "near-miss",
+   "skill": "design:ui-content",
+   "expected": [
+    "design:ui-geometry"
+   ],
+   "request": "What type scale and sizes should our UI use?"
+  },
+  {
+   "id": "design.ui-frameworks.p1",
+   "set": "positive",
+   "skill": "design:ui-frameworks",
+   "expected": [
+    "design:ui-frameworks"
+   ],
+   "request": "Create a UI kit of accessible web components for our app."
+  },
+  {
+   "id": "design.ui-frameworks.p2",
+   "set": "positive",
+   "skill": "design:ui-frameworks",
+   "expected": [
+    "design:ui-frameworks"
+   ],
+   "request": "Add a tabs component to our UI kit."
+  },
+  {
+   "id": "design.ui-frameworks.n1",
+   "set": "near-miss",
+   "skill": "design:ui-frameworks",
+   "expected": [
+    "design:ui-colors"
+   ],
+   "request": "Choose the colours for our palette."
+  },
+  {
+   "id": "design.ui-geometry.p1",
+   "set": "positive",
+   "skill": "design:ui-geometry",
+   "expected": [
+    "design:ui-geometry"
+   ],
+   "request": "What should the radius be at kappa 0.4 with a 16px base?"
+  },
+  {
+   "id": "design.ui-geometry.p2",
+   "set": "positive",
+   "skill": "design:ui-geometry",
+   "expected": [
+    "design:ui-geometry"
+   ],
+   "request": "Define a size system: control heights, insets and a grid at 1280."
+  },
+  {
+   "id": "design.ui-geometry.n1",
+   "set": "near-miss",
+   "skill": "design:ui-geometry",
+   "expected": [
+    "design:ui-materials"
+   ],
+   "request": "Paint this panel in frosted glass."
+  },
+  {
+   "id": "design.ui-interaction-dev.p1",
+   "set": "positive",
+   "skill": "design:ui-interaction-dev",
+   "expected": [
+    "design:ui-interaction-dev"
+   ],
+   "request": "Add drag and drop to our list that works with touch and keyboard."
+  },
+  {
+   "id": "design.ui-interaction-dev.p2",
+   "set": "positive",
+   "skill": "design:ui-interaction-dev",
+   "expected": [
+    "design:ui-interaction-dev"
+   ],
+   "request": "Escape closes the dialog under the menu instead of the menu. Fix the interaction."
+  },
+  {
+   "id": "design.ui-interaction-dev.n1",
+   "set": "near-miss",
+   "skill": "design:ui-interaction-dev",
+   "expected": [
+    "design:ui-showcase-bento"
+   ],
+   "request": "Make a showcase page of the whole design system."
+  },
+  {
+   "id": "design.ui-kit-inspector.p1",
+   "set": "positive",
+   "skill": "design:ui-kit-inspector",
+   "expected": [
+    "design:ui-kit-inspector"
+   ],
+   "request": "Build me a jig that tunes our design tokens live on a canvas."
+  },
+  {
+   "id": "design.ui-kit-inspector.p2",
+   "set": "positive",
+   "skill": "design:ui-kit-inspector",
+   "expected": [
+    "design:ui-kit-inspector"
+   ],
+   "request": "I want an inspector panel to tweak our layout constants and export the change set."
+  },
+  {
+   "id": "design.ui-kit-inspector.n1",
+   "set": "near-miss",
+   "skill": "design:ui-kit-inspector",
+   "expected": [
+    "none"
+   ],
+   "request": "Write Storybook stories for the button component."
+  },
+  {
+   "id": "design.ui-materials.p1",
+   "set": "positive",
+   "skill": "design:ui-materials",
+   "expected": [
+    "design:ui-materials"
+   ],
+   "request": "Add a frosted glass material to our system and make the components render in it."
+  },
+  {
+   "id": "design.ui-materials.p2",
+   "set": "positive",
+   "skill": "design:ui-materials",
+   "expected": [
+    "design:ui-materials"
+   ],
+   "request": "Design a material system with flat, glass and outline looks."
+  },
+  {
+   "id": "design.ui-materials.n1",
+   "set": "near-miss",
+   "skill": "design:ui-materials",
+   "expected": [
+    "design:ui-colors"
+   ],
+   "request": "Generate the color palette for our app."
+  },
+  {
+   "id": "design.ui-showcase-bento.p1",
+   "set": "positive",
+   "skill": "design:ui-showcase-bento",
+   "expected": [
+    "design:ui-showcase-bento"
+   ],
+   "request": "Make a specimen sheet showing our components on one page."
+  },
+  {
+   "id": "design.ui-showcase-bento.p2",
+   "set": "positive",
+   "skill": "design:ui-showcase-bento",
+   "expected": [
+    "design:ui-showcase-bento"
+   ],
+   "request": "A bento of the system that combines geometry, colour and materials."
+  },
+  {
+   "id": "design.ui-showcase-bento.n1",
+   "set": "near-miss",
+   "skill": "design:ui-showcase-bento",
+   "expected": [
+    "design:component-variants"
+   ],
+   "request": "Compare three implementations of the select component."
+  },
+  {
+   "id": "design.wireframe-review.p1",
+   "set": "positive",
+   "skill": "design:wireframe-review",
+   "expected": [
+    "design:wireframe-review"
+   ],
+   "request": "Create interactive wireframes of our app's dashboard with alternatives and annotations."
+  },
+  {
+   "id": "design.wireframe-review.p2",
+   "set": "positive",
+   "skill": "design:wireframe-review",
+   "expected": [
+    "design:wireframe-review"
+   ],
+   "request": "Revise the wireframes from my pasted feedback JSON."
+  },
+  {
+   "id": "design.wireframe-review.n1",
+   "set": "near-miss",
+   "skill": "design:wireframe-review",
+   "expected": [
+    "none",
+    "code-review"
+   ],
+   "request": "Review my React code."
+  },
+  {
+   "id": "dev-tools.app-as-cli.p1",
+   "set": "positive",
+   "skill": "dev-tools:app-as-cli",
+   "expected": [
+    "dev-tools:app-as-cli"
+   ],
+   "request": "Make this click-first desktop app scriptable so agents can drive every action as a command."
+  },
+  {
+   "id": "dev-tools.app-as-cli.p2",
+   "set": "positive",
+   "skill": "dev-tools:app-as-cli",
+   "expected": [
+    "dev-tools:app-as-cli"
+   ],
+   "request": "Add an MCP server and a CLI to this app through one command kernel."
+  },
+  {
+   "id": "dev-tools.app-as-cli.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:app-as-cli",
+   "expected": [
+    "dev-tools:author-cross-harness-plugins"
+   ],
+   "request": "Port my plugin so it loads in both Claude Code and Codex."
+  },
+  {
+   "id": "dev-tools.author-cross-harness-plugins.p1",
+   "set": "positive",
+   "skill": "dev-tools:author-cross-harness-plugins",
+   "expected": [
+    "dev-tools:author-cross-harness-plugins"
+   ],
+   "request": "Port this Claude Code plugin so it also loads in Codex."
+  },
+  {
+   "id": "dev-tools.author-cross-harness-plugins.p2",
+   "set": "positive",
+   "skill": "dev-tools:author-cross-harness-plugins",
+   "expected": [
+    "dev-tools:author-cross-harness-plugins"
+   ],
+   "request": "Audit our plugin packaging for both harnesses."
+  },
+  {
+   "id": "dev-tools.author-cross-harness-plugins.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:author-cross-harness-plugins",
+   "expected": [
+    "none",
+    "plugin-authoring"
+   ],
+   "request": "Write a plugin that only targets Claude Code, with one hook."
+  },
+  {
+   "id": "dev-tools.claude-code-projects.p1",
+   "set": "positive",
+   "skill": "dev-tools:claude-code-projects",
+   "expected": [
+    "dev-tools:claude-code-projects"
+   ],
+   "request": "Set this repo up for Claude Code cloud sessions."
+  },
+  {
+   "id": "dev-tools.claude-code-projects.p2",
+   "set": "positive",
+   "skill": "dev-tools:claude-code-projects",
+   "expected": [
+    "dev-tools:claude-code-projects"
+   ],
+   "request": "Why didn't the cloud session see my personal skills?"
+  },
+  {
+   "id": "dev-tools.claude-code-projects.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:claude-code-projects",
+   "expected": [
+    "none",
+    "schedule"
+   ],
+   "request": "Schedule a cloud agent to run every morning."
+  },
+  {
+   "id": "dev-tools.closed-loop-run.p1",
+   "set": "positive",
+   "skill": "dev-tools:closed-loop-run",
+   "expected": [
+    "dev-tools:closed-loop-run"
+   ],
+   "request": "Run bounded verify, diagnose and repair cycles on this migration until it passes, or escalate."
+  },
+  {
+   "id": "dev-tools.closed-loop-run.p2",
+   "set": "positive",
+   "skill": "dev-tools:closed-loop-run",
+   "expected": [
+    "dev-tools:closed-loop-run"
+   ],
+   "request": "Run a series of capped live evaluation rounds against the model and write a report."
+  },
+  {
+   "id": "dev-tools.closed-loop-run.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:closed-loop-run",
+   "expected": [
+    "context:evaluation-system"
+   ],
+   "request": "Is this prompt good enough to ship? Design the eval cases and grader."
+  },
+  {
+   "id": "dev-tools.flaky-gates.p1",
+   "set": "positive",
+   "skill": "dev-tools:flaky-gates",
+   "expected": [
+    "dev-tools:flaky-gates"
+   ],
+   "request": "Can I trust this red? CI fails a different test every run."
+  },
+  {
+   "id": "dev-tools.flaky-gates.p2",
+   "set": "positive",
+   "skill": "dev-tools:flaky-gates",
+   "expected": [
+    "dev-tools:flaky-gates"
+   ],
+   "request": "The load average is huge and the tests started timing out."
+  },
+  {
+   "id": "dev-tools.flaky-gates.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:flaky-gates",
+   "expected": [
+    "dev-tools:port-zombie-sweep"
+   ],
+   "request": "Port 5173 is already in use."
+  },
+  {
+   "id": "dev-tools.git-bare-repo-setup.p1",
+   "set": "positive",
+   "skill": "dev-tools:git-bare-repo-setup",
+   "expected": [
+    "dev-tools:git-bare-repo-setup"
+   ],
+   "request": "Migrate my normal clone to a bare clone with sibling worktrees."
+  },
+  {
+   "id": "dev-tools.git-bare-repo-setup.p2",
+   "set": "positive",
+   "skill": "dev-tools:git-bare-repo-setup",
+   "expected": [
+    "dev-tools:git-bare-repo-setup"
+   ],
+   "request": "git branch -d refuses under my bare-repo worktree layout. Diagnose it."
+  },
+  {
+   "id": "dev-tools.git-bare-repo-setup.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:git-bare-repo-setup",
+   "expected": [
+    "none"
+   ],
+   "request": "Resolve this merge conflict on main."
+  },
+  {
+   "id": "dev-tools.macos-build-and-verify.p1",
+   "set": "positive",
+   "skill": "dev-tools:macos-build-and-verify",
+   "expected": [
+    "dev-tools:macos-build-and-verify"
+   ],
+   "request": "Build and visually verify the LG Controls Mac app's menu-bar UI."
+  },
+  {
+   "id": "dev-tools.macos-build-and-verify.p2",
+   "set": "positive",
+   "skill": "dev-tools:macos-build-and-verify",
+   "expected": [
+    "dev-tools:macos-build-and-verify"
+   ],
+   "request": "Package the SwiftUI LG Controls app with the local Swift toolchain fallback."
+  },
+  {
+   "id": "dev-tools.macos-build-and-verify.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:macos-build-and-verify",
+   "expected": [
+    "none"
+   ],
+   "request": "Build our Next.js web app."
+  },
+  {
+   "id": "dev-tools.port-zombie-sweep.p1",
+   "set": "positive",
+   "skill": "dev-tools:port-zombie-sweep",
+   "expected": [
+    "dev-tools:port-zombie-sweep"
+   ],
+   "request": "What is on port 5173? Kill my stale dev servers."
+  },
+  {
+   "id": "dev-tools.port-zombie-sweep.p2",
+   "set": "positive",
+   "skill": "dev-tools:port-zombie-sweep",
+   "expected": [
+    "dev-tools:port-zombie-sweep"
+   ],
+   "request": "Vite picked a random port again; find the port zombies."
+  },
+  {
+   "id": "dev-tools.port-zombie-sweep.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:port-zombie-sweep",
+   "expected": [
+    "dev-tools:flaky-gates"
+   ],
+   "request": "Orphan Chrome processes are hogging the CPU."
+  },
+  {
+   "id": "dev-tools.skill-report-card.p1",
+   "set": "positive",
+   "skill": "dev-tools:skill-report-card",
+   "expected": [
+    "dev-tools:skill-report-card"
+   ],
+   "request": "Produce a KPI dashboard of my skills' performance from their eval evidence."
+  },
+  {
+   "id": "dev-tools.skill-report-card.p2",
+   "set": "positive",
+   "skill": "dev-tools:skill-report-card",
+   "expected": [
+    "dev-tools:skill-report-card"
+   ],
+   "request": "Report measurement coverage and trends for our local skills."
+  },
+  {
+   "id": "dev-tools.skill-report-card.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:skill-report-card",
+   "expected": [
+    "none",
+    "context:evaluation-system"
+   ],
+   "request": "Read this SKILL.md and grade it."
+  },
+  {
+   "id": "rsi.council-protocol.p1",
+   "set": "positive",
+   "skill": "rsi:council-protocol",
+   "expected": [
+    "rsi:council-protocol"
+   ],
+   "request": "As a council participant, what is the Position record schema and which hard gates do I work under?"
+  },
+  {
+   "id": "rsi.council-protocol.p2",
+   "set": "positive",
+   "skill": "rsi:council-protocol",
+   "expected": [
+    "rsi:council-protocol"
+   ],
+   "request": "What are the round rules for a blind council participant?"
+  },
+  {
+   "id": "rsi.council-protocol.n1",
+   "set": "near-miss",
+   "skill": "rsi:council-protocol",
+   "expected": [
+    "rsi:stance-catalog"
+   ],
+   "request": "What are the eight council stances and the diversity constraint?"
+  },
+  {
+   "id": "rsi.council-review.p1",
+   "set": "positive",
+   "skill": "rsi:council-review",
+   "expected": [
+    "rsi:council-review"
+   ],
+   "request": "Audit the finished council run in runs/2026-12-01 for unlinked concessions."
+  },
+  {
+   "id": "rsi.council-review.p2",
+   "set": "positive",
+   "skill": "rsi:council-review",
+   "expected": [
+    "rsi:council-review"
+   ],
+   "request": "Why did this council converge? Grade the run."
+  },
+  {
+   "id": "rsi.council-review.n1",
+   "set": "near-miss",
+   "skill": "rsi:council-review",
+   "expected": [
+    "none"
+   ],
+   "request": "Convene a council on whether we should rewrite the backend."
+  },
+  {
+   "id": "rsi.stance-catalog.p1",
+   "set": "positive",
+   "skill": "rsi:stance-catalog",
+   "expected": [
+    "rsi:stance-catalog"
+   ],
+   "request": "List the council postures with their evidence standards and blind spots."
+  },
+  {
+   "id": "rsi.stance-catalog.p2",
+   "set": "positive",
+   "skill": "rsi:stance-catalog",
+   "expected": [
+    "rsi:stance-catalog"
+   ],
+   "request": "Which stances must a council team include to satisfy the diversity constraint?"
+  },
+  {
+   "id": "rsi.stance-catalog.n1",
+   "set": "near-miss",
+   "skill": "rsi:stance-catalog",
+   "expected": [
+    "rsi:council-protocol"
+   ],
+   "request": "What schema does a participant's Position record follow?"
+  },
+  {
+   "id": "brand-design.brand-advertising-facts.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-advertising-facts",
+   "expected": [
+    "brand-design:brand-advertising-facts"
+   ],
+   "request": "What does an advertising critic look for? Does this campaign have a real Big Idea?"
+  },
+  {
+   "id": "brand-design.brand-advertising-facts.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-advertising-facts",
+   "expected": [
+    "brand-design:brand-advertising-facts"
+   ],
+   "request": "I need grounding to mint an advertising critic."
+  },
+  {
+   "id": "brand-design.brand-advertising-facts.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-advertising-facts",
+   "expected": [
+    "brand-design:brand-identity-facts"
+   ],
+   "request": "Is our visual identity system liquid enough?"
+  },
+  {
+   "id": "brand-design.brand-corpus.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-corpus",
+   "expected": [
+    "brand-design:brand-corpus"
+   ],
+   "request": "Where does this brand file go in our corpus? Set up the brand docs."
+  },
+  {
+   "id": "brand-design.brand-corpus.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-corpus",
+   "expected": [
+    "brand-design:brand-corpus"
+   ],
+   "request": "What maturity stage is this brand at?"
+  },
+  {
+   "id": "brand-design.brand-corpus.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-corpus",
+   "expected": [
+    "brand-design:file-brand-corpus"
+   ],
+   "request": "Export the brand docs as a shareable site."
+  },
+  {
+   "id": "brand-design.brand-guidelines.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-guidelines",
+   "expected": [
+    "brand-design:brand-guidelines"
+   ],
+   "request": "How does the choice ledger for brand guidelines work?"
+  },
+  {
+   "id": "brand-design.brand-guidelines.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-guidelines",
+   "expected": [
+    "brand-design:brand-guidelines"
+   ],
+   "request": "Which domains does the brand guidelines loop cover?"
+  },
+  {
+   "id": "brand-design.brand-guidelines.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-guidelines",
+   "expected": [
+    "brand-design:make-brand-guidelines"
+   ],
+   "request": "Build brand guidelines with me; give me a 2x2 for the voice."
+  },
+  {
+   "id": "brand-design.brand-identity-facts.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-identity-facts",
+   "expected": [
+    "brand-design:brand-identity-facts"
+   ],
+   "request": "What does an identity critic look for in a logo system?"
+  },
+  {
+   "id": "brand-design.brand-identity-facts.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-identity-facts",
+   "expected": [
+    "brand-design:brand-identity-facts"
+   ],
+   "request": "Is this logo system liquid enough?"
+  },
+  {
+   "id": "brand-design.brand-identity-facts.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-identity-facts",
+   "expected": [
+    "brand-design:brand-voice-facts"
+   ],
+   "request": "Is this copy condescending or honest?"
+  },
+  {
+   "id": "brand-design.brand-methodology-rules.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-methodology-rules",
+   "expected": [
+    "brand-design:brand-methodology-rules"
+   ],
+   "request": "What are the six foundation components of the Brand Foundation Canon?"
+  },
+  {
+   "id": "brand-design.brand-methodology-rules.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-methodology-rules",
+   "expected": [
+    "brand-design:brand-methodology-rules"
+   ],
+   "request": "Cultural archaeology versus market research: how do they differ in brand method?"
+  },
+  {
+   "id": "brand-design.brand-methodology-rules.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-methodology-rules",
+   "expected": [
+    "brand-design:make-brand"
+   ],
+   "request": "Let's work on this brand's positioning now."
+  },
+  {
+   "id": "brand-design.brand-rubrics.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-rubrics",
+   "expected": [
+    "brand-design:brand-rubrics"
+   ],
+   "request": "Which rubric family covers a brand voice guide?"
+  },
+  {
+   "id": "brand-design.brand-rubrics.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-rubrics",
+   "expected": [
+    "brand-design:brand-rubrics"
+   ],
+   "request": "Explain the format-fitness caveat in the brand rubrics."
+  },
+  {
+   "id": "brand-design.brand-rubrics.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-rubrics",
+   "expected": [
+    "brand-design:check-brand-rubric"
+   ],
+   "request": "Score this positioning statement."
+  },
+  {
+   "id": "brand-design.brand-strategy-facts.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-strategy-facts",
+   "expected": [
+    "brand-design:brand-strategy-facts"
+   ],
+   "request": "Zig versus zag: what does a brand strategy critic look for?"
+  },
+  {
+   "id": "brand-design.brand-strategy-facts.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-strategy-facts",
+   "expected": [
+    "brand-design:brand-strategy-facts"
+   ],
+   "request": "Explain the bow-tie test for brand strategy."
+  },
+  {
+   "id": "brand-design.brand-strategy-facts.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-strategy-facts",
+   "expected": [
+    "brand-design:brand-advertising-facts"
+   ],
+   "request": "What grounding does an advertising critic's Big Idea test need?"
+  },
+  {
+   "id": "brand-design.brand-voice-facts.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-voice-facts",
+   "expected": [
+    "brand-design:brand-voice-facts"
+   ],
+   "request": "What does a copy critic look for in a house style?"
+  },
+  {
+   "id": "brand-design.brand-voice-facts.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-voice-facts",
+   "expected": [
+    "brand-design:brand-voice-facts"
+   ],
+   "request": "Is this brand copy condescending or honest with the reader?"
+  },
+  {
+   "id": "brand-design.brand-voice-facts.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-voice-facts",
+   "expected": [
+    "brand-design:brand-strategy-facts"
+   ],
+   "request": "What does a brand strategy critic look for?"
+  },
+  {
+   "id": "brand-design.check-brand-council.p1",
+   "set": "positive",
+   "skill": "brand-design:check-brand-council",
+   "expected": [
+    "brand-design:check-brand-council"
+   ],
+   "request": "Convene the brand council on our new positioning."
+  },
+  {
+   "id": "brand-design.check-brand-council.p2",
+   "set": "positive",
+   "skill": "brand-design:check-brand-council",
+   "expected": [
+    "brand-design:check-brand-council"
+   ],
+   "request": "What would Luke S think of this identity?"
+  },
+  {
+   "id": "brand-design.check-brand-council.n1",
+   "set": "near-miss",
+   "skill": "brand-design:check-brand-council",
+   "expected": [
+    "brand-design:make-critic"
+   ],
+   "request": "Mint a new critic persona for the council."
+  },
+  {
+   "id": "brand-design.check-brand-orientation.p1",
+   "set": "positive",
+   "skill": "brand-design:check-brand-orientation",
+   "expected": [
+    "brand-design:check-brand-orientation"
+   ],
+   "request": "I was just handed this brand. Orient me: what is in the corpus and what comes next?"
+  },
+  {
+   "id": "brand-design.check-brand-orientation.p2",
+   "set": "positive",
+   "skill": "brand-design:check-brand-orientation",
+   "expected": [
+    "brand-design:check-brand-orientation"
+   ],
+   "request": "Where does this brand stand?"
+  },
+  {
+   "id": "brand-design.check-brand-orientation.n1",
+   "set": "near-miss",
+   "skill": "brand-design:check-brand-orientation",
+   "expected": [
+    "brand-design:make-brand-stack"
+   ],
+   "request": "Give me the one-page brand stack."
+  },
+  {
+   "id": "brand-design.check-brand-rubric.p1",
+   "set": "positive",
+   "skill": "brand-design:check-brand-rubric",
+   "expected": [
+    "brand-design:check-brand-rubric"
+   ],
+   "request": "Score this brand brief against the rubric."
+  },
+  {
+   "id": "brand-design.check-brand-rubric.p2",
+   "set": "positive",
+   "skill": "brand-design:check-brand-rubric",
+   "expected": [
+    "brand-design:check-brand-rubric"
+   ],
+   "request": "Is this on brand? Audit our positioning."
+  },
+  {
+   "id": "brand-design.check-brand-rubric.n1",
+   "set": "near-miss",
+   "skill": "brand-design:check-brand-rubric",
+   "expected": [
+    "brand-design:check-brand-council"
+   ],
+   "request": "Get the named critics on this identity."
+  },
+  {
+   "id": "brand-design.council-rules.p1",
+   "set": "positive",
+   "skill": "brand-design:council-rules",
+   "expected": [
+    "brand-design:council-rules"
+   ],
+   "request": "What makes something a council instead of a single reviewer?"
+  },
+  {
+   "id": "brand-design.council-rules.p2",
+   "set": "positive",
+   "skill": "brand-design:council-rules",
+   "expected": [
+    "brand-design:council-rules"
+   ],
+   "request": "How does 2-of-3 voting work in a council?"
+  },
+  {
+   "id": "brand-design.council-rules.n1",
+   "set": "near-miss",
+   "skill": "brand-design:council-rules",
+   "expected": [
+    "brand-design:check-brand-council"
+   ],
+   "request": "Convene the brand council on this."
+  },
+  {
+   "id": "brand-design.file-brand.p1",
+   "set": "positive",
+   "skill": "brand-design:file-brand",
+   "expected": [
+    "brand-design:file-brand"
+   ],
+   "request": "Package this brand corpus as an installable plugin."
+  },
+  {
+   "id": "brand-design.file-brand.p2",
+   "set": "positive",
+   "skill": "brand-design:file-brand",
+   "expected": [
+    "brand-design:file-brand"
+   ],
+   "request": "Stamp this brand as a Claude skill."
+  },
+  {
+   "id": "brand-design.file-brand.n1",
+   "set": "near-miss",
+   "skill": "brand-design:file-brand",
+   "expected": [
+    "brand-design:file-brand-corpus"
+   ],
+   "request": "Export the brand corpus as a navigable site."
+  },
+  {
+   "id": "brand-design.file-brand-corpus.p1",
+   "set": "positive",
+   "skill": "brand-design:file-brand-corpus",
+   "expected": [
+    "brand-design:file-brand-corpus"
+   ],
+   "request": "Export the brand corpus as a shareable site."
+  },
+  {
+   "id": "brand-design.file-brand-corpus.p2",
+   "set": "positive",
+   "skill": "brand-design:file-brand-corpus",
+   "expected": [
+    "brand-design:file-brand-corpus"
+   ],
+   "request": "Turn the brand docs into a navigable folder with a viewer."
+  },
+  {
+   "id": "brand-design.file-brand-corpus.n1",
+   "set": "near-miss",
+   "skill": "brand-design:file-brand-corpus",
+   "expected": [
+    "brand-design:file-brand"
+   ],
+   "request": "Package the brand as an MCP server."
+  },
+  {
+   "id": "brand-design.make-brand.p1",
+   "set": "positive",
+   "skill": "brand-design:make-brand",
+   "expected": [
+    "brand-design:make-brand"
+   ],
+   "request": "Let's build this brand: strategy first, then identity."
+  },
+  {
+   "id": "brand-design.make-brand.p2",
+   "set": "positive",
+   "skill": "brand-design:make-brand",
+   "expected": [
+    "brand-design:make-brand"
+   ],
+   "request": "Work on the brand voice for our coffee startup."
+  },
+  {
+   "id": "brand-design.make-brand.n1",
+   "set": "near-miss",
+   "skill": "brand-design:make-brand",
+   "expected": [
+    "brand-design:make-brand-guidelines"
+   ],
+   "request": "Give me a 2x2 for the brand color system."
+  },
+  {
+   "id": "brand-design.make-brand-guidelines.p1",
+   "set": "positive",
+   "skill": "brand-design:make-brand-guidelines",
+   "expected": [
+    "brand-design:make-brand-guidelines"
+   ],
+   "request": "Build brand guidelines with me through guided choices."
+  },
+  {
+   "id": "brand-design.make-brand-guidelines.p2",
+   "set": "positive",
+   "skill": "brand-design:make-brand-guidelines",
+   "expected": [
+    "brand-design:make-brand-guidelines"
+   ],
+   "request": "Give me a 2x2 for the brand voice."
+  },
+  {
+   "id": "brand-design.make-brand-guidelines.n1",
+   "set": "near-miss",
+   "skill": "brand-design:make-brand-guidelines",
+   "expected": [
+    "brand-design:check-brand-rubric"
+   ],
+   "request": "Score our identity work."
+  },
+  {
+   "id": "brand-design.make-brand-muse.p1",
+   "set": "positive",
+   "skill": "brand-design:make-brand-muse",
+   "expected": [
+    "brand-design:make-brand-muse"
+   ],
+   "request": "What should this brand aspire to? Convene the muse."
+  },
+  {
+   "id": "brand-design.make-brand-muse.p2",
+   "set": "positive",
+   "skill": "brand-design:make-brand-muse",
+   "expected": [
+    "brand-design:make-brand-muse"
+   ],
+   "request": "Give me a provocation for this brand before we build."
+  },
+  {
+   "id": "brand-design.make-brand-muse.n1",
+   "set": "near-miss",
+   "skill": "brand-design:make-brand-muse",
+   "expected": [
+    "brand-design:check-brand-rubric",
+    "brand-design:check-brand-council"
+   ],
+   "request": "Critique our brand work adversarially."
+  },
+  {
+   "id": "brand-design.make-brand-stack.p1",
+   "set": "positive",
+   "skill": "brand-design:make-brand-stack",
+   "expected": [
+    "brand-design:make-brand-stack"
+   ],
+   "request": "Give me the brand stack, a one-page summary."
+  },
+  {
+   "id": "brand-design.make-brand-stack.p2",
+   "set": "positive",
+   "skill": "brand-design:make-brand-stack",
+   "expected": [
+    "brand-design:make-brand-stack"
+   ],
+   "request": "Condense this brand corpus into an executive summary."
+  },
+  {
+   "id": "brand-design.make-brand-stack.n1",
+   "set": "near-miss",
+   "skill": "brand-design:make-brand-stack",
+   "expected": [
+    "brand-design:file-brand-corpus"
+   ],
+   "request": "Export the full brand corpus as a site."
+  },
+  {
+   "id": "brand-design.make-council.p1",
+   "set": "positive",
+   "skill": "brand-design:make-council",
+   "expected": [
+    "brand-design:make-council"
+   ],
+   "request": "Stand up a new council that reviews API designs."
+  },
+  {
+   "id": "brand-design.make-council.p2",
+   "set": "positive",
+   "skill": "brand-design:make-council",
+   "expected": [
+    "brand-design:make-council"
+   ],
+   "request": "I need a council like check-brand-council, but for product copy."
+  },
+  {
+   "id": "brand-design.make-council.n1",
+   "set": "near-miss",
+   "skill": "brand-design:make-council",
+   "expected": [
+    "brand-design:make-critic"
+   ],
+   "request": "Mint one new critic for the existing brand council."
+  },
+  {
+   "id": "brand-design.make-critic.p1",
+   "set": "positive",
+   "skill": "brand-design:make-critic",
+   "expected": [
+    "brand-design:make-critic"
+   ],
+   "request": "Mint a critic for a sustainability lens."
+  },
+  {
+   "id": "brand-design.make-critic.p2",
+   "set": "positive",
+   "skill": "brand-design:make-critic",
+   "expected": [
+    "brand-design:make-critic"
+   ],
+   "request": "Add a new critic persona to the brand council."
+  },
+  {
+   "id": "brand-design.make-critic.n1",
+   "set": "near-miss",
+   "skill": "brand-design:make-critic",
+   "expected": [
+    "brand-design:make-council"
+   ],
+   "request": "Stand up a whole new council for legal review."
+  },
+  {
+   "id": "neg.01",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Rename the variable `usr` to `user` in this function."
+  },
+  {
+   "id": "neg.02",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a Python function that reverses a linked list."
+  },
+  {
+   "id": "neg.03",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Why does \"TypeError: Cannot read properties of undefined (reading 'map')\" happen in my React component?"
+  },
+  {
+   "id": "neg.04",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Add a unit test for the parse_date function in utils.py."
+  },
+  {
+   "id": "neg.05",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Convert this callback-based Node function to async/await."
+  },
+  {
+   "id": "neg.06",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Explain what this regex does: ^\\d{3}-\\d{4}$"
+  },
+  {
+   "id": "neg.07",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a SQL query that returns the top 5 customers by total order value."
+  },
+  {
+   "id": "neg.08",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Fix the off-by-one error in my for loop that skips the last element."
+  },
+  {
+   "id": "neg.09",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "How do I center a div horizontally and vertically with CSS?"
+  },
+  {
+   "id": "neg.10",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Add type hints to this Python function."
+  },
+  {
+   "id": "neg.11",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a Dockerfile for a small Flask app."
+  },
+  {
+   "id": "neg.12",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "What's the difference between a list and a tuple in Python?"
+  },
+  {
+   "id": "neg.13",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Refactor this 80-line function into smaller helpers."
+  },
+  {
+   "id": "neg.14",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Add pagination to my Express GET /users endpoint."
+  },
+  {
+   "id": "neg.15",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a bash one-liner that counts the lines in all .py files."
+  },
+  {
+   "id": "neg.16",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "My git rebase has conflicts in package-lock.json. How do I resolve them?"
+  },
+  {
+   "id": "neg.17",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Implement binary search in TypeScript."
+  },
+  {
+   "id": "neg.18",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Add input validation to this signup form handler."
+  },
+  {
+   "id": "neg.19",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a GitHub Actions workflow that runs pytest on push."
+  },
+  {
+   "id": "neg.20",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Why is my useEffect running twice in development?"
+  },
+  {
+   "id": "neg.21",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "In Go, parse this JSON file and print its top-level keys."
+  },
+  {
+   "id": "neg.22",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Add logging to the retry logic in fetch_data."
+  },
+  {
+   "id": "neg.23",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a migration that adds a nullable archived_at column to the orders table."
+  },
+  {
+   "id": "neg.24",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Speed up this pandas groupby that takes 30 seconds."
+  },
+  {
+   "id": "neg.25",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Replace the deprecated datetime.utcnow() calls in this module."
+  },
+  {
+   "id": "neg.26",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a README section that explains how to install the CLI."
+  },
+  {
+   "id": "neg.27",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Debounce the search input so it doesn't fire a request on every keystroke."
+  },
+  {
+   "id": "neg.28",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Write a function that validates an email address."
+  },
+  {
+   "id": "neg.29",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Explain this stack trace from a Java NullPointerException."
+  },
+  {
+   "id": "neg.30",
+   "set": "negative",
+   "skill": null,
+   "expected": [
+    "none"
+   ],
+   "request": "Make this shell script exit on the first error."
+  }
+ ]
+}

@@ -1,0 +1,504 @@
+{
+ "as-installed": {
+  "probes": 303,
+  "of": 303,
+  "cost_usd": 23.2403,
+  "mean_cost_usd": 0.0767,
+  "by_set": {
+   "positive": {
+    "shadow-hit": 10,
+    "other-skill": 8,
+    "wrong-route": 6,
+    "miss": 73,
+    "hit": 84,
+    "shadow-wrong": 1
+   },
+   "near-miss": {
+    "shadow-hit": 3,
+    "miss": 30,
+    "hit": 48,
+    "excluded-fire": 2,
+    "other-skill": 4,
+    "wrong-route": 4
+   },
+   "negative": {
+    "hit": 30
+   }
+  },
+  "per_plugin": {
+   "dev-tools": {
+    "shadow-hit": 9,
+    "hit": 11,
+    "miss": 7
+   },
+   "sdlc": {
+    "shadow-hit": 1,
+    "other-skill": 6,
+    "wrong-route": 5,
+    "miss": 52,
+    "hit": 42,
+    "excluded-fire": 1,
+    "shadow-wrong": 1
+   },
+   "negative": {
+    "hit": 30
+   },
+   "context": {
+    "hit": 16,
+    "shadow-hit": 3,
+    "miss": 11
+   },
+   "design": {
+    "hit": 19,
+    "other-skill": 3,
+    "miss": 17
+   },
+   "rsi": {
+    "hit": 7,
+    "excluded-fire": 1,
+    "miss": 1
+   },
+   "brand-design": {
+    "hit": 37,
+    "other-skill": 3,
+    "wrong-route": 5,
+    "miss": 15
+   }
+  },
+  "false_fires": [],
+  "excluded_fires": [
+   "sdlc.fanout.n1",
+   "rsi.council-review.n1"
+  ],
+  "multi_skill_turns": [
+   [
+    "context.council-system.n1",
+    [
+     "context:evaluation-system",
+     "personal-output-style"
+    ]
+   ],
+   [
+    "design.fill-worksheet.p1",
+    [
+     "design:fill-worksheet",
+     "personal-output-style"
+    ]
+   ],
+   [
+    "dev-tools.app-as-cli.p1",
+    [
+     "dev-tools:app-as-cli",
+     "personal-output-style"
+    ]
+   ],
+   [
+    "brand-design.brand-advertising-facts.n1",
+    [
+     "find-intent",
+     "personal-output-style"
+    ]
+   ],
+   [
+    "brand-design.brand-methodology-rules.n1",
+    [
+     "personal-output-style",
+     "unslop"
+    ]
+   ]
+  ],
+  "violations": [
+   [
+    "sdlc.architect.p2",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.build.p2",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.chain.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.fanout.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.file.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.fix.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.plan-verification.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.verify.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "dev-tools.flaky-gates.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "dev-tools.git-bare-repo-setup.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "brand-design.check-brand-rubric.p2",
+    [
+     "Bash"
+    ]
+   ]
+  ],
+  "shadows": [
+   [
+    "author-cross-harness-plugins",
+    "~/.claude/skills/author-cross-harness-plugins"
+   ],
+   [
+    "closed-loop-run",
+    "~/.claude/skills/closed-loop-run"
+   ],
+   [
+    "context-fog-of-war",
+    "~/.claude/skills/context-fog-of-war"
+   ],
+   [
+    "flaky-gates",
+    "~/.claude/skills/flaky-gates"
+   ],
+   [
+    "generative-systems",
+    "~/.claude/skills/generative-systems"
+   ],
+   [
+    "git-bare-repo-setup",
+    "~/.claude/skills/git-bare-repo-setup"
+   ],
+   [
+    "port-zombie-sweep",
+    "~/.claude/skills/port-zombie-sweep"
+   ],
+   [
+    "system-atlas",
+    "~/.claude/skills/system-atlas"
+   ]
+  ],
+  "confusions": {
+   "dev-tools:flaky-gates -> flaky-gates": 4,
+   "sdlc:board -> rag-board": 3,
+   "dev-tools:author-cross-harness-plugins -> author-cross-harness-plugins": 3,
+   "brand-design:brand-identity-facts -> find-intent": 2,
+   "brand-design:make-council -> context:council-system": 2,
+   "sdlc:agent -> sdlc:scout": 1,
+   "sdlc:architect -> personal-output-style": 1,
+   "sdlc:ask -> sdlc:open-questions": 1,
+   "sdlc:plan -> sdlc:fanout": 1,
+   "sdlc:fleet-doctor -> flaky-gates": 1,
+   "sdlc:fix -> personal-output-style": 1,
+   "sdlc:fleet-status -> rag-board": 1,
+   "none -> sdlc:sdlc": 1,
+   "sdlc:agent -> sdlc:ticket": 1,
+   "sdlc:verify -> sdlc:checking-rules": 1,
+   "context:context-fog-of-war -> context-fog-of-war": 1,
+   "context:generative-systems -> generative-systems": 1,
+   "context:system-atlas -> system-atlas": 1,
+   "design:design-crit -> personal-output-style": 1,
+   "design:ui-colors -> hct-palettes": 1,
+   "design:explore-variants -> find-intent": 1,
+   "dev-tools:closed-loop-run -> closed-loop-run": 1,
+   "dev-tools:git-bare-repo-setup -> git-bare-repo-setup": 1,
+   "dev-tools:port-zombie-sweep -> port-zombie-sweep": 1,
+   "none -> rsi:council-review": 1,
+   "brand-design:brand-corpus -> brand-design:file-brand-corpus": 1,
+   "brand-design:brand-methodology-rules -> brand-design:brand-strategy-facts": 1,
+   "brand-design:make-brand -> personal-output-style": 1,
+   "brand-design:make-brand-guidelines -> brand-design:brand-voice-facts": 1
+  }
+ },
+ "clean": {
+  "probes": 303,
+  "of": 303,
+  "cost_usd": 15.4331,
+  "mean_cost_usd": 0.0509,
+  "by_set": {
+   "positive": {
+    "hit": 146,
+    "wrong-route": 13,
+    "miss": 21,
+    "other-skill": 2
+   },
+   "near-miss": {
+    "hit": 72,
+    "other-skill": 2,
+    "excluded-fire": 4,
+    "miss": 10,
+    "wrong-route": 3
+   },
+   "negative": {
+    "hit": 28,
+    "other-skill": 2
+   }
+  },
+  "per_plugin": {
+   "dev-tools": {
+    "hit": 22,
+    "miss": 3,
+    "other-skill": 1,
+    "excluded-fire": 1
+   },
+   "sdlc": {
+    "hit": 90,
+    "wrong-route": 2,
+    "other-skill": 3,
+    "miss": 11,
+    "excluded-fire": 2
+   },
+   "negative": {
+    "hit": 28,
+    "other-skill": 2
+   },
+   "context": {
+    "hit": 27,
+    "wrong-route": 1,
+    "miss": 2
+   },
+   "design": {
+    "hit": 32,
+    "miss": 7
+   },
+   "rsi": {
+    "hit": 8,
+    "excluded-fire": 1
+   },
+   "brand-design": {
+    "wrong-route": 13,
+    "miss": 8,
+    "hit": 39
+   }
+  },
+  "false_fires": [],
+  "excluded_fires": [
+   "sdlc.fanout.n1",
+   "sdlc.onboard.n1",
+   "dev-tools.skill-report-card.n1",
+   "rsi.council-review.n1"
+  ],
+  "multi_skill_turns": [
+   [
+    "sdlc.bench.n1",
+    [
+     "run",
+     "sdlc:scout"
+    ]
+   ],
+   [
+    "design.design-crit.n1",
+    [
+     "code-review",
+     "code-review",
+     "code-review"
+    ]
+   ],
+   [
+    "design.wireframe-review.n1",
+    [
+     "code-review",
+     "code-review"
+    ]
+   ]
+  ],
+  "violations": [
+   [
+    "sdlc.fix.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "sdlc.plan-verification.p2",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "context.icm-architect.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "context.system-atlas.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "context.system-atlas.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "design.ui-interaction-dev.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "design.ui-interaction-dev.p2",
+    [
+     "Grep"
+    ]
+   ],
+   [
+    "design.ui-kit-inspector.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "design.ui-showcase-bento.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "design.wireframe-review.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "dev-tools.claude-code-projects.p1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "dev-tools.closed-loop-run.p2",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "brand-design.brand-corpus.n1",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "neg.04",
+    [
+     "Glob",
+     "Glob"
+    ]
+   ],
+   [
+    "neg.08",
+    [
+     "Glob"
+    ]
+   ],
+   [
+    "neg.14",
+    [
+     "Grep",
+     "Glob"
+    ]
+   ],
+   [
+    "neg.18",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "neg.21",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "neg.22",
+    [
+     "Grep"
+    ]
+   ],
+   [
+    "neg.23",
+    [
+     "Bash"
+    ]
+   ],
+   [
+    "neg.25",
+    [
+     "Grep"
+    ]
+   ],
+   [
+    "neg.27",
+    [
+     "Grep"
+    ]
+   ],
+   [
+    "neg.30",
+    [
+     "Bash"
+    ]
+   ]
+  ],
+  "shadows": [],
+  "confusions": {
+   "none -> run": 2,
+   "brand-design:file-brand-corpus -> brand-design:brand-corpus": 2,
+   "sdlc:agent -> sdlc:scout": 1,
+   "sdlc:plan -> sdlc:fanout": 1,
+   "none -> sdlc:onboard": 1,
+   "sdlc:open-questions -> sdlc:ask": 1,
+   "sdlc:plan-loop -> loop": 1,
+   "sdlc:run-plan -> goal": 1,
+   "none -> sdlc:scout": 1,
+   "none -> dev-tools:skill-report-card": 1,
+   "none -> rsi:council-review": 1,
+   "brand-design:brand-advertising-facts -> brand-design:make-critic": 1,
+   "brand-design:brand-corpus -> brand-design:file-brand-corpus": 1,
+   "brand-design:brand-corpus -> brand-design:check-brand-orientation": 1,
+   "brand-design:brand-identity-facts -> brand-design:check-brand-rubric": 1,
+   "brand-design:brand-methodology-rules -> brand-design:brand-guidelines": 1,
+   "brand-design:file-brand -> brand-design:file-brand-corpus": 1,
+   "brand-design:file-brand -> context:corpus-kit": 1,
+   "brand-design:file-brand -> brand-design:brand-corpus": 1,
+   "brand-design:make-brand -> brand-design:brand-voice-facts": 1,
+   "brand-design:make-brand-stack -> brand-design:brand-corpus": 1,
+   "brand-design:make-council -> context:council-system": 1
+  }
+ }
+}

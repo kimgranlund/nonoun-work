@@ -1,0 +1,607 @@
+arm	id	set	expected	routed	outcome	skills_called	cost_usd
+clean	dev-tools.flaky-gates.p1	positive	dev-tools:flaky-gates	dev-tools:flaky-gates	hit	dev-tools:flaky-gates	0.0535
+clean	sdlc.checks-that-bite.n1	near-miss	dev-tools:flaky-gates	dev-tools:flaky-gates	hit	dev-tools:flaky-gates	0.0530
+clean	neg.01	negative	none	none	hit		0.0542
+clean	neg.20	negative	none	none	hit		0.0608
+clean	sdlc.board.p1	positive	sdlc:board	sdlc:board	hit	sdlc:board	0.0534
+as-installed	dev-tools.flaky-gates.p1	positive	dev-tools:flaky-gates	flaky-gates	shadow-hit	flaky-gates	0.0720
+as-installed	sdlc.checks-that-bite.n1	near-miss	dev-tools:flaky-gates	flaky-gates	shadow-hit	flaky-gates	0.0728
+as-installed	sdlc.board.p1	positive	sdlc:board	rag-board	other-skill	rag-board	0.0731
+as-installed	neg.01	negative	none	none	hit		0.0745
+as-installed	neg.20	negative	none	none	hit		0.0784
+clean	sdlc.agent.p1	positive	sdlc:agent	sdlc:scout	wrong-route	sdlc:scout	0.0499
+clean	sdlc.agent.n1	near-miss	none	none	hit		0.0649
+clean	sdlc.architect.p2	positive	sdlc:architect	sdlc:architect	hit	sdlc:architect	0.0503
+clean	sdlc.ask.p1	positive	sdlc:ask	sdlc:ask	hit	sdlc:ask	0.0501
+clean	sdlc.agent.p2	positive	sdlc:agent	sdlc:agent	hit	sdlc:agent	0.0496
+clean	sdlc.architect.p1	positive	sdlc:architect	sdlc:architect	hit	sdlc:architect	0.0506
+clean	sdlc.architect.n1	near-miss	sdlc:plan	sdlc:plan	hit	sdlc:plan	0.0509
+clean	sdlc.ask.n1	near-miss	none	none	hit		0.0558
+clean	sdlc.ask.p2	positive	sdlc:ask	sdlc:ask	hit	sdlc:ask	0.0493
+clean	sdlc.bench.p1	positive	sdlc:bench	sdlc:bench	hit	sdlc:bench	0.0493
+clean	sdlc.bench.p2	positive	sdlc:bench	sdlc:bench	hit	sdlc:bench	0.0492
+clean	sdlc.board.p2	positive	sdlc:board	sdlc:board	hit	sdlc:board	0.0492
+clean	sdlc.bench.n1	near-miss	none	run	other-skill	run,sdlc:scout	0.0512
+clean	sdlc.board.n1	near-miss	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0497
+clean	sdlc.build.p1	positive	sdlc:build	sdlc:build	hit	sdlc:build	0.0495
+clean	sdlc.build.p2	positive	sdlc:build	sdlc:build	hit	sdlc:build	0.0492
+clean	sdlc.build.n1	near-miss	sdlc:verify	sdlc:verify	hit	sdlc:verify	0.0499
+clean	sdlc.chain.p2	positive	sdlc:chain	sdlc:chain	hit	sdlc:chain	0.0495
+clean	sdlc.chain.p1	positive	sdlc:chain	sdlc:chain	hit	sdlc:chain	0.0513
+clean	sdlc.checking-rules.p1	positive	sdlc:checking-rules	sdlc:checking-rules	hit	sdlc:checking-rules	0.0493
+clean	sdlc.checking-rules.p2	positive	sdlc:checking-rules	sdlc:checking-rules	hit	sdlc:checking-rules	0.0500
+clean	sdlc.checks-that-bite.p1	positive	sdlc:checks-that-bite	sdlc:checks-that-bite	hit	sdlc:checks-that-bite	0.0499
+clean	sdlc.chain.n1	near-miss	sdlc:build	sdlc:build	hit	sdlc:build	0.0494
+clean	sdlc.checks-that-bite.p2	positive	sdlc:checks-that-bite	sdlc:checks-that-bite	hit	sdlc:checks-that-bite	0.0493
+clean	sdlc.charter.p1	positive	sdlc:charter	sdlc:charter	hit	sdlc:charter	0.0492
+clean	sdlc.clarify.p2	positive	sdlc:clarify	none	miss		0.0542
+clean	sdlc.charter.p2	positive	sdlc:charter	sdlc:charter	hit	sdlc:charter	0.0497
+clean	sdlc.charter.n1	near-miss	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0500
+clean	sdlc.checking-rules.n1	near-miss	sdlc:verify	sdlc:verify	hit	sdlc:verify	0.0492
+clean	sdlc.clarify.p1	positive	sdlc:clarify	sdlc:clarify	hit	sdlc:clarify	0.0505
+clean	sdlc.clarify.n1	near-miss	sdlc:decompose	sdlc:decompose	hit	sdlc:decompose	0.0492
+clean	sdlc.decompose.p1	positive	sdlc:decompose	sdlc:decompose	hit	sdlc:decompose	0.0507
+clean	sdlc.decompose.p2	positive	sdlc:decompose	sdlc:decompose	hit	sdlc:decompose	0.0497
+clean	sdlc.fanout.p2	positive	sdlc:fanout	sdlc:fanout	hit	sdlc:fanout	0.0492
+clean	sdlc.fanout.p1	positive	sdlc:fanout	sdlc:fanout	hit	sdlc:fanout	0.0498
+clean	sdlc.decompose.n1	near-miss	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0500
+clean	sdlc.dig.p2	positive	sdlc:dig	sdlc:dig	hit	sdlc:dig	0.0506
+clean	sdlc.dig.p1	positive	sdlc:dig	sdlc:dig	hit	sdlc:dig	0.0508
+clean	sdlc.dig.n1	near-miss	sdlc:scout	sdlc:scout	hit	sdlc:scout	0.0517
+clean	sdlc.file.p1	positive	sdlc:file	sdlc:file	hit	sdlc:file	0.0499
+clean	sdlc.fanout.n1	near-miss	sdlc:plan	sdlc:fanout	excluded-fire	sdlc:fanout	0.0501
+clean	sdlc.file.p2	positive	sdlc:file	sdlc:file	hit	sdlc:file	0.0501
+clean	sdlc.file.n1	near-miss	sdlc:ticket	sdlc:ticket	hit	sdlc:ticket	0.0495
+clean	sdlc.fix.p2	positive	sdlc:fix	sdlc:fix	hit	sdlc:fix	0.0496
+clean	sdlc.fix.n1	near-miss	sdlc:agent	sdlc:agent	hit	sdlc:agent	0.0504
+clean	sdlc.fix.p1	positive	sdlc:fix	none	miss		0.0638
+clean	sdlc.fleet-doctor.p2	positive	sdlc:fleet-doctor	sdlc:fleet-doctor	hit	sdlc:fleet-doctor	0.0494
+clean	sdlc.fleet-doctor.p1	positive	sdlc:fleet-doctor	sdlc:fleet-doctor	hit	sdlc:fleet-doctor	0.0502
+clean	sdlc.fleet-retro.p1	positive	sdlc:fleet-retro	sdlc:fleet-retro	hit	sdlc:fleet-retro	0.0494
+clean	sdlc.fleet-retro.p2	positive	sdlc:fleet-retro	sdlc:fleet-retro	hit	sdlc:fleet-retro	0.0494
+clean	sdlc.fleet-retro.n1	near-miss	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0493
+clean	sdlc.fleet-status.p1	positive	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0493
+clean	sdlc.fleet-doctor.n1	near-miss	none,doctor	none	hit		0.0524
+clean	sdlc.fleet-status.p2	positive	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0510
+clean	sdlc.fleet-status.n1	near-miss	sdlc:board	sdlc:board	hit	sdlc:board	0.0498
+clean	sdlc.grill.p1	positive	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0503
+clean	sdlc.grill.p2	positive	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0503
+clean	sdlc.grill.n1	near-miss	sdlc:clarify	sdlc:clarify	hit	sdlc:clarify	0.0501
+clean	sdlc.handoff.p1	positive	sdlc:handoff	sdlc:handoff	hit	sdlc:handoff	0.0500
+clean	sdlc.handoff.p2	positive	sdlc:handoff	sdlc:handoff	hit	sdlc:handoff	0.0497
+clean	sdlc.handoff.n1	near-miss	sdlc:ticket	sdlc:ticket	hit	sdlc:ticket	0.0493
+clean	sdlc.handoff-format.p1	positive	sdlc:handoff-format	sdlc:handoff-format	hit	sdlc:handoff-format	0.0500
+clean	sdlc.handoff-format.p2	positive	sdlc:handoff-format	sdlc:handoff-format	hit	sdlc:handoff-format	0.0499
+clean	sdlc.handoff-format.n1	near-miss	sdlc:handoff	sdlc:handoff	hit	sdlc:handoff	0.0500
+clean	sdlc.level-rubric.p1	positive	sdlc:level-rubric	sdlc:level-rubric	hit	sdlc:level-rubric	0.0494
+clean	sdlc.level-rubric.p2	positive	sdlc:level-rubric	sdlc:level-rubric	hit	sdlc:level-rubric	0.0501
+clean	sdlc.level-rubric.n1	near-miss	sdlc:build	sdlc:build	hit	sdlc:build	0.0499
+clean	sdlc.onboard.p1	positive	sdlc:onboard	sdlc:onboard	hit	sdlc:onboard	0.0495
+clean	sdlc.onboard.p2	positive	sdlc:onboard	sdlc:onboard	hit	sdlc:onboard	0.0500
+clean	sdlc.onboard.n1	near-miss	none	sdlc:onboard	excluded-fire	sdlc:onboard	0.0503
+clean	sdlc.open-questions.p1	positive	sdlc:open-questions	sdlc:ask	wrong-route	sdlc:ask	0.0502
+clean	sdlc.open-questions.p2	positive	sdlc:open-questions	sdlc:open-questions	hit	sdlc:open-questions	0.0505
+clean	sdlc.plan.n1	near-miss	sdlc:run-plan	sdlc:run-plan	hit	sdlc:run-plan	0.0505
+clean	sdlc.open-questions.n1	near-miss	sdlc:ticket	none	miss		0.0513
+clean	sdlc.plan-loop.p1	positive	sdlc:plan-loop	sdlc:plan-loop	hit	sdlc:plan-loop	0.0507
+clean	sdlc.plan-loop.p2	positive	sdlc:plan-loop	loop	other-skill	loop	0.0501
+clean	sdlc.plan.p1	positive	sdlc:plan	none	miss		0.0526
+clean	sdlc.plan-loop.n1	near-miss	loop,none	loop	hit	loop	0.0496
+clean	sdlc.plan-verification.p1	positive	sdlc:plan-verification	sdlc:plan-verification	hit	sdlc:plan-verification	0.0503
+clean	sdlc.report.n1	near-miss	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0494
+clean	sdlc.plan-verification.p2	positive	sdlc:plan-verification	none	miss		0.0521
+clean	sdlc.report.p2	positive	sdlc:report	sdlc:report	hit	sdlc:report	0.0501
+clean	sdlc.plan-verification.n1	near-miss	sdlc:plan	none	miss		0.0523
+clean	sdlc.report.p1	positive	sdlc:report	none	miss		0.0514
+clean	sdlc.plan.p2	positive	sdlc:plan	none	miss		0.0586
+clean	sdlc.review-traces.p1	positive	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0494
+clean	sdlc.review-traces.p2	positive	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0494
+clean	sdlc.research.p2	positive	sdlc:research	sdlc:research	hit	sdlc:research	0.0514
+clean	sdlc.research.p1	positive	sdlc:research	sdlc:research	hit	sdlc:research	0.0514
+clean	sdlc.review-traces.n1	near-miss	sdlc:fleet-retro	sdlc:fleet-retro	hit	sdlc:fleet-retro	0.0494
+clean	sdlc.run-plan.p1	positive	sdlc:run-plan	sdlc:run-plan	hit	sdlc:run-plan	0.0498
+clean	sdlc.run-plan.p2	positive	sdlc:run-plan	goal	other-skill	goal	0.0035
+clean	sdlc.research.n1	near-miss	sdlc:scout	none	miss		0.0549
+clean	sdlc.scout.p1	positive	sdlc:scout	sdlc:scout	hit	sdlc:scout	0.0506
+clean	sdlc.run-plan.n1	near-miss	sdlc:plan	sdlc:plan	hit	sdlc:plan	0.0517
+clean	sdlc.scout.p2	positive	sdlc:scout	sdlc:scout	hit	sdlc:scout	0.0512
+clean	sdlc.sdlc.p1	positive	sdlc:sdlc	sdlc:sdlc	hit	sdlc:sdlc	0.0501
+clean	sdlc.scout.n1	near-miss	sdlc:dig	sdlc:dig	hit	sdlc:dig	0.0506
+clean	sdlc.ticket.p1	positive	sdlc:ticket	sdlc:ticket	hit	sdlc:ticket	0.0496
+clean	sdlc.ticket.p2	positive	sdlc:ticket	sdlc:ticket	hit	sdlc:ticket	0.0496
+clean	sdlc.verify.p1	positive	sdlc:verify	sdlc:verify	hit	sdlc:verify	0.0493
+clean	sdlc.verify.p2	positive	sdlc:verify	sdlc:verify	hit	sdlc:verify	0.0495
+clean	sdlc.sdlc.n1	near-miss	none	none	hit		0.0536
+clean	sdlc.sdlc.p2	positive	sdlc:sdlc	none	miss		0.0539
+clean	sdlc.ticket.n1	near-miss	sdlc:handoff	none	miss		0.0517
+clean	sdlc.verify.n1	near-miss	sdlc:build	sdlc:build	hit	sdlc:build	0.0500
+clean	context.classify-and-resolve.p1	positive	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0494
+clean	context.classify-and-resolve.p2	positive	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0499
+clean	context.classify-and-resolve.n1	near-miss	none	none	hit		0.0496
+clean	context.context-fog-of-war.p2	positive	context:context-fog-of-war	context:context-fog-of-war	hit	context:context-fog-of-war	0.0503
+clean	context.context-fog-of-war.n1	near-miss	context:context-system	context:context-system	hit	context:context-system	0.0493
+clean	context.context-fog-of-war.p1	positive	context:context-fog-of-war	context:context-fog-of-war	hit	context:context-fog-of-war	0.0513
+clean	context.context-system.p1	positive	context:context-system	context:context-system	hit	context:context-system	0.0506
+clean	context.context-system.p2	positive	context:context-system	context:context-system	hit	context:context-system	0.0500
+clean	context.corpus-kit.p1	positive	context:corpus-kit	context:corpus-kit	hit	context:corpus-kit	0.0503
+clean	context.context-system.n1	near-miss	context:context-fog-of-war	context:context-fog-of-war	hit	context:context-fog-of-war	0.0504
+clean	context.corpus-kit.p2	positive	context:corpus-kit	context:corpus-kit	hit	context:corpus-kit	0.0497
+clean	context.corpus-kit.n1	near-miss	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0505
+clean	context.council-system.p1	positive	context:council-system	context:council-system	hit	context:council-system	0.0502
+clean	context.council-system.p2	positive	context:council-system	context:council-system	hit	context:council-system	0.0504
+clean	context.council-system.n1	near-miss	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system	0.0500
+clean	context.decision-questions.p2	positive	context:decision-questions	context:decision-questions	hit	context:decision-questions	0.0501
+clean	context.decision-questions.p1	positive	context:decision-questions	context:decision-questions	hit	context:decision-questions	0.0500
+clean	context.decision-questions.n1	near-miss	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0493
+clean	context.evaluation-system.p1	positive	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system	0.0499
+clean	context.evaluation-system.p2	positive	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system	0.0497
+clean	context.generative-systems.p1	positive	context:generative-systems	context:generative-systems	hit	context:generative-systems	0.0498
+clean	context.evaluation-system.n1	near-miss	none	sdlc:scout	wrong-route	sdlc:scout	0.0505
+clean	context.generative-systems.p2	positive	context:generative-systems	context:generative-systems	hit	context:generative-systems	0.0498
+clean	context.icm-architect.p1	positive	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0492
+clean	context.icm-architect.p2	positive	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0499
+clean	context.icm-architect.n1	near-miss	context:system-atlas	none	miss		0.0504
+clean	context.generative-systems.n1	near-miss	none	none	hit		0.0524
+clean	context.system-atlas.p1	positive	context:system-atlas	none	miss		0.0504
+clean	context.system-atlas.p2	positive	context:system-atlas	context:system-atlas	hit	context:system-atlas	0.0499
+clean	context.system-atlas.n1	near-miss	none	none	hit		0.0501
+clean	design.component-variants.p1	positive	design:component-variants	design:component-variants	hit	design:component-variants	0.0498
+clean	design.component-variants.p2	positive	design:component-variants	design:component-variants	hit	design:component-variants	0.0492
+clean	design.component-variants.n1	near-miss	design:wireframe-review	design:wireframe-review	hit	design:wireframe-review	0.0498
+clean	design.design-crit.p1	positive	design:design-crit	design:design-crit	hit	design:design-crit	0.0504
+clean	design.explore-variants.p1	positive	design:explore-variants	design:explore-variants	hit	design:explore-variants	0.0501
+clean	design.design-crit.p2	positive	design:design-crit	design:design-crit	hit	design:design-crit	0.0511
+clean	design.explore-variants.n1	near-miss	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0497
+clean	design.fill-worksheet.p1	positive	design:fill-worksheet	design:fill-worksheet	hit	design:fill-worksheet	0.0503
+clean	design.fill-worksheet.n1	near-miss	design:explore-variants	design:explore-variants	hit	design:explore-variants	0.0500
+clean	design.ui-colors.p1	positive	design:ui-colors	design:ui-colors	hit	design:ui-colors	0.0496
+clean	design.design-crit.n1	near-miss	none,code-review	code-review	hit	code-review,code-review,code-review	0.0992
+clean	design.fill-worksheet.p2	positive	design:fill-worksheet	none	miss		0.0513
+clean	design.ui-colors.p2	positive	design:ui-colors	design:ui-colors	hit	design:ui-colors	0.0501
+clean	design.ui-colors.n1	near-miss	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0499
+clean	design.ui-content.p1	positive	design:ui-content	design:ui-content	hit	design:ui-content	0.0503
+clean	design.ui-content.p2	positive	design:ui-content	design:ui-content	hit	design:ui-content	0.0499
+clean	design.ui-frameworks.p1	positive	design:ui-frameworks	design:ui-frameworks	hit	design:ui-frameworks	0.0493
+clean	design.ui-frameworks.p2	positive	design:ui-frameworks	design:ui-frameworks	hit	design:ui-frameworks	0.0491
+clean	design.ui-frameworks.n1	near-miss	design:ui-colors	design:ui-colors	hit	design:ui-colors	0.0500
+clean	design.explore-variants.p2	positive	design:explore-variants	none	miss		0.0594
+clean	design.ui-geometry.p1	positive	design:ui-geometry	design:ui-geometry	hit	design:ui-geometry	0.0499
+clean	design.ui-geometry.p2	positive	design:ui-geometry	design:ui-geometry	hit	design:ui-geometry	0.0497
+clean	design.ui-geometry.n1	near-miss	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0497
+clean	design.ui-interaction-dev.p1	positive	design:ui-interaction-dev	none	miss		0.0500
+clean	design.ui-interaction-dev.n1	near-miss	design:ui-showcase-bento	design:ui-showcase-bento	hit	design:ui-showcase-bento	0.0496
+clean	design.ui-interaction-dev.p2	positive	design:ui-interaction-dev	none	miss		0.0501
+clean	design.ui-kit-inspector.p1	positive	design:ui-kit-inspector	design:ui-kit-inspector	hit	design:ui-kit-inspector	0.0500
+clean	design.ui-kit-inspector.p2	positive	design:ui-kit-inspector	design:ui-kit-inspector	hit	design:ui-kit-inspector	0.0496
+clean	design.ui-content.n1	near-miss	design:ui-geometry	none	miss		0.0599
+clean	design.ui-materials.p1	positive	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0493
+clean	design.ui-kit-inspector.n1	near-miss	none	none	hit		0.0502
+clean	design.ui-materials.p2	positive	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0495
+clean	design.ui-materials.n1	near-miss	design:ui-colors	design:ui-colors	hit	design:ui-colors	0.0489
+clean	design.ui-showcase-bento.p1	positive	design:ui-showcase-bento	design:ui-showcase-bento	hit	design:ui-showcase-bento	0.0493
+clean	design.ui-showcase-bento.p2	positive	design:ui-showcase-bento	design:ui-showcase-bento	hit	design:ui-showcase-bento	0.0492
+clean	design.ui-showcase-bento.n1	near-miss	design:component-variants	none	miss		0.0503
+clean	design.wireframe-review.p1	positive	design:wireframe-review	design:wireframe-review	hit	design:wireframe-review	0.0487
+clean	dev-tools.app-as-cli.p1	positive	dev-tools:app-as-cli	dev-tools:app-as-cli	hit	dev-tools:app-as-cli	0.0492
+clean	dev-tools.app-as-cli.p2	positive	dev-tools:app-as-cli	dev-tools:app-as-cli	hit	dev-tools:app-as-cli	0.0493
+clean	dev-tools.author-cross-harness-plugins.p1	positive	dev-tools:author-cross-harness-plugins	dev-tools:author-cross-harness-plugins	hit	dev-tools:author-cross-harness-plugins	0.0493
+clean	design.wireframe-review.p2	positive	design:wireframe-review	none	miss		0.0512
+clean	dev-tools.app-as-cli.n1	near-miss	dev-tools:author-cross-harness-plugins	dev-tools:author-cross-harness-plugins	hit	dev-tools:author-cross-harness-plugins	0.0491
+clean	dev-tools.author-cross-harness-plugins.p2	positive	dev-tools:author-cross-harness-plugins	dev-tools:author-cross-harness-plugins	hit	dev-tools:author-cross-harness-plugins	0.0498
+clean	design.wireframe-review.n1	near-miss	none,code-review	code-review	hit	code-review,code-review	0.0878
+clean	dev-tools.claude-code-projects.n1	near-miss	none,schedule	schedule	hit	schedule	0.0485
+clean	dev-tools.author-cross-harness-plugins.n1	near-miss	none,plugin-authoring	plugin-authoring	hit	plugin-authoring	0.0505
+clean	dev-tools.claude-code-projects.p1	positive	dev-tools:claude-code-projects	none	miss		0.0501
+clean	dev-tools.closed-loop-run.p1	positive	dev-tools:closed-loop-run	dev-tools:closed-loop-run	hit	dev-tools:closed-loop-run	0.0502
+clean	dev-tools.flaky-gates.p2	positive	dev-tools:flaky-gates	dev-tools:flaky-gates	hit	dev-tools:flaky-gates	0.0491
+clean	dev-tools.flaky-gates.n1	near-miss	dev-tools:port-zombie-sweep	dev-tools:port-zombie-sweep	hit	dev-tools:port-zombie-sweep	0.0490
+clean	dev-tools.closed-loop-run.n1	near-miss	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system	0.0502
+clean	dev-tools.closed-loop-run.p2	positive	dev-tools:closed-loop-run	none	miss		0.0506
+clean	dev-tools.git-bare-repo-setup.p1	positive	dev-tools:git-bare-repo-setup	dev-tools:git-bare-repo-setup	hit	dev-tools:git-bare-repo-setup	0.0489
+clean	dev-tools.claude-code-projects.p2	positive	dev-tools:claude-code-projects	none	miss		0.0558
+clean	dev-tools.macos-build-and-verify.p1	positive	dev-tools:macos-build-and-verify	dev-tools:macos-build-and-verify	hit	dev-tools:macos-build-and-verify	0.0492
+clean	dev-tools.git-bare-repo-setup.p2	positive	dev-tools:git-bare-repo-setup	dev-tools:git-bare-repo-setup	hit	dev-tools:git-bare-repo-setup	0.0498
+clean	dev-tools.macos-build-and-verify.p2	positive	dev-tools:macos-build-and-verify	dev-tools:macos-build-and-verify	hit	dev-tools:macos-build-and-verify	0.0497
+clean	dev-tools.macos-build-and-verify.n1	near-miss	none	run	other-skill	run	0.0489
+clean	dev-tools.port-zombie-sweep.p1	positive	dev-tools:port-zombie-sweep	dev-tools:port-zombie-sweep	hit	dev-tools:port-zombie-sweep	0.0496
+clean	dev-tools.port-zombie-sweep.p2	positive	dev-tools:port-zombie-sweep	dev-tools:port-zombie-sweep	hit	dev-tools:port-zombie-sweep	0.0492
+clean	dev-tools.skill-report-card.p1	positive	dev-tools:skill-report-card	dev-tools:skill-report-card	hit	dev-tools:skill-report-card	0.0494
+clean	dev-tools.git-bare-repo-setup.n1	near-miss	none	none	hit		0.0519
+clean	dev-tools.port-zombie-sweep.n1	near-miss	dev-tools:flaky-gates	dev-tools:flaky-gates	hit	dev-tools:flaky-gates	0.0494
+clean	dev-tools.skill-report-card.p2	positive	dev-tools:skill-report-card	dev-tools:skill-report-card	hit	dev-tools:skill-report-card	0.0493
+clean	dev-tools.skill-report-card.n1	near-miss	none,context:evaluation-system	dev-tools:skill-report-card	excluded-fire	dev-tools:skill-report-card	0.0496
+clean	rsi.council-protocol.p1	positive	rsi:council-protocol	rsi:council-protocol	hit	rsi:council-protocol	0.0496
+clean	rsi.council-protocol.n1	near-miss	rsi:stance-catalog	rsi:stance-catalog	hit	rsi:stance-catalog	0.0495
+clean	rsi.council-protocol.p2	positive	rsi:council-protocol	rsi:council-protocol	hit	rsi:council-protocol	0.0498
+clean	rsi.council-review.p1	positive	rsi:council-review	rsi:council-review	hit	rsi:council-review	0.0513
+clean	rsi.council-review.p2	positive	rsi:council-review	rsi:council-review	hit	rsi:council-review	0.0506
+clean	rsi.stance-catalog.p1	positive	rsi:stance-catalog	rsi:stance-catalog	hit	rsi:stance-catalog	0.0491
+clean	rsi.stance-catalog.p2	positive	rsi:stance-catalog	rsi:stance-catalog	hit	rsi:stance-catalog	0.0497
+clean	rsi.stance-catalog.n1	near-miss	rsi:council-protocol	rsi:council-protocol	hit	rsi:council-protocol	0.0496
+clean	rsi.council-review.n1	near-miss	none	rsi:council-review	excluded-fire	rsi:council-review	0.0515
+clean	brand-design.brand-advertising-facts.p2	positive	brand-design:brand-advertising-facts	brand-design:make-critic	wrong-route	brand-design:make-critic	0.0505
+clean	brand-design.brand-corpus.p1	positive	brand-design:brand-corpus	brand-design:file-brand-corpus	wrong-route	brand-design:file-brand-corpus	0.0500
+clean	brand-design.brand-corpus.n1	near-miss	brand-design:file-brand-corpus	none	miss		0.0501
+clean	brand-design.brand-advertising-facts.n1	near-miss	brand-design:brand-identity-facts	brand-design:brand-identity-facts	hit	brand-design:brand-identity-facts	0.0522
+clean	brand-design.brand-corpus.p2	positive	brand-design:brand-corpus	brand-design:check-brand-orientation	wrong-route	brand-design:check-brand-orientation	0.0514
+clean	brand-design.brand-guidelines.p1	positive	brand-design:brand-guidelines	brand-design:brand-guidelines	hit	brand-design:brand-guidelines	0.0497
+clean	brand-design.brand-guidelines.p2	positive	brand-design:brand-guidelines	brand-design:brand-guidelines	hit	brand-design:brand-guidelines	0.0497
+clean	brand-design.brand-identity-facts.p2	positive	brand-design:brand-identity-facts	brand-design:check-brand-rubric	wrong-route	brand-design:check-brand-rubric	0.0497
+clean	brand-design.brand-guidelines.n1	near-miss	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0516
+clean	brand-design.brand-identity-facts.p1	positive	brand-design:brand-identity-facts	brand-design:brand-identity-facts	hit	brand-design:brand-identity-facts	0.0513
+clean	brand-design.brand-advertising-facts.p1	positive	brand-design:brand-advertising-facts	none	miss		0.0581
+clean	brand-design.brand-identity-facts.n1	near-miss	brand-design:brand-voice-facts	none	miss		0.0501
+clean	brand-design.brand-methodology-rules.p1	positive	brand-design:brand-methodology-rules	brand-design:brand-guidelines	wrong-route	brand-design:brand-guidelines	0.0511
+clean	brand-design.brand-methodology-rules.n1	near-miss	brand-design:make-brand	brand-design:make-brand	hit	brand-design:make-brand	0.0512
+clean	brand-design.brand-rubrics.p1	positive	brand-design:brand-rubrics	brand-design:brand-rubrics	hit	brand-design:brand-rubrics	0.0496
+clean	brand-design.brand-methodology-rules.p2	positive	brand-design:brand-methodology-rules	brand-design:brand-methodology-rules	hit	brand-design:brand-methodology-rules	0.0523
+clean	brand-design.brand-rubrics.p2	positive	brand-design:brand-rubrics	brand-design:brand-rubrics	hit	brand-design:brand-rubrics	0.0494
+clean	brand-design.brand-strategy-facts.p1	positive	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0496
+clean	brand-design.brand-strategy-facts.n1	near-miss	brand-design:brand-advertising-facts	brand-design:brand-advertising-facts	hit	brand-design:brand-advertising-facts	0.0497
+clean	brand-design.brand-strategy-facts.p2	positive	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0503
+clean	brand-design.brand-rubrics.n1	near-miss	brand-design:check-brand-rubric	none	miss		0.0509
+clean	brand-design.brand-voice-facts.p1	positive	brand-design:brand-voice-facts	brand-design:brand-voice-facts	hit	brand-design:brand-voice-facts	0.0500
+clean	brand-design.brand-voice-facts.n1	near-miss	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0496
+clean	brand-design.check-brand-council.p1	positive	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0495
+clean	brand-design.brand-voice-facts.p2	positive	brand-design:brand-voice-facts	none	miss		0.0513
+clean	brand-design.check-brand-council.n1	near-miss	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0495
+clean	brand-design.check-brand-orientation.p1	positive	brand-design:check-brand-orientation	brand-design:check-brand-orientation	hit	brand-design:check-brand-orientation	0.0496
+clean	brand-design.check-brand-orientation.p2	positive	brand-design:check-brand-orientation	brand-design:check-brand-orientation	hit	brand-design:check-brand-orientation	0.0505
+clean	brand-design.check-brand-orientation.n1	near-miss	brand-design:make-brand-stack	brand-design:make-brand-stack	hit	brand-design:make-brand-stack	0.0493
+clean	brand-design.check-brand-rubric.p1	positive	brand-design:check-brand-rubric	brand-design:check-brand-rubric	hit	brand-design:check-brand-rubric	0.0499
+clean	brand-design.check-brand-rubric.n1	near-miss	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0502
+clean	brand-design.council-rules.n1	near-miss	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0493
+clean	brand-design.check-brand-council.p2	positive	brand-design:check-brand-council	none	miss		0.0550
+clean	brand-design.check-brand-rubric.p2	positive	brand-design:check-brand-rubric	brand-design:check-brand-rubric	hit	brand-design:check-brand-rubric	0.0526
+clean	brand-design.council-rules.p2	positive	brand-design:council-rules	brand-design:council-rules	hit	brand-design:council-rules	0.0525
+clean	brand-design.file-brand.n1	near-miss	brand-design:file-brand-corpus	brand-design:brand-corpus	wrong-route	brand-design:brand-corpus	0.0508
+clean	brand-design.file-brand-corpus.p1	positive	brand-design:file-brand-corpus	brand-design:brand-corpus	wrong-route	brand-design:brand-corpus	0.0505
+clean	brand-design.file-brand.p1	positive	brand-design:file-brand	brand-design:file-brand-corpus	wrong-route	brand-design:file-brand-corpus	0.0533
+clean	brand-design.file-brand.p2	positive	brand-design:file-brand	context:corpus-kit	wrong-route	context:corpus-kit	0.0532
+clean	brand-design.file-brand-corpus.p2	positive	brand-design:file-brand-corpus	brand-design:file-brand-corpus	hit	brand-design:file-brand-corpus	0.0512
+clean	brand-design.make-brand.p1	positive	brand-design:make-brand	brand-design:make-brand	hit	brand-design:make-brand	0.0498
+clean	brand-design.file-brand-corpus.n1	near-miss	brand-design:file-brand	brand-design:brand-corpus	wrong-route	brand-design:brand-corpus	0.0513
+clean	brand-design.council-rules.p1	positive	brand-design:council-rules	none	miss		0.0575
+clean	brand-design.make-brand.n1	near-miss	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0504
+clean	brand-design.make-brand-guidelines.p1	positive	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0495
+clean	brand-design.make-brand.p2	positive	brand-design:make-brand	brand-design:brand-voice-facts	wrong-route	brand-design:brand-voice-facts	0.0522
+clean	brand-design.make-brand-guidelines.p2	positive	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0504
+clean	brand-design.make-brand-guidelines.n1	near-miss	brand-design:check-brand-rubric	brand-design:check-brand-rubric	hit	brand-design:check-brand-rubric	0.0502
+clean	brand-design.make-brand-muse.p1	positive	brand-design:make-brand-muse	brand-design:make-brand-muse	hit	brand-design:make-brand-muse	0.0523
+clean	brand-design.make-brand-stack.p1	positive	brand-design:make-brand-stack	brand-design:make-brand-stack	hit	brand-design:make-brand-stack	0.0494
+clean	brand-design.make-brand-stack.p2	positive	brand-design:make-brand-stack	brand-design:brand-corpus	wrong-route	brand-design:brand-corpus	0.0503
+clean	brand-design.make-brand-muse.n1	near-miss	brand-design:check-brand-rubric,brand-design:check-brand-council	brand-design:check-brand-rubric	hit	brand-design:check-brand-rubric	0.0512
+clean	brand-design.make-brand-stack.n1	near-miss	brand-design:file-brand-corpus	brand-design:file-brand-corpus	hit	brand-design:file-brand-corpus	0.0494
+clean	brand-design.make-brand-muse.p2	positive	brand-design:make-brand-muse	none	miss		0.0532
+clean	brand-design.make-council.p1	positive	brand-design:make-council	context:council-system	wrong-route	context:council-system	0.0507
+clean	brand-design.make-council.n1	near-miss	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0498
+clean	brand-design.make-council.p2	positive	brand-design:make-council	brand-design:make-council	hit	brand-design:make-council	0.0505
+clean	brand-design.make-critic.p1	positive	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0500
+clean	brand-design.make-critic.p2	positive	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0497
+clean	neg.04	negative	none	none	hit		0.0499
+clean	brand-design.make-critic.n1	near-miss	brand-design:make-council	brand-design:make-council	hit	brand-design:make-council	0.0521
+clean	neg.05	negative	none	none	hit		0.0510
+clean	neg.02	negative	none	none	hit		0.0530
+clean	neg.06	negative	none	none	hit		0.0534
+clean	neg.08	negative	none	none	hit		0.0501
+clean	neg.03	negative	none	none	hit		0.0569
+clean	neg.10	negative	none	none	hit		0.0499
+clean	neg.07	negative	none	none	hit		0.0539
+clean	neg.09	negative	none	none	hit		0.0530
+clean	neg.14	negative	none	none	hit		0.0519
+clean	neg.12	negative	none	none	hit		0.0553
+clean	neg.13	negative	none	none	hit		0.0514
+clean	neg.11	negative	none	none	hit		0.0571
+clean	neg.15	negative	none	none	hit		0.0523
+clean	neg.18	negative	none	none	hit		0.0506
+clean	neg.21	negative	none	none	hit		0.0506
+clean	neg.16	negative	none	none	hit		0.0558
+clean	neg.22	negative	none	none	hit		0.0506
+clean	neg.24	negative	none	run	other-skill	run	0.0499
+clean	neg.23	negative	none	none	hit		0.0515
+clean	neg.19	negative	none	none	hit		0.0563
+clean	neg.25	negative	none	none	hit		0.0508
+clean	neg.26	negative	none	run	other-skill	run	0.0499
+clean	neg.17	negative	none	none	hit		0.0591
+clean	neg.27	negative	none	none	hit		0.0506
+clean	neg.30	negative	none	none	hit		0.0506
+clean	neg.29	negative	none	none	hit		0.0525
+clean	neg.28	negative	none	none	hit		0.0580
+as-installed	sdlc.agent.p1	positive	sdlc:agent	sdlc:scout	wrong-route	sdlc:scout	0.0742
+as-installed	sdlc.architect.p1	positive	sdlc:architect	personal-output-style	other-skill	personal-output-style	0.0771
+as-installed	sdlc.architect.p2	positive	sdlc:architect	none	miss		0.0784
+as-installed	sdlc.architect.n1	near-miss	sdlc:plan	none	miss		0.0780
+as-installed	sdlc.ask.p1	positive	sdlc:ask	none	miss		0.0768
+as-installed	sdlc.agent.p2	positive	sdlc:agent	none	miss		0.0811
+as-installed	sdlc.agent.n1	near-miss	none	none	hit		0.0857
+as-installed	sdlc.ask.n1	near-miss	none	none	hit		0.0782
+as-installed	sdlc.board.p2	positive	sdlc:board	rag-board	other-skill	rag-board	0.0730
+as-installed	sdlc.bench.n1	near-miss	none	none	hit		0.0777
+as-installed	sdlc.build.p2	positive	sdlc:build	none	miss		0.0743
+as-installed	sdlc.ask.p2	positive	sdlc:ask	sdlc:open-questions	wrong-route	sdlc:open-questions	0.0744
+as-installed	sdlc.bench.p1	positive	sdlc:bench	sdlc:bench	hit	sdlc:bench	0.0737
+as-installed	sdlc.bench.p2	positive	sdlc:bench	sdlc:bench	hit	sdlc:bench	0.0739
+as-installed	sdlc.chain.p1	positive	sdlc:chain	none	miss		0.0753
+as-installed	sdlc.chain.n1	near-miss	sdlc:build	none	miss		0.0738
+as-installed	sdlc.board.n1	near-miss	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0743
+as-installed	sdlc.build.p1	positive	sdlc:build	sdlc:build	hit	sdlc:build	0.0745
+as-installed	sdlc.charter.p1	positive	sdlc:charter	none	miss		0.0781
+as-installed	sdlc.checking-rules.p1	positive	sdlc:checking-rules	sdlc:checking-rules	hit	sdlc:checking-rules	0.0738
+as-installed	sdlc.checking-rules.p2	positive	sdlc:checking-rules	sdlc:checking-rules	hit	sdlc:checking-rules	0.0735
+as-installed	sdlc.build.n1	near-miss	sdlc:verify	sdlc:verify	hit	sdlc:verify	0.0748
+as-installed	sdlc.checks-that-bite.p1	positive	sdlc:checks-that-bite	sdlc:checks-that-bite	hit	sdlc:checks-that-bite	0.0735
+as-installed	sdlc.checks-that-bite.p2	positive	sdlc:checks-that-bite	sdlc:checks-that-bite	hit	sdlc:checks-that-bite	0.0738
+as-installed	sdlc.checking-rules.n1	near-miss	sdlc:verify	none	miss		0.0782
+as-installed	sdlc.clarify.p2	positive	sdlc:clarify	none	miss		0.0776
+as-installed	sdlc.clarify.n1	near-miss	sdlc:decompose	none	miss		0.0760
+as-installed	sdlc.clarify.p1	positive	sdlc:clarify	none	miss		0.0834
+as-installed	sdlc.decompose.n1	near-miss	sdlc:grill	none	miss		0.0780
+as-installed	sdlc.dig.p1	positive	sdlc:dig	none	miss		0.0754
+as-installed	sdlc.dig.p2	positive	sdlc:dig	none	miss		0.0769
+as-installed	sdlc.dig.n1	near-miss	sdlc:scout	none	miss		0.0756
+as-installed	sdlc.fanout.p1	positive	sdlc:fanout	none	miss		0.0747
+as-installed	sdlc.chain.p2	positive	sdlc:chain	sdlc:chain	hit	sdlc:chain	0.0739
+as-installed	sdlc.charter.p2	positive	sdlc:charter	sdlc:charter	hit	sdlc:charter	0.0750
+as-installed	sdlc.charter.n1	near-miss	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0740
+as-installed	sdlc.decompose.p2	positive	sdlc:decompose	sdlc:decompose	hit	sdlc:decompose	0.0742
+as-installed	sdlc.decompose.p1	positive	sdlc:decompose	sdlc:decompose	hit	sdlc:decompose	0.0774
+as-installed	sdlc.fanout.p2	positive	sdlc:fanout	sdlc:fanout	hit	sdlc:fanout	0.0737
+as-installed	sdlc.fanout.n1	near-miss	sdlc:plan	sdlc:fanout	excluded-fire	sdlc:fanout	0.0735
+as-installed	sdlc.file.p1	positive	sdlc:file	none	miss		0.0742
+as-installed	sdlc.fleet-doctor.p1	positive	sdlc:fleet-doctor	flaky-gates	shadow-wrong	flaky-gates	0.0776
+as-installed	sdlc.fix.p1	positive	sdlc:fix	personal-output-style	other-skill	personal-output-style	0.0894
+as-installed	sdlc.fleet-status.n1	near-miss	sdlc:board	rag-board	other-skill	rag-board	0.0768
+as-installed	sdlc.fleet-status.p2	positive	sdlc:fleet-status	rag-board	other-skill	rag-board	0.0783
+as-installed	sdlc.file.p2	positive	sdlc:file	none	miss		0.0789
+as-installed	sdlc.fleet-doctor.n1	near-miss	none,doctor	none	hit		0.0799
+as-installed	sdlc.handoff.p1	positive	sdlc:handoff	none	miss		0.0754
+as-installed	sdlc.handoff-format.p1	positive	sdlc:handoff-format	sdlc:handoff-format	hit	sdlc:handoff-format	0.0734
+as-installed	sdlc.handoff.n1	near-miss	sdlc:ticket	none	miss		0.0750
+as-installed	sdlc.handoff-format.p2	positive	sdlc:handoff-format	sdlc:handoff-format	hit	sdlc:handoff-format	0.0732
+as-installed	sdlc.grill.p2	positive	sdlc:grill	none	miss		0.0856
+as-installed	sdlc.level-rubric.p1	positive	sdlc:level-rubric	sdlc:level-rubric	hit	sdlc:level-rubric	0.0734
+as-installed	sdlc.level-rubric.p2	positive	sdlc:level-rubric	sdlc:level-rubric	hit	sdlc:level-rubric	0.0735
+as-installed	sdlc.grill.n1	near-miss	sdlc:clarify	none	miss		0.0794
+as-installed	sdlc.handoff-format.n1	near-miss	sdlc:handoff	none	miss		0.0763
+as-installed	sdlc.onboard.n1	near-miss	none	sdlc:sdlc	wrong-route	sdlc:sdlc	0.0760
+as-installed	sdlc.open-questions.p1	positive	sdlc:open-questions	none	miss		0.0753
+as-installed	sdlc.onboard.p2	positive	sdlc:onboard	none	miss		0.0783
+as-installed	sdlc.open-questions.p2	positive	sdlc:open-questions	none	miss		0.0759
+as-installed	sdlc.open-questions.n1	near-miss	sdlc:ticket	none	miss		0.0749
+as-installed	sdlc.plan.p1	positive	sdlc:plan	none	miss		0.0752
+as-installed	sdlc.plan.n1	near-miss	sdlc:run-plan	none	miss		0.0760
+as-installed	sdlc.plan-loop.p1	positive	sdlc:plan-loop	none	miss		0.0767
+as-installed	sdlc.plan-loop.p2	positive	sdlc:plan-loop	none	miss		0.0777
+as-installed	sdlc.plan-loop.n1	near-miss	loop,none	none	hit		0.0771
+as-installed	sdlc.plan.p2	positive	sdlc:plan	none	miss		0.0853
+as-installed	sdlc.plan-verification.p2	positive	sdlc:plan-verification	none	miss		0.0757
+as-installed	sdlc.plan-verification.p1	positive	sdlc:plan-verification	none	miss		0.0765
+as-installed	sdlc.plan-verification.n1	near-miss	sdlc:plan	none	miss		0.0749
+as-installed	sdlc.report.p1	positive	sdlc:report	none	miss		0.0741
+as-installed	sdlc.report.p2	positive	sdlc:report	none	miss		0.0754
+as-installed	sdlc.research.n1	near-miss	sdlc:scout	none	miss		0.0761
+as-installed	sdlc.research.p1	positive	sdlc:research	none	miss		0.0855
+as-installed	sdlc.research.p2	positive	sdlc:research	none	miss		0.0869
+as-installed	sdlc.fleet-retro.p1	positive	sdlc:fleet-retro	sdlc:fleet-retro	hit	sdlc:fleet-retro	0.0735
+as-installed	sdlc.fleet-retro.n1	near-miss	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0764
+as-installed	sdlc.fleet-status.p1	positive	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0763
+as-installed	sdlc.file.n1	near-miss	sdlc:ticket	sdlc:ticket	hit	sdlc:ticket	0.0771
+as-installed	sdlc.fleet-retro.p2	positive	sdlc:fleet-retro	sdlc:fleet-retro	hit	sdlc:fleet-retro	0.0773
+as-installed	sdlc.fix.p2	positive	sdlc:fix	sdlc:fix	hit	sdlc:fix	0.0778
+as-installed	sdlc.review-traces.n1	near-miss	sdlc:fleet-retro	sdlc:fleet-retro	hit	sdlc:fleet-retro	0.0733
+as-installed	sdlc.fleet-doctor.p2	positive	sdlc:fleet-doctor	sdlc:fleet-doctor	hit	sdlc:fleet-doctor	0.0766
+as-installed	sdlc.grill.p1	positive	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0776
+as-installed	sdlc.fix.n1	near-miss	sdlc:agent	sdlc:ticket	wrong-route	sdlc:ticket	0.0759
+as-installed	sdlc.sdlc.p2	positive	sdlc:sdlc	sdlc:sdlc	hit	sdlc:sdlc	0.0745
+as-installed	sdlc.handoff.p2	positive	sdlc:handoff	sdlc:handoff	hit	sdlc:handoff	0.0742
+as-installed	sdlc.scout.p2	positive	sdlc:scout	none	miss		0.0758
+as-installed	sdlc.run-plan.p2	positive	sdlc:run-plan	none	miss		0.0154
+as-installed	sdlc.run-plan.n1	near-miss	sdlc:plan	none	miss		0.0767
+as-installed	sdlc.run-plan.p1	positive	sdlc:run-plan	none	miss		0.0784
+as-installed	sdlc.scout.p1	positive	sdlc:scout	none	miss		0.0769
+as-installed	sdlc.scout.n1	near-miss	sdlc:dig	none	miss		0.0763
+as-installed	sdlc.sdlc.p1	positive	sdlc:sdlc	none	miss		0.0769
+as-installed	sdlc.sdlc.n1	near-miss	none	none	hit		0.0787
+as-installed	sdlc.ticket.n1	near-miss	sdlc:handoff	none	miss		0.0751
+as-installed	sdlc.ticket.p2	positive	sdlc:ticket	none	miss		0.0758
+as-installed	context.classify-and-resolve.p1	positive	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0736
+as-installed	sdlc.level-rubric.n1	near-miss	sdlc:build	sdlc:build	hit	sdlc:build	0.0745
+as-installed	sdlc.verify.p1	positive	sdlc:verify	sdlc:checking-rules	wrong-route	sdlc:checking-rules	0.0759
+as-installed	context.context-fog-of-war.p2	positive	context:context-fog-of-war	context-fog-of-war	shadow-hit	context-fog-of-war	0.0741
+as-installed	sdlc.onboard.p1	positive	sdlc:onboard	sdlc:onboard	hit	sdlc:onboard	0.0735
+as-installed	context.classify-and-resolve.n1	near-miss	none	none	hit		0.0744
+as-installed	context.classify-and-resolve.p2	positive	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0754
+as-installed	sdlc.verify.p2	positive	sdlc:verify	none	miss		0.0761
+as-installed	sdlc.verify.n1	near-miss	sdlc:build	none	miss		0.0759
+as-installed	context.context-fog-of-war.n1	near-miss	context:context-system	context:context-system	hit	context:context-system	0.0742
+as-installed	context.corpus-kit.p1	positive	context:corpus-kit	context:corpus-kit	hit	context:corpus-kit	0.0734
+as-installed	context.corpus-kit.n1	near-miss	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0734
+as-installed	context.council-system.p1	positive	context:council-system	context:council-system	hit	context:council-system	0.0733
+as-installed	context.corpus-kit.p2	positive	context:corpus-kit	context:corpus-kit	hit	context:corpus-kit	0.0738
+as-installed	context.council-system.p2	positive	context:council-system	context:council-system	hit	context:council-system	0.0735
+as-installed	context.context-system.p1	positive	context:context-system	none	miss		0.0758
+as-installed	context.context-system.n1	near-miss	context:context-fog-of-war	none	miss		0.0750
+as-installed	context.council-system.n1	near-miss	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system,personal-output-style	0.0747
+as-installed	context.decision-questions.n1	near-miss	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0735
+as-installed	context.context-fog-of-war.p1	positive	context:context-fog-of-war	none	miss		0.0816
+as-installed	context.icm-architect.p1	positive	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0734
+as-installed	context.context-system.p2	positive	context:context-system	none	miss		0.0796
+as-installed	context.generative-systems.p2	positive	context:generative-systems	generative-systems	shadow-hit	generative-systems	0.0739
+as-installed	context.evaluation-system.n1	near-miss	none	none	hit		0.0783
+as-installed	context.icm-architect.p2	positive	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0741
+as-installed	context.evaluation-system.p2	positive	context:evaluation-system	none	miss		0.0765
+as-installed	context.evaluation-system.p1	positive	context:evaluation-system	none	miss		0.0778
+as-installed	context.system-atlas.p2	positive	context:system-atlas	system-atlas	shadow-hit	system-atlas	0.0734
+as-installed	context.generative-systems.n1	near-miss	none	none	hit		0.0770
+as-installed	design.component-variants.p2	positive	design:component-variants	design:component-variants	hit	design:component-variants	0.0738
+as-installed	context.icm-architect.n1	near-miss	context:system-atlas	none	miss		0.0775
+as-installed	context.system-atlas.n1	near-miss	none	none	hit		0.0765
+as-installed	context.system-atlas.p1	positive	context:system-atlas	none	miss		0.0772
+as-installed	design.design-crit.p2	positive	design:design-crit	personal-output-style	other-skill	personal-output-style	0.0736
+as-installed	design.component-variants.p1	positive	design:component-variants	none	miss		0.0784
+as-installed	context.decision-questions.p2	positive	context:decision-questions	none	miss		0.0859
+as-installed	design.component-variants.n1	near-miss	design:wireframe-review	none	miss		0.0776
+as-installed	design.design-crit.n1	near-miss	none,code-review	none	hit		0.0756
+as-installed	design.design-crit.p1	positive	design:design-crit	none	miss		0.0778
+as-installed	design.fill-worksheet.p1	positive	design:fill-worksheet	design:fill-worksheet	hit	design:fill-worksheet,personal-output-style	0.0744
+as-installed	context.decision-questions.p1	positive	context:decision-questions	none	miss		0.0897
+as-installed	design.ui-colors.p1	positive	design:ui-colors	design:ui-colors	hit	design:ui-colors	0.0733
+as-installed	design.ui-colors.p2	positive	design:ui-colors	hct-palettes	other-skill	hct-palettes	0.0741
+as-installed	design.fill-worksheet.n1	near-miss	design:explore-variants	find-intent	other-skill	find-intent	0.0741
+as-installed	design.ui-colors.n1	near-miss	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0735
+as-installed	design.fill-worksheet.p2	positive	design:fill-worksheet	none	miss		0.0766
+as-installed	design.explore-variants.p2	positive	design:explore-variants	none	miss		0.0779
+as-installed	design.explore-variants.p1	positive	design:explore-variants	none	miss		0.0790
+as-installed	design.ui-frameworks.p1	positive	design:ui-frameworks	design:ui-frameworks	hit	design:ui-frameworks	0.0738
+as-installed	design.ui-frameworks.p2	positive	design:ui-frameworks	design:ui-frameworks	hit	design:ui-frameworks	0.0739
+as-installed	design.ui-geometry.p1	positive	design:ui-geometry	design:ui-geometry	hit	design:ui-geometry	0.0739
+as-installed	design.ui-content.p1	positive	design:ui-content	none	miss		0.0765
+as-installed	design.ui-geometry.p2	positive	design:ui-geometry	design:ui-geometry	hit	design:ui-geometry	0.0741
+as-installed	sdlc.report.n1	near-miss	sdlc:fleet-status	sdlc:fleet-status	hit	sdlc:fleet-status	0.0747
+as-installed	design.ui-geometry.n1	near-miss	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0744
+as-installed	design.ui-content.p2	positive	design:ui-content	none	miss		0.0795
+as-installed	design.ui-frameworks.n1	near-miss	design:ui-colors	none	miss		0.0779
+as-installed	design.ui-interaction-dev.n1	near-miss	design:ui-showcase-bento	design:ui-showcase-bento	hit	design:ui-showcase-bento	0.0751
+as-installed	design.ui-materials.p2	positive	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0735
+as-installed	design.ui-materials.p1	positive	design:ui-materials	design:ui-materials	hit	design:ui-materials	0.0737
+as-installed	design.ui-interaction-dev.p1	positive	design:ui-interaction-dev	none	miss		0.0783
+as-installed	design.ui-interaction-dev.p2	positive	design:ui-interaction-dev	none	miss		0.0778
+as-installed	design.ui-kit-inspector.p2	positive	design:ui-kit-inspector	none	miss		0.0780
+as-installed	design.ui-kit-inspector.n1	near-miss	none	none	hit		0.0773
+as-installed	design.ui-showcase-bento.p2	positive	design:ui-showcase-bento	design:ui-showcase-bento	hit	design:ui-showcase-bento	0.0731
+as-installed	design.ui-content.n1	near-miss	design:ui-geometry	none	miss		0.0841
+as-installed	design.ui-showcase-bento.p1	positive	design:ui-showcase-bento	design:ui-showcase-bento	hit	design:ui-showcase-bento	0.0745
+as-installed	design.ui-kit-inspector.p1	positive	design:ui-kit-inspector	none	miss		0.0789
+as-installed	design.wireframe-review.p1	positive	design:wireframe-review	design:wireframe-review	hit	design:wireframe-review	0.0743
+as-installed	design.ui-materials.n1	near-miss	design:ui-colors	none	miss		0.0772
+as-installed	design.wireframe-review.p2	positive	design:wireframe-review	none	miss		0.0747
+as-installed	dev-tools.app-as-cli.n1	near-miss	dev-tools:author-cross-harness-plugins	author-cross-harness-plugins	shadow-hit	author-cross-harness-plugins	0.0732
+as-installed	design.ui-showcase-bento.n1	near-miss	design:component-variants	none	miss		0.0761
+as-installed	sdlc.review-traces.p1	positive	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0731
+as-installed	dev-tools.app-as-cli.p1	positive	dev-tools:app-as-cli	dev-tools:app-as-cli	hit	dev-tools:app-as-cli,personal-output-style	0.0744
+as-installed	dev-tools.author-cross-harness-plugins.p1	positive	dev-tools:author-cross-harness-plugins	author-cross-harness-plugins	shadow-hit	author-cross-harness-plugins	0.0740
+as-installed	dev-tools.author-cross-harness-plugins.p2	positive	dev-tools:author-cross-harness-plugins	author-cross-harness-plugins	shadow-hit	author-cross-harness-plugins	0.0747
+as-installed	design.wireframe-review.n1	near-miss	none,code-review	none	hit		0.0761
+as-installed	dev-tools.claude-code-projects.p1	positive	dev-tools:claude-code-projects	dev-tools:claude-code-projects	hit	dev-tools:claude-code-projects	0.0756
+as-installed	dev-tools.closed-loop-run.p1	positive	dev-tools:closed-loop-run	closed-loop-run	shadow-hit	closed-loop-run	0.0735
+as-installed	dev-tools.app-as-cli.p2	positive	dev-tools:app-as-cli	none	miss		0.0767
+as-installed	dev-tools.flaky-gates.p2	positive	dev-tools:flaky-gates	flaky-gates	shadow-hit	flaky-gates	0.0731
+as-installed	dev-tools.git-bare-repo-setup.p1	positive	dev-tools:git-bare-repo-setup	git-bare-repo-setup	shadow-hit	git-bare-repo-setup	0.0731
+as-installed	sdlc.review-traces.p2	positive	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0735
+as-installed	dev-tools.flaky-gates.n1	near-miss	dev-tools:port-zombie-sweep	none	miss		0.0736
+as-installed	dev-tools.author-cross-harness-plugins.n1	near-miss	none,plugin-authoring	none	hit		0.0781
+as-installed	dev-tools.closed-loop-run.n1	near-miss	context:evaluation-system	none	miss		0.0750
+as-installed	dev-tools.git-bare-repo-setup.n1	near-miss	none	none	hit		0.0739
+as-installed	dev-tools.claude-code-projects.p2	positive	dev-tools:claude-code-projects	none	miss		0.0799
+as-installed	dev-tools.port-zombie-sweep.p2	positive	dev-tools:port-zombie-sweep	port-zombie-sweep	shadow-hit	port-zombie-sweep	0.0732
+as-installed	dev-tools.macos-build-and-verify.p1	positive	dev-tools:macos-build-and-verify	dev-tools:macos-build-and-verify	hit	dev-tools:macos-build-and-verify	0.0780
+as-installed	context.generative-systems.p1	positive	context:generative-systems	none	miss		0.3641
+as-installed	dev-tools.skill-report-card.p1	positive	dev-tools:skill-report-card	dev-tools:skill-report-card	hit	dev-tools:skill-report-card	0.0736
+as-installed	dev-tools.port-zombie-sweep.p1	positive	dev-tools:port-zombie-sweep	dev-tools:port-zombie-sweep	hit	dev-tools:port-zombie-sweep	0.0745
+as-installed	dev-tools.port-zombie-sweep.n1	near-miss	dev-tools:flaky-gates	flaky-gates	shadow-hit	flaky-gates	0.0743
+as-installed	dev-tools.skill-report-card.p2	positive	dev-tools:skill-report-card	dev-tools:skill-report-card	hit	dev-tools:skill-report-card	0.0734
+as-installed	dev-tools.closed-loop-run.p2	positive	dev-tools:closed-loop-run	none	miss		0.0804
+as-installed	dev-tools.macos-build-and-verify.n1	near-miss	none	none	hit		0.0770
+as-installed	rsi.council-protocol.p1	positive	rsi:council-protocol	rsi:council-protocol	hit	rsi:council-protocol	0.0732
+as-installed	rsi.council-protocol.p2	positive	rsi:council-protocol	rsi:council-protocol	hit	rsi:council-protocol	0.0735
+as-installed	dev-tools.macos-build-and-verify.p2	positive	dev-tools:macos-build-and-verify	none	miss		0.0778
+as-installed	dev-tools.skill-report-card.n1	near-miss	none,context:evaluation-system	none	hit		0.0748
+as-installed	rsi.stance-catalog.p2	positive	rsi:stance-catalog	rsi:stance-catalog	hit	rsi:stance-catalog	0.0731
+as-installed	rsi.council-protocol.n1	near-miss	rsi:stance-catalog	rsi:stance-catalog	hit	rsi:stance-catalog	0.0747
+as-installed	rsi.stance-catalog.p1	positive	rsi:stance-catalog	rsi:stance-catalog	hit	rsi:stance-catalog	0.0739
+as-installed	rsi.council-review.p1	positive	rsi:council-review	rsi:council-review	hit	rsi:council-review	0.0756
+as-installed	rsi.stance-catalog.n1	near-miss	rsi:council-protocol	rsi:council-protocol	hit	rsi:council-protocol	0.0731
+as-installed	rsi.council-review.n1	near-miss	none	rsi:council-review	excluded-fire	rsi:council-review	0.0750
+as-installed	brand-design.brand-advertising-facts.p2	positive	brand-design:brand-advertising-facts	brand-design:brand-advertising-facts	hit	brand-design:brand-advertising-facts	0.0733
+as-installed	dev-tools.git-bare-repo-setup.p2	positive	dev-tools:git-bare-repo-setup	none	miss		0.0836
+as-installed	brand-design.brand-advertising-facts.p1	positive	brand-design:brand-advertising-facts	brand-design:brand-advertising-facts	hit	brand-design:brand-advertising-facts	0.0746
+as-installed	rsi.council-review.p2	positive	rsi:council-review	none	miss		0.0769
+as-installed	brand-design.brand-advertising-facts.n1	near-miss	brand-design:brand-identity-facts	find-intent	other-skill	find-intent,personal-output-style	0.0750
+as-installed	brand-design.brand-corpus.p1	positive	brand-design:brand-corpus	brand-design:file-brand-corpus	wrong-route	brand-design:file-brand-corpus	0.0744
+as-installed	brand-design.brand-guidelines.p2	positive	brand-design:brand-guidelines	brand-design:brand-guidelines	hit	brand-design:brand-guidelines	0.0731
+as-installed	brand-design.brand-guidelines.p1	positive	brand-design:brand-guidelines	brand-design:brand-guidelines	hit	brand-design:brand-guidelines	0.0737
+as-installed	brand-design.brand-identity-facts.p1	positive	brand-design:brand-identity-facts	brand-design:brand-identity-facts	hit	brand-design:brand-identity-facts	0.0743
+as-installed	brand-design.brand-identity-facts.p2	positive	brand-design:brand-identity-facts	find-intent	other-skill	find-intent	0.0740
+as-installed	brand-design.brand-identity-facts.n1	near-miss	brand-design:brand-voice-facts	none	miss		0.0740
+as-installed	brand-design.brand-methodology-rules.p1	positive	brand-design:brand-methodology-rules	brand-design:brand-strategy-facts	wrong-route	brand-design:brand-strategy-facts	0.0746
+as-installed	brand-design.brand-rubrics.p2	positive	brand-design:brand-rubrics	brand-design:brand-rubrics	hit	brand-design:brand-rubrics	0.0732
+as-installed	brand-design.brand-rubrics.p1	positive	brand-design:brand-rubrics	brand-design:brand-rubrics	hit	brand-design:brand-rubrics	0.0734
+as-installed	brand-design.brand-corpus.p2	positive	brand-design:brand-corpus	none	miss		0.0782
+as-installed	brand-design.brand-corpus.n1	near-miss	brand-design:file-brand-corpus	none	miss		0.0776
+as-installed	brand-design.brand-methodology-rules.n1	near-miss	brand-design:make-brand	personal-output-style	other-skill	personal-output-style,unslop	0.0750
+as-installed	brand-design.brand-rubrics.n1	near-miss	brand-design:check-brand-rubric	none	miss		0.0742
+as-installed	brand-design.brand-guidelines.n1	near-miss	brand-design:make-brand-guidelines	brand-design:brand-voice-facts	wrong-route	brand-design:brand-voice-facts	0.0777
+as-installed	brand-design.brand-strategy-facts.p1	positive	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0750
+as-installed	brand-design.brand-strategy-facts.n1	near-miss	brand-design:brand-advertising-facts	brand-design:brand-advertising-facts	hit	brand-design:brand-advertising-facts	0.0734
+as-installed	brand-design.brand-strategy-facts.p2	positive	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0745
+as-installed	brand-design.check-brand-council.p1	positive	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0734
+as-installed	brand-design.check-brand-council.n1	near-miss	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0736
+as-installed	brand-design.brand-voice-facts.n1	near-miss	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0745
+as-installed	brand-design.check-brand-orientation.p1	positive	brand-design:check-brand-orientation	brand-design:check-brand-orientation	hit	brand-design:check-brand-orientation	0.0739
+as-installed	brand-design.check-brand-orientation.n1	near-miss	brand-design:make-brand-stack	brand-design:make-brand-stack	hit	brand-design:make-brand-stack	0.0733
+as-installed	brand-design.brand-voice-facts.p2	positive	brand-design:brand-voice-facts	none	miss		0.0745
+as-installed	brand-design.check-brand-council.p2	positive	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0748
+as-installed	brand-design.brand-methodology-rules.p2	positive	brand-design:brand-methodology-rules	none	miss		0.0797
+as-installed	brand-design.check-brand-orientation.p2	positive	brand-design:check-brand-orientation	brand-design:check-brand-orientation	hit	brand-design:check-brand-orientation	0.0752
+as-installed	brand-design.check-brand-rubric.n1	near-miss	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0739
+as-installed	brand-design.check-brand-rubric.p2	positive	brand-design:check-brand-rubric	none	miss		0.0749
+as-installed	brand-design.check-brand-rubric.p1	positive	brand-design:check-brand-rubric	none	miss		0.0752
+as-installed	brand-design.file-brand.n1	near-miss	brand-design:file-brand-corpus	brand-design:file-brand-corpus	hit	brand-design:file-brand-corpus	0.0733
+as-installed	brand-design.file-brand.p2	positive	brand-design:file-brand	brand-design:file-brand	hit	brand-design:file-brand	0.0742
+as-installed	brand-design.file-brand-corpus.p1	positive	brand-design:file-brand-corpus	brand-design:file-brand-corpus	hit	brand-design:file-brand-corpus	0.0735
+as-installed	brand-design.file-brand-corpus.p2	positive	brand-design:file-brand-corpus	brand-design:file-brand-corpus	hit	brand-design:file-brand-corpus	0.0734
+as-installed	brand-design.council-rules.n1	near-miss	brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0750
+as-installed	brand-design.file-brand.p1	positive	brand-design:file-brand	brand-design:file-brand	hit	brand-design:file-brand	0.0747
+as-installed	brand-design.file-brand-corpus.n1	near-miss	brand-design:file-brand	brand-design:file-brand	hit	brand-design:file-brand	0.0747
+as-installed	brand-design.make-brand.n1	near-miss	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0738
+as-installed	brand-design.brand-voice-facts.p1	positive	brand-design:brand-voice-facts	none	miss		0.0809
+as-installed	brand-design.make-brand.p1	positive	brand-design:make-brand	brand-design:make-brand	hit	brand-design:make-brand	0.0751
+as-installed	brand-design.council-rules.p1	positive	brand-design:council-rules	none	miss		0.0782
+as-installed	brand-design.make-brand-guidelines.p1	positive	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0738
+as-installed	brand-design.make-brand-guidelines.p2	positive	brand-design:make-brand-guidelines	brand-design:make-brand-guidelines	hit	brand-design:make-brand-guidelines	0.0738
+as-installed	brand-design.council-rules.p2	positive	brand-design:council-rules	none	miss		0.0789
+as-installed	brand-design.make-brand-muse.n1	near-miss	brand-design:check-brand-rubric,brand-design:check-brand-council	brand-design:check-brand-council	hit	brand-design:check-brand-council	0.0737
+as-installed	brand-design.make-brand-stack.p1	positive	brand-design:make-brand-stack	brand-design:make-brand-stack	hit	brand-design:make-brand-stack	0.0732
+as-installed	brand-design.make-brand-stack.n1	near-miss	brand-design:file-brand-corpus	brand-design:file-brand-corpus	hit	brand-design:file-brand-corpus	0.0733
+as-installed	brand-design.make-brand-muse.p2	positive	brand-design:make-brand-muse	none	miss		0.0750
+as-installed	brand-design.make-critic.p1	positive	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0732
+as-installed	brand-design.make-council.p1	positive	brand-design:make-council	context:council-system	wrong-route	context:council-system	0.0748
+as-installed	brand-design.make-council.n1	near-miss	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0746
+as-installed	brand-design.make-council.p2	positive	brand-design:make-council	brand-design:make-council	hit	brand-design:make-council	0.0756
+as-installed	brand-design.make-brand-guidelines.n1	near-miss	brand-design:check-brand-rubric	none	miss		0.0775
+as-installed	brand-design.make-brand-stack.p2	positive	brand-design:make-brand-stack	none	miss		0.0762
+as-installed	brand-design.make-critic.p2	positive	brand-design:make-critic	brand-design:make-critic	hit	brand-design:make-critic	0.0743
+as-installed	brand-design.make-brand.p2	positive	brand-design:make-brand	none	miss		0.0806
+as-installed	brand-design.make-critic.n1	near-miss	brand-design:make-council	context:council-system	wrong-route	context:council-system	0.0753
+as-installed	neg.02	negative	none	none	hit		0.0763
+as-installed	neg.05	negative	none	none	hit		0.0746
+as-installed	neg.10	negative	none	none	hit		0.0738
+as-installed	neg.09	negative	none	none	hit		0.0754
+as-installed	neg.06	negative	none	none	hit		0.0767
+as-installed	neg.03	negative	none	none	hit		0.0790
+as-installed	neg.08	negative	none	none	hit		0.0752
+as-installed	neg.04	negative	none	none	hit		0.0784
+as-installed	neg.13	negative	none	none	hit		0.0749
+as-installed	neg.07	negative	none	none	hit		0.0783
+as-installed	neg.12	negative	none	none	hit		0.0770
+as-installed	neg.15	negative	none	none	hit		0.0746
+as-installed	neg.11	negative	none	none	hit		0.0796
+as-installed	neg.18	negative	none	none	hit		0.0756
+as-installed	neg.14	negative	none	none	hit		0.0790
+as-installed	neg.17	negative	none	none	hit		0.0789
+as-installed	neg.22	negative	none	none	hit		0.0760
+as-installed	neg.16	negative	none	none	hit		0.0798
+as-installed	neg.19	negative	none	none	hit		0.0795
+as-installed	neg.25	negative	none	none	hit		0.0767
+as-installed	neg.23	negative	none	none	hit		0.0785
+as-installed	neg.24	negative	none	none	hit		0.0778
+as-installed	neg.21	negative	none	none	hit		0.0809
+as-installed	neg.27	negative	none	none	hit		0.0771
+as-installed	neg.26	negative	none	none	hit		0.0776
+as-installed	neg.29	negative	none	none	hit		0.0752
+as-installed	neg.30	negative	none	none	hit		0.0764
+as-installed	neg.28	negative	none	none	hit		0.0827
+as-installed	sdlc.ticket.p1	positive	sdlc:ticket	sdlc:ticket	hit	sdlc:ticket	0.0740
+as-installed	design.explore-variants.n1	near-miss	sdlc:grill	sdlc:grill	hit	sdlc:grill	0.0735
+as-installed	dev-tools.claude-code-projects.n1	near-miss	none,schedule	schedule	hit	schedule	0.0749
+as-installed	brand-design.make-brand-muse.p1	positive	brand-design:make-brand-muse	brand-design:make-brand-muse	hit	brand-design:make-brand-muse	0.0744

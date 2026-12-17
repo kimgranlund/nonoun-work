@@ -1,0 +1,188 @@
+{
+ "totals": {
+  "items": 164,
+  "skills": 95,
+  "model_invocable_skills": 91,
+  "agents": 67,
+  "hooks_files": 2,
+  "skill_description_characters": 50240,
+  "agent_description_characters": 19216,
+  "description_cap_failures": [],
+  "max_description_characters": 1021,
+  "agent_description_tokens_est": 4804
+ },
+ "plugins": {
+  "brand-design": {
+   "skills": 20,
+   "model_invocable_skills": 20,
+   "agents": 8,
+   "hooks_files": 0,
+   "hook_commands": 0,
+   "skill_description_characters": 13468,
+   "agent_description_characters": 3692,
+   "body_characters": 139595,
+   "emphasis_lines": 130,
+   "prose_lines": 1578,
+   "contract": 744,
+   "coaching": 565,
+   "override": 46,
+   "never_must_lines": 0,
+   "models_named": [
+    "fable",
+    "opus",
+    "sonnet"
+   ],
+   "plugins_named": [],
+   "outside_namespaces": [
+    "design-skills:brand-decomposer",
+    "docs:doc-writing-rules",
+    "harness:agent-checker",
+    "harness:agent-writing-rules",
+    "harness:make-agent",
+    "harness:skill-checker",
+    "harness:wording-checker",
+    "harness:write-handoff",
+    "teamwork:fleet-rules"
+   ],
+   "never_must_line_pct": 0.0,
+   "contract_pct": 54.9,
+   "emphasis_line_pct": 8.2
+  },
+  "context": {
+   "skills": 10,
+   "model_invocable_skills": 10,
+   "agents": 0,
+   "hooks_files": 0,
+   "hook_commands": 0,
+   "skill_description_characters": 8195,
+   "agent_description_characters": 0,
+   "body_characters": 111537,
+   "emphasis_lines": 2,
+   "prose_lines": 796,
+   "contract": 292,
+   "coaching": 278,
+   "override": 12,
+   "never_must_lines": 0,
+   "models_named": [],
+   "plugins_named": [
+    "dev-tools"
+   ],
+   "outside_namespaces": [],
+   "never_must_line_pct": 0.0,
+   "contract_pct": 50.2,
+   "emphasis_line_pct": 0.3
+  },
+  "design": {
+   "skills": 14,
+   "model_invocable_skills": 13,
+   "agents": 17,
+   "hooks_files": 0,
+   "hook_commands": 0,
+   "skill_description_characters": 9215,
+   "agent_description_characters": 7517,
+   "body_characters": 353551,
+   "emphasis_lines": 28,
+   "prose_lines": 2451,
+   "contract": 859,
+   "coaching": 985,
+   "override": 76,
+   "never_must_lines": 3,
+   "models_named": [
+    "opus"
+   ],
+   "plugins_named": [
+    "context"
+   ],
+   "outside_namespaces": [
+    "bind:value"
+   ],
+   "never_must_line_pct": 0.1,
+   "contract_pct": 44.7,
+   "emphasis_line_pct": 1.1
+  },
+  "dev-tools": {
+   "skills": 9,
+   "model_invocable_skills": 9,
+   "agents": 0,
+   "hooks_files": 0,
+   "hook_commands": 0,
+   "skill_description_characters": 4872,
+   "agent_description_characters": 0,
+   "body_characters": 79987,
+   "emphasis_lines": 34,
+   "prose_lines": 652,
+   "contract": 269,
+   "coaching": 275,
+   "override": 12,
+   "never_must_lines": 6,
+   "models_named": [],
+   "plugins_named": [
+    "context",
+    "sdlc"
+   ],
+   "outside_namespaces": [
+    "path:line"
+   ],
+   "never_must_line_pct": 0.9,
+   "contract_pct": 48.4,
+   "emphasis_line_pct": 5.2
+  },
+  "rsi": {
+   "skills": 6,
+   "model_invocable_skills": 3,
+   "agents": 4,
+   "hooks_files": 1,
+   "hook_commands": 5,
+   "skill_description_characters": 1618,
+   "agent_description_characters": 2154,
+   "body_characters": 40759,
+   "emphasis_lines": 21,
+   "prose_lines": 490,
+   "contract": 270,
+   "coaching": 159,
+   "override": 13,
+   "never_must_lines": 4,
+   "models_named": [
+    "opus",
+    "sonnet"
+   ],
+   "plugins_named": [],
+   "outside_namespaces": [],
+   "never_must_line_pct": 0.8,
+   "contract_pct": 61.1,
+   "emphasis_line_pct": 4.3
+  },
+  "sdlc": {
+   "skills": 36,
+   "model_invocable_skills": 36,
+   "agents": 38,
+   "hooks_files": 1,
+   "hook_commands": 15,
+   "skill_description_characters": 12872,
+   "agent_description_characters": 5853,
+   "body_characters": 600476,
+   "emphasis_lines": 24,
+   "prose_lines": 2530,
+   "contract": 1235,
+   "coaching": 455,
+   "override": 104,
+   "never_must_lines": 1,
+   "models_named": [
+    "fable",
+    "gpt-6.1-sol",
+    "haiku",
+    "haiku-5.5",
+    "opus",
+    "sonnet",
+    "sonnet-5.5"
+   ],
+   "plugins_named": [
+    "dev-tools"
+   ],
+   "outside_namespaces": [],
+   "never_must_line_pct": 0.0,
+   "contract_pct": 68.8,
+   "emphasis_line_pct": 0.9
+  }
+ }
+}

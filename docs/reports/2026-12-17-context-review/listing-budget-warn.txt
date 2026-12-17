@@ -1,0 +1,4 @@
+2026-12-17T20:09:12.963Z [WARN] Skill listing over budget: 106 skills, 60075 chars > 30000 budget — descriptions will be truncated. Run /skills to disable some, or raise skillListingBudgetFraction in settings.
+2026-12-17T20:09:12.845Z [DEBUG] Loaded 0 unique skills (0 unconditional, 0 conditional, managed: 0, user: 0, project: 0, additional: 0, legacy commands: 0)
+2026-12-17T20:09:12.875Z [DEBUG] Total plugin skills loaded: 95 (0 duplicate/user-owned entries skipped)
+2026-12-17T20:09:12.875Z [DEBUG] getSkills returning: 0 skill dir commands, 95 plugin skills, 34 bundled skills, 1 builtin plugin skills

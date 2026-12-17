@@ -1,0 +1,149 @@
+@@ <35 personal skills from ~/.claude/skills: names and descriptions redacted, public repo>
+@@ figma:figma-3d-transforms
+@@ figma:figma-code-connect
+@@ figma:figma-code-workflows
+@@ figma:figma-create-new-file
+@@ figma:figma-design-to-code
+@@ figma:figma-generate-design
+@@ figma:figma-generate-diagram
+@@ figma:figma-generate-library
+@@ figma:figma-generative-plugins
+@@ figma:figma-implement-motion
+@@ figma:figma-shaders
+@@ figma:figma-spec
+@@ figma:figma-swiftui
+@@ figma:figma-use
+@@ figma:figma-use-figjam
+@@ figma:figma-use-motion
+@@ figma:figma-use-slides
+@@ figma-suite:figma-suite
+@@ sdlc:agent
+@@ sdlc:architect
+@@ sdlc:ask
+@@ sdlc:bench
+@@ sdlc:board
+@@ sdlc:build
+@@ sdlc:chain
+@@ sdlc:charter
+@@ sdlc:checking-rules
+Discipline for a verifier checking a builder's step against its acceptance criteria: a dismissal costs the same evidence as a confirmation, a builder's "done" claim is checked against the artifact rather than trusted, and every fail reason is steelmanned before it is filed. Use when verifying a built step, clearing or dismissing a concern, or confirming a claim in a builder summary.
+@@ sdlc:checks-that-bite
+Makes a check actually discriminate — tests, negative controls, guard greps, gates — and audits prose claims with the same rigor. Use when writing a negative control, reviewing assertions, or asking "is this test actually testing anything", "prove the gate bites", "the test passes but the feature is broken", "vacuous test", "red-then-green", "why didn't this catch it". Carries the vacuous-predicate bestiary (grep -q on a missing path, always-true typeof/computed-style predicates, exit-code-only asserts) and the independence law for a second derivation. NOT for choosing WHAT to test (the owning test-plan skill); NOT for triaging whether a red is contention or a real regression (flaky-gates).
+@@ sdlc:clarify
+@@ sdlc:decompose
+@@ sdlc:dig
+@@ sdlc:fanout
+@@ sdlc:file
+@@ sdlc:fix
+@@ sdlc:fleet-doctor
+@@ sdlc:fleet-retro
+@@ sdlc:fleet-status
+@@ sdlc:grill
+@@ sdlc:handoff
+@@ sdlc:handoff-format
+@@ sdlc:level-rubric
+@@ sdlc:onboard
+@@ sdlc:open-questions
+@@ sdlc:plan
+@@ sdlc:plan-loop
+@@ sdlc:plan-verification
+@@ sdlc:report
+@@ sdlc:research
+@@ sdlc:review-traces
+@@ sdlc:run-plan
+@@ sdlc:scout
+@@ sdlc:sdlc
+@@ sdlc:ticket
+@@ sdlc:verify
+@@ brand-design:brand-advertising-facts
+@@ brand-design:brand-corpus
+@@ brand-design:brand-guidelines
+The methodology and ledger reference for building brand guidelines by GUIDED CHOICE — the six brand domains, the 2×2 quadrant mechanic, the append-only choice ledger, and how choices assemble into corpus docs. Use when the user asks about the mechanism itself — "what domains does the guidelines loop cover", "how does the choice ledger work", "how do choices assemble into the corpus". NOT for actually running the guided loop now — that's make-brand-guidelines, which owns the "build brand guidelines" / "give me a 2x2" triggers and cites this pack for posture. NOT for strategy (brand-methodology-rules) or copy (brand-writer).
+@@ brand-design:brand-identity-facts
+@@ brand-design:brand-methodology-rules
+@@ brand-design:brand-rubrics
+@@ brand-design:brand-strategy-facts
+What a brand-STRATEGY critic knows and judges: transformation/becoming, zag-vs-zig differentiation, primary-source provenance vs. "brand landscape," and the strategy bow tie (pattern-insight-action, brand-type honesty). Grounded in the strategy-family personas (Brian C., John H., Luke S., Mark P.). Use for "what does a strategy critic look for", "grounding for minting a strategy critic", "zig vs zag", "the bow-tie test". NOT for visual identity (`brand-identity-facts`), copy/voice (`brand-voice-facts`), campaigns (`brand-advertising-facts`), council mechanics (`council-rules`), building the strategy (`brand-methodology-rules`), or minting itself (`make-critic`, cites this as grounding).
+@@ brand-design:brand-voice-facts
+@@ brand-design:check-brand-council
+Convene the brand council — adversarial critique from named practitioners, fanned out by sub-council (strategy/design/voice/full/advisory) or a roster group (e.g. `leads`), severity-classified findings, cross-critic synthesis to one verdict, plus an optional chair-moderated deliberation round; or one named critic alone (handle `luke-s` or name "Luke S."), returned as that critic's read, not a verdict. Use for "convene the brand council", "get the critics on this", "run the design/voice sub-council", "what would Luke S think", "ask a critic about this", "have the critics deliberate on this". NOT rubric scoring (`check-brand-rubric`); NOT Muse/voice (`muse-agent`/`brand-writer`); NOT corpus organizing (`brand-corpus`); NOT the mechanism (`council-rules`); NOT minting critics or councils (`make-critic`/`make-council`).
+@@ brand-design:check-brand-orientation
+Gets your bearings in a brand before doing any work — inventories the corpus, reads it against the methodology as working / drifting / missing, and proposes next steps by pipeline stage. Use when the user has just been handed a brand and doesn't know what exists, or asks "where does this brand stand", "what's in this brand corpus", "orient me on this brand", "what should we do next with this brand". NOT for making new work (make-brand), scoring existing work (check-brand-rubric), or the one-page brand-stack summary (make-brand-stack).
+@@ brand-design:check-brand-rubric
+@@ brand-design:council-rules
+@@ brand-design:file-brand
+@@ brand-design:file-brand-corpus
+Exports a brand engagement's deliverables as a navigable Markdown corpus plus a self-contained site/ viewer (sticky nav, per-page ToC, GFM tables, mermaid, DOMPurify-sanitized). Use when the user wants to export, publish, or turn brand work into a shareable corpus or site — "export the brand corpus", "make this brand a shareable site", "turn the brand docs into a navigable folder", "build the corpus site". Requires existing brand deliverables (run make-brand first if none exist yet). NOT for packaging into a distributable plugin/skill/MCP (file-brand) and NOT the one-page brand-stack summary (make-brand-stack).
+@@ brand-design:make-brand
+@@ brand-design:make-brand-guidelines
+Builds a brand-guidelines section by guided 2x2 choice — presents four concrete options for a domain (mark, voice, color, type, expression, governance), the designer picks a quadrant + comments, and the choice accumulates into a provenance-traced corpus. Use when the user wants to build, elicit, or structure brand guidelines interactively — "build brand guidelines", "guide me through the brand design system", "give me a 2x2 for the brand voice", "elicit the color/type system", "help me decide the brand expression". Owned by brand-guidelines (cited, not restated) — this sets posture and resumes the frontier. NOT open strategy work (make-brand) or adversarial scoring (check-brand-rubric).
+@@ brand-design:make-brand-muse
+@@ brand-design:make-brand-stack
+@@ brand-design:make-council
+@@ brand-design:make-critic
+Mint a NEW critic persona for a council: draft the persona file, apply the `.name-map.md` attribution discipline, register it in the roster + sub-councils, seed a calibration fixture, checker-pass it. Use for "mint a critic", "add a new critic persona", "create a critic for X lens", "write a new brand-council persona". NOT convening an existing council (`check-brand-council`). NOT the council mechanism (`council-rules`). NOT a whole new council (`make-council`). NOT a generic subagent (`harness:make-agent`). NOT a lens/knowledge question asked as grounding, not a live mint (`brand-strategy-facts`/`brand-identity-facts`/`brand-voice-facts`/`brand-advertising-facts`).
+@@ context:classify-and-resolve
+Design and grow classify-and-resolve workflows: incoming items get a class from a closed set, with an explicit unclassified route, and go to a resolver with a declared contract, through a cascade of rules, observed evidence, decision models and humans, an autonomy matrix guarded by evaluation gates, and a taxonomy feedback loop. Use for triage, routing, dispatch and intake; "sort these into", "route each X to", "categorize and handle", "handle different kinds of X differently"; ticket, incident or request queues; intent classification; router agents and specialist agents; inbox or document processing; escalation paths; human-in-the-loop review queues; corpus cleanup by type; and before letting a resolver act on its own. Not for a one-off categorization of a few items in chat, pure taxonomy design with no handling (context-system's vocabulary layer), pure evaluation questions (evaluation-system), or workflow orchestration with no classification step.
+@@ context:context-fog-of-war
+@@ context:context-system
+Design, review and repair how a repository or corpus organizes and routes its knowledge: vocabulary (glossaries, naming, taxonomy, tags, a KOS and its validator), domain models and mappings, per-item manifests and generated registries, entry files (AGENTS.md, CLAUDE.md, README, SKILL.md) and their routes, author versus consumer modes, fresh-agent route tests, and controlled statements (CNL) for specs, requirements, ADRs, style guides, runbooks, policies, prompts and questions a decision model answers. Use for "what do we call X", "make this requirement testable", "write an ADR", "a style guide for how we phrase findings", "tag these notes so we can filter them", "audit our manifests and registry", "restructure AGENTS.md", "can a fresh agent find this". Not for casual prose or marketing copy, ordinary code or UI work, formal OWL/RDF, translation, trace diagnosis (context-fog-of-war), triage pipelines (classify-and-resolve) or evaluation design (evaluation-system).
+@@ context:corpus-kit
+Author or review a corpus kit: a plugin whose job is to build, evaluate and export a managed corpus (layered documents with retained sources and per-document provenance) and to stamp it into a self-contained agentic repo or an installable plugin, skill or MCP. Covers intake, the corpus model (layers, load order, a sources layer, naming, maturity stages, provenance), the kit's jobs (maker skills and agents, rubrics and a council, stamping, a read-only MCP, lint and provenance checks), the result home, stamping with a provenance record, hosts (Claude Code, Codex, a chat project), upgrades of existing corpora, and a review checklist. Use for "plan a kit that builds and exports a research corpus", "a plugin that manages a knowledge corpus and ships it as a plugin or MCP", "how should our kit stamp and upgrade corpora", "review our corpus plugin". Not for UI or component kits, one workspace or folder with no kit to ship (icm-architect), a council alone (council-system), or eval suites alone (evaluation-system).
+@@ context:council-system
+Author a council system for a project: several seats that critique an existing artifact or deliberate an open problem under a written protocol, as files a check can verify. Covers intake, roles and seats (members, a moderator that never judges, a chair, persona data run by one shell agent), the roster as data with a bijection check, protocols (blind fan-out, blind relay, deliberation rounds, who sees what), convergence and verdicts (votes, severity scales, synthesis shapes, scripted convergence, caps), dissent records, the trust boundary, enforcement by scripts and hooks, calibration with planted defects, run modes per host, and the convene, one-seat ask, mint and retire workflows. Use for "design a council of reviewers", "a panel of critics with a roster", "a voting protocol", "multi-agent deliberation", "a jury of agents", "add or retire a council member". Not for a single reviewer, a one-off review with no system to keep, a gated build pipeline, or evaluation suites and graders (evaluation-system).
+@@ context:decision-questions
+@@ context:evaluation-system
+Decide whether something is good enough using evidence: case sets, graders, metrics and gates for prompts, agents, classifiers and resolvers, a skill's triggering, a linter's precision, generated artifacts or human review processes, grown in evidence-gated stages with a suite validator and a runner. Use for evals, evaluation, test sets, gold sets, golden examples, benchmarks, regression tests for prompts or agents, "does this work", "is this good enough to ship", precision and recall, accuracy, confusion matrices, LLM-as-judge and rubric grading, A/B comparison of prompts or models, promotion gates, quality bars and acceptance thresholds, and before claiming a change works or promoting something to more autonomy. Not for ordinary unit tests of deterministic code, performance or load benchmarking, or casual "looks good" reviews.
+@@ context:generative-systems
+@@ context:icm-architect
+Design any process, idea, problem, or body of knowledge into an ICM (Interpretable Context Methodology) workspace — folder structure as agent architecture — or restructure an existing folder, repo, or vault into one. Use when the user wants to (1) turn a recurring workflow into an agent-runnable folder pipeline, (2) organize scattered notes, files, or knowledge into a library one AI agent can walk, (3) map a team or company as connected context ("context map", "second brain", "team brain", "knowledge base for AI"), (4) audit a codebase or mixed folder into a walkable edit map (objects, processes, change-impact) so later agents can change it without slurping the tree, (5) audit or restructure an existing workspace to ICM conventions, or (6) says "make this an ICM", "ICM this", "map this repo", "audit this folder", "what would a change hit", "build me a workspace", or "structure this for agents".
+@@ context:system-atlas
+@@ design:component-variants
+@@ design:design-crit
+@@ design:explore-variants
+@@ design:fill-worksheet
+@@ design:ui-colors
+Generate HCT color - source palettes (Base 050–950, Primes, balanced sets) or a full light/dark color system for a design system, with APCA-placed 12-step ramps, alpha steps, roles, brand anchors, contrast-solved solids, chart data series that hold in every mode, a per-mode report of which pairs fail and a specimen sheet. Not for paint, glass or materials (ui-materials), lengths, radii or shadow geometry (ui-geometry) or a multi-source showcase (ui-showcase-bento).
+@@ design:ui-content
+@@ design:ui-frameworks
+Creates a UI kit in a project - light-DOM custom elements (or React, or Svelte 5) with plain CSS recipes, built on a signals foundation, covering the WAI-ARIA APG patterns (button, checkbox, switch, radio group, tabs, menu, listbox, combobox, tree, dialog, tooltip, slider, spinbutton, grid, carousel, text field, form field and more) plus select, date field, calendar, popover, toast, drawer, progress, file field and more, each with a manifest, overridable tokens such as --button-face, every ARIA and native state styled, and forced-colours rules. Tokens come from ui-colors, ui-geometry and ui-materials. Use for "create a UI kit", "add a tabs component", "give me accessible web components", "a Panda preset for the kit", or to extend or restyle a kit this skill made. NOT for colours or palettes (ui-colors), lengths and radii (ui-geometry), paint and materials (ui-materials), one-off interaction code (ui-interaction-dev), a showcase page (ui-showcase-bento), or components for another design system's own kit.
+@@ design:ui-geometry
+@@ design:ui-interaction-dev
+@@ design:ui-kit-inspector
+@@ design:ui-materials
+Paint UI parts in any material (Flat, Physical, Frosted glass, Glass, Outline, or any mix of four settings) and build components that render correctly in all of them. A part is described by layer, relief and face; a material is a preset of lighting, transmission, delineation and chroma. Covers the light model, frosted and clear glass with refraction, line and mono rendering, the material-token contract and its palette inputs, component construction, and the material brief for a showcase. Use when designing or extending a material system, adding a material, or building a component that must work across materials. Every length comes from ui-geometry; this skill owns paint only. NOT for colours or palettes (ui-colors), lengths, radii or shadow geometry (ui-geometry), the showcase canvas and its packing (ui-showcase-bento), or one system's token names (that system's skill, e.g. instrumental-modernism).
+@@ design:ui-showcase-bento
+Generate bento showcases - a fixed canvas of labelled groups and specimens, packed to fit with nothing scaled down, built from one or more sources (a UI skill such as ui-geometry, ui-colors or ui-materials, a framework such as shadcn or MUI, or a brand), with mode, material and anatomy switches and an in-page checker for overflow, clipping, scaling, labels, left edges and boxes that must not move between switches. Use for "make a showcase", "specimen sheet", "bento of our components", "show the system on one page", or a showcase combining geometry, colour and materials. NOT for deriving lengths (ui-geometry), colours (ui-colors) or paint (ui-materials), or a colours-only sheet (ui-colors makes its own); NOT for a jig that tunes a system's constants (ui-kit-inspector), comparing implementation alternatives of one component (component-variants), wireframes (wireframe-review) or documenting a brand system as audited sheets (brand-system-sheets); NOT for implementing a component library.
+@@ design:wireframe-review
+@@ dev-tools:app-as-cli
+@@ dev-tools:author-cross-harness-plugins
+@@ dev-tools:claude-code-projects
+@@ dev-tools:closed-loop-run
+@@ dev-tools:flaky-gates
+@@ dev-tools:git-bare-repo-setup
+@@ dev-tools:macos-build-and-verify
+@@ dev-tools:port-zombie-sweep
+@@ dev-tools:skill-report-card
+Discover local skill artifacts and evaluation evidence, then produce an evidence-backed KPI dashboard. Use for skill performance reporting, goals, measurement coverage and trends; not to grade a skill from its instructions alone.
+@@ rsi:council-protocol
+The round contract every blind Council participant works under: the Position and Field schemas, the three hard gates (never address another participant, return exactly one Position record, never concede without a claim id and evidence), stance-as-prior discipline, and the mandatory verification assignment. Preloaded into framer and researcher agents; never user-invoked. NOT the stance postures and diversity constraint (stance-catalog, conductor-only) and NOT the conductor's own loop (council-convene, council-frame, council-solve).
+@@ rsi:council-review
+Audits a FINISHED council run: unlinked concessions, unverified load-bearing claims in the Solution, premature-consensus rounds, role-play flags, whether a Minority Report was warranted and present. Composes `ledger.py audit`'s typed findings table and `converge.py`'s Verdict history; never re-derives either. Use when the user asks to review, audit, or grade a council run, asks why a council converged, or asks whether a committed Report still matches its own run directory. NOT for running a council (council-convene/-frame/-solve, ticket #323) and NOT for editing a committed Report (read-only; staleness is a finding, never a rewrite).
+@@ rsi:stance-catalog
+The eight Council postures (skeptic, builder, empiricist, theorist, operator, adversary, steward, economist) with each one's evidence standard and declared blind spot, the team diversity constraint stances.py enforces, and the phase-1 framing bias. Read by the conductor when sampling a team; never handed to a participant and never user-invoked. NOT the participant round contract (council-protocol) and NOT the sampler itself (stances.py).
+@@ instrumental-modernism:instrumental-modernism
+@@ nonoun-brand-style:nonoun-brand-style
+@@ brand-system-sheets:brand-system-sheets
+@@ massimo-ui:massimo-ui
+@@ visual-storytelling:visual-storytelling
+@@ maison-copywriter:maison-copywriter
+@@ anthropic-skills:android-widget-builder
+@@ anthropic-skills:built-in-browser
+@@ anthropic-skills:chrome-browser
+@@ anthropic-skills:computer-use
+@@ anthropic-skills:docs
+@@ anthropic-skills:docx
+@@ anthropic-skills:iphone-widget-builder
+@@ anthropic-skills:pdf
+@@ anthropic-skills:pptx
+@@ anthropic-skills:xlsx
