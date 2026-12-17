@@ -32,7 +32,7 @@ If a new door seems to need both a new surface and a new caller, check which of 
 
 ## Refuse when nobody can accept
 
-A caller with nobody behind it to accept a proposal (CI, a scheduled job) is refused edits, not held as proposals: a proposal nobody reviews is a leak. Its reads, checks and exports run, and an export it makes writes no receipt or other side file, so the project stays byte for byte as it was.
+A caller with nobody behind it to accept a proposal (CI, a scheduled job) is refused edits, not held as proposals: a proposal nobody reviews is a leak. Its reads, checks and exports run, and an export it makes writes no build receipt, so the project stays byte for byte as it was.
 
 ## Replay marks can only tighten
 

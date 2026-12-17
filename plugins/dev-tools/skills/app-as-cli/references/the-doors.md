@@ -36,7 +36,7 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
   - changed the same way by both;
   - changed differently by both, which is a conflict.
 
-  A conflict writes nothing and names the files. Then read the folder again and rebuild the open proposals by stable id. Never overwrite a file that changed on disk.
+  A conflict writes nothing and names the files. Then read the folder again and rebuild the open proposals from their saved records, each as its caller's. Never overwrite a file that changed on disk.
 - **Never reuse a handle.** After a reload, handles go on counting rather than restarting at `$p1`, and the result maps each old handle to its new one, so a handle from before never names a different proposal.
 - **Contain the root.** Refuse any path or link that leaves the project folder, after resolving symlinks. Make sure a remove of `.` or `./` can't name the folder itself, and that a listing doesn't walk out through a link.
 - **Shell binary hygiene.**
@@ -45,7 +45,7 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
   - Docs show `accept $p1`, naming the proposal, not a bare `accept`.
 - **A host's own code stays out of the shared core.** Code that needs Node (the folder adapter, the stdio loop) lives beside the binary, because the core also runs in the page and is type-checked without Node types. Only a transport-free protocol handler sits with the core.
 - **A host with no effect for an action** (start audio from a CLI) fails with the same code and hint in every door ([language](language.md)).
-- **CI** is a caller that reads, checks and exports, and it changes nothing ([the policy gate](policy-gate.md)). Make it a flag on the binary that is a usage error with `--save` or `--new`, plus a generated workflow for the project's repository.
+- **CI** is a caller that reads, checks and exports, and it changes nothing ([the policy gate](policy-gate.md)). Make it a flag on the binary that is a usage error beside anything that writes (`--save`, `--new`, for example), plus a generated workflow for the project's repository.
 - **The chat door** reaches the model through a small proxy that holds the key and caps use per visitor. A page never holds a model key.
 - **The GUI door** shows what an agent touched: a control the agent changed carries a mark that fades after the turn, in its own colour, not the accent.
 - **MCP and WebMCP** have protocol rules of their own: [protocols](protocols.md).

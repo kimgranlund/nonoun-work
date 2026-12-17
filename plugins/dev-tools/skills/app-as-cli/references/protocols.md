@@ -25,6 +25,7 @@ Recorded from the 2026-07-28 revision and the legacy revisions by Stemma (checke
 - **Two shapes in Chrome**, both off by default in Chrome Canary 161 (Stemma, checked 15 December 2026):
   - `document.modelContext.registerTool({ name, description, inputSchema, execute, annotations })`, with the fields flat. This is the `WebMCP` feature, behind `chrome://flags/#enable-webmcp-testing`.
   - `window.toolManager.registerTool({ name, naturalLanguageProperties, execute })`, with the fields nested. This is the `WebMCPv2` feature, which follows the newer draft.
+  - One registration object that carries both the flat fields and `naturalLanguageProperties` fits both shapes.
 - **Origin trial.** NOISE records `document.modelContext.registerTool` in a Chrome origin trial since Chrome 149, and notes that its docs say the API may still change (17 December 2026).
 - **Detect and degrade.** Register only where the API exists, on a secure origin. Where it's missing, the page runs with no adapter and shows no error.
 - **One tool per command.** Use the command's tool name and input schema, plus an output schema and the effect hints, and run each call through the same bus as the UI. The tab keeps one surface, and the browser agent is a caller of its own ([the policy gate](policy-gate.md)).

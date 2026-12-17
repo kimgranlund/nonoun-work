@@ -19,7 +19,7 @@ Some acts change the host, not the document: start audio, play, load a file, cha
 - An action that needs a document change (loading a preset) makes it by running edit commands through the bus, so that part stays undoable.
 - A host with no effect for an action (start audio from a CLI) fails with a code and a hint, and every adapter returns the same failure.
 
-A3's effect classes map onto this: view and external acts are actions. A schema with branches per effect gains an `action` branch, with an output schema and no inverse.
+A3's effect classes map onto this: a view act is an action, and so is an external act the host performs by itself. A schema with branches per effect gains an `action` branch, with an output schema and no inverse.
 
 ## Two input spellings, one input (A3)
 
@@ -35,7 +35,7 @@ An id or name such as `constructor` or `toString` is found on `Object.prototype`
 
 ## Caller-supplied ids are an option (C2)
 
-C2 mints ids in the session and records them in the script. The alternative is that the caller supplies the id of every thing it adds, and a command never generates one. Both keep commands pure and replay exact. Caller-supplied ids suit a stateless host where nobody else holds a mint. Session-minted ids keep ids out of the model's way.
+C2 mints ids in the session and records them in the script. The alternative is that the caller supplies the id of every thing it adds, and a command never generates one. Both keep commands pure and replay exact. Caller-supplied ids suit a stateless host, where no session holds a mint.
 
 ## The kernel validates what comes out, too (A1, A2)
 
