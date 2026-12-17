@@ -17,7 +17,7 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ## Context
 - Scope: `plugins/dev-tools/skills/app-as-cli/` only.
 - SKILL.md is at 17,287 of the 18,000 characters `scripts/check-packaging.py` allows, so new material goes in `references/`, with short pointers in SKILL.md (`plugins/dev-tools/AGENTS.md`: move whole sections into references instead of trimming).
-- The lessons are general patterns; app-specific names appear only as short examples. No dated evidence tree ships: the evidence stays in the issues, and the reference links the log.
+- app-as-cli is a general-purpose knowledge skill (Kim, 2026-12-17): the references state each lesson as a pattern for any app, with neutral examples, and name neither source app. No dated evidence tree ships: the evidence stays in the issues, and the reference links the log.
 - Protocol facts (MCP, WebMCP) are second-hand from the two apps' records; the reference gives each its date and says to read the live spec again before relying on it.
 
 ## Acceptance criteria

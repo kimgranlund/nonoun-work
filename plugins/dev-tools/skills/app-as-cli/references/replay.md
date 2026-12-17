@@ -1,6 +1,6 @@
 # Plans, scripts and pipes in practice
 
-This extends B4, group C and E1 in [the skill](../SKILL.md). Each section is a bug that one app shipped and then fixed. The evidence is in the [field-notes log](https://github.com/kimgranlund/nonoun-work/issues/194).
+This extends B4, group C and E1 in [the skill](../SKILL.md). Each section is a bug that is easy to ship, and the fix.
 
 ## The runner reads `--plan`, not the command (B4)
 
@@ -41,4 +41,4 @@ A tool that only throws "not implemented" makes the tool list, the CLI parity te
 
 ## Page the index before you shrink the margin (D3)
 
-The `describe` index grows by about one line (about 110 characters) per op. In one app it reached 15,732 characters of a 16,000-character result cap before it became a compact index. It then failed a 75% budget at about 12,000 characters, and the margin was lowered to 85%. Plan the next step now: past the margin, the index pages by namespace (`describe` with no argument lists namespaces, and `describe <namespace>` lists its ops).
+The `describe` index grows by about one line (about 110 characters) per op. At that rate, a budget kept at 75% of a 16,000-character result cap is spent at about 110 ops, and the cap itself at about 145. Plan the next step before you lower the margin: past the margin, the index pages by namespace (`describe` with no argument lists namespaces, and `describe <namespace>` lists its ops).

@@ -1,6 +1,6 @@
 # The policy gate in practice
 
-This extends B3 in [the skill](../SKILL.md). The caller table is the easy part. The holes are in the acts around it: an act that lands a change without being called an edit, a door that speaks as the person, a replayed script that claims a looser caller. Each section below names a hole that a real build found, how it was closed, and the check that keeps it closed. The evidence is in the [field-notes log](https://github.com/kimgranlund/nonoun-work/issues/194).
+This extends B3 in [the skill](../SKILL.md). The caller table is the easy part. The holes are in the acts around it: an act that lands a change without being called an edit, a door that speaks as the person, a replayed script that claims a looser caller. Each section below names a hole that is easy to leave open, how to close it, and the check that keeps it closed.
 
 ## Close the side doors
 
@@ -36,7 +36,7 @@ A caller with nobody behind it to accept a proposal (CI, a scheduled job) is ref
 
 ## Replay marks can only tighten
 
-When the script records a held act under its caller (`# by mcp`, `# by ci`), a replay can put that act under the marked caller's row again. As first built, this let a script escalate: a line `# by shell` before an edit let an MCP client or a CI run apply it directly. The fix is that a mark counts only when the marked row is at least as strict, in every column, as the row of the caller running the replay. Otherwise the mark is dropped and the act stays the running caller's. Two rows that are each stricter somewhere are not merged.
+When the script records a held act under its caller (`# by mcp`, `# by ci`), a replay can put that act under the marked caller's row again. Built naively, this lets a script escalate: a line `# by shell` before an edit let an MCP client or a CI run apply it directly. The fix is that a mark counts only when the marked row is at least as strict, in every column, as the row of the caller running the replay. Otherwise the mark is dropped and the act stays the running caller's. Two rows that are each stricter somewhere are not merged.
 
 - *Negative control:* a CI run of `# by shell`, an edit, then `save` changes nothing.
 
@@ -55,4 +55,4 @@ When the person keeps working during an agent's turn:
 
 ## Acts that need a person's gesture
 
-Some acts are the person's alone because the platform requires a gesture: a file picker, starting audio, a permission prompt. Make them commands that fail, from a caller without a gesture, with a code and a hint telling the agent to ask the person. Where it helps, the agent offers a button that the person clicks, and the click runs the same command. The script keeps such acts as comments (`# … (not replayed)`).
+Some acts are the person's alone because the platform requires a gesture: a file picker, starting audio playback, a permission prompt. Make them commands that fail, from a caller without a gesture, with a code and a hint telling the agent to ask the person. Where it helps, the agent offers a button that the person clicks, and the click runs the same command. The script keeps such acts as comments (`# … (not replayed)`).

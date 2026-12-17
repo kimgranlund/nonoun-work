@@ -28,7 +28,7 @@ Group D of the seventeen parts in [the skill](../SKILL.md): each part has an int
 
 ## Hosts that hold files or live long
 
-The translation in D2 is the easy part of a door. A shell binary, a stdio MCP server or a CI run that holds a project on disk is a host, and the hard part is there. Each point below came from a review of a real door ([field-notes log](https://github.com/kimgranlund/nonoun-work/issues/194)).
+The translation in D2 is the easy part of a door. A shell binary, a stdio MCP server or a CI run that holds a project on disk is a host, and the hard part is there. Each point below is a hole a door review is likely to find.
 
 - **Session per process, or state per call.** Decide this early. A session per process keeps handles (`$p1`) and undo alive as long as the process runs. A stateless host names its state on every call (a file path), holds a lock on the file for the whole call so that parallel calls lose no edits, and reads a missing file as the empty document.
 - **The baseline goes stale.** A long-lived host keeps the files as it first read them. Once the person saves from another door, every later save from the host is refused until a restart. Instead, on save, compare the folder with the baseline and sort each changed file:
@@ -44,7 +44,7 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
   - A save after a script is skipped once any line has failed, so a half-run script never writes half its work. An explicit `--save-anyway` is the opt-in.
   - Docs show `accept $p1`, naming the proposal, not a bare `accept`.
 - **A host's own code stays out of the shared core.** Code that needs Node (the folder adapter, the stdio loop) lives beside the binary, because the core also runs in the page and is type-checked without Node types. Only a transport-free protocol handler sits with the core.
-- **A host with no effect for an action** (start audio from a CLI) fails with the same code and hint in every door ([language](language.md)).
+- **A host with no effect for an action** (start playback from a headless CLI) fails with the same code and hint in every door ([language](language.md)).
 - **CI** is a caller that reads, checks and exports, and it changes nothing ([the policy gate](policy-gate.md)). Make it a flag on the binary that is a usage error beside anything that writes (`--save`, `--new`, for example), plus a generated workflow for the project's repository.
 - **The chat door** reaches the model through a small proxy that holds the key and caps use per visitor. A page never holds a model key.
 - **The GUI door** shows what an agent touched: a control the agent changed carries a mark that fades after the turn, in its own colour, not the accent.
