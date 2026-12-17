@@ -20,7 +20,7 @@ Ship `code-projects` 0.2.0 as the seventh plugin of the marketplace: three skill
 - Known packaging gaps: `skills/instructions/SKILL.md` is 19,160 characters, over `SKILL_LIMIT = 18000` in `scripts/check-packaging.py`; the descriptions have no "Use for" or "NOT for" clauses.
 - Overlaps found on 2026-12-17: `context` with `context:context-system` (it names it as the general method); `instructions` §4, §5 and §7 (lanes, tiered reviewers, models) with `sdlc`; §13 (command API) with `dev-tools:app-as-cli`; §14 (UI architecture) with `design:ui-frameworks`; the plugin as a whole with `dev-tools:claude-code-projects` (cloud sessions). Default for the sdlc conflict: the skill says that a repository's own process (for example `sdlc`) wins where the two differ.
 - Keep the content as authored apart from the fixes below; content changes beyond them are out of scope.
-- Host-loaded root files this ticket changes (named for the landing scope check, 2026-12-17): `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `AGENTS.md`, `README.md`, `.claude/agents/nonoun-author.md` (its plugin list).
+Files: `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `AGENTS.md`, `README.md`, `.claude/agents/nonoun-author.md` (its plugin list).
 - outcome metric: `python3 scripts/check-packaging.py` lists `code-projects` among the checked plugins, before: absent.
 
 ## Acceptance criteria
