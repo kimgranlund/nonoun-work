@@ -106,6 +106,7 @@ Decide, job by job, which part carries it.
 | Access | a read-only server over one corpus directory | when agents in other sessions read the corpus or it is too big to load; skip for a small corpus |
 | Checks | lint, provenance and migrate scripts, each with a selftest | always; a rule with no check is a wish |
 
+- Controlled statements (optional): when a layer holds governed statements (requirements, policies, decision questions), add a lint that refuses a sentence with more than one reading. `context-system` carries it: a `rules.json` and `vocabulary.json` per corpus, checked by `scripts/lint_cnl.py`. A corpus of narrative prose gets no such check. Fallback (dependency closure): vendor `lint_cnl.py`, the `datafile.py` it imports and its `tests/test_lint_cnl.py` into the kit, and run that selftest with the kit's other checks.
 - Dependency closure: a step names only skills, agents and scripts the kit ships. A first-choice part from another plugin needs a fallback, in the same step, that runs with the kit alone.
 - Entry closure: every trigger phrase, argument form and example request in a description reaches a parse or procedure step that accepts it. Prove it with one route test per trigger (`context-system`).
 - Makers never grade their own work; the evaluate job runs in a fresh context or another seat.
@@ -188,7 +189,7 @@ Produces: a dated review record with one line per item. Every item and how to ch
 ## Boundaries
 
 - `icm-architect` owns workspace layout: folder contracts, stages and routing files.
-- `context-system` owns entry files, author and consumer modes, vocabulary and route tests.
+- `context-system` owns entry files, author and consumer modes, vocabulary, controlled statements and route tests.
 - `council-system` owns the evaluation council: seats, protocol, convergence and calibration.
 - `evaluation-system` owns case sets, graders, intervals and gates.
 - `dev-tools:author-cross-harness-plugins` owns packaging one source for Claude Code and Codex.
