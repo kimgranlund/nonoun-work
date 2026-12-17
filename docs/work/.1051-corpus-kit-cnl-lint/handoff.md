@@ -3,7 +3,7 @@ id: T-1051
 issue: 178
 title: "corpus-kit: optional controlled-language lint for governed layers"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1    # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `references/review-checklist.md` gains one item under K2 or K3 that flags a layer declared as governed statements with no CNL lint, and passes a narrative-prose corpus that has none.
 - The `context-system` row in `corpus-kit`'s Boundaries section names controlled statements next to vocabulary.
 - `python3 scripts/check-packaging.py` from the repository root prints `PASS`, and `claude plugin validate .` passes.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: fa8756bad4fa
+- Changed: see commits
+- Commits: ab84ed9 T-1051: corpus-kit optional controlled-statements lint; 9b51258 T-1051: record lane T-1051-t1051
+- Check: 1 SKILL.md area 3 names an optional controlled-statements lint with when, what carries it, and K3.2...: pass
+- Check: 2 review-checklist gains a K3 item flagging governed layer without CNL lint and passing narrative p...: pass
+- Check: 3 Boundaries context-system row names controlled statements next to vocabulary: pass
+- Check: 4 check-packaging PASS and claude plugin validate passes: pass
