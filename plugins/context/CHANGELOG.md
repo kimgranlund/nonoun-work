@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-17
+
+### Added
+
+- `corpus-kit`: area 3 names an optional controlled-statements lint for a layer of governed statements (requirements, policies, decision questions), carried by `context-system`'s `rules.json`, `vocabulary.json` and `lint_cnl.py`, with a vendored copy as the dependency-closure fallback; review-checklist item K3.4a flags a governed layer with no lint; the Boundaries row names controlled statements (T-1051). Released in marketplace 1.0.52.
+
 ## [0.10.5] - 2026-12-12
 
 ### Added
