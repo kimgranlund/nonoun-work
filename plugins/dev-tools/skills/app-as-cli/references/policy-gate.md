@@ -44,15 +44,36 @@ When the script records a held act under its caller (`# by mcp`, `# by ci`), a r
 
 A proposal held only in memory is lost when a server stops, and the person can't accept it from another door. Persist every kind of proposal (edits, exports, generated files) with the caller that asked. For an export, store the request (format, options), not the built files, and rebuild it on open. Decide whether a stale request is rebuilt when it is accepted or refused as stale.
 
-## A person and an agent at once
+## The actor on every step and event (B2)
 
-When the person keeps working during an agent's turn:
+The caller kind matters after a call as well as at the gate. Store the actor (person, agent, ci) beside the label on every history step and on every event the kernel emits. Undo, the chat log and the GUI then read who did what from the same data, and "undo the agent's last turn" can find the agent's step.
 
-- An agent's edits in one turn form one undo step, labelled with the agent's words and carrying the agent as actor.
-- The last write wins.
-- The agent sees the person's changes as events on its next turn.
-- Ask the person only when the agent would overwrite something the person changed after the agent last read it. The UI can detect that from the bus's own history (an edit by the person to the same address since the agent's last read), so no revision field has to enter the command contract.
+Every edit in one agent turn forms one undo step, labelled with the agent's words and carrying the agent as actor. A cheap way to build it: most GUIs already merge the edits of one gesture into one undo step (a drag is one step). Treat an agent turn as one gesture, opened when the turn starts and closed when it ends, and the existing merge gives one undo per turn with no new kernel code. Merge only the steps whose actor is the agent: the person's edits during the turn stay steps of their own.
 
-## Acts that need a person's gesture
+- *Check:* an agent turn of five edits leaves one undo entry with the agent's label and actor, and one undo restores the digest from before the turn.
+- *Negative control:* a person's edit made during the agent's turn is not folded into the agent's step; it is its own entry, with the person as actor.
 
-Some acts are the person's alone because the platform requires a gesture: a file picker, starting audio playback, a permission prompt. Make them commands that fail, from a caller without a gesture, with a code and a hint telling the agent to ask the person. Where it helps, the agent offers a button that the person clicks, and the click runs the same command. The script keeps such acts as comments (`# … (not replayed)`).
+## A person and an agent at once (B2, B3)
+
+Each command is atomic, but an agent that read the document and then writes can overwrite a change it never saw. There are three levels of answer, from cheapest to heaviest:
+
+1. **Last write wins, and the agent hears about it** (the default). `apply` returns `{ state, inverse, events }`, not only an inverse, and `dispatch` returns the events too. The door sends the person's events since the agent's last turn to the agent on its next turn.
+2. **Ask only on overwrite.** When an agent's write targets an address the person changed after the agent last read it, ask the person whether to allow the write or keep their change. The app can see this in its own history (an edit by the person to the same address since the agent's last read), so the command contract doesn't change. Cost: the app keeps each agent's last-read point, and the person sees a prompt now and then.
+3. **A revision check on every write or batch.** Each write carries the revision it was based on, and the kernel refuses it when the addressed things changed since. It is the most rigorous, and it catches writes from callers that have no history to compare. Cost: a field enters every write's contract, every caller (door, script, model) handles the refusal and re-reads, and replayed scripts must record the revisions. Upgrade to it only when level 2 can't see the conflicts, for example when several agents or remote hosts write.
+
+- *Check:* a person's edit during an agent's turn reaches the agent as an event, with the person as actor, on its next turn.
+- *Negative control:* at level 2, an agent write to an address the person changed since the agent's read raises the prompt, and a write to a different address does not. At level 3, a write based on an old revision is refused and the digest is unchanged.
+
+## Acts that need a person's gesture (B3, D1)
+
+Some acts can't be done by an agent whatever the policy says, because the platform needs a real user gesture first. Policy refusals and platform refusals need different answers: a policy refusal may become a proposal, and a platform refusal never can, because no setting or caller row makes the platform accept a call without a gesture.
+
+Common cases, by platform:
+
+- **Browser:** starting audio, clipboard writes, the file picker, fullscreen, permission prompts (camera, microphone, location, notifications), payment sheets, pop-ups and new windows.
+- **Desktop and mobile:** OS permission dialogs (files, camera, microphone, contacts, accessibility), and system share and save sheets.
+
+Give these acts their own error code, `needs_person`, apart from the policy refusal. Its hint tells the agent to ask the person to do one thing ("press Play to start audio"). The agent asks the person, and doesn't retry, escalate or turn it into a proposal. Where it helps, the agent offers a button that the person clicks, and the click runs the same command. The surface manifest (D1) lists which acts need a gesture on each host, so every door refuses them the same way. The script keeps such acts as comments (`# … (not replayed)`).
+
+- *Check:* for each act gated by a gesture, an agent call returns `needs_person` with a hint, not the policy refusal code, and the same act from the GUI after a gesture succeeds.
+- *Negative control:* an agent call that claims a gesture (a flag in the input, a caller field saying `person`) is still refused with `needs_person`.

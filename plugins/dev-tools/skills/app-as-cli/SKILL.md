@@ -59,7 +59,7 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Check:* every op name matches the pattern. An old name still runs and warns. An unknown word lands in the queue, not in an op.
 - *Where it bends:* once a model and saved scripts depend on a name, renaming it is a breaking API change. Treat the verb list as public.
 
-Naming choices, host actions, input spellings, id lookups and contract locks: [language details](references/language.md).
+Naming choices, host actions (effects per host, `unavailable`), input spellings, id lookups and contract locks: [language details](references/language.md).
 
 ### B. The kernel
 
@@ -81,7 +81,7 @@ Naming choices, host actions, input spellings, id lookups and contract locks: [l
 - *Check:* one test per table cell. Negative controls: an agent call claiming to be the person is still the agent; a proposal-only act through `commit` is refused.
 - *Where it bends:* a proposal changes the result's type (applied vs proposed), so every caller must understand both. Decide the thresholds (how many targets before propose) as settings, not code.
 
-Side doors, caller versus surface, replay marks and edits made at once: read [the policy gate](references/policy-gate.md) before writing the caller table.
+Side doors, caller versus surface, replay marks, the actor on every step, concurrent edits and gesture-gated acts (`needs_person`): read [the policy gate](references/policy-gate.md) before writing the caller table.
 
 **B4. Dry runs and one diff format**
 - *Intent:* any caller can see what a line would do, and throw it away.
@@ -113,7 +113,7 @@ Plans, script formats, replay drift, one digest per runtime, pipes and stub tool
 
 ### D. The doors
 
-Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP or WebMCP [the protocol notes](references/protocols.md), before building or auditing an interface (CLI, MCP, CI, a browser tab).
+Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP or WebMCP [the protocol notes](references/protocols.md), before building or auditing an interface. Gesture-gated acts: [the policy gate](references/policy-gate.md).
 
 ### E. Growth
 
