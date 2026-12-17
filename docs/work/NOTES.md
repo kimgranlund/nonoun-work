@@ -617,3 +617,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1058: app-as-cli: tool names, contract lock, domain catalog, generated registry and typed API (2026-12-17)
 
 - note: `plugins/dev-tools/AGENTS.md:15` still names Stemma and NOISE in the provenance row (T-1054 text, outside the skill dir, so outside criterion #2).
+
+## T-1059: app-as-cli: hardening checklist, domain gate, reachable sections (2026-12-17)
+
+- note: the checks are documentation text, so none can run. I checked that each criterion's negative control is stated and matches the issue's wording.
