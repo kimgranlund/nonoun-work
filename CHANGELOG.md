@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `dev-tools`: `app-as-cli` carries field lessons from two apps as general patterns: the policy gate's side doors, hosts that hold files or live long, a dated MCP and WebMCP reference, command-language and replay lessons (T-1054, PR #202).
+
 ## [1.0.53] - 2026-12-17
 
 ### Added
