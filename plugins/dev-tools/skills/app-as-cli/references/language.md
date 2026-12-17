@@ -57,6 +57,9 @@ Keep a lock file with a hash of each command's effect and schemas, and one versi
 
 Give each UI control an address (`/mixer/gain`) and use the same address in query output, undo labels and the chat log, so the person and the agent name the same thing. A read of a value returns both the raw value and the readout text (`320` and `320 Hz`).
 
+- *Check:* for every control, its address resolves through a read to the value the control shows, and the read's readout text equals the control's text.
+- *Negative control:* change a unit's format in the GUI only (`320 Hz` to `0.32 kHz`), and the check fails.
+
 ## Mine recorded runs for words that matched nothing (A3, A5)
 
 Recorded agent runs show the words people and models actually type, and a filter value the schema doesn't know (`[side=outer]` where the schema says `outside`) silently returns an empty set, run after run. Make a selector value that would match nothing a teaching error, then add the words that keep coming up as aliases.
@@ -65,4 +68,7 @@ Recorded agent runs show the words people and models actually type, and a filter
 
 ## Some acts stay outside the language (B1)
 
-Real-time events don't belong in tool calls: a model's calls are too slow and jittery to play notes, scrub a timeline or steer a live drag. Say which acts stay out on purpose, and let the agent drive what sets them up (the document, the settings, start and stop).
+Real-time events don't belong in tool calls: a model's calls are too slow and jittery to play notes, scrub a timeline, draw a stroke or steer a live drag. Say which acts stay out on purpose. A stream may enter only as recorded data (a clip, a path, a song) that one command places or plays. Let the agent drive what sets the stream up (the document, the settings, choose, place, start and stop), never the stream itself.
+
+- *Check:* in the review checklist, no command in the tool list depends on the timing between calls to mean what it says.
+- *Negative control:* a proposed `noteOn` or `movePointerBy` tool fails the review.
