@@ -46,7 +46,7 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
 - **A host's own code stays out of the shared core.** Code that needs Node (the folder adapter, the stdio loop) lives beside the binary, because the core also runs in the page and is type-checked without Node types. Only a transport-free protocol handler sits with the core.
 - **A host with no effect for an action** (start playback from a headless CLI) fails with the same code and hint in every door ([language](language.md)).
 - **CI** is a caller that reads, checks and exports, and it changes nothing ([the policy gate](policy-gate.md)). Make it a flag on the binary that is a usage error beside anything that writes (`--save`, `--new`, for example), plus a generated workflow for the project's repository.
-- **The chat door** reaches the model through a small proxy that holds the key and caps use per visitor. A page never holds a model key.
+- **The chat door** runs the app's own model through the same tool path as every other agent door. A page never holds a model key: the key lives in an app-run proxy that caps use per visitor, in the user's own key, or in a browser or OS agent through WebMCP ([protocols](protocols.md#in-app-chat) has the trade-offs and checks).
 - **The GUI door** shows what an agent touched: a control the agent changed carries a mark that fades after the turn, in its own colour, not the accent.
 - **MCP and WebMCP** have protocol rules of their own: [protocols](protocols.md).
 

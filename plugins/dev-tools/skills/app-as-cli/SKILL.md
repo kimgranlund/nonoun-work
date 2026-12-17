@@ -113,7 +113,7 @@ Plans, script formats, replay drift, one digest per runtime, pipes and stub tool
 
 ### D. The doors
 
-Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP or WebMCP [the protocol notes](references/protocols.md), before building or auditing an interface. Gesture-gated acts: [the policy gate](references/policy-gate.md).
+Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP, WebMCP or chat [the protocol notes](references/protocols.md), before building or auditing a door. Gesture-gated acts: [the policy gate](references/policy-gate.md).
 
 ### E. Growth
 
