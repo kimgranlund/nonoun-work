@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `dev-tools`: `app-as-cli` finishes the host-effect kind (`unavailable`), splits `needs_person` from policy refusals, records the actor on every step with one agent turn as one undo step, and adds concurrency level 3 (T-1057; #181, #182, #189, #190).
 - `dev-tools`: `app-as-cli` adds the shared door case file, the stateless-door pattern, a door as a function with 0/1/2 exit codes, and one replay digest per runtime (T-1055; #183, #186, #205).
 - `dev-tools`: `app-as-cli` carries field lessons from two apps as general patterns: the policy gate's side doors, hosts that hold files or live long, a dated MCP and WebMCP reference, command-language and replay lessons (T-1054, PR #202).
 
