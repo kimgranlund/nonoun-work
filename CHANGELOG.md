@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `context`: `corpus-kit` names an optional controlled-statements lint (`context-system`'s `lint_cnl.py`, or a vendored copy) for a corpus layer of governed statements, and review-checklist item K3.4a flags a governed layer without one (T-1051).
+
 ## [1.0.51] - 2026-12-16
 
 ### Added
