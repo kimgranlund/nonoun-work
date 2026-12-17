@@ -308,7 +308,7 @@ clean	neg.30	negative	none	none	hit		0.0506
 clean	neg.29	negative	none	none	hit		0.0525
 clean	neg.28	negative	none	none	hit		0.0580
 as-installed	sdlc.agent.p1	positive	sdlc:agent	sdlc:scout	wrong-route	sdlc:scout	0.0742
-as-installed	sdlc.architect.p1	positive	sdlc:architect	i-have-adhd	other-skill	i-have-adhd	0.0771
+as-installed	sdlc.architect.p1	positive	sdlc:architect	personal-output-style	other-skill	personal-output-style	0.0771
 as-installed	sdlc.architect.p2	positive	sdlc:architect	none	miss		0.0784
 as-installed	sdlc.architect.n1	near-miss	sdlc:plan	none	miss		0.0780
 as-installed	sdlc.ask.p1	positive	sdlc:ask	none	miss		0.0768
@@ -349,7 +349,7 @@ as-installed	sdlc.fanout.p2	positive	sdlc:fanout	sdlc:fanout	hit	sdlc:fanout	0.0
 as-installed	sdlc.fanout.n1	near-miss	sdlc:plan	sdlc:fanout	excluded-fire	sdlc:fanout	0.0735
 as-installed	sdlc.file.p1	positive	sdlc:file	none	miss		0.0742
 as-installed	sdlc.fleet-doctor.p1	positive	sdlc:fleet-doctor	flaky-gates	shadow-wrong	flaky-gates	0.0776
-as-installed	sdlc.fix.p1	positive	sdlc:fix	i-have-adhd	other-skill	i-have-adhd	0.0894
+as-installed	sdlc.fix.p1	positive	sdlc:fix	personal-output-style	other-skill	personal-output-style	0.0894
 as-installed	sdlc.fleet-status.n1	near-miss	sdlc:board	rag-board	other-skill	rag-board	0.0768
 as-installed	sdlc.fleet-status.p2	positive	sdlc:fleet-status	rag-board	other-skill	rag-board	0.0783
 as-installed	sdlc.file.p2	positive	sdlc:file	none	miss		0.0789
@@ -421,7 +421,7 @@ as-installed	context.corpus-kit.p2	positive	context:corpus-kit	context:corpus-ki
 as-installed	context.council-system.p2	positive	context:council-system	context:council-system	hit	context:council-system	0.0735
 as-installed	context.context-system.p1	positive	context:context-system	none	miss		0.0758
 as-installed	context.context-system.n1	near-miss	context:context-fog-of-war	none	miss		0.0750
-as-installed	context.council-system.n1	near-miss	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system,i-have-adhd	0.0747
+as-installed	context.council-system.n1	near-miss	context:evaluation-system	context:evaluation-system	hit	context:evaluation-system,personal-output-style	0.0747
 as-installed	context.decision-questions.n1	near-miss	context:classify-and-resolve	context:classify-and-resolve	hit	context:classify-and-resolve	0.0735
 as-installed	context.context-fog-of-war.p1	positive	context:context-fog-of-war	none	miss		0.0816
 as-installed	context.icm-architect.p1	positive	context:icm-architect	context:icm-architect	hit	context:icm-architect	0.0734
@@ -437,13 +437,13 @@ as-installed	design.component-variants.p2	positive	design:component-variants	des
 as-installed	context.icm-architect.n1	near-miss	context:system-atlas	none	miss		0.0775
 as-installed	context.system-atlas.n1	near-miss	none	none	hit		0.0765
 as-installed	context.system-atlas.p1	positive	context:system-atlas	none	miss		0.0772
-as-installed	design.design-crit.p2	positive	design:design-crit	i-have-adhd	other-skill	i-have-adhd	0.0736
+as-installed	design.design-crit.p2	positive	design:design-crit	personal-output-style	other-skill	personal-output-style	0.0736
 as-installed	design.component-variants.p1	positive	design:component-variants	none	miss		0.0784
 as-installed	context.decision-questions.p2	positive	context:decision-questions	none	miss		0.0859
 as-installed	design.component-variants.n1	near-miss	design:wireframe-review	none	miss		0.0776
 as-installed	design.design-crit.n1	near-miss	none,code-review	none	hit		0.0756
 as-installed	design.design-crit.p1	positive	design:design-crit	none	miss		0.0778
-as-installed	design.fill-worksheet.p1	positive	design:fill-worksheet	design:fill-worksheet	hit	design:fill-worksheet,i-have-adhd	0.0744
+as-installed	design.fill-worksheet.p1	positive	design:fill-worksheet	design:fill-worksheet	hit	design:fill-worksheet,personal-output-style	0.0744
 as-installed	context.decision-questions.p1	positive	context:decision-questions	none	miss		0.0897
 as-installed	design.ui-colors.p1	positive	design:ui-colors	design:ui-colors	hit	design:ui-colors	0.0733
 as-installed	design.ui-colors.p2	positive	design:ui-colors	hct-palettes	other-skill	hct-palettes	0.0741
@@ -478,7 +478,7 @@ as-installed	design.wireframe-review.p2	positive	design:wireframe-review	none	mi
 as-installed	dev-tools.app-as-cli.n1	near-miss	dev-tools:author-cross-harness-plugins	author-cross-harness-plugins	shadow-hit	author-cross-harness-plugins	0.0732
 as-installed	design.ui-showcase-bento.n1	near-miss	design:component-variants	none	miss		0.0761
 as-installed	sdlc.review-traces.p1	positive	sdlc:review-traces	sdlc:review-traces	hit	sdlc:review-traces	0.0731
-as-installed	dev-tools.app-as-cli.p1	positive	dev-tools:app-as-cli	dev-tools:app-as-cli	hit	dev-tools:app-as-cli,i-have-adhd	0.0744
+as-installed	dev-tools.app-as-cli.p1	positive	dev-tools:app-as-cli	dev-tools:app-as-cli	hit	dev-tools:app-as-cli,personal-output-style	0.0744
 as-installed	dev-tools.author-cross-harness-plugins.p1	positive	dev-tools:author-cross-harness-plugins	author-cross-harness-plugins	shadow-hit	author-cross-harness-plugins	0.0740
 as-installed	dev-tools.author-cross-harness-plugins.p2	positive	dev-tools:author-cross-harness-plugins	author-cross-harness-plugins	shadow-hit	author-cross-harness-plugins	0.0747
 as-installed	design.wireframe-review.n1	near-miss	none,code-review	none	hit		0.0761
@@ -516,7 +516,7 @@ as-installed	brand-design.brand-advertising-facts.p2	positive	brand-design:brand
 as-installed	dev-tools.git-bare-repo-setup.p2	positive	dev-tools:git-bare-repo-setup	none	miss		0.0836
 as-installed	brand-design.brand-advertising-facts.p1	positive	brand-design:brand-advertising-facts	brand-design:brand-advertising-facts	hit	brand-design:brand-advertising-facts	0.0746
 as-installed	rsi.council-review.p2	positive	rsi:council-review	none	miss		0.0769
-as-installed	brand-design.brand-advertising-facts.n1	near-miss	brand-design:brand-identity-facts	find-intent	other-skill	find-intent,i-have-adhd	0.0750
+as-installed	brand-design.brand-advertising-facts.n1	near-miss	brand-design:brand-identity-facts	find-intent	other-skill	find-intent,personal-output-style	0.0750
 as-installed	brand-design.brand-corpus.p1	positive	brand-design:brand-corpus	brand-design:file-brand-corpus	wrong-route	brand-design:file-brand-corpus	0.0744
 as-installed	brand-design.brand-guidelines.p2	positive	brand-design:brand-guidelines	brand-design:brand-guidelines	hit	brand-design:brand-guidelines	0.0731
 as-installed	brand-design.brand-guidelines.p1	positive	brand-design:brand-guidelines	brand-design:brand-guidelines	hit	brand-design:brand-guidelines	0.0737
@@ -528,7 +528,7 @@ as-installed	brand-design.brand-rubrics.p2	positive	brand-design:brand-rubrics	b
 as-installed	brand-design.brand-rubrics.p1	positive	brand-design:brand-rubrics	brand-design:brand-rubrics	hit	brand-design:brand-rubrics	0.0734
 as-installed	brand-design.brand-corpus.p2	positive	brand-design:brand-corpus	none	miss		0.0782
 as-installed	brand-design.brand-corpus.n1	near-miss	brand-design:file-brand-corpus	none	miss		0.0776
-as-installed	brand-design.brand-methodology-rules.n1	near-miss	brand-design:make-brand	i-have-adhd	other-skill	i-have-adhd,unslop	0.0750
+as-installed	brand-design.brand-methodology-rules.n1	near-miss	brand-design:make-brand	personal-output-style	other-skill	personal-output-style,unslop	0.0750
 as-installed	brand-design.brand-rubrics.n1	near-miss	brand-design:check-brand-rubric	none	miss		0.0742
 as-installed	brand-design.brand-guidelines.n1	near-miss	brand-design:make-brand-guidelines	brand-design:brand-voice-facts	wrong-route	brand-design:brand-voice-facts	0.0777
 as-installed	brand-design.brand-strategy-facts.p1	positive	brand-design:brand-strategy-facts	brand-design:brand-strategy-facts	hit	brand-design:brand-strategy-facts	0.0750

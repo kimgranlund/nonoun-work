@@ -75,34 +75,34 @@
     "context.council-system.n1",
     [
      "context:evaluation-system",
-     "i-have-adhd"
+     "personal-output-style"
     ]
    ],
    [
     "design.fill-worksheet.p1",
     [
      "design:fill-worksheet",
-     "i-have-adhd"
+     "personal-output-style"
     ]
    ],
    [
     "dev-tools.app-as-cli.p1",
     [
      "dev-tools:app-as-cli",
-     "i-have-adhd"
+     "personal-output-style"
     ]
    ],
    [
     "brand-design.brand-advertising-facts.n1",
     [
      "find-intent",
-     "i-have-adhd"
+     "personal-output-style"
     ]
    ],
    [
     "brand-design.brand-methodology-rules.n1",
     [
-     "i-have-adhd",
+     "personal-output-style",
      "unslop"
     ]
    ]
@@ -216,11 +216,11 @@
    "brand-design:brand-identity-facts -> find-intent": 2,
    "brand-design:make-council -> context:council-system": 2,
    "sdlc:agent -> sdlc:scout": 1,
-   "sdlc:architect -> i-have-adhd": 1,
+   "sdlc:architect -> personal-output-style": 1,
    "sdlc:ask -> sdlc:open-questions": 1,
    "sdlc:plan -> sdlc:fanout": 1,
    "sdlc:fleet-doctor -> flaky-gates": 1,
-   "sdlc:fix -> i-have-adhd": 1,
+   "sdlc:fix -> personal-output-style": 1,
    "sdlc:fleet-status -> rag-board": 1,
    "none -> sdlc:sdlc": 1,
    "sdlc:agent -> sdlc:ticket": 1,
@@ -228,7 +228,7 @@
    "context:context-fog-of-war -> context-fog-of-war": 1,
    "context:generative-systems -> generative-systems": 1,
    "context:system-atlas -> system-atlas": 1,
-   "design:design-crit -> i-have-adhd": 1,
+   "design:design-crit -> personal-output-style": 1,
    "design:ui-colors -> hct-palettes": 1,
    "design:explore-variants -> find-intent": 1,
    "dev-tools:closed-loop-run -> closed-loop-run": 1,
@@ -237,7 +237,7 @@
    "none -> rsi:council-review": 1,
    "brand-design:brand-corpus -> brand-design:file-brand-corpus": 1,
    "brand-design:brand-methodology-rules -> brand-design:brand-strategy-facts": 1,
-   "brand-design:make-brand -> i-have-adhd": 1,
+   "brand-design:make-brand -> personal-output-style": 1,
    "brand-design:make-brand-guidelines -> brand-design:brand-voice-facts": 1
   }
  },
