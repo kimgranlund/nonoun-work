@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Marketplace context review: rubrics
 
-Rubrics for reviewing the context content of the marketplace and its six plugins. The review asks whether each piece helps frontier models (Fable 5.x, Opus 5.x, Sonnet 5.x) or gets in their way, and whether it still works on every surface where it is installed. This file holds the rubrics and the method. The review has not run yet.
+Rubrics for reviewing the context content of the marketplace and its six plugins. The review asks whether each piece helps frontier models (Fable 5.x, Opus 5.x, Sonnet 5.x) or gets in their way, and whether it still works on every surface where it is installed. This file holds the rubrics and the method. Pass 1 (inventory and Sonnet routing probes) ran on 2026-12-17; its report is `docs/reports/2026-12-17-context-review.md`.
 
 ## Scope
 

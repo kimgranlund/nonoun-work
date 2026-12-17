@@ -1,0 +1,20 @@
+{
+ "probes_per_arm": 303,
+ "arms": {
+  "as-installed": {
+   "probes_run": 5,
+   "cold_usd": 0.072,
+   "warm_mean_usd": 0.0747,
+   "projected_usd": 22.63
+  },
+  "clean": {
+   "probes_run": 303,
+   "cold_usd": 0.0535,
+   "warm_mean_usd": 0.0509,
+   "projected_usd": 15.43
+  }
+ },
+ "projected_total_usd": 38.06,
+ "ceiling_usd": 40.0,
+ "over_ceiling": false
+}
