@@ -11,7 +11,7 @@ Group D of the seventeen parts in [the skill](../SKILL.md): each part has an int
 **D2. Thin adapters**
 - *Intent:* each door is an afternoon's work because the kernel already does everything.
 - *Steps:* Build each door as a translation into commands and nothing else. GUI: gestures become steps; a continuous drag previews many steps and commits one. Chat: a model calls the generated tools. Shell binary: argv becomes a line. MCP or WebMCP: wire calls become tool calls. CI: a caller kind with a fixed allow-list (reads, checks, evals, builds). One facade (`session.tools`, `dispatch(name, input)`) serves them all, and every door's acts land in the one script.
-- *Check:* one list of calls, run through every door (the JS session, the CLI, the MCP server), returns identical outputs and leaves identical state, host failures included. A grep for model writes or policy checks inside adapter folders finds none. A new door's line count stays small.
+- *Check:* the main check is [one case file through every door](#one-case-file-through-every-door): one list of calls, run through every door (the JS session, the CLI, the MCP server), returns identical outputs and leaves identical state, host failures included. As a second check, a grep for model writes or policy checks inside adapter folders finds none, and a new door's line count stays small.
 - *Where it bends:* a door that needs its own rule is a sign the rule belongs in the kernel.
 
 **D3. Self-description**
@@ -30,7 +30,7 @@ Group D of the seventeen parts in [the skill](../SKILL.md): each part has an int
 
 The translation in D2 is the easy part of a door. A shell binary, a stdio MCP server or a CI run that holds a project on disk is a host, and the hard part is there. Each point below is a hole a door review is likely to find.
 
-- **Session per process, or state per call.** Decide this early. A session per process keeps handles (`$p1`) and undo alive as long as the process runs. A stateless host names its state on every call (a file path), holds a lock on the file for the whole call so that parallel calls lose no edits, and reads a missing file as the empty document.
+- **Session per process, or state per call.** Decide this early. A session per process keeps handles (`$p1`) and undo alive as long as the process runs. A stateless host names its state on every call (a file path), holds a lock on the file for the whole call so that parallel calls lose no edits, and reads a missing file as the empty document. The full pattern: [state for a stateless door](#state-for-a-stateless-door).
 - **The baseline goes stale.** A long-lived host keeps the files as it first read them. Once the person saves from another door, every later save from the host is refused until a restart. Instead, on save, compare the folder with the baseline and sort each changed file:
   - changed on disk only, which is taken as it is;
   - changed the same way by both;
@@ -49,3 +49,47 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
 - **The chat door** reaches the model through a small proxy that holds the key and caps use per visitor. A page never holds a model key.
 - **The GUI door** shows what an agent touched: a control the agent changed carries a mark that fades after the turn, in its own colour, not the accent.
 - **MCP and WebMCP** have protocol rules of their own: [protocols](protocols.md).
+
+## One case file through every door
+
+A grep proves only that an adapter holds no model writes. It misses a door that formats an error differently, coerces an argument differently, or fails differently when the host lacks something. The main D2 check is a data file instead.
+
+- Check in one case file (for example `tests/doors.cases.json`). Each case is a sequence of calls with the output expected from each call and the final document expected after the last one.
+- One test runs every case through every door: the in-process session, the CLI, the MCP server and any later door. Each door must return the same outputs and leave the same final document.
+- The cases include failures, each with its expected code and message:
+  - bad input (a value outside its schema);
+  - an unknown id;
+  - a missing file;
+  - a path outside the root;
+  - an action the host can't perform (D1).
+- A behaviour that differs between doors is a bug. Add a case that pins the right behaviour to the shared file; never special-case one door in the test.
+- A new door joins the same test before it ships. It gets no case file of its own.
+- *Check:* the test fails when one door changes an error message.
+- *Negative control:* patch one adapter to coerce the string `"007"` to the number `7`, and the test fails.
+
+## State for a stateless door
+
+A CLI, an MCP server over stdio, a CI job and a serverless function keep no state between calls, and a model may make several tool calls in parallel. This is the pattern for every stateless door.
+
+- **A handle on every call.** The door's input is `{ handle, input }`, where `input` is exactly the command's input. A door that already holds state (a GUI, an in-process session) adds no handle.
+- **Contain the handle.** If the handle is a path, it must resolve inside the door's root after symlinks, and it must carry the document's file extension. Refuse anything else before the read.
+- **A missing document reads as the empty document**, so the first call needs no setup.
+- **Lock the whole call.** Each call locks the document for the read, the dispatch and the write. If the lock is held, the call waits a short while, then fails with `conflict` and a hint (retry, or call one at a time). A lock older than a set age is stale and expires, so a crashed call never blocks the document for good.
+- **Write a temp file, then rename it** over the document, so a crash never leaves half a document.
+- *Check:* two parallel calls on one document both land.
+- *Negative controls:* a handle of `../x` is refused, and so is a symlink inside the root that points outside it. With the lock removed, the parallel test loses an edit.
+
+## A door is a function
+
+A door whose effects are passed in can be tested in-process, every path of it.
+
+- **The entry point takes its effects.** The CLI is `cli(argv, { world, out, err, stdin, random })` and returns an exit code. The world holds what the host supplies (the catalog, file paths); `out`, `err` and `stdin` are the streams; `random` is the random source. The bin is a three-line wrapper that passes in the real process's streams and exits with the returned code.
+- **Tests spawn no process.** Each test calls the function with fake streams and a fixed world, and asserts on the exit code and the captured output. That covers every path, the MCP-over-stdio mode included (feed requests on `stdin`, read replies from `out`).
+- **Exit codes are a contract** in every door that has one:
+  - 0: every line ran.
+  - 1: a line was refused. Its message and a line that works go to stderr.
+  - 2: the run could not start or could not go on (an unknown flag, a missing script file, a host failure).
+- *Check:* the CLI's test suite spawns no process; a refused line exits 1 and a missing file exits 2.
+- *Negative control:* make the CLI throw instead of returning on a refused line, and the exit-code test fails.
+
+When the kernel runs in more than one runtime (a server and a browser page), replay it at one digest in each: [replay](replay.md#one-digest-in-every-runtime-c2).

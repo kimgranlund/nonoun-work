@@ -42,3 +42,11 @@ A tool that only throws "not implemented" makes the tool list, the CLI parity te
 ## Page the index before you shrink the margin (D3)
 
 The `describe` index grows by about one line (about 110 characters) per op. At that rate, a budget kept at 75% of a 16,000-character result cap is spent at about 110 ops, and the cap itself at about 145. Plan the next step before you lower the margin: past the margin, the index pages by namespace (`describe` with no argument lists namespaces, and `describe <namespace>` lists its ops).
+
+## One digest in every runtime (C2)
+
+A kernel that ships to more than one runtime (Node and a browser page, for example) can replay differently in each, because a built-in differs: sort order, Unicode handling (normalisation, case, locale collation), number formatting. Replay breaks silently. Ship the kernel with a world for each runtime, replay the same script in each, and compare state digests.
+
+- Pin each built-in the kernel depends on (an explicit comparator, a fixed normalisation form, a locale-free number format) so the runtimes agree by construction, not by luck.
+- *Check:* the replay of the shared script in each runtime ends at the reference runtime's digest.
+- *Negative control:* a page fixture with a changed world makes the digest check fail.
