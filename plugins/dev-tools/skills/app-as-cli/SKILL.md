@@ -59,7 +59,7 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Check:* every op name matches the pattern. An old name still runs and warns. An unknown word lands in the queue, not in an op.
 - *Where it bends:* once a model and saved scripts depend on a name, renaming it is a breaking API change. Treat the verb list as public.
 
-Naming choices, host actions (effects per host, `unavailable`), input spellings and id lookups: [language details](references/language.md). Tool names, the contract lock and its CI check, the registry file and the typed API: [registry](references/registry.md).
+Naming choices, host actions (`unavailable`), input spellings, id lookups, control addresses and readouts, and acts kept out (real-time streams): [language details](references/language.md). Tool names, the contract lock and its CI check, the registry file and the typed API: [registry](references/registry.md).
 
 ### B. The kernel
 
@@ -71,7 +71,7 @@ Naming choices, host actions (effects per host, `unavailable`), input spellings 
 
 **B2. Transactions with a reason**
 - *Intent:* history reads as a log of decisions, and one act (even across hundreds of documents) is one undo.
-- *Steps:* Every act is one undo step labelled with its why, in the requester's words. A batch is one step. A multi-stage line (`find … | apply … | check`) is one transaction: check every stage before any runs, and if a stage fails after a write, take the write back so the failed line changes nothing and is recorded as failed.
+- *Steps:* Every act is one undo step labelled with its why, in the requester's words. A batch is one step. A multi-stage line (`find … | apply … | check`) is one transaction: check every stage before any runs, and if a stage fails after a write, take the write back so the failed line changes nothing and is recorded as failed. Before keeping a transaction, run the [domain gate](references/hardening.md#the-domain-gate-on-the-rendered-result-b2) on its rendered result.
 - *Check:* a 200-target batch leaves one undo entry with its label. A pipeline whose last stage fails leaves the digest unchanged.
 - *Where it bends:* a reason is cheap to require and expensive to add later; put it in the step shape now.
 
@@ -154,7 +154,7 @@ Score each part with evidence (a file and line, a test name, or a command and it
 |---|---|---|---|
 | A1 Action as data | holds / partial / missing | `path:line`, test name | one sentence |
 
-Then answer the ten questions. Each "no" marks a place where one interface knows something the others don't.
+Run the [hardening checklist](references/hardening.md), one test per item. Then answer the ten questions. Each "no" marks a place where one interface knows something the others don't.
 
 1. Can every action a user takes in the GUI be written as one line of text?
 2. Is every change a plain data value, applied through one registry, whichever interface sent it?
