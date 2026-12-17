@@ -11,15 +11,21 @@ Two patterns both work, as long as one is used everywhere:
 
 Either way, cap a name's length so a host's prefix still fits the model's tool-name limit (see [protocols](protocols.md)).
 
-## A third effect kind for host actions (A2, A3, B1)
+## A third effect kind for host actions (A2, A3, B1, D1)
 
-Some acts change the host, not the document: start playback, open a file, change the view, connect a device. Make them commands of their own kind, `action`, beside `read` and `edit`. Left out of the registry, they break "every action is a command", and no agent or script can do them.
+Some acts change the host, not the document: start playback, open a window, switch the theme, connect a device, print, send. Make them commands of their own kind, `action`, beside `read` and `edit`, in the same registry. Left out of the registry, they break "every action is a command", and no agent or script can do them.
 
-- An action runs its effect at the edge and returns no inverse, so it's never an undo step.
-- An action that needs a document change (loading a template into the document) makes it by running edit commands through the bus, so that part stays undoable.
-- A host with no effect for an action (start playback from a headless CLI) fails with a code and a hint, and every adapter returns the same failure.
+- An action has input and output schemas, like a read. It returns no inverse, so it's never an undo step.
+- The declaration carries no function. Each host passes in its own effects, a map from action name to function, when it builds a session. The kernel stays pure, and the declaration is the same on every host.
+- An action that needs a document change (loading a template, importing a file) makes it by running edit commands through the bus, the path the GUI uses. It runs them as one batch, after its last check that can fail. That change is then one undo step with its inverse, and an action that fails changes nothing.
+- A host with no effect for an action (start playback from a headless CLI) checks the input first, then fails with one shared code, `unavailable`, and a hint. Every door then fails the same way, and a bad input still gets its own error.
 
 A3's effect classes map onto this: a view act is an action, and so is an external act the host performs by itself. A schema with branches per effect gains an `action` branch, with an output schema and no inverse.
+
+Effects passed in per host are a lighter form of the surface manifest (D1). Use them when the only difference between hosts is whether a handful of actions can run. Use a manifest when hosts differ in what many commands need (files, a screen, workers), so a door can hide or refuse commands before any call. Both answer `unavailable` the same way.
+
+- *Check:* every action fails `unavailable` the same way in a host built with no effects, and an action that fails, at any check, leaves the document digest unchanged.
+- *Negative control:* an action whose effect changes the document directly, not through edits, is caught because the change shows no undo step: after it, undo does not restore the starting digest.
 
 ## Two input spellings, one input (A3)
 
@@ -41,7 +47,7 @@ C2 mints ids in the session and records them in the script. The alternative is t
 
 Check the input, the state, the output and the new state against their schemas. When an output or a new state is invalid, return an `internal` error and the state you were given: a bug in a command never reaches the document.
 
-Two spellings of one kernel suit two kinds of caller. `dispatch(name, state, input)` never throws and returns `{ ok, state, output }`, for doors and models. A JS facade `api.fn.<name>(state, input)` returns `{ state, inverse, events }` and throws a typed error, for code.
+Two spellings of one kernel suit two kinds of caller. `dispatch(name, state, input)` never throws and returns `{ ok, state, output, events }`, for doors and models. A JS facade `api.fn.<name>(state, input)` returns `{ state, inverse, events }` and throws a typed error, for code.
 
 ## Lock the contract in the repo (A2, C2)
 
