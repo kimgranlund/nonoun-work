@@ -605,3 +605,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the new sections add no em dashes (`git diff | grep '^+' | grep '—'` finds none), which fits the user's no-em-dash rule.
 - note: the criteria are documentation claims, so there is no runtime behavior to observe. Each ask-to-text mapping above was checked against the issue text. The builder's claims were not taken on trust.
+
+## T-1057: app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits (2026-12-17)
+
+- decide: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md (gesture section): says the D1 manifest "lists which acts need a gesture on each host", but the-doors.md D1 describes a capability vocabulary, not per-act gesture flags. It is consistent if a gesture capability is in the vocabulary; note: consider rewording to say so.

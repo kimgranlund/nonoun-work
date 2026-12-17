@@ -6,11 +6,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1056 | [1056-app-as-cli-protocol-doors](https://github.com/kimgranlund/nonoun-work/issues/207) | app-as-cli: MCP, WebMCP and in-app chat doors | feature | L2 | P2 | none | 🟡 claimed |
-| T-1057 | [1057-app-as-cli-kernel-actor](https://github.com/kimgranlund/nonoun-work/issues/208) | app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits | feature | L2 | P2 | none | 🟡 claimed |
 | T-1058 | [1058-app-as-cli-names-registry](https://github.com/kimgranlund/nonoun-work/issues/209) | app-as-cli: tool names, contract lock, domain catalog, generated registry and typed API | feature | L2 | P2 | none | 🔵 ready |
 | T-1059 | [1059-app-as-cli-hardening-gate](https://github.com/kimgranlund/nonoun-work/issues/210) | app-as-cli: hardening checklist, domain gate, reachable sections | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1016 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1017 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -22,3 +21,4 @@ Closed: 1016 done, 31 dropped (git log or .NNNN-* folders)
 - decide: .sdlc/runtime/tasks/1048-cloud-ticket-drafts/red-checkpoint.jsonl:1 records exit 127 (command not found, span `tickets.py selftest`) as `"result":"red"`, and `redck.py deviations` prints nothing for it. (from T-1048: Cloud threads file ticket drafts that a local session files (2026-12-15))
 - decide: docs/reports/2026-12-17-context-review.md:78 the B table scores B-G3 `pass` for `context`, `design`, `dev-tools` and `brand-design` and B7 `2` for five plugins, and B3 `1` for `sdlc`, `context`, `design` and `rsi`, with no finding row and no stated [V] or [U]; the B-G3 grep the report names covers `plugins/rsi` only. Add a row or mark those cells [U]. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
 - decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.txt:13 the committed as-installed listing carries the names and descriptions of this machine's personal skills (`i-have-adhd` at :13, `rag-board` at :20, 21 in all). No home path is in any committed evidence file; decide whether the personal skill text belongs in the repo. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
+- decide: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md (gesture section): says the D1 manifest "lists which acts need a gesture on each host", but the-doors.md D1 describes a capability vocabulary, not per-act gesture flags. It is consistent if a gesture capability is in the vocabulary; note: consider rewording to say so. (from T-1057: app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits (2026-12-17))

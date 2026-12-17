@@ -3,7 +3,7 @@ id: T-1057
 issue: 208
 title: "app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,14 @@ The kernel rules are explicit with checks: the host-effect kind finished (effect
 - No reference names a source app: `grep -rniE 'stemma|noise' plugins/dev-tools/skills/app-as-cli` exits 1.
 - Each new section is reachable from a SKILL.md pointer.
 - `python3 scripts/check-packaging.py` prints `PASS` and `git diff --check` is clean.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 0687e1dad5e6
+- Changed: see commits
+- Commits: 1cc8f99 T-1057: app-as-cli host-effect kind, needs_person, actor, concurrent edits; 8597556 T-1057: record lane T-1057-t1057
+- Check: 1 Each missing ask in the triage rows is in the skill text, with a check and negative control where...: pass
+- Check: 2 `grep -rniE 'stemma|noise' plugins/dev-tools/skills/app-as-cli` exits 1: pass
+- Check: 3 Each new section reachable from a SKILL.md pointer: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints PASS and `git diff --check` clean: pass
+- Follow-up: decide: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md... -> notes.md
