@@ -5,10 +5,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1058 | [1058-app-as-cli-names-registry](https://github.com/kimgranlund/nonoun-work/issues/209) | app-as-cli: tool names, contract lock, domain catalog, generated registry and typed API | feature | L2 | P2 | none | 🟡 claimed |
 | T-1059 | [1059-app-as-cli-hardening-gate](https://github.com/kimgranlund/nonoun-work/issues/210) | app-as-cli: hardening checklist, domain gate, reachable sections | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1018 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1019 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
