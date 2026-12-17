@@ -9,7 +9,7 @@ Two patterns both work, as long as one is used everywhere:
 - **verbNoun from one verb list:** `moveItems`, `renameItems`.
 - **Dotted, noun first, verb last:** `doc.item.add`. The tool name is the dotted name with each dot replaced by an underscore (`doc_item_add`). The registry refuses a second name that maps to the same tool name.
 
-Either way, cap a name's length so a host's prefix still fits the model's tool-name limit (see [protocols](protocols.md)).
+Either way, cap a name's length so a host's prefix still fits the model's tool-name limit (see [protocols](protocols.md)). The mapping rule, the collision and example checks, and the trade-offs between the two orders: [names on the wire](registry.md#names-on-the-wire-a2-a5).
 
 ## A third effect kind for host actions (A2, A3, B1, D1)
 
@@ -51,7 +51,7 @@ Two spellings of one kernel suit two kinds of caller. `dispatch(name, state, inp
 
 ## Lock the contract in the repo (A2, C2)
 
-Keep a lock file with a hash of each command's effect and schemas. A contract change rewrites the lock in the same PR, and a change that can break a caller (a rename, a removed field, tighter input) raises a `commandsVersion`. Give the lock's path to the strongest reviewer. This is the repo-side twin of the registry hash in the script header.
+Keep a lock file with a hash of each command's effect and schemas, and one version for the whole command set. CI fails when the registry and the lock disagree, and a breaking change must raise the version. The lock, its CI check and the additive versus breaking rules: [lock the contract](registry.md#lock-the-contract-a2-c2).
 
 ## Addresses for controls, and readouts (A4, D3)
 

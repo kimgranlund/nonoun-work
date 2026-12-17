@@ -16,15 +16,25 @@ Group D of the seventeen parts in [the skill](../SKILL.md): each part has an int
 
 **D3. Self-description**
 - *Intent:* a person and a model learn the app from the app, and the model's context stays small.
-- *Steps:* Make `help`, `describe` and `man` one function over the declarations. With no argument it returns a compact index (names and one-line summaries); with a name it returns the arguments with their schema ranges, effects, inverse, aliases and an example. Keep the model's prompt to names and one-liners; arguments, examples and recipes load on demand. Put a budget on the prompt, each tool description and the whole tool list, and test it.
-- *Check:* the index stays under a set fraction of the result cap. A test fails when a tool description holds an example or passes its budget.
-- *Where it bends:* the index grows with every op. Measure it, or it gets cut mid-JSON one day; past its margin, page it by namespace ([replay](replay.md)). One name means one thing in every door: a door-only tool (a PNG picture for a host with no screen) gets its own name rather than reusing a command's, is read-only, and can't shadow a generated tool. Where people outside the codebase build on the app, generate the command list into a published kit in CI, so they never read source.
+- *Steps:* Make `help`, `describe` and `man` one function over the declarations. With no argument it returns a compact index (names and one-line summaries); with a name it returns the arguments with their schema ranges, effects, inverse, aliases and an example. Give every argument whose valid values come from data a [catalog](#the-domain-catalog) of list and get reads. Keep the model's prompt to names and one-liners; arguments, examples and recipes load on demand. Put a budget on the prompt, each tool description and the whole tool list, and test it.
+- *Check:* the index stays under a set fraction of the result cap. A test fails when a tool description holds an example or passes its budget. Every data-backed argument has a list read ([the domain catalog](#the-domain-catalog)).
+- *Where it bends:* the index grows with every op. Measure it, or it gets cut mid-JSON one day; past its margin, page it by namespace ([replay](replay.md)). One name means one thing in every door: a door-only tool (a PNG picture for a host with no screen) gets its own name rather than reusing a command's, is read-only, and can't shadow a generated tool. Where people outside the codebase build on the app, generate the command list into a published kit in CI, so they never read source: a [registry file and a typed API](registry.md#a-generated-registry-file-a2).
 
 **D4. Interactive budget**
 - *Intent:* commands as data must not make direct manipulation slow.
 - *Steps:* Set a frame budget for the interactive path (for example 4 ms of main-thread work). Preview during a gesture without logging or diffing every frame; commit one step on release. Send heavy, document-wide work to workers with snapshots and take back steps keyed by id.
 - *Check:* a real-pointer browser test drags a heavy case and asserts the frame time.
 - *Where it bends:* data is cheap; allocating, logging and diffing it at 60 Hz is not unless planned for.
+
+## The domain catalog
+
+An agent can know every command and still not know what it can create. When an argument takes values that come from data (types, templates, presets, styles, fonts, layouts), D3 covers that data too.
+
+- **A list read and a get read per catalog.** `doc.type.list` returns every valid value with a one-line summary; `doc.type.get name=…` returns one entry in full (its fields, defaults and an example of the command that uses it). Both are reads, marked read-only.
+- **Generated from the source the kernel validates against.** The reads and the argument's validation take the same data, so a value the list shows is a value the command accepts, and the reverse.
+- **An error hint is not a catalog.** A hint that lists valid values after a mistake is still worth having, but the agent should learn what exists before it makes one. Link each data-backed argument in `describe` to its list read.
+- *Check:* for every argument whose valid values come from data, a read lists them, and every listed value passes the argument's validation.
+- *Negative control:* add a new type to the data, and the list read shows it, and the command accepts it, with no code change.
 
 ## Hosts that hold files or live long
 
