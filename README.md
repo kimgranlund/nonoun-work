@@ -1,6 +1,6 @@
-# SDLC, Context, Design, Dev Tools, Brand Design and RSI plugins
+# SDLC, Context, Design, Dev Tools, Brand Design, RSI and Code Projects plugins
 
-Six independently installable plugins, with Codex and Claude Code manifests and marketplace catalogs.
+Seven independently installable plugins, with Codex and Claude Code manifests and marketplace catalogs.
 
 | Plugin | Purpose | Codex invocation |
 |---|---|---|
@@ -10,6 +10,7 @@ Six independently installable plugins, with Codex and Claude Code manifests and 
 | Dev Tools | Machine, repo and harness care: verification loops, flaky gates, port zombies, bare repos, cross-harness plugins, skill report cards, cloud-session setup, app-as-CLI command kernels | `$closed-loop-run` and the other skill names |
 | Brand Design | Brand strategy, identity and voice: a Muse, a maker and a named-critic council, brand guidelines, corpus tools, eight Claude Code agents and the `brand-corpus` MCP (Claude Code and Codex; Codex needs `BRAND_CORPUS_DIR` set, project discovery there is unverified) | `$make-brand`, `$check-brand-council`, and the other skills in [its guidance](plugins/brand-design/AGENTS.md) |
 | RSI | Council: verified multi-agent deliberation for problems with no cheap verifier, with blind relay among stance-diverse agents, convergence computed by script and dissent kept as a Minority Report; four framer and researcher agents and its hooks (Claude Code only) | `$council-convene`, `$council-solve`, and the other skills in [its guidance](plugins/rsi/AGENTS.md) |
+| Code Projects | Set up and run a Claude Code project: standing instructions, what to remember between sessions, and the in-repo context agents read before changing code | `$instructions`, `$memory` and `$context`, in [its guidance](plugins/code-projects/AGENTS.md) |
 
 Context works directly in either host. SDLC supports native Codex execution and Claude execution, selected with `SDLC_BACKEND=codex|claude`. Its project setup installs predefined Codex subagents. See [compatibility and validation](docs/references/plugin-compatibility.md).
 
@@ -17,7 +18,7 @@ Context works directly in either host. SDLC supports native Codex execution and 
 
 Codex: add this repository as a marketplace with `codex plugin marketplace add /absolute/path/to/nonoun-work`, then select the plugins in the app. The catalog is `.agents/plugins/marketplace.json`.
 
-Claude Code: `/plugin marketplace add /absolute/path/to/nonoun-work`, then install any of `context@nonoun-work`, `sdlc@nonoun-work`, `design@nonoun-work`, `dev-tools@nonoun-work`, `brand-design@nonoun-work` and `rsi@nonoun-work`. Its catalog is `.claude-plugin/marketplace.json`.
+Claude Code: `/plugin marketplace add /absolute/path/to/nonoun-work`, then install any of `context@nonoun-work`, `sdlc@nonoun-work`, `design@nonoun-work`, `dev-tools@nonoun-work`, `brand-design@nonoun-work`, `rsi@nonoun-work` and `code-projects@nonoun-work`. Its catalog is `.claude-plugin/marketplace.json`.
 
 Start a fresh chat after installation. No plugin installs itself or modifies your user configuration.
 

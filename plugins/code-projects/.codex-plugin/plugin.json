@@ -1,0 +1,23 @@
+{
+  "name": "code-projects",
+  "version": "0.2.0",
+  "description": "Set up and run a Claude Code project: standing instructions, what to remember between sessions, and the in-repo context agents read before changing code.",
+  "author": {
+    "name": "Kim Granlund"
+  },
+  "homepage": "https://github.com/kimgranlund/nonoun-work",
+  "repository": "https://github.com/kimgranlund/nonoun-work",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Code Projects",
+    "shortDescription": "Set up and run a Claude Code project.",
+    "longDescription": "Set up and run a Claude Code project: standing instructions, what to remember between sessions, and the in-repo context agents read before changing code.",
+    "developerName": "Kim Granlund",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": "Use $instructions to draft this project's standing instructions."
+  }
+}
