@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1052 | [1052-context-review-pass-1](https://github.com/kimgranlund/nonoun-work/issues/179) | context review pass 1: inventory and routing probes | spike | L3 | P2 | none | 🟡 claimed |
-| T-1053 | [1053-code-projects-plugin](https://github.com/kimgranlund/nonoun-work/issues/180) | Ship code-projects 0.2.0 as the seventh plugin | feature | L2 | P2 | none | 🔵 ready |
+| T-1053 | [1053-code-projects-plugin](https://github.com/kimgranlund/nonoun-work/issues/180) | Ship code-projects 0.2.0 as the seventh plugin | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1012 done, 31 dropped (git log or .NNNN-* folders)
 
