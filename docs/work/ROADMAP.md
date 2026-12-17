@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1059 | [1059-app-as-cli-hardening-gate](https://github.com/kimgranlund/nonoun-work/issues/210) | app-as-cli: hardening checklist, domain gate, reachable sections | feature | L2 | P2 | none | 🔵 ready |
+| T-1059 | [1059-app-as-cli-hardening-gate](https://github.com/kimgranlund/nonoun-work/issues/210) | app-as-cli: hardening checklist, domain gate, reachable sections | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1019 done, 31 dropped (git log or .NNNN-* folders)
 
