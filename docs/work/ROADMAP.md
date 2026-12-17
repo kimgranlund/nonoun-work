@@ -5,6 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1051 | [1051-corpus-kit-cnl-lint](https://github.com/kimgranlund/nonoun-work/issues/178) | corpus-kit: optional controlled-language lint for governed layers | feature | L1 | P2 | none | 🔵 ready |
 
 Closed: 1011 done, 31 dropped (git log or .NNNN-* folders)
 
