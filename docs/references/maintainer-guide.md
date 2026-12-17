@@ -10,6 +10,7 @@ Maintainer reference, moved whole from the root [AGENTS.md](../../AGENTS.md), wh
 - **dev-tools** owns machine, repo, and harness care.
 - **brand-design** owns brand strategy, identity and voice work, and its named-critic council (`council-rules`, `check-brand-council`), which critiques an artifact that already exists.
 - **rsi** owns verified multi-agent deliberation for problems with no cheap verifier (Council: blind relay, scripted convergence, Minority Report), which deliberates an open problem.
+- **code-projects** owns setting up and running a Claude Code project: standing instructions, memory homes, and in-repo context; a repository's own process (for example SDLC) wins where they differ.
 - The brand-design council and rsi Council are two separate engines. They stay strictly separate and never reference each other: no shared code, no handoff, no name or link of one in the other's shipped files. Which ask goes where: [councils](councils.md).
 - Integrate through links to authoritative records. Keep execution status and capability qualification distinct.
 - Repository maintenance instructions are not automatically shipped as consumer skill context.
@@ -34,6 +35,7 @@ Maintainer reference, moved whole from the root [AGENTS.md](../../AGENTS.md), wh
 | dev-tools skills or references | [Plugin guidance](../../plugins/dev-tools/AGENTS.md) |
 | brand-design skills, agents, scripts or the `brand-corpus` MCP | [Plugin guidance](../../plugins/brand-design/AGENTS.md) |
 | rsi (Council) skills, agents, scripts or hooks | [Plugin guidance](../../plugins/rsi/AGENTS.md) |
+| code-projects skills or references | [Plugin guidance](../../plugins/code-projects/AGENTS.md) |
 | Codex execution or generated agents | [Codex execution guide](codex-role-execution.md) |
 | Claude hook behavior | [Hook maintenance](claude-hooks.md) |
 | Cut a release | [Release runbook](release.md) |

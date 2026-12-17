@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-Six peer plugins for Claude Code and Codex: SDLC, Context (formerly Progressive Context), design, dev-tools, brand-design and rsi. `CLAUDE.md` imports this file for Claude Code. Paths and shell commands here are relative to the repository root.
+Seven peer plugins for Claude Code and Codex: SDLC, Context (formerly Progressive Context), design, dev-tools, brand-design, rsi and code-projects. `CLAUDE.md` imports this file for Claude Code. Paths and shell commands here are relative to the repository root.
 
 ## Shared rules
 

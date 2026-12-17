@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This repository holds six plugins for Claude Code and Codex: sdlc, context, design, dev-tools, brand-design and rsi.
+Thanks for helping. This repository holds seven plugins for Claude Code and Codex: sdlc, context, design, dev-tools, brand-design, rsi and code-projects.
 
 ## File an issue
 

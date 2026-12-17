@@ -1,6 +1,6 @@
 # Plugin compatibility and validation
 
-Updated: 2026-12-02. Marketplace `nonoun` ships six plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, and `rsi`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
+Updated: 2026-12-02. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
 
 ## Shipped scope
 
@@ -10,8 +10,9 @@ Updated: 2026-12-02. Marketplace `nonoun` ships six plugins: `sdlc`, `context`, 
 - `dev-tools` holds machine, repo, and harness care skills, including `author-cross-harness-plugins`.
 - `brand-design` holds brand strategy, identity and voice skills and a named-critic council; its eight agents are Claude Code only; its `brand-corpus` MCP runs under both hosts, from `.mcp.json` in Claude Code and from `.codex-mcp.json` in Codex (T-0903). See [its guidance](../../plugins/brand-design/AGENTS.md).
 - `rsi` holds Council, verified multi-agent deliberation; its four agents and its hooks are Claude Code only. See [its guidance](../../plugins/rsi/AGENTS.md).
+- `code-projects` holds three skills (`instructions`, `memory`, `context`) for setting up and running a Claude Code project; no agents, hooks or scripts, so both hosts load the same skills. See [its guidance](../../plugins/code-projects/AGENTS.md).
 
-Both catalogs point to the same six roots under `./plugins/`. Every plugin has two manifests with the same identity, and each Codex manifest reads `./skills/`. Every SDLC skill routes Codex through the adapter before Claude-specific tool syntax. SDLC's Claude hooks are selected from `plugins/sdlc/adapters/claude/hooks.json`, outside Codex's hook discovery location. `rsi`'s Claude hooks are likewise at `plugins/rsi/adapters/claude/hooks.json`, named by its Claude manifest; Codex 0.166.0 lists no rsi hooks (T-0904). Codex discovers a plugin's `hooks/hooks.json` by convention, so no plugin keeps Claude hooks there. Host-only gaps are in `plugins/sdlc/HARNESS-NOTES.md` and `plugins/context/HARNESS-NOTES.md`, and for `brand-design` and `rsi` in their `AGENTS.md`.
+Both catalogs point to the same seven roots under `./plugins/`. Every plugin has two manifests with the same identity, and each Codex manifest reads `./skills/`. Every SDLC skill routes Codex through the adapter before Claude-specific tool syntax. SDLC's Claude hooks are selected from `plugins/sdlc/adapters/claude/hooks.json`, outside Codex's hook discovery location. `rsi`'s Claude hooks are likewise at `plugins/rsi/adapters/claude/hooks.json`, named by its Claude manifest; Codex 0.166.0 lists no rsi hooks (T-0904). Codex discovers a plugin's `hooks/hooks.json` by convention, so no plugin keeps Claude hooks there. Host-only gaps are in `plugins/sdlc/HARNESS-NOTES.md` and `plugins/context/HARNESS-NOTES.md`, and for `brand-design` and `rsi` in their `AGENTS.md`.
 
 ## Validation evidence (2026-12-02, Codex live, rsi hooks, T-0904)
 
