@@ -3,7 +3,7 @@ id: T-1056
 issue: 207
 title: "app-as-cli: MCP, WebMCP and in-app chat doors"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,14 @@ The MCP, WebMCP and chat doors are complete patterns: MCP output schemas, struct
 - No reference names a source app: `grep -rniE 'stemma|noise' plugins/dev-tools/skills/app-as-cli` exits 1.
 - Each new section is reachable from a SKILL.md pointer.
 - `python3 scripts/check-packaging.py` prints `PASS` and `git diff --check` is clean.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 30f10cd5db44
+- Changed: see commits
+- Commits: 8edf086 T-1056: app-as-cli MCP, WebMCP and in-app chat doors
+- Check: 1 Each missing ask in the triage rows is in the skill text, with a check and negative control where...: pass
+- Check: 2 No reference names a source app: pass
+- Check: 3 Each new section is reachable from a SKILL.md pointer: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints PASS and `git diff --check` is clean: pass
+- Follow-up: note: the build is committed 8edf086b7, so the checks ran on HEAD; no... -> notes.md

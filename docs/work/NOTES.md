@@ -609,3 +609,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1057: app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits (2026-12-17)
 
 - decide: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md (gesture section): says the D1 manifest "lists which acts need a gesture on each host", but the-doors.md D1 describes a capability vocabulary, not per-act gesture flags. It is consistent if a gesture capability is in the vocabulary; note: consider rewording to say so.
+
+## T-1056: app-as-cli: MCP, WebMCP and in-app chat doors (2026-12-17)
+
+- note: the build is committed (8edf086b7), so the checks ran on HEAD; no red-checkpoint process deviation was reported by `redck.py deviations` (no `(red)` criteria).
