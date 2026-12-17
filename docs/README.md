@@ -72,6 +72,7 @@
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
+- [Release 1.0.53](reports/2026-12-17-release-1-0-53.md): `code-projects` 0.2.0 joins as the seventh plugin T-1053; context review pass 1 report T-1052.
 - [Release 1.0.52](reports/2026-12-17-release-1-0-52.md): optional controlled-statements lint in `corpus-kit` T-1051 (`context` 0.10.6).
 - [Release 1.0.51](reports/2026-12-16-release-1-0-51.md): cloud ticket drafts T-1048 (`sdlc` 1.6.13); affine-editorial emit exact T-1049; browser gate grows from 3 to 28 checks in three engines T-1046, T-1047; five wireframe checks fixed T-1050 (`design` 0.13.1).
 - [Release 1.0.50](reports/2026-12-15-release-1-0-50.md): `ui-geometry` held to `@affine-ui/tokens` 0.45.0, strata rename (breaking) #171; affine label tokens kept T-1044 (`design` 0.13.0).
