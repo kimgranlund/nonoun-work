@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `code-projects` 0.2.0, the seventh plugin: skills `instructions`, `memory` and `context` for setting up and running a Claude Code project, with NOT clauses naming the overlapping skills and a line that a repository's own process (for example `sdlc`) wins (T-1053).
+
 ## [1.0.52] - 2026-12-17
 
 ### Added
