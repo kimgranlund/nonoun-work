@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.54] - 2026-12-17
+
 ### Added
 
 - `dev-tools`: `app-as-cli` adds `references/hardening.md` (a hardening checklist with one test per item, and a domain gate on the rendered result), and SKILL.md now reaches every reference section (T-1059; #200, #203, #191, #196).
