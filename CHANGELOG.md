@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `context`: every description opens with its trigger and its main NOT neighbour, so context takes 2,947 characters of the skill listing instead of 8,189 (T-1077, context review A-G1).
 - `code-projects`: the `context`, `instructions` and `memory` descriptions open with their trigger and keep their NOT clauses, so code-projects takes 899 characters of the skill listing instead of 1,947 (T-1078, context review A-G1).
 - `dev-tools`: `macos-build-and-verify` is user-only and the other descriptions open with their trigger and main neighbour, so dev-tools takes 1,967 characters of the skill listing instead of 4,877 (T-1075, context review A-G1).
 - `brand-design`: eight user-led and reference skills are user-only and the rest open with their trigger and main neighbour, so brand-design takes 3,646 characters of the skill listing instead of 13,777 (T-1073, context review A-G1).
