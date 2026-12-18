@@ -14,6 +14,8 @@ Both manifests identify the same plugin. Skills share workflow decisions and rou
 | Permissions | Read-only or workspace-write; unattended approval policy `never` | Existing CLI permissions and Claude hooks |
 | Hooks, statusline, output style | No equivalent hook/style enforcement claimed | Claude-specific |
 
+Which hooks run on Codex, a Claude Code cloud session and a Claude Project thread: [hook surfaces table](../../docs/references/plugin-compatibility.md#hook-surfaces-t-1068).
+
 ## Project setup
 
 From the installed plugin, run `python3 scripts/codex_roles.py install /path/to/project`. This installs 20 namespaced base agents (19 role levels and factory) plus one alternate profile for each verifier level and for the plan reviewer whose model has an entry in `verifier_alternates`, 24 with the default configuration, and an ownership receipt and a narrow generated-file `.gitignore` into that project's `.codex/agents/`. It changes no global settings and preserves unrelated agents. Existing user edits cause refusal before writes. Start a fresh Codex session afterwards. Repeat setup after upgrading; `install /path/to/project --check` detects stale definitions. Installed instructions contain the plugin's resolved path, so moving the plugin requires setup again.

@@ -1,6 +1,6 @@
 # Plugin compatibility and validation
 
-Updated: 2026-12-02. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
+Updated: 2026-12-17. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
 
 ## Shipped scope
 
@@ -13,6 +13,22 @@ Updated: 2026-12-02. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`
 - `code-projects` holds three skills (`instructions`, `memory`, `context`) for setting up and running a Claude Code project; no agents, hooks or scripts, so both hosts load the same skills. See [its guidance](../../plugins/code-projects/AGENTS.md).
 
 Both catalogs point to the same seven roots under `./plugins/`. Every plugin has two manifests with the same identity, and each Codex manifest reads `./skills/`. Every SDLC skill routes Codex through the adapter before Claude-specific tool syntax. SDLC's Claude hooks are selected from `plugins/sdlc/adapters/claude/hooks.json`, outside Codex's hook discovery location. `rsi`'s Claude hooks are likewise at `plugins/rsi/adapters/claude/hooks.json`, named by its Claude manifest; Codex 0.166.0 lists no rsi hooks (T-0904). Codex discovers a plugin's `hooks/hooks.json` by convention, so no plugin keeps Claude hooks there. Host-only gaps are in `plugins/sdlc/HARNESS-NOTES.md` and `plugins/context/HARNESS-NOTES.md`, and for `brand-design` and `rsi` in their `AGENTS.md`.
+
+## Hook surfaces (T-1068)
+
+Which plugin hooks run where. Only `sdlc` and `rsi` ship hooks; the other five plugins have no hooks file. Counts are hook commands in the Claude hooks file. Each cell is [V] (evidence cited) or [U] (not shown by the cited sources, not probed). Claude Code is the home surface and is not a column.
+
+| Plugin | Hooks | Codex | Claude Code cloud session | Claude Project thread |
+|---|---|---|---|---|
+| `sdlc` | 15 in `adapters/claude/hooks.json`: 14 `PreToolUse` (nine `Bash`, two `Agent`, one `Monitor`, two `Edit\|Write\|NotebookEdit`; 11 are `block-*` scripts) and one `SessionEnd` | [V] Not loaded: the file sits outside Codex's `hooks/hooks.json` discovery path and Codex 0.155.0 `plugin/read` returned zero hooks (2026-09-27 evidence, below) | [U] Plugin hooks are not covered by the sources; they document only repo `.claude/settings.json` hooks (single-repo sessions run them) | [U] Documented loss is repo `.claude/settings.json` hooks; plugin hooks are not mentioned |
+| `rsi` | 5 in `adapters/claude/hooks.json`: `SubagentStop`, two `PreToolUse`, `PreCompact`, `SubagentStart` | [V] Not loaded: `hooks/list` returned none, and a control copy at `hooks/hooks.json` returned all five (T-0904, below) | [U] As `sdlc` | [U] As `sdlc` |
+
+What the cited sources do and do not say:
+
+- [V] A Claude Project thread does not run hooks from a repository's `.claude/settings.json`, and a multi-repository cloud session loads none either; a single-repo cloud session runs them ([official-docs.md](../../plugins/dev-tools/skills/claude-code-projects/references/official-docs.md), "When hooks don't run" and "What carries over"; [gotchas.md](../../plugins/dev-tools/skills/claude-code-projects/references/gotchas.md), "Setup and hooks", observed 2026-12-13).
+- [V] Plugins enabled only in user settings are absent from a cloud VM, and plugins enabled on claude.ai do load (same sources, "What carries over" and "What the VM has"). Whether a loaded plugin's own hooks run is not stated, hence [U].
+- [U] Whether project-declared plugins install in a cloud session is unverified in `gotchas.md`; a missing install means no hooks.
+- If a surface does not run these hooks, the guards they enforce (publish, background-run, pattern-kill, role-write blocks for `sdlc`; framer-fetch and lateral-message denial, checkpoint and spawn log for `rsi`) are missing there. Treat each as a manual rule. Codex steps are in [rsi guidance](../../plugins/rsi/AGENTS.md) and `plugins/sdlc/HARNESS-NOTES.md`.
 
 ## Validation evidence (2026-12-02, Codex live, rsi hooks, T-0904)
 
