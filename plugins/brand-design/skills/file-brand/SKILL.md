@@ -1,14 +1,13 @@
 ---
 name: file-brand
 description: >-
-  Stamps a finished (or partial) brand corpus into a distributable — an installable plugin, a
-  Claude-chat cloud skill, a standalone MCP, or the corpus repo itself made into its own
-  Claude-ready seat — and runs the brand-lint structural check before ratifying. Always asks
-  which form; never defaults. Use when the user wants to package, ship, stamp, or ratify a brand
-  as a plugin/skill/MCP/project — "stamp this brand", "package the brand as a plugin", "ship this
-  as a skill", "make this brand corpus deployable", "make this brand repo answer its own
-  questions". NOT the corpus-as-site export (file-brand-corpus) and NOT the one-page summary
-  (make-brand-stack).
+  Stamps a brand corpus as a plugin, skill, MCP or repo; not kit design (`context:corpus-kit`), site export
+  (`file-brand-corpus`) or layout (`brand-corpus`). Takes a finished or partial corpus to an installable plugin,
+  a Claude-chat cloud skill, a standalone MCP, or the corpus repo itself made into its own Claude-ready seat,
+  and runs the brand-lint structural check before ratifying. Always asks which form; never defaults. Use when
+  the user wants to package, ship, stamp, or ratify a brand as a plugin/skill/MCP/project: "stamp this brand",
+  "package the brand as a plugin", "ship this as a skill", "make this brand corpus deployable", "make this brand
+  repo answer its own questions". NOT the one-page summary (make-brand-stack).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[plugin|skill|mcp] [corpus path] [brand name]"

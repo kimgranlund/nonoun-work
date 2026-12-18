@@ -1,13 +1,13 @@
 ---
 name: brand-corpus
 description: >
-  Canonical structure for a brand's documentation — a retained 00-sources archive plus the layered
-  01-foundation … 08-evaluation corpus, two naming conventions, maturity stages 0–6, source
-  ingestion, provenance, and the read-before-write discipline that keeps the corpus coherent. Use
-  whenever organizing, naming, ingesting, attributing, or auditing brand files. Triggers on "brand
-  corpus", "organize brand files", "set up brand docs", "where does this file go", "brand
-  attribution", "what maturity stage is this brand at", "set up the brand-corpus MCP server" — the
-  MCP is the live-data complement to this layout.
+  Canonical layout of a brand's docs; not its site export (`file-brand-corpus`), packaging (`file-brand`) or
+  one-pager (`make-brand-stack`). Covers a retained 00-sources archive plus the layered 01-foundation …
+  08-evaluation corpus, two naming conventions, maturity stages 0–6, source ingestion, provenance, and the
+  read-before-write discipline that keeps the corpus coherent. Use whenever organizing, naming, ingesting,
+  attributing, or auditing brand files. Triggers on "brand corpus", "organize brand files", "set up brand docs",
+  "where does this file go", "brand attribution", "what maturity stage is this brand at", "set up the
+  brand-corpus MCP server"; the MCP is the live-data complement to this layout.
 disable-model-invocation: false
 user-invocable: true
 ---

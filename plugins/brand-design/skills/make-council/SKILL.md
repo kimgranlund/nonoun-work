@@ -1,13 +1,13 @@
 ---
 name: make-council
 description: >
-  Stand up a NEW council instance for a domain with none yet: domain intake, roster home + its
-  role→agent mapping, sub-council groupings, chair wiring (reuse `council-chair-agent`; a critic
-  shell off `brand-judge`; one role agent per sub-council off `strategy-convener`), a
-  calibration seed, both run modes. Cites `council-rules`; never restates it. Use for "stand up a
-  new council for X", "make a council that reviews Y", "I need a council like check-brand-council
-  but for a different domain". NOT convening an existing council; NOT minting one critic inside one
-  (`make-critic`); NOT the mechanism (`council-rules`); NOT a generic team or subagent
+  Stand up a NEW council on this plugin's machinery; not a council system from scratch
+  (`context:council-system`). For a domain with none yet: domain intake, roster home + its role→agent mapping,
+  sub-council groupings, chair wiring (reuse `council-chair-agent`; a critic shell off `brand-judge`; one role
+  agent per sub-council off `strategy-convener`), a calibration seed, both run modes. Cites `council-rules`;
+  never restates it. Use for "stand up a new council for X", "make a council that reviews Y", "I need a council
+  like check-brand-council but for a different domain". NOT convening an existing council; NOT minting one
+  critic inside one (`make-critic`); NOT the mechanism (`council-rules`); NOT a generic team or subagent
   (`teamwork:fleet-rules`, `harness:make-agent`).
 disable-model-invocation: false
 user-invocable: true
