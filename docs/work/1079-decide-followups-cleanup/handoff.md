@@ -9,6 +9,8 @@ priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-17
 claimed_by: nonoun-author 2026-12-17
+branch: lane/T-1079-t1079
+worktree: ../nonoun-work.worktrees/T-1079-t1079
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
@@ -23,6 +25,6 @@ Resolve the nine `- decide:` follow-ups in `docs/work/NOTES.md` that `docs/work/
 - outcome metric: Open follow-ups on the roadmap, before: 9.
 
 ## Acceptance criteria
-- After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap`, `docs/work/ROADMAP.md` has no `## Open follow-ups` section, and `grep -c -- '-> T-1079' docs/work/NOTES.md` prints 9.
+- After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap`, none of the nine lines appears under `## Open follow-ups` in `docs/work/ROADMAP.md`, and `grep -c -- '-> T-1079' docs/work/NOTES.md` prints 9. (Replan 2026-12-17: six newer decide lines from T-1062, T-1069 and T-1073 landed after this ticket was written; they go to T-1081.)
 - Each fix names its file and line in the report, and the checks for the touched plugin pass: `python3 scripts/check-packaging.py`, plus `bash scripts/check-design.sh` if a design file changed and `python3 plugins/sdlc/scripts/redck.py selftest` if `redck.py` changed.
 - `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` then `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
