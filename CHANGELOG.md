@@ -8,6 +8,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `design`: `wireframe-review`'s boundary contrast check polls until a border transition settles (up to 5 s) instead of reading it after a fixed 500 ms, which failed on Playwright 1.66.1's WebKit (T-1084).
 - `sdlc`: `agent` loads only when the user names an SDLC agent, and its NOT clause excludes ordinary coding requests, after the post-trim probe rerun saw it fire on "Implement binary search in TypeScript." (T-1082).
 - `sdlc`: the onboard routes block in `AGENTS.md` lists only top-level folders (3 lines here instead of 22); each nested folder is linked from its parent, and `docs_check` D-19 reports a nested folder its parent does not link (T-1061, context review D1).
 - `brand-design`: `AGENTS.md` records the T-1073 user-only change, and `make-brand-guidelines` and `brand-corpus` point to hidden skills by file path, since the model cannot load a hidden skill by name (T-1081).
