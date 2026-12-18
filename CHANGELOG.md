@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.55] - 2026-12-17
+
 ### Fixed
 
 - `sdlc`: `agent` loads only when the user names an SDLC agent, and its NOT clause excludes ordinary coding requests, after the post-trim probe rerun saw it fire on "Implement binary search in TypeScript." (T-1082).

@@ -4,6 +4,12 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.10.7] - 2026-12-17
+
+### Changed
+
+- Every description opens with its trigger and its main NOT neighbour, so context takes 2,947 characters of the skill listing instead of 8,189; `council-system` and `corpus-kit` name their brand-design neighbours near the front (T-1069, T-1077).
+
 ## [0.10.6] - 2026-12-17
 
 ### Added

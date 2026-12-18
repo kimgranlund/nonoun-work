@@ -4,6 +4,12 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-17
+
+### Changed
+
+- Every description opens with its trigger and main NOT neighbour, so design takes 3,492 characters of the skill listing instead of 9,215; `ui-materials` and `wireframe-review` run their scripts from their own folders (T-1064, T-1076).
+
 ## [0.13.1] - 2026-12-16
 
 ### Added
