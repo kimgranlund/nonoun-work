@@ -3,7 +3,7 @@ id: T-1071
 issue: 222
 title: "skill-report-card shows its exclusion in the cut listing"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -25,3 +25,11 @@ Move `dev-tools:skill-report-card`'s exclusion ("not to grade a skill from its i
 ## Acceptance criteria
 - The description's first 120 characters contain "not" and "instructions alone" or an equivalent exclusion naming grading from the text alone.
 - `python3 scripts/check-packaging.py` prints `PASS`.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: c5c9855377c4
+- Changed: see commits
+- Commits: 524219e T-1071: skill-report-card shows its exclusion in the cut listing; b1a1d65 T-1071: record lane T-1071-t1071
+- Check: 1 The description's first 120 characters contain "not" and "instructions alone" or an equivalent ex...: pass
+- Check: 2 `python3 scripts/check-packaging.py` prints `PASS`: pass
