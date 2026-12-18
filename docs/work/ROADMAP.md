@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1060 | [1060-onboard-precedence-line](https://github.com/kimgranlund/nonoun-work/issues/211) | onboard managed block says the repository's own guidance wins | feature | L1 | P2 | none | 🔵 ready |
+| T-1060 | [1060-onboard-precedence-line](https://github.com/kimgranlund/nonoun-work/issues/211) | onboard managed block says the repository's own guidance wins | feature | L1 | P2 | none | 🟡 claimed |
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🔵 ready |
 | T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🔵 ready |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🔵 ready |
