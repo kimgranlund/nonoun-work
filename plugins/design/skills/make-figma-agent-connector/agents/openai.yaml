@@ -1,0 +1,5 @@
+interface:
+  display_name: "Make Figma Agent Connector"
+  short_description: "Brings up the local figma-bridge with mkcert TLS and an ngrok tunnel, and returns the values for Figma's custom MCP connector form."
+policy:
+  allow_implicit_invocation: false
