@@ -11,7 +11,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1075 | [1075-dev-tools-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/226) | dev-tools skills fit the listing; macos-build-and-verify user-only | chore | L1 | P2 | none | 🟡 claimed |
 | T-1076 | [1076-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/227) | design skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
 | T-1077 | [1077-context-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/228) | context skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
-| T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
+| T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🟡 claimed |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1032 done, 31 dropped (git log or .NNNN-* folders)
