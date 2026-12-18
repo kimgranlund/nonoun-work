@@ -633,3 +633,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1067: Root README says how plugins reach cloud sessions and Project threads (2026-12-17)
 
 - note: README.md:23 the click path "Add" after "customize, plugins" is not quoted in official-docs.md or gotchas.md; the ticket Context supplies "customize, plugins".
+
+## T-1068: plugin-compatibility names hook loss per surface (2026-12-17)
+
+- note: no red-checkpoint deviation lines applied; criteria are doc checks, no (red) criteria.

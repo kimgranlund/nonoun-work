@@ -3,7 +3,7 @@ id: T-1068
 issue: 219
 title: "plugin-compatibility names hook loss per surface"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,13 @@ State which plugin hooks do not run on each surface (Codex, a Claude Code cloud 
 - `docs/references/plugin-compatibility.md` has a table row for each plugin that ships hooks, naming its hook count and each of the three surfaces with [V] or [U].
 - `grep -c 'plugin-compatibility.md' plugins/sdlc/HARNESS-NOTES.md` is at least 1.
 - `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: d55d42ecc5a7
+- Changed: see commits
+- Commits: ed1f3bc T-1068: plugin-compatibility names hook loss per surface; 66298fa T-1068: record lane T-1068-t1068
+- Check: 1 plugin-compatibility.md has a table row for each plugin that ships hooks, naming its hook count a...: pass
+- Check: 2 `grep -c 'plugin-compatibility.md' plugins/sdlc/HARNESS-NOTES.md` at least 1: pass
+- Check: 3 `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors: pass
+- Follow-up: note: no red-checkpoint deviation lines applied; criteria are doc checks... -> notes.md
