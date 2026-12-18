@@ -4,6 +4,7 @@
 Usage: onboard.py setup [--dry-run] [--force] [--init [--local] [--mode M]]   refresh the managed blocks (--init: create them)
        onboard.py check                                  report the state of every managed file
        onboard.py migrate-context [--dry-run | --apply] [--rewrite-refs] [--path P]...   move a repo to the typed folder files
+       onboard.py remove [--yes] [--force]               take out what setup added (a dry run without --yes)
        onboard.py selftest                               run the gates on temp fixtures
 
 Design: docs/specs/repo-onboarding/design.md. Standard library only; runs on Python 3.9.
@@ -55,6 +56,11 @@ mailbox, mailbox stage, .sdlc/supervisor/ and v1 topics .sdlc/work/ and .sdlc/no
 files are created, and the routes block is refreshed. A rerun after an interrupted run resumes, and a rerun after a
 whole run writes nothing. Never touched: frozen paths unless --path names the folder, report evidence folders unless
 --path names one (the dry run prints each with its --path command), work record folders, closed ticket folders, handoffs and .sdlc/runtime/.
+
+remove (T-1062) strips the sdlc managed block and the root AGENTS.md routes block from the files setup manages and
+deletes a file left with only whitespace; a malformed block, or one edited by hand without --force, is reported and
+its file left unchanged (exit 1). It is a dry run unless --yes, and never touches ticket folders, docs/layout.md, .sdlc/config, the settings files or ignored
+paths.
 
 Importable from the same scripts/ dir: LayoutError, Layout, parse_layout, frozen_match,
 scan_lines, has_import, find_block, digest, decide, ROWS, plan, run_setup, run_check.
@@ -1635,13 +1641,14 @@ def _plan_or_report(root, impl, force, err, sdlc_config=None, planned=()):
     return None
 
 
-def _sdlc_changes(root, impl, sdlc_config=None):
+def _sdlc_changes(root, impl, sdlc_config=None, existing=False):
     """T-0996: in a typed repo that has, or is getting, .sdlc/config, the .sdlc/ router files, the work root's entry
     and the mailbox entry files that are missing, as create Changes sorted by path; [] otherwise. Their text comes
     from the code path tickets.py roadmap runs (tickets.write_router, then messages.write_entries), run in a scratch
     git repository that holds this run's docs/layout.md and .sdlc/config, over this repo's ticket list. So --dry-run
     shows them, and the docs set and the routes block are planned with them before anything is written. A file
-    already there is left to tickets.py roadmap. A bad config or ticket root is a SetupError."""
+    already there is left to tickets.py roadmap; existing (remove, T-1062) lists it too. A bad config or ticket root is
+    a SetupError."""
     import pathlib
     import roots
     import tickets  # function-local: tickets.py imports this module at its top level
@@ -1672,7 +1679,8 @@ def _sdlc_changes(root, impl, sdlc_config=None):
             dirs[:] = [d for d in dirs if d != '.git']
             for name in names:
                 rel = os.path.relpath(os.path.join(folder, name), scratch).replace(os.sep, '/')
-                if rel in (LAYOUT_PATH, SDLC_CONFIG_PATH) or os.path.lexists(os.path.join(root, *rel.split('/'))):
+                if rel in (LAYOUT_PATH, SDLC_CONFIG_PATH) or (
+                        not existing and os.path.lexists(os.path.join(root, *rel.split('/')))):
                     continue
                 with open(os.path.join(folder, name), 'rb') as f:
                     text = f.read().decode('utf-8', 'surrogateescape')
@@ -2673,6 +2681,145 @@ def run_migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=N
     declare the typed folder files, regenerate the .sdlc/ files and refresh the managed blocks and the routes block.
     Returns the exit status."""
     return _migrate(root, apply, rewrite_refs, paths, out, err)
+
+
+
+# ---------------------------------------------------------------- remove (T-1062)
+
+def _remove_paths(root):
+    """The files setup manages that remove reads, relative to root in posix form and sorted: every plan() target
+    (entry files, files written once, folder contracts), the root AGENTS.md (its routes block) and the .sdlc/ router
+    files tickets.py roadmap writes. Never listed: docs/layout.md, .sdlc/config, the settings files, a path inside a
+    ticket folder (a subfolder of the ticket root), the per-checkout folders (ROUTE_SKIP) and a git-ignored path."""
+    paths = {c.path for c in plan(root, REAL._replace(preflight=False)) if c.path != LAYOUT_PATH}
+    paths.add(ROUTES_PATH)
+    paths.update(c.path for c in _sdlc_changes(root, REAL, existing=True))
+    tickets_root = _sdlc_paths(root)[3]
+    keep = sorted(p for p in paths if p != SDLC_CONFIG_PATH and not p.startswith(ROUTE_SKIP)
+                  and not (tickets_root and p.startswith(tickets_root) and '/' in p[len(tickets_root):]))
+    if not keep:
+        return keep
+    r = subprocess.run(['git', '-C', root, 'check-ignore', '--stdin', '-z'], input='\0'.join(keep).encode('utf-8'),
+                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    ignored = set(r.stdout.decode('utf-8', 'surrogateescape').split('\0')) if r.returncode == 0 else set()
+    return [p for p in keep if p not in ignored]
+
+
+ROUTES_HASH = re.compile(r'sha256:([0-9a-f]{12}) -->\Z')
+
+
+def _strip_blocks(text, separator=True, force=False, check_hash=True):
+    """('none', text), ('strip', the text without its sdlc managed block and routes block), ('malformed', reason) or
+    ('edited', reason), the markers read as setup reads them (find_block, _find_routes: whole lines outside code
+    fences). A block whose text no longer matches the hash on its start marker was edited by hand and is kept unless
+    force. The blank line setup puts before an appended routes block goes with a routes block that ends the file.
+    separator=False and check_hash=False exist only for the selftest's defective variants."""
+    found = find_block(text)
+    if found.status == 'malformed':
+        return 'malformed', found.reason
+    status, at = _find_routes(text)
+    if status == 'malformed':
+        return 'malformed', at
+    lines, drop = _split_keep(text), set()
+    if check_hash and not force:
+        if found.status == 'block' and digest(found.block.text) != found.block.digest:
+            return 'edited', 'the managed block was edited by hand'
+        if status == 'block':
+            m = ROUTES_HASH.search(lines[at[0]].rstrip())
+            body = ''.join(lines[at[0] + 1:at[1]])
+            if not m or digest(body) != m.group(1):
+                return 'edited', 'the routes block was edited by hand'
+
+    if found.status == 'block':
+        drop.update(range(found.block.start, found.block.end + 1))
+    if status == 'block':
+        start, end = at
+        if drop & set(range(start, end + 1)):
+            return 'malformed', 'the routes block overlaps the managed block'
+        drop.update(range(start, end + 1))
+        if separator and end == len(lines) - 1 and start > 0 and start - 1 not in drop and not lines[start - 1].strip():
+            drop.add(start - 1)
+    if not drop:
+        return 'none', text
+    return 'strip', ''.join(line for i, line in enumerate(lines) if i not in drop)
+
+
+def _strip_any_marker(text, force=False):
+    """Selftest defect: strips every sdlc marker line outside code fences and never reports a malformed block."""
+    keep = [ln for ln, (_, fenced) in zip(_split_keep(text), scan_lines(text))
+            if fenced or not ln.strip().startswith((START_PREFIX, END_PREFIX, ROUTES_START_PREFIX, ROUTES_END))]
+    return ('strip', ''.join(keep)) if len(keep) != len(_split_keep(text)) else ('none', text)
+
+
+def _prune(root, path):
+    """Remove each parent folder of path, deepest first, that is left empty; stop at the first that is not."""
+    parts = path.split('/')[:-1]
+    while parts:
+        folder = os.path.join(root, *parts)
+        try:
+            os.rmdir(folder)
+        except OSError:
+            return
+        parts.pop()
+
+
+def _remove(root, yes=False, out=None, err=None, force=False, strip=_strip_blocks, write_dry=False, delete=True):
+    """remove: strip the sdlc managed block and the routes block from each file setup manages (_remove_paths). A file
+    left with nothing but whitespace is deleted, with the folders that delete empties. A malformed block is reported
+    on stderr and its file left unchanged (exit 1), and so is a block edited by hand unless force. Without yes it prints
+    what it would do and writes nothing.
+    strip, write_dry and delete exist only for the selftest's defective variants."""
+    out, err = out or sys.stdout, err or sys.stderr
+    try:
+        paths = _remove_paths(root)
+    except LayoutError as e:
+        err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
+        return 1
+    except (SetupError, OSError) as e:
+        err.write('onboard.py: %s\n' % e)
+        return 1
+    status = 0
+    for path in paths:
+        full = os.path.join(root, *path.split('/'))
+        if os.path.islink(full):
+            err.write('skipped %s: symbolic link; left unchanged\n' % path)
+            continue
+        if not os.path.isfile(full):
+            continue
+        kind, new = strip(_read(full), force=force)
+        if kind == 'malformed':
+            err.write('malformed %s: %s; left unchanged\n' % (path, new))
+            status = 1
+            continue
+        if kind == 'edited':
+            err.write('edited %s: %s; left unchanged (--force strips it)\n' % (path, new))
+            status = 1
+            continue
+        if kind == 'none':
+            continue
+        gone = delete and not new.strip()
+        if not (yes or write_dry):
+            out.write('would %s %s\n' % ('delete' if gone else 'strip', path))
+            continue
+        try:
+            if gone:
+                os.remove(full)
+                _prune(root, path)
+            else:
+                _write(root, path, new)
+        except OSError as e:
+            err.write('onboard.py: %s\n' % e)
+            return 1
+        out.write('%s %s\n' % ('deleted' if gone else 'stripped', path))
+    if not yes:
+        err.write('dry run: nothing written; --yes writes\n')
+    return status
+
+
+def run_remove(root, yes=False, out=None, err=None, force=False):
+    """remove: take out what setup added (a dry run unless yes; force also strips a block edited by hand). Returns the
+    exit status."""
+    return _remove(root, yes, out, err, force)
 
 
 # ---------------------------------------------------------------- selftest
@@ -4543,6 +4690,71 @@ def gate_migrate_topics(run):
                        % (script, ' '.join(args), r.returncode, r.stdout.strip(), r.stderr.strip()))
 
 
+REMOVE_USER_TEXT = '# Mine\n\nUser text.\n\n```\n<!-- sdlc:managed:end -->\n```\n'
+
+
+@contextlib.contextmanager
+def _remove_fixture():
+    """A repo with user text in AGENTS.md and a user document, plus the files remove never touches (.sdlc/config,
+    docs/layout.md, .claude/settings.json, the git-ignored mailbox) already there, so setup --init adds only what
+    remove takes out. Yields (root, the tree before setup)."""
+    import messages
+    with _fixture({'AGENTS.md': REMOVE_USER_TEXT, 'docs/specs/a.md': '# A\n\nUser document.\n',
+                   SDLC_CONFIG_PATH: 'work_root: docs/tickets\n',
+                   '.claude/settings.json': '{\n  "agent": "sdlc:factory"\n}\n'}) as root:
+        _put(root, LAYOUT_PATH, _default_layout(root, REAL))
+        messages.write_entries(os.path.join(root, '.sdlc', 'messages'))
+        before = _snapshot(root)
+        rc, out, err = _call(run_setup, root, REAL, init=True)
+        text = _text(root, ROUTES_PATH)
+        expect(rc == 0 and START_PREFIX in text and ROUTES_START_PREFIX in text
+               and len(_files(root)) > len([k for k, v in before.items() if v is not None]),
+               'setup --init added no blocks or files to the remove fixture: %d %r' % (rc, err))
+        yield root, before
+
+
+def gate_remove(remove):
+    """T-1062: setup --init then remove --yes restores every file byte for byte (files setup created are gone);
+    remove without --yes writes nothing; an unbalanced managed or routes marker is reported and its file left
+    byte-identical while the other files are still cleaned."""
+    for label, start, marker in (('managed end', START_PREFIX, END_MARKER),
+                                 ('routes end', ROUTES_START_PREFIX, ROUTES_END)):
+        with _remove_fixture() as (root, _):
+            text = _text(root, ROUTES_PATH)
+            at = text.index(marker + '\n', text.index(start))  # the user text holds a fenced end marker before it
+            broken = text[:at] + text[at + len(marker) + 1:]
+            _put(root, ROUTES_PATH, broken)
+            rc, out, err = _call(lambda r, i, **kw: remove(r, True, **kw), root, None)
+            expect(rc == 1 and 'malformed AGENTS.md: ' in err and _text(root, ROUTES_PATH) == broken
+                   and not _exists(root, 'CLAUDE.md'),
+                   'unbalanced %s marker: %d %r %r, or AGENTS.md changed, or CLAUDE.md kept' % (label, rc, out, err))
+    for label, start in (('managed', START_PREFIX), ('routes', ROUTES_START_PREFIX)):
+        with _remove_fixture() as (root, _):
+            text = _text(root, ROUTES_PATH)
+            at = text.index('\n', text.index(start)) + 1  # the first line inside the block
+            edited = text[:at] + 'Hand edit. ' + text[at:]
+            _put(root, ROUTES_PATH, edited)
+            rc, out, err = _call(lambda r, i, **kw: remove(r, True, **kw), root, None)
+            expect(rc == 1 and 'edited AGENTS.md: ' in err and _text(root, ROUTES_PATH) == edited
+                   and not _exists(root, 'CLAUDE.md'),
+                   'hand-edited %s block without --force: %d %r %r, or AGENTS.md changed' % (label, rc, out, err))
+            rc, out, err = _call(lambda r, i, **kw: remove(r, True, force=True, **kw), root, None)
+            expect(rc == 0 and _text(root, ROUTES_PATH) == REMOVE_USER_TEXT,
+                   'hand-edited %s block with --force was not stripped: %d %r %r' % (label, rc, out, err))
+    with _remove_fixture() as (root, before):
+        after = _snapshot(root)
+        rc, out, err = _call(lambda r, i, **kw: remove(r, False, **kw), root, None)
+        expect(rc == 0 and 'would strip AGENTS.md\n' in out and 'would delete CLAUDE.md\n' in out
+               and _snapshot(root) == after, 'remove without --yes: %d %r %r, or it wrote' % (rc, out, err))
+        rc, out, err = _call(lambda r, i, **kw: remove(r, True, **kw), root, None)
+        now = _snapshot(root)
+        diff = sorted(k for k in set(before) | set(now) if before.get(k, 0) != now.get(k, 0))
+        expect(rc == 0 and 'stripped AGENTS.md\n' in out and now == before,
+               'remove --yes did not restore the tree: %d %r %r; differs %s' % (rc, out, err, diff))
+        rc, out, err = _call(lambda r, i, **kw: remove(r, True, **kw), root, None)
+        expect(rc == 0 and out == '' and _snapshot(root) == before, 'a second remove --yes changed: %r' % out)
+
+
 GATES = [
     ('migrate-context', gate_migrate_context, _migrate, [
         ('writes without --apply', functools.partial(_migrate, dry_writes=True)),
@@ -4704,6 +4916,15 @@ GATES = [
         ('labels a hybrid agent other', REAL._replace(settings=_settings_only_factory_current)),
         ('labels another agent current', REAL._replace(settings=_settings_relabel('other', 'current'))),
     ]),
+    ('remove', gate_remove, run_remove, [
+        ('strips a file with an unbalanced marker', functools.partial(_remove, strip=_strip_any_marker)),
+        ('writes without --yes', functools.partial(_remove, write_dry=True)),
+        ('keeps the blank line before the routes block', functools.partial(
+            _remove, strip=functools.partial(_strip_blocks, separator=False))),
+        ('never deletes a file left empty', functools.partial(_remove, delete=False)),
+        ('strips a hand-edited block without --force', functools.partial(
+            _remove, strip=functools.partial(_strip_blocks, check_hash=False))),
+    ]),
     ('check-mode', gate_check_mode, REAL, [
         ('labels an edited block current', REAL._replace(labels=_relabel(4, 'current'))),
         ('labels a stale block current', REAL._replace(labels=_relabel(6, 'current'))),
@@ -4782,6 +5003,10 @@ def main(argv=None):
     mp.add_argument('--path', action='append', default=[], metavar='PATH',
                     help='also migrate this frozen folder contract or report evidence folder, such as '
                          'docs/reports/AGENTS.md (repeatable)')
+    rp = sub.add_parser('remove', help='take out the sdlc managed blocks and the routes block setup added (a dry run '
+                                       'unless --yes)')
+    rp.add_argument('--yes', action='store_true', help='write: strip the blocks and delete the files left empty')
+    rp.add_argument('--force', action='store_true', help='also strip a block edited by hand')
     sub.add_parser('selftest', help='run the gates on temp fixtures')
     args = ap.parse_args(argv)
     if args.cmd == 'selftest':
@@ -4802,6 +5027,8 @@ def main(argv=None):
                 print('nothing written')
                 return 0
         return run_setup(root, dry_run=args.dry_run, force=args.force, init=args.init, local=args.local, mode=args.mode)
+    if args.cmd == 'remove':
+        return run_remove(root, yes=args.yes, force=args.force)
     if args.cmd == 'migrate-context':
         return run_migrate(root, apply=args.apply, rewrite_refs=args.rewrite_refs, paths=args.path)
     return run_check(root)
