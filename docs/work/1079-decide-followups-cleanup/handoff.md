@@ -1,0 +1,27 @@
+---
+id: T-1079
+issue: 230
+title: "Resolve the nine open decide follow-ups"
+type: chore           # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2     # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-17
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+## Goal
+Resolve the nine `- decide:` follow-ups in `docs/work/NOTES.md` that `docs/work/ROADMAP.md` lists under Open follow-ups: fix each one that is a small, in-scope correction, and record a one-line decision for each that needs none. The maintainer chose one cleanup ticket on 2026-12-17.
+
+## Context
+- The nine lines come from T-1017 (two, ui-geometry wording and the design AGENTS.md row), T-1021 (three, ui-geometry affine preset numbers), T-1048 (red-checkpoint exit 127 recorded as red), T-1052 (two, context review table marks and personal skill text in committed evidence) and T-1057 (policy-gate gesture wording). Read each line and the file:line it cites.
+- The T-1052 personal-skill-text line is already settled: the text was redacted in `786f4eceb` and the maintainer was told it remains in history. Record that and do not rewrite history.
+- A fix that would grow past a few lines, or change a default, is out of scope: leave its line and add `(kept: <reason>)`.
+- `tickets.py roadmap` rebuilds Open follow-ups from `NOTES.md`; remove or mark a resolved line there so it leaves the roadmap.
+- Files: `docs/work/NOTES.md`, `docs/work/ROADMAP.md` (generated), and the files a fix touches (`plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`, `docs/reports/2026-12-17-context-review.md`, `plugins/dev-tools/skills/app-as-cli/references/policy-gate.md`, `plugins/sdlc/scripts/redck.py`).
+- outcome metric: Open follow-ups on the roadmap, before: 9.
+
+## Acceptance criteria
+- `grep -c '^- decide:' docs/work/NOTES.md` is lower than 9 by the number of lines the report marks fixed or decided, and each kept line ends with `(kept: <reason>)`.
+- Each fix names its file and line in the report, and the checks for the touched plugin pass: `python3 scripts/check-packaging.py`, plus `bash scripts/check-design.sh` if a design file changed and `python3 plugins/sdlc/scripts/redck.py selftest` if `redck.py` changed.
+- `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` then `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
