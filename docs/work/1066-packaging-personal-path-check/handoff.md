@@ -3,11 +3,12 @@ id: T-1066
 issue: 217
 title: "check-packaging fails on a skill that runs a script from ~/.claude/skills"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-17
+claimed_by: nonoun-author 2026-12-17
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
