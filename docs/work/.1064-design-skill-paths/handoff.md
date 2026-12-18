@@ -3,7 +3,7 @@ id: T-1064
 issue: 215
 title: "design skills run scripts from the plugin, not a personal copy"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,13 @@ Make the `design` skills run their own scripts from the plugin, not from a perso
 - `grep -rnE '~/\.claude/skills|/private/tmp' plugins/design/skills/ui-materials/SKILL.md plugins/design/skills/wireframe-review/references/workflows` prints nothing.
 - `node plugins/design/skills/ui-materials/scripts/check.mjs` run from the repository root exits 0, so the path the skill now names works.
 - `python3 scripts/check-packaging.py` prints `PASS`.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: af035312472c
+- Changed: see commits
+- Commits: 0e1df89 T-1064: design skills run scripts from the skill folder, temp dirs from mktemp; 40f51f5 T-1064: record lane T-1064-t1064
+- Check: 1 grep for `~/.claude/skills|/private/tmp` in ui-materials/SKILL.md and wireframe-review/references...: pass
+- Check: 2 `node plugins/design/skills/ui-materials/scripts/check.mjs` from repo root exits 0: pass
+- Check: 3 `python3 scripts/check-packaging.py` prints PASS: pass
+- Follow-up: note: plugins/design/skills/ui-materials/SKILL.md:202 says "Run from this... -> notes.md

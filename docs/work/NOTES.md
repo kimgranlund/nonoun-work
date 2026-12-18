@@ -621,3 +621,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1059: app-as-cli: hardening checklist, domain gate, reachable sections (2026-12-17)
 
 - note: the checks are documentation text, so none can run. I checked that each criterion's negative control is stated and matches the issue's wording.
+
+## T-1064: design skills run scripts from the plugin, not a personal copy (2026-12-17)
+
+- note: plugins/design/skills/ui-materials/SKILL.md:202 says "Run from this skill's folder" with `node scripts/check.mjs`; the criterion runs it from the repo root with the full path, both work.
