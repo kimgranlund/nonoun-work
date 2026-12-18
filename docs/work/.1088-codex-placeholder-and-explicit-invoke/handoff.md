@@ -3,7 +3,7 @@ id: T-1088
 issue: 242
 title: "Live Codex check of placeholders and explicit user-only invocation"
 type: spike           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,14 @@ Settle the two Codex unknowns left by T-1087 with a live run: whether a plugin s
 - The new dated section in `docs/references/plugin-compatibility.md` states both results, each [V] with a log file name, or [U] with a reason.
 - `~/.codex/config.toml` is byte-identical to its pre-run copy (`cmp` exits 0, recorded in the undo log).
 - `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d4055fdaf879
+- Changed: see commits
+- Commits: 1a72477 T-1088: live Codex check of placeholders and explicit user-only invocation; 640384f T-1088: record lane T-1088-t1088
+- Check: 1 New dated section states both results, each [V] with a log file name, or [U] with a reason: pass
+- Check: 2 `~/.codex/config.toml` byte-identical to its pre-run copy (`cmp` exit 0, recorded in undo log): pass
+- Check: 3 `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors: pass
+- Follow-up: note: .sdlc/runtime/tasks/1088-codex-placeholder-and-explicit-invoke/42-l... -> notes.md
+- Follow-up: note: the doc says the make-brand-stack body is "neither replaced by the... -> notes.md

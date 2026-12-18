@@ -724,3 +724,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: no action, 2026-12-18 (count confirmed at 46): plugins/brand-design/AGENTS.md:64: the record says the validator now reports 46 expected errors (32 plugin-root, 14 arguments). I counted 46 ERROR lines in the `validate_cross_harness.py` output, so the count matches. The lines raise the finding count from 37 because each carries the plugin-root token itself; this is documented in the same paragraph.
 - note: fixed by T-1085, 2026-12-18 (validator no longer flags it): plugins/design/skills/make-figma-agent-connector: the validator also flags `Claude is human-only but Codex agents/openai.yaml does not set allow_implicit_invocation: false`. It is outside this ticket's Do and criteria; I did not check whether it was already present at base.
+
+## T-1088: Live Codex check of placeholders and explicit user-only invocation (2026-12-18)
+
+- note: `.sdlc/runtime/tasks/1088-codex-placeholder-and-explicit-invoke/42-listing-check.log` prints the filename `p20-explicit-useronly.rollout.jsonl` on both lines; the second line (make-brand-stack listed True) is evidently a different rollout, so the label is wrong. The doc's claim (make-critic absent from the p20 listing) holds on the first line.
+- note: the doc says the make-brand-stack body is "neither replaced by the cache root"; the cache root does appear in the injected message only in the `<path>` header (the verbatim-match check in `41-body-match.log` is what proves the body is unmodified).

@@ -5,17 +5,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1088 | [1088-codex-placeholder-and-explicit-invoke](https://github.com/kimgranlund/nonoun-work/issues/242) | Live Codex check of placeholders and explicit user-only invocation | spike | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1048 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1049 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1088 Live Codex check of placeholders and explicit user-only invocation (1088-codex-placeholder-and-explicit-invoke), claimed by nonoun-author 2026-12-18
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1048
+- done: 1049
 - dropped: 31
