@@ -47,7 +47,8 @@ Before resolving a thread, take five minutes:
 3. If a fact in memory or the Facts list is now wrong, fix or delete it, with the source of the correction.
 4. If a fact appears in two homes, keep the one higher in the table and delete the other.
 5. If an operating fact has been needed by three threads, promote it to a file (usually `CONTEXT.md` or a decision record).
-6. Say in the thread's last message what you recorded and where.
+6. If the thread opened, merged or closed a PR, or asked or answered a question for the person, make sure the Project status page is rebuilt (`code-projects:instructions`, section 15).
+7. Say in the thread's last message what you recorded and where.
 
 A weekly scheduled digest may run the same audit across the project, but only report what it finds; changes go through a thread.
 

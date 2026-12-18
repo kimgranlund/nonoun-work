@@ -11,8 +11,9 @@ Use this skill to draft or tighten a project's standing instructions. These are 
 1. Read the project's source material, such as the first thread, existing docs or the repository. Pull out only what is durable: the architecture rules, the vocabulary, the visual direction, and the open decisions.
 2. Draft the instructions using the sections below. Fill in the project-specific parts and keep everything else generic. Aim for about one screen; cut anything a thread would do anyway.
 3. Show the draft to the person before applying it. Apply it only once they approve.
-4. List open decisions explicitly as "Still open: ... Ask before assuming."
-5. Where the repository already runs its own process (for example `sdlc`), that process wins where it and these instructions differ, above all on lanes, reviews and models (sections 4, 5 and 7).
+4. Once approved, create the Project status page (section 15) before any build thread starts. Setup is not done without it.
+5. List open decisions explicitly as "Still open: ... Ask before assuming."
+6. Where the repository already runs its own process (for example `sdlc`), that process wins where it and these instructions differ, above all on lanes, reviews and models (sections 4, 5 and 7).
 
 ## Template
 
@@ -72,6 +73,7 @@ Use the lightest format that does the job, and update an existing artifact rathe
   - A new push cancels the older run on the same PR (`concurrency` with `cancel-in-progress`).
   - The checks that stay are the invariants an agent could break without noticing: schemas, project-specific checks, and the tests.
 - No PR may change the gate that merges it. The merge-gate workflow runs on `pull_request_target` and checks out the default branch, so the gate script, path list and workflow come from main and the PR's own code never runs; under plain `pull_request`, a PR can rewrite its own gate. Changes to the gate files (the gate workflow, the gate script, the path list, the rulesets and `docs/INTENT.md`) go to the person, never to an agent tier, because an agent that can merge them can downgrade every later path.
+- When the gate holds a PR for the person, it adds `waiting-on-<login>` and removes it once their label lands or the PR closes; the status page (section 15) lists these. Name the part that needs them (a decisions table, a gate file), not a whole file that also changes for routine reasons.
 - A PR open for 48 hours gets merged, closed or split. Don't stack dependent PRs.
 - Prerequisite: a repository with CI, branch protection that requires it, and auto-merge enabled.
 
@@ -134,7 +136,10 @@ Moved whole to [references/command-api.md](references/command-api.md): named com
 ### 14. UI architecture
 Moved whole to [references/ui-architecture.md](references/ui-architecture.md): cascade layers, scale-based color tokens, a folder per level, views through queries and commands.
 
-## Optional scheduled tasks
-Offer at most two, and only if they're useful:
+### 15. Project status page (made at setup)
+The person never searches GitHub for what waits on them. Setup publishes and pins one **Project status** page, **Waiting on you** first, linked from the instructions and the root entry file. It is rebuilt on every PR open, merge or close, every question to the person and answer, and at thread end. A report-only daily digest lists what waits and flags a missing or stale page. Contents, setup steps and proof: [references/status-page.md](references/status-page.md).
+
+## Scheduled tasks
+Always set up the daily status digest (section 15). Offer at most two more, and only if they're useful:
 - A weekly platform or dependency watch: what changed upstream that affects the project. Use Sonnet.
 - A weekly progress digest covering what changed, what is blocked, and which decisions are open. Use Haiku.
