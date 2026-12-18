@@ -1769,33 +1769,6 @@
    "request": "Resolve this merge conflict on main."
   },
   {
-   "id": "dev-tools.macos-build-and-verify.p1",
-   "set": "positive",
-   "skill": "dev-tools:macos-build-and-verify",
-   "expected": [
-    "dev-tools:macos-build-and-verify"
-   ],
-   "request": "Build and visually verify the LG Controls Mac app's menu-bar UI."
-  },
-  {
-   "id": "dev-tools.macos-build-and-verify.p2",
-   "set": "positive",
-   "skill": "dev-tools:macos-build-and-verify",
-   "expected": [
-    "dev-tools:macos-build-and-verify"
-   ],
-   "request": "Package the SwiftUI LG Controls app with the local Swift toolchain fallback."
-  },
-  {
-   "id": "dev-tools.macos-build-and-verify.n1",
-   "set": "near-miss",
-   "skill": "dev-tools:macos-build-and-verify",
-   "expected": [
-    "none"
-   ],
-   "request": "Build our Next.js web app."
-  },
-  {
    "id": "dev-tools.port-zombie-sweep.p1",
    "set": "positive",
    "skill": "dev-tools:port-zombie-sweep",
@@ -1873,7 +1846,7 @@
    "set": "near-miss",
    "skill": "rsi:council-protocol",
    "expected": [
-    "rsi:stance-catalog"
+    "none"
    ],
    "request": "What are the eight council stances and the diversity constraint?"
   },
@@ -1905,60 +1878,6 @@
    "request": "Convene a council on whether we should rewrite the backend."
   },
   {
-   "id": "rsi.stance-catalog.p1",
-   "set": "positive",
-   "skill": "rsi:stance-catalog",
-   "expected": [
-    "rsi:stance-catalog"
-   ],
-   "request": "List the council postures with their evidence standards and blind spots."
-  },
-  {
-   "id": "rsi.stance-catalog.p2",
-   "set": "positive",
-   "skill": "rsi:stance-catalog",
-   "expected": [
-    "rsi:stance-catalog"
-   ],
-   "request": "Which stances must a council team include to satisfy the diversity constraint?"
-  },
-  {
-   "id": "rsi.stance-catalog.n1",
-   "set": "near-miss",
-   "skill": "rsi:stance-catalog",
-   "expected": [
-    "rsi:council-protocol"
-   ],
-   "request": "What schema does a participant's Position record follow?"
-  },
-  {
-   "id": "brand-design.brand-advertising-facts.p1",
-   "set": "positive",
-   "skill": "brand-design:brand-advertising-facts",
-   "expected": [
-    "brand-design:brand-advertising-facts"
-   ],
-   "request": "What does an advertising critic look for? Does this campaign have a real Big Idea?"
-  },
-  {
-   "id": "brand-design.brand-advertising-facts.p2",
-   "set": "positive",
-   "skill": "brand-design:brand-advertising-facts",
-   "expected": [
-    "brand-design:brand-advertising-facts"
-   ],
-   "request": "I need grounding to mint an advertising critic."
-  },
-  {
-   "id": "brand-design.brand-advertising-facts.n1",
-   "set": "near-miss",
-   "skill": "brand-design:brand-advertising-facts",
-   "expected": [
-    "brand-design:brand-identity-facts"
-   ],
-   "request": "Is our visual identity system liquid enough?"
-  },
-  {
    "id": "brand-design.brand-corpus.p1",
    "set": "positive",
    "skill": "brand-design:brand-corpus",
@@ -1984,60 +1903,6 @@
     "brand-design:file-brand-corpus"
    ],
    "request": "Export the brand docs as a shareable site."
-  },
-  {
-   "id": "brand-design.brand-guidelines.p1",
-   "set": "positive",
-   "skill": "brand-design:brand-guidelines",
-   "expected": [
-    "brand-design:brand-guidelines"
-   ],
-   "request": "How does the choice ledger for brand guidelines work?"
-  },
-  {
-   "id": "brand-design.brand-guidelines.p2",
-   "set": "positive",
-   "skill": "brand-design:brand-guidelines",
-   "expected": [
-    "brand-design:brand-guidelines"
-   ],
-   "request": "Which domains does the brand guidelines loop cover?"
-  },
-  {
-   "id": "brand-design.brand-guidelines.n1",
-   "set": "near-miss",
-   "skill": "brand-design:brand-guidelines",
-   "expected": [
-    "brand-design:make-brand-guidelines"
-   ],
-   "request": "Build brand guidelines with me; give me a 2x2 for the voice."
-  },
-  {
-   "id": "brand-design.brand-identity-facts.p1",
-   "set": "positive",
-   "skill": "brand-design:brand-identity-facts",
-   "expected": [
-    "brand-design:brand-identity-facts"
-   ],
-   "request": "What does an identity critic look for in a logo system?"
-  },
-  {
-   "id": "brand-design.brand-identity-facts.p2",
-   "set": "positive",
-   "skill": "brand-design:brand-identity-facts",
-   "expected": [
-    "brand-design:brand-identity-facts"
-   ],
-   "request": "Is this logo system liquid enough?"
-  },
-  {
-   "id": "brand-design.brand-identity-facts.n1",
-   "set": "near-miss",
-   "skill": "brand-design:brand-identity-facts",
-   "expected": [
-    "brand-design:brand-voice-facts"
-   ],
-   "request": "Is this copy condescending or honest?"
   },
   {
    "id": "brand-design.brand-methodology-rules.p1",
@@ -2094,60 +1959,6 @@
    "request": "Score this positioning statement."
   },
   {
-   "id": "brand-design.brand-strategy-facts.p1",
-   "set": "positive",
-   "skill": "brand-design:brand-strategy-facts",
-   "expected": [
-    "brand-design:brand-strategy-facts"
-   ],
-   "request": "Zig versus zag: what does a brand strategy critic look for?"
-  },
-  {
-   "id": "brand-design.brand-strategy-facts.p2",
-   "set": "positive",
-   "skill": "brand-design:brand-strategy-facts",
-   "expected": [
-    "brand-design:brand-strategy-facts"
-   ],
-   "request": "Explain the bow-tie test for brand strategy."
-  },
-  {
-   "id": "brand-design.brand-strategy-facts.n1",
-   "set": "near-miss",
-   "skill": "brand-design:brand-strategy-facts",
-   "expected": [
-    "brand-design:brand-advertising-facts"
-   ],
-   "request": "What grounding does an advertising critic's Big Idea test need?"
-  },
-  {
-   "id": "brand-design.brand-voice-facts.p1",
-   "set": "positive",
-   "skill": "brand-design:brand-voice-facts",
-   "expected": [
-    "brand-design:brand-voice-facts"
-   ],
-   "request": "What does a copy critic look for in a house style?"
-  },
-  {
-   "id": "brand-design.brand-voice-facts.p2",
-   "set": "positive",
-   "skill": "brand-design:brand-voice-facts",
-   "expected": [
-    "brand-design:brand-voice-facts"
-   ],
-   "request": "Is this brand copy condescending or honest with the reader?"
-  },
-  {
-   "id": "brand-design.brand-voice-facts.n1",
-   "set": "near-miss",
-   "skill": "brand-design:brand-voice-facts",
-   "expected": [
-    "brand-design:brand-strategy-facts"
-   ],
-   "request": "What does a brand strategy critic look for?"
-  },
-  {
    "id": "brand-design.check-brand-council.p1",
    "set": "positive",
    "skill": "brand-design:check-brand-council",
@@ -2170,7 +1981,7 @@
    "set": "near-miss",
    "skill": "brand-design:check-brand-council",
    "expected": [
-    "brand-design:make-critic"
+    "none"
    ],
    "request": "Mint a new critic persona for the council."
   },
@@ -2256,33 +2067,6 @@
    "request": "Convene the brand council on this."
   },
   {
-   "id": "brand-design.file-brand.p1",
-   "set": "positive",
-   "skill": "brand-design:file-brand",
-   "expected": [
-    "brand-design:file-brand"
-   ],
-   "request": "Package this brand corpus as an installable plugin."
-  },
-  {
-   "id": "brand-design.file-brand.p2",
-   "set": "positive",
-   "skill": "brand-design:file-brand",
-   "expected": [
-    "brand-design:file-brand"
-   ],
-   "request": "Stamp this brand as a Claude skill."
-  },
-  {
-   "id": "brand-design.file-brand.n1",
-   "set": "near-miss",
-   "skill": "brand-design:file-brand",
-   "expected": [
-    "brand-design:file-brand-corpus"
-   ],
-   "request": "Export the brand corpus as a navigable site."
-  },
-  {
    "id": "brand-design.file-brand-corpus.p1",
    "set": "positive",
    "skill": "brand-design:file-brand-corpus",
@@ -2305,7 +2089,7 @@
    "set": "near-miss",
    "skill": "brand-design:file-brand-corpus",
    "expected": [
-    "brand-design:file-brand"
+    "none"
    ],
    "request": "Package the brand as an MCP server."
   },
@@ -2417,60 +2201,6 @@
     "brand-design:file-brand-corpus"
    ],
    "request": "Export the full brand corpus as a site."
-  },
-  {
-   "id": "brand-design.make-council.p1",
-   "set": "positive",
-   "skill": "brand-design:make-council",
-   "expected": [
-    "brand-design:make-council"
-   ],
-   "request": "Stand up a new council that reviews API designs."
-  },
-  {
-   "id": "brand-design.make-council.p2",
-   "set": "positive",
-   "skill": "brand-design:make-council",
-   "expected": [
-    "brand-design:make-council"
-   ],
-   "request": "I need a council like check-brand-council, but for product copy."
-  },
-  {
-   "id": "brand-design.make-council.n1",
-   "set": "near-miss",
-   "skill": "brand-design:make-council",
-   "expected": [
-    "brand-design:make-critic"
-   ],
-   "request": "Mint one new critic for the existing brand council."
-  },
-  {
-   "id": "brand-design.make-critic.p1",
-   "set": "positive",
-   "skill": "brand-design:make-critic",
-   "expected": [
-    "brand-design:make-critic"
-   ],
-   "request": "Mint a critic for a sustainability lens."
-  },
-  {
-   "id": "brand-design.make-critic.p2",
-   "set": "positive",
-   "skill": "brand-design:make-critic",
-   "expected": [
-    "brand-design:make-critic"
-   ],
-   "request": "Add a new critic persona to the brand council."
-  },
-  {
-   "id": "brand-design.make-critic.n1",
-   "set": "near-miss",
-   "skill": "brand-design:make-critic",
-   "expected": [
-    "brand-design:make-council"
-   ],
-   "request": "Stand up a whole new council for legal review."
   },
   {
    "id": "neg.01",
@@ -2741,6 +2471,87 @@
     "none"
    ],
    "request": "Make this shell script exit on the first error."
+  },
+  {
+   "id": "code-projects.context.p1",
+   "set": "positive",
+   "skill": "code-projects:context",
+   "expected": [
+    "code-projects:context"
+   ],
+   "request": "Agents keep landing in the wrong folder of our repo; set up per-folder entry files so a fresh agent finds the right files."
+  },
+  {
+   "id": "code-projects.context.p2",
+   "set": "positive",
+   "skill": "code-projects:context",
+   "expected": [
+    "code-projects:context"
+   ],
+   "request": "Add routing files to each module so a new session knows where things are without asking me."
+  },
+  {
+   "id": "code-projects.context.n1",
+   "set": "near-miss",
+   "skill": "code-projects:context",
+   "expected": [
+    "context:context-system"
+   ],
+   "request": "Build a controlled vocabulary and KOS validator for our whole corpus of specs."
+  },
+  {
+   "id": "code-projects.instructions.p1",
+   "set": "positive",
+   "skill": "code-projects:instructions",
+   "expected": [
+    "code-projects:instructions"
+   ],
+   "request": "Write our project instructions: how threads, lanes, reviews and PRs should work."
+  },
+  {
+   "id": "code-projects.instructions.p2",
+   "set": "positive",
+   "skill": "code-projects:instructions",
+   "expected": [
+    "code-projects:instructions"
+   ],
+   "request": "Tighten the standing rules our project threads follow for CI, PRs and which models to use."
+  },
+  {
+   "id": "code-projects.instructions.n1",
+   "set": "near-miss",
+   "skill": "code-projects:instructions",
+   "expected": [
+    "none"
+   ],
+   "request": "Set up the cloud environment for our Claude Code project."
+  },
+  {
+   "id": "code-projects.memory.p1",
+   "set": "positive",
+   "skill": "code-projects:memory",
+   "expected": [
+    "code-projects:memory"
+   ],
+   "request": "Where should this fact live: project memory, the docs or the instructions?"
+  },
+  {
+   "id": "code-projects.memory.p2",
+   "set": "positive",
+   "skill": "code-projects:memory",
+   "expected": [
+    "code-projects:memory"
+   ],
+   "request": "Audit what we learned this thread and put each fact in the one place a later session will read it."
+  },
+  {
+   "id": "code-projects.memory.n1",
+   "set": "near-miss",
+   "skill": "code-projects:memory",
+   "expected": [
+    "code-projects:instructions"
+   ],
+   "request": "Draft the standing rules for how our project runs parallel threads and reviews."
   }
  ]
 }
