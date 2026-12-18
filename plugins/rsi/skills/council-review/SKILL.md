@@ -2,13 +2,9 @@
 name: council-review
 description: >-
   Running a council is /council-convene (user-invoked), not this skill. Audits a FINISHED council
-  run: unlinked concessions, unverified load-bearing claims in the Solution, premature-consensus
-  rounds, role-play flags, whether a Minority Report was warranted and present. Composes `ledger.py
-  audit`'s typed findings table and `converge.py`'s Verdict history; never re-derives either. Use
-  when the user asks to review, audit, or grade a council run, asks why a council converged, or asks
-  whether a committed Report still matches its own run directory. NOT for running a council
-  (council-convene/-frame/-solve, ticket #323) and NOT for editing a committed Report (read-only;
-  staleness is a finding, never a rewrite).
+  run: unlinked concessions, unverified claims, premature consensus, role-play flags, a missing
+  Minority Report. Use to review, audit, or grade a run, or ask why it converged. NOT for running
+  a council (council-convene/-frame/-solve) and NOT for editing a committed Report (read-only).
 species: procedure
 tier: routed
 cadence: on-ratified-design-amendment

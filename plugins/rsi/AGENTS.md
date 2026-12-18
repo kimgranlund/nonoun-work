@@ -25,7 +25,7 @@ Repo-only files: this `AGENTS.md` and `CLAUDE.md`.
 | Part | What |
 |---|---|
 | Commands (user-invoked only, `disable-model-invocation: true`) | `council-convene`, `council-frame`, `council-solve`; `prompts/` holds the same three bodies as prompt templates |
-| Other skills | `council-review` (user-invocable), `council-protocol` and `stance-catalog` (model-only, `user-invocable: false`) |
+| Other skills | `council-review` (user-invocable), `council-protocol` (model-only, `user-invocable: false`, preloaded by the four agents, so it must stay model-visible), `stance-catalog` (user-only, `disable-model-invocation: true`, read by the conductor by path) |
 | Agents (Claude Code only, `rsi:<name>`) | `framer-deep` and `researcher-deep` (`model: opus`), `framer-fast` and `researcher-fast` (`model: sonnet`) |
 | Scripts | `conductor.py`, `relay.py`, `converge.py`, `stances.py`, `ledger.py`, `validate.py`, `run_dir.py`, `acc2_live_probe_scoring.py`, with `data/`, `fixtures/` and `schema/` |
 | Hooks (Claude Code only) | `adapters/claude/hooks.json` (scripts in `hooks/`): `SubagentStop` runs `scripts/validate.py hook`; `PreToolUse` runs `deny_lateral.py` on `SendMessage|TeamCreate` and `deny_framer_fetch.py` on `WebFetch`; `PreCompact` runs `checkpoint.py`; `SubagentStart` runs `spawn_log.py`. Every command goes through `${CLAUDE_PLUGIN_ROOT}`. |
@@ -35,7 +35,7 @@ The `model:` lines in the agents are user decisions; keep them. Run state lives 
 ## Host scope
 
 - Claude Code: skills, agents and hooks. The Claude manifest names `adapters/claude/hooks.json`.
-- Codex: skills through `skills: ./skills/`. Codex has no rsi agents and no hooks; the Codex manifest names none. The three commands are plain skills there, kept off implicit routing by each skill's `agents/openai.yaml` (`allow_implicit_invocation: false`). `council-protocol` and `stance-catalog` are model-only on Claude Code and have no exact Codex equivalent. Codex 0.166.0 loads no rsi hooks: its app-server `hooks/list` is empty with the hooks file at `adapters/claude/hooks.json`, and lists all five as untrusted when a `hooks/hooks.json` is present (T-0904, [plugin compatibility](../../docs/references/plugin-compatibility.md)). Codex does expand `${CLAUDE_PLUGIN_ROOT}` in those commands, but the hooks are left out because the `PreToolUse` matchers name Claude tools and the sub-agent hooks scope to the Claude-only rsi agents.
+- Codex: skills through `skills: ./skills/`. Codex has no rsi agents and no hooks; the Codex manifest names none. The three commands are plain skills there, kept off implicit routing by each skill's `agents/openai.yaml` (`allow_implicit_invocation: false`). `council-protocol` is model-only on Claude Code and has no exact Codex equivalent; `stance-catalog` is user-only on both hosts (its `agents/openai.yaml` sets `allow_implicit_invocation: false`). Codex 0.166.0 loads no rsi hooks: its app-server `hooks/list` is empty with the hooks file at `adapters/claude/hooks.json`, and lists all five as untrusted when a `hooks/hooks.json` is present (T-0904, [plugin compatibility](../../docs/references/plugin-compatibility.md)). Codex does expand `${CLAUDE_PLUGIN_ROOT}` in those commands, but the hooks are left out because the `PreToolUse` matchers name Claude tools and the sub-agent hooks scope to the Claude-only rsi agents.
 
 Hook parity on Codex, one manual step per Claude hook:
 
@@ -58,6 +58,6 @@ Hook parity on Codex, one manual step per Claude hook:
 
 From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, the links inside `skills/`, and the hook isolation above). Inside `plugins/rsi`: `python3 -I <file> selftest` for each of the 12 files with a selftest (`scripts/` `acc2_live_probe_scoring.py`, `conductor.py`, `converge.py`, `ledger.py`, `relay.py`, `run_dir.py`, `stances.py`, `validate.py`; `hooks/` `checkpoint.py`, `deny_framer_fetch.py`, `deny_lateral.py`, `spawn_log.py`); `check.sh` runs no job for them.
 
-`python3 plugins/dev-tools/skills/author-cross-harness-plugins/scripts/validate_cross_harness.py plugins/rsi` exits 1 with one expected error, `hooks are configured for Claude but not both harnesses`, and two expected warnings, model-only visibility for `council-protocol` and `stance-catalog`. A new finding of another kind is a regression.
+`python3 plugins/dev-tools/skills/author-cross-harness-plugins/scripts/validate_cross_harness.py plugins/rsi` exits 1 with one expected error, `hooks are configured for Claude but not both harnesses`, and one expected warning, model-only visibility for `council-protocol`. A new finding of another kind is a regression.
 
 Run `git diff --check` for doc edits.
