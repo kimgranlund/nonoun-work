@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design`: `AGENTS.md` records the T-1073 user-only change, and `make-brand-guidelines` and `brand-corpus` point to hidden skills by file path, since the model cannot load a hidden skill by name (T-1081).
 - Follow-ups: the nine open `- decide:` lines from T-1017, T-1021, T-1048, T-1052 and T-1057 are fixed, decided or kept with a reason, and `app-as-cli`'s policy gate names a gesture as a `needs` capability (T-1079).
 - `sdlc`: `fix`, `bench`, `onboard`, `run-plan` and the `sdlc` Codex adapter are user-only and the other descriptions open with their trigger and main neighbour, so sdlc takes 4,840 characters of the skill listing instead of 12,880; `handoff-format` stays visible because the onboard block points models to it, and `level-rubric` because agents preload it (T-1072, context review A-G1).
 - `sdlc`: ticket stage counts live under `## Stages` in the generated roadmap, so claiming or closing a ticket no longer rewrites the tracked `.sdlc/CONTEXT.md` and `docs/work/CONTEXT.md` (T-1063, context review D3).
