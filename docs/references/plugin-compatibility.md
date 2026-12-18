@@ -1,6 +1,6 @@
 # Plugin compatibility and validation
 
-Updated: 2026-12-17. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
+Updated: 2026-12-18. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
 
 ## Shipped scope
 
@@ -29,6 +29,18 @@ What the cited sources do and do not say:
 - [V] Plugins enabled only in user settings are absent from a cloud VM, and plugins enabled on claude.ai do load (same sources, "What carries over" and "What the VM has"). Whether a loaded plugin's own hooks run is not stated, hence [U].
 - [U] Whether project-declared plugins install in a cloud session is unverified in `gotchas.md`; a missing install means no hooks.
 - If a surface does not run these hooks, the guards they enforce (publish, background-run, pattern-kill, role-write blocks for `sdlc`; framer-fetch and lateral-message denial, checkpoint and spawn log for `rsi`) are missing there. Treat each as a manual rule. Codex steps are in [rsi guidance](../../plugins/rsi/AGENTS.md) and `plugins/sdlc/HARNESS-NOTES.md`.
+
+## Validation evidence (2026-12-18, Codex live, trimmed listing, T-1087)
+
+Codex CLI 0.166.0 (`00-version.log`), logged in, in a throwaway git project under the git-ignored records dir. The method is T-0901's: `codex plugin marketplace add <lane checkout>`, then `codex plugin add <name>@nonoun-work` for all seven plugins. Logs are under `.sdlc/runtime/tasks/1087-codex-live-recheck/`.
+
+- [V] Install: the marketplace registered as `nonoun-work` and all seven plugins installed into the Codex plugin cache (`sdlc` 1.7.1, `context` 0.10.7, `design` 0.13.2, `dev-tools` 0.5.0, `brand-design` 0.17.0, `rsi` 0.3.0, `code-projects` 0.3.0) (`01-marketplace-add.log`, `02-plugin-add.log`, `04-cache-layout.log`). The only config change was the marketplace entry and seven `enabled = true` plugin entries (`03-config-diff.log`); the diff was unchanged after the app-server and `codex exec` runs (`14-config-after-probes.log`).
+- [V] App-server `skills/list` for the project lists all 98 skills of the seven plugins, each `enabled: true`, with no implicit-invocation field, so it is the full catalog, not the implicit set (`10-appserver-skills-hooks.json`).
+- [V] Hooks: app-server `hooks/list` returns no hooks for the project, so neither the `sdlc` nor the `rsi` Claude hooks load under Codex (`10-appserver-skills-hooks.json`).
+- [V] Implicit discovery: the tree has 19 user-only skills (a `SKILL.md` with `disable-model-invocation: true` and an `agents/openai.yaml` with `allow_implicit_invocation: false`) and 79 visible ones (`12-expected-sets.json`). The 19 are eight in `brand-design`, five in `sdlc`, four in `rsi` (`council-convene`, `council-frame`, `council-solve`, `stance-catalog`), one in `design` and one in `dev-tools`. The `### Available skills` block in the model context of a fresh `codex exec --json -s read-only` session lists exactly the 79 visible skills and none of the 19 (`skills_in_context.py` on `11-list-skills.rollout.jsonl`, result `12-context-skills.json`). The model's own answer, asked to list them, named the same 79 (`11-list-skills.last.txt`). The extractor reports a skill moved into the hidden set as listed (`13-extractor-control.log`).
+- [V] One visible skill per plugin invoked with `codex exec --json -s read-only` and a topic prompt that did not name the skill: the model chose `sdlc:level-rubric`, `context:icm-architect`, `design:ui-colors`, `dev-tools:flaky-gates`, `brand-design:brand-methodology-rules`, `rsi:council-protocol` and `code-projects:memory`, ran `cat` on each `SKILL.md` in the Codex plugin cache, and quoted its first heading, which matches the cached file (`20-sdlc` to `26-code-projects` `.jsonl` and `.last.txt`, checked in `27-invoke-check.log`).
+- [U] Explicit `$` invocation of a user-only skill was not run.
+- [V] Undo: all seven plugins and the marketplace removed, the empty `~/.codex/plugins/cache/nonoun-work` removed, `~/.codex/config.toml` byte-identical to its pre-run copy (`cmp` exit 0), and the plugin cache and marketplace directories match the pre-run listing (`90-undo.log`, `00-dirs.before.log`, `91-dirs.after.log`). Codex kept its own session history for the eight `codex exec` runs.
 
 ## Validation evidence (2026-12-02, Codex live, rsi hooks, T-0904)
 
