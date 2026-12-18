@@ -7,7 +7,7 @@ from report import render
 
 class DiscoveryTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(prefix='reportcard-fixture-',dir='/private/tmp');self.root=Path(self.tmp.name);self.out=self.root/'output';self.marker='PRIVATE_INJECTION_7391';self.allowed=self.root/'component-variants';self.allowed.mkdir()
+        self.tmp=tempfile.TemporaryDirectory(prefix='reportcard-fixture-');self.root=Path(self.tmp.name).resolve();self.out=self.root/'output';self.marker='PRIVATE_INJECTION_7391';self.allowed=self.root/'component-variants';self.allowed.mkdir()
     def tearDown(self):self.tmp.cleanup()
     def put(self,path,data):
         p=self.root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(data));return p

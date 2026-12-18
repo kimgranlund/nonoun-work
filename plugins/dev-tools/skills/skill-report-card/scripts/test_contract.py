@@ -33,7 +33,7 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_schema(s)
     def test_real_cli_readonly(self):
         p=ROOT/'assets/performance-contract.example.json';before=p.read_bytes();run=subprocess.run([sys.executable,str(ROOT/'scripts/validate_contract.py'),str(p)],capture_output=True,text=True);self.assertEqual(run.returncode,0,run.stderr);self.assertEqual(p.read_bytes(),before);self.assertEqual(len(json.loads(run.stdout)['sha256']),64)
-        with tempfile.TemporaryDirectory(dir='/private/tmp',prefix='contract-check-') as d:
+        with tempfile.TemporaryDirectory(prefix='contract-check-') as d:
             f=Path(d)/'bad.json';f.write_text('{"schemaVersion": 1}')
             self.assertNotEqual(subprocess.run([sys.executable,str(ROOT/'scripts/validate_contract.py'),str(f)],capture_output=True).returncode,0)
 if __name__=='__main__':unittest.main(verbosity=2)

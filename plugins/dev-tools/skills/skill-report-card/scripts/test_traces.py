@@ -23,14 +23,14 @@ class TraceTests(unittest.TestCase):
     def test_bounds_and_malformed(self):
         self.assertEqual(parse(raw(fixture()),max_records=1)['coverage']['stopReason'],'record-budget');n=parse(b'broken\n'+raw(fixture()),max_line_bytes=100);self.assertEqual(n['coverage']['counts']['malformedRecords'],1);self.assertGreater(n['coverage']['counts']['oversizedRecords'],0)
     def test_cli_privacy_and_discovery_without_manifest(self):
-        with tempfile.TemporaryDirectory(prefix='trace-fixture-',dir='/private/tmp') as folder:
-            root=Path(folder);p=root/'author.jsonl';p.write_bytes(raw(fixture()));before=p.read_bytes();out=root/'output'
+        with tempfile.TemporaryDirectory(prefix='trace-fixture-') as folder:
+            root=Path(folder).resolve();p=root/'author.jsonl';p.write_bytes(raw(fixture()));before=p.read_bytes();out=root/'output'
             cli=subprocess.run([sys.executable,str(SKILL/'scripts/scan_traces.py'),'--root',str(root),'--output',str(out)],capture_output=True,text=True);self.assertEqual(cli.returncode,0,cli.stderr);self.assertLess(len(cli.stdout.encode()),4096);self.assertNotIn('PRIVATE_MARKER',cli.stdout+cli.stderr)
             for n in ('index.html','report-card.json','trace-observations.json'):self.assertNotIn('PRIVATE_MARKER',(out/n).read_text())
             self.assertIn('Recorded command observations',(out/'index.html').read_text());self.assertTrue(any(s['traceObservations'] for s in json.loads((out/'report-card.json').read_text())['skills']));self.assertEqual(p.read_bytes(),before);self.assertEqual(json.loads(cli.stdout)['qualifiedTraceFormats'],1)
     def test_exclusions_copies_and_budget(self):
-        with tempfile.TemporaryDirectory(prefix='trace-fixture-',dir='/private/tmp') as folder:
-            root=Path(folder);(root/'a.jsonl').write_bytes(raw(fixture()));(root/'b.ndjson').write_bytes(raw(fixture()));secret=root/'sessions';secret.mkdir();(secret/'private.jsonl').write_bytes(raw(fixture()));(root/'link.jsonl').symlink_to(secret/'private.jsonl')
+        with tempfile.TemporaryDirectory(prefix='trace-fixture-') as folder:
+            root=Path(folder).resolve();(root/'a.jsonl').write_bytes(raw(fixture()));(root/'b.ndjson').write_bytes(raw(fixture()));secret=root/'sessions';secret.mkdir();(secret/'private.jsonl').write_bytes(raw(fixture()));(root/'link.jsonl').symlink_to(secret/'private.jsonl')
             obs,index=collect([root],root/'output');self.assertEqual(len(obs),1);self.assertEqual(index['coverage']['counts']['exactCopies'],1);self.assertGreater(index['coverage']['counts']['excluded'],0)
             obs,index=collect([root],root/'output',max_entries=1);self.assertEqual(index['coverage']['stopReason'],'entry-budget')
 if __name__=='__main__':unittest.main(verbosity=2)

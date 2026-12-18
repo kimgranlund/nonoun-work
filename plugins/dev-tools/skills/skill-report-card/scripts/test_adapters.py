@@ -9,7 +9,7 @@ from scan import SKILL
 def h(x):return hashlib.sha256(x).hexdigest()
 class AdapterTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(prefix='adapter-fixture-',dir='/private/tmp');self.root=Path(self.tmp.name);self.packet=self.root/'packet';self.packet.mkdir();self.marker='RAW_PRIVATE_'+'q'*100000
+        self.tmp=tempfile.TemporaryDirectory(prefix='adapter-fixture-');self.root=Path(self.tmp.name).resolve();self.packet=self.root/'packet';self.packet.mkdir();self.marker='RAW_PRIVATE_'+'q'*100000
         self.blobs={'artifact.html':b'<html>synthetic artifact</html>','manifest.json':json.dumps({'units':[{'id':'task','kind':'component','variants':[{'id':'one'}]}]}).encode(),'source.manifest.json':b'{}'}
         v={'schemaVersion':1,'generatedBy':'verify-artifact/1','inputs':{'artifact':{'sha256':h(self.blobs['artifact.html'])},'manifest':{'sha256':h(self.blobs['manifest.json'])}},'checks':[{'id':c,'status':'pass'} for c in STATIC],'limitations':[self.marker]}
         self.blobs['verification.json']=json.dumps(v).encode()
