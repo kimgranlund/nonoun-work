@@ -11,6 +11,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 Closed: 1038 done, 31 dropped (git log or .NNNN-* folders)
 
+## Stages
+
+- proposed: 0
+- ready: 0
+- claimed: 3
+  - T-1061 Folder routes list only top-level work folders (1061-routes-top-level-only), claimed by nonoun-author 2026-12-17
+  - T-1072 sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (1072-sdlc-listing-trim), claimed by nonoun-author 2026-12-17
+  - T-1079 Resolve the nine open decide follow-ups (1079-decide-followups-cleanup), claimed by nonoun-author 2026-12-17
+- paused: 0
+- blocked: 0
+- done: 1038
+- dropped: 31
+
 ## Open follow-ups
 
 - decide: plugins/design/skills/ui-geometry/SKILL.md:91 the "Mixed corners stay at or under h/2" line was reworded (dropped "Measure the rendered shape"), which no criterion names; confirm the trim was intended (likely a size limit). (from T-1017: ui-geometry nested corners floor at half the container radius (2026-12-14))
