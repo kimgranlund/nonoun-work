@@ -3,7 +3,7 @@ id: T-1078
 issue: 229
 title: "code-projects skills fit the listing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,13 @@ Bring the `code-projects` plugin's share of the Claude skill listing under 900 c
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: ba9b1acda5ed
+- Changed: see commits
+- Commits: 9fa6024 T-1078: code-projects skills fit the listing; 712c7ff T-1078: record lane T-1078-t1078
+- Check: 1 Inventory sum of description_characters over code-projects model-invocable skills is at most 900: pass
+- Check: 2 No skill is named user-only; all others stay model-invocable: pass
+- Check: 3 NOT clause kept where it existed: pass
+- Check: 4 check-packaging PASS and claude plugin validate passes: pass
