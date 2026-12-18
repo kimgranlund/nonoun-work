@@ -1,12 +1,10 @@
 ---
 name: file-brand-corpus
 description: >-
-  Exports brand deliverables as a navigable Markdown corpus and site; not the layout (`brand-corpus`) or
-  plugin/skill/MCP stamp (`file-brand`). The self-contained site/ viewer has sticky nav, per-page ToC, GFM
-  tables, mermaid, and DOMPurify sanitizing. Use when the user wants to export, publish, or turn brand work into
-  a shareable corpus or site: "export the brand corpus", "make this brand a shareable site", "turn the brand
-  docs into a navigable folder", "build the corpus site". Requires existing brand deliverables (run make-brand
-  first if none exist yet). NOT the one-page brand-stack summary (make-brand-stack).
+  Use to export brand work as a navigable Markdown corpus and site/ viewer; not the layout
+  (`brand-corpus`) or plugin/skill/MCP stamp (`file-brand`). For "export the brand corpus", "make this
+  brand a shareable site". Needs existing deliverables (make-brand first). NOT the one-page summary
+  (make-brand-stack).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[corpus dir — default ./brand-corpus]"

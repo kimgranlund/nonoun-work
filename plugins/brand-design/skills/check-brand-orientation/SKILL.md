@@ -1,12 +1,10 @@
 ---
 name: check-brand-orientation
 description: >-
-  Gets your bearings in a brand before doing any work — inventories the corpus, reads it against
-  the methodology as working / drifting / missing, and proposes next steps by pipeline stage. Use
-  when the user has just been handed a brand and doesn't know what exists, or asks "where does
-  this brand stand", "what's in this brand corpus", "orient me on this brand", "what should we do
-  next with this brand". NOT for making new work (make-brand), scoring existing work
-  (check-brand-rubric), or the one-page brand-stack summary (make-brand-stack).
+  Use when handed a brand and unsure what exists; NOT making work (make-brand) or scoring it
+  (check-brand-rubric). Inventories the corpus, reads it as working / drifting / missing, proposes
+  next steps by stage: "where does this brand stand", "orient me on this brand". NOT the one-pager
+  (make-brand-stack).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[optional focus]"

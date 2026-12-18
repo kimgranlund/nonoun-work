@@ -1,14 +1,10 @@
 ---
 name: make-brand
 description: >-
-  Runs a collaborative Build-mode brand engagement across research, strategy, identity, and voice
-  — partner posture, not vendor. Locates the real pipeline stage, blocks expression work (color,
-  type, logo, naming) before strategy is grounded, and names an aspiration before the work
-  converges, then hands the method to brand-methodology-rules. Use when the user wants to build,
-  develop, or work on a brand's strategy, positioning, identity, or voice — "let's build this
-  brand", "work on the brand strategy", "develop the identity or voice". NOT the guided 2x2
-  elicitation loop (make-brand-guidelines), the one-page brand-stack summary (make-brand-stack), or
-  adversarial scoring (check-brand-rubric).
+  Use to build or work on a brand's strategy, positioning, identity or voice; NOT the guided 2x2 loop
+  (make-brand-guidelines). Partner posture: finds the pipeline stage, holds expression until strategy
+  is grounded, names an aspiration. NOT the one-pager (make-brand-stack) or scoring
+  (check-brand-rubric).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[what you're working on]"

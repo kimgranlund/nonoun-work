@@ -1,14 +1,9 @@
 ---
 name: brand-methodology-rules
-description: >
-  Senior-practitioner methodology REFERENCE for building a brand from cultural authority, not
-  aesthetics: research → strategy → expression → stewardship, archaeology, positioning, the
-  Brand Foundation Canon, an expression system, staying coherent over time. Use when the user
-  asks about the methodology itself — "what are the six foundation components", "what does the
-  Canon reject", "how do the three seats work", "how do you stress-test a positioning territory",
-  "cultural archaeology vs. market research". NOT running a build now — owns
-  "build/develop/work on this brand's strategy, positioning, identity, voice" (`make-brand`). NOT
-  marketing/performance or product strategy/UX (product-forge).
+description: >-
+  Use for the brand-building methodology itself; NOT running a build now (`make-brand`). Research to
+  strategy to expression to stewardship, archaeology, positioning, the Foundation Canon, the three
+  seats: "what does the Canon reject". NOT marketing/performance or product strategy/UX.
 disable-model-invocation: false
 user-invocable: true
 ---
