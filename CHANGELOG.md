@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design`: eight user-led and reference skills are user-only and the rest open with their trigger and main neighbour, so brand-design takes 3,646 characters of the skill listing instead of 13,777 (T-1073, context review A-G1).
 - `rsi`: `stance-catalog` is user-only and the `council-protocol` and `council-review` descriptions are trimmed, so rsi takes 741 characters of the skill listing instead of 1,688; `council-protocol` stays visible because agents cannot preload a hidden skill (T-1074, context review A-G1).
 - `sdlc`: `onboard.py remove` takes out what `setup` added (the managed and routes blocks, and files setup created that end up empty), a dry run by default; it reports a hand-edited block and leaves it unless `--force` (T-1062, context review D2).
 - `dev-tools`: `skill-report-card`'s description opens with its exclusion (not for grading a skill from its instructions alone), so a cut listing still shows it (T-1071, context review A2).
