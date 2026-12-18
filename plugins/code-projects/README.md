@@ -9,3 +9,5 @@ Three skills for setting up and running a Claude Code project:
 | `code-projects:context` | what agents read in the repository: entry files and routing, the knowledge stack, controlled language and naming, and a route test |
 
 Worked example throughout: NOISE, a browser-native modular synth.
+
+To load this plugin in a Claude Code cloud session or a Claude Project thread, see [the root README install section](../../README.md#install).

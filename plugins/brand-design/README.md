@@ -56,6 +56,8 @@ seam: no seat judges its own work.
 /plugin install brand-design@nonoun-work
 ```
 
+For a Claude Code cloud session or a Claude Project thread, see [the root README install section](../../README.md#install).
+
 ## The routing-proof fix (Phase 4, 2026-08-19)
 
 A full blind-judge routing proof found `brand-rubrics` and `brand-guidelines` each losing every

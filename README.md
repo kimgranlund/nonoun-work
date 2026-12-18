@@ -20,6 +20,8 @@ Codex: add this repository as a marketplace with `codex plugin marketplace add /
 
 Claude Code: `/plugin marketplace add /absolute/path/to/nonoun-work`, then install any of `context@nonoun-work`, `sdlc@nonoun-work`, `design@nonoun-work`, `dev-tools@nonoun-work`, `brand-design@nonoun-work`, `rsi@nonoun-work` and `code-projects@nonoun-work`. Its catalog is `.claude-plugin/marketplace.json`.
 
+Claude Code cloud session or Claude Project thread: the local `/plugin` install above does not reach either one. A plugin enabled only in your user settings is absent from the cloud VM, and so are `~/.claude` skills, memory and user `CLAUDE.md`. To load a plugin there, turn it on for your account at claude.ai (customize, plugins, Add); cloud sessions automatically load the skills you enable there, and cloud threads take MCP tools from your claude.ai connectors. Repo `CLAUDE.md` and `.claude/` travel with the clone, but a Project thread skips repo hooks and `.mcp.json` and can skip repo skills and agents. Not supported by the sources, so [U]: that this marketplace's plugin agents, hooks and the `brand-corpus` MCP load once a plugin is enabled at claude.ai, and that a repo's `extraKnownMarketplaces` and `enabledPlugins` install in the cloud; probe at session start. Sources: [official-docs.md](plugins/dev-tools/skills/claude-code-projects/references/official-docs.md) (what carries over) and [gotchas.md](plugins/dev-tools/skills/claude-code-projects/references/gotchas.md) (what the VM has).
+
 Start a fresh chat after installation. No plugin installs itself or modifies your user configuration.
 
 ## Issues and pull requests
