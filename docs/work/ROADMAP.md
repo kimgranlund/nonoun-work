@@ -17,9 +17,3 @@ Closed: 1048 done, 31 dropped (git log or .NNNN-* folders)
 - blocked: 0
 - done: 1048
 - dropped: 31
-
-## Open follow-ups
-
-- decide: plugins/sdlc/skills/handoff-format/SKILL.md:1-5: note: this skill is deliberately left visible, against the handoff's default for reference skills; the reason is in the solo report and the evidence above. (from T-1072: sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (2026-12-17))
-- decide: plugins/brand-design/AGENTS.md:64: the record says the validator now reports 46 expected errors (32 plugin-root, 14 arguments). I counted 46 ERROR lines in the `validate_cross_harness.py` output, so the count matches. The lines raise the finding count from 37 because each carries the plugin-root token itself; this is documented in the same paragraph. (from T-1086: Adapt brand-design and design skills to Codex for Claude-only tokens (2026-12-18))
-- decide: plugins/design/skills/make-figma-agent-connector: the validator also flags `Claude is human-only but Codex agents/openai.yaml does not set allow_implicit_invocation: false`. It is outside this ticket's Do and criteria; I did not check whether it was already present at base. (from T-1086: Adapt brand-design and design skills to Codex for Claude-only tokens (2026-12-18))
