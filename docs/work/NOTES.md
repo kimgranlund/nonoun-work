@@ -709,3 +709,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `scripts/context_review.py` `probe --budget` is now stricter, since `spent + (in_flight + 1) * max_cost` must stay at or under the budget. The Outcome documents this. `--budget` with the default of 0 is unchanged.
 - note: I did not re-run live `claude -p` probes (cost). The run results were checked from the git-ignored records on this machine, not regenerated.
+
+## T-1085: Hide make-figma-agent-connector from Codex implicit invocation (2026-12-18)
+
+- note: plugins/design/skills/make-figma-agent-connector/SKILL.md still fails validate_cross_harness.py with 3 Claude-only token errors (pre-existing, not named by this ticket).

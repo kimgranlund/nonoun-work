@@ -3,7 +3,7 @@ id: T-1085
 issue: 239
 title: "Hide make-figma-agent-connector from Codex implicit invocation"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `validate_cross_harness.py plugins/design` no longer reports the `make-figma-agent-connector` visibility error.
 - Every skill with `disable-model-invocation: true` under `plugins/` has an `agents/openai.yaml` that sets `allow_implicit_invocation: false` (a loop over `grep -l` exits 0 with no MISSING line).
 - `python3 scripts/check-packaging.py` prints `PASS`.
+
+## Outcome
+
+2026-12-18 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 53c30a19f75c
+- Changed: see commits
+- Commits: 797ae7f T-1085: hide make-figma-agent-connector from Codex implicit invocation; b47796e T-1085: record lane T-1085-t1085
+- Check: 1 `validate_cross_harness.py plugins/design` no longer reports the `make-figma-agent-connector` vis...: pass
+- Check: 2 Every skill with `disable-model-invocation: true` under `plugins/` has an agents/openai.yaml sett...: pass
+- Check: 3 `python3 scripts/check-packaging.py` prints `PASS`: pass
+- Follow-up: note: plugins/design/skills/make-figma-agent-connector/SKILL.md still... -> notes.md
