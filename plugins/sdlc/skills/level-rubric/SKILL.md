@@ -1,6 +1,6 @@
 ---
 name: level-rubric
-description: "Level tables and routing rubrics for every sdlc role (model and effort per level, and how to pick a level). Reference for the launcher skills; not a command."
+description: "Level tables and routing rubrics for every sdlc role: model and effort per level, and how to pick a level. Reference, preloaded by the planner and plan-reviewer."
 user-invocable: false
 ---
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Run Plan"
+  short_description: "Run an approved plan doc to completion unattended: preflight, then loop plan_done.py, dispatch each open step through fanout.py prep and land, follow steps.py next, and stop with state written when a script says stop."
+policy:
+  allow_implicit_invocation: false

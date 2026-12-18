@@ -1,0 +1,5 @@
+interface:
+  display_name: "Bench"
+  short_description: "Benchmark the agent team: run each saved task through /chain in a throwaway worktree, grade it with the real solution's hidden tests, and compare pass rate, cost, and attempts across runs."
+policy:
+  allow_implicit_invocation: false

@@ -1,6 +1,6 @@
 ---
 name: ask
-description: "Sweep the thread, task folder, tickets, run results, and notes for open questions and blockers, then ask up to 20 of them in one turn, in AskUserQuestion rounds of 4, with reasoned options, and take prose input when an answer needs it. Use for \"what is still open\", \"what is blocking us\", \"ask me what you need\", or before a long unattended run. NOT for guessing at questions nobody raised."
+description: "Ask every open question and blocker found in the thread, tickets, runs and notes, in AskUserQuestion rounds. NOT for questions nobody raised. Use before a long unattended run."
 argument-hint: "[<topic|task-dir>]"
 allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(git log:*), Bash(git status:*), Bash(ls:*), AskUserQuestion
 ---

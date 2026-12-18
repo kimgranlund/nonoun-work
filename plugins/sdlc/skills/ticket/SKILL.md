@@ -1,6 +1,6 @@
 ---
 name: ticket
-description: "Stamp a typed ticket with the next id, or generate the roadmap (roadmap.md in .sdlc/, .sdlc/tickets/roadmap.md with layout: topics, docs/work/ROADMAP.md with work_root: docs/work) from ticket front matter in dependency order. NOT for free-text briefs, which stay with /handoff."
+description: "Stamp a typed ticket with the next id, or generate the roadmap from ticket front matter in dependency order. NOT for free-text briefs (/handoff)."
 argument-hint: "new <type> <slug> | close <slug> | claim <id> | release <id> | roadmap | check | archive [options]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/budget.py:*)
 ---

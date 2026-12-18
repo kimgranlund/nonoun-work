@@ -3,6 +3,8 @@ name: fix
 description: "Fast lane for a ticket level L1 item (a doc line, a lint tweak, one test, a one-file fix), run only when the user asks for /fix or the lane script prints `fix`; ticket levels L1 and L2 go to the `solo` agent by default. The factory writes the step handoff itself, runs builder L1 or L2 and verifier L1, and closes the ticket with `tickets.py close --changed` once the verifier passes; no planner, no filer, no follow-up tickets. Use for \"/fix\" by name. NOT for a level L1 or L2 ticket by default, which goes to solo; NOT for work touching more than one file's behavior or needing a plan, which is /chain."
 argument-hint: "<slug|ask>"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/board.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py:*), Agent, Read, Write, Grep, Glob, AskUserQuestion
+disable-model-invocation: true
+user-invocable: true
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.

@@ -1,6 +1,6 @@
 ---
 name: open-questions
-description: "Clear a task's unresolved items (open questions, unconfirmed defaults, undecided choices) in one batched AskUserQuestion round at the end of a /chain run or session. Use for \"anything still open\", \"loose ends\", \"close this out\", or \"what's still pending\". NOT for ambiguity before a task starts (/clarify); NOT for filing new work as tickets (/ticket)."
+description: "Clear a task's loose ends (open questions, unconfirmed defaults) in one AskUserQuestion round at close. NOT before a task starts (/clarify) or for filing (/ticket)."
 argument-hint: "[<task-dir>]"
 allowed-tools: Read, Grep, Glob, AskUserQuestion
 ---

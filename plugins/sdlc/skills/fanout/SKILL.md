@@ -1,6 +1,6 @@
 ---
 name: fanout
-description: "Run ticket lanes in parallel: each lane is a git worktree whose tickets run one at a time through the lane `steps.py lane` picks (the `solo` agent for ticket levels L1 and L2, the headless /chain for the rest), merge into an integration branch behind gates, and close there. On the Claude host the parent can dispatch the lanes as isolated background sub-agents (`fanout.py prep` and `land`). Use when several ready tickets can run side by side."
+description: "Run several ready tickets side by side in parallel worktree lanes, each through the lane steps.py picks, merged behind gates into an integration branch."
 argument-hint: "<lane>=<ids>... <lane>@<branch>=<ids>... [options]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/board.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py:*), Bash(git merge --ff-only:*), Read
 ---

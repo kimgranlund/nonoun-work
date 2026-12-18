@@ -1,6 +1,6 @@
 ---
 name: plan-verification
-description: "Capture the outcome a plan serves: one outcome sentence with its why, a measure with its before value and target, a 3 to 5 criterion rubric, and a negative control, as lines another plan skill places in its block. Use before a goal is written (plan-goal reads it), or for \"what is this goal for\", \"how will we know it worked\", \"add a measure to this goal\". NOT for step criteria (planner), pass or fail on built work (verifier), or creating a goal or KPI file."
+description: "Capture the outcome a plan serves: outcome sentence, measure with before and target, rubric, negative control. NOT for step criteria or pass/fail on built work."
 argument-hint: "[<goal-id|outcome>]"
 allowed-tools: Read, Grep, Glob, AskUserQuestion
 ---

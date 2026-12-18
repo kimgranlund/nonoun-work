@@ -1,6 +1,6 @@
 ---
 name: decompose
-description: "Break a scoped problem into parts along two independent planes, outside-in (whole to parts, the structure) and inside-out (actions to surfaces, the behavior), then prove they cover each other with scripts/coverage_check.py. Use when breaking down a technical or UX architecture, a goal, or a system; when a breakdown has structure with no behavior; or when acceptance criteria map to no task. NOT for greenfield decisions still unmade (/grill first); NOT for a concrete screen layout."
+description: "Break a scoped problem into structure and behavior parts and prove they cover each other (coverage_check.py). NOT for unmade decisions (/grill) or one screen layout."
 argument-hint: "<handoff.md|topic> [--plan] [--strict]"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/decompose/scripts/coverage_check.py:*)
 ---

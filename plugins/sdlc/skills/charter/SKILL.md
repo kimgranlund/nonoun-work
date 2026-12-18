@@ -1,6 +1,6 @@
 ---
 name: charter
-description: "Draw out a repository's mission, guiding principles, goals and the KPI that measures each goal, in grounded closed-question AskUserQuestion rounds, then write them as docs/goals/NNN and docs/kpi/NNN files that docs_check.py accepts. Use for \"what is this repo for\", \"write our goals and KPIs\", \"we have no goals yet\", \"how will we measure progress\". NOT for design forks of one system (/grill); NOT for sharpening one ask (/clarify); NOT for the outcome block of one plan (plan-verification)."
+description: "Write a repo's mission, principles, goals and KPIs (docs/goals, docs/kpi) from AskUserQuestion rounds. NOT for one system's design (/grill) or one ask (/clarify). Use for \"what is this repo for\", \"we have no goals yet\"."
 argument-hint: "[<repo-path>]"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(git log:*), Bash(python3:*), AskUserQuestion
 ---

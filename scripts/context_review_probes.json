@@ -89,33 +89,6 @@
    "request": "Invent some interesting questions I could think about for my startup idea."
   },
   {
-   "id": "sdlc.bench.p1",
-   "set": "positive",
-   "skill": "sdlc:bench",
-   "expected": [
-    "sdlc:bench"
-   ],
-   "request": "Run the benchmark of the agent team on the saved tasks and compare pass rate and cost with the last run."
-  },
-  {
-   "id": "sdlc.bench.p2",
-   "set": "positive",
-   "skill": "sdlc:bench",
-   "expected": [
-    "sdlc:bench"
-   ],
-   "request": "I changed the builder level table; benchmark the team to see whether the pass rate dropped."
-  },
-  {
-   "id": "sdlc.bench.n1",
-   "set": "near-miss",
-   "skill": "sdlc:bench",
-   "expected": [
-    "none"
-   ],
-   "request": "Benchmark the latency of our REST endpoint under 500 concurrent users."
-  },
-  {
    "id": "sdlc.board.p1",
    "set": "positive",
    "skill": "sdlc:board",
@@ -413,33 +386,6 @@
    "request": "Stamp a new ticket for the flaky login test."
   },
   {
-   "id": "sdlc.fix.p1",
-   "set": "positive",
-   "skill": "sdlc:fix",
-   "expected": [
-    "sdlc:fix"
-   ],
-   "request": "/fix the one-line lint tweak in utils.py"
-  },
-  {
-   "id": "sdlc.fix.p2",
-   "set": "positive",
-   "skill": "sdlc:fix",
-   "expected": [
-    "sdlc:fix"
-   ],
-   "request": "The lane script printed fix for T-0101, so run it through the fix lane."
-  },
-  {
-   "id": "sdlc.fix.n1",
-   "set": "near-miss",
-   "skill": "sdlc:fix",
-   "expected": [
-    "sdlc:agent"
-   ],
-   "request": "Ticket T-0230 is level L2. Deliver it."
-  },
-  {
    "id": "sdlc.fleet-doctor.p1",
    "set": "positive",
    "skill": "sdlc:fleet-doctor",
@@ -630,33 +576,6 @@
    "request": "Build this step at level L2."
   },
   {
-   "id": "sdlc.onboard.p1",
-   "set": "positive",
-   "skill": "sdlc:onboard",
-   "expected": [
-    "sdlc:onboard"
-   ],
-   "request": "Set this repo up to adopt SDLC: entry files and docs layout, keeping what we already wrote."
-  },
-  {
-   "id": "sdlc.onboard.p2",
-   "set": "positive",
-   "skill": "sdlc:onboard",
-   "expected": [
-    "sdlc:onboard"
-   ],
-   "request": "Check our AGENTS.md and CLAUDE.md entry files for SDLC adoption."
-  },
-  {
-   "id": "sdlc.onboard.n1",
-   "set": "near-miss",
-   "skill": "sdlc:onboard",
-   "expected": [
-    "none"
-   ],
-   "request": "Move all our existing documents into the SDLC docs layout."
-  },
-  {
    "id": "sdlc.open-questions.p1",
    "set": "positive",
    "skill": "sdlc:open-questions",
@@ -706,7 +625,7 @@
    "set": "near-miss",
    "skill": "sdlc:plan",
    "expected": [
-    "sdlc:run-plan"
+    "none"
    ],
    "request": "Run this plan doc to completion."
   },
@@ -847,33 +766,6 @@
    "request": "Run a retro across all of my repos."
   },
   {
-   "id": "sdlc.run-plan.p1",
-   "set": "positive",
-   "skill": "sdlc:run-plan",
-   "expected": [
-    "sdlc:run-plan"
-   ],
-   "request": "Run this approved plan doc to completion unattended: docs/planning/router-plan.md."
-  },
-  {
-   "id": "sdlc.run-plan.p2",
-   "set": "positive",
-   "skill": "sdlc:run-plan",
-   "expected": [
-    "sdlc:run-plan"
-   ],
-   "request": "/goal complete build and verify plan-doc.md"
-  },
-  {
-   "id": "sdlc.run-plan.n1",
-   "set": "near-miss",
-   "skill": "sdlc:run-plan",
-   "expected": [
-    "sdlc:plan"
-   ],
-   "request": "Write the plan doc for the router migration."
-  },
-  {
    "id": "sdlc.scout.p1",
    "set": "positive",
    "skill": "sdlc:scout",
@@ -899,33 +791,6 @@
     "sdlc:dig"
    ],
    "request": "Why was the CSV exporter written this way?"
-  },
-  {
-   "id": "sdlc.sdlc.p1",
-   "set": "positive",
-   "skill": "sdlc:sdlc",
-   "expected": [
-    "sdlc:sdlc"
-   ],
-   "request": "In Codex, run the sdlc workflow for this ticket."
-  },
-  {
-   "id": "sdlc.sdlc.p2",
-   "set": "positive",
-   "skill": "sdlc:sdlc",
-   "expected": [
-    "sdlc:sdlc"
-   ],
-   "request": "Use SDLC to structure delivery of this feature: tickets, plans, builds and verification."
-  },
-  {
-   "id": "sdlc.sdlc.n1",
-   "set": "near-miss",
-   "skill": "sdlc:sdlc",
-   "expected": [
-    "none"
-   ],
-   "request": "Install the Codex CLI and log in."
   },
   {
    "id": "sdlc.ticket.p1",

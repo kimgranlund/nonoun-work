@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: "Sharpen a vague or overloaded ask into an executable one (root goal, deltas, scoped do with a done-condition) and write it into the task handoff. An ask that already states its scope and done-condition passes through in one line. Use for \"what are they actually asking for\", \"is this ask scoped\", or before /plan on a fuzzy request. NOT for a greenfield design with most decisions unmade (/grill); NOT for splitting scoped work into parts (/decompose)."
+description: "Sharpen a vague ask into an executable one (root goal, scope, done-condition) in the handoff. NOT for greenfield design (/grill) or splitting scoped work (/decompose)."
 argument-hint: "<ask|handoff.md>"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
 ---

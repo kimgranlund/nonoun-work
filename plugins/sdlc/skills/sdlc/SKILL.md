@@ -1,6 +1,8 @@
 ---
 name: sdlc
 description: "Run SDLC workflows in Codex: tickets, handoffs, plans, builds, verification, chains, boards, and parallel lanes. Use for structured software delivery or SDLC status. Includes native Codex role execution and project-scoped predefined subagents. Requires authenticated Codex CLI for pipeline roles."
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # SDLC in Codex

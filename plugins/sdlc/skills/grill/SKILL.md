@@ -1,6 +1,6 @@
 ---
 name: grill
-description: "Derive the load-bearing design decisions for a greenfield system, component family, or feature whose decision space is mostly unmade, in grounded, cascading AskUserQuestion rounds until it settles, then write the ratified design to the task. Use for \"grill me on the design\", \"nothing is decided yet\", \"what do we need to decide\". NOT for sharpening one given ask (/clarify); NOT for splitting settled work into parts (/decompose)."
+description: "Derive a greenfield design's load-bearing decisions in AskUserQuestion rounds, then write it to the task. NOT for one ask (/clarify) or settled work (/decompose). Use for \"grill me on the design\"."
 argument-hint: "<topic|handoff.md>"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(git log:*), Bash(git show:*), AskUserQuestion
 ---

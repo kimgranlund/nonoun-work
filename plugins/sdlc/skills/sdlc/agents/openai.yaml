@@ -1,0 +1,5 @@
+interface:
+  display_name: "SDLC"
+  short_description: "Run SDLC workflows in Codex: tickets, handoffs, plans, builds, verification, chains, boards, and parallel lanes."
+policy:
+  allow_implicit_invocation: false

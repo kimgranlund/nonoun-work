@@ -1,6 +1,6 @@
 ---
 name: review-traces
-description: "Review a project's sdlc run traces for waste and bugs caused by sdlc, with no model call in the ingest and detect stages, then diagnose, verify, propose, and file each confirmed finding as a ticket after approval."
+description: "Review one project's sdlc run traces for waste and sdlc bugs, verify each finding, and file the confirmed ones as tickets after approval."
 argument-hint: "<repo> [--lanes-dir DIR]... [--max N]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Agent, Read, Write, Grep, Glob, AskUserQuestion
 ---

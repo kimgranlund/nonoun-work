@@ -1,7 +1,6 @@
 ---
 name: handoff-format
-description: "Layout and templates for sdlc task folders (WORK_ROOT/TASK/, .sdlc/ by default or docs/work/ with work_root: docs/work) and handoff files. Reference for the launcher skills; not a command."
-user-invocable: false
+description: "Layout and templates for sdlc task folders and handoff.md files: read before writing or checking a handoff. Reference, not a command."
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.

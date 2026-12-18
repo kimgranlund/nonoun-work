@@ -1,0 +1,5 @@
+interface:
+  display_name: "Onboard"
+  short_description: "Set up, check or remove the entry files (AGENTS.md, CLAUDE.md) and the docs layout for a repository adopting SDLC, keeping anything the repository already wrote."
+policy:
+  allow_implicit_invocation: false
