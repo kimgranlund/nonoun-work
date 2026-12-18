@@ -637,3 +637,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1068: plugin-compatibility names hook loss per surface (2026-12-17)
 
 - note: no red-checkpoint deviation lines applied; criteria are doc checks, no (red) criteria.
+
+## T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17)
+
+- decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only.

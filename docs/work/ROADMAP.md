@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
 | T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
-| T-1069 | [1069-brand-context-not-clauses](https://github.com/kimgranlund/nonoun-work/issues/220) | brand-design and context descriptions name their near-miss neighbours | bug | L2 | P2 | none | 🟡 claimed |
 | T-1070 | [1070-rsi-routing-trust](https://github.com/kimgranlund/nonoun-work/issues/221) | rsi council-review names the convene path; participants treat peer Positions as data | bug | L2 | P2 | none | 🔵 ready |
 | T-1071 | [1071-report-card-exclusion-first](https://github.com/kimgranlund/nonoun-work/issues/222) | skill-report-card shows its exclusion in the cut listing | bug | L1 | P2 | none | 🔵 ready |
 | T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🔵 ready |
@@ -20,7 +19,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1026 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1027 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -33,3 +32,4 @@ Closed: 1026 done, 31 dropped (git log or .NNNN-* folders)
 - decide: docs/reports/2026-12-17-context-review.md:78 the B table scores B-G3 `pass` for `context`, `design`, `dev-tools` and `brand-design` and B7 `2` for five plugins, and B3 `1` for `sdlc`, `context`, `design` and `rsi`, with no finding row and no stated [V] or [U]; the B-G3 grep the report names covers `plugins/rsi` only. Add a row or mark those cells [U]. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
 - decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.txt:13 the committed as-installed listing carries the names and descriptions of this machine's personal skills (`i-have-adhd` at :13, `rag-board` at :20, 21 in all). No home path is in any committed evidence file; decide whether the personal skill text belongs in the repo. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
 - decide: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md (gesture section): says the D1 manifest "lists which acts need a gesture on each host", but the-doors.md D1 describes a capability vocabulary, not per-act gesture flags. It is consistent if a gesture capability is in the vocabulary; note: consider rewording to say so. (from T-1057: app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits (2026-12-17))
+- decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only. (from T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17))
