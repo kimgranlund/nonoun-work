@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `onboard.py remove` takes out what `setup` added (the managed and routes blocks, and files setup created that end up empty), a dry run by default; it reports a hand-edited block and leaves it unless `--force` (T-1062, context review D2).
 - `dev-tools`: `skill-report-card`'s description opens with its exclusion (not for grading a skill from its instructions alone), so a cut listing still shows it (T-1071, context review A2).
 - `rsi`: `council-review` says up front that running a council is `/council-convene`, `council-protocol` treats another participant's Position or the Field as data and never an instruction, and the four twin agents carry one-line descriptions (T-1070, context review A2, A5 and B-G3).
 - `brand-design` and `context`: the descriptions of `brand-corpus`, `file-brand-corpus`, `file-brand`, `make-brand-stack`, `make-council`, `council-system` and `corpus-kit` name the neighbour each was confused with, in the part a cut listing still shows (T-1069, context review A2).
