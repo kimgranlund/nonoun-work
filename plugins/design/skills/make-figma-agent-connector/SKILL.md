@@ -14,6 +14,8 @@ allowed-tools: Bash(bash *), Bash(curl *), Bash(lsof *), Monitor
 
 # /make-figma-agent-connector
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Runs the bridge setup script, prints the connector values, and arms this session's own live
 subscription. The human chose the timing; proceed without re-asking why. Seed: `$ARGUMENTS`
 

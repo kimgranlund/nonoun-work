@@ -15,6 +15,8 @@ argument-hint: "[plugin|skill|mcp] [corpus path] [brand name]"
 
 # file-brand
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Packages a finished brand corpus into a shareable, host-appropriate artifact. This is the
 mutability-class ratification point — the corpus is treated as an accepted record from here on,
 following the same discipline `docs:doc-writing-rules` states for its Ledger mutability class

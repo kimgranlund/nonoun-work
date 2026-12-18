@@ -16,6 +16,8 @@ argument-hint: "[domain name] [what's being judged]"
 
 # make-council
 
+**Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
+
 Stands up a brand-new council instance — the domain-neutral minting procedure for everything
 `council-rules` leaves to per-instance configuration, at the INSTANCE level rather than the
 single-persona level `make-critic` mints at. `check-brand-council` is this procedure's own worked

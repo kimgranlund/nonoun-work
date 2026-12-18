@@ -12,6 +12,8 @@ argument-hint: "[corpus dir — default ./brand-corpus]"
 
 # file-brand-corpus
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Lays out a brand engagement's deliverables as a clean Markdown corpus, then generates a
 self-contained `site/` viewer beside it.
 

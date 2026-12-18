@@ -16,6 +16,8 @@ argument-hint: "[council] [critic handle] [lens/domain the critic embodies]"
 
 # make-critic
 
+**Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
+
 Mints one new named critic and seats it in a council's roster. **This is the domain-neutral
 minting procedure for the ONE thing `council-rules` deliberately leaves to configuration — who
 sits on the panel** (`council-rules`' own table, "What a domain instance supplies vs. inherits").

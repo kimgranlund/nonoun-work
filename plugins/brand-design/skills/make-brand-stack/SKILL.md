@@ -12,6 +12,8 @@ argument-hint: "[corpus-dir — default ./brand-corpus]"
 
 # make-brand-stack
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Produces the Brand Stack: a one-page reading of a brand — six load-bearing tiers, each condensed
 from a corpus layer. Distinct from `file-brand` (which exports the *whole* corpus as a
 distributable). Posture is editor: condense ruthlessly to one sheet, cite the corpus, never

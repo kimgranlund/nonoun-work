@@ -14,6 +14,8 @@ user-invocable: true
 
 # Brand Guidelines — the guided 2×2 elicitation loop
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root, two folders above this file. Claude Code expands it itself.
+
 Most brand-guidelines docs are written by one person guessing, then policed. This skill **builds them by guided choice**: for each brand domain the system proposes a **2×2 of concrete options**, you pick a quadrant and comment, and the choices **accumulate** into a coherent, evidence-traced guidelines section in the corpus. The model proposes the options; **you supply the taste**; code owns the accumulating state and (later) the assembly.
 
 2 declared axes — below pack-writing-rules' 3-7 floor. This SKILL.md carries a summary of the

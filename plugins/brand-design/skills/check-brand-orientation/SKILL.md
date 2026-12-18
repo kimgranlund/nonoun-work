@@ -12,6 +12,8 @@ argument-hint: "[optional focus]"
 
 # check-brand-orientation
 
+**Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
+
 Orient mode: gets your bearings in a brand before doing any work — the right cold-start move when
 handed a brand with no context yet. Posture is surveyor — map first, opine second.
 

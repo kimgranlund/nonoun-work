@@ -11,6 +11,8 @@ user-invocable: true
 
 # Brand Corpus
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root, two folders above this file. Claude Code expands it itself.
+
 A brand is only as coherent as the documents it is stored in. This skill defines **where every
 brand artifact lives**, **how it is named**, and **how it grows**.
 

@@ -55,7 +55,7 @@ Data-visualization directors, the same shape for charts, data stories, dashboard
 - Skills reach each other by relative paths inside `skills/`, so the plugin ships them together. `component-variants`, `wireframe-review` (`scripts/generate-geometry.mjs`) and the inspector panel read `ui-geometry/scripts/derive.mjs`, and `wireframe-review/scripts/check-review-patterns.mjs` imports `findChrome()` from `ui-geometry/scripts/check-emit-browser.mjs` and `chromeFlags()` from `ui-showcase-bento/scripts/check-fixtures.mjs`; moving a skill breaks them.
 - A skill in another plugin is named, never linked: write `dev-tools:closed-loop-run` and the page inside it, not a `../` path that leaves this plugin.
 - `component-variants` (`assets/kit/`) and `wireframe-review` (`scripts/kit.mjs`) ship their own trimmed kits and have no lock.
-- Keep `make-figma-agent-connector` script paths under `${CLAUDE_PLUGIN_ROOT}`, never a user-level skills folder.
+- Keep `make-figma-agent-connector` script paths under `${CLAUDE_PLUGIN_ROOT}`, never a user-level skills folder. Its `**Codex host:**` line under the title says that on Codex `${CLAUDE_PLUGIN_ROOT}` is the plugin root, two folders above the `SKILL.md`, and `$ARGUMENTS` is the user's request text (T-1086).
 - Dated evidence trees (`resources/reports/`) stay out of the plugin; record new evidence in `docs/reports/`.
 - Model, effort and permission lines in the skills are user decisions; keep them as they are.
 
