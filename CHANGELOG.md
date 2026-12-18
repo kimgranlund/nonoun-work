@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.57] - 2026-12-18
+
 ### Fixed
 
 - `brand-design` and `design`: skills that use `${CLAUDE_PLUGIN_ROOT}` or the arguments placeholder open with a Codex host line saying what each means (T-1086).

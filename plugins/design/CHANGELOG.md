@@ -4,6 +4,12 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-18
+
+### Fixed
+
+- `make-figma-agent-connector` is hidden from implicit invocation in Codex as it is in Claude Code (T-1085), and opens with a Codex host line for the plugin-root and arguments placeholders (T-1086).
+
 ## [0.13.2] - 2026-12-17
 
 ### Changed
