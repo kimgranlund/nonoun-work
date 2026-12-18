@@ -1,6 +1,6 @@
 ---
 name: ui-geometry
-description: Derives every length of a UI as a line in a root font size n, by one unit q or exact lines, in four strata (controls, collections, containers, layout). Covers insets, slots, control heights, icons, type scale, marks and rows, frames, curvature κ with concentric radii, focus rings, hit targets, borders, snapping, fluid scale, breakpoints, measure, elevation shadows, control gaps and page grids. Holds measured archetypes (editorial, fashion, instrument, product, marketing, civic, calm, toy, terminal) with dials. Also fits an existing project's components to the nearest system and archetype. Ships unit and exact presets. Use for "what is h at 16px", "radius at κ 0.4", "grid columns at 1280", "a soft 5-layer shadow", "define a size system", "make it feel editorial", "what system does this app use", "fit our components", or the geometry a showcase must follow. NOT for colour (ui-colors), paint or materials (ui-materials), the showcase canvas (ui-showcase-bento), implementing components, typefaces or motion.
+description: Derive or fit every length of a UI (heights, radii, type scale, grids, shadows) from one font size and unit; NOT colour (ui-colors). Also fits an existing project's components to a system. NOT for paint (ui-materials), the showcase canvas (ui-showcase-bento), implementing components, typefaces or motion.
 ---
 
 # UI geometry

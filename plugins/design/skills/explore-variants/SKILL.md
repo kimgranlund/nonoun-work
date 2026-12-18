@@ -1,6 +1,6 @@
 ---
 name: explore-variants
-description: Explore one open question as a set of answers that differ in kind, on one published page, each shown as the thing itself at small scale (a live mock, a diagram, a plan's first moves, a piece of writing), under one shared fixture and stress, with its trade-offs, a comparison, a recommendation, and a per-answer feedback form that copies JSON the user pastes back. Then run the next round from that JSON. Use for "explore N ways to...", "what are our options for...", "how else could we...", "show me directions for...", a UI layout, an architecture, a strategy, a decision, a name, a creative direction, a review of what was built, or when the user pastes explore-variants or ui-explore-variants feedback JSON. NOT for a design whose decisions are mostly unmade (grill), designing one settled approach (architect), mapping what exists (system-atlas), code variants of one settled design (component-variants), whole-page wireframes (wireframe-review), tuning constants (ui-kit-inspector), or building the chosen answer.
+description: Explore one open question as answers that differ in kind ("what are our options for..."); NOT code variants of a settled design (component-variants). Shows each small and live with trade-offs and a feedback form; pasted feedback JSON runs the next round. NOT for unmade designs (grill) or wireframes (wireframe-review).
 ---
 
 # Explore variants

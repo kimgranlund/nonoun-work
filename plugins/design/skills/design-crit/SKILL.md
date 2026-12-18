@@ -1,6 +1,6 @@
 ---
 name: design-crit
-description: Critique product interfaces, workflows, and wireframes using outside-in decomposition and inside-out validation with four sequenced specialist reviewers. Use for design critique and UX review, not ordinary code review or automatic implementation.
+description: Critique interfaces, workflows and wireframes (UX review); NOT ordinary code review or implementing fixes. Runs four sequenced specialist reviewers.
 ---
 
 # Design critique

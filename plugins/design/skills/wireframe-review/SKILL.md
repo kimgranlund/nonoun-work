@@ -1,6 +1,6 @@
 ---
 name: wireframe-review
-description: Create and revise interactive wireframes with meaningful alternatives, on-page annotations, mixed selections and portable JSON feedback. Use for websites and application UI, not ordinary static mockups or code review.
+description: Create and revise interactive wireframes for websites and app UI; NOT static mockups or code review. Offers alternatives, on-page annotations, mixed selections and portable JSON feedback.
 ---
 # Wireframe review
 

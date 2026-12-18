@@ -1,6 +1,6 @@
 ---
 name: fill-worksheet
-description: Build one self-contained worksheet page where a reader approves, edits or writes many small values at once (facts and short copy, one per field) from a spec the project exports, with sourced candidates for facts, up to three drafts for copy, dictionaries with autocomplete that keep entities by id, rules checked live, and a Copy feedback JSON button; then save the pasted JSON, apply it with the project's own tooling, and rebuild with only the open fields. Use for "fill in these facts", "approve these lines", "a worksheet for the missing values", "let me check the copy for every project", or when the user pastes fill-worksheet feedback JSON. NOT for a few whole answers to one open question (explore-variants), whole-page wireframes (wireframe-review), tuning constants (ui-kit-inspector), or writing values back into the project (the project's own tooling does that).
+description: Build a worksheet page where a reader approves or writes many small values (facts, short copy) at once; NOT one open question (explore-variants). Fields come from a project spec with sourced candidates and live rules; pasted feedback JSON is applied by the project's tooling. NOT for wireframes (wireframe-review).
 ---
 
 # Fill worksheet
