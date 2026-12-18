@@ -651,3 +651,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed.
 - decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic.
+
+## T-1074: rsi skills fit the listing (2026-12-17)
+
+- note: plugins/rsi/skills/stance-catalog/SKILL.md:7 description still says "never user-invoked" while the skill is now user-only (`user-invocable: true`, model hidden); wording contradicts the new visibility.
+- note: no builder report was present in the artifacts dir; the council-protocol preload exception is documented only in plugins/rsi/AGENTS.md.

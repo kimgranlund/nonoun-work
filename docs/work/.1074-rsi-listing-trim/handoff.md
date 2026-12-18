@@ -3,7 +3,7 @@ id: T-1074
 issue: 225
 title: "rsi skills fit the listing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,16 @@ Bring the `rsi` plugin's share of the Claude skill listing under 800 characters,
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 - The checks named in `plugins/rsi/AGENTS.md` pass.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: a13d2d9d74b5
+- Changed: see commits
+- Commits: 0c911eb T-1074: rsi skills fit the listing; be37a6a T-1074: record lane T-1074-t1074
+- Check: 1 Inventory sum of rsi model-invocable description_characters is at most 800: pass
+- Check: 2 User-only skills have `disable-model-invocation: true`, others stay model-invocable: pass
+- Check: 3 has_not_clause does not drop for any skill: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints PASS and `claude plugin validate .` passes: pass
+- Check: 5 Checks named in plugins/rsi/AGENTS.md pass: pass
+- Follow-up: note: plugins/rsi/skills/stance-catalog/SKILL.md:7 description still says... -> notes.md
+- Follow-up: note: no builder report was present in the artifacts dir; the... -> notes.md
