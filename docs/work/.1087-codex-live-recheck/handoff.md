@@ -3,7 +3,7 @@ id: T-1087
 issue: 241
 title: "Live Codex check of the trimmed listing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1085]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,15 @@ A fresh Codex session shows the marketplace as the 1.0.55 trim intends: visible 
 - The new dated section in `docs/references/plugin-compatibility.md` marks each claim [V] with its log file, or [U].
 - `~/.codex/config.toml` is byte-identical to its pre-run copy (`cmp` exits 0, recorded in the undo log).
 - `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d707b3195e70
+- Changed: see commits
+- Commits: b097e08 T-1087: live Codex check of the trimmed listing; 75aae9e T-1087: record lane T-1087-t1087
+- Check: 1 The new dated section in `docs/references/plugin-compatibility.md` marks each claim [V] with its ...: pass
+- Check: 2 `~/.codex/config.toml` is byte-identical to its pre-run copy (`cmp` exits 0, recorded in the undo...: pass
+- Check: 3 `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors: pass
+- Follow-up: note: redck.py deviations printed no process deviation: lines, and the... -> notes.md
+- Follow-up: note: the logs the new section cites are git-ignored and live in the main... -> notes.md
+- Follow-up: note: plugin-compatibility.md:35 says the project was "under the... -> notes.md

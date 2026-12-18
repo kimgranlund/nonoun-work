@@ -713,3 +713,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1085: Hide make-figma-agent-connector from Codex implicit invocation (2026-12-18)
 
 - note: plugins/design/skills/make-figma-agent-connector/SKILL.md still fails validate_cross_harness.py with 3 Claude-only token errors (pre-existing, not named by this ticket).
+
+## T-1087: Live Codex check of the trimmed listing (2026-12-18)
+
+- note: `redck.py deviations` printed no `process deviation:` lines, and the handoff has no `(red)` criteria.
+- note: the logs the new section cites are git-ignored and live in the main checkout's `.sdlc/runtime/tasks/1087-codex-live-recheck/`. They are not in this lane tree. That matches the repo's records convention and the section's own wording, but the logs will not travel with a commit.
+- note: `plugin-compatibility.md:35` says the project was "under the git-ignored records dir" (`.../1087-codex-live-recheck/proj`), which matches the app-server `cwds` in `10-appserver-skills-hooks.json`.
