@@ -3,7 +3,7 @@ id: T-1075
 issue: 226
 title: "dev-tools skills fit the listing; macos-build-and-verify user-only"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,14 @@ Bring the `dev-tools` plugin's share of the Claude skill listing under 2000 char
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 - The checks named in `plugins/dev-tools/AGENTS.md` pass.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 7f360eb0638d
+- Changed: see commits
+- Commits: c5c31ec T-1075: dev-tools skills fit the listing; macos-build-and-verify user-only; a42a694 T-1075: record lane T-1075-t1075
+- Check: 1 Sum of description_characters over model-invocable dev-tools skills at most 2000: pass
+- Check: 2 macos-build-and-verify user-only, all others stay model-invocable: pass
+- Check: 3 has_not_clause does not drop for any skill: pass
+- Check: 4 check-packaging prints PASS and claude plugin validate passes: pass
+- Check: 5 Checks named in plugins/dev-tools/AGENTS.md pass: pass
