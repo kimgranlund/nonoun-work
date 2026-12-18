@@ -1,6 +1,6 @@
 ---
 name: ui-frameworks
-description: Creates a UI kit in a project - light-DOM custom elements (or React, or Svelte 5) with plain CSS recipes, built on a signals foundation, covering the WAI-ARIA APG patterns (button, checkbox, switch, radio group, tabs, menu, listbox, combobox, tree, dialog, tooltip, slider, spinbutton, grid, carousel, text field, form field and more) plus select, date field, calendar, popover, toast, drawer, progress, file field and more, each with a manifest, overridable tokens such as --button-face, every ARIA and native state styled, and forced-colours rules. Tokens come from ui-colors, ui-geometry and ui-materials. Use for "create a UI kit", "add a tabs component", "give me accessible web components", "a Panda preset for the kit", or to extend or restyle a kit this skill made. NOT for colours or palettes (ui-colors), lengths and radii (ui-geometry), paint and materials (ui-materials), one-off interaction code (ui-interaction-dev), a showcase page (ui-showcase-bento), or components for another design system's own kit.
+description: Create or extend a UI kit of accessible components (custom elements, React or Svelte 5, WAI-ARIA APG patterns); NOT colours (ui-colors). Plain CSS recipes, manifests, overridable tokens, every state styled. NOT for lengths (ui-geometry), one-off interaction code (ui-interaction-dev) or another system's kit.
 ---
 
 # UI frameworks

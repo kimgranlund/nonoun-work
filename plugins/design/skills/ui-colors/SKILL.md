@@ -1,6 +1,6 @@
 ---
 name: ui-colors
-description: Generate HCT color - source palettes (Base 050–950, Primes, balanced sets) or a full light/dark color system for a design system, with APCA-placed 12-step ramps, alpha steps, roles, brand anchors, contrast-solved solids, chart data series that hold in every mode, a per-mode report of which pairs fail and a specimen sheet. Not for paint, glass or materials (ui-materials), lengths, radii or shadow geometry (ui-geometry) or a multi-source showcase (ui-showcase-bento).
+description: Generate HCT palettes or a full light/dark color system (APCA ramps, roles, chart series, contrast report); NOT paint or materials (ui-materials). NOT for lengths (ui-geometry) or a showcase (ui-showcase-bento).
 ---
 # UI colors
 

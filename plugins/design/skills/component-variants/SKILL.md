@@ -1,6 +1,6 @@
 ---
 name: component-variants
-description: Generate working UI component implementation alternatives in a lightweight interactive comparison page, with per-variant notes and copyable feedback for the agent session. Use when an author wants to compare, mix, or refine component designs; not for whole-site wireframing or ordinary code review.
+description: Compare working implementation alternatives of one UI component on one page; NOT whole-site wireframes (wireframe-review). Adds per-variant notes and copyable feedback to mix or refine designs. NOT for code review.
 ---
 
 # Component variants

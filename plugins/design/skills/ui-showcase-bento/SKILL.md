@@ -1,6 +1,6 @@
 ---
 name: ui-showcase-bento
-description: Generate bento showcases - a fixed canvas of labelled groups and specimens, packed to fit with nothing scaled down, built from one or more sources (a UI skill such as ui-geometry, ui-colors or ui-materials, a framework such as shadcn or MUI, or a brand), with mode, material and anatomy switches and an in-page checker for overflow, clipping, scaling, labels, left edges and boxes that must not move between switches. Use for "make a showcase", "specimen sheet", "bento of our components", "show the system on one page", or a showcase combining geometry, colour and materials. NOT for deriving lengths (ui-geometry), colours (ui-colors) or paint (ui-materials), or a colours-only sheet (ui-colors makes its own); NOT for a jig that tunes a system's constants (ui-kit-inspector), comparing implementation alternatives of one component (component-variants), wireframes (wireframe-review) or documenting a brand system as audited sheets (brand-system-sheets); NOT for implementing a component library.
+description: Generate a bento showcase, a fixed canvas of labelled specimens from UI skills, a framework or a brand; NOT deriving the system (ui-geometry, ui-colors, ui-materials). Packs to fit with a layout checker. NOT for a jig (ui-kit-inspector), component-variants, wireframes (wireframe-review) or brand sheets (brand-system-sheets).
 ---
 
 # UI showcase bento

@@ -1,6 +1,6 @@
 ---
 name: ui-kit-inspector
-description: Design and build a jig, a live panel that tunes the constants of a UI system on a real canvas and hands the result back as a portable change set, for any project or framework, but not plain Storybook stories, a design-token build pipeline or an ordinary settings page. Use when asked for a jig, an inspector panel, a token tuner, a design-system playground or a tweak panel, of kind system, component, layout or theme, or when checking one that exists.
+description: Design and build a jig, a live panel that tunes a UI system's constants on a real canvas; NOT plain Storybook stories or a token pipeline. Returns a portable change set or checks an existing jig. NOT for an ordinary settings page.
 ---
 
 # UI kit inspector

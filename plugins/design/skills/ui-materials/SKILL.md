@@ -1,6 +1,6 @@
 ---
 name: ui-materials
-description: Paint UI parts in any material (Flat, Physical, Frosted glass, Glass, Outline, or any mix of four settings) and build components that render correctly in all of them. A part is described by layer, relief and face; a material is a preset of lighting, transmission, delineation and chroma. Covers the light model, frosted and clear glass with refraction, line and mono rendering, the material-token contract and its palette inputs, component construction, and the material brief for a showcase. Use when designing or extending a material system, adding a material, or building a component that must work across materials. Every length comes from ui-geometry; this skill owns paint only. NOT for colours or palettes (ui-colors), lengths, radii or shadow geometry (ui-geometry), the showcase canvas and its packing (ui-showcase-bento), or one system's token names (that system's skill, e.g. instrumental-modernism).
+description: Paint UI parts in any material (Flat, Physical, Frosted glass, Glass, Outline or a mix) and build components for all; NOT colours (ui-colors). Covers the light model, glass and the material-token contract. NOT for lengths (ui-geometry), the showcase canvas and its packing (ui-showcase-bento), or one system's token names.
 ---
 
 # UI materials

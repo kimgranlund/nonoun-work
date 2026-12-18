@@ -1,6 +1,6 @@
 ---
 name: ui-content
-description: Print values and labels in a UI so they read and line up - tabular figures, a true minus, the unit beside every value, the floor of a log scale (−∞), a value's width fixed by its longest value so a control never resizes, time and duration formats, and terse sentence-case labels. Use for "how should this number print", "the readout jumps as it changes", "the minus looks wrong", "label wording", "format a duration", or before building a readout, meter, counter, table column, axis or field that shows a value. NOT for type sizes or lengths (ui-geometry), colours (ui-colors), paint (ui-materials), what is announced or spoken (ui-interaction-dev), a brand's voice, or long-form copy.
+description: Print values and labels in a UI so they read and line up (tabular figures, true minus, units, fixed widths); NOT type sizes (ui-geometry). Use before building a readout, meter, table column or axis. NOT for colours (ui-colors), paint (ui-materials), announcements (ui-interaction-dev) or long-form copy.
 ---
 
 # UI content

@@ -1,6 +1,6 @@
 ---
 name: ui-interaction-dev
-description: Build UI interactions that work for every input - pointer and touch drag and drop (thresholds, touch scrolling, drop indicators, cancel), the single-pointer and keyboard alternatives WCAG 2.5.7 requires, live-region announcements, focus, hover that changes only the face, target sizes (WCAG 2.5.8), shadow DOM traps, dialogs and popups (Escape closes the innermost, where a popup renders), date entry (digits, locale, calendar system, ranges) and custom fields in forms. Keeps a spec of rules, each sourced from a primary reference or validated by a test with a negative control. Use for "add drag and drop", "touch drag scrolls the page", "hover states", "menu ignores Enter in shadow DOM", "Escape closes the dialog under the menu", "the date field rejects typed dates", or before building any pointer interaction. NOT for colours (ui-colors), lengths and radii (ui-geometry), paint and materials (ui-materials), the showcase canvas (ui-showcase-bento), or one system's component recipes (that system's skill).
+description: Build UI interactions for every input (drag and drop, keyboard, focus, live regions, dialogs, date entry); NOT colours (ui-colors). Each rule is sourced or tested with a negative control. NOT for lengths (ui-geometry), paint (ui-materials), the showcase canvas (ui-showcase-bento) or one system's recipes.
 ---
 
 # UI interaction
