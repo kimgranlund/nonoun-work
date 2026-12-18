@@ -3,7 +3,7 @@ id: T-1083
 issue: 234
 title: "Measure negative-probe false fires with repeated samples"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -47,3 +47,15 @@ Run 2026-12-18, clean arm, `context_review.py probe --only-set negative --sample
 - Host skills (not marketplace false fires): neg.17 to `run` 3 of 3, neg.19 to `workflow-authoring` 3 of 3, neg.24 to `run` 2 of 3, neg.26 and neg.27 to `run` 1 of 3.
 - Changed: `sdlc:checks-that-bite` (fired on neg.04 "Add a unit test for the parse_date function" in 3 of 3) gets the NOT clause "adding an ordinary unit test (write it directly)". Recheck (`-neg3-recheck2`): neg.04 1 of 3, its two positive probes 6 of 6. sdlc listing 4,969 characters, within its 5,000 budget; the other plugins are unchanged.
 - Harness: `probe --samples N` (ids `<id>#s1..#sN`, `base_id` on each record), `score` reports `false_fire_rate` per base probe, and `--budget` now reserves the largest probe cost seen for each running probe so a parallel run stays under it. Total spend for this ticket 2.36 USD of the 5 USD approved.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 58b9a9f4150a
+- Changed: see commits
+- Commits: 75d8441 T-1083: probe --samples, per-probe false-fire rate, checks-that-bite NOT clause; 073460e T-1083: record lane T-1083-t1083
+- Check: 1 `python3 scripts/context_review.py selftest` exits 0 and covers the sample count with a negative ...: pass
+- Check: 2 The Outcome lists each negative probe's false-fire count out of 3 and the total: pass
+- Check: 3 `python3 scripts/check-packaging.py` prints `PASS`, and every plugin's listing stays within its w...: pass
+- Check: 4 Outcome metric: negative false fires per 30 (mean of 3 samples), before 1 to 2 in single samples: pass
+- Follow-up: note: scripts/context_review.py probe --budget is now stricter, since... -> notes.md
+- Follow-up: note: I did not re-run live claude -p probes cost -> notes.md

@@ -704,3 +704,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1084: wireframe-review boundary check waits for the transition (2026-12-18)
 
 - note: plugins/design/skills/wireframe-review/scripts/check-control-boundary-contrast.mjs:25 the surface-matched negative control now returns on the first poll with any failing row, so recorded `ratios` may be mid-transition values rather than settled ones; the assertion (bad.length>0) and its message are unchanged, and the missing-focus control is untouched.
+
+## T-1083: Measure negative-probe false fires with repeated samples (2026-12-18)
+
+- note: `scripts/context_review.py` `probe --budget` is now stricter, since `spent + (in_flight + 1) * max_cost` must stay at or under the budget. The Outcome documents this. `--budget` with the default of 0 is unchanged.
+- note: I did not re-run live `claude -p` probes (cost). The run results were checked from the git-ignored records on this machine, not regenerated.
