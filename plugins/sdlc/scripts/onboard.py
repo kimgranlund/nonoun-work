@@ -778,7 +778,7 @@ Model.__doc__ = ('name: repository folder name. topics: list of Topic with one o
                  'typed: docs/layout.md declares typed folder files, so the typed set renders (T-0996).')
 NO_SDLC_LINE = 'SDLC tickets are not set up here: the repository has no `.sdlc/` folder.'
 Topic = collections.namedtuple('Topic', 'name docs readme')
-Home = collections.namedtuple('Home', 'path readme entry', defaults=(False,))
+Home = collections.namedtuple('Home', 'path readme entry context', defaults=(False, False))
 NESTED_LINK_CAP = 20
 
 
@@ -886,7 +886,9 @@ def render_templates(model):
     for home in model.homes:
         # A declared repo links a home's own CONTEXT.md even beside a README.md: a contract loads on neither host,
         # so its parent link is its only route. An undeclared repo keeps the 1.0.21 README link.
-        if home.readme and not (v2 and home.entry):
+        if typed and home.context and not home.entry:  # T-1061: the route to a home's CONTEXT.md (docs_check D-19)
+            home_lines.append(_link(home.path, home.path + CONTRACT))
+        elif home.readme and not (v2 and home.entry):
             home_lines.append(_link(home.path, home.path + 'README.md'))
         elif home.entry:
             home_lines.append(_link(home.path, _entry(model, home.path.rstrip('/'))))
@@ -1014,7 +1016,8 @@ def build_model(root, layout, documents, sdlc_config=None, planned=()):
     kept = frozenset(t.name for t in nested if _frozen(layout.frozen, 'docs/%s/%s' % (t.name, own)))
     entries = {t.name + '/' for t in nested if t.name not in kept
                or t.name in contracts or os.path.isfile(os.path.join(root, 'docs', t.name, 'AGENTS.md'))}
-    home_list = [Home(h, os.path.isfile(os.path.join(root, 'docs', h, 'README.md')), h in entries)
+    home_list = [Home(h, os.path.isfile(os.path.join(root, 'docs', h, 'README.md')), h in entries,
+                      os.path.isfile(os.path.join(root, 'docs', h, CONTRACT)) or 'docs/' + h + CONTRACT in planned)
                  for h in homes if os.path.isdir(os.path.join(root, 'docs', h))
                  or any(p.startswith('docs/' + h) for p in planned)]
     name = os.path.basename(os.path.normpath(root))
@@ -1322,12 +1325,14 @@ def legacy_hint(root):
 
 # ---------------------------------------------------------------- routes block (T-0996)
 
-# The root AGENTS.md declares each folder's typed files between its own markers, apart from the managed block
-# (docs/specs/repo-onboarding/icm-layout.md, Routes block). Source set: the typed files git lists (tracked or
-# untracked, not ignored) under .sdlc/ and docs/, plus the files setup is about to write; .sdlc/runtime/, the
-# per-checkout .sdlc/messages/ and .sdlc/supervisor/, and ticket and task folders are left out.
+# The root AGENTS.md declares the typed files of each top-level routed folder between its own markers, apart from
+# the managed block (docs/specs/repo-onboarding/icm-layout.md, Routes block). Source set: the typed files git lists
+# (tracked or untracked, not ignored) under .sdlc/ and docs/, plus the files setup is about to write; .sdlc/runtime/,
+# the per-checkout .sdlc/messages/ and .sdlc/supervisor/, and ticket and task folders are left out. A nested folder
+# of the set is reached from its parent's CONTEXT.md or INDEX.md (route_parent; docs_check.py D-19), not the block
+# (T-1061, v2).
 ROUTES_PATH = 'AGENTS.md'
-ROUTES_VERSION = 1
+ROUTES_VERSION = 2
 ROUTES_START = '<!-- sdlc:routes:start v%d sha256:%s -->'
 ROUTES_START_PREFIX = '<!-- sdlc:routes:start'
 ROUTES_END = '<!-- sdlc:routes:end -->'
@@ -1358,6 +1363,30 @@ def route_sources(paths):
     return sorted(out)
 
 
+ROUTE_PARENT_FILES = ('CONTEXT.md', 'INDEX.md')  # the entry files that route a parent to its child folders
+
+
+def route_parent(folder, files):
+    """The nearest folder above folder (posix, relative to the root) that holds a CONTEXT.md or INDEX.md among files
+    (route_sources output); None when there is none, so folder is a top-level routed folder (T-1061). Every folder
+    under .sdlc/ has None: its parent's entry file is a block tickets.py generates, so the routes block keeps it."""
+    if folder.startswith('.sdlc/'):
+        return None
+    parts = folder.split('/')
+    for i in range(len(parts) - 1, 0, -1):
+        above = '/'.join(parts[:i])
+        if any(above + '/' + name in files for name in ROUTE_PARENT_FILES):
+            return above
+    return None
+
+
+def route_top(files):
+    """The files among files (route_sources output) whose folder has no route_parent: the ones the routes block
+    links. render_routes and docs_check.py D-16 both use it; D-19 checks the rest are linked from their parent."""
+    found = set(files)
+    return [p for p in files if route_parent(p.rsplit('/', 1)[0], found) is None]
+
+
 def _visible(root):
     """Files git lists in root, tracked or untracked and not ignored, that exist on disk."""
     r = subprocess.run(['git', '-C', root, 'ls-files', '-z', '-c', '-o', '--exclude-standard'],
@@ -1367,11 +1396,12 @@ def _visible(root):
 
 
 def render_routes(root, planned=()):
-    """The routes block (markers included) for root: one line per folder of route_sources over the git-visible
-    files and planned (paths setup is about to write), sorted by path, naming the typed files there in
-    roots.TYPED_FILES order, each link relative to the root. The fixed mailbox entry MAILBOX_ROUTE is added whenever
-    .sdlc/config exists or is planned, whether or not the mailbox is on disk, so a lane renders the same block."""
-    files = route_sources(set(_visible(root)) | set(planned))
+    """The routes block (markers included) for root: one line per top-level folder (route_top) of route_sources over
+    the git-visible files and planned (paths setup is about to write), sorted by path, naming the typed files there
+    in roots.TYPED_FILES order, each link relative to the root. The fixed mailbox entry MAILBOX_ROUTE is added
+    whenever .sdlc/config exists or is planned, whether or not the mailbox is on disk, so a lane renders the same
+    block."""
+    files = route_top(route_sources(set(_visible(root)) | set(planned)))
     if SDLC_CONFIG_PATH in planned or os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
         files.append(MAILBOX_ROUTE)
     lines = []
@@ -3143,8 +3173,8 @@ def _gate_create(impl, seed, typed):
             expect(instructions.startswith('# Working in .sdlc\n\n## Procedures\n') and '## Procedures' not in router
                    and '](INSTRUCTIONS.md)' in router and '`supervisor/CONTEXT.md`' in router,
                    'typed .sdlc/ router files: %r %r' % (router[-300:], instructions[:80]))
-            expect('- [`tickets/`]' not in _text(root, 'docs/INDEX.md') and '- `tickets/`\n' in _text(root, 'docs/INDEX.md'),
-                   'docs/INDEX.md does not list the work root setup wrote: %r' % _text(root, 'docs/INDEX.md'))
+            expect('- [tickets/](tickets/CONTEXT.md)\n' in _text(root, 'docs/INDEX.md'),  # T-1061: D-19's route
+                   'docs/INDEX.md does not link the work root setup wrote: %r' % _text(root, 'docs/INDEX.md'))
         before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == ROOT_STARTER, 'AGENTS.md: starter text is %r' % before)
         routes = '\n' + render_routes(root) if typed else ''
@@ -3173,7 +3203,7 @@ def _gate_create(impl, seed, typed):
             contributing = _parts(_text(root, 'docs/CONTRIBUTING.md'), 'docs/CONTRIBUTING.md')[1].text
             expect(TYPED_STEP3 in contributing and CONTRACT_STEP3 not in contributing,
                    'docs/CONTRIBUTING.md: step 3 does not say INDEX.md is generated')
-            expect(_parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')[1].text == '## Contents\n\n- `tickets/`\n',
+            expect(_parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')[1].text == '## Contents\n\n- [tickets/](tickets/CONTEXT.md)\n',
                    'docs/INDEX.md: contents in an empty fixture (the work root setup wrote)')
         else:
             expect(CONTRACT_STEP3 in block.text and DOCS_STEP3 not in block.text, '%s: step 3 does not name CONTEXT.md' % docs)
@@ -3223,10 +3253,10 @@ def _gate_create(impl, seed, typed):
             expect(before == '' and after == '' and block.text == contents, 'typed topic INDEX.md is %r' % block.text)
             _, block, _ = _parts(_text(root, 'docs/INDEX.md'), 'docs/INDEX.md')
             expect(block.text == '## Contents\n\n' + RICH_CONTENTS.replace('alpha/AGENTS.md', 'alpha/INDEX.md')
-                   .replace('- [beta/only.md](beta/only.md)\n', '- [beta/only.md](beta/only.md)\n- `tickets/`\n'),
+                   .replace('- [beta/only.md](beta/only.md)\n', '- [beta/only.md](beta/only.md)\n- [tickets/](tickets/CONTEXT.md)\n'),
                    'docs/INDEX.md contents: %r' % block.text)
-            expect('- `docs/alpha/`: [CONTEXT.md](docs/alpha/CONTEXT.md) first; [INDEX.md](docs/alpha/INDEX.md) to find '
-                   'a file\n' in _text(root, 'AGENTS.md'), 'the routes block does not declare docs/alpha/')
+            expect('docs/alpha/' not in _text(root, 'AGENTS.md'),  # T-1061: docs/INDEX.md routes to the nested folder
+                   'the routes block declares the nested docs/alpha/')
         else:
             before, block, after = _parts(_text(root, 'docs/alpha/' + CONTRACT), 'docs/alpha/' + CONTRACT)
             expect(before == working, 'topic contract starter is %r' % before)
@@ -3257,11 +3287,23 @@ def _render_routes_unfiltered(root, planned=()):
         route_sources = real
 
 
+def _render_routes_nested(root, planned=()):
+    """Defect variant: the v1 routes block, one line per typed folder, nested ones too (T-1061)."""
+    global route_top
+    real = route_top
+    route_top = lambda files: files  # noqa: E731
+    try:
+        return render_routes(root, planned)
+    finally:
+        route_top = real
+
+
 def gate_routes(impl):
     """The routes block (T-0996): setup --init in a typed repo creates it after the root block, declaring the typed
     files it writes; --dry-run shows it and writes nothing; a second run is a no-op; a new typed file makes it stale
     and setup without --init refreshes it; refresh_routes creates, replaces and returns False when current; the
-    per-checkout folders, .sdlc/runtime/ and ticket folders are left out; a v2 repo gets no block and check labels it."""
+    per-checkout folders, .sdlc/runtime/, ticket folders and nested docs/ folders (T-1061) are left out, and
+    docs/INDEX.md links a home's CONTEXT.md even beside a README.md; a v2 repo gets no block and check labels it."""
     sdlc_line = '- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; [INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there'
     mailbox_line = '- `.sdlc/messages/`: [CONTEXT.md](.sdlc/messages/CONTEXT.md) first'
     with _fixture() as root:
@@ -3285,15 +3327,17 @@ def gate_routes(impl):
         for path in ('.sdlc/runtime/tasks/x/CONTEXT.md', '.sdlc/messages/new/INDEX.md', '.sdlc/supervisor/CONTEXT.md',
                      'docs/tickets/0001-x/CONTEXT.md', 'docs/tickets/.0002-y/INDEX.md'):
             _put(root, path, '# x\n')
-        _put(root, 'docs/tickets/INSTRUCTIONS.md', '# rules\n')
+        _put(root, 'docs/tickets/INSTRUCTIONS.md', '# rules\n')  # nested: docs/INDEX.md routes to it (T-1061)
+        _put(root, 'docs/INSTRUCTIONS.md', '# rules\n')
         rc, out, err = _call(run_check, root, impl)
         expect(rc != 0 and 'stale AGENTS.md routes block' in out.splitlines(), 'new typed files: check printed %r' % out)
         rc, out, err = _call(run_setup, root, impl)
         text = _text(root, ROUTES_PATH)
         text = text[text.find(ROUTES_HEADING):]
         expect(rc == 0 and 'updated AGENTS.md' in out.splitlines() and sdlc_line + '\n' in text
-               and '[INSTRUCTIONS.md](docs/tickets/INSTRUCTIONS.md) before working there\n' in text
-               and not any(word in text for word in ('runtime', 'messages/new', 'supervisor', '0001-x', '0002-y')),
+               and '[INSTRUCTIONS.md](docs/INSTRUCTIONS.md) before working there; ' in text
+               and not any(word in text for word in ('runtime', 'messages/new', 'supervisor', '0001-x', '0002-y',
+                                                     'docs/tickets/')),
                'refresh without --init: %r %r' % (out, text))
         rc, out, err = _call(run_check, root, impl)
         expect(rc == 0 and 'current AGENTS.md routes block' in out.splitlines(), 'after refresh: check printed %r' % out)
@@ -3310,6 +3354,10 @@ def gate_routes(impl):
                == ['docs/reports/2026-10-05-run/CONTEXT.md'], 'a dated report folder was read as a ticket folder')
         expect(refresh_routes(root) and _text(root, ROUTES_PATH) == ROOT_STARTER + '\n' + render_routes(root),
                'refresh_routes did not append the block: %r' % _text(root, ROUTES_PATH))
+        _put(root, 'docs/tickets/README.md', '# Tickets\n')
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0 and '- [tickets/](tickets/CONTEXT.md)\n' in _text(root, 'docs/INDEX.md'),
+               'a home with a README.md: docs/INDEX.md is %r' % _text(root, 'docs/INDEX.md'))
     with _fixture(V2_LAYOUT) as root:
         _call(run_setup, root, impl, init=True)
         snap = _snapshot(root)
@@ -4682,6 +4730,13 @@ def gate_migrate_topics(run):
             expect(not left, 'topics apply: pairs left: %s' % left)
             _expect_check_clean(root, 'topics apply')
             here = os.path.dirname(os.path.abspath(__file__))
+            r = subprocess.run([sys.executable, os.path.join(here, 'docs_check.py')], cwd=root, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, universal_newlines=True)
+            errors = [line for line in r.stdout.splitlines() if line.startswith('error ')]
+            expect(r.returncode == 1 and len(errors) == 1 and errors[0].startswith('error D-19 %s/' % EVIDENCE),
+                   'topics apply: the moved evidence folder is not the one D-19 (T-1061): %r' % errors)
+            with open(os.path.join(root, 'docs', 'reports', CONTRACT), 'a') as f:
+                f.write('\n- [2026-01-01-a/](2026-01-01-a/CONTEXT.md)\n')
             for script, args in (('docs_check.py', ()), ('tickets.py', ('--root', '.sdlc', 'check'))):
                 r = subprocess.run([sys.executable, os.path.join(here, script)] + list(args), cwd=root,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
@@ -4843,6 +4898,7 @@ GATES = [
     ('routes', gate_routes, REAL, [
         ('declares only files on disk', REAL._replace(routes=lambda root, planned=(): render_routes(root))),
         ('declares the per-checkout folders', REAL._replace(routes=_render_routes_unfiltered)),
+        ('declares the nested folders', REAL._replace(routes=_render_routes_nested)),
     ]),
     ('nested-entries', gate_nested_entries, REAL, [
         ('creates no entry for a home or a topic under a home', REAL._replace(render=_render_without_nested)),

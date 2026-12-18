@@ -252,15 +252,15 @@ The mailbox keeps `CONTEXT.md` alone because every message stamps `protocol: .sd
 
 ### Routes block
 
-The root `AGENTS.md` (which the root `CLAUDE.md` imports, so both hosts get it) declares each subfolder's entry files by type, and an agent reaches a subfolder's entry file only through that declaration. The block sits between its own markers, `<!-- sdlc:routes:start v1 sha256:<12 hex> -->` and `<!-- sdlc:routes:end -->`, separate from the `sdlc:managed` block: `_find_block` (`onboard.py:1020-1058`) refuses a file with two managed blocks, and this repository's root `AGENTS.md` has no managed block.
+The root `AGENTS.md` (which the root `CLAUDE.md` imports, so both hosts get it) declares the entry files of each top-level routed folder by type, and an agent reaches a nested folder's entry file from its parent's `CONTEXT.md` or `INDEX.md` (v2, T-1061; v1 listed every folder). The block sits between its own markers, `<!-- sdlc:routes:start v2 sha256:<12 hex> -->` and `<!-- sdlc:routes:end -->`, separate from the `sdlc:managed` block: `_find_block` (`onboard.py:1020-1058`) refuses a file with two managed blocks, and this repository's root `AGENTS.md` has no managed block.
 
-Body: a `## Folder routes` heading, then one list line per folder, sorted by path:
+Body: a `## Folder routes` heading, then one list line per top-level routed folder, sorted by path:
 
 ```
 - `<folder>/`: [CONTEXT.md](<folder>/CONTEXT.md) first; [INDEX.md](<folder>/INDEX.md) to find a file; [INSTRUCTIONS.md](<folder>/INSTRUCTIONS.md) before working there; [CONTRIBUTING.md](<folder>/CONTRIBUTING.md) before adding or changing a file there
 ```
 
-Only the files that exist are listed, and every link is relative to the root.
+Only the files that exist are listed, and every link is relative to the root. A top-level routed folder is one with no parent (`onboard.route_parent`): no folder above it in the source set holds a `CONTEXT.md` or `INDEX.md`. So `docs/` and `.sdlc/` are top-level, every folder under `.sdlc/` is too (its parent's entry file is a block `tickets.py` generates), and a typed folder under `docs/` is nested whenever a folder above it is typed. Generated `docs/INDEX.md` Contents links each home that has a `CONTEXT.md`, so a fresh setup routes its work root.
 
 Source set: the typed files that `git ls-files -co --exclude-standard` lists under `.sdlc/` and `docs/`, plus the files setup is about to write. Left out: `.sdlc/runtime/`, ticket and task folders, and the per-checkout state folders `.sdlc/messages/` and `.sdlc/supervisor/` (both live only in the main checkout and every worktree shares them, `supervisor.py:226`; the mailbox ignores itself with a `*` `.gitignore`, `messages.py:196`).
 
@@ -270,11 +270,12 @@ One fixed entry is added on top: `.sdlc/messages/CONTEXT.md`, declared in every 
 
 Typed repos only, in `docs_check.py`, over the same source set:
 
-- D-16 error: a typed file in the source set that the routes block does not link, plus `.sdlc/messages/CONTEXT.md` when it is on disk.
+- D-16 error: a typed file of a top-level routed folder in the source set that the routes block does not link, plus `.sdlc/messages/CONTEXT.md` when it is on disk.
 - D-17 error, reported on `AGENTS.md`: a routes-block link whose target does not exist. The one exemption is the fixed mailbox entry when absent, because a lane checkout has no mailbox.
 - D-18 error: an `AGENTS.md` or `CLAUDE.md` under `.sdlc/` or `docs/` (on disk, `.sdlc/runtime/` excluded).
+- D-19 error (T-1061): a nested typed folder whose parent's `CONTEXT.md` and `INDEX.md` link none of its typed files (fenced blocks and code spans do not count). A report evidence folder moved by `migrate-context --path` gets one until `docs/reports/CONTEXT.md` links it.
 
-The environment switch `DOCS_CHECK_SELFTEST_NO_TYPED=1` turns all three off, the copy without the check for the selftest negative controls (the pattern of `INVENTORY_SELFTEST_NO_CONTEXT`, `inventory.py:173`).
+The environment switch `DOCS_CHECK_SELFTEST_NO_TYPED=1` turns all four off, the copy without the check for the selftest negative controls (the pattern of `INVENTORY_SELFTEST_NO_CONTEXT`, `inventory.py:173`).
 
 ### Legacy router values
 

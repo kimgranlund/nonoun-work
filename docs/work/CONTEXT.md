@@ -5,3 +5,8 @@ This folder is the SDLC work root: ticket and task folders, the generated `ROADM
 
 Stage counts and the open tickets: `## Stages` in `ROADMAP.md`.
 <!-- sdlc:managed:end -->
+
+## Subfolders
+
+- [evals/](evals/CONTEXT.md): dated model and effort experiments.
+- [proposals/](proposals/CONTEXT.md): candidate changes mined from past runs.
