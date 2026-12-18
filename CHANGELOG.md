@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `scripts/check-packaging.py` fails when a shipped skill runs a script through a personal `~/.claude/skills/<name>/scripts/` path, naming the file and line (T-1066).
 - `dev-tools`: `port-zombie-sweep` runs `sweep.py` from its own folder, and `skill-report-card` writes to a `mktemp -d` folder and its tests use the platform temp dir, so both work without a personal copy and off macOS (T-1065, context review C1 and C2).
 - `design`: `ui-materials` runs its check and request scripts from its own folder instead of a personal `~/.claude/skills` copy, and `wireframe-review` stages builds in a `mktemp -d` folder instead of macOS-only `/private/tmp` (T-1064, context review C1 and C2).
 
