@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🔵 ready |
+| T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
 | T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
 | T-1068 | [1068-hook-loss-surfaces](https://github.com/kimgranlund/nonoun-work/issues/219) | plugin-compatibility names hook loss per surface | chore | L1 | P2 | none | 🟡 claimed |
