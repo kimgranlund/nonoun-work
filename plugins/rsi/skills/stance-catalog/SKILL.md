@@ -9,8 +9,8 @@ description: >-
 species: facts
 tier: paged
 cadence: on-ratified-design-amendment
-disable-model-invocation: false
-user-invocable: false
+disable-model-invocation: true
+user-invocable: true
 ---
 # stance-catalog
 

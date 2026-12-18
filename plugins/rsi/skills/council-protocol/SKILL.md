@@ -1,12 +1,10 @@
 ---
 name: council-protocol
 description: >-
-  The round contract every blind Council participant works under: the Position and Field
-  schemas, the three hard gates (never address another participant, return exactly one Position
-  record, never concede without a claim id and evidence), stance-as-prior discipline, and the
-  mandatory verification assignment. Preloaded into framer and researcher agents; never
-  user-invoked. NOT the stance postures and diversity constraint (stance-catalog, conductor-only)
-  and NOT the conductor's own loop (council-convene, council-frame, council-solve).
+  The blind Council participant round contract: Position and Field schemas, the three hard gates,
+  stance-as-prior discipline, the mandatory verification assignment. Preloaded into framer and
+  researcher agents; never user-invoked. NOT the stance postures (stance-catalog, conductor-only)
+  and NOT the conductor's loop (council-convene, council-frame, council-solve).
 species: facts
 tier: paged
 cadence: on-ratified-design-amendment

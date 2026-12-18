@@ -69,7 +69,7 @@ Codex CLI 0.166.0, logged in, in a throwaway git project outside this repo. Setu
 
 - [V] `python3 scripts/check-packaging.py`: exit 0 with `rsi` in both catalogs, in the link scan (no rsi skill has a relative link today; a broken link added to `council-review` gave exit 1) and in the hook isolation check. Negative controls on a copied tree (`--root`): exit 1 with `rsi` removed from the Codex catalog, exit 1 with one hook command pointed outside the plugin root, exit 1 with `hooks` added to the Codex manifest.
 - [V] The 12 `selftest` runs in `plugins/rsi` (8 scripts, 4 hooks): exit 0.
-- [V] `validate_cross_harness.py plugins/rsi`: exit 1, one error (hooks configured for Claude only) and two warnings (model-only `council-protocol` and `stance-catalog`).
+- [V] `validate_cross_harness.py plugins/rsi`: exit 1, one error (hooks configured for Claude only) and one warning (model-only `council-protocol`).
 - [V] Live hook check, Claude Code `claude -p` in a throwaway project with only `rsi` and `sdlc` loaded: `SendMessage` and an `Agent` spawn from the main session were allowed (`deny_lateral.py` fails open outside a council run), and `spawn_log.py` fired on `SubagentStart`. The same run showed the `SubagentStop` hook blocking a non-council sub-agent's return 21 times (12 on the spawn, 9 after a `SendMessage` resume) until it returned a Position record; see the known limitation in [rsi guidance](../../plugins/rsi/AGENTS.md).
 - [U] Codex discovery of `rsi` skills and of `hooks/hooks.json` was not run here; superseded by the T-0901 Codex live section above.
 
