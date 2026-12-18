@@ -70,7 +70,27 @@ def check(root):
             if '://' not in target and not target.startswith('#'):
                 require((path.parent / target.split('#')[0]).exists(), f'{path}: broken link {target}')
     errors += check_design(root / 'plugins/design')
+    errors += check_personal_script_paths(root)
     errors += check_workflows(root)
+    return errors
+
+
+# A script run through a personal skills folder (~/.claude/skills/<name>/scripts/) exists on one machine only (T-1066).
+# A placeholder name such as <x> is explanation, not a path, so the folder name must be literal.
+PERSONAL_SCRIPT = re.compile(r'(?:~|\$HOME|\$\{HOME\})/\.claude/skills/[A-Za-z0-9._-]+/scripts/')
+
+
+def check_personal_script_paths(root):
+    """No SKILL.md or references/**/*.md of any plugin tells the model to run a script from a personal skills folder."""
+    errors = []
+    for skill in sorted((root / 'plugins').glob('*/skills/*')):
+        for path in [skill / 'SKILL.md', *sorted((skill / 'references').rglob('*.md'))]:
+            if not path.is_file():
+                continue
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                if PERSONAL_SCRIPT.search(line):
+                    errors.append(f'{path.relative_to(root)}:{number}: runs a script through a personal ~/.claude/skills path; '
+                                  'use a path inside the plugin')
     return errors
 
 
@@ -220,4 +240,4 @@ if __name__ == '__main__':
         print('FAIL:', error, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers')
+    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder')
