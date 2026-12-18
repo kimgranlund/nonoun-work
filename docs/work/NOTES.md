@@ -681,3 +681,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1072: sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (2026-12-17)
 
 - decide: plugins/sdlc/skills/handoff-format/SKILL.md:1-5: note: this skill is deliberately left visible, against the handoff's default for reference skills; the reason is in the solo report and the evidence above.
+
+## T-1079: Resolve the nine open decide follow-ups (2026-12-17)
+
+- note: docs/work/NOTES.md:601 (the T-1052 context-review B-table line) cites `docs/reports/2026-12-17-context-review.md:72` for the [U] marking; the marking is at line 73 of that file. The marking itself exists and the build did not change that report.
+- note: docs/work/NOTES.md:510 `kept` line cites derive.mjs:651, the NOTES line number; the current source line is 822, and the build records 822 correctly in the reason text.

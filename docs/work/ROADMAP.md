@@ -6,22 +6,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
-| T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🟡 claimed |
 | T-1081 | [1081-wave-followups-2](https://github.com/kimgranlund/nonoun-work/issues/232) | Resolve the wave D and E decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1039 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1040 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 1
   - T-1081 Resolve the wave D and E decide follow-ups (1081-wave-followups-2)
-- claimed: 2
+- claimed: 1
   - T-1061 Folder routes list only top-level work folders (1061-routes-top-level-only), claimed by nonoun-author 2026-12-17
-  - T-1079 Resolve the nine open decide follow-ups (1079-decide-followups-cleanup), claimed by nonoun-author 2026-12-17
 - paused: 0
 - blocked: 0
-- done: 1039
+- done: 1040
 - dropped: 31
 
 ## Open follow-ups

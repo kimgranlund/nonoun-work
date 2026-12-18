@@ -3,7 +3,7 @@ id: T-1079
 issue: 230
 title: "Resolve the nine open decide follow-ups"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,14 @@ Resolve the nine `- decide:` follow-ups in `docs/work/NOTES.md` that `docs/work/
 - After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap`, none of the nine lines appears under `## Open follow-ups` in `docs/work/ROADMAP.md`, and `grep -c -- '-> T-1079' docs/work/NOTES.md` prints 9. (Replan 2026-12-17: six newer decide lines from T-1062, T-1069 and T-1073 landed after this ticket was written; they go to T-1081.)
 - Each fix names its file and line in the report, and the checks for the touched plugin pass: `python3 scripts/check-packaging.py`, plus `bash scripts/check-design.sh` if a design file changed and `python3 plugins/sdlc/scripts/redck.py selftest` if `redck.py` changed.
 - `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` then `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a668d70be4e1
+- Changed: see commits
+- Commits: 8d32354 T-1079: resolve the nine open decide follow-ups; f00e00a T-1079: record lane T-1079-t1079
+- Check: 1 After `tickets.py --root .sdlc roadmap`, none of the nine lines is under `## Open follow-ups` and...: pass
+- Check: 2 Each fix names its file and line, and the touched plugin's checks pass: pass
+- Check: 3 `tickets.py roadmap` then `docs_check.py --root .` reports 0 errors: pass
+- Follow-up: note: docs/work/NOTES.md:601 the T-1052 context-review B-table line cites... -> notes.md
+- Follow-up: note: docs/work/NOTES.md:510 kept line cites derive.mjs:651, the NOTES... -> notes.md
