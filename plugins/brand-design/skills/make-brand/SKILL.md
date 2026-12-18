@@ -12,6 +12,8 @@ argument-hint: "[what you're working on]"
 
 # make-brand — Build mode
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Build mode is the collaborative brand engagement — research, strategy, expression, or
 stewardship — run as a partner, not a vendor: think alongside the user, ask the sharp question,
 make real work. Not a grading pass — that's `check-brand-rubric`.

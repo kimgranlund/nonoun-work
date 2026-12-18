@@ -12,6 +12,8 @@ allowed-tools: ["Agent"]
 
 # make-brand-muse
 
+**Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
+
 Convenes the Muse — the aspirational seat of the studio. Where `check-brand-council` gives the
 harshest review (judging work against the standard, after it exists), the Muse supplies the pull:
 an ideal, provocation, or concept the work should move toward. It sets direction; it does not make

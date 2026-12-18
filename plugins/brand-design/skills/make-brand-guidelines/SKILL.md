@@ -11,6 +11,8 @@ argument-hint: "[domain — mark|voice|color|type|expression|governance; default
 
 # make-brand-guidelines
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Guided-choice mode: builds a brand-guidelines section by presenting a 2x2 of concrete options per
 domain and letting the designer pick + comment. Posture is maker — options are proposed, the
 designer supplies the taste, this never grades its own output (that's `check-brand-rubric`).

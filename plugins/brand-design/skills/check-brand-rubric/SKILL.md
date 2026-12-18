@@ -12,6 +12,8 @@ argument-hint: "[path or description of the artifact]"
 
 # check-brand-rubric
 
+**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+
 Adversarial, rubric-driven scoring of existing brand work. Posture is cold examiner — this is not
 the author's ally, it's the test the work has to pass. Generous reads are a disservice.
 
