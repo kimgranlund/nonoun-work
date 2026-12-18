@@ -2683,7 +2683,6 @@ def run_migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=N
     return _migrate(root, apply, rewrite_refs, paths, out, err)
 
 
-
 # ---------------------------------------------------------------- remove (T-1062)
 
 def _remove_paths(root):

@@ -98,9 +98,10 @@ three-rung order: [`references/resolution-ladder.md`](references/resolution-ladd
 
 ## Stamping the corpus into a distributable
 
-A finished corpus is _emitted_ via **`file-brand`** into one of three pure, separate forms — a
-**plugin** (corpus + the stdio MCP), a **cloud skill** (corpus in `references/`, no MCP/scripts),
-or a **standalone MCP**. → [`references/stamping.md`](references/stamping.md).
+A finished corpus is _emitted_ via **`file-brand`** (user-only: read
+[`../file-brand/SKILL.md`](../file-brand/SKILL.md), the Skill tool cannot load it) into one of
+three pure, separate forms — a **plugin** (corpus + the stdio MCP), a **cloud skill** (corpus in
+`references/`, no MCP/scripts), or a **standalone MCP**. → [`references/stamping.md`](references/stamping.md).
 
 ## Provenance
 

@@ -6,17 +6,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
-| T-1081 | [1081-wave-followups-2](https://github.com/kimgranlund/nonoun-work/issues/232) | Resolve the wave D and E decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
+| T-1081 | [1081-wave-followups-2](https://github.com/kimgranlund/nonoun-work/issues/232) | Resolve the wave D and E decide follow-ups | chore | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1040 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 1
-  - T-1081 Resolve the wave D and E decide follow-ups (1081-wave-followups-2)
-- claimed: 1
+- ready: 0
+- claimed: 2
   - T-1061 Folder routes list only top-level work folders (1061-routes-top-level-only), claimed by nonoun-author 2026-12-17
+  - T-1081 Resolve the wave D and E decide follow-ups (1081-wave-followups-2), claimed by nonoun-author 2026-12-17
 - paused: 0
 - blocked: 0
 - done: 1040
@@ -24,10 +24,4 @@ Closed: 1040 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
-- decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only. (from T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17))
-- decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed. (from T-1062: onboard.py remove takes out what setup added (2026-12-17))
-- decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic. (from T-1062: onboard.py remove takes out what setup added (2026-12-17))
-- decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet. (from T-1073: brand-design skills fit the listing (2026-12-17))
-- decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable. (from T-1073: brand-design skills fit the listing (2026-12-17))
-- decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict. (from T-1073: brand-design skills fit the listing (2026-12-17))
 - decide: plugins/sdlc/skills/handoff-format/SKILL.md:1-5: note: this skill is deliberately left visible, against the handoff's default for reference skills; the reason is in the solo report and the evidence above. (from T-1072: sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (2026-12-17))
