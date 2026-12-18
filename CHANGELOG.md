@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design` and `design`: skills that use `${CLAUDE_PLUGIN_ROOT}` or the arguments placeholder open with a Codex host line saying what each means (T-1086).
 - `design`: `make-figma-agent-connector` is hidden from implicit invocation in Codex as it is in Claude Code (T-1085).
 
 ## [1.0.56] - 2026-12-18
