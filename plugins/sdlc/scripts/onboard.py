@@ -456,7 +456,7 @@ def resolve_entries(root, check_import=True, check_links=True, contracts=True):
 # repo renders: the root block linking docs/CONTEXT.md and the CONTEXT.md shapes. A later change bumps only its set.
 TEMPLATE_VERSION = 1
 CONTRACT_VERSION = 2
-TYPED_VERSION = 3  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files)
+TYPED_VERSION = 4  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block
 
 TEMPLATE_START = '<!-- sdlc:managed:start v<N> sha256:<H> -->'
 START_MARKER = '<!-- sdlc:managed:start v%d sha256:%s -->'
@@ -708,8 +708,12 @@ One job: say in one sentence the subject these documents specify.
 # typed .sdlc/ folder keeps its procedures. docs/CONTEXT.md is the v2 docs block without its Adding a document and
 # Contents sections, which move to docs/CONTRIBUTING.md and docs/INDEX.md. A hub or working folder gets a create-only
 # CONTEXT.md (the starter text above the v2 block, no block) and an INDEX.md holding its Contents block.
-ROOT_TYPED_TEMPLATE = ROOT_CONTEXT_TEMPLATE.replace('The `.sdlc/CONTEXT.md` Folder layout',
-                                                    'The `.sdlc/INSTRUCTIONS.md` Folder layout')
+# T-1060: the v4 typed root block adds one precedence sentence after the "Managed by" line; v1 and v2 stay as frozen.
+PRECEDENCE_SENTENCE = "Where this block and the repository's own guidance differ, the repository's guidance wins."
+ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE.replace('The `.sdlc/CONTEXT.md` Folder layout',
+                                                     'The `.sdlc/INSTRUCTIONS.md` Folder layout')
+                       .replace('Managed by SDLC onboard, template <N>.\n',
+                                'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n'))
 ADDING = '## Adding a document\n'
 CONTENTS = '## Contents\n'
 _DOCS_ADDING = DOCS_CONTEXT_TEMPLATE[DOCS_CONTEXT_TEMPLATE.index(ADDING) + len(ADDING):DOCS_CONTEXT_TEMPLATE.index(CONTENTS)]
@@ -3003,7 +3007,7 @@ def _gate_create(impl, seed, typed):
             expect('](docs/INDEX.md) to find a file' in after and '](docs/CONTRIBUTING.md) before adding' in after
                    and _routes_for(root, []).label == 'current', 'AGENTS.md: the routes block is %r' % after)
         _expect_hash(block, 'AGENTS.md', version)
-        for line in (ROOT_CONTRACT_LINE, 'Managed by SDLC onboard, template %d.' % version, ROLE_LINE):
+        for line in (ROOT_CONTRACT_LINE, 'Managed by SDLC onboard, template %d.' % version, ROLE_LINE) + ((PRECEDENCE_SENTENCE,) if typed else ()):
             expect(line in block.text, 'AGENTS.md: block lacks %r' % line)
         router = '.sdlc/INSTRUCTIONS.md' if typed else '.sdlc/CONTEXT.md'
         expect('The `%s` Folder layout' % router in block.text, 'AGENTS.md: the block does not name %s' % router)
