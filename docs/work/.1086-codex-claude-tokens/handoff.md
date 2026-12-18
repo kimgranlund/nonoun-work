@@ -3,7 +3,7 @@ id: T-1086
 issue: 240
 title: "Adapt brand-design and design skills to Codex for Claude-only tokens"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,14 @@ Codex runs brand-design and design skills correctly where their bodies use the C
 - Every skill file that `validate_cross_harness.py` flags for either token in `plugins/brand-design` and `plugins/design` carries the Codex line (a grep loop over the flagged files exits 0).
 - `python3 scripts/check-packaging.py` prints `PASS`, and `context_review.py inventory` shows no listing change (descriptions untouched).
 - `bash scripts/check-design.sh` reports 0 failed.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 9d866dcfa391
+- Changed: see commits
+- Commits: 070595f T-1086: Codex host line for Claude-only tokens in brand-design and design skills; f0ebea5 T-1086: record lane T-1086-t1086
+- Check: 1 Every flagged skill in plugins/brand-design and plugins/design carries the Codex line: pass
+- Check: 2 check-packaging PASS and no listing change: pass
+- Check: 3 `bash scripts/check-design.sh` reports 0 failed: pass
+- Follow-up: decide: plugins/brand-design/AGENTS.md:64: the record says the validator... -> notes.md
+- Follow-up: decide: plugins/design/skills/make-figma-agent-connector: the validator... -> notes.md

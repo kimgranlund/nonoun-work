@@ -719,3 +719,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `redck.py deviations` printed no `process deviation:` lines, and the handoff has no `(red)` criteria.
 - note: the logs the new section cites are git-ignored and live in the main checkout's `.sdlc/runtime/tasks/1087-codex-live-recheck/`. They are not in this lane tree. That matches the repo's records convention and the section's own wording, but the logs will not travel with a commit.
 - note: `plugin-compatibility.md:35` says the project was "under the git-ignored records dir" (`.../1087-codex-live-recheck/proj`), which matches the app-server `cwds` in `10-appserver-skills-hooks.json`.
+
+## T-1086: Adapt brand-design and design skills to Codex for Claude-only tokens (2026-12-18)
+
+- decide: plugins/brand-design/AGENTS.md:64: the record says the validator now reports 46 expected errors (32 plugin-root, 14 arguments). I counted 46 ERROR lines in the `validate_cross_harness.py` output, so the count matches. The lines raise the finding count from 37 because each carries the plugin-root token itself; this is documented in the same paragraph.
+- decide: plugins/design/skills/make-figma-agent-connector: the validator also flags `Claude is human-only but Codex agents/openai.yaml does not set allow_implicit_invocation: false`. It is outside this ticket's Do and criteria; I did not check whether it was already present at base.
