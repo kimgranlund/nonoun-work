@@ -21,12 +21,13 @@ Stop tracked entry files from changing on every ticket claim and close: take the
 - The counts stay available: `docs/work/ROADMAP.md` is generated and already carries the open tickets and a `Closed:` line; put the full stage counts there (or keep them there only) and let the entry files say where to find them.
 - T-0671 tied the two count lines together; read its handoff (`docs/work/.0671-*/handoff.md`) and keep its intent (one source for the counts).
 - Several selftest cases in `plugins/sdlc/scripts/tickets.py` assert `## Stages` in the router (near lines 7850, 7942, 7951, 8206, 8221); update them to the new home.
-- Files: `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/onboard.py` if it renders the router text, `.sdlc/CONTEXT.md`, `docs/work/CONTEXT.md`, `docs/work/ROADMAP.md`, the tickets entry of `docs/references/sdlc-internals.md`.
+- Files: `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/onboard.py` if it renders the router text, `plugins/sdlc/scripts/fanout.py` (its T-0565 selftest asserts the router), `plugins/sdlc/skills/handoff-format/SKILL.md`, `plugins/sdlc/skills/ticket/references/layout-and-router.md`, `docs/specs/repo-onboarding/icm-layout.md`, `.sdlc/CONTEXT.md`, `docs/work/CONTEXT.md`, `docs/work/ROADMAP.md`, the tickets entry of `docs/references/sdlc-internals.md`.
+- Replan 2026-12-17 (the one replan): the solo found the four files above outside the first Files list, and criterion 3's `grep -c` exits 1 on a correct tree; the criterion now reads `! grep -q`.
 - outcome metric: tracked entry files changed by one `tickets.py claim` plus `close`, before: 2.
 
 ## Acceptance criteria
 - A selftest case in `python3 plugins/sdlc/scripts/tickets.py selftest` runs `new`, `claim` and `close` on a fixture and asserts that `.sdlc/CONTEXT.md` and the work-root `CONTEXT.md` are byte-identical before and after `claim` and `close`, while the roadmap's stage counts change.
 - `python3 plugins/sdlc/scripts/tickets.py selftest` and `python3 plugins/sdlc/scripts/onboard.py selftest` exit 0.
-- After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` in the lane, `grep -c 'done: \|done [0-9]' .sdlc/CONTEXT.md docs/work/CONTEXT.md` prints 0 for both, and `docs/work/ROADMAP.md` shows the counts.
+- After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` in the lane, `! grep -q 'done: \|done [0-9]' .sdlc/CONTEXT.md docs/work/CONTEXT.md` exits 0, and `docs/work/ROADMAP.md` shows the counts under `## Stages`.
 - `python3 plugins/sdlc/scripts/tickets.py --root .sdlc check` and `python3 plugins/sdlc/scripts/docs_check.py --root .` report 0 errors.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
