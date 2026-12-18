@@ -68,7 +68,8 @@ Prove the routing instead of assuming it.
 2. Write down the route it should take: the files, in order, that a fresh agent needs.
 3. Run a fresh agent (a subagent with no conversation history) on the task with the instruction to stop before editing and list every file it read.
 4. Compare. Where it read more than the route, or missed a file, fix the entry file where it strayed: usually a missing routing row, a CONTEXT.md that doesn't link the rule, or an INDEX.md that hides an entry.
-5. Keep the tasks and routes in `tests/routes.md` so the next stage reruns them. When a Composer surface exists, run one task with only the published folder in reach.
+5. Always include "What is waiting on me right now?": it must reach the Project status page's link from the entry files, with no search of GitHub.
+6. Keep the tasks and routes in `tests/routes.md` so the next stage reruns them. When a Composer surface exists, run one task with only the published folder in reach.
 
 ## Worked example: NOISE
 - Stage 1: root `AGENTS.md` routes to twelve layer `INDEX.md` files; `modules/CONTEXT.md` states that port and param ids MUST be lexicon terms and links decision 0003; `check:index` runs from a hook and in `npm test`.
@@ -81,3 +82,4 @@ Prove the routing instead of assuming it.
 - Each concept is defined in one layer; nothing generated is hand-edited.
 - Rules are one per line with an id, and CI lints them.
 - The route test passes for one task per layer.
+- The route test reaches the Project status page from the entry files.
