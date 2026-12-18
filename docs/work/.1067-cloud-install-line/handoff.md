@@ -3,7 +3,7 @@ id: T-1067
 issue: 218
 title: "Root README says how plugins reach cloud sessions and Project threads"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,13 @@ Say once, in the root `README.md` Install section, how the marketplace's plugins
 - `grep -n 'cloud' README.md` shows a line inside the `## Install` section that names where to enable plugins for cloud sessions and cites the dev-tools reference.
 - `grep -l 'README.md#install' plugins/brand-design/README.md plugins/rsi/README.md plugins/code-projects/README.md` lists all three.
 - `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 6ec1ba4b1f7e
+- Changed: see commits
+- Commits: 105f91e T-1067: README says how plugins reach cloud sessions and Project threads; 0b738ed T-1067: record lane T-1067-t1067
+- Check: 1 `grep -n 'cloud' README.md` shows a line inside `## Install` naming where to enable plugins for c...: pass
+- Check: 2 `grep -l 'README.md#install' plugins/brand-design/README.md plugins/rsi/README.md plugins/code-pr...: pass
+- Check: 3 `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors: pass
+- Follow-up: note: README.md:23 the click path "Add" after "customize, plugins" is not... -> notes.md

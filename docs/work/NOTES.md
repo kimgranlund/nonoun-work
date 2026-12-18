@@ -629,3 +629,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1065: dev-tools skills run scripts from the plugin and use the platform temp dir (2026-12-17)
 
 - note: plugins/dev-tools/skills/skill-report-card/scripts/scan.py:18 keeps `/private/tmp` and adds `Path(tempfile.gettempdir()).resolve()` as the Context asks.
+
+## T-1067: Root README says how plugins reach cloud sessions and Project threads (2026-12-17)
+
+- note: README.md:23 the click path "Add" after "customize, plugins" is not quoted in official-docs.md or gotchas.md; the ticket Context supplies "customize, plugins".
