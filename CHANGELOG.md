@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- context_review: `probe --samples N` and a per-probe false-fire rate in `score`; `sdlc:checks-that-bite` no longer loads for an ordinary unit-test request (T-1083).
+
 ### Added
 
 - code-projects: setup creates a pinned Project status page with Waiting on you first, a report-only daily digest, and a `waiting-on-<login>` label on PRs the merge gate holds for the person (#238, closes #236 and #237).
