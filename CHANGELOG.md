@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Docs: a live Codex run shows Codex leaves the plugin-root and arguments placeholders in skill bodies unexpanded, and that `$<plugin>:<skill>` loads a user-only skill that stays off the implicit listing (T-1088).
+
 ## [1.0.57] - 2026-12-18
 
 ### Fixed
