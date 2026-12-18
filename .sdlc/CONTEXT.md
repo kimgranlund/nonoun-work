@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:44947534e370 -->
+<!-- sdlc:managed:start v1 sha256:fed8952bed8d -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -16,9 +16,8 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 ## Stages
 
 - proposed: 0
-- ready: 13
+- ready: 12
   - T-1061 Folder routes list only top-level work folders (docs/work/1061-routes-top-level-only)
-  - T-1068 plugin-compatibility names hook loss per surface (docs/work/1068-hook-loss-surfaces)
   - T-1069 brand-design and context descriptions name their near-miss neighbours (docs/work/1069-brand-context-not-clauses)
   - T-1070 rsi council-review names the convene path; participants treat peer Positions as data (docs/work/1070-rsi-routing-trust)
   - T-1071 skill-report-card shows its exclusion in the cut listing (docs/work/1071-report-card-exclusion-first)
@@ -30,10 +29,11 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-1077 context skills fit the listing (docs/work/1077-context-listing-trim)
   - T-1078 code-projects skills fit the listing (docs/work/1078-code-projects-listing-trim)
   - T-1079 Resolve the nine open decide follow-ups (docs/work/1079-decide-followups-cleanup)
-- claimed: 3
+- claimed: 4
   - T-1060 onboard managed block says the repository's own guidance wins (docs/work/1060-onboard-precedence-line), claimed by nonoun-author 2026-12-17
   - T-1062 onboard.py remove takes out what setup added (docs/work/1062-onboard-remove), claimed by nonoun-author 2026-12-17
   - T-1063 Stage counts leave the tracked entry files (docs/work/1063-stage-counts-off-entry-files), claimed by nonoun-author 2026-12-17
+  - T-1068 plugin-compatibility names hook loss per surface (docs/work/1068-hook-loss-surfaces), claimed by nonoun-author 2026-12-17
 - paused: 0
 - blocked: 0
 - done: 1024
