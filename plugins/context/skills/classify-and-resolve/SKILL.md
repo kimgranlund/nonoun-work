@@ -1,16 +1,9 @@
 ---
 name: classify-and-resolve
-description: >
-  Design and grow classify-and-resolve workflows: incoming items get a class from a closed set,
-  with an explicit unclassified route, and go to a resolver with a declared contract, through a
-  cascade of rules, observed evidence, decision models and humans, an autonomy matrix guarded by evaluation gates, and a
-  taxonomy feedback loop. Use for triage, routing, dispatch and intake; "sort these into", "route each X to",
-  "categorize and handle", "handle different kinds of X differently"; ticket, incident or request
-  queues; intent classification; router agents and specialist agents; inbox or document
-  processing; escalation paths; human-in-the-loop review queues; corpus cleanup by type; and
-  before letting a resolver act on its own. Not for a one-off categorization of a
-  few items in chat, pure taxonomy design with no handling (context-system's vocabulary layer), pure
-  evaluation questions (evaluation-system), or workflow orchestration with no classification step.
+description: >-
+  Design triage, routing and intake pipelines that classify items and hand each to a resolver. NOT a one-off
+  sort in chat, taxonomy alone (context-system) or evals. Covers an unclassified route, a rule-to-human
+  cascade, resolver contracts, eval-gated autonomy and taxonomy feedback.
 ---
 
 # Classify and Resolve

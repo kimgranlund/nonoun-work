@@ -1,6 +1,9 @@
 ---
 name: generative-systems
-description: Design, use and improve generative systems grounded in authoritative kits, templates, contracts and assets. Use for context architecture, source fidelity, generation drift, reusable mechanics and bounded efficacy evaluation. Complements domain authoring skills; does not apply to every writing or coding task.
+description: >-
+  Design and improve generation grounded in authoritative kits, templates, contracts and assets. NOT every
+  writing or coding task; it complements domain authoring skills. Covers source fidelity, generation drift,
+  reusable mechanics and bounded efficacy evaluation.
 ---
 # Generative systems
 

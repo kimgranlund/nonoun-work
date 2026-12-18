@@ -1,6 +1,9 @@
 ---
 name: context-fog-of-war
-description: Explain Codex, Claude Code, custom web-chat and runtime-harness bundle context-routing decisions with evidence-backed decision traces, routing diagnoses, and guidance improvements; statically audit a codebase or corpus's guidance contracts (catalogs, schemas, skills, prompts, checks, oracles); render an offline app and save reports to a user-level library. Use to debug context-engineering and generative UI systems.
+description: >-
+  Explain why an agent loaded or missed context, from traces, and audit a repo's guidance contracts. NOT for
+  designing routes (context-system). Covers Codex, Claude Code, web-chat and harness routing diagnoses, static
+  audits of catalogs, skills, prompts and checks, and an offline report app.
 ---
 
 # Context Fog-of-War

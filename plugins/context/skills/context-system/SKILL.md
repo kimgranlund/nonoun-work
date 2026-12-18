@@ -1,16 +1,9 @@
 ---
 name: context-system
-description: >
-  Design, review and repair how a repository or corpus organizes and routes its knowledge: vocabulary
-  (glossaries, naming, taxonomy, tags, a KOS and its validator), domain models and mappings, per-item manifests
-  and generated registries, entry files (AGENTS.md, CLAUDE.md, README, SKILL.md) and their routes, author versus
-  consumer modes, fresh-agent route tests, and controlled statements (CNL) for specs, requirements, ADRs, style
-  guides, runbooks, policies, prompts and questions a decision model answers.
-  Use for "what do we call X", "make this requirement testable", "write an ADR", "a style guide for how we
-  phrase findings", "tag these notes so we can filter them", "audit our manifests and registry",
-  "restructure AGENTS.md", "can a fresh agent find this". Not for casual prose or marketing copy, ordinary
-  code or UI work, formal OWL/RDF, translation, trace diagnosis (context-fog-of-war), triage pipelines
-  (classify-and-resolve) or evaluation design (evaluation-system).
+description: >-
+  Design or repair how a repo names, organizes and routes knowledge. NOT trace diagnosis (context-fog-of-war),
+  triage or casual prose. Covers vocabulary, domain models, manifests and registries, entry files (AGENTS.md,
+  SKILL.md), fresh-agent route tests, and testable specs, ADRs and policies.
 ---
 
 # Context system

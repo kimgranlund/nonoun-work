@@ -1,6 +1,10 @@
 ---
 name: icm-architect
-description: Design any process, idea, problem, or body of knowledge into an ICM (Interpretable Context Methodology) workspace — folder structure as agent architecture — or restructure an existing folder, repo, or vault into one. Use when the user wants to (1) turn a recurring workflow into an agent-runnable folder pipeline, (2) organize scattered notes, files, or knowledge into a library one AI agent can walk, (3) map a team or company as connected context ("context map", "second brain", "team brain", "knowledge base for AI"), (4) audit a codebase or mixed folder into a walkable edit map (objects, processes, change-impact) so later agents can change it without slurping the tree, (5) audit or restructure an existing workspace to ICM conventions, or (6) says "make this an ICM", "ICM this", "map this repo", "audit this folder", "what would a change hit", "build me a workspace", or "structure this for agents".
+description: >-
+  Turn a process, folder, repo or body of knowledge into an ICM workspace, folder structure as agent
+  architecture. NOT a corpus kit to ship (corpus-kit). Use for "make this an ICM", "map this repo", "what
+  would a change hit", agent-runnable folder pipelines, a team brain or knowledge base for AI, and audits
+  against ICM conventions.
 ---
 
 # ICM Architect

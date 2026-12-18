@@ -1,14 +1,9 @@
 ---
 name: system-atlas
 description: >-
-  Draws a whole system as large workflow diagrams from two directions and publishes them as one
-  full-width artifact: an inventory of its machinery (skills, agents, commands, rules, hooks,
-  checkers, evaluators, verifiers, ontologies, knowledge bases), a machinery map, journey marks,
-  an enforcement matrix saying which rules are actually enforced, and findings. Use when asked to
-  map, diagram, atlas or explain how a repo, plugin, pipeline or agent system works, when
-  onboarding onto an unfamiliar codebase, or when auditing whether the rules a project states are
-  enforced anywhere. NOT a file-tree or dependency-graph diagram; NOT prose architecture docs;
-  NOT a design-system page (it carries its own visual contract in DESIGN.md).
+  Draw a whole repo, plugin or agent system as workflow diagrams in one artifact. NOT a file-tree or
+  dependency graph, or prose architecture docs. Covers a machinery inventory and map, journey marks, an
+  enforcement matrix of which stated rules are enforced, and findings. NOT a design-system page (DESIGN.md).
 ---
 
 # system-atlas
