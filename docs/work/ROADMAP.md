@@ -10,9 +10,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🔵 ready |
 | T-1076 | [1076-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/227) | design skills fit the listing | chore | L2 | P2 | none | 🟡 claimed |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
-| T-1080 | [1080-context-review-probes-after-trim](https://github.com/kimgranlund/nonoun-work/issues/231) | context_review probes match the trimmed listing | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1035 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1036 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

@@ -3,7 +3,7 @@ id: T-1080
 issue: 231
 title: "context_review probes match the trimmed listing"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,12 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 
 ## Files
 - scripts/context_review_probes.json
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: cf49285b99b8
+- Changed: see commits
+- Commits: dc0960d T-1080: context_review probes match the trimmed listing; 0861977 T-1080: record lane T-1080-t1080
+- Check: 1 `python3 scripts/context_review.py selftest` exits 0: pass
+- Check: 2 `grep -c 'code-projects:' scripts/context_review_probes.json` prints at least 3: pass
+- Check: 3 `! grep -qE 'rsi:stance-catalog|dev-tools:macos-build-and-verify' scripts/context_review_probes.j...: pass
