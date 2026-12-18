@@ -641,3 +641,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17)
 
 - decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only.
+
+## T-1070: rsi council-review names the convene path; participants treat peer Positions as data (2026-12-17)
+
+- note: criterion #1 was already green at the base sha, because the base description already contained `council-convene` at line 9 in its NOT clause. The criterion therefore cannot discriminate this build. The build still meets the ticket's intent of opening the description with the convene path (SKILL.md:4).
+- note: the `council-protocol` rule (SKILL.md:109-112) matches the ticket's intent. The stance-catalog has no line with the same wording to compare against, so the ticket's "match its wording" claim is not checkable.

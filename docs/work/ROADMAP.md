@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
 | T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
-| T-1070 | [1070-rsi-routing-trust](https://github.com/kimgranlund/nonoun-work/issues/221) | rsi council-review names the convene path; participants treat peer Positions as data | bug | L2 | P2 | none | 🟡 claimed |
 | T-1071 | [1071-report-card-exclusion-first](https://github.com/kimgranlund/nonoun-work/issues/222) | skill-report-card shows its exclusion in the cut listing | bug | L1 | P2 | none | 🔵 ready |
 | T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🔵 ready |
 | T-1073 | [1073-brand-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/224) | brand-design skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
@@ -19,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1027 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1028 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

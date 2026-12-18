@@ -3,7 +3,7 @@ id: T-1070
 issue: 221
 title: "rsi council-review names the convene path; participants treat peer Positions as data"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,15 @@ Fix the `rsi` routing and trust findings of the context review: a council reques
 - `grep -niE 'data|not (an )?instruction' plugins/rsi/skills/council-protocol/SKILL.md` shows the new rule.
 - Each of the four agent descriptions is under 300 characters and names its twin.
 - The rsi checks named in `plugins/rsi/AGENTS.md` pass, and `python3 scripts/check-packaging.py` prints `PASS`.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 43c740e083e6
+- Changed: see commits
+- Commits: 87edfc8 T-1070: rsi council-review names the convene path; peer Positions are data; twin descriptions; 6d207b3 T-1070: record lane T-1070-t1070
+- Check: 1 `grep -n 'council-convene' plugins/rsi/skills/council-review/SKILL.md` shows it in the description: pass
+- Check: 2 `grep -niE 'data|not (an )?instruction' plugins/rsi/skills/council-protocol/SKILL.md` shows the n...: pass
+- Check: 3 Each of the four agent descriptions is under 300 characters and names its twin: pass
+- Check: 4 The rsi checks named in `plugins/rsi/AGENTS.md` pass and `python3 scripts/check-packaging.py` pri...: pass
+- Follow-up: note: criterion #1 was already green at the base sha, because the base... -> notes.md
+- Follow-up: note: the council-protocol rule SKILL.md:109-112 matches the ticket's intent -> notes.md
