@@ -11,7 +11,7 @@ created: 2026-12-17
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 ## Goal
-Bring the `design` plugin's share of the Claude skill listing under 3500 characters, so its descriptions show whole instead of cut. Context review finding A-G1 (`docs/reports/2026-12-17-context-review.md`, Findings table: the listing is 60,075 characters against a 30,000 budget; 72 of 91 marketplace descriptions are cut). This plugin today: 9215 characters over 13 model-visible skills.
+Bring the `brand-design` plugin's share of the Claude skill listing under 4000 characters, so its descriptions show whole instead of cut. Context review finding A-G1 (`docs/reports/2026-12-17-context-review.md`, Findings table: the listing is 60,075 characters against a 30,000 budget; 72 of 91 marketplace descriptions are cut). This plugin today: 13468 characters over 20 model-visible skills.
 
 ## Context
 - The maintainer chose on 2026-12-17: hide user-led and reference skills from the model (user-only) and front-load each description's trigger and NOT clause. A user-only skill stays callable by `/name`.
@@ -20,13 +20,13 @@ Bring the `design` plugin's share of the Claude skill listing under 3500 charact
 - Trim rule: the first 120 characters say when to use the skill and the main NOT neighbour; drop restated detail the body already holds. Keep the meaning; never drop a NOT clause, shorten it.
 - Measure with `python3 scripts/context_review.py inventory --out <scratch>/inv.json` and sum `description_characters` over this plugin's items with `kind` skill and `model_invocable` true.
 - Runs after T-1069, T-1070 and T-1071, which edit some of the same descriptions.
-- No skill is named for user-only; hide one only if its own text says the user starts it, and list it in the report.
+- User-only: the user-led procedures `file-brand` ("Always asks which form"), `make-council` and `make-critic`, and the reference packs among `*-facts` and `brand-guidelines` that a maker skill or agent preloads rather than a user calls; decide each from its body. brand-design and rsi never name each other.
 - Files: the plugin's `skills/*/SKILL.md` front matter and, for each skill made user-only, its `agents/openai.yaml`.
-- outcome metric: model-visible description characters for `design`, before: 9215.
+- outcome metric: model-visible description characters for `brand-design`, before: 13468.
 
 ## Acceptance criteria
-- The inventory sum of `description_characters` over `design` skills with `model_invocable` true is at most 3500.
+- The inventory sum of `description_characters` over `brand-design` skills with `model_invocable` true is at most 4000.
 - Each skill named above as user-only has `disable-model-invocation: true`; every skill the report does not list as user-only stays model-invocable.
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
-- `bash scripts/check-design.sh` exits 0.
+- The checks named in `plugins/brand-design/AGENTS.md` pass.

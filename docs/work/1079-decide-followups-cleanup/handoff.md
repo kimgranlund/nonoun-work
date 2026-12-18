@@ -17,11 +17,11 @@ Resolve the nine `- decide:` follow-ups in `docs/work/NOTES.md` that `docs/work/
 - The nine lines come from T-1017 (two, ui-geometry wording and the design AGENTS.md row), T-1021 (three, ui-geometry affine preset numbers), T-1048 (red-checkpoint exit 127 recorded as red), T-1052 (two, context review table marks and personal skill text in committed evidence) and T-1057 (policy-gate gesture wording). Read each line and the file:line it cites.
 - The T-1052 personal-skill-text line is already settled: the text was redacted in `786f4eceb` and the maintainer was told it remains in history. Record that and do not rewrite history.
 - A fix that would grow past a few lines, or change a default, is out of scope: leave its line and add `(kept: <reason>)`.
-- `tickets.py roadmap` rebuilds Open follow-ups from `NOTES.md`; remove or mark a resolved line there so it leaves the roadmap.
+- `tickets.py roadmap` rebuilds Open follow-ups from `NOTES.md` (`open_followups`): a `- decide:` line with a `-> T-NNNN` marker counts as routed and leaves the roadmap. Append `-> T-1079 (fixed: <file:line>)`, `-> T-1079 (decided: <reason>)` or `-> T-1079 (kept: <reason>)` to each of the nine lines; leave the 20 already-routed lines alone.
 - Files: `docs/work/NOTES.md`, `docs/work/ROADMAP.md` (generated), and the files a fix touches (`plugins/design/skills/ui-geometry/`, `plugins/design/AGENTS.md`, `docs/reports/2026-12-17-context-review.md`, `plugins/dev-tools/skills/app-as-cli/references/policy-gate.md`, `plugins/sdlc/scripts/redck.py`).
 - outcome metric: Open follow-ups on the roadmap, before: 9.
 
 ## Acceptance criteria
-- `grep -c '^- decide:' docs/work/NOTES.md` is lower than 9 by the number of lines the report marks fixed or decided, and each kept line ends with `(kept: <reason>)`.
+- After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap`, `docs/work/ROADMAP.md` has no `## Open follow-ups` section, and `grep -c -- '-> T-1079' docs/work/NOTES.md` prints 9.
 - Each fix names its file and line in the report, and the checks for the touched plugin pass: `python3 scripts/check-packaging.py`, plus `bash scripts/check-design.sh` if a design file changed and `python3 plugins/sdlc/scripts/redck.py selftest` if `redck.py` changed.
 - `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` then `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.

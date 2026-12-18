@@ -2,7 +2,7 @@
 
 - Evals: `../docs/work/evals/` holds the dated model and effort experiments and `table-lock.json`; read `../docs/work/evals/CONTEXT.md` before changing a model or effort row in `plugins/sdlc/scripts/run.sh` or `plugins/sdlc/adapters/codex/models.json`.
 - Proposals: `../docs/work/proposals/` holds candidate changes that `proposals.py scan` mined from past runs; read `../docs/work/proposals/CONTEXT.md` before scanning, accepting, rejecting, or promoting one.
-<!-- sdlc:managed:start v1 sha256:a2d97d3a6378 -->
+<!-- sdlc:managed:start v1 sha256:40988eab67c7 -->
 # Work records
 
 This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and `messages/`. Tickets, task records, `docs/work/ROADMAP.md`, and `docs/work/NOTES.md` are in the work root `docs/work/`. `tickets.py roadmap` (also run by `new` and `close`) generates this block: do not edit inside it; change a ticket's `handoff.md` front matter and rerun `roadmap`. `docs/work/ROADMAP.md` lists every ticket in dependency order. Closed `.NNNN-*` folders are history: open one only when asked.
@@ -15,9 +15,8 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
 
 ## Stages
 
-- proposed: 1
-  - T-1076 design skills fit the listing (docs/work/1076-design-listing-trim)
-- ready: 15
+- proposed: 0
+- ready: 16
   - T-1061 Folder routes list only top-level work folders (docs/work/1061-routes-top-level-only)
   - T-1065 dev-tools skills run scripts from the plugin and use the platform temp dir (docs/work/1065-dev-tools-skill-paths)
   - T-1066 check-packaging fails on a skill that runs a script from ~/.claude/skills (docs/work/1066-packaging-personal-path-check)
@@ -30,6 +29,7 @@ This folder holds SDLC `config`, this router, and the git-ignored `runtime/` and
   - T-1073 brand-design skills fit the listing (docs/work/1073-brand-design-listing-trim)
   - T-1074 rsi skills fit the listing (docs/work/1074-rsi-listing-trim)
   - T-1075 dev-tools skills fit the listing; macos-build-and-verify user-only (docs/work/1075-dev-tools-listing-trim)
+  - T-1076 design skills fit the listing (docs/work/1076-design-listing-trim)
   - T-1077 context skills fit the listing (docs/work/1077-context-listing-trim)
   - T-1078 code-projects skills fit the listing (docs/work/1078-code-projects-listing-trim)
   - T-1079 Resolve the nine open decide follow-ups (docs/work/1079-decide-followups-cleanup)
