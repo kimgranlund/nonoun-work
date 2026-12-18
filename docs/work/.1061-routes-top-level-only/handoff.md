@@ -3,7 +3,7 @@ id: T-1061
 issue: 212
 title: "Folder routes list only top-level work folders"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,15 @@ Shrink the generated `## Folder routes` block in a consumer's root `AGENTS.md` (
 - Every typed folder dropped from the block is linked from its parent folder's `CONTEXT.md` or `INDEX.md`: `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors, and a selftest case (negative control) makes a nested folder whose parent links nothing produce an error.
 - `python3 plugins/sdlc/scripts/onboard.py selftest`, `python3 plugins/sdlc/scripts/docs_check.py selftest` and `python3 plugins/sdlc/scripts/tickets.py selftest` exit 0.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3d37757a6348
+- Changed: see commits
+- Commits: 114c2a8 T-1061: routes block lists top-level folders only
+- Check: 1 After `onboard.py setup --yes` the routes block holds at most 3 route lines: pass
+- Check: 2 Dropped folders are linked from their parent; `docs_check.py --root .` reports 0 errors and a sel...: pass
+- Check: 3 `onboard.py selftest`, `docs_check.py selftest`, `tickets.py selftest` exit 0: pass
+- Check: 4 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: the redck.py deviations run printed no red-checkpoint line, and no... -> notes.md
+- Follow-up: note: docs/work/evals/CONTEXT.md 102 lines and... -> notes.md

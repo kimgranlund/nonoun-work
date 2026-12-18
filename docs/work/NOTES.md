@@ -691,3 +691,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: red-checkpoint deviation check printed no `process deviation:` lines, and no criterion is `(red)`.
 - note: docs/work/NOTES.md is 688 lines (D-11 soft-limit warning), which predates this change.
+
+## T-1061: Folder routes list only top-level work folders (2026-12-17)
+
+- note: the `redck.py deviations` run printed no `red-checkpoint` line, and no criterion is marked `(red)`.
+- note: docs/work/evals/CONTEXT.md (102 lines) and docs/work/proposals/CONTEXT.md (85 lines) trigger D-11 warnings. They were already over target at the base and are not part of this change.
