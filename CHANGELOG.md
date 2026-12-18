@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.56] - 2026-12-18
+
 ### Fixed
 
 - context_review: `probe --samples N` and a per-probe false-fire rate in `score`; `sdlc:checks-that-bite` no longer loads for an ordinary unit-test request (T-1083).

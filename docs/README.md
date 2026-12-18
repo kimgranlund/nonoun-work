@@ -72,6 +72,7 @@
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
+- [Release 1.0.56](reports/2026-12-18-release-1-0-56.md): code-projects status page from PR #238 and negative-probe sampling T-1083; `sdlc` 1.7.1, `code-projects` 0.3.0.
 - [Release 1.0.55](reports/2026-12-17-release-1-0-55.md): listing trim and onboard footprint from the 2026-12-17 context review, T-1060 to T-1082; `sdlc` 1.7.0, `brand-design` 0.17.0, `dev-tools` 0.5.0, `rsi` 0.3.0, `context` 0.10.7, `design` 0.13.2, `code-projects` 0.2.1.
 - [Release 1.0.54](reports/2026-12-17-release-1-0-54.md): `dev-tools` 0.4.0, `app-as-cli` field lessons T-1054 and issue wave T-1055 to T-1059.
 - [Release 1.0.53](reports/2026-12-17-release-1-0-53.md): `code-projects` 0.2.0 joins as the seventh plugin T-1053; context review pass 1 report T-1052.
