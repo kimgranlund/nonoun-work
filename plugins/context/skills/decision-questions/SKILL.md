@@ -1,17 +1,9 @@
 ---
 name: decision-questions
-description: >
-  Design bounded questions for a decision model and act on the answers safely: question shape,
-  domain-scoped options with authored contrast, threshold bands for choices and scores, compare
-  mode with a margin for yes/no propositions, joint labels assembled in code, and a checker,
-  suggester, voter role ladder earned one question at a time behind evaluation gates, with a
-  question compiler, a validator, an eval-case generator and a fixture adapter. Use when a model is
-  asked to pick from a list, score on a rubric or answer yes/no and the result is branched on;
-  decision models that return typed answers with probabilities; logprob-based classification;
-  confidence thresholds, abstention, "when should the model's answer count"; guardrail checks,
-  audit pre-screens, review suggestions; choosing among extracted candidates; LLM-as-judge
-  question design. Not for open-ended generation, pipeline topology (classify-and-resolve), metric
-  and gate mechanics (evaluation-system), or vendor API usage (the vendor's own skill).
+description: >-
+  Design bounded questions a decision model answers (pick, score, yes/no) and act on them safely. NOT open
+  generation, pipeline topology (classify-and-resolve) or gate mechanics. Covers contrasted options,
+  thresholds and abstention, compare mode, and a checker, suggester, voter ladder.
 ---
 
 # Decision Questions

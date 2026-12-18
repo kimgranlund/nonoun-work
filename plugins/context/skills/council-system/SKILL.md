@@ -1,16 +1,10 @@
 ---
 name: council-system
-description: >
+description: >-
   Author a project's council system, not a brand-design council (`brand-design:make-council`): seats that
-  critique an artifact or deliberate an open problem under a written protocol, as files a check can verify.
-  Covers intake, seats (members, a moderator that never judges, a chair, persona data run by one shell agent),
-  the roster as data with a bijection check, protocols (blind fan-out, blind relay, deliberation rounds, who
-  sees what), verdicts (votes, severity scales, synthesis shapes, scripted convergence, caps), dissent records,
-  the trust boundary, script and hook enforcement, calibration with planted defects, run modes per host, and
-  convene, one-seat ask, mint and retire workflows. Use for "design a council of reviewers", "a panel of critics
-  with a roster", "a voting protocol", "multi-agent deliberation", "a jury of agents", "add or retire a council
-  member". Not for a single reviewer, a one-off review with no system to keep, a gated build pipeline, or eval
-  suites and graders (evaluation-system).
+  critique or deliberate under a written protocol. NOT a single reviewer or eval graders (evaluation-system).
+  Covers seats, a roster as data, blind protocols, verdicts, dissent, calibration, and convene, mint and
+  retire.
 ---
 
 # Council system

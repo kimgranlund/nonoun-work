@@ -1,16 +1,9 @@
 ---
 name: corpus-kit
-description: >
+description: >-
   Author or review a corpus kit, not one brand's stamp (`brand-design:file-brand`): a plugin that builds,
-  evaluates and exports a managed corpus (layered documents, retained sources, per-document provenance) and
-  stamps it into a self-contained agentic repo or an installable plugin, skill or MCP. Covers intake, the corpus
-  model (layers, load order, naming, maturity stages, provenance), jobs (maker skills and agents, rubrics and a
-  council, stamping, a read-only MCP, lint and provenance checks), the result home, stamping with a provenance
-  record, hosts (Claude Code, Codex, a chat project), upgrades of corpora, and a review checklist. Use for "plan
-  a kit that builds and exports a research corpus", "a plugin that manages a knowledge corpus and ships it as a
-  plugin or MCP", "how should our kit stamp and upgrade corpora", "review our corpus plugin". Not for UI or
-  component kits, one workspace or folder with no kit to ship (icm-architect), a council alone (council-system),
-  or eval suites alone (evaluation-system).
+  evaluates and exports a managed corpus. NOT UI kits or one workspace (icm-architect). Covers the corpus
+  model, provenance, stamping to a repo, plugin or MCP, upgrades and a review checklist.
 ---
 
 # Corpus kit

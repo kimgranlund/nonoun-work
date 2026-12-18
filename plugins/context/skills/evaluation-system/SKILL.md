@@ -1,16 +1,9 @@
 ---
 name: evaluation-system
-description: >
-  Decide whether something is good enough using evidence: case sets, graders, metrics and
-  gates for prompts, agents, classifiers and resolvers, a skill's triggering, a linter's
-  precision, generated artifacts or human review processes, grown in evidence-gated stages
-  with a suite validator and a runner. Use for evals, evaluation, test sets, gold sets,
-  golden examples, benchmarks, regression tests for prompts or agents, "does this work",
-  "is this good enough to ship", precision and recall, accuracy, confusion matrices,
-  LLM-as-judge and rubric grading, A/B comparison of prompts or models, promotion gates,
-  quality bars and acceptance thresholds, and before claiming a change works or promoting
-  something to more autonomy. Not for ordinary unit tests of deterministic code,
-  performance or load benchmarking, or casual "looks good" reviews.
+description: >-
+  Decide with evidence whether a prompt, agent, classifier or skill is good enough: evals, gold sets, graders,
+  gates. NOT unit tests of deterministic code, load benchmarks or looks-good reviews. Covers precision and
+  recall, LLM-as-judge, A/B comparisons, and a suite validator and runner.
 ---
 
 # Evaluation System
