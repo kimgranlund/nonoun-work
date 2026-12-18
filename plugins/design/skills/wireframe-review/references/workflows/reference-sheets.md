@@ -4,7 +4,7 @@ Use this workflow when asked for browsable sheets of the installed core/default 
 
 Use `node scripts/build-sheets.mjs --help` for the command interface; reading generator implementation is unnecessary for ordinary builds. Custom catalogs consume the contracts and recipes directly. Read generator source only to modify generation itself.
 
-Build and verify in a fresh `/private/tmp/*` staging directory outside the skill source:
+Build and verify in a fresh temp folder (`mktemp -d`) outside the skill source:
 
 ```sh
 node scripts/generate-token-index.mjs --check
@@ -157,7 +157,7 @@ Component-family filtering reuses the Gaps disposition-filter pattern: native `b
 
 Keep maintained sources, contracts, recipes and instructions in this skill’s existing structure. Use the existing `sheets/system-review` destination for canonical system-review publication; reuse its configured location rather than inventing another preview root. Do not create sibling review folders or treat historical previews as current destinations.
 
-Generate verification/evaluation fixtures, candidate builds and disposable reports in unique `/private/tmp/*` directories. These files may be purged by the system over time; no cleanup schedule or durable availability is guaranteed. Keep staging separate from the canonical destination and source tree. Promote a verified candidate to the existing canonical destination through the publication workflow. Before linking temporary results as durable evidence, retain the required report/artifact bytes and identities in the existing evidence location. Do not leave canonical pages dependent on temporary files.
+Generate verification/evaluation fixtures, candidate builds and disposable reports in unique temp folders (`mktemp -d`). These files may be purged by the system over time; no cleanup schedule or durable availability is guaranteed. Keep staging separate from the canonical destination and source tree. Promote a verified candidate to the existing canonical destination through the publication workflow. Before linking temporary results as durable evidence, retain the required report/artifact bytes and identities in the existing evidence location. Do not leave canonical pages dependent on temporary files.
 
 Preserve existing evidence, historical reports, accepted limitations and peer-owned files. Do not delete or relocate them as cleanup, overwrite a peer-owned destination, or repeat completed verification solely to change output location. Reconcile source ownership before publication; retain previous evidence without creating another public review destination.
 
@@ -178,4 +178,4 @@ UI sources and pure token/color/component renderers belong to this skill's kit (
 
 The builder calls the kit `collectCatalog({playwright})` and pure UI renderers through scripts/kit.mjs. Kit collection reads no review history. Keep the review page shell, overview/gaps, demonstration guidance, work register and generation-history ingestion here. Inventory `sourceRoots` resolves each source owner; old inventories without it retain the original sourceRoot behavior. Do not copy review history into the standalone kit catalog.
 
-After changing this seam, build into /private/tmp and use `check-catalog-boundary.mjs BEFORE_SHEETS AFTER_SHEETS STANDALONE_JSON` for data/specimen parity, source-owner identities and negative controls, followed by the affected sheet check. The standalone JSON is a catalog collected by `collectCatalog` without the review shell. This does not authorize overwriting canonical or peer-owned live sheets.
+After changing this seam, build into a fresh temp folder (`mktemp -d`) and use `check-catalog-boundary.mjs BEFORE_SHEETS AFTER_SHEETS STANDALONE_JSON` for data/specimen parity, source-owner identities and negative controls, followed by the affected sheet check. The standalone JSON is a catalog collected by `collectCatalog` without the review shell. This does not authorize overwriting canonical or peer-owned live sheets.

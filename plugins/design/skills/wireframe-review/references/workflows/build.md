@@ -70,7 +70,7 @@ For a logged section-only read: `node scripts/read-context.mjs CORPUS_ROOT refer
 
 For generation-pipeline changes, run `node scripts/check-generation-pipeline.mjs PLAYWRIGHT`. It verifies successful publication, compiled-select binding, token/reference rejection, advisory/unverified reporting, missing-runtime failure and preservation of existing delivery. It is not a replacement for rendered interaction acceptance.
 
-For skill maintenance and verification/evaluation runs, use unique `/private/tmp/*` directories for generated staging, fixtures and disposable reports. Keep source changes within the skill and publish system-review sheets only to the existing canonical `sheets/system-review` destination. Temporary output may be system-purged; retain required evidence before linking it durably. Preserve historical evidence and peer-owned files; see [output boundaries](reference-sheets.md#output-boundaries).
+For skill maintenance and verification/evaluation runs, use unique temp folders (`mktemp -d`) for generated staging, fixtures and disposable reports. Keep source changes within the skill and publish system-review sheets only to the existing canonical `sheets/system-review` destination. Temporary output may be system-purged; retain required evidence before linking it durably. Preserve historical evidence and peer-owned files; see [output boundaries](reference-sheets.md#output-boundaries).
 
 ## Wireframe artifact organization
 
@@ -78,6 +78,6 @@ Before the first user-facing wireframe generation for a project, ask where the u
 
 Under that parent, use a fresh `###-{descriptive-name}/` directory for each independently generated variant or new iteration, starting at `001` and selecting the next unused sequential number. Use at least three digits, expanding beyond `999` if needed. Keep each artifact’s manifests, controller, generation reports and dependencies together in its numbered directory. Preserve earlier folders and evidence; record predecessor relationships when relevant. A/B/C proposals contained in one review artifact share that artifact’s folder. Independently generated variants receive separate numbers.
 
-Pass the fresh numbered path to `generate.mjs`; its existing-output rejection remains in force. Disposable verification/evaluation runs use `/private/tmp/*` instead. Source-derived system-review sheets continue to publish only to the existing canonical `sheets/system-review` destination.
+Pass the fresh numbered path to `generate.mjs`; its existing-output rejection remains in force. Disposable verification/evaluation runs use a fresh temp folder (`mktemp -d`) instead. Source-derived system-review sheets continue to publish only to the existing canonical `sheets/system-review` destination.
 
 For generated controls and task compositions, follow the bounded [component authoring route](../style/components/authoring.md). Before acceptance, inspect narrow table word readability, chooser-before-detail DOM/focus order, research grouping/task distance, current-step paint, and actual Save/Start activation where applicable. These checks supplement document overflow and static lint; do not infer their success from those gates.

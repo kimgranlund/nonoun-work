@@ -199,9 +199,11 @@ Each names its check. "Render" means the verification matrix in [showcase.md](re
 
 ## Commands
 
+Run from this skill's folder:
+
 ```sh
-node ~/.claude/skills/ui-materials/scripts/check.mjs     # every check above, then its negative controls; exits 1 on any failure
-node ~/.claude/skills/ui-materials/scripts/request.mjs   # the ui-colors request fragment for the paint roles; its header lists the options
+node scripts/check.mjs     # every check above, then its negative controls; exits 1 on any failure
+node scripts/request.mjs   # the ui-colors request fragment for the paint roles; its header lists the options
 ```
 
 Run it after editing this file, a reference or terms.json. It reads the three siblings' vocabularies, ui-geometry's
