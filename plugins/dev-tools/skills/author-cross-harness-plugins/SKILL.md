@@ -1,11 +1,6 @@
 ---
 name: author-cross-harness-plugins
-description: >-
-  Creates or migrates one-source plugins that load in both Claude Code and
-  Codex, preserving skills, agents, commands, hooks, MCP wiring, scripts, and
-  package metadata through shared cores and thin host adapters. Use when the
-  user asks to build, port, package, audit, or repair a plugin for both
-  harnesses. NOT for a plugin intentionally targeting only one harness.
+description: Build, port or audit one plugin that loads in both Claude Code and Codex, through shared cores and thin host adapters. NOT for a plugin that targets one harness.
 ---
 
 # Cross-Harness Plugin Authoring

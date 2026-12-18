@@ -1,6 +1,6 @@
 ---
 name: claude-code-projects
-description: Prepare a repository for Claude Code cloud sessions (Claude Code Projects, cloud agents, project threads) and hand work between local and cloud sessions without losing it. Covers what the cloud VM does and does not have (repo files only - no ~/.claude skills, plugins, memory or ignored data), the CLAUDE.md/AGENTS.md entry, repo-local skills, a cloud-only SessionStart setup script that probes real capabilities, second private repositories, network allowlists, scripts that must run on both macOS and Linux (shell, Python, Node), secrets, push/PR rules for a discarded VM, sdlc tickets in the cloud, and a paste-ready handoff prompt. Use for "set up this repo for cloud sessions", "can I continue this in the cloud", "write a handoff prompt for a cloud session", "why didn't the cloud session see X", or reviewing a cloud setup. NOT for scheduling cloud tasks (schedule), GitHub Actions or CI design, or general AGENTS.md structure (context:context-system).
+description: "Prepare a repo for Claude Code cloud sessions and hand work between local and cloud: what the VM lacks, setup script, secrets, push rules, handoff prompt. Use for \"set up this repo for cloud sessions\", \"why didn't the cloud session see X\". NOT for scheduling (schedule), CI design or AGENTS.md structure (context:context-system)."
 ---
 
 # Claude Code Projects (cloud sessions)

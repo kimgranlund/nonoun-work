@@ -1,6 +1,6 @@
 ---
 name: app-as-cli
-description: Design, retrofit or audit an app so every action is a named command with a one-line text spelling, applied as data through one kernel, and every interface (GUI, agent, shell, MCP, CI) is a thin client of it. Covers the command registry, text spelling, kernel, undo and history, adapters and the checks with negative controls for each part. Use for "design an app agents and people share", "add an agent, CLI or MCP server to this app", "make this click-first app scriptable", "audit this app for a command kernel", or adding a new door (CLI, MCP, CI) to an app that has a kernel. NOT for typed intermediates, registries or generation pipelines in general (context:generative-systems), plugins that load in Claude Code and Codex (dev-tools:author-cross-harness-plugins), or a one-off script or an API with no interactive surface.
+description: "Design, retrofit or audit an app so every action is a named command run through one kernel, with GUI, agent, shell and MCP as thin clients. Use for \"make this app scriptable\", \"add an agent, CLI or MCP door\", \"audit for a command kernel\". NOT for generation pipelines (context:generative-systems), cross-harness plugins (dev-tools:author-cross-harness-plugins) or one-off scripts."
 ---
 
 # App as a CLI

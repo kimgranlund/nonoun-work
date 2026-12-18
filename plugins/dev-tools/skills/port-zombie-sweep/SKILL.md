@@ -1,13 +1,6 @@
 ---
 name: port-zombie-sweep
-description: >-
-  Finds port-squatting dev servers (vite, next, node, workerd, python http.server, and
-  similar) that outlived the session, worktree, or agent run that started them, and suggests
-  which to kill, grouped by project. Use when a port is "already in use", a dev server picks
-  a random port, --strictPort fails, someone asks "what is on port 5173", "kill my stale dev
-  servers", "port zombies", or after a batch of agent worktrees finished. Suggests only;
-  kills nothing without the user's pick. NOT for CPU-hogging orphan browsers or compilers
-  that hold no port (flaky-gates owns those).
+description: "Find dev servers (vite, next, node, workerd) that outlived their session and hold a port; suggests kills, never kills unasked. Use for \"port already in use\", \"what is on port 5173\". NOT for CPU-hogging orphans with no port (flaky-gates)."
 user-invocable: true
 ---
 

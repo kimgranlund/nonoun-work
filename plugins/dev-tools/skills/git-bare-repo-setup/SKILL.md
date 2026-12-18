@@ -1,12 +1,6 @@
 ---
 name: git-bare-repo-setup
-description: >
-  Set up, operate, and migrate to a bare-clone + sibling-worktrees local dev layout
-  (git clone --bare, one worktree per branch, no privileged "main checkout"). Use when
-  creating a bare layout for a repo, adding/removing branch worktrees, migrating an
-  existing normal clone, or diagnosing tooling that breaks under the layout (branch -d
-  refusals, lockfile/bootstrap assumptions, path-detection in scripts). Carries the
-  gen-ui-kit reference implementation (LLD-0015) and its learned pitfalls.
+description: Set up, operate or migrate to a bare clone with sibling worktrees (one per branch), and diagnose tooling that breaks under that layout (branch -d refusals, lockfile or path assumptions).
 ---
 
 # git-bare-repo-setup
