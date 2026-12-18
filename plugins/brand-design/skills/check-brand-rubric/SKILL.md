@@ -1,14 +1,10 @@
 ---
 name: check-brand-rubric
 description: >-
-  Adversarially scores existing brand work against the rubric library — positioning, the
-  Foundation Canon, an expression system, voice/tone, a brief, a full identity. Cold-examiner
-  posture: names failures with evidence and the test that reveals them, never flatters. Use when
-  the user wants a rubric-scored VERDICT on real, provided work — "score this brand work",
-  "evaluate this brief", "is this on brand", "audit this positioning", "grade this identity". NOT
-  making the work (`make-brand`). NOT the named-critic panel
-  (`check-brand-council`). NOT a lens/knowledge question with no artifact in hand
-  (`brand-voice-facts`/`brand-strategy-facts`/`brand-identity-facts`/`brand-advertising-facts`).
+  Use to score provided brand work against the rubric library; NOT the named-critic panel
+  (`check-brand-council`). Cold examiner on positioning, the Canon, expression, voice, a brief: "score
+  this brand work", "is this on brand", "audit this positioning". NOT making the work (`make-brand`)
+  or a lens question with no artifact.
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[path or description of the artifact]"

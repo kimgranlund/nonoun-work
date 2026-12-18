@@ -10,7 +10,7 @@ description: >
   copy/voice (`brand-voice-facts`), campaigns (`brand-advertising-facts`), council mechanics
   (`council-rules`), building the system (`brand-methodology-rules`), or minting
   (`make-critic`, cites this as grounding).
-disable-model-invocation: false
+disable-model-invocation: true
 user-invocable: true
 ---
 

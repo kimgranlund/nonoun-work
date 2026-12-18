@@ -1,15 +1,10 @@
 ---
 name: check-brand-council
-description: >
-  Convene the brand council — adversarial critique from named practitioners, fanned out by
-  sub-council (strategy/design/voice/full/advisory) or a roster group (e.g. `leads`),
-  severity-classified findings, cross-critic synthesis to one verdict, plus an optional
-  chair-moderated deliberation round; or one named critic alone (handle `luke-s` or name
-  "Luke S."), returned as that critic's read, not a verdict. Use for "convene the brand council",
-  "get the critics on this", "run the design/voice sub-council", "what would Luke S think",
-  "ask a critic about this", "have the critics deliberate on this". NOT rubric scoring (`check-brand-rubric`); NOT Muse/voice
-  (`muse-agent`/`brand-writer`); NOT corpus organizing (`brand-corpus`); NOT the mechanism
-  (`council-rules`); NOT minting critics or councils (`make-critic`/`make-council`).
+description: >-
+  Convene the brand council or one named critic on an artifact; NOT rubric scoring
+  (`check-brand-rubric`). Use for "get the critics on this", "what would Luke S think", or a
+  sub-council (strategy/design/voice/full/advisory) or group run with optional deliberation. NOT the
+  mechanism (`council-rules`) or minting (`make-critic`/`make-council`).
 argument-hint: "[strategy|design|voice|full|advisory|leads|<critic-handle>] [artifact] [--deliberate]"
 disable-model-invocation: false
 user-invocable: true

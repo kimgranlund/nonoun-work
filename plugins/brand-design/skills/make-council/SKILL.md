@@ -9,7 +9,7 @@ description: >
   like check-brand-council but for a different domain". NOT convening an existing council; NOT minting one
   critic inside one (`make-critic`); NOT the mechanism (`council-rules`); NOT a generic team or subagent
   (`teamwork:fleet-rules`, `harness:make-agent`).
-disable-model-invocation: false
+disable-model-invocation: true
 user-invocable: true
 argument-hint: "[domain name] [what's being judged]"
 ---

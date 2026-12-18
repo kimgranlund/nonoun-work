@@ -9,7 +9,7 @@ description: >
   council mechanism (`council-rules`). NOT a whole new council (`make-council`). NOT a generic
   subagent (`harness:make-agent`). NOT a lens/knowledge question asked as grounding, not a live
   mint (`brand-strategy-facts`/`brand-identity-facts`/`brand-voice-facts`/`brand-advertising-facts`).
-disable-model-invocation: false
+disable-model-invocation: true
 user-invocable: true
 argument-hint: "[council] [critic handle] [lens/domain the critic embodies]"
 ---

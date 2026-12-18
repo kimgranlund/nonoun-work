@@ -1,14 +1,9 @@
 ---
 name: make-brand-guidelines
 description: >-
-  Builds a brand-guidelines section by guided 2x2 choice — presents four concrete options for a
-  domain (mark, voice, color, type, expression, governance), the designer picks a quadrant +
-  comments, and the choice accumulates into a provenance-traced corpus. Use when the user wants to
-  build, elicit, or structure brand guidelines interactively — "build brand guidelines", "guide me
-  through the brand design system", "give me a 2x2 for the brand voice", "elicit the color/type
-  system", "help me decide the brand expression". Owned by brand-guidelines (cited, not restated)
-  — this sets posture and resumes the frontier. NOT open strategy work (make-brand) or adversarial
-  scoring (check-brand-rubric).
+  Use to build brand guidelines by guided 2x2 choice; NOT open strategy work (make-brand). Four
+  options per domain (mark, voice, color, type, expression, governance), the designer picks, choices
+  accrue into a traced corpus: "give me a 2x2 for the voice". NOT scoring (check-brand-rubric).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[domain — mark|voice|color|type|expression|governance; default: resume the frontier]"

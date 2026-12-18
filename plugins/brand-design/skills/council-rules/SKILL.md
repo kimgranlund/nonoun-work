@@ -1,13 +1,9 @@
 ---
 name: council-rules
-description: >
-  What a council IS and how it operates, domain-neutral: roster/persona contract, sub-councils,
-  blind fan-out, severity taxonomy + 2-of-3 voting, five synthesis shapes, calibration discipline,
-  the two-phase model (blind, then chair-moderated deliberation), and the role-agent contract (one
-  addressable agent per role, its scoped convene semantics, the reserved-name rule). Use for the
-  MECHANISM itself — "what makes something a council instead of a single reviewer", "why does
-  blind fan-out run before deliberation", "how does 2-of-3 voting work", "what is a role agent".
-  NOT convening one now (`check-brand-council`); NOT minting a critic or a new instance
+description: >-
+  Use for how a council works, domain-neutral; NOT convening one now (`check-brand-council`). Roster
+  contract, sub-councils, blind fan-out, severity and 2-of-3 voting, synthesis shapes, calibration,
+  the two phases, role agents: "why blind before deliberation". NOT minting a critic or council
   (`make-critic`/`make-council`).
 disable-model-invocation: false
 user-invocable: true

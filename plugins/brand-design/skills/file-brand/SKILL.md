@@ -8,7 +8,7 @@ description: >-
   the user wants to package, ship, stamp, or ratify a brand as a plugin/skill/MCP/project: "stamp this brand",
   "package the brand as a plugin", "ship this as a skill", "make this brand corpus deployable", "make this brand
   repo answer its own questions". NOT the one-page summary (make-brand-stack).
-disable-model-invocation: false
+disable-model-invocation: true
 user-invocable: true
 argument-hint: "[plugin|skill|mcp] [corpus path] [brand name]"
 ---

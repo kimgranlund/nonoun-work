@@ -1,13 +1,9 @@
 ---
 name: brand-rubrics
-description: >
-  The rubric library and evaluation-methodology reference — the four rubric families, the
-  format-fitness caveat, the trust boundary, and the cold-examiner posture every review skill
-  applies. Use when the user asks about the rubric mechanics themselves — "which rubric family
-  covers this", "explain the format-fitness caveat", "how is severity classified", "what's the
-  trust boundary for brand material". NOT for actually scoring work now — that's check-brand-rubric
-  or check-brand-council, both of which consult this library rather than reimplement it. Pairs with
-  brand-methodology-rules (which MAKES the work these review skills evaluate).
+description: >-
+  Use for how brand rubrics work; NOT scoring work now (check-brand-rubric or check-brand-council).
+  The four rubric families, the format-fitness caveat, severity, the trust boundary and the
+  cold-examiner posture: "which rubric family covers this", "how is severity classified".
 disable-model-invocation: false
 user-invocable: true
 ---

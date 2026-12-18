@@ -8,7 +8,7 @@ description: >
   corpus". NOT for actually running the guided loop now — that's make-brand-guidelines, which owns
   the "build brand guidelines" / "give me a 2x2" triggers and cites this pack for posture. NOT for
   strategy (brand-methodology-rules) or copy (brand-writer).
-disable-model-invocation: false
+disable-model-invocation: true
 user-invocable: true
 ---
 

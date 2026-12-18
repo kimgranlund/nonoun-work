@@ -1,13 +1,9 @@
 ---
 name: make-brand-muse
 description: >-
-  Convenes the Muse — the aspirational seat that names the ideal, provocation, or guiding concept
-  a brand's work should be pulled toward. Sets direction; never makes finished work, never judges.
-  Use when the user wants an aspiration, a provocation, a north star, or a creative direction
-  named before converging — "convene the muse", "what should this brand aspire to", "give me a
-  provocation for this brand", "what's the pull here", "set the aspiration before we build". NOT
-  for making the work itself (make-brand) and NOT for judging existing work (check-brand-rubric,
-  check-brand-council).
+  Use to name a brand's aspiration, provocation or north star before converging; NOT making the work
+  (make-brand). Convenes the Muse, which sets direction only: "convene the muse", "what should this
+  brand aspire to". NOT judging work (check-brand-rubric, check-brand-council).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[brief or what you're exploring]"
