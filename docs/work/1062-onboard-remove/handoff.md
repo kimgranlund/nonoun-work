@@ -1,0 +1,29 @@
+---
+id: T-1062
+issue: 213
+title: "onboard.py remove takes out what setup added"
+type: feature        # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2     # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-17
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+## Goal
+Add `onboard.py remove`, which takes out what `onboard.py setup` added to a repository and leaves the repository's own text byte for byte. Context review finding D2 (`docs/reports/2026-12-17-context-review.md`, Findings table, `sdlc` D2, [V]).
+
+## Context
+- `onboard.py` has `setup`, `check`, `migrate-context` and `selftest` (`plugins/sdlc/scripts/onboard.py` near line 4755) and no remove step. A consumer who drops the plugin must hand-edit the managed blocks out.
+- Scope of `remove`: strip each `<!-- sdlc:managed:start ... -->` to `<!-- sdlc:managed:end -->` block and the `<!-- sdlc:routes:start ... -->` block from the files setup manages; delete a file setup created only when nothing but whitespace remains after stripping. Never touch ticket folders, `docs/` content outside those blocks, `.sdlc/config`, or git-ignored runtime folders.
+- A dry run by default that prints one line per file and action; `--yes` writes. A malformed block (unbalanced markers) is reported and that file is left unchanged.
+- Document it where `setup` is documented: the `sdlc:onboard` skill and the onboard entry of `docs/references/sdlc-internals.md`.
+- Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/skills/onboard/SKILL.md`, `docs/references/sdlc-internals.md`.
+- outcome metric: review criterion D2, before: fail.
+
+## Acceptance criteria
+- `python3 plugins/sdlc/scripts/onboard.py selftest` exits 0 and includes: a fixture with user text in `AGENTS.md` runs `setup --yes` then `remove --yes`, and every file's bytes equal the pre-setup bytes (files setup created are gone).
+- A negative control in the selftest: a fixture with one unbalanced managed marker reports the file and leaves it byte-identical.
+- `remove` without `--yes` writes nothing (the selftest compares the tree before and after).
+- `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
+- `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.

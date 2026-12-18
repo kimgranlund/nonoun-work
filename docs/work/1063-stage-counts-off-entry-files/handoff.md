@@ -1,0 +1,29 @@
+---
+id: T-1063
+issue: 214
+title: "Stage counts leave the tracked entry files"
+type: feature        # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2     # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-17
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+## Goal
+Stop tracked entry files from changing on every ticket claim and close: take the live stage counts out of `.sdlc/CONTEXT.md` and `docs/work/CONTEXT.md` and leave them in the generated roadmap. Context review finding D4 (`docs/reports/2026-12-17-context-review.md`, Findings table, `sdlc` D4, [V]).
+
+## Context
+- `tickets.py roadmap` (run by `new`, `claim` and `close`) rewrites the router's `## Stages` lines in `.sdlc/CONTEXT.md` and the `Stages:` line (`stage_count_line`, T-0671) in the work-root entry `docs/work/CONTEXT.md`. Each claim and close therefore changes two tracked files the user never asked to edit (`git log -- .sdlc/CONTEXT.md` shows one commit per claim and close).
+- The counts stay available: `docs/work/ROADMAP.md` is generated and already carries the open tickets and a `Closed:` line; put the full stage counts there (or keep them there only) and let the entry files say where to find them.
+- T-0671 tied the two count lines together; read its handoff (`docs/work/.0671-*/handoff.md`) and keep its intent (one source for the counts).
+- Several selftest cases in `plugins/sdlc/scripts/tickets.py` assert `## Stages` in the router (near lines 7850, 7942, 7951, 8206, 8221); update them to the new home.
+- Files: `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/onboard.py` if it renders the router text, `.sdlc/CONTEXT.md`, `docs/work/CONTEXT.md`, `docs/work/ROADMAP.md`, the tickets entry of `docs/references/sdlc-internals.md`.
+- outcome metric: tracked entry files changed by one `tickets.py claim` plus `close`, before: 2.
+
+## Acceptance criteria
+- A selftest case in `python3 plugins/sdlc/scripts/tickets.py selftest` runs `new`, `claim` and `close` on a fixture and asserts that `.sdlc/CONTEXT.md` and the work-root `CONTEXT.md` are byte-identical before and after `claim` and `close`, while the roadmap's stage counts change.
+- `python3 plugins/sdlc/scripts/tickets.py selftest` and `python3 plugins/sdlc/scripts/onboard.py selftest` exit 0.
+- After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` in the lane, `grep -c 'done: \|done [0-9]' .sdlc/CONTEXT.md docs/work/CONTEXT.md` prints 0 for both, and `docs/work/ROADMAP.md` shows the counts.
+- `python3 plugins/sdlc/scripts/tickets.py --root .sdlc check` and `python3 plugins/sdlc/scripts/docs_check.py --root .` report 0 errors.
+- `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
