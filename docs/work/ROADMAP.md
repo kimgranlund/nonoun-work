@@ -6,12 +6,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1083 | [1083-negative-probe-sampling](https://github.com/kimgranlund/nonoun-work/issues/234) | Measure negative-probe false fires with repeated samples | chore | L2 | P2 | none | 🔵 ready |
+| T-1084 | [1084-boundary-contrast-wait](1084-boundary-contrast-wait/handoff.md) | wireframe-review boundary check waits for the transition | bug | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1043 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 1
+  - T-1084 wireframe-review boundary check waits for the transition (1084-boundary-contrast-wait)
 - ready: 1
   - T-1083 Measure negative-probe false fires with repeated samples (1083-negative-probe-sampling)
 - claimed: 0
