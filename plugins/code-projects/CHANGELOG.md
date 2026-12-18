@@ -4,6 +4,10 @@ The code-projects plugin, newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- Trimmed the `context`, `instructions` and `memory` descriptions to 899 model-visible characters in total (was 1947), front-loading the trigger and keeping each NOT clause; no skill was made user-only (T-1078).
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

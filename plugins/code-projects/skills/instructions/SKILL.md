@@ -1,6 +1,6 @@
 ---
 name: instructions
-description: "Write or revise standing project instructions for a Claude Code project: project intent, threads and their titles, artifacts, process lanes, self-review and tiered reviewers, lean CI, auto-merging PRs, parallel work, questions to the person, and model and effort choice. Use when drafting or tightening the rules every thread in a project follows, for example 'write our project instructions' or 'how should threads, PRs and reviews run here'. NOT for a repository's own work process such as sdlc (lanes, reviewers, models); NOT for cloud-session setup or local-to-cloud handoff (dev-tools:claude-code-projects), designing a command API (dev-tools:app-as-cli), building a UI kit (design:ui-frameworks), or entry files and routing (code-projects:context)."
+description: "Write or revise a project's standing instructions: threads, lanes, reviews, CI, PRs, models; e.g. 'write our project instructions'. NOT for a repo's own process such as sdlc, cloud setup (dev-tools:claude-code-projects), command APIs (dev-tools:app-as-cli), UI kits (design:ui-frameworks) or entry files (code-projects:context)."
 ---
 
 # Project instructions for Claude Code projects
