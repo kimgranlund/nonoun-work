@@ -1,13 +1,6 @@
 ---
 name: researcher-fast
-description: >-
-  One of n blind Council participants in the Solving phase, fast/sonnet tier. Spawned fresh each
-  round by the conductor (council-solve/council-convene, ticket #323) with its own Stance, its
-  own prior Positions, and the current Field; researches independently, attempts its assigned
-  verification, and returns exactly one Position record. Never invoked directly by a user,
-  another skill, or itself; never a general-purpose research agent. NOT researcher-deep (the
-  opus-tier twin, identical body) and NOT framer-fast (the Framing-phase archetype, ARC-5 not
-  ARC-6).
+description: Blind Council researcher, fast/sonnet tier, spawned only by the conductor each Solving round; never invoked directly. Twin of researcher-deep (the deep/opus tier, identical body).
 model: sonnet
 effort: medium
 maxTurns: 30

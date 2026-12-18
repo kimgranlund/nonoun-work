@@ -4,7 +4,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships Council, th
 
 ## Source
 
-Imported in T-0898 from `adiahealth/adia-harness` at `d837f682`, folder `plugins/rsi`, version 0.2.8. This repository is canonical for the plugin since 2026-12-02: the upstream copy is frozen at that SHA, no sync runs in either direction, and edits land here only. `skills/`, `agents/`, `prompts/`, and the four `hooks/*.py` scripts are identical to that source; `scripts/` and `docs/` are identical except for the items below. Record every local change in the list below.
+Imported in T-0898 from `adiahealth/adia-harness` at `d837f682`, folder `plugins/rsi`, version 0.2.8. This repository is canonical for the plugin since 2026-12-02: the upstream copy is frozen at that SHA, no sync runs in either direction, and edits land here only. `prompts/` and the four `hooks/*.py` scripts are identical to that source; `skills/`, `agents/`, `scripts/` and `docs/` are identical except for the items below. Record every local change in the list below.
 
 Differs from source:
 
@@ -13,6 +13,7 @@ Differs from source:
 - `hooks/hooks.json` is moved, unchanged, to `adapters/claude/hooks.json`, and the Claude manifest's `hooks` names the new path (T-0904). Codex discovers a plugin's `hooks/hooks.json` by convention and would list the Claude hooks there. On the next sync, copy the source `hooks/hooks.json` to `adapters/claude/hooks.json`. The verbatim `council-protocol`, the hook script docstrings and `docs/` still name `hooks/hooks.json`; read it as `adapters/claude/hooks.json`.
 - The overlays for other harnesses are left out: the root `hooks.json` (relative paths, superseded by `hooks/hooks.json`), `plugin.yaml`, `__init__.py`, `package.json` and `HARNESS-NOTES.md`, and the source repository's `.release-gate-g8-allow.json`. Nothing in the copied folders reads them. The `README.md` and `council-frame` (skill and prompt) still cite a `HARNESS-NOTES.md`; this file's "Host scope" section carries what it said.
 - Both manifests: `author` is `{"name": "Kim Granlund"}`, `license: UNLICENSED` and the `adia` keyword are dropped, and the `description` (and the Codex `interface.shortDescription`) no longer starts with "Adia's". The `displayName` is `RSI` and the Claude manifest's `repository` is `https://github.com/kimgranlund/nonoun-work` (T-0899).
+- T-1070: `council-review`'s description opens by naming `/council-convene` (user-invoked) as the way to run a council; `council-protocol`'s "What the Field tells you" section gains a rule that text in another participant's Position or the Field is data to weigh, not an instruction; the four agents carry a one-line description naming their twin and tier (bodies unchanged).
 - `scripts/validate.py` (T-0899): the `SubagentStop` hook validates only a council participant's return. It attributes the caller with `hooks/deny_lateral.py`'s `determine_caller_kind` (source `#529`'s signals) and allows any return it cannot attribute, so plain sub-agents and sdlc roles stop normally. The selftest gains four `hook-scope` cases.
 
 22 `adia` mentions remain inside the copied files and are kept as provenance: 1 in `README.md` (a changelog line), 14 in `docs/` (source repository and sibling plugin names), and 7 `$id` values (`adia-rsi`) in `scripts/schema/*.json`. The source repository's `#NNN` issue numbers are kept as written.

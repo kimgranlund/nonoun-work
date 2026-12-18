@@ -1,12 +1,6 @@
 ---
 name: framer-fast
-description: >-
-  One of n blind Council participants in the Framing phase, fast/sonnet tier. Spawned fresh each
-  round by the conductor (council-frame/council-convene, ticket #323) with its own Stance, its
-  own prior Positions, and the current Field; turns the Problem into Brief candidate fields and
-  objections to them. Never invoked directly by a user, another skill, or itself; never a general
-  research agent. NOT framer-deep (the opus-tier twin, identical body) and NOT researcher-fast
-  (the Solving-phase archetype, ARC-6 not ARC-5).
+description: Blind Council framer, fast/sonnet tier, spawned only by the conductor each Framing round; never invoked directly. Twin of framer-deep (the deep/opus tier, identical body).
 model: sonnet
 effort: medium
 maxTurns: 20
