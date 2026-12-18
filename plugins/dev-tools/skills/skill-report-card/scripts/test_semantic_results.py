@@ -45,7 +45,7 @@ class SemanticTests(unittest.TestCase):
     def test_raw_field_rejected(self):
         with self.assertRaisesRegex(ValueError,'Raw evidence'):validate_packet({'rawLog':'PRIVATE_MARKER'})
     def test_actual_cli_no_target_and_existing_output(self):
-        with tempfile.TemporaryDirectory(prefix='semantic-test-',dir='/private/tmp') as tmp:
+        with tempfile.TemporaryDirectory(prefix='semantic-test-') as tmp:
             p=Path(tmp);registry=json.loads((SKILL/'references/kpis.json').read_text())
             base={'skills':[dict(s,metrics=[{'id':k['id'],'value':None,'reason':'Missing','evidenceState':'insufficient'} for k in s['kpis']],candidateDocuments=0) for s in registry['skills']],'coverage':{'uniqueCandidateDocuments':1,'limitations':[],'stopReason':None}}
             (p/'base.json').write_text(json.dumps(base));(p/'review.json').write_text(json.dumps({'schemaVersion':1,'skillId':'component-variants','cases':[case()],'findings':[]}))

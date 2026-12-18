@@ -21,11 +21,13 @@ Invariant: **MUST NOT kill anything the user has not picked.** The script is rea
 
 ## 1. Sweep
 
+Run from this skill's folder (the one holding this file):
+
 ```sh
-~/.claude/skills/port-zombie-sweep/scripts/sweep.py            # grouped by project + binary
-~/.claude/skills/port-zombie-sweep/scripts/sweep.py --each     # one row per process
-~/.claude/skills/port-zombie-sweep/scripts/sweep.py --all      # include non-dev listeners
-~/.claude/skills/port-zombie-sweep/scripts/sweep.py --kill-list  # suggested PIDs only
+scripts/sweep.py            # grouped by project + binary
+scripts/sweep.py --each     # one row per process
+scripts/sweep.py --all      # include non-dev listeners
+scripts/sweep.py --kill-list  # suggested PIDs only
 ```
 
 It reads every TCP LISTEN socket on ports 1024 and up, keeps the dev-like processes, and

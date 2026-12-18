@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bounded local JSON-candidate discovery. Never executes discovered content."""
-import argparse, collections, hashlib, json, os, stat, sys, time
+import argparse, collections, hashlib, json, os, stat, sys, tempfile, time
 from pathlib import Path
 from datetime import datetime, timezone
 sys.dont_write_bytecode = True
@@ -15,7 +15,7 @@ def candidate_name(name):
     return name in NAMES or name.endswith(('-report.json','-results.json','-check.json'))
 def default_roots():
     h = Path.home()
-    return [h/'.codex/skill-previews',h/'.codex/skills',h/'Projects',h/'Documents',h/'Desktop',h/'Downloads',Path('/private/tmp'),h]
+    return [h/'.codex/skill-previews',h/'.codex/skills',h/'Projects',h/'Documents',h/'Desktop',h/'Downloads',Path("/private/tmp"),Path(tempfile.gettempdir()).resolve(),h]
 def scan(roots, output, selected, *, seconds=30, max_entries=100000, max_candidates=3000, max_bytes=2097152, depth=18):
     start=time.monotonic(); counts=collections.Counter(); rows=[]; seen_dirs=set(); by_hash={}; root_results=[]; stop=None
     def limited():
