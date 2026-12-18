@@ -677,3 +677,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: Running criterion 3's `tickets.py --root .sdlc roadmap` in the lane left `docs/work/ROADMAP.md` modified in the working tree (15 rows differ, such as issue links versus local handoff links and claim status for T-1062, T-1076 and T-1077). The cause is lane-versus-main ref and claim state, not this change. The committed ROADMAP.md is unaffected, and I could not restore it under the no-git-state-change rule, so the factory should discard that working-tree change (`git checkout -- docs/work/ROADMAP.md` in the lane) before landing.
 - note: `check` warnings (T-1061, T-1062, T-1063, T-1069 and others "open but delivered on origin/main") predate the build and are unrelated.
+
+## T-1072: sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (2026-12-17)
+
+- decide: plugins/sdlc/skills/handoff-format/SKILL.md:1-5: note: this skill is deliberately left visible, against the handoff's default for reference skills; the reason is in the solo report and the evidence above.

@@ -6,22 +6,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
-| T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🟡 claimed |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1038 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1039 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 3
+- claimed: 2
   - T-1061 Folder routes list only top-level work folders (1061-routes-top-level-only), claimed by nonoun-author 2026-12-17
-  - T-1072 sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (1072-sdlc-listing-trim), claimed by nonoun-author 2026-12-17
   - T-1079 Resolve the nine open decide follow-ups (1079-decide-followups-cleanup), claimed by nonoun-author 2026-12-17
 - paused: 0
 - blocked: 0
-- done: 1038
+- done: 1039
 - dropped: 31
 
 ## Open follow-ups
@@ -41,3 +39,4 @@ Closed: 1038 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet. (from T-1073: brand-design skills fit the listing (2026-12-17))
 - decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable. (from T-1073: brand-design skills fit the listing (2026-12-17))
 - decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict. (from T-1073: brand-design skills fit the listing (2026-12-17))
+- decide: plugins/sdlc/skills/handoff-format/SKILL.md:1-5: note: this skill is deliberately left visible, against the handoff's default for reference skills; the reason is in the solo report and the evidence above. (from T-1072: sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (2026-12-17))

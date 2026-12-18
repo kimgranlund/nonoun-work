@@ -3,7 +3,7 @@ id: T-1072
 issue: 223
 title: "sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,15 @@ Bring the `sdlc` plugin's share of the Claude skill listing under 5000 character
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 - `python3 plugins/sdlc/scripts/check.py`, `python3 plugins/sdlc/scripts/codex_roles.py generate --check` and `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exit 0.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: adb5c9089610
+- Changed: see commits
+- Commits: 58feb4a T-1072: sdlc skills fit the listing; 028dd78 T-1072: record lane T-1072-t1072
+- Check: 1 Inventory sum of `description_characters` over `sdlc` skills with `model_invocable` true is at mo...: pass
+- Check: 2 Each named user-only skill has `disable-model-invocation: true`; every skill the report does not ...: pass
+- Check: 3 Every remaining description keeps a NOT clause where it had one: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes: pass
+- Check: 5 `plugins/sdlc/scripts/check.py`, `codex_roles.py generate --check` and `bash plugins/sdlc/scripts...: pass
+- Follow-up: decide: plugins/sdlc/skills/handoff-format/SKILL.md:1-5: note: this skill... -> notes.md
