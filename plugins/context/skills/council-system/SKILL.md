@@ -1,17 +1,16 @@
 ---
 name: council-system
 description: >
-  Author a council system for a project: several seats that critique an existing artifact or deliberate an
-  open problem under a written protocol, as files a check can verify. Covers intake,
-  roles and seats (members, a moderator that never judges, a chair, persona data run by one shell agent),
+  Author a project's council system, not a brand-design council (`brand-design:make-council`): seats that
+  critique an artifact or deliberate an open problem under a written protocol, as files a check can verify.
+  Covers intake, seats (members, a moderator that never judges, a chair, persona data run by one shell agent),
   the roster as data with a bijection check, protocols (blind fan-out, blind relay, deliberation rounds, who
-  sees what), convergence and verdicts (votes, severity scales, synthesis shapes, scripted convergence,
-  caps), dissent records, the trust boundary, enforcement by scripts and hooks, calibration with planted
-  defects, run modes per host, and the convene, one-seat ask, mint and retire workflows. Use for "design a
-  council of reviewers", "a panel of critics with a roster", "a voting protocol", "multi-agent
-  deliberation", "a jury of agents", "add or retire a council member". Not for a single reviewer, a one-off
-  review with no system to keep, a gated build pipeline, or evaluation suites and graders
-  (evaluation-system).
+  sees what), verdicts (votes, severity scales, synthesis shapes, scripted convergence, caps), dissent records,
+  the trust boundary, script and hook enforcement, calibration with planted defects, run modes per host, and
+  convene, one-seat ask, mint and retire workflows. Use for "design a council of reviewers", "a panel of critics
+  with a roster", "a voting protocol", "multi-agent deliberation", "a jury of agents", "add or retire a council
+  member". Not for a single reviewer, a one-off review with no system to keep, a gated build pipeline, or eval
+  suites and graders (evaluation-system).
 ---
 
 # Council system

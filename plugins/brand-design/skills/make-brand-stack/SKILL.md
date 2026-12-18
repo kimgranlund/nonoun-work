@@ -1,13 +1,13 @@
 ---
 name: make-brand-stack
 description: >-
-  Produces the one-page reading of a brand — six load-bearing tiers (Root, Position, Point of
-  View, Expression, Product, Stewardship), each condensed to a thesis sentence plus a short
-  elaboration from a corpus layer. Editor posture: condense ruthlessly, cite the corpus, never
-  invent. Use when the user wants a one-pager, an executive summary, or a condensed reading of a
-  brand — "give me the brand stack", "one-page summary of this brand", "condense this brand
-  corpus", "executive summary of the brand". NOT the full corpus export (file-brand-corpus) and
-  NOT open-ended strategy work (make-brand).
+  Produces the one-page reading of a brand from its corpus (organizing the corpus itself is `brand-corpus`): six
+  load-bearing tiers (Root, Position, Point of View, Expression, Product, Stewardship), each condensed to a
+  thesis sentence plus a short elaboration from a corpus layer. Editor posture: condense ruthlessly, cite the
+  corpus, never invent. Use when the user wants a one-pager, an executive summary, or a condensed reading of a
+  brand: "give me the brand stack", "one-page summary of this brand", "condense this brand corpus", "executive
+  summary of the brand". NOT the full corpus export (file-brand-corpus) and NOT open-ended strategy work
+  (make-brand).
 disable-model-invocation: false
 user-invocable: true
 argument-hint: "[corpus-dir — default ./brand-corpus]"
