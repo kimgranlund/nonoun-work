@@ -55,14 +55,17 @@ closed `.NNNN-*` ticket folder in a work home stays a warning, since history is 
 D-15 (T-0664): a home of kind `designs` holds write-once grill designs; a `supersedes:` naming a file that does not
 exist (relative to the design's folder, or a `docs/` path) is a warning.
 
-D-16, D-17 and D-18 (T-0996) run only in a typed repo (roots.typed_declared: docs/layout.md declares `## Typed folder
+D-16 to D-19 (T-0996, T-1061) run only in a typed repo (roots.typed_declared: docs/layout.md declares `## Typed folder
 files`; docs/specs/repo-onboarding/icm-layout.md, Typed folder files) and report paths from the repository root.
-D-16 error: a typed file (CONTEXT.md, INDEX.md, INSTRUCTIONS.md, CONTRIBUTING.md) in the routes source set
-(onboard.route_sources over the git-visible files), plus the mailbox's .sdlc/messages/CONTEXT.md when it is on disk,
-that the routes block of the root AGENTS.md does not link. D-17 error, on AGENTS.md: a routes-block link whose target
+D-16 error: a typed file (CONTEXT.md, INDEX.md, INSTRUCTIONS.md, CONTRIBUTING.md) of a top-level routed folder
+(onboard.route_top over onboard.route_sources of the git-visible files: .sdlc/ and every folder under it, docs/, and
+a docs/ folder with no typed parent), plus the mailbox's .sdlc/messages/CONTEXT.md when it is on disk, that the routes
+block of the root AGENTS.md does not link. D-19 error, on the nested folder's first typed file: a typed folder under
+docs/ whose nearest parent holding a CONTEXT.md or INDEX.md (onboard.route_parent) links none of its typed files from
+either of those two files (fenced blocks and code spans do not count). D-17 error, on AGENTS.md: a routes-block link whose target
 does not exist, except the fixed mailbox entry (onboard.MAILBOX_ROUTE), which a lane checkout lacks. D-18 error: an AGENTS.md or CLAUDE.md on
 disk under .sdlc/ (.sdlc/runtime/ excluded) or docs/; a typed repo keeps them at the root only. The environment
-switch DOCS_CHECK_SELFTEST_NO_TYPED=1 turns all three off (the selftest's negative controls).
+switch DOCS_CHECK_SELFTEST_NO_TYPED=1 turns all four off (the selftest's negative controls).
 """
 import argparse
 import datetime
@@ -564,13 +567,14 @@ def run(root, only=None, today=None, disable=()):
 
 
 def typed_rules(root, repo, on):
-    """D-16, D-17 and D-18 for a typed repo (T-0996); every path is relative to the repository root."""
+    """D-16 to D-19 for a typed repo (T-0996, T-1061); every path is relative to the repository root."""
     out = []
     links = [re.split(r'[#?]', t, 1)[0] for t in onboard.routes_links(repo.text(onboard.ROUTES_PATH))]
+    sources = onboard.route_sources(repo.files)
     if on('D-16'):
         linked = {os.path.normpath(t).replace(os.sep, '/') for t in links if t}
         mailbox = [onboard.MAILBOX_ROUTE] if os.path.isfile(os.path.join(root, onboard.MAILBOX_ROUTE)) else []
-        for rel in onboard.route_sources(repo.files) + mailbox:
+        for rel in onboard.route_top(sources) + mailbox:
             if rel not in linked:
                 out.append(Finding('error', 'D-16', rel, 'typed file not declared in the routes block of %s; run '
                                    'onboard.py setup to refresh the block' % onboard.ROUTES_PATH))
@@ -580,6 +584,26 @@ def typed_rules(root, repo, on):
                 continue  # the fixed mailbox entry: a lane checkout has no mailbox
             if not t or not os.path.isfile(os.path.join(root, t)):
                 out.append(Finding('error', 'D-17', onboard.ROUTES_PATH, 'routes link does not resolve: %s' % t))
+    if on('D-19'):
+        found = set(sources)
+        for folder in sorted({p.rsplit('/', 1)[0] for p in sources}):
+            parent = onboard.route_parent(folder, found)
+            if parent is None:
+                continue
+            entries = [parent + '/' + n for n in onboard.ROUTE_PARENT_FILES if parent + '/' + n in found]
+            targets = set()
+            for entry in entries:
+                for line, fenced in onboard.scan_lines(repo.text(entry)):
+                    if fenced:
+                        continue
+                    for m in LINK.finditer(CODE_SPAN.sub('', line)):
+                        path = re.split(r'[#?]', m.group(1), 1)[0]
+                        if path and not re.match(r'^[A-Za-z][A-Za-z0-9+.\-]*:', path):
+                            targets.add(os.path.normpath(os.path.join(parent, path)).replace(os.sep, '/'))
+            mine = [p for p in sources if p.rsplit('/', 1)[0] == folder]
+            if not targets & set(mine):
+                out.append(Finding('error', 'D-19', mine[0], 'nested typed folder %s/ is not linked from its parent %s; '
+                                   'link this file there' % (folder, ' or '.join(entries))))
     if on('D-18'):
         for top in ('.sdlc', 'docs'):
             for base, dirs, names in os.walk(os.path.join(root, top)):
@@ -1317,11 +1341,12 @@ def _typed_fixture(tmp, layout=None):
 
 
 def gate_typed(runner):
-    """D-16 to D-18 (T-0996): a typed repo with a current routes block is clean; an undeclared INSTRUCTIONS.md is
-    D-16, a routes link to a missing file D-17, a nested AGENTS.md D-18 (not under .sdlc/runtime/); the fixed mailbox
-    entry with no mailbox on disk is no D-17, and a mailbox on disk the block does not declare is D-16; the switch turns
-    all three off, and a v2 repo holding .sdlc/AGENTS.md raises no D-18."""
-    typed = ('D-16', 'D-17', 'D-18')
+    """D-16 to D-19 (T-0996, T-1061): a typed repo with a current routes block is clean; an undeclared top-level
+    INSTRUCTIONS.md is D-16, a routes link to a missing file D-17, a nested AGENTS.md D-18 (not under .sdlc/runtime/);
+    the fixed mailbox entry with no mailbox on disk is no D-17, and a mailbox on disk the block does not declare is
+    D-16; a nested typed folder its parent's CONTEXT.md and INDEX.md do not link is D-19 (a link in a fence does not
+    count); the switch turns all four off, and a v2 repo holding .sdlc/AGENTS.md raises no D-18."""
+    typed = ('D-16', 'D-17', 'D-18', 'D-19')
 
     def got(tmp):
         return [(f.rule, f.path) for f in runner(tmp) if f.rule in typed]
@@ -1331,10 +1356,14 @@ def gate_typed(runner):
         _write(tmp, '.sdlc/runtime/tasks/x/AGENTS.md', '# run record\n')
         if got(tmp):
             raise GateFailure('a typed repo with a current routes block gave %r' % got(tmp))
-        _write(tmp, 'docs/specs/INSTRUCTIONS.md', '# Working in specs\n')
-        if got(tmp) != [('D-16', 'docs/specs/INSTRUCTIONS.md')]:
+        _write(tmp, 'docs/INSTRUCTIONS.md', '# Working in docs\n')
+        if got(tmp) != [('D-16', 'docs/INSTRUCTIONS.md')]:
             raise GateFailure('an undeclared INSTRUCTIONS.md gave %r' % got(tmp))
-        os.remove(os.path.join(tmp, 'docs/specs/INSTRUCTIONS.md'))
+        os.remove(os.path.join(tmp, 'docs/INSTRUCTIONS.md'))
+        _write(tmp, 'docs/INDEX.md', '## Contents\n\n```\n- [specs/](specs/INDEX.md)\n```\n')
+        if got(tmp) != [('D-19', 'docs/specs/CONTEXT.md')]:
+            raise GateFailure('a nested folder its parent does not link gave %r' % got(tmp))
+        _write(tmp, 'docs/INDEX.md', '## Contents\n\n- [specs/](specs/INDEX.md)\n')
         agents = os.path.join(tmp, 'AGENTS.md')
         with open(agents, encoding='utf-8') as f:
             text = f.read()
@@ -1455,7 +1484,7 @@ def selftest():
              ('grandfather', gate_grandfather, grandfather, [('writes nothing', lambda root, write: grandfather(root, False))]),
              ('next', gate_next, next_number, [('reserves no ref', lambda root, folder: next_number(root, folder, reserve=False))]),
              ('typed', gate_typed, _real, [('drops D-16', _without('D-16')), ('drops D-17', _without('D-17')),
-                                           ('drops D-18', _without('D-18')),
+                                           ('drops D-18', _without('D-18')), ('drops D-19', _without('D-19')),
                                            ('ignores the switch', _without('typed-switch')),
                                            ('runs in a v2 repo', _without('typed-declared'))]),
              ('read-only', gate_read_only, _real, [])]
