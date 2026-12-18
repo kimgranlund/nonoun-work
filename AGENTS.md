@@ -49,12 +49,14 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 - `docs/work/evals/`: [CONTEXT.md](docs/work/evals/CONTEXT.md) first
 - `docs/work/proposals/`: [CONTEXT.md](docs/work/proposals/CONTEXT.md) first
 <!-- sdlc:routes:end -->
-<!-- sdlc:managed:start v3 sha256:7a22e31423d7 -->
+<!-- sdlc:managed:start v4 sha256:f11a98ce788b -->
 ## Documents
 
 Read [the docs contract](docs/CONTEXT.md) before adding or moving a document.
 
-Managed by SDLC onboard, template 3.
+Managed by SDLC onboard, template 4.
+
+Where this block and the repository's own guidance differ, the repository's guidance wins.
 
 ## Work records
 
