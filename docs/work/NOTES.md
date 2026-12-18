@@ -700,3 +700,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1082: sdlc:agent stops loading on ordinary coding requests (2026-12-17)
 
 - note: redck.py deviations printed no process deviation lines.
+
+## T-1084: wireframe-review boundary check waits for the transition (2026-12-18)
+
+- note: plugins/design/skills/wireframe-review/scripts/check-control-boundary-contrast.mjs:25 the surface-matched negative control now returns on the first poll with any failing row, so recorded `ratios` may be mid-transition values rather than settled ones; the assertion (bad.length>0) and its message are unchanged, and the missing-focus control is untouched.
