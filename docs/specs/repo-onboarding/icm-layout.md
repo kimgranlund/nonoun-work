@@ -240,7 +240,7 @@ A dash means not written.
 
 | Folder | CONTEXT.md | INDEX.md | INSTRUCTIONS.md | CONTRIBUTING.md |
 |---|---|---|---|---|
-| `.sdlc/` | router: purpose, routes, `## Stages` (the tickets.py managed block, everything above `## Procedures` today) | - | the `## Procedures` text (managed) | - |
+| `.sdlc/` | router: purpose, routes, a `- Stages:` pointer to `## Stages` in the roadmap (the tickets.py managed block, everything above `## Procedures` today; T-1063) | - | the `## Procedures` text (managed) | - |
 | `<repo>/.sdlc/tickets/` in a consumer repo (`ticket_root: tickets`) | the ticket procedures, as today | - | - | - |
 | work root (`docs/work/` here) | `WORK_ROOT_TEMPLATE`, as today | - | - | - |
 | `.sdlc/messages/` and its `new/`, `read/`, `done/` | as today | - | - | - |

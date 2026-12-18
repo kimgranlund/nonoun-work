@@ -166,7 +166,8 @@ Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close
             A runtime/ dir the lock creates gets a `*` .gitignore, so the lock leaves git status clean
   roadmap   regenerate the roadmap (<root>/roadmap.md, <root>/tickets/roadmap.md with `layout: topics`, or <W>/ROADMAP.md with `work_root: W`) in dependency order (refuses on any ticket problem, including,
             in numbered mode (as for new), the NNNN-<slug> prefix/id rule). Only open tickets get a row; done and
-            dropped ones are counted in one `Closed: <n> done, <m> dropped` line after the table. An
+            dropped ones are counted in one `Closed: <n> done, <m> dropped` line after the table, and a
+            `## Stages` section lists the count per stage and the open tickets (T-1063). An
             `## Open follow-ups` section follows it, one line per notes.md `- decide:` (or `- source-fix:`) line
             with no `-> T-NNNN` marker, naming its `## ` block; no section when there are none. Mark an item
             routed by adding ` -> T-NNNN` to its notes.md line
@@ -333,12 +334,13 @@ Outside git, or when git fails, the local root decides alone. A worktree with no
 malformed tickets in another tree or branch are ignored there. An unregistered branch not checked out in any
 worktree stays unseen; check catches a clash after merge (duplicate id, naming both folders).
 
-Router: write_roadmap also keeps a managed router block current, so an agent reads one short file and opens only
-the tickets in the stage it needs. The managed files are <root>/AGENTS.md (the router: stage counts, one line
-per proposed, ready, claimed, paused or blocked ticket as `  - <id> <title> (<folder>)`, plus `, claimed by <value>`
-when the ticket's front matter has a non-empty `claimed_by:`, then `, paused: <reason>` for a paused ticket's
-`paused_reason:` and `, branch <b>` for a `branch:` line, the ticket fields, and the create, claim, open a lane and
-close procedures) and
+Router: write_roadmap also keeps a managed router block current. The stage counts and one line per proposed,
+ready, claimed, paused or blocked ticket as `  - <id> <title> (<folder>)`, plus `, claimed by <value>` when the
+ticket's front matter has a non-empty `claimed_by:`, then `, paused: <reason>` for a paused ticket's
+`paused_reason:` and `, branch <b>` for a `branch:` line, sit under `## Stages` in the roadmap, not the router, so
+claim and close change no tracked entry file (T-1063). The managed files are <root>/AGENTS.md (the router: a
+`- Stages:` line pointing to the roadmap, the ticket fields, and the create, claim, open a lane and close
+procedures) and
 <root>/CLAUDE.md, and with `ticket_root: tickets` also <root>/tickets/AGENTS.md (the same procedures) and
 <root>/tickets/CLAUDE.md, and with `layout: topics` also work/AGENTS.md, work/CLAUDE.md, notes/AGENTS.md and
 notes/CLAUDE.md (short entry blocks), and with `work_root: W` also W/AGENTS.md and W/CLAUDE.md (the work root's
@@ -3036,7 +3038,9 @@ def area_of(m):
 def render(ts, root, links=None):
     """The roadmap text. An Area column after Type appears only when some ticket has a non-empty area, so a
     root with no area renders byte for byte as before. A paused Status cell carries its paused_reason. Done and
-    dropped tickets get no row, only the count line after the table (T-0572). links (T-0997, the github store) maps
+    dropped tickets get no row, only the count line after the table (T-0572). A `## Stages` section follows it:
+    stage_lines, the counts and open tickets the router carried before T-1063, so claim and close change no
+    tracked entry file. links (T-0997, the github store) maps
     a ticket id to the URL its Ticket cell links instead of the local handoff."""
     with_area = any(area_of(m) for _, m in ts)
     if with_area:
@@ -3074,8 +3078,10 @@ def render(ts, root, links=None):
                     f"{m['priority']} | {deps} | {status} |")
     follow = open_followups(lp.notes)
     tail = ('\n## Open follow-ups\n\n' + ''.join(f'- {line}\n' for line in follow)) if follow else ''
+    stages = '\n## Stages\n\n' + '\n'.join(stage_lines(ts, prefix)) + '\n'  # T-1063: off the tracked entry files
     return (HEADER + '\n' + '\n'.join(rows) + '\n\n'
-            + f"Closed: {closed['done']} done, {closed['dropped']} dropped (git log or .NNNN-* folders)\n" + tail)
+            + f"Closed: {closed['done']} done, {closed['dropped']} dropped (git log or .NNNN-* folders)\n" + stages
+            + tail)
 
 
 FOLLOW_RE = re.compile(r'- ((?:decide|source-fix):.*)')
@@ -3137,6 +3143,10 @@ ROUTER_PLUGIN_LINE = ('- `<plugin-root>` is the installed sdlc plugin folder, th
 
 ROUTER_BY_HAND_LINE = ('- No plugin installed: follow `<R>/by-hand.md` to create, claim, release or close a ticket with git '
                        'alone.\n')  # T-0641
+
+ROUTER_STAGES_LINE = ('- Stages: the count per stage and the open tickets, with who claimed each, are under `## Stages` '
+                      'in `<STAGES_ROADMAP>`; `tickets.py roadmap` keeps them there, so a claim or close leaves '
+                      'this file unchanged.\n')  # T-1063
 
 ROUTER_CMD = 'python3 <plugin-root>/scripts/tickets.py --root <R>'  # <CMD> in the procedures, unless tickets_cmd: is set
 
@@ -3313,18 +3323,14 @@ history: open one only when asked.
 
 <ticket folders line>
 - Mailbox: `messages/` is a git-ignored mailbox, not a record; follow `messages/AGENTS.md` to send, read, reply, ack, or expire a message with `<plugin-root>/scripts/messages.py`.
-""" + ROUTER_PLUGIN_LINE + ROUTER_BY_HAND_LINE + """
-## Stages
-
-<stage lines>
-
-""" + ROUTER_PROCEDURES
+""" + ROUTER_PLUGIN_LINE + ROUTER_BY_HAND_LINE + ROUTER_STAGES_LINE + '\n' + ROUTER_PROCEDURES
 
 TICKETS_TEMPLATE = """\
 # Tickets
 
 One folder per ticket: `<slug>/` or `NNNN-<slug>/` while open, `.NNNN-<slug>/` once closed. Stage counts and the \
-open tickets are in `../AGENTS.md`. `tickets.py roadmap` generates this block: do not edit inside it.
+open tickets are under `## Stages` in `<TICKETS_ROADMAP>`. `tickets.py roadmap` generates this block: do not edit \
+inside it.
 
 """ + ROUTER_PLUGIN_LINE + ROUTER_BY_HAND_LINE + '\n' + ROUTER_PROCEDURES
 
@@ -3369,11 +3375,11 @@ WORK_ROOT_TEMPLATE = """\
 # Work records
 
 This folder is the SDLC work root: ticket and task folders, the generated `<ROADMAP>`, and `<NOTES>`. How to \
-create, claim, and close a ticket, and the ticket list, are in [`<R>/AGENTS.md`](<UP>/AGENTS.md). `drafts/` holds \
-ticket drafts a cloud thread wrote; `tickets.py drafts --apply` files them from a local session. `tickets.py \
-roadmap` generates this block: do not edit inside it.
+create, claim, and close a ticket is in [`<R>/AGENTS.md`](<UP>/AGENTS.md). `drafts/` holds ticket drafts a cloud \
+thread wrote; `tickets.py drafts --apply` files them from a local session. `tickets.py roadmap` generates this block: \
+do not edit inside it.
 
-<stage counts>
+Stage counts and the open tickets: `## Stages` in `<ROADMAP>`.
 """
 
 NOTES_TEMPLATE = """\
@@ -3386,7 +3392,7 @@ tickets. It names no folder paths. `tickets.py roadmap` generates this block: do
 ROUTER_FORWARD = """\
 # Work records
 
-This file forwards: the router is [`CONTEXT.md`](CONTEXT.md), with the stage counts, the open tickets, and the \
+This file forwards: the router is [`CONTEXT.md`](CONTEXT.md), with the ticket folders, the mailbox, and the \
 create, claim, and close procedures. Tickets written before the move name `<R>/AGENTS.md` in their `router:` line; \
 follow `<R>/CONTEXT.md` for them. `tickets.py roadmap` generates this block: do not edit inside it.
 """  # T-0925: <R>/AGENTS.md in a declared repo, kept for the write-once handoffs that cite it
@@ -3523,12 +3529,6 @@ def stage_lines(ts, prefix=''):
     return out
 
 
-def stage_count_line(ts):
-    """`Stages: proposed 27, ready 0, ...` in ENUMS order, the counts of the router's `## Stages` lines (T-0671)."""
-    return 'Stages: ' + ', '.join(f"{st} {sum(1 for _, m in ts if m.get('status') == st)}"
-                                  for st in ENUMS['status']) + '.'
-
-
 def by_hand_body(root, ts):
     """BY_HAND_TEMPLATE for root (T-0641): <T> the ticket dir and <HAND_ROUTER> the `router:` value stamp writes, the
     roadmap path, and the folder `NNNN-<slug>` with a closing rename to `.NNNN-<slug>` in numbered mode (the config
@@ -3559,8 +3559,8 @@ def router_bodies(root, ts):
     router's first paragraph is ROUTER_TOPICS_INTRO, both procedures send notes to `<R>/notes/notes.md`, and
     work/AGENTS.md and notes/AGENTS.md get WORK_TEMPLATE and NOTES_TEMPLATE; the flat text is unchanged. Each
     procedure command starts with <CMD>: the `tickets_cmd:` value of <root>/config, else ROUTER_CMD. Under
-    `work_root: W` (T-0625) the router names W's paths (ROUTER_WORK_INTRO, ROUTER_WORK_ALLOWED, `(W/<folder>)` stage
-    lines, notes to W/NOTES.md) and W/AGENTS.md (W/CONTEXT.md in a declared repo, T-0922) gets WORK_ROOT_TEMPLATE,
+    `work_root: W` (T-0625) the router names W's paths (ROUTER_WORK_INTRO, ROUTER_WORK_ALLOWED, the W/ROADMAP.md
+    the `- Stages:` line points to, notes to W/NOTES.md) and W/AGENTS.md (W/CONTEXT.md in a declared repo, T-0922) gets WORK_ROOT_TEMPLATE,
     an entry pointing to the router. In a declared repo (T-0925) every AGENTS.md label above is CONTEXT.md, the
     texts link CONTEXT.md and list it at the top of <R>, and the forwarders <root>/AGENTS.md and tickets/AGENTS.md
     get ROUTER_FORWARD and TICKETS_FORWARD. In a typed repo (T-0996) the router CONTEXT.md is that text up to, not
@@ -3573,9 +3573,13 @@ def router_bodies(root, ts):
     nested = ticket_dir(root) != root and wd is None
     topics = layout_paths(root).layout == 'topics'
     line = ROUTER_WORK if wd is not None else ROUTER_TICKETS if nested else ROUTER_HERE
+    lp = layout_paths(root)
+    stages_roadmap = (f'<T>/{lp.roadmap.name}' if wd is not None
+                      else pathlib.Path(os.path.relpath(lp.roadmap.resolve(), root.resolve())).as_posix())
     body = (ROUTER_TEMPLATE.replace('<ticket folders line>', line)
-            .replace('<stage lines>', '\n'.join(stage_lines(ts, f'{t}/' if wd is not None else ''))))
-    tickets_body = TICKETS_TEMPLATE
+            .replace('<STAGES_ROADMAP>', stages_roadmap))
+    tickets_body = TICKETS_TEMPLATE.replace('<TICKETS_ROADMAP>', pathlib.Path(os.path.relpath(
+        lp.roadmap.resolve(), ticket_dir(root).resolve())).as_posix())
     if topics:
         body = body.replace(ROUTER_FLAT_INTRO, ROUTER_TOPICS_INTRO, 1)
         body, tickets_body = (b.replace('go to `notes.md`', 'go to `<R>/notes/notes.md`') for b in (body, tickets_body))
@@ -3599,7 +3603,7 @@ def router_bodies(root, ts):
         allowed = f'`{name}`, `{TYPED_INSTRUCTIONS}`, `by-hand.md`' if typed else f'`{name}`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`'
         body, tickets_body = (b.replace('`AGENTS.md`, `CLAUDE.md`, `by-hand.md`', allowed)
                               for b in (body.replace(ROUTER_TICKETS, ROUTER_TICKETS.replace('AGENTS.md', name), 1),
-                                        tickets_body.replace('`../AGENTS.md`', f'`../{name}`', 1)))
+                                        tickets_body))
         if body.count(ROUTER_MAILBOX) != 1:
             raise RuntimeError(f'router Mailbox swap hits {body.count(ROUTER_MAILBOX)} times, expected 1')
         body = body.replace(ROUTER_MAILBOX, ROUTER_MAILBOX.replace('AGENTS.md', name))
@@ -3621,7 +3625,7 @@ def router_bodies(root, ts):
         up = pathlib.Path(os.path.relpath(root.resolve(), wd.resolve())).as_posix()
         out[f'{t}/{name}'] = (work_entry.replace('<ROADMAP>', layout_paths(root).roadmap.name)
                               .replace('<NOTES>', layout_paths(root).notes.name).replace('<UP>', up)
-                              .replace('<R>', r).replace('<stage counts>', stage_count_line(ts)))
+                              .replace('<R>', r))
     if topics:
         out[f'work/{name}'] = WORK_TEMPLATE
         out[f'notes/{name}'] = NOTES_TEMPLATE
@@ -7766,15 +7770,18 @@ def selftest():
         rb, eb = (fb.block.text if fb.status == 'block' else ''), (wb.block.text if wb and wb.status == 'block' else '')
         expect(f'work_root router: .sdlc/AGENTS.md lists (docs/work/0001-a) and names docs/work/ROADMAP.md and '
                f'docs/work/NOTES.md; docs/work/AGENTS.md points to .sdlc/AGENTS.md: {rb!r} {eb!r}',
-               '  - T-0001  (docs/work/0001-a)\n' in rb and '`docs/work/ROADMAP.md`' in rb
+               '  - T-0001  (0001-a)\n' in tr_text(ww / 'ROADMAP.md') and '- Stages: ' in rb
+               and '`docs/work/ROADMAP.md`' in rb
                and 'Notes go to `docs/work/NOTES.md`' in rb and '`roadmap.md`' not in rb and '`notes.md`' not in rb
                and '](../../.sdlc/AGENTS.md)' in eb and '`ROADMAP.md`' in eb
                and tr_text(ww / 'CLAUDE.md') == '@AGENTS.md\n' if (ww / 'CLAUDE.md').is_file() else False)
-        # T-0671: the work-root entry carries one stage-count line, the numbers of the router's ## Stages
-        rcounts = ', '.join(f'{m.group(1)} {m.group(2)}' for m in re.finditer(r'^- (\w+): (\d+)$', rb, re.M))
-        expect(f'work_root entry: docs/work/AGENTS.md holds the router link and a stage-count line matching the '
-               f'router: {rcounts!r} {eb!r}',
-               bool(rcounts) and f'Stages: {rcounts}.\n' in eb and '](../../.sdlc/AGENTS.md)' in eb)
+        # T-0671, T-1063: the work-root entry links the router and points to the roadmap's ## Stages, which holds the
+        # counts; neither entry file carries a count
+        rcounts = re.findall(r'^- \w+: \d+$', tr_text(ww / 'ROADMAP.md'), re.M)
+        expect(f'work_root entry: docs/work/AGENTS.md holds the router link and points to ROADMAP.md, which holds the '
+               f'stage counts: {rcounts!r} {eb!r}',
+               len(rcounts) == len(ENUMS['status']) and '`## Stages` in `ROADMAP.md`' in eb and '](../../.sdlc/AGENTS.md)' in eb
+               and not re.search(r'(?m)^- \w+: \d+$|proposed \d', eb + rb))
         expect('work_root legacy: no docs/layout.md writes no docs/work/CONTEXT.md, and by-hand.md names docs/AGENTS.md',
                not (ww / 'CONTEXT.md').exists() and 'follow `docs/AGENTS.md`' in tr_text(wr / BY_HAND))
 
@@ -7799,7 +7806,7 @@ def selftest():
         cb = cf.block.text if cf and cf.status == 'block' else ''
         expect(f'work_root declared: new writes docs/work/CONTEXT.md with the entry block, keeps the legacy pair byte '
                f'for byte and writes no stub: rc={rc} {err!r} {cb!r}',
-               rc == 0 and '](../../.sdlc/CONTEXT.md)' in cb and 'Stages: proposed 1,' in cb
+               rc == 0 and '](../../.sdlc/CONTEXT.md)' in cb and '`## Stages` in `ROADMAP.md`' in cb and 'proposed' not in cb
                and all(tr_text(dw / n) == body for n, body in legacy.items())
                and not any(n.endswith('CLAUDE.md') and p.parent == dw for n, p, _ in router_files(dr))
                and 'follow `docs/CONTEXT.md`' in tr_text(dr / BY_HAND))
@@ -7847,7 +7854,7 @@ def selftest():
         expect(f'typed: new writes .sdlc/CONTEXT.md and INSTRUCTIONS.md (the declared procedures byte for byte, bar the typed Folder layout names, T-1008), no '
                f'stub or mailbox forwarder, keeps an old forwarder, and declares them in the routes block: rc={rc} '
                f'{err!r} {yctx[-200:]!r} {routes!r}',
-               rc == 0 and '## Stages' in yctx and '## Procedures' not in yctx and '](INSTRUCTIONS.md)' in yctx
+               rc == 0 and '- Stages: ' in yctx and '## Procedures' not in yctx and '](INSTRUCTIONS.md)' in yctx
                and '`supervisor/CONTEXT.md`' in yctx and yins.startswith('# Working in .sdlc\n\n## Procedures\n')
                and '## Procedures' in dctx
                and yins[yins.index('## Procedures'):].replace('`CONTEXT.md`, `INSTRUCTIONS.md`, `by-hand.md`',
@@ -7861,6 +7868,25 @@ def selftest():
                and '](docs/work/CONTEXT.md)' in routes)
         rc, out, err = run(yr, 'check')
         expect(f'typed: check passes with no forwarder or stub: rc={rc} {err!r}', rc == 0)
+        # T-1063: claim and close leave .sdlc/CONTEXT.md and docs/work/CONTEXT.md byte for byte; the counts move in
+        # the roadmap's ## Stages
+        sr, sw = declared_root('wr-stable', typed_layout + '\n## Frozen paths\n\n- `docs/adr/**`\n')
+        subprocess.run(['git', 'init', '-q', str(sr.parent)], check=True)
+        rc_n = run(sr, 'new', ('chore', 'a'))[0]
+        entry = (sr / 'CONTEXT.md', sw / 'CONTEXT.md')
+        entry_bytes = lambda: tuple(e.read_bytes() if e.is_file() else b'' for e in entry)
+        stage_counts = lambda: re.findall(r'(?m)^- (?:proposed|claimed|done): \d+$', tr_text(sw / 'ROADMAP.md'))
+        e0, c0 = entry_bytes(), stage_counts()
+        rc_c = run(sr, 'claim', ('T-0001', 'tester'))[0]
+        e1, c1 = entry_bytes(), stage_counts()
+        rc_x, _, err_x = run(sr, 'close', ('0001-a',), reason='done elsewhere')
+        e2, c2 = entry_bytes(), stage_counts()
+        expect(f'typed: claim and close leave both entry files byte-identical while the roadmap stage counts move: '
+               f'rc={rc_n},{rc_c},{rc_x} {err_x!r} {c0!r} {c1!r} {c2!r}',
+               rc_n == rc_c == rc_x == 0 and all(e0) and e0 == e1 == e2
+               and c0 == ['- proposed: 1', '- claimed: 0', '- done: 0']
+               and c1 == ['- proposed: 0', '- claimed: 1', '- done: 0']
+               and c2 == ['- proposed: 0', '- claimed: 0', '- done: 1'] and run(sr, 'check')[0] == 0)
         (yr / 'AGENTS.md').unlink()
         yh.write_text(tr_text(yh).replace('router: .sdlc/CONTEXT.md', 'router: .sdlc/AGENTS.md'), encoding='utf-8')
         rc, out, err = run(yr, 'check')
@@ -7939,7 +7965,7 @@ def selftest():
                     and fwd == onboard.wrap_block(fwd_body) and outside(before) != ('', ''))
         expect(f'router undeclared: new stamps router: .sdlc/AGENTS.md and writes no .sdlc/CONTEXT.md: rc={rc} {err!r}',
                rc == 0 and b'\nrouter: .sdlc/AGENTS.md ' in old_bytes and not (fr / 'CONTEXT.md').exists()
-               and '## Stages' in blk(fr / 'AGENTS.md'))
+               and '- Stages: ' in blk(fr / 'AGENTS.md'))
         (fr.parent / 'docs' / 'layout.md').write_text(declared, encoding='utf-8')
         rc, out, err = run(fr, 'new', ('chore', 'b'))
         new_h = fw / '0002-b' / 'handoff.md'
@@ -7948,9 +7974,9 @@ def selftest():
                f'.sdlc/AGENTS.md keeps its hand text and forwards to CONTEXT.md, CLAUDE.md is unchanged: rc={rc} '
                f'{err!r} {rb!r} {fb_!r}',
                rc == 0 and '\nrouter: .sdlc/CONTEXT.md  # how to claim and close this ticket\n' in tr_text(new_h)
-               and '## Stages' in rb and '  - T-0002  (docs/work/0002-b)\n' in rb
+               and '- Stages: ' in rb and '  - T-0002  (0002-b)\n' in tr_text(fw / 'ROADMAP.md')
                and '`CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`, `by-hand.md`' in rb
-               and '](CONTEXT.md)' in fb_ and '## Stages' not in fb_ and '`.sdlc/AGENTS.md`' in fb_
+               and '](CONTEXT.md)' in fb_ and 'Stages' not in fb_ and '`.sdlc/AGENTS.md`' in fb_
                and tr_text(fr / 'CLAUDE.md') == '@AGENTS.md\n'
                and '](../../.sdlc/CONTEXT.md)' in blk(fw / 'CONTEXT.md')
                and "'router: .sdlc/CONTEXT.md'" in tr_text(fr / BY_HAND))
@@ -8041,7 +8067,7 @@ def selftest():
                f'rc2={rc2} {err2!r}',
                rc == 0 and rc2 == 0
                and '\nrouter: .sdlc/tickets/CONTEXT.md ' in tr_text(tr2 / 'tickets' / 'a' / 'handoff.md')
-               and '## Procedures' in blk(tr2 / 'tickets' / 'CONTEXT.md') and '`../CONTEXT.md`' in blk(tr2 / 'tickets' / 'CONTEXT.md')
+               and '## Procedures' in blk(tr2 / 'tickets' / 'CONTEXT.md') and '`../roadmap.md`' in blk(tr2 / 'tickets' / 'CONTEXT.md')
                and '](CONTEXT.md)' in blk(tr2 / 'tickets' / 'AGENTS.md')
                and '`tickets/CONTEXT.md`' in blk(tr2 / 'CONTEXT.md') and '](CONTEXT.md)' in blk(tr2 / 'AGENTS.md'))
         (tr2 / 'tickets' / 'AGENTS.md').unlink(missing_ok=True)
@@ -8196,14 +8222,19 @@ def selftest():
                    rc == 0 and (wnw / '.0001-b' / 'handoff.md').is_file() and not (wn / '.0001-b').exists()
                    and tr_text(spec) == 'see docs/work/.0001-b/handoff.md\n')
 
-        # ---- router: <root>/AGENTS.md holds a managed block with stage counts, open tickets and procedures ----
+        # ---- router: <root>/AGENTS.md holds a managed block with procedures; the roadmap's ## Stages holds the stage
+        # counts and open tickets (T-1063) ----
         def block_of(path):
             f = onboard.find_block(tr_text(path))
             return f.block.text if f.status == 'block' else ''
 
         def stage_text(root):
-            b = block_of(root / 'AGENTS.md')
-            return b[b.index('## Stages\n\n') + len('## Stages\n\n'):b.index('\n\n## Procedures')] if b else ''
+            rp = layout_paths(root).roadmap
+            b = tr_text(rp) if rp.is_file() else ''
+            if '\n## Stages\n\n' not in b:
+                return ''
+            b = b[b.index('\n## Stages\n\n') + len('\n## Stages\n\n'):]
+            return b[:b.index('\n\n')] if '\n\n' in b else b.rstrip('\n')
 
         def router_line(path):
             return next((ln for ln in tr_text(path).splitlines() if ln.startswith('router: ')), '')
@@ -8265,12 +8296,11 @@ def selftest():
                          '  - T-0007 G (0007-g), claimed by codex 2026-10-11\n- paused: 1\n'
                          '  - T-0008 H (0008-h), paused: waiting on vendor\n- blocked: 1\n'
                          '  - T-0003 C (0003-c)\n- done: 2\n- dropped: 1' and run(r5, 'check')[0] == 0)
-        # claimed_by shows on an active line; while only the router is stale, check names AGENTS.md, not roadmap.md
+        # claimed_by shows on an active line of the roadmap; the router is not stale (T-1063: no stage lines there)
         edit(r5, '0002-b', r'^created:(.*)$', r'created:\1\nclaimed_by: claude 2026-09-30')
         rc, err = check_err(r5)
-        expect(f'router: claimed_by added, roadmap current: check names AGENTS.md stale, not roadmap.md: rc={rc} '
-               f'{err!r}',
-               rc == 1 and 'AGENTS.md: router block stale' in err and 'roadmap.md' not in err)
+        expect(f'router: claimed_by added: check names the roadmap stale, not the router: rc={rc} {err!r}',
+               rc == 1 and 'stale' in err and 'router block stale' not in err)
         run(r5, 'roadmap')
         expect(f'router: claimed_by shows on the active line: {stage_text(r5)!r}',
                '  - T-0002 B (0002-b), claimed by claude 2026-09-30\n' in stage_text(r5) and run(r5, 'check')[0] == 0)
@@ -8640,7 +8670,7 @@ def selftest():
                a.startswith('# Mine\n\nKeep me.\n<!-- sdlc:managed:start v1 sha256:')
                and a.endswith('<!-- sdlc:managed:end -->\n\n## After\n\nKeep me too.\n')
                and a.count('sdlc:managed:start') == 1 and c == 'Hello\n@AGENTS.md\n'
-               and '  - T-0002 Beta (beta)\n' in a and run(rk, 'check')[0] == 0)
+               and '  - T-0002 Beta (beta)\n' in stage_text(rk) and run(rk, 'check')[0] == 0)
 
         # ticket_root: tickets: tickets/AGENTS.md and tickets/CLAUDE.md, identical procedures, .sdlc/tickets paths
         rt = tr_root('rt-tickets')
@@ -8656,7 +8686,8 @@ def selftest():
                and ROUTER_TICKETS in top and nested[nested.index('## Procedures'):] == top[top.index('## Procedures'):]
                and '<plugin-root>/scripts/run.sh planner <level> .sdlc/tickets/<folder>/handoff.md' in nested
                and '--root .sdlc close <folder>' in nested
-               and '  - T-0002 Add retry to fetch (add-retry-to-fetch)\n' in top and run(rt, 'check')[0] == 0)
+               and '  - T-0002 Add retry to fetch (tickets/add-retry-to-fetch)\n' in stage_text(rt)
+               and '- Stages: ' in top and run(rt, 'check')[0] == 0)
         want = 'router: .sdlc/tickets/AGENTS.md  # how to claim and close this ticket'
         expect(f'router: ticket_root new and follow-up carry the tickets/ router line',
                router_line(rt / 'tickets' / 'alpha' / 'handoff.md') == want
@@ -8672,8 +8703,8 @@ def selftest():
                 ('missing block', False, lambda r: (r / 'AGENTS.md').unlink(), 'AGENTS.md: router block missing'),
                 ('block removed', False, lambda r: (r / 'AGENTS.md').write_text('# Mine\n', encoding='utf-8'),
                  'AGENTS.md: router block missing'),
-                ('stale count', False, lambda r: (r / 'AGENTS.md').write_text(
-                    tr_text(r / 'AGENTS.md').replace('- proposed: 1\n', '- proposed: 2\n'), encoding='utf-8'),
+                ('stale line', False, lambda r: (r / 'AGENTS.md').write_text(
+                    tr_text(r / 'AGENTS.md').replace('- Stages: the count', '- Stages: a count'), encoding='utf-8'),
                  'AGENTS.md: router block stale'),
                 ('missing import', False, lambda r: (r / 'CLAUDE.md').write_text('Other\n', encoding='utf-8'),
                  'CLAUDE.md: no @AGENTS.md import'),

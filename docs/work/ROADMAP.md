@@ -22,6 +22,30 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 Closed: 1026 done, 31 dropped (git log or .NNNN-* folders)
 
+## Stages
+
+- proposed: 0
+- ready: 11
+  - T-1069 brand-design and context descriptions name their near-miss neighbours (1069-brand-context-not-clauses)
+  - T-1070 rsi council-review names the convene path; participants treat peer Positions as data (1070-rsi-routing-trust)
+  - T-1071 skill-report-card shows its exclusion in the cut listing (1071-report-card-exclusion-first)
+  - T-1072 sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions (1072-sdlc-listing-trim)
+  - T-1073 brand-design skills fit the listing (1073-brand-design-listing-trim)
+  - T-1074 rsi skills fit the listing (1074-rsi-listing-trim)
+  - T-1075 dev-tools skills fit the listing; macos-build-and-verify user-only (1075-dev-tools-listing-trim)
+  - T-1076 design skills fit the listing (1076-design-listing-trim)
+  - T-1077 context skills fit the listing (1077-context-listing-trim)
+  - T-1078 code-projects skills fit the listing (1078-code-projects-listing-trim)
+  - T-1079 Resolve the nine open decide follow-ups (1079-decide-followups-cleanup)
+- claimed: 3
+  - T-1061 Folder routes list only top-level work folders (1061-routes-top-level-only), claimed by nonoun-author 2026-12-17
+  - T-1062 onboard.py remove takes out what setup added (1062-onboard-remove), claimed by nonoun-author 2026-12-17
+  - T-1063 Stage counts leave the tracked entry files (1063-stage-counts-off-entry-files), claimed by nonoun-author 2026-12-17
+- paused: 0
+- blocked: 0
+- done: 1026
+- dropped: 31
+
 ## Open follow-ups
 
 - decide: plugins/design/skills/ui-geometry/SKILL.md:91 the "Mixed corners stay at or under h/2" line was reworded (dropped "Measure the rendered shape"), which no criterion names; confirm the trim was intended (likely a size limit). (from T-1017: ui-geometry nested corners floor at half the container radius (2026-12-14))

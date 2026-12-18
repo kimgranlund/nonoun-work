@@ -6327,13 +6327,14 @@ def selftest(spec=None, listing=False):
                f'list T-0003 and T-0004, got rc={grr.returncode} err={grr.stderr!r} '
                f'porcelain={sh(gr, "status", "--porcelain").stdout!r}',
                grr.returncode == 0 and sh(gr, 'status', '--porcelain').stdout == ''
-               and all(f'| {x} |' in g_rows and x in g_router for x in ('T-0003', 'T-0004')))
+               and '- Stages: ' in g_router  # T-1063: the open tickets moved from the router to the roadmap's ## Stages
+               and all(f'| {x} |' in g_rows and f'  - {x} ' in g_rows and x not in g_router for x in ('T-0003', 'T-0004')))
         g_gen = [x for x in sh(gr, 'diff', '--name-only', f'{gmerge or "HEAD"}^1', gmerge or 'HEAD').stdout.split()
                  if x in ('.sdlc/roadmap.md', '.sdlc/AGENTS.md')]
         g_show = sh(gr, 'show', f'{gmerge or "HEAD"}:.sdlc/roadmap.md').stdout
-        expect(f'T-0565 lane merge: the merge commit itself carries the regenerated roadmap and router (both lanes\' '
-               f'tickets), got merge={gmerge!r} changed={g_gen!r}',
-               bool(gmerge) and len(g_gen) == 2 and '| T-0003 |' in g_show and '| T-0004 |' in g_show)
+        expect(f'T-0565 lane merge: the merge commit itself carries the regenerated roadmap (both lanes\' tickets) and '
+               f'leaves the router unchanged (T-1063), got merge={gmerge!r} changed={g_gen!r}',
+               bool(gmerge) and g_gen == ['.sdlc/roadmap.md'] and '| T-0003 |' in g_show and '| T-0004 |' in g_show)
 
     @cases(12)
     def t0626():
