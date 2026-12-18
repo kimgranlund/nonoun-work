@@ -3,7 +3,7 @@ id: T-1076
 issue: 227
 title: "design skills fit the listing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,16 @@ Bring the `design` plugin's share of the Claude skill listing under 3500 charact
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 - `bash scripts/check-design.sh` exits 0.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c9b626b59e24
+- Changed: see commits
+- Commits: 09a7e93 T-1076: design skills fit the listing; bbb9166 T-1076: record lane T-1076-t1076
+- Check: 1 Inventory sum of `description_characters` over `design` skills with `model_invocable` true is at ...: pass
+- Check: 2 Each skill named as user-only has `disable-model-invocation: true`; every unlisted skill stays mo...: pass
+- Check: 3 `has_not_clause` does not drop for any remaining skill: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints PASS and `claude plugin validate .` passes: pass
+- Check: 5 `bash scripts/check-design.sh` exits 0: pass
+- Follow-up: note: redck.py deviations printed no process deviation lines -> notes.md
+- Follow-up: note: explore-variants, fill-worksheet, ui-geometry, ui-materials and... -> notes.md

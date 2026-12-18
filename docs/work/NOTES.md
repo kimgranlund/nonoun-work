@@ -667,3 +667,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: The build hid no skill, so the preload question in the Context section (a skill preloaded through an agent's `skills:` front matter) was never reached. There is no solo report in the artifacts dir to confirm that was deliberate.
 - note: Most "Use for ..." trigger phrases were removed from the descriptions (for example `evaluation-system`, `decision-questions`, `council-system`); descriptions now lead with what the skill does and its NOT clause. This follows the handoff trim rule, but triggering recall is unmeasured.
+
+## T-1076: design skills fit the listing (2026-12-17)
+
+- note: `redck.py deviations` printed no process deviation lines. No builder report exists in the artifacts dir, so only the handoff, the diff and observed runs were used.
+- note: explore-variants, fill-worksheet, ui-geometry, ui-materials and ui-showcase-bento drop some NOT neighbours from the trimmed text (for example explore-variants no longer names architect, system-atlas or ui-kit-inspector). Each skill keeps a NOT clause and its main neighbour in the first 120 characters, which is what the criteria require.
