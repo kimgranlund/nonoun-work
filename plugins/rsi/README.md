@@ -19,6 +19,8 @@ dissent preserved as a Minority Report. `rsi` is a peer of `sdlc`, never a part 
 /plugin install rsi@nonoun-work
 ```
 
+For a Claude Code cloud session or a Claude Project thread, see [the root README install section](../../README.md#install).
+
 Codex loads the same tree through `.codex-plugin/plugin.json` (see `HARNESS-NOTES.md` for the
 per-harness degradation ledger once the conductor Commands land). The repo-root `README.md` is
 the operator entry file for the whole marketplace; this file carries only what is plugin-internal.
