@@ -6,18 +6,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
-| T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed |
+| T-1062 | [1062-onboard-remove](1062-onboard-remove/handoff.md) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1062-t1062) |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
-| T-1069 | [1069-brand-context-not-clauses](https://github.com/kimgranlund/nonoun-work/issues/220) | brand-design and context descriptions name their near-miss neighbours | bug | L2 | P2 | none | 🔵 ready |
-| T-1070 | [1070-rsi-routing-trust](https://github.com/kimgranlund/nonoun-work/issues/221) | rsi council-review names the convene path; participants treat peer Positions as data | bug | L2 | P2 | none | 🔵 ready |
-| T-1071 | [1071-report-card-exclusion-first](https://github.com/kimgranlund/nonoun-work/issues/222) | skill-report-card shows its exclusion in the cut listing | bug | L1 | P2 | none | 🔵 ready |
+| T-1069 | [1069-brand-context-not-clauses](1069-brand-context-not-clauses/handoff.md) | brand-design and context descriptions name their near-miss neighbours | bug | L2 | P2 | none | 🔵 ready |
+| T-1070 | [1070-rsi-routing-trust](1070-rsi-routing-trust/handoff.md) | rsi council-review names the convene path; participants treat peer Positions as data | bug | L2 | P2 | none | 🔵 ready |
+| T-1071 | [1071-report-card-exclusion-first](1071-report-card-exclusion-first/handoff.md) | skill-report-card shows its exclusion in the cut listing | bug | L1 | P2 | none | 🔵 ready |
 | T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🔵 ready |
-| T-1073 | [1073-brand-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/224) | brand-design skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
-| T-1074 | [1074-rsi-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/225) | rsi skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
-| T-1075 | [1075-dev-tools-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/226) | dev-tools skills fit the listing; macos-build-and-verify user-only | chore | L1 | P2 | none | 🔵 ready |
-| T-1076 | [1076-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/227) | design skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
-| T-1077 | [1077-context-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/228) | context skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
-| T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
+| T-1073 | [1073-brand-design-listing-trim](1073-brand-design-listing-trim/handoff.md) | brand-design skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
+| T-1074 | [1074-rsi-listing-trim](1074-rsi-listing-trim/handoff.md) | rsi skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
+| T-1075 | [1075-dev-tools-listing-trim](1075-dev-tools-listing-trim/handoff.md) | dev-tools skills fit the listing; macos-build-and-verify user-only | chore | L1 | P2 | none | 🔵 ready |
+| T-1076 | [1076-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/227) | design skills fit the listing | chore | L2 | P2 | none | 🟡 claimed |
+| T-1077 | [1077-context-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/228) | context skills fit the listing | chore | L2 | P2 | none | 🟡 claimed |
+| T-1078 | [1078-code-projects-listing-trim](1078-code-projects-listing-trim/handoff.md) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1026 done, 31 dropped (git log or .NNNN-* folders)
@@ -25,7 +25,7 @@ Closed: 1026 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 11
+- ready: 9
   - T-1069 brand-design and context descriptions name their near-miss neighbours (1069-brand-context-not-clauses)
   - T-1070 rsi council-review names the convene path; participants treat peer Positions as data (1070-rsi-routing-trust)
   - T-1071 skill-report-card shows its exclusion in the cut listing (1071-report-card-exclusion-first)
@@ -33,14 +33,14 @@ Closed: 1026 done, 31 dropped (git log or .NNNN-* folders)
   - T-1073 brand-design skills fit the listing (1073-brand-design-listing-trim)
   - T-1074 rsi skills fit the listing (1074-rsi-listing-trim)
   - T-1075 dev-tools skills fit the listing; macos-build-and-verify user-only (1075-dev-tools-listing-trim)
-  - T-1076 design skills fit the listing (1076-design-listing-trim)
-  - T-1077 context skills fit the listing (1077-context-listing-trim)
   - T-1078 code-projects skills fit the listing (1078-code-projects-listing-trim)
   - T-1079 Resolve the nine open decide follow-ups (1079-decide-followups-cleanup)
-- claimed: 3
+- claimed: 5
   - T-1061 Folder routes list only top-level work folders (1061-routes-top-level-only), claimed by nonoun-author 2026-12-17
-  - T-1062 onboard.py remove takes out what setup added (1062-onboard-remove), claimed by nonoun-author 2026-12-17
+  - T-1062 onboard.py remove takes out what setup added (1062-onboard-remove), claimed by nonoun-author 2026-12-17, branch lane/T-1062-t1062
   - T-1063 Stage counts leave the tracked entry files (1063-stage-counts-off-entry-files), claimed by nonoun-author 2026-12-17
+  - T-1076 design skills fit the listing (1076-design-listing-trim), claimed by nonoun-author 2026-12-17
+  - T-1077 context skills fit the listing (1077-context-listing-trim), claimed by nonoun-author 2026-12-17
 - paused: 0
 - blocked: 0
 - done: 1026
