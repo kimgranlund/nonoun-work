@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: ticket stage counts live under `## Stages` in the generated roadmap, so claiming or closing a ticket no longer rewrites the tracked `.sdlc/CONTEXT.md` and `docs/work/CONTEXT.md` (T-1063, context review D3).
 - `design`: every description opens with its trigger and main NOT neighbour, so design takes 3,492 characters of the skill listing instead of 9,215 (T-1076, context review A-G1).
 - Context review probes: the probe set drops the skills the listing trim made user-only and gains probes for the `code-projects` skills, so `context_review.py selftest` passes again (T-1080).
 - `context`: every description opens with its trigger and its main NOT neighbour, so context takes 2,947 characters of the skill listing instead of 8,189 (T-1077, context review A-G1).
