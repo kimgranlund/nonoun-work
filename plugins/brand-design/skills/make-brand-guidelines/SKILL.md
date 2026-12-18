@@ -22,10 +22,12 @@ Domain to work, or resume the frontier if blank: `$ARGUMENTS` (one of `mark | vo
 
 1. **Resolve the domain.** Blank `$ARGUMENTS` → resume at the uncovered frontier; a named domain →
    work that one.
-2. **Hand off to the mechanism.** Invoke the `brand-guidelines` skill — it owns the full loop (the
+2. **Hand off to the mechanism.** Read the `brand-guidelines` skill's file,
+   [`../brand-guidelines/SKILL.md`](../brand-guidelines/SKILL.md), and follow it: the skill is
+   user-only, so the Skill tool cannot load it. It owns the full loop (the
    six domains, the seven axes + default pair, the design-move card, the pick model, drill-down,
    coherence, the ledger CLI, coverage and assembly). This skill does not restate that mechanism —
-   read `brand-guidelines`'s own body and
+   read that file and
    `${CLAUDE_PLUGIN_ROOT}/skills/brand-guidelines/references/the-loop.md` for it.
 3. **Ground in the corpus first.** Before generating any option, `brand-guidelines`'s own
    procedure reads `01-foundation` plus the existing choice-ledger under the default corpus root

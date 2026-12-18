@@ -640,7 +640,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17)
 
-- decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only.
+- decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only. -> T-1081 (kept: description front matter is frozen at the wave D listing budget, and T-1073 has since rewritten this one; cosmetic only)
 
 ## T-1070: rsi council-review names the convene path; participants treat peer Positions as data (2026-12-17)
 
@@ -649,8 +649,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1062: onboard.py remove takes out what setup added (2026-12-17)
 
-- decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed.
-- decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic.
+- decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed. -> T-1081 (decided: no change; remove restores only the files it manages and the never-touch list is the rule, as the note says)
+- decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic. -> T-1081 (fixed: plugins/sdlc/scripts/onboard.py:2686, two blank lines before the remove header)
 
 ## T-1074: rsi skills fit the listing (2026-12-17)
 
@@ -659,9 +659,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1073: brand-design skills fit the listing (2026-12-17)
 
-- decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet.
-- decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable.
-- decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict.
+- decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet. -> T-1081 (fixed: plugins/brand-design/AGENTS.md:22)
+- decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable. -> T-1081 (fixed: plugins/brand-design/skills/make-brand-guidelines/SKILL.md:25 and plugins/brand-design/skills/brand-corpus/SKILL.md:101 give the hidden skill's file path; the other mentions name a skill without sending the model to it, and check-brand-council's `/make-critic` is addressed to the user)
+- decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict. -> T-1081 (decided: no change; the baseline number does not affect the verdict)
 
 ## T-1077: context skills fit the listing (2026-12-17)
 
