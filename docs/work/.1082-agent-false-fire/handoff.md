@@ -3,7 +3,7 @@ id: T-1082
 issue: 233
 title: "sdlc:agent stops loading on ordinary coding requests"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,14 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - The inventory sum for `sdlc` skills with `model_invocable` true stays at most 5000.
 - `python3 scripts/check-packaging.py` prints `PASS`, and `python3 scripts/context_review.py selftest` and `python3 plugins/sdlc/scripts/check.py` exit 0.
 - outcome metric: clean-arm negative false fires, before: 1 of 30 (the factory reruns the negative set after landing).
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 59cd5fa561cc
+- Changed: see commits
+- Commits: 879d7f9 T-1082: sdlc:agent stops loading on ordinary coding requests; ec18578 T-1082: record lane T-1082-t1082
+- Check: 1 description names the user naming an agent as trigger and excludes ordinary coding: pass
+- Check: 2 sdlc model-invocable skill description sum at most 5000: pass
+- Check: 3 packaging, selftest, check.py: pass
+- Check: 4 outcome metric (clean-arm false fires): pass
+- Follow-up: note: redck.py deviations printed no process deviation lines. -> notes.md
