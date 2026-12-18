@@ -3,7 +3,7 @@ id: T-1063
 issue: 214
 title: "Stage counts leave the tracked entry files"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,16 @@ Stop tracked entry files from changing on every ticket claim and close: take the
 - After `python3 plugins/sdlc/scripts/tickets.py --root .sdlc roadmap` in the lane, `! grep -q 'done: \|done [0-9]' .sdlc/CONTEXT.md docs/work/CONTEXT.md` exits 0, and `docs/work/ROADMAP.md` shows the counts under `## Stages`.
 - `python3 plugins/sdlc/scripts/tickets.py --root .sdlc check` and `python3 plugins/sdlc/scripts/docs_check.py --root .` report 0 errors.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8895932ae218
+- Changed: see commits
+- Commits: 8976185 T-1063: Stage counts leave the tracked entry files; e34e655 T-1063: stage counts leave the tracked entry files
+- Check: 1 selftest case asserting both entry files byte-identical across claim and close while roadmap stag...: pass
+- Check: 2 `tickets.py selftest` and `onboard.py selftest` exit 0: pass
+- Check: 3 after `tickets.py --root .sdlc roadmap`, `! grep -q 'done: \|done [0-9]' .sdlc/CONTEXT.md docs/wo...: pass
+- Check: 4 `tickets.py --root .sdlc check` and `docs_check.py --root .` report 0 errors: pass
+- Check: 5 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0: pass
+- Follow-up: note: Running criterion 3's tickets.py --root .sdlc roadmap in the lane... -> notes.md
+- Follow-up: note: check warnings T-1061, T-1062, T-1063, T-1069 and others "open but... -> notes.md

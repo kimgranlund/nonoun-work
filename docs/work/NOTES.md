@@ -672,3 +672,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed no process deviation lines. No builder report exists in the artifacts dir, so only the handoff, the diff and observed runs were used.
 - note: explore-variants, fill-worksheet, ui-geometry, ui-materials and ui-showcase-bento drop some NOT neighbours from the trimmed text (for example explore-variants no longer names architect, system-atlas or ui-kit-inspector). Each skill keeps a NOT clause and its main neighbour in the first 120 characters, which is what the criteria require.
+
+## T-1063: Stage counts leave the tracked entry files (2026-12-17)
+
+- note: Running criterion 3's `tickets.py --root .sdlc roadmap` in the lane left `docs/work/ROADMAP.md` modified in the working tree (15 rows differ, such as issue links versus local handoff links and claim status for T-1062, T-1076 and T-1077). The cause is lane-versus-main ref and claim state, not this change. The committed ROADMAP.md is unaffected, and I could not restore it under the no-git-state-change rule, so the factory should discard that working-tree change (`git checkout -- docs/work/ROADMAP.md` in the lane) before landing.
+- note: `check` warnings (T-1061, T-1062, T-1063, T-1069 and others "open but delivered on origin/main") predate the build and are unrelated.
