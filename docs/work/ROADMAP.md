@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1085 | [1085-figma-connector-codex-hidden](https://github.com/kimgranlund/nonoun-work/issues/239) | Hide make-figma-agent-connector from Codex implicit invocation | bug | L1 | P2 | none | 🔵 ready |
+| T-1085 | [1085-figma-connector-codex-hidden](https://github.com/kimgranlund/nonoun-work/issues/239) | Hide make-figma-agent-connector from Codex implicit invocation | bug | L1 | P2 | none | 🟡 claimed |
 | T-1086 | [1086-codex-claude-tokens](https://github.com/kimgranlund/nonoun-work/issues/240) | Adapt brand-design and design skills to Codex for Claude-only tokens | chore | L2 | P2 | none | 🔵 ready |
 | T-1087 | [1087-codex-live-recheck](https://github.com/kimgranlund/nonoun-work/issues/241) | Live Codex check of the trimmed listing | chore | L2 | P2 | T-1085 | 🔵 ready |
 
@@ -14,11 +14,11 @@ Closed: 1045 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 3
-  - T-1085 Hide make-figma-agent-connector from Codex implicit invocation (1085-figma-connector-codex-hidden)
+- ready: 2
   - T-1086 Adapt brand-design and design skills to Codex for Claude-only tokens (1086-codex-claude-tokens)
   - T-1087 Live Codex check of the trimmed listing (1087-codex-live-recheck)
-- claimed: 0
+- claimed: 1
+  - T-1085 Hide make-figma-agent-connector from Codex implicit invocation (1085-figma-connector-codex-hidden), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
 - done: 1045
