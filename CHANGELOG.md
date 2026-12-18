@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design` and `context`: the descriptions of `brand-corpus`, `file-brand-corpus`, `file-brand`, `make-brand-stack`, `make-council`, `council-system` and `corpus-kit` name the neighbour each was confused with, in the part a cut listing still shows (T-1069, context review A2).
 - `docs/references/plugin-compatibility.md` gains a hook surfaces table: which `sdlc` and `rsi` hooks run under Codex, a Claude Code cloud session and a Claude Project thread, each cell marked [V] or [U] (T-1068, context review C-G2).
 - `sdlc`: the managed block `onboard.py setup` writes into a root `AGENTS.md` (template 4) says the repository's own guidance wins where the two differ (T-1060, context review D3).
 - Root `README.md` says how the plugins reach a Claude Code cloud session and a Claude Project thread, and the brand-design, rsi and code-projects READMEs link to it (T-1067, context review C-G1).
