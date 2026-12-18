@@ -3,7 +3,7 @@ id: T-1062
 issue: 213
 title: "onboard.py remove takes out what setup added"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,16 @@ Add `onboard.py remove`, which takes out what `onboard.py setup` added to a repo
 - `remove` without `--yes` writes nothing (the selftest compares the tree before and after).
 - `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` exits 0.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 69c6ed69b713
+- Changed: see commits
+- Commits: 67abfae T-1062: onboard.py remove takes out what setup added
+- Check: 1 selftest exits 0 with a setup-then-remove fixture restoring bytes: pass
+- Check: 2 negative control, unbalanced marker leaves file byte-identical: pass
+- Check: 3 remove without --yes writes nothing: pass
+- Check: 4 docs_check reports 0 errors: pass
+- Check: 5 check.sh --changed exits 0: pass
+- Follow-up: decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before... -> notes.md

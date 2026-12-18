@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
-| T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
 | T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🔵 ready |
 | T-1073 | [1073-brand-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/224) | brand-design skills fit the listing | chore | L2 | P2 | none | 🟡 claimed |
@@ -17,7 +16,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1029 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1030 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -31,3 +30,5 @@ Closed: 1029 done, 31 dropped (git log or .NNNN-* folders)
 - decide: docs/reports/2026-12-17-context-review/listing-echo-as-installed.txt:13 the committed as-installed listing carries the names and descriptions of this machine's personal skills (`i-have-adhd` at :13, `rag-board` at :20, 21 in all). No home path is in any committed evidence file; decide whether the personal skill text belongs in the repo. (from T-1052: context review pass 1: inventory and routing probes (2026-12-17))
 - decide: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md (gesture section): says the D1 manifest "lists which acts need a gesture on each host", but the-doors.md D1 describes a capability vocabulary, not per-act gesture flags. It is consistent if a gesture capability is in the vocabulary; note: consider rewording to say so. (from T-1057: app-as-cli: host-effect kind, needs_person, actor on every step, concurrent edits (2026-12-17))
 - decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only. (from T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17))
+- decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed. (from T-1062: onboard.py remove takes out what setup added (2026-12-17))
+- decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic. (from T-1062: onboard.py remove takes out what setup added (2026-12-17))

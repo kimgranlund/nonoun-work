@@ -646,3 +646,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: criterion #1 was already green at the base sha, because the base description already contained `council-convene` at line 9 in its NOT clause. The criterion therefore cannot discriminate this build. The build still meets the ticket's intent of opening the description with the convene path (SKILL.md:4).
 - note: the `council-protocol` rule (SKILL.md:109-112) matches the ticket's intent. The stance-catalog has no line with the same wording to compare against, so the ticket's "match its wording" claim is not checkable.
+
+## T-1062: onboard.py remove takes out what setup added (2026-12-17)
+
+- decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed.
+- decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic.
