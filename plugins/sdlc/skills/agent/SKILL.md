@@ -1,6 +1,6 @@
 ---
 name: agent
-description: "Launch an SDLC agent by name (solo, scout, researcher, architect, archaeologist, ui-designer) on instructions. NOT for creating agents."
+description: "Launch an SDLC agent only when the user names one (solo, scout, researcher, architect, archaeologist, ui-designer) and gives it instructions. NOT for ordinary coding or implementation requests, or creating agents."
 argument-hint: "<agent> [--level L1|L2|L3] <instructions>"
 allowed-tools: Bash, Agent, Read, Write, Grep, Glob
 ---
