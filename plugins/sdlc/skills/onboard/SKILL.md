@@ -3,6 +3,8 @@ name: onboard
 description: "Set up, check or remove the entry files (AGENTS.md, CLAUDE.md) and the docs layout for a repository adopting SDLC, keeping anything the repository already wrote. NOT for moving existing documents into the layout."
 argument-hint: "[setup [--init [--local] [--mode factory|hybrid|live]] [--force] | check | remove [--yes] [--force]]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/onboard.py:*), Bash(git init:*)
+disable-model-invocation: true
+user-invocable: true
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.

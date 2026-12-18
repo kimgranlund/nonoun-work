@@ -1,6 +1,6 @@
 ---
 name: fleet-retro
-description: "Run a retro of how SDLC served several repos at once: collect each repo's fingerprint, detect waste and stalls mechanically, interview each repo's factory, write one cost-ranked report where every finding carries an evidence pointer and [V] or [U], check the findings with a sampled verifier and the actionability rubric, and file the confirmed ones after one approval round. Use for \"retro across my repos\", \"where is the plugin costing us\", or a periodic fleet review. NOT for one repo's run traces (review-traces), a live status view (board), or unattended filing."
+description: "Retro of how SDLC served several repos: waste and stalls ranked by cost, verified findings filed on approval. NOT for one repo's traces (review-traces)."
 argument-hint: "<repo>... [--since DATE] [--until DATE]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_collect.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_detect.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Agent, Read, Write, Grep, Glob, SendMessage, AskUserQuestion
 ---

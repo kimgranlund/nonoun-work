@@ -1,6 +1,6 @@
 ---
 name: board
-description: "The status board for sdlc work: one table (Task, Step, Status, %) rendered from .sdlc/ by scripts/board.py, never written by hand; gains optional ID and Ticket columns when a rendered task's handoff.md has ticket front matter. Use for any status ask (\"status?\", \"where are we\", \"show the board\", \"what is running\") and at every natural pause in /chain or /bench."
+description: "Render the status table for this repo's sdlc tasks from .sdlc/ with scripts/board.py. Use for \"status?\", \"where are we\", \"show the board\", and at pauses in /chain."
 argument-hint: "[<task>] [--root DIR] [--sort recent|id|name] [--lanes]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/board.py:*)
 ---

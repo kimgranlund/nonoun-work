@@ -1,14 +1,6 @@
 ---
 name: checks-that-bite
-description: >-
-  Makes a check actually discriminate — tests, negative controls, guard greps, gates — and
-  audits prose claims with the same rigor. Use when writing a negative control, reviewing
-  assertions, or asking "is this test actually testing anything", "prove the gate bites", "the
-  test passes but the feature is broken", "vacuous test", "red-then-green", "why didn't this
-  catch it". Carries the vacuous-predicate bestiary (grep -q on a missing path, always-true
-  typeof/computed-style predicates, exit-code-only asserts) and the independence law for a
-  second derivation. NOT for choosing WHAT to test (the owning test-plan skill); NOT for
-  triaging whether a red is contention or a real regression (flaky-gates).
+description: "Make a check discriminate: negative controls, guard greps, gates, \"is this test testing anything\". NOT for choosing what to test (the test-plan skill) or contention vs regression (flaky-gates)."
 disable-model-invocation: false
 user-invocable: true
 ---

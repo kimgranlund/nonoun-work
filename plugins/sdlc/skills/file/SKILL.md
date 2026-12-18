@@ -1,6 +1,6 @@
 ---
 name: file
-description: "Draft the records for a finished task (PR title and body, changelog entry, follow-ups) from its .sdlc artifacts, then publish only what the user approves."
+description: "Draft a finished task's records (PR title and body, changelog entry, follow-ups) from its .sdlc artifacts; publish only what the user approves."
 argument-hint: "<task-dir>"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Agent, Read, Grep, Glob
 ---

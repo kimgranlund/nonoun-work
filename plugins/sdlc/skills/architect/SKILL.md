@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Design how a goal fits the existing system: approach, interfaces, constraints, rejected alternatives. Use before /plan for cross-cutting or unfamiliar work."
+description: "Design how a goal fits the existing system (approach, interfaces, constraints, rejected alternatives) before /plan on cross-cutting or unfamiliar work."
 argument-hint: "<handoff.md|goal>"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py:*), Agent, Read, Write, Grep, Glob
 ---

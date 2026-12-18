@@ -3,6 +3,8 @@ name: run-plan
 description: "Run an approved plan doc to completion unattended: preflight, then loop plan_done.py, dispatch each open step through fanout.py prep and land, follow steps.py next, and stop with state written when a script says stop. Built for a smaller driver model that follows exit codes and carries no judgment. Use for \"/goal complete build and verify [plan-doc.md]\" or \"run this plan doc\". NOT for writing the plan (plan-doc), a goal with no plan doc (plan-goal), or one ticket (solo)."
 argument-hint: "<plan-doc.md>"
 allowed-tools: Read, Grep, Glob, Bash, Agent, SendMessage
+disable-model-invocation: true
+user-invocable: true
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. The sub-agent dispatch below (`fanout.py prep`, an `Agent` spawn, `dispatch.py record`) has no Codex counterpart: use the Codex runner line and native exchange there, and say that the plan run on Codex is unverified. Claude Code follows the workflow below directly.

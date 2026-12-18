@@ -1,6 +1,6 @@
 ---
 name: chain
-description: "Drive one task through the whole loop: optional scout, research, and architect, then plan, then build and verify each step with escalation, then finish loose ends, file, and close out in one question round. Use when a task should run end to end."
+description: "Drive one task end to end: optional scout, research and architect, then plan, build and verify each step with escalation, file, and close out."
 argument-hint: "<handoff.md|goal>"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run_lifecycle.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Agent, Read, Write, Grep, Glob, AskUserQuestion
 ---

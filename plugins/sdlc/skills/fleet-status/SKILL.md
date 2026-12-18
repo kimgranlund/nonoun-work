@@ -1,6 +1,6 @@
 ---
 name: fleet-status
-description: "The status of every active repo in one screen, in a fixed order: machine load with a verdict, what needs the user, what is really moving, what is stale or stuck, what finished since the last report, and release state. Printed by scripts/fleet_status.py render, never composed by hand, then at most one AskUserQuestion round for the Needs-you items. Use for \"fleet status\", \"status across repos\", \"what needs me\", \"what is stuck\", \"what is running everywhere\". NOT for one repo's task table (/board); NOT for messaging factories."
+description: "Status of every active repo on one screen (load, needs-you, moving, stuck) from fleet_status.py. NOT for one repo's task table (/board) or messaging."
 argument-hint: "[--repos A,B] [--since last|DATE] [--ping]"
 allowed-tools: Read, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_status.py render:*), AskUserQuestion
 ---

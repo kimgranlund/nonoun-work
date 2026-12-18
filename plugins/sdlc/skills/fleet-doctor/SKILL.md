@@ -1,6 +1,6 @@
 ---
 name: fleet-doctor
-description: "Diagnose why runs are slow or stuck right now: a role waiting on stdin, a stalled lane, a slow check.sh, an overloaded machine, a runaway process, a heavy peer repo, or replan cost. Printed by scripts/fleet_doctor.py with evidence per finding, then one AskUserQuestion round of ranked fixes, carried out only on a yes. Use for \"why is it slow\", \"what is stuck\", \"is something hung\", \"fleet doctor\". NOT Claude Code's built-in /doctor; NOT for what is moving (/fleet-status) or what went wrong over a window (/fleet-retro)."
+description: "Diagnose why runs are slow or stuck now (hung role, stalled lane, overload) with fleet_doctor.py. NOT /doctor, /fleet-status or /fleet-retro. Use for \"why is it slow\", \"what is stuck\"."
 argument-hint: "[<repo>...]"
 allowed-tools: Read, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show:*), SendMessage, AskUserQuestion
 ---

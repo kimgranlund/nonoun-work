@@ -1,11 +1,6 @@
 ---
 name: checking-rules
-description: >-
-  Discipline for a verifier checking a builder's step against its acceptance criteria: a
-  dismissal costs the same evidence as a confirmation, a builder's "done" claim is checked
-  against the artifact rather than trusted, and every fail reason is steelmanned before it is
-  filed. Use when verifying a built step, clearing or dismissing a concern, or confirming a
-  claim in a builder summary.
+description: "Discipline for a verifier checking a step against its criteria: evidence for every dismissal, \"done\" claims checked against the artifact, fail reasons steelmanned."
 disable-model-invocation: false
 user-invocable: true
 ---

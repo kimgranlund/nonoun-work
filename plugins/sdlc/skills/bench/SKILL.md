@@ -3,6 +3,8 @@ name: bench
 description: "Benchmark the agent team: run each saved task through /chain in a throwaway worktree, grade it with the real solution's hidden tests, and compare pass rate, cost, and attempts across runs. Use after changing a role, a level table, or a rubric."
 argument-hint: "[<task>]"
 allowed-tools: Bash, Agent, Read, Write, Grep, Glob
+disable-model-invocation: true
+user-invocable: true
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.

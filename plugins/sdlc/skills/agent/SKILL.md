@@ -1,6 +1,6 @@
 ---
 name: agent
-description: "Launch an SDLC agent by name on instructions: solo delivers a ticket, scout, researcher, architect, and archaeologist answer a question, ui-designer plans, reviews, or generates DOM and CSS. Other names point to their own skill. NOT for creating agents."
+description: "Launch an SDLC agent by name (solo, scout, researcher, architect, archaeologist, ui-designer) on instructions. NOT for creating agents."
 argument-hint: "<agent> [--level L1|L2|L3] <instructions>"
 allowed-tools: Bash, Agent, Read, Write, Grep, Glob
 ---

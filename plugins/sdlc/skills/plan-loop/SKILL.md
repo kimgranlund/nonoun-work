@@ -1,6 +1,6 @@
 ---
 name: plan-loop
-description: "Plan a /loop: pick the interval or dynamic mode, write a self-contained idempotent prompt with a stop condition, check it with plan_check.py, and return one copy/paste /loop line. Use for \"check this every 20 minutes\" or \"keep watching X\". NOT for running the loop, or for watching running roles or lanes (the run-plan driver turn wakes on their completion)."
+description: "Plan a /loop line: interval, an idempotent prompt with a stop condition, checked by plan_check.py. NOT for running the loop or watching running roles or lanes."
 argument-hint: "[<task>] [<interval>]"
 allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_check.py:*), AskUserQuestion
 ---
