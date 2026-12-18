@@ -1,13 +1,6 @@
 ---
 name: flaky-gates
-description: >-
-  Decides whether a RED test gate can be trusted on a host running concurrent agents and
-  builds: reap orphaned browser/compiler processes first, then separate contention from
-  regression with red-under-load vs green-in-isolation. Use when the tests are flaky, red
-  in CI but green locally, a different set of tests fails every run, the suite went slow or
-  started timing out, load average is huge, or someone asks "can I trust this red". NOT for
-  fixing a test that fails in isolation too (the seat that owns the code); NOT for
-  port-squatting dev servers (port-zombie-sweep owns PORT squatters, this owns CPU zombies).
+description: "Decide whether a RED test gate can be trusted on a host running concurrent agents: reap orphan processes, then tell contention from regression. Use for flaky tests, red in CI but green locally, slow suites. NOT for a test failing in isolation, or port squatters (port-zombie-sweep)."
 disable-model-invocation: false
 user-invocable: true
 ---

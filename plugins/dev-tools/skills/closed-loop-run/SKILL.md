@@ -1,6 +1,6 @@
 ---
 name: closed-loop-run
-description: Run bounded, evidence-driven verification, diagnosis, repair, and learning cycles for any agentic task without collapsing into an unbounded recursive solver. Use when an agent must test or inspect work, identify failures, improvise locally through limited trial-and-error, progressively verify fixes, stop or escalate predictably, and produce a durable report that improves future runs. Also use to run a series of cycles against a live, nondeterministic or paid system (model evaluations, live rounds), where cycles must stay comparable and spend stays capped.
+description: Run bounded verify, diagnose, repair and learn cycles on any agentic task, with predictable stop and escalation and a durable report. Also for capped series of cycles against live or paid systems.
 ---
 
 # Closed Loop Run

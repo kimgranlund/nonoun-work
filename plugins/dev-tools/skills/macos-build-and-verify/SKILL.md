@@ -1,6 +1,7 @@
 ---
 name: macos-build-and-verify
 description: Build, package, and visually verify the native SwiftUI LG Controls Mac app, including its menu-bar interface and local Swift toolchain fallback. Use for this project's macOS builds and UI checks, not unrelated web apps or system-wide toolchain maintenance.
+disable-model-invocation: true
 ---
 
 # Build and verify LG Controls
