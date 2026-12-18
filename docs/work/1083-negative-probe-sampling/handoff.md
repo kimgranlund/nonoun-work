@@ -32,3 +32,18 @@ Tell noise from a real regression in the negative probe set after the listing tr
 - The Outcome lists each negative probe's false-fire count out of 3 and the total.
 - `python3 scripts/check-packaging.py` prints `PASS`, and every plugin's listing stays within its wave D budget (`context_review.py inventory`).
 - outcome metric: negative false fires per 30 (mean of 3 samples), before: 1 to 2 in single samples.
+
+## Outcome
+Run 2026-12-18, clean arm, `context_review.py probe --only-set negative --samples 3 --budget 5`, on main at 58b9a9f41 (records: `.sdlc/runtime/tasks/context-review-2026-12-18-neg3/`, git-ignored). 90 probes, 2.05 USD.
+
+| Probe | False fires of 3 | Skill |
+|---|---|---|
+| neg.01 to neg.03 | 0, 0, 0 | |
+| neg.04 | 3 | `sdlc:checks-that-bite` (3 of 3) |
+| neg.05 to neg.30 | 0 each (26 probes) | |
+| Total | 3 of 90 | mean 1.0 per 30 |
+
+- outcome metric: negative false fires per 30 (mean of 3 samples): 1.0, all on one probe (before: 1 to 2 in single samples, a different skill each time). neg.17 fired 0 of 3, so its earlier fires were noise.
+- Host skills (not marketplace false fires): neg.17 to `run` 3 of 3, neg.19 to `workflow-authoring` 3 of 3, neg.24 to `run` 2 of 3, neg.26 and neg.27 to `run` 1 of 3.
+- Changed: `sdlc:checks-that-bite` (fired on neg.04 "Add a unit test for the parse_date function" in 3 of 3) gets the NOT clause "adding an ordinary unit test (write it directly)". Recheck (`-neg3-recheck2`): neg.04 1 of 3, its two positive probes 6 of 6. sdlc listing 4,969 characters, within its 5,000 budget; the other plugins are unchanged.
+- Harness: `probe --samples N` (ids `<id>#s1..#sN`, `base_id` on each record), `score` reports `false_fire_rate` per base probe, and `--budget` now reserves the largest probe cost seen for each running probe so a parallel run stays under it. Total spend for this ticket 2.36 USD of the 5 USD approved.

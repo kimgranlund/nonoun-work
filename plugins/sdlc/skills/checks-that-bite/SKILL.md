@@ -1,6 +1,6 @@
 ---
 name: checks-that-bite
-description: "Make a check discriminate: negative controls, guard greps, gates, \"is this test testing anything\". NOT for choosing what to test (the test-plan skill) or contention vs regression (flaky-gates)."
+description: "Make a check discriminate: negative controls, guard greps, gates, \"is this test testing anything\". NOT for adding an ordinary unit test (write it directly), choosing what to test (the test-plan skill), or contention vs regression (flaky-gates)."
 disable-model-invocation: false
 user-invocable: true
 ---
