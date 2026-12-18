@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- code-projects: setup creates a pinned Project status page with Waiting on you first, a report-only daily digest, and a `waiting-on-<login>` label on PRs the merge gate holds for the person (#238, closes #236 and #237).
+
 ## [1.0.55] - 2026-12-17
 
 ### Fixed
