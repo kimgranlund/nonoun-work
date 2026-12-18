@@ -9,7 +9,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🔵 ready |
 | T-1062 | [1062-onboard-remove](https://github.com/kimgranlund/nonoun-work/issues/213) | onboard.py remove takes out what setup added | feature | L2 | P2 | none | 🟡 claimed |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
-| T-1065 | [1065-dev-tools-skill-paths](https://github.com/kimgranlund/nonoun-work/issues/216) | dev-tools skills run scripts from the plugin and use the platform temp dir | bug | L1 | P2 | none | 🟡 claimed |
 | T-1066 | [1066-packaging-personal-path-check](https://github.com/kimgranlund/nonoun-work/issues/217) | check-packaging fails on a skill that runs a script from ~/.claude/skills | chore | L1 | P2 | none | 🔵 ready |
 | T-1067 | [1067-cloud-install-line](https://github.com/kimgranlund/nonoun-work/issues/218) | Root README says how plugins reach cloud sessions and Project threads | chore | L1 | P2 | none | 🔵 ready |
 | T-1068 | [1068-hook-loss-surfaces](https://github.com/kimgranlund/nonoun-work/issues/219) | plugin-compatibility names hook loss per surface | chore | L1 | P2 | none | 🔵 ready |
@@ -25,7 +24,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1021 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1022 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 

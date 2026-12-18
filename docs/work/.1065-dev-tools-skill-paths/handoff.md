@@ -3,7 +3,7 @@ id: T-1065
 issue: 216
 title: "dev-tools skills run scripts from the plugin and use the platform temp dir"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,14 @@ Make the `dev-tools` skills run their own scripts from the plugin and use the pl
 - `python3 plugins/dev-tools/skills/port-zombie-sweep/scripts/sweep.py --help` exits 0.
 - `cd plugins/dev-tools/skills/skill-report-card && python3 -m unittest discover -s scripts -p 'test_*.py'` exits 0.
 - `python3 scripts/check-packaging.py` prints `PASS`.
+
+## Outcome
+
+2026-12-17 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: dc4b6d45b5a7
+- Changed: see commits
+- Commits: 19d92c8 T-1065: dev-tools skills run scripts from the skill folder, platform temp dirs; 7253a19 T-1065: record lane T-1065-t1065
+- Check: 1 grep for `~/.claude/skills|dir='/private/tmp'` prints nothing: pass
+- Check: 2 `sweep.py --help` exits 0: pass
+- Check: 3 skill-report-card unittest discover exits 0: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints PASS: pass
+- Follow-up: note: plugins/dev-tools/skills/skill-report-card/scripts/scan.py:18 keeps... -> notes.md

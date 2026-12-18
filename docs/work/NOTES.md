@@ -625,3 +625,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1064: design skills run scripts from the plugin, not a personal copy (2026-12-17)
 
 - note: plugins/design/skills/ui-materials/SKILL.md:202 says "Run from this skill's folder" with `node scripts/check.mjs`; the criterion runs it from the repo root with the full path, both work.
+
+## T-1065: dev-tools skills run scripts from the plugin and use the platform temp dir (2026-12-17)
+
+- note: plugins/dev-tools/skills/skill-report-card/scripts/scan.py:18 keeps `/private/tmp` and adds `Path(tempfile.gettempdir()).resolve()` as the Context asks.
