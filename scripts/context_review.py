@@ -4,7 +4,8 @@
 Subcommands:
   inventory --out FILE   static inventory of skills, agents and plugin hooks files (method step 1)
   selftest               fixture checks, including a negative control for the A-G2 description cap
-  probe                  run routing and false-fire probes with `claude -p` (method step 2)
+  probe                  run routing and false-fire probes with `claude -p` (method step 2); --samples N
+                         runs each probe N times with ids suffixed #s1..#sN
   project                project the cost of both arms from a pilot (cold probe plus warm mean)
   score                  summarise probes.jsonl into routing and false-fire tables
 
@@ -439,6 +440,23 @@ def selftest(_args=None):
            'a bare personal copy of the expected skill scores as a shadow')
     expect(classify({'expected': ['alpha:long'], 'set': 'near-miss', 'skill': 'alpha:short'}, 'alpha:short', market) == 'excluded-fire',
            'a near miss that routes to the excluding skill is an excluded fire')
+    # Samples: N copies with suffixed ids; rates count each sample once, per base probe.
+    two = [{'id': 'neg.01', 'set': 'negative', 'expected': ['none']}, {'id': 'neg.02', 'set': 'negative', 'expected': ['none']}]
+    sampled = expand_samples(two, 3)
+    expect([p['id'] for p in sampled] == ['neg.01#s1', 'neg.01#s2', 'neg.01#s3', 'neg.02#s1', 'neg.02#s2', 'neg.02#s3']
+           and {p['base_id'] for p in sampled} == {'neg.01', 'neg.02'}, '--samples 3 gives 3 suffixed ids per probe')
+    expect([p['id'] for p in expand_samples(two, 1)] == ['neg.01', 'neg.02'], '--samples 1 keeps the plain ids')
+    recs = [dict(p, outcome='hit', routed='none') for p in sampled]
+    recs[0].update(outcome='false-fire', routed='alpha:short')
+    recs[1].update(outcome='false-fire', routed='alpha:short')
+    recs[3].update(outcome='other-skill', routed='simplify')
+    rates = false_fire_rates(recs)
+    expect(rates['neg.01'] == {'samples': 3, 'fires': 2, 'rate': 0.667, 'skills': {'alpha:short': 2}},
+           'a skill firing in 2 of 3 samples is a 2/3 false-fire rate (got %s)' % rates.get('neg.01'))
+    expect(rates['neg.02']['fires'] == 0 and rates['neg.02']['samples'] == 3,
+           'negative control: a host skill on every sample is not a marketplace false fire (got %s)' % rates.get('neg.02'))
+    expect(false_fire_rates([{'id': 'neg.03', 'set': 'negative', 'outcome': 'false-fire', 'routed': 'a:b'}])['neg.03']['samples'] == 1,
+           'an unsuffixed record without base_id is its own base probe')
     data = json.loads(PROBES_FILE.read_text()) if PROBES_FILE.is_file() else None
     expect(data is not None, 'the probe set exists next to the harness')
     if data is not None:
@@ -556,6 +574,36 @@ def probe_cmd(arm, request, root):
     return cmd
 
 
+SAMPLE_SEP = '#s'
+
+
+def expand_samples(probes, n):
+    """One probe per sample: n > 1 suffixes each id with #s1..#sN and keeps the probe's own id as base_id."""
+    if n <= 1:
+        return [dict(p, base_id=p['id']) for p in probes]
+    return [dict(p, id='%s%s%d' % (p['id'], SAMPLE_SEP, k), base_id=p['id']) for p in probes for k in range(1, n + 1)]
+
+
+def base_id(record):
+    return record.get('base_id') or record['id'].split(SAMPLE_SEP, 1)[0]
+
+
+def false_fire_rates(records):
+    """Per negative probe: samples run, false fires, rate, and each skill fired with its count."""
+    out = {}
+    for r in records:
+        if r['set'] != 'negative':
+            continue
+        row = out.setdefault(base_id(r), {'samples': 0, 'fires': 0, 'rate': 0.0, 'skills': {}})
+        row['samples'] += 1
+        if r['outcome'] in ('false-fire', 'shadow-fire'):
+            row['fires'] += 1
+            row['skills'][r['routed']] = row['skills'].get(r['routed'], 0) + 1
+    for row in out.values():
+        row['rate'] = round(row['fires'] / row['samples'], 3) if row['samples'] else 0.0
+    return dict(sorted(out.items()))
+
+
 def load_records(path):
     if not Path(path).is_file():
         return []
@@ -571,6 +619,7 @@ def cmd_probe(args):
         order = args.ids.split(',')
         by_id = {p['id']: p for p in probes}
         probes = [by_id[i] for i in order if i in by_id]
+    probes = expand_samples(probes, args.samples)
     records = Path(args.records)
     records.mkdir(parents=True, exist_ok=True)
     out = records / 'probes.jsonl'
@@ -588,15 +637,18 @@ def cmd_probe(args):
     market = marketplace_plugins(args.root)
     market_names = {i['name'] for i in collect(args.root) if i['kind'] == 'skill'}
     lock = threading.Lock()
-    state = {'spent': 0.0, 'errors_in_row': 0, 'stop': ''}
+    # in_flight and max_cost reserve budget for probes already running, so a parallel run stays under --budget.
+    state = {'spent': 0.0, 'errors_in_row': 0, 'stop': '', 'in_flight': 0, 'max_cost': 0.0}
     deadline = time.time() + args.seconds if args.seconds else None
 
     def run(p):
         if state['stop'] or (deadline and time.time() > deadline):
             return None
-        if args.budget and state['spent'] >= args.budget:
-            state['stop'] = state['stop'] or 'budget'
-            return None
+        with lock:
+            if args.budget and state['spent'] + (state['in_flight'] + 1) * state['max_cost'] > args.budget:
+                state['stop'] = state['stop'] or 'budget'
+                return None
+            state['in_flight'] += 1
         start = time.time()
         try:
             proc = subprocess.run(probe_cmd(args.arm, p['request'], args.root), cwd=scratch, capture_output=True,
@@ -607,7 +659,7 @@ def cmd_probe(args):
         parsed = parse_stream(stdout)
         (raw / ('%s-%s.jsonl' % (args.arm, p['id']))).write_text(stdout)
         outcome = classify(p, parsed['routed'], market, market_names) if parsed['valid'] else 'error'
-        rec = {'arm': args.arm, 'id': p['id'], 'set': p['set'], 'skill': p.get('skill'), 'request': p['request'],
+        rec = {'arm': args.arm, 'id': p['id'], 'base_id': p['base_id'], 'set': p['set'], 'skill': p.get('skill'), 'request': p['request'],
                'expected': p['expected'], 'routed': parsed['routed'], 'outcome': outcome,
                'skills_called': parsed['skills_called'], 'base_dirs': parsed['base_dirs'],
                'other_tools': parsed['other_tools'], 'cost_usd': parsed['cost_usd'], 'result': parsed['result'],
@@ -615,6 +667,8 @@ def cmd_probe(args):
                'skills_loaded': parsed['skills_loaded'], 'exit': code, 'seconds': round(time.time() - start, 1)}
         with lock:
             state['spent'] += parsed['cost_usd'] or 0.0
+            state['max_cost'] = max(state['max_cost'], parsed['cost_usd'] or 0.0)
+            state['in_flight'] -= 1
             state['errors_in_row'] = state['errors_in_row'] + 1 if outcome == 'error' else 0
             if state['errors_in_row'] >= 3:
                 state['stop'] = 'three errors in a row'
@@ -693,6 +747,7 @@ def cmd_score(args):
                     'mean_cost_usd': round(sum(costs) / len(costs), 4) if costs else None,
                     'by_set': by_set, 'per_plugin': per_plugin,
                     'false_fires': [(r['id'], r['routed']) for r in rs if r['outcome'] in ('false-fire', 'shadow-fire')],
+                    'false_fire_rate': false_fire_rates(rs),
                     'excluded_fires': excluded, 'multi_skill_turns': multi,
                     'violations': [(r['id'], r['other_tools']) for r in rs if r.get('other_tools')],
                     'shadows': sorted({(r['routed'], (r.get('base_dirs') or [''])[0]) for r in rs if r['outcome'].startswith('shadow')}),
@@ -722,7 +777,9 @@ def main(argv=None):
     pr.add_argument('--limit', type=int, default=0)
     pr.add_argument('--jobs', type=int, default=4)
     pr.add_argument('--seconds', type=int, default=0, help='stop starting probes after this many seconds; rerun to resume')
-    pr.add_argument('--budget', type=float, default=0.0, help='stop starting probes once this run spent this many USD')
+    pr.add_argument('--budget', type=float, default=0.0,
+                    help='stop starting probes once this run spent, or its running probes may spend, this many USD')
+    pr.add_argument('--samples', type=int, default=1, help='run each probe this many times; ids get #s1..#sN')
     pj = sub.add_parser('project')
     pj.add_argument('--records', required=True)
     pj.add_argument('--set-file', default=str(PROBES_FILE))
