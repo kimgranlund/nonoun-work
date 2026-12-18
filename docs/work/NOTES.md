@@ -656,3 +656,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/rsi/skills/stance-catalog/SKILL.md:7 description still says "never user-invoked" while the skill is now user-only (`user-invocable: true`, model hidden); wording contradicts the new visibility.
 - note: no builder report was present in the artifacts dir; the council-protocol preload exception is documented only in plugins/rsi/AGENTS.md.
+
+## T-1073: brand-design skills fit the listing (2026-12-17)
+
+- decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet.
+- decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable.
+- decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict.

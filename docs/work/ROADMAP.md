@@ -8,14 +8,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1061 | [1061-routes-top-level-only](https://github.com/kimgranlund/nonoun-work/issues/212) | Folder routes list only top-level work folders | feature | L2 | P2 | none | 🟡 claimed |
 | T-1063 | [1063-stage-counts-off-entry-files](https://github.com/kimgranlund/nonoun-work/issues/214) | Stage counts leave the tracked entry files | feature | L2 | P2 | none | 🟡 claimed |
 | T-1072 | [1072-sdlc-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/223) | sdlc skills fit the listing: user-only for user-led and reference skills, front-loaded descriptions | chore | L2 | P2 | none | 🔵 ready |
-| T-1073 | [1073-brand-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/224) | brand-design skills fit the listing | chore | L2 | P2 | none | 🟡 claimed |
 | T-1075 | [1075-dev-tools-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/226) | dev-tools skills fit the listing; macos-build-and-verify user-only | chore | L1 | P2 | none | 🟡 claimed |
 | T-1076 | [1076-design-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/227) | design skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
 | T-1077 | [1077-context-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/228) | context skills fit the listing | chore | L2 | P2 | none | 🔵 ready |
 | T-1078 | [1078-code-projects-listing-trim](https://github.com/kimgranlund/nonoun-work/issues/229) | code-projects skills fit the listing | chore | L1 | P2 | none | 🔵 ready |
 | T-1079 | [1079-decide-followups-cleanup](https://github.com/kimgranlund/nonoun-work/issues/230) | Resolve the nine open decide follow-ups | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1031 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1032 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
@@ -31,3 +30,6 @@ Closed: 1031 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/skills/make-brand-stack/SKILL.md:4: the description cites `file-brand-corpus` and `make-brand` without backticks while siblings backtick names; cosmetic only. (from T-1069: brand-design and context descriptions name their near-miss neighbours (2026-12-17))
 - decide: plugins/sdlc/scripts/onboard.py:4693 and the selftest: the fixture pre-places .sdlc/config, docs/layout.md, settings and the mailbox, so the "every file equals pre-setup bytes" claim holds for files remove manages; criterion 1 read literally (files setup created are gone) conflicts with the handoff's never-touch list, and the build follows the never-touch list. note: no action needed. (from T-1062: onboard.py remove takes out what setup added (2026-12-17))
 - decide: plugins/sdlc/scripts/onboard.py:2685: a doubled blank line before the `# remove` section header (two blank lines then a blank). note: cosmetic. (from T-1062: onboard.py remove takes out what setup added (2026-12-17))
+- decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet. (from T-1073: brand-design skills fit the listing (2026-12-17))
+- decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable. (from T-1073: brand-design skills fit the listing (2026-12-17))
+- decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict. (from T-1073: brand-design skills fit the listing (2026-12-17))

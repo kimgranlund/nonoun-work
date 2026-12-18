@@ -3,7 +3,7 @@ id: T-1073
 issue: 224
 title: "brand-design skills fit the listing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,17 @@ Bring the `brand-design` plugin's share of the Claude skill listing under 4000 c
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 - The checks named in `plugins/brand-design/AGENTS.md` pass.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b8539d9371ef
+- Changed: see commits
+- Commits: 04fd099 T-1073: brand-design skills fit the listing; 103375f T-1073: record lane T-1073-t1073
+- Check: 1 Inventory sum of `description_characters` over `brand-design` skills with `model_invocable` true ...: pass
+- Check: 2 Each named user-only skill has `disable-model-invocation: true`; every unlisted skill stays model...: pass
+- Check: 3 Every remaining description keeps a NOT clause where it had one: pass
+- Check: 4 `python3 scripts/check-packaging.py` prints PASS and `claude plugin validate .` passes: pass
+- Check: 5 The checks named in `plugins/brand-design/AGENTS.md` pass: pass
+- Follow-up: decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list... -> notes.md
+- Follow-up: decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and... -> notes.md
+- Follow-up: decide: Handoff Context says the starting total was 13468; base inventory... -> notes.md
