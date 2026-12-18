@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `design`: `ui-materials` runs its check and request scripts from its own folder instead of a personal `~/.claude/skills` copy, and `wireframe-review` stages builds in a `mktemp -d` folder instead of macOS-only `/private/tmp` (T-1064, context review C1 and C2).
+
 ## [1.0.54] - 2026-12-17
 
 ### Added
