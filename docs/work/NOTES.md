@@ -662,3 +662,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/brand-design/AGENTS.md:36: the "Differs from source" list does not record this change (8 skills now `disable-model-invocation: true` with an `openai.yaml` policy file, 12 descriptions rewritten), though the Rules section says to record every local change there. fix-now: add one bullet.
 - decide: plugins/brand-design/skills/make-brand-guidelines/SKILL.md and others: the visible maker skills still cite hidden skills (for example `brand-guidelines`), which now load only through the user's `/name` or a file read, not the model's Skill tool. Not required by any criterion. decide: confirm that is acceptable.
 - decide: Handoff Context says the starting total was 13468; base inventory measures 13777 after T-1069 to T-1071 edits. note: no effect on the verdict.
+
+## T-1077: context skills fit the listing (2026-12-17)
+
+- note: The build hid no skill, so the preload question in the Context section (a skill preloaded through an agent's `skills:` front matter) was never reached. There is no solo report in the artifacts dir to confirm that was deliberate.
+- note: Most "Use for ..." trigger phrases were removed from the descriptions (for example `evaluation-system`, `decision-questions`, `council-system`); descriptions now lead with what the skill does and its NOT clause. This follows the handoff trim rule, but triggering recall is unmeasured.

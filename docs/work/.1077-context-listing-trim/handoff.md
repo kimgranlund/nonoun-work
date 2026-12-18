@@ -3,7 +3,7 @@ id: T-1077
 issue: 228
 title: "context skills fit the listing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,16 @@ Bring the `context` plugin's share of the Claude skill listing under 3000 charac
 - Every remaining description keeps a NOT clause where it had one (`has_not_clause` in the inventory does not drop for any skill).
 - `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes.
 - The checks named in `plugins/context/AGENTS.md` pass.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c727280300d0
+- Changed: see commits
+- Commits: c1de384 T-1077: context skills fit the listing; 8d63de6 T-1077: record lane T-1077-t1077
+- Check: 1 Inventory sum of `description_characters` over `context` skills with `model_invocable` true is at...: pass
+- Check: 2 Each skill named as user-only has `disable-model-invocation: true`; every skill not listed stays ...: pass
+- Check: 3 Every remaining description keeps a NOT clause (`has_not_clause` does not drop for any skill): pass
+- Check: 4 `python3 scripts/check-packaging.py` prints `PASS` and `claude plugin validate .` passes: pass
+- Check: 5 The checks named in `plugins/context/AGENTS.md` pass: pass
+- Follow-up: note: The build hid no skill, so the preload question in the Context... -> notes.md
+- Follow-up: note: Most "Use for ..." trigger phrases were removed from the... -> notes.md
