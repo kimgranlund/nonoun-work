@@ -686,3 +686,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: docs/work/NOTES.md:601 (the T-1052 context-review B-table line) cites `docs/reports/2026-12-17-context-review.md:72` for the [U] marking; the marking is at line 73 of that file. The marking itself exists and the build did not change that report.
 - note: docs/work/NOTES.md:510 `kept` line cites derive.mjs:651, the NOTES line number; the current source line is 822, and the build records 822 correctly in the reason text.
+
+## T-1081: Resolve the wave D and E decide follow-ups (2026-12-17)
+
+- note: red-checkpoint deviation check printed no `process deviation:` lines, and no criterion is `(red)`.
+- note: docs/work/NOTES.md is 688 lines (D-11 soft-limit warning), which predates this change.

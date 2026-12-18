@@ -3,7 +3,7 @@ id: T-1081
 issue: 232
 title: "Resolve the wave D and E decide follow-ups"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2     # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2     # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,15 @@ Resolve the six `- decide:` follow-ups that T-1062, T-1069 and T-1073 added to `
 - `plugins/brand-design/AGENTS.md` "Differs from source" names the T-1073 user-only change: `grep -n 'T-1073' plugins/brand-design/AGENTS.md` prints a line.
 - No visible brand-design skill body tells the model to invoke a hidden brand-design skill through the Skill tool; each such reference gives the hidden skill's file path. The report lists every reference checked.
 - `python3 scripts/check-packaging.py` prints `PASS`, the brand-design selftests named in `plugins/brand-design/AGENTS.md` exit 0, `python3 plugins/sdlc/scripts/onboard.py selftest` exits 0 if `onboard.py` changed, and `python3 plugins/sdlc/scripts/docs_check.py --root .` reports 0 errors after `tickets.py --root .sdlc roadmap`.
+
+## Outcome
+
+2026-12-17 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6db713d495af
+- Changed: see commits
+- Commits: 9ffd44e T-1081: resolve the wave D and E decide follow-ups; 44bce42 T-1081: record lane T-1081-t1081
+- Check: 1 NOTES.md has six `-> T-1081` lines: pass
+- Check: 2 brand-design AGENTS.md "Differs from source" names the T-1073 change: pass
+- Check: 3 No visible brand-design skill body sends the model through the Skill tool to a hidden skill: pass
+- Check: 4 Gates: pass
+- Follow-up: note: red-checkpoint deviation check printed no process deviation: lines... -> notes.md
+- Follow-up: note: docs/work/NOTES.md is 688 lines D-11 soft-limit warning, which... -> notes.md
