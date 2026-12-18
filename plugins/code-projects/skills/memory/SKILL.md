@@ -1,6 +1,6 @@
 ---
 name: memory
-description: "Decide where each fact a Claude Code project learns should live (project memory, the repo's docs, or the instructions), keep short operating facts findable when project memory is off, and clean them up at the end of a thread. Use for 'where should this fact live', 'remember this for next session' or an end-of-thread memory audit. NOT for writing the project instructions (code-projects:instructions), entry files and routing (code-projects:context), or cloud-session setup and local-to-cloud handoff (dev-tools:claude-code-projects)."
+description: "Decide where a project fact lives (memory, docs or instructions) and audit memory at thread end; use for 'where should this fact live'. NOT for project instructions (code-projects:instructions), entry files (code-projects:context) or cloud setup (dev-tools:claude-code-projects)."
 ---
 
 # Memory for Claude Code projects

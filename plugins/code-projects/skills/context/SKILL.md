@@ -1,6 +1,6 @@
 ---
 name: context
-description: "Set up or repair what agents read in a repository before changing it: per-folder entry files and routing, then a knowledge stack that defines each concept once, then a route test that proves a fresh agent lands on the right files. Includes controlled language for rules and naming for files and folders. Use for 'set up entry files per folder', 'agents keep landing in the wrong folder' or 'define each concept once' in one project. NOT for the general method at scale, vocabularies, KOS validators and large route tests (context:context-system); NOT for cloud-session setup (dev-tools:claude-code-projects) or how the work runs (code-projects:instructions)."
+description: "Set up or repair per-folder entry files and routing so a fresh agent lands on the right files; use for 'agents land in the wrong folder'. NOT for vocabularies or KOS at scale (context:context-system), cloud setup (dev-tools:claude-code-projects) or how work runs (code-projects:instructions)."
 ---
 
 # Context for Claude Code projects
