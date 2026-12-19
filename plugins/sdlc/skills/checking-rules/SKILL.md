@@ -64,6 +64,8 @@ check, or the first rebuttal a fail reason meets is the builder's.
 
 A criterion about a shipped release: check the packaged artifact through install, not the build
 tree, per [references/release-artifact.md](references/release-artifact.md).
+A claim that depends on a host: keep simulated and native evidence apart, per
+`${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/references/simulated-vs-native.md`.
 
 ## Example
 
