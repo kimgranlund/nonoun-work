@@ -21,7 +21,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
 | T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🔵 ready |
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
-| T-1116 | [1116-explore-variants-draft-isolation](https://github.com/kimgranlund/nonoun-work/issues/314) | explore-variants: isolate feedback drafts by exploration | bug | L2 | P1 | none | 🟡 claimed |
 | T-1117 | [1117-code-projects-context-profile](https://github.com/kimgranlund/nonoun-work/issues/315) | code-projects: follow the repository's context profile | feature | L2 | P1 | T-1102 | 🔵 ready |
 | T-1118 | [1118-code-projects-milestone-review](https://github.com/kimgranlund/nonoun-work/issues/316) | code-projects: optional milestone review of project lessons | feature | L2 | P2 | T-1117 | 🔵 ready |
 | T-1119 | [1119-inspector-view-state-export](https://github.com/kimgranlund/nonoun-work/issues/317) | ui-kit-inspector: inspection controls leave exports unchanged | feature | L2 | P2 | none | 🔵 ready |
@@ -29,7 +28,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 
-Closed: 1060 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1061 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -54,14 +53,13 @@ Closed: 1060 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
-- claimed: 4
+- claimed: 3
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples), claimed by nonoun-author 2026-12-18
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes), claimed by nonoun-author 2026-12-18
   - T-1106 make-brand-guidelines: rendered comparison rounds with kept proofs (1106-brand-rendered-comparisons), claimed by nonoun-author 2026-12-18
-  - T-1116 explore-variants: isolate feedback drafts by exploration (1116-explore-variants-draft-isolation), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1060
+- done: 1061
 - dropped: 31
 
 ## Open follow-ups

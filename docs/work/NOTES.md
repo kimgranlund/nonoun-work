@@ -782,3 +782,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1097: architect: contract versions and permission lifecycle (2026-12-18)
 
 - note: the technical-architecture.md and build/SKILL.md pointers are backticked `${CLAUDE_PLUGIN_ROOT}/...` paths, not markdown links; they resolve to existing files, and no check validates link form here.
+
+## T-1116: explore-variants: isolate feedback drafts by exploration (2026-12-18)
+
+- note: the builder left the work as commit deda2a529 although the brief said not to commit; content is unaffected.
+- note: fill-worksheet restores an old answer into a revised field label under the same worksheet id (no per-field revision); the solo report names it as a possible follow-up ticket.

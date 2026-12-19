@@ -3,7 +3,7 @@ id: T-1116
 issue: 314
 title: "explore-variants: isolate feedback drafts by exploration"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,16 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - The fill-worksheet audit result is in the report.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` passes.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: e51d9ef47276
+- Changed: see commits
+- Commits: deda2a5 T-1116: explore-variants drafts keyed by exploration id and variant revision; 522f313 T-1116: record lane T-1116-t1116
+- Check: 1 With the fix reverted the new two-page case fails; with it `node scripts/check.mjs <scratch>` passes: pass
+- Check: 2 Exported JSON carries exploration identity and variant revision, SKILL.md documents them and the ...: pass
+- Check: 3 The fill-worksheet audit result is in the report: pass
+- Check: 4 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` passes: pass
+- Check: 5 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: note: the builder left the work as commit deda2a529 although the brief... -> notes.md
+- Follow-up: note: fill-worksheet restores an old answer into a revised field label... -> notes.md
