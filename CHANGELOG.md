@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- code-projects: the pickup proof accepts the metadata SHA bare or single-quoted, as the pickup prompt now writes it, and refuses any other value (T-1161).
+
 ## [1.0.62] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-62.md](docs/reports/2026-12-19-release-1-0-62.md)
