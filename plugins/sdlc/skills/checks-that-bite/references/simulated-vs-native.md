@@ -5,8 +5,9 @@ what the real host does with font substitution, layout, Undo history or permissi
 criterion depends on the host, the verdict keeps the two kinds of evidence apart and says which
 one each claim rests on.
 
-The example is synthetic: a plugin imports the serialized item `badge-01` (a badge with an
-editable outline and four editable text layers) into a desktop editor, as one Undo step.
+The example is synthetic: a plugin imports the serialized item `badge-04` (a badge with an
+editable outline and four editable text layers; a variant of the `badge-01` in the pipeline fidelity
+rubric, which has one text layer) into a desktop editor, as one Undo step.
 
 ## 1. Record four fields for every host-dependent claim
 
@@ -26,7 +27,7 @@ editor".
 
 | Leg | Artifact | Environment | Observed | Proves |
 | --- | --- | --- | --- | --- |
-| Unit | `test/import.test.js`, 9 assertions on the layer plan | Unit runner, no host | The plan for `badge-01` lists one outline path and four text layers | The plan is built correctly |
+| Unit | `test/import.test.js`, 9 assertions on the layer plan | Unit runner, no host | The plan for `badge-04` lists one outline path and four text layers | The plan is built correctly |
 | Simulated host | `test/fake-editor.test.js` against `fake-editor.js` | Simulated host, stub `undo.begin()` and `undo.end()`, fixed-width font table | Four `createText` calls, one `undo.begin`/`undo.end` pair | The plugin calls the API it should, in the right order |
 | Integration | `plugin-1.4.0.zip` (SHA-256 recorded) loaded in the simulated host | Simulated host, packaged build | Same calls from the packaged entry point | The archive wires the same code path |
 | Native | none: native editor not available on the verification machine | none | none | nothing |
@@ -40,7 +41,7 @@ groups the creates into that step, or that Undo removes all of them.
 The native check observes the document, not the calls:
 
 1. Before import: record the layer list (ids and names) and the selection.
-2. Import `badge-01`; record the layer list again (six new objects expected: the group, the outline and four text layers).
+2. Import `badge-04`; record the layer list again (six new objects expected: the group, the outline and four text layers).
 3. Press Undo once.
 4. After Undo: the layer list and selection equal step 1 exactly. A leftover layer, or a second
    Undo needed to clear them, fails the claim.
@@ -55,7 +56,7 @@ With no native run, the verdict reads:
 > Criterion 2 (one Undo removes the import): UNVERIFIED. Simulated host shows one
 > `undo.begin`/`undo.end` pair around four `createText` calls (`test/fake-editor.test.js`).
 > Outstanding check: in the native editor at the supported version, record the layer list,
-> import `badge-01`, press Undo once, and compare the layer list and selection to the record.
+> import `badge-04`, press Undo once, and compare the layer list and selection to the record.
 
 The outstanding check is named in full so the next person with native access can run it as
 written. The criterion does not pass on the simulated evidence.
