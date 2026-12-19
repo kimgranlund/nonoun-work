@@ -22,8 +22,9 @@ Domain to work, or resume the frontier if blank: `$ARGUMENTS` (one of `mark | vo
 
 ## Procedure
 
-1. **Resolve the domain.** Blank `$ARGUMENTS` → resume at the uncovered frontier; a named domain →
-   work that one.
+1. **Resolve the domain.** Blank `$ARGUMENTS` → resume at the frontier (domains not yet specified)
+   and its open decisions from `guidelines_ledger.py coverage`; a named domain → work that one,
+   starting from its open decisions.
 2. **Hand off to the mechanism.** Read the `brand-guidelines` skill's file,
    [`../brand-guidelines/SKILL.md`](../brand-guidelines/SKILL.md), and follow it: the skill is
    user-only, so the Skill tool cannot load it. It owns the full loop (the
@@ -36,7 +37,8 @@ Domain to work, or resume the frontier if blank: `$ARGUMENTS` (one of `mark | vo
    `./brand-corpus` (the same default `file-brand-corpus` and `make-brand-stack` use) — this skill
    doesn't re-check that; it's `brand-guidelines`'s own Step 2.
 4. **Report the round.** Relay the domain worked, the pick captured, and the coverage state
-   `brand-guidelines` returns; don't re-summarize the mechanism.
+   `brand-guidelines` returns (the domain's state and its open decisions; a domain with one
+   choice is at direction chosen, not done); don't re-summarize the mechanism.
 
 ## Run modes
 

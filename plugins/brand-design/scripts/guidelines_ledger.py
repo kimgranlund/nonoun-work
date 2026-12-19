@@ -16,7 +16,7 @@ are restated here as stable vocabulary, not imported. The
 
 Usage:
   guidelines-ledger validate <ledger.json>                                       # exit 1 on any malformed entry
-  guidelines-ledger coverage <ledger.json>                                       # per-domain resolved/absent + frontier
+  guidelines-ledger coverage <ledger.json>                                       # per-domain progress, open decisions, deferrals, frontier
   guidelines-ledger coherence <ledger.json> [--domain <d>] [--strict]            # prior commitments + edges + contradictions
   guidelines-ledger assemble <ledger.json> --out <corpus> [--flat] [--apply]     # ledger → corpus docs (dry-run default)
   guidelines-ledger card <ledger.json> [--idea "..."] [-o <out.json>]            # project a brand-spec card (brand-decomposer seam)
@@ -40,6 +40,21 @@ SEVERITIES = ("must", "should", "may")
 # domain → corpus layer the assembler writes it into (the design's domain↦layer map)
 LAYER_OF = {"mark": "03-identity", "voice": "05-voice", "color": "04-expression",
             "type": "04-expression", "expression": "04-expression", "governance": "07-guidelines"}
+# Each domain's capture spec: the sub-decisions a complete treatment resolves or explicitly defers
+# (the drill-down map in skills/brand-guidelines/references/the-loop.md, which lists the same keys).
+CAPTURE_SPEC = {
+    "mark": ("construction", "lockups", "clear-space", "minimum-size", "color-versions", "misuse"),
+    "voice": ("register", "vocabulary", "tone-by-context", "mechanics", "naming", "misuse"),
+    "color": ("roles", "meaning", "ratios", "light-dark", "contrast-accessibility", "product-vs-marketing",
+              "misuse"),
+    "type": ("families", "hierarchy", "pairing", "product-ui", "accessibility", "misuse"),
+    "expression": ("layout", "photography", "illustration", "iconography", "motion", "product-ui", "dataviz",
+                   "social", "marketing", "packaging", "environmental", "co-branding"),
+    "governance": ("ownership", "approval", "contribution", "versioning", "exceptions", "review-cadence"),
+}
+# A domain's progress, in order. An entry without `resolves` sets the direction only, so an older ledger
+# (written before progress tracking) reports each domain with a live choice as `direction chosen`.
+STATES = ("absent", "direction chosen", "in development", "specified", "verified")
 DEFAULT_CORPUS = "brand-corpus"  # the catalog default corpus root (matches /brand-corpus-export, /brand-stack)
 DEFAULT_LEDGER = os.path.join(DEFAULT_CORPUS, "00-sources", "guidelines-elicitation.json")
 
@@ -90,6 +105,10 @@ def _validate_entry(e, i, ids):
         for j, c in enumerate(contribs):
             if not (isinstance(c, dict) and c.get("who") and c.get("role") and c.get("date")):
                 bad(f"contributors[{j}] needs `who`, `role`, `date`")
+    res = e.get("resolves")
+    spec = CAPTURE_SPEC.get(e.get("domain"), ())
+    if res is not None and not (isinstance(res, list) and res and all(r in spec for r in res)):
+        bad(f"`resolves` must be a non-empty list of {e.get('domain')!r} capture-spec decisions {spec}, got {res!r}")
     sup = e.get("supersedes")
     if sup is not None and sup not in ids:
         bad(f"`supersedes` ({sup!r}) does not reference an earlier entry id")
@@ -107,7 +126,7 @@ def validate(ledger):
     entries = ledger.get("entries")
     if not isinstance(entries, list):
         return p + ["`entries` must be a list"]
-    seen = set()
+    seen, by_id = set(), {}
     for i, e in enumerate(entries):
         prior_ids = set(seen)  # supersedes may only point at an EARLIER entry
         p += _validate_entry(e, i, prior_ids)
@@ -116,6 +135,43 @@ def validate(ledger):
             p.append(f"entries[{i}]: duplicate id {eid!r}")
         if eid:
             seen.add(eid)
+            by_id.setdefault(eid, e)
+    deferrals = ledger.get("deferrals", [])
+    if not isinstance(deferrals, list):
+        p.append("`deferrals` must be a list")
+        deferrals = []
+    for i, d in enumerate(deferrals):
+        if not (isinstance(d, dict) and d.get("domain") in DOMAINS):
+            p.append(f"deferrals[{i}]: needs a `domain` in {DOMAINS}")
+            continue
+        if d.get("decision") not in CAPTURE_SPEC[d["domain"]]:
+            p.append(f"deferrals[{i}]: `decision` must be one of {CAPTURE_SPEC[d['domain']]}, got {d.get('decision')!r}")
+        for k in ("reason", "who", "date"):
+            if not str(d.get(k, "")).strip():
+                p.append(f"deferrals[{i}]: `{k}` is required and non-empty (a deferral states why)")
+    verifs = ledger.get("verifications", [])
+    if not isinstance(verifs, list):
+        p.append("`verifications` must be a list")
+        verifs = []
+    for i, v in enumerate(verifs):
+        if not (isinstance(v, dict) and v.get("domain") in DOMAINS):
+            p.append(f"verifications[{i}]: needs a `domain` in {DOMAINS}")
+            continue
+        covers = v.get("covers")
+        if not (isinstance(covers, list) and covers):
+            p.append(f"verifications[{i}]: `covers` must list the entry ids the application checked")
+        else:
+            for c in covers:
+                if not (c in by_id and isinstance(by_id[c], dict) and by_id[c].get("domain") == v["domain"]):
+                    p.append(f"verifications[{i}]: covers {c!r}, which is not a {v['domain']!r} entry id")
+        ev = v.get("evidence")
+        if not (isinstance(ev, list) and ev and all(isinstance(x, dict) and str(x.get("application", "")).strip()
+                                                      and str(x.get("link", "")).strip() for x in ev)):
+            p.append(f"verifications[{i}]: `evidence` must be a non-empty list of {{application, link}} "
+                     "(verified needs linked evidence of an application)")
+        for k in ("who", "date"):
+            if not str(v.get(k, "")).strip():
+                p.append(f"verifications[{i}]: `{k}` is required and non-empty")
     refs_ok = set(DOMAINS) | seen
     for i, edge in enumerate(ledger.get("graph", []) or []):
         if not (isinstance(edge, dict) and edge.get("from") and edge.get("to")
@@ -157,11 +213,41 @@ def live_entries(ledger):
     return [e for e in entries if e.get("id") not in superseded]
 
 
-def coverage(ledger):
-    """Per-domain coverage over the six domains: live-choice count + state (resolved ≥1 / absent)."""
+def _state_by_progress(info):
+    """The progress rule: direction, then sub-decisions resolved or deferred, then linked verification."""
+    if not info["choices"]:
+        return "in development" if info["resolved"] or info["deferred"] else "absent"
+    if info["open"]:
+        return "in development" if info["resolved"] or info["deferred"] else "direction chosen"
+    return "verified" if info["verification"] == "current" else "specified"
+
+
+def coverage(ledger, state_rule=_state_by_progress):
+    """Per-domain progress over the six domains. Each domain reports its live-choice count, its state (STATES),
+    the capture-spec decisions resolved, deferred (with reasons) and still open, and its verification:
+    `none`, `current`, `stale` (a covered entry was superseded) or `premature` (the domain is not specified)."""
     live = live_entries(ledger)
-    return {d: {"choices": sum(1 for e in live if e.get("domain") == d),
-                "state": "resolved" if any(e.get("domain") == d for e in live) else "absent"} for d in DOMAINS}
+    live_ids = {e.get("id") for e in live}
+    out = {}
+    for d in DOMAINS:
+        mine = [e for e in live if e.get("domain") == d]
+        resolved = [k for k in CAPTURE_SPEC[d] if any(k in (e.get("resolves") or []) for e in mine)]
+        reasons = {}
+        for df in ledger.get("deferrals", []) or []:
+            if isinstance(df, dict) and df.get("domain") == d and df.get("decision") not in resolved:
+                reasons[df.get("decision")] = df.get("reason", "")  # a later deferral of the same decision wins
+        deferred = [{"decision": k, "reason": reasons[k]} for k in CAPTURE_SPEC[d] if k in reasons]
+        open_ = [k for k in CAPTURE_SPEC[d] if k not in resolved and k not in reasons]
+        verifs = [v for v in ledger.get("verifications", []) or [] if isinstance(v, dict) and v.get("domain") == d]
+        current = [v for v in verifs if all(c in live_ids for c in v.get("covers", []))]
+        info = {"choices": len(mine), "resolved": resolved, "deferred": deferred, "open": open_,
+                "verification": "current" if current else "stale" if verifs else "none",
+                "evidence": [x for v in current for x in v.get("evidence", [])]}
+        info["state"] = state_rule(info)
+        if info["verification"] == "current" and info["state"] not in ("specified", "verified"):
+            info["verification"] = "premature"
+        out[d] = info
+    return out
 
 
 def coherence(ledger, domain=None):
@@ -204,7 +290,7 @@ def _doc_path(out, domain, flat):
     return os.path.join(out, f"{layer}--{domain}.md") if flat else os.path.join(out, layer, f"{domain}.md")
 
 
-def _render_domain_doc(domain, entries, sources_ref):
+def _render_domain_doc(domain, entries, sources_ref, progress=None):
     """Deterministic ledger → corpus doc: provenance frontmatter + each live choice as a typed rule."""
     seen, contribs = set(), []
     for e in entries:
@@ -219,6 +305,10 @@ def _render_domain_doc(domain, entries, sources_ref):
     out += [f"sources: [{sources_ref}]", "---", "",
             f"# {domain.capitalize()}", "",
             f"> Assembled by `/brand-elicit` from {len(entries)} choice(s); each rule traces to a ledger entry.", ""]
+    if progress:
+        out.append(f"**Status:** {progress['state']}; verification {progress['verification']}.")
+        out.append(f"**Open decisions:** {', '.join(progress['open']) or '(none)'}")
+        out.append("")
     for e in entries:
         m = e.get("move", {})
         out.append(f"## {m.get('move', '(move)')}  ({m.get('severity', 'should')})")
@@ -228,6 +318,14 @@ def _render_domain_doc(domain, entries, sources_ref):
         if e.get("comment"):
             out.append(f"_Designer note:_ {e['comment']}")
         out.append(f"_[{' × '.join(e.get('axes', []))} · chose {e.get('chosen')} · round {e.get('round')} · ledger:{e.get('id')}]_")
+        out.append("")
+    if progress and progress["deferred"]:
+        out.append("## Deferred decisions")
+        out += [f"- {x['decision']}: {x['reason']}" for x in progress["deferred"]]
+        out.append("")
+    if progress and progress["evidence"]:
+        out.append("## Verified in application")
+        out += [f"- {x['application']}: {x['link']}" for x in progress["evidence"]]
         out.append("")
     return "\n".join(out) + "\n"
 
@@ -252,7 +350,7 @@ def assemble(ledger, out, ledger_path, flat=False, apply=False, force=False, log
     flat_mode = flat or conv == "flat"
     rel = os.path.relpath(ledger_path, out)  # so corpus-provenance can resolve `sources:` back to the ledger
     sources_ref = rel if not rel.startswith("..") else f"00-sources/{os.path.basename(ledger_path)}"
-    written = []
+    written, cov = [], coverage(ledger)
     for d in DOMAINS:
         es = [e for e in live_entries(ledger) if e.get("domain") == d]
         if not es:
@@ -264,10 +362,11 @@ def assemble(ledger, out, ledger_path, flat=False, apply=False, force=False, log
             target, redirected = canon[:-3] + ".elicited.md", True
         if apply:
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            open(target, "w", encoding="utf-8").write(_render_domain_doc(d, es, sources_ref))
+            open(target, "w", encoding="utf-8").write(_render_domain_doc(d, es, sources_ref, cov[d]))
         note = (f"  (canonical {os.path.relpath(canon, out)} is hand-authored — not overwriting; --force to replace)"
                 if redirected else "")
-        log(f"  {'wrote' if apply else 'would write'} {os.path.relpath(target, out)} ({len(es)} rule(s)){note}")
+        log(f"  {'wrote' if apply else 'would write'} {os.path.relpath(target, out)} ({len(es)} rule(s), "
+            f"{cov[d]['state']}){note}")
         written.append((target, len(es)))
     log(f"assemble: {len(written)} domain doc(s) {'written to' if apply else 'planned for'} {out} "
         f"({'flat' if flat_mode else 'folder'} convention){'' if apply else ' — dry run; pass --apply to write'}")
@@ -345,8 +444,97 @@ def selftest():
     g2 = json.loads(json.dumps(good))
     g2["entries"].append(rev)
     expect(validate(g2) == [], f"a legitimate supersession failed: {validate(g2)}")
-    expect(coverage(good)["color"]["state"] == "resolved" and coverage(good)["voice"]["state"] == "absent",
-           "coverage mis-reported the live domains")
+    # progress: one live choice sets the color direction only; it does not finish the domain
+    def one_choice_problems(cov):
+        probs = []
+        if cov["color"]["state"] != "direction chosen":
+            probs.append(f"one-choice color is {cov['color']['state']!r}, not 'direction chosen'")
+        if cov["color"]["open"] != list(CAPTURE_SPEC["color"]):
+            probs.append(f"one-choice color open decisions {cov['color']['open']!r} != the capture spec")
+        if cov["voice"]["state"] != "absent" or cov["voice"]["choices"] != 0:
+            probs.append("an empty domain (voice) is not absent")
+        return probs
+
+    expect(one_choice_problems(coverage(good)) == [], f"one-choice fixture: {one_choice_problems(coverage(good))}")
+    # negative control: the old rule (any live choice resolves the domain) must fail the same check
+    old_rule = lambda info: "resolved" if info["choices"] else "absent"  # noqa: E731
+    expect(one_choice_problems(coverage(good, state_rule=old_rule)) != [],
+           "negative control: the old one-choice-resolves rule passed the progress check")
+    # an older ledger (no `resolves`, `deferrals`, `verifications`) validates and maps to direction chosen
+    expect(not any(k in good for k in ("deferrals", "verifications"))
+           and not any("resolves" in e for e in good["entries"]), "the older-ledger fixture carries new keys")
+    expect(coverage(g2)["color"]["state"] == "direction chosen" and coverage(g2)["color"]["choices"] == 1,
+           "an older ledger with a supersession did not map color to direction chosen")
+    import contextlib
+    import io
+    import tempfile as _tf
+    with _tf.TemporaryDirectory(prefix="guidelines-coverage-selftest-") as td:
+        lp0 = os.path.join(td, "ledger.json")
+        json.dump(good, open(lp0, "w"))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = main(["coverage", lp0])
+        txt0 = buf.getvalue()
+        expect(rc == 0 and "color        direction chosen" in txt0 and "open: roles, meaning" in txt0
+               and "0/6 specified" in txt0 and "frontier: mark, voice, color" in txt0,
+               f"coverage CLI did not report color's open decisions: {txt0!r}")
+    # partial decisions: a drill-down choice resolves some sub-decisions; the rest stay open
+    import copy as _copy
+    gp = _copy.deepcopy(good)
+    drill = _copy.deepcopy(good["entries"][0])
+    drill.update(id="color-r2", round=2, axes=["quiet-loud", "systematic-organic"], resolves=["roles", "ratios"])
+    gp["entries"].append(drill)
+    expect(validate(gp) == [], f"a drill-down choice with `resolves` failed: {validate(gp)}")
+    cp = coverage(gp)["color"]
+    expect(cp["state"] == "in development" and cp["resolved"] == ["roles", "ratios"] and "roles" not in cp["open"],
+           f"partial decisions mis-reported: {cp}")
+    expect(broken(lambda g: g["entries"][0].update(resolves=["kerning"])), "an unknown `resolves` key not caught")
+    # a deferral is listed apart, with its reason, and is no longer open; a deferral without a reason is refused
+    gd2 = _copy.deepcopy(gp)
+    gd2["deferrals"] = [{"domain": "color", "decision": "misuse", "reason": "no misuse cases until launch",
+                         "who": "designer", "date": "2026-06-21"}]
+    expect(validate(gd2) == [], f"a well-formed deferral failed: {validate(gd2)}")
+    cd = coverage(gd2)["color"]
+    expect(cd["deferred"] == [{"decision": "misuse", "reason": "no misuse cases until launch"}]
+           and "misuse" not in cd["open"] and "misuse" not in cd["resolved"], f"deferral not listed apart: {cd}")
+    gbad = _copy.deepcopy(gd2)
+    gbad["deferrals"][0]["reason"] = ""
+    expect(any("`reason`" in x for x in validate(gbad)), "a deferral without a reason not caught")
+    # resolving the rest specifies the domain; a verification with linked evidence makes it verified
+    rest = _copy.deepcopy(drill)
+    rest.update(id="color-r3", round=3, resolves=["meaning", "light-dark", "contrast-accessibility",
+                                                  "product-vs-marketing"])
+    gd2["entries"].append(rest)
+    expect(coverage(gd2)["color"]["state"] == "specified", f"resolved + deferred did not specify color: "
+           f"{coverage(gd2)['color']}")
+    gv = _copy.deepcopy(gd2)
+    gv["verifications"] = [{"domain": "color", "covers": ["color-r1", "color-r2", "color-r3"],
+                            "evidence": [{"application": "launch poster", "link": "06-applications/launch-poster.md"}],
+                            "who": "designer", "date": "2026-06-22"}]
+    expect(validate(gv) == [], f"a well-formed verification failed: {validate(gv)}")
+    expect(coverage(gv)["color"]["state"] == "verified" and coverage(gv)["color"]["verification"] == "current",
+           f"a verification with evidence did not verify color: {coverage(gv)['color']}")
+    gnoev = _copy.deepcopy(gv)
+    gnoev["verifications"][0]["evidence"] = [{"application": "launch poster", "link": ""}]
+    expect(any("linked evidence" in x for x in validate(gnoev)), "a verification without a link not caught")
+    gcov = _copy.deepcopy(gv)
+    gcov["verifications"][0]["covers"] = ["ghost"]
+    expect(any("covers 'ghost'" in x for x in validate(gcov)), "a verification covering an unknown id not caught")
+    # superseding a covered decision makes the verification stale and drops the domain back to specified
+    gs = _copy.deepcopy(gv)
+    rev3 = _copy.deepcopy(rest)
+    rev3.update(id="color-r4", round=4, supersedes="color-r3")
+    gs["entries"].append(rev3)
+    expect(validate(gs) == [], f"a supersede after verification failed: {validate(gs)}")
+    expect(coverage(gs)["color"]["verification"] == "stale" and coverage(gs)["color"]["state"] == "specified",
+           f"a supersede did not mark the verification stale: {coverage(gs)['color']}")
+    # a verification on a domain that is not specified does not verify it
+    gpre = _copy.deepcopy(gp)
+    gpre["verifications"] = [{"domain": "color", "covers": ["color-r1"], "who": "designer", "date": "2026-06-22",
+                              "evidence": [{"application": "launch poster", "link": "06-applications/p.md"}]}]
+    expect(coverage(gpre)["color"]["state"] == "in development"
+           and coverage(gpre)["color"]["verification"] == "premature",
+           f"a premature verification verified the domain: {coverage(gpre)['color']}")
     # supersession is honored by live_entries: the revision wins, count stays 1 for color
     expect(len(live_entries(g2)) == 1 and live_entries(g2)[0]["id"] == "color-r2", "supersession not honored in live_entries")
     # assemble: dry-run plans one domain doc; --apply writes a provenance-carrying corpus doc; mixed is refused
@@ -365,6 +553,12 @@ def selftest():
         expect("contributors:" in txt and "sources: [00-sources/guidelines-elicitation.json]" in txt,
                "assembled doc missing provenance frontmatter")
         expect("(should)" in txt and "signature accent" in txt, "assembled doc missing the typed rule")
+        expect("**Status:** direction chosen" in txt and "**Open decisions:** roles, meaning" in txt,
+               "assembled one-choice doc reads as complete (no status or open decisions)")
+        rdoc = _render_domain_doc("color", live_entries(gv), "x", coverage(gv)["color"])
+        expect("**Status:** verified" in rdoc and "## Deferred decisions\n- misuse: no misuse cases" in rdoc
+               and "launch poster: 06-applications/launch-poster.md" in rdoc,
+               "assembled verified doc missing its deferrals or evidence")
         # non-destructive: re-assembling overwrites OUR own elicited doc (idempotent), no sibling spawned
         assemble(good, d, lp, apply=True, log=lambda *_: None)
         expect(not os.path.isfile(os.path.join(d, "04-expression", "color.elicited.md")),
@@ -411,7 +605,9 @@ def selftest():
         return 1
     print("guidelines-ledger selftest: OK (validate: a well-formed ledger + a legitimate supersession pass, "
           "bad domain/quadrant/axes/move/confidence/severity/contributors/supersedes/duplicate-id/graph-edge "
-          "each caught; coverage + supersession honored; assemble dry-run + --apply write a provenance-carrying "
+          "each caught; coverage reports absent/direction chosen/in development/specified/verified with open decisions "
+          "and deferrals apart, the old one-choice rule fails its negative control, a superseded decision stales "
+          "its verification; supersession honored; assemble dry-run + --apply write a provenance-carrying "
           "domain doc and refuse a mixed corpus; card projects a brand-spec card for the brand-decomposer seam; "
           "coherence surfaces commitments + edges + contradictions, dangling graph refs caught)")
     return 0
@@ -434,7 +630,8 @@ def main(argv):
         return 0
     if cmd == "schema":
         print(json.dumps({"domains": DOMAINS, "axes": AXES, "quadrants": QUADRANTS,
-                          "relationships": RELATIONSHIPS, "move_required": MOVE_REQUIRED}, indent=2))
+                          "relationships": RELATIONSHIPS, "move_required": MOVE_REQUIRED,
+                          "capture_spec": CAPTURE_SPEC, "states": STATES}, indent=2))
         return 0
     if cmd == "validate":
         path = _ledger()
@@ -463,11 +660,23 @@ def main(argv):
         if cmd == "coverage":
             cov = coverage(ledger)
             for dom in DOMAINS:
-                print(f"  {dom:12} {cov[dom]['state']:9} ({cov[dom]['choices']} choice(s))")
-            resolved = [dom for dom in DOMAINS if cov[dom]["state"] == "resolved"]
-            frontier = [dom for dom in DOMAINS if cov[dom]["state"] == "absent"]
-            print(f"RESULT: {len(resolved)}/{len(DOMAINS)} domains resolved; "
-                  f"frontier: {', '.join(frontier) or '(none — all covered)'}")
+                c = cov[dom]
+                n = len(CAPTURE_SPEC[dom])
+                print(f"  {dom:12} {c['state']:16} ({c['choices']} choice(s); {len(c['resolved'])}/{n} decided, "
+                      f"{len(c['deferred'])} deferred; verification {c['verification']})")
+                if c["choices"] and c["open"]:
+                    print(f"      open: {', '.join(c['open'])}")
+            deferred = [(dom, x) for dom in DOMAINS for x in cov[dom]["deferred"]]
+            if deferred:
+                print("  deferred (explicit, with reasons):")
+                for dom, x in deferred:
+                    print(f"    {dom}.{x['decision']}: {x['reason']}")
+            def count(states):
+                return sum(1 for dom in DOMAINS if cov[dom]["state"] in states)
+            frontier = [dom for dom in DOMAINS if cov[dom]["state"] not in ("specified", "verified")]
+            print(f"RESULT: {count(STATES[1:])}/{len(DOMAINS)} domains started, "
+                  f"{count(('specified', 'verified'))}/{len(DOMAINS)} specified, {count(('verified',))}/{len(DOMAINS)} "
+                  f"verified; frontier: {', '.join(frontier) or '(none, all specified)'}")
             return 0
         out = (argv[argv.index("--out") + 1] if "--out" in argv and argv.index("--out") + 1 < len(argv) else DEFAULT_CORPUS)
         res = assemble(ledger, out, path, flat="--flat" in argv, apply="--apply" in argv, force="--force" in argv)

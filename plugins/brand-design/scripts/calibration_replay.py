@@ -205,8 +205,8 @@ def walkthrough(ledger_dict, log=print):
             return fails  # every later step depends on a valid ledger; stop here
 
         r = _run(GL, "coverage", ledger_path)
-        expect("6/6 domains resolved" in r.stdout,
-               f"not all six domains resolved (supersession honored?): {r.stdout.strip()}")
+        expect("6/6 domains started" in r.stdout and "color        direction chosen (1 choice(s)" in r.stdout,
+               f"not all six domains at direction chosen (supersession honored?): {r.stdout.strip()}")
 
         r = _run(GL, "coherence", ledger_path)
         expect(r.returncode == 0 and "constrains" in r.stdout,
@@ -253,7 +253,7 @@ def main():
         for m in fails:
             sys.stderr.write(f"  - {m}\n")
         return 1
-    print("calibration-replay: OK (Meridian ledger -> validate -> 6/6 coverage -> coherence (constrains) -> "
+    print("calibration-replay: OK (Meridian ledger -> validate -> 6/6 started (direction chosen) -> coherence (constrains) -> "
           "assemble [superseded loud color dropped, restrained kept] -> corpus-provenance clean -> brand-spec "
           "card; the loop closes end to end on a realistic brand)")
     return 0

@@ -64,7 +64,37 @@ Append a typed **choice** to the ledger (validated by `python3 "${CLAUDE_PLUGIN_
 
 ## Drill-down
 
-A domain isn't done at one 2×2. Its **capture spec** (the sub-decisions a complete treatment resolves — for color: roles · meaning · ratios · light/dark · contrast/accessibility · product vs. marketing usage · misuse) is the drill-down map: a chosen quadrant spawns a **finer 2×2** within it (e.g. after B "signature accent": warm↔cool × single↔family). Bounded by the capture spec — when its sub-decisions are resolved (or explicitly deferred), the domain is covered. Earlier (coarser) choices constrain the finer ones.
+A domain isn't done at one 2×2. Its **capture spec** (the sub-decisions a complete treatment resolves) is the drill-down map: a chosen quadrant spawns a **finer 2×2** within it (e.g. after B "signature accent": warm↔cool × single↔family). Earlier (coarser) choices constrain the finer ones. The capture specs (`guidelines_ledger.py schema` prints the same keys):
+
+| Domain | Capture spec |
+|---|---|
+| mark | construction · lockups · clear-space · minimum-size · color-versions · misuse |
+| voice | register · vocabulary · tone-by-context · mechanics · naming · misuse |
+| color | roles · meaning · ratios · light-dark · contrast-accessibility · product-vs-marketing · misuse |
+| type | families · hierarchy · pairing · product-ui · accessibility · misuse |
+| expression | layout · photography · illustration · iconography · motion · product-ui · dataviz · social · marketing · packaging · environmental · co-branding |
+| governance | ownership · approval · contribution · versioning · exceptions · review-cadence |
+
+### Progress: from a direction to a verified domain
+
+A domain moves through five states, computed by `guidelines_ledger.py coverage` from the live ledger:
+
+| State | When |
+|---|---|
+| absent | no live choice and nothing resolved or deferred |
+| direction chosen | a live choice sets the direction; every capture-spec decision is still open |
+| in development | some decisions are resolved or deferred, some are open |
+| specified | every decision is resolved or explicitly deferred |
+| verified | specified, plus a current verification with linked evidence of an application |
+
+- **Resolve:** a drill-down choice names the decisions it settles in `resolves` (keys from the domain's capture spec). A choice without `resolves` sets the direction only.
+- **Defer:** append `{"domain", "decision", "reason", "who", "date"}` to the ledger's top-level `deferrals`. A reason is required. Coverage lists deferrals apart from the open decisions, and assembly writes them under "Deferred decisions". A later choice that resolves the decision overrides the deferral.
+- **Verify:** append `{"domain", "covers", "evidence", "who", "date"}` to `verifications`. `covers` lists the entry ids the application checked; `evidence` is a non-empty list of `{"application", "link"}`. Validation refuses a verification without a link.
+- **Stale:** superseding an entry a verification covers makes that verification `stale`, and the domain drops back to specified until a new verification covers the live entries. A verification of a domain that is not yet specified reports `premature` and does not verify it.
+- **Older ledgers:** a ledger written before progress tracking has no `resolves`, `deferrals` or `verifications`; it validates unchanged, and each domain with a live choice reports `direction chosen` with its whole capture spec open (the old report called it `resolved`).
+
+When resuming a round, coverage prints each started domain's open decisions: drill into those next, or defer them with a reason. The frontier is every domain not yet specified.
+
 
 ## Coherence — earlier choices constrain later domains
 
@@ -72,7 +102,7 @@ Choices aren't independent: a loud-expressive color should inform the type + exp
 
 ## Assembly + scoring (the loop closes)
 
-**Coverage:** `guidelines_ledger.py coverage` reports, per domain, resolved/absent + the frontier (the domains still to elicit). **Assembly:** `guidelines_ledger.py assemble [--out <corpus>] [--apply]` (defaults to `./brand-corpus`) compiles the **live** ledger (supersessions applied) → corpus docs deterministically (no inference in the compile): each domain's choices → its mapped layer doc (`mark`→`03-identity`, `color`/`type`/`expression`→`04-expression`, `voice`→`05-voice`, `governance`→`07-guidelines`), every choice rendered as a typed rule (`must/should/may`, default `should`) with its rationale · effect · exemplar · ledger-trace, each doc carrying `sources:` + `contributors:` frontmatter. It **matches the corpus's flat/folder convention, refuses a mixed corpus**, is **dry-run until `--apply`**, and is **non-destructive**: a hand-authored layer doc is never clobbered — the elicited version goes to a flagged `<name>.elicited.md` sibling (reconcile by hand, or `--force` to replace); re-assembling our *own* prior output is idempotent. Then **`corpus_provenance.py` gates the trace** (verified end-to-end: an assembled corpus passes clean) and **`brand-rubrics`** scores the result. The build loop closes into the provenance + evaluate loops.
+**Coverage:** `guidelines_ledger.py coverage` reports, per domain, its progress state, open decisions and verification, the deferrals apart, and the frontier (the domains not yet specified). **Assembly:** `guidelines_ledger.py assemble [--out <corpus>] [--apply]` (defaults to `./brand-corpus`) compiles the **live** ledger (supersessions applied) → corpus docs deterministically (no inference in the compile): each domain's choices → its mapped layer doc (`mark`→`03-identity`, `color`/`type`/`expression`→`04-expression`, `voice`→`05-voice`, `governance`→`07-guidelines`), every choice rendered as a typed rule (`must/should/may`, default `should`) with its rationale · effect · exemplar · ledger-trace, each doc carrying `sources:` + `contributors:` frontmatter. It **matches the corpus's flat/folder convention, refuses a mixed corpus**, is **dry-run until `--apply`**, and is **non-destructive**: a hand-authored layer doc is never clobbered, the elicited version goes to a flagged `<name>.elicited.md` sibling (reconcile by hand, or `--force` to replace); re-assembling our *own* prior output is idempotent. Then **`corpus_provenance.py` gates the trace** (verified end-to-end: an assembled corpus passes clean) and **`brand-rubrics`** scores the result. The build loop closes into the provenance + evaluate loops.
 
 **The brand-decomposer seam:** `guidelines_ledger.py card <ledger> [--idea "<brand idea>"] [-o card.json]` projects the live ledger into a `*.brand.json` card matching brand-decomposer's documented shape — each chosen design-move a typed `rule` (truth `proposed`; evidence pointing back at the ledger entry, so it's traced). Grade it with `design-skills:brand-decomposer` (the `nonoun-skills` marketplace) when installed: `brand-spec-check.py lint card.json`. [verified] end to end: a projected card **clears brand-decomposer's operability gate** (well-formed · traced · accessible · complete), with an honest `surfaces[]` incompleteness warn (the elicitation captures directional rules, not surface enumeration). Best-effort to brand-decomposer's shape, not a hard contract; brand-design stays self-contained.
 

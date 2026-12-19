@@ -37,7 +37,7 @@ def main():
     expect(r.returncode == 0, f"ledger does not validate: {r.stderr.strip()}")
 
     r = _run(GL, "coverage", LEDGER)
-    expect("6/6 domains resolved" in r.stdout, f"not all six domains resolved (supersession honored?): {r.stdout.strip()}")
+    expect("6/6 domains started" in r.stdout, f"not all six domains at direction chosen (supersession honored?): {r.stdout.strip()}")
 
     r = _run(GL, "coherence", LEDGER)
     expect(r.returncode == 0 and "constrains" in r.stdout, f"coherence did not surface the constrains edge: {r.stdout.strip()}")
@@ -78,7 +78,7 @@ def main():
         for m in fails:
             sys.stderr.write(f"  - {m}\n")
         return 1
-    print("guidelines-walkthrough: OK (Meridian ledger → validate → 6/6 coverage → coherence (constrains) → "
+    print("guidelines-walkthrough: OK (Meridian ledger → validate → 6/6 started (direction chosen) → coherence (constrains) → "
           "assemble [superseded loud color dropped, restrained kept] → corpus-provenance clean → brand-spec card; "
           "the loop closes end to end on a realistic brand)")
     return 0
