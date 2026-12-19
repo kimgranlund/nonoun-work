@@ -4,6 +4,10 @@ The code-projects plugin, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- `memory`: an optional, read-only milestone review (`references/milestone-review.md`) sorts project lessons into local facts, duplicates of known issues and new proposals, with a compact record, three synthetic worked examples, privacy rules applied before sharing, publication only within the person's authorization, and source proposals tracked apart from consolidated tickets with filed, implemented and verified outcomes (T-1118, #309).
+
 ### Changed
 
 - `context` and `memory` follow the repository's context profile: explicit local conventions first, then the declared profile (the lean repository profile from `context:context-system`), then the full layout. Neither requires a root `INDEX.md` or `CONTEXT.md` for a lean repository; completeness applies only to generated inventories; refresh keeps authored indexes; a memory-off fact goes to the existing designated Facts home, and an ambiguous home is asked about first. Conflicts are named, never migrated. `tests/` adds lean and full fixtures with a stdlib route check (T-1117, #308).

@@ -5,7 +5,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships three skill
 | Skill | Use | Source (2026-12-17) |
 |---|---|---|
 | `instructions` | Standing project instructions: intent, threads, lanes, reviews, CI, parallel work, questions, models | `code-projects-0.2.0/skills/instructions`; sections 9, 13 and 14 moved whole to `references/` for the size limit; section 15 (status page) added here, detail in `references/status-page.md`; one precedence line (a repository's own process such as `sdlc` wins) |
-| `memory` | Where each fact a thread learns lives, and an end-of-thread audit | `code-projects-0.2.0/skills/memory` |
+| `memory` | Where each fact a thread learns lives, and an end-of-thread audit | `code-projects-0.2.0/skills/memory`; the optional milestone review (`references/milestone-review.md`) added here |
 | `context` | Entry files and routing, the knowledge stack, and a route test | `code-projects-0.2.0/skills/context` |
 
 - Each description carries a use-when clause and a NOT clause naming the neighbour that owns the overlap: `dev-tools:claude-code-projects` (cloud sessions), `context:context-system` (the general context method), `sdlc` (lanes, reviewers, models), `dev-tools:app-as-cli` (command API), `design:ui-frameworks` (UI kits). Keep them when the text changes.
