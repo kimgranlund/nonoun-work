@@ -1,6 +1,6 @@
 # Plans, scripts and pipes in practice
 
-This extends B4, group C and E1 in [the skill](../SKILL.md). Each section is a bug that is easy to ship, and the fix.
+This extends A2, B4, group C and E1 in [the skill](../SKILL.md). Each section is a bug that is easy to ship, and the fix.
 
 ## The runner reads `--plan`, not the command (B4)
 
@@ -14,7 +14,30 @@ Bump the saved script's format when an older reader would act wrongly on a file 
 
 ## Commit scripts, without the request text (C1)
 
-Commit session scripts to git so blame and bisect work from the repository. Strip the `# request:` text first, so the person's own words stay local.
+Commit session scripts to git so blame and bisect work from the repository. Strip the `# request:` text first, so the person's own words stay local, and apply the recording policy below to everything else.
+
+## Set a recording policy before anything is written (A2, C1)
+
+Stripping the request text is not enough. An argument, a reason, an error message, a path, a URL, a clipboard payload or an embedded image can carry the same private data. Declare a recording policy for each command beside its schema (A2), and apply it in the recorder, before a step reaches any durable sink: the saved script, persisted history and undo labels, logs, diagnostics, crash reports and exports. Nothing downstream sees the raw value.
+
+| Policy | What is recorded | Example line |
+|---|---|---|
+| `full` | The value as given, for inputs known to be safe | `resize width=800 height=600` |
+| `meta` | Only allowlisted fields; every other field is dropped | `export format=png width=1200 height=800 count=3`, with no path and no image |
+| `redact` | The field's place and type, with the value replaced | `rename name=<redacted:string>` |
+| `fixture` | A named synthetic stand-in the replay can load | `paste --fixture clip-text-short` |
+| `omit` | The command name only, marked as not replayable | `# paste: input omitted (not replayable; needs fixture clipboard-text)` |
+
+- **Unknown means omitted.** A field with no declared policy is `omit`, so a new field stays private until someone declares it safe.
+- **Policies key by leaf path** (`target.url`, `items[].note`). An undeclared leaf under a declared parent is still omitted, so a nested value never rides out whole on its parent's policy.
+- **The reason is a field.** The `-- why` has its own policy, like any argument.
+- **Failures and diagnostics pass through the same policy.** A failed act is recorded as a comment (C1), and its error text quotes the field by name, not by value, in anything durable. An error that echoes its input (`cannot open <path>`) is the easiest leak to miss.
+- **Binary never goes inline.** A screenshot or document is recorded as `meta` (type, size, dimensions) or by fixture name.
+
+A step whose input was omitted or redacted is not replayable. Mark it with the fixture it needs, and have replay stop there and name the fixture. Replay never reads the live clipboard, a file at the recorded path, or the current selection to fill the gap. A `fixture` step is replayable: the fixture is a synthetic file kept with the tests.
+
+- *Check:* seed a run with a unique synthetic sentinel in each path: a nested argument, a reason, a failed command, a URL and a binary payload. Run it, save, export and collect diagnostics. Then scan every persisted byte (script, history, logs, export, diagnostics) for each sentinel and for its URL-encoded and base64 forms. Any hit fails, naming the sentinel and the sink. Replay the saved script with its fixtures on a fresh session and assert the expected outcome (a count or a digest).
+- *Negative control:* a recorder that strips the request but copies a failed command's raw input into a diagnostic line fails the scan, which finds that one sentinel in the diagnostic and nowhere else.
 
 ## Keep a drift list (C3)
 

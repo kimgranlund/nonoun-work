@@ -37,7 +37,7 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 
 **A2. One declaration per action**
 - *Intent:* the tool list, the CLI parser and the help text can't drift apart if they are generated from one source.
-- *Steps:* Declare each op once: the pure function, a JSON Schema for its arguments, effect hints (read-only, destructive, idempotent), its inverse op for anything that adds, the capabilities it needs (see D1), aliases, and a version (a hash of its schema and aliases). Generate the model's tool list, the CLI parser, completion and `describe` from it.
+- *Steps:* Declare each op once: the pure function, a JSON Schema for its arguments, effect hints (read-only, destructive, idempotent), its inverse op for anything that adds, the capabilities it needs (see D1), aliases, a recording policy per field (C1), and a version (a hash of its schema and aliases). Generate the model's tool list, the CLI parser, completion and `describe` from it.
 - *Check:* a test fails when an op lacks a schema, an effect hint, or (for an add) an inverse. The generated tool list and the CLI command list name the same ops.
 - *Where it bends:* effect hints from your own code can be trusted; hints from third-party tools get pessimistic defaults.
 
@@ -49,8 +49,8 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 
 **A4. Stable addressing**
 - *Intent:* a proposal stays valid while the person keeps working, and a script written yesterday applies today.
-- *Steps:* Give every addressable thing a stable id, and print paths from them (`doc/view/part/item`). Never address by index, screen position or display name; names print, ids hold. Add a selector language for sets (`scope >> element[predicate]`) and named result handles (`--as $name`) that hold ids, so large sets never pass through a model's context. Refuse a step that names an id the state lacks, whole: a call mixing known and unknown ids changes nothing.
-- *Check:* rename a thing, and a saved selection prints the new name. A stale-id test: an op on a deleted id fails with the id named and leaves no undo step.
+- *Steps:* Give every addressable thing a stable id, and print paths from them (`doc/view/part/item`). Never address by index, screen position or display name; names print, ids hold. Add a selector language for sets (`scope >> element[predicate]`) and named result handles (`--as $name`) that hold ids, so large sets never pass through a model's context. Refuse a step that names an id the state lacks, whole: a call mixing known and unknown ids changes nothing. A target the app doesn't own (an embedded page, a tab, a node found by selector) gets a session handle bound to its document, identity and revision, checked before a side effect and before a late reply is kept.
+- *Check:* rename a thing, and a saved selection prints the new name. A stale-id test: an op on a deleted id fails with the id named and leaves no undo step. Negative control: a host that rebinds a stale handle to a new node under the same selector fails.
 - *Where it bends:* ids minted at random break replay. Mint them outside the op (keeping ops pure) and record them (C2).
 
 **A5. Vocabulary as data**
@@ -59,7 +59,7 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 - *Check:* every op name matches the pattern. An old name still runs and warns. An unknown word lands in the queue, not in an op.
 - *Where it bends:* once a model and saved scripts depend on a name, renaming it is a breaking API change. Treat the verb list as public.
 
-Naming choices, host actions (`unavailable`), input spellings, id lookups, control addresses and readouts, and acts kept out (real-time streams): [language details](references/language.md). Tool names, the contract lock and its CI check, the registry file and the typed API: [registry](references/registry.md).
+Naming choices, host actions (`unavailable`), input spellings, id lookups, control addresses and readouts, and acts kept out (real-time streams): [language details](references/language.md). Tool names, the contract lock and its CI check, the registry file and the typed API: [registry](references/registry.md). Handles on outside targets: [targets outside the model](references/language.md#targets-outside-the-model-a4).
 
 ### B. The kernel
 
@@ -109,7 +109,7 @@ Side doors, caller versus surface, replay marks, the actor on every step, concur
 - *Check:* every write op is run by at least one passing case. The negative controls fail.
 - *Where it bends:* there are many right ways to do most edits. Comparing calls to a golden transcript fails good runs and passes lucky ones.
 
-Plans, script formats, replay drift, one digest per runtime, pipes and stub tools: [replay](references/replay.md).
+Plans, script formats, the recording policy (a seeded sentinel found in any saved byte fails), replay drift, one digest per runtime, pipes and stub tools: [replay](references/replay.md).
 
 ### D. The doors
 
