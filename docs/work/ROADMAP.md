@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1098 | [1098-plan-verification-pipeline-fidelity](https://github.com/kimgranlund/nonoun-work/issues/273) | plan-verification: trace fidelity through a pipeline | feature | L2 | P2 | none | 🟡 claimed |
 | T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🔵 ready |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
@@ -26,7 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🔵 ready |
 | T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🔵 ready |
 
-Closed: 1066 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1067 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -48,17 +47,21 @@ Closed: 1066 done, 31 dropped (git log or .NNNN-* folders)
   - T-1123 context-system: refresh generated index inventories (1123-context-inventory-refresh)
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
   - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
-- claimed: 4
-  - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity), claimed by nonoun-author 2026-12-18
+- claimed: 3
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1117 code-projects: follow the repository's context profile (1117-code-projects-context-profile), claimed by nonoun-author 2026-12-18
   - T-1119 ui-kit-inspector: inspection controls leave exports unchanged (1119-inspector-view-state-export), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1066
+- done: 1067
 - dropped: 31
 
 ## Open follow-ups
 
 - decide: plugins/brand-design/scripts/guidelines_ledger.py (coverage, `current = [v ... all(c in live_ids ...)]`): a verification stays `current` when a new live entry that it does not cover is added without superseding anything, yet the-loop.md says the domain drops back to specified "until a new verification covers the live entries". decide: either require covers to include every live entry of the domain, or reword the doc to "covers entries that are still live". (from T-1105: brand-guidelines: domain progress beyond a chosen direction (2026-12-18))
 - decide: plugins/brand-design/skills/make-brand-guidelines/assets/calibration/replay.py fails when run directly in this tree (`bin/guidelines-ledger` missing, it is a stamped asset). The failure is about the missing `bin/` stub, not the changed coverage assertion. note: it was not run against a stamp. (from T-1105: brand-guidelines: domain progress beyond a chosen direction (2026-12-18))
+- decide: plan gate 1 (rubric under references/ with a short SKILL.md route, same synthetic item and shared asset as #271): partly met. Rubric file plus one pointer line exist and the shared asset `star.svg` appears, but the plan names the item `label-1`; the build uses `badge-01` (the maintainer says `badge-01` is by design, and it matches T-1096). (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
+- decide: plan gate 2 (trace source, extraction, encoding; identical bytes to preview and import as parallel consumers; per-boundary content, geometry, appearance, structure, editability with tolerances and allowed losses): met. Evidence: section 1 diagram with SHA-256 check, section 2 table with tolerances (0.01 px, 1 px, 0.5 px, 0.5 percent) and an allowed-degradation paragraph. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
+- decide: plan gate 3 (drop the outline in extraction, then restore it and flatten only the import; first diverging boundary per run; edit text and resize the final object; minimum useful outcomes left to #319): met. Evidence: section 4 cases A (first boundary: extract) and B (first boundary: import), section 3 edits (label to `SALE`, resize to 200 percent), last paragraph defers minimum useful outcomes. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
+- decide: plan gate 4 (show the two defects implicate different stages; a matching preview fails editability for a flattened import; passing editable control with expected observations for both edits): met. Evidence: section 4 case B preview "matches the source within tolerance" while the import is a bitmap and the outcome check fails at step 1; section 3 states the control expectations for both edits; negative control section names the flatten flag. These are expectations written in prose, not observed runs of a live editor, which is unverified and appropriate for a rubric. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
+- decide: plan gate 5 (command block): met. check.sh --changed exit 0, prompt_lint exit 0, check-packaging exit 0, `git diff --check 442e1028a` exit 0 (all run by this verifier). (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
