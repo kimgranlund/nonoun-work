@@ -1284,3 +1284,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: docs/work/1155-archive-light-merge-lane/handoff.md criterion 1 names `docs/planning/archive/`, which contradicts `docs/CONTEXT.md:32`; the Outcome should record that the move went to `docs/archive/`.
 - note: docs/planning/CONTEXT.md:3 now carries an inline rationale for using `docs/archive/`.
+
+## T-1156: docs: split docs/specs/sdlc into topic subfolders (2026-12-19)
+
+- note: `check_move.py --after` did not bite on the evals `evidence:` path. With 0007 reverted to the old path in a copy, `--after` still reported 0 errors, because it does not scan front-matter values. The grep above is what shows the two evals are updated, and no other live reference to the old paths remains.
+- note: `docs/specs/sdlc/solo-lane/solo-lane-assessment.md:2` still cites the contract as "blob e60e1b04c912". The contract's bytes changed with the link-depth edit, so that blob is now a historical revision (the builder's report records this).
