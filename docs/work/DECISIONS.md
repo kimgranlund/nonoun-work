@@ -25,6 +25,7 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - Main is pushed to GitHub (fast-forward) after every landing, not only at releases, because Claude Code Project cloud threads start from the default branch; a ruleset (`protect main and wip/main`, id 29326923) blocks other pushes, updates and deletions on both branches, with repository admins bypassing (2026-12-11; supersedes keep-main-local from T-0554).
 - Cost has no dollar target: the maintainer runs on Ultra subscriptions, so goals do not cap dollars per ticket; cost rows stay as a measure (2026-12-10, /charter).
 - `corpus_upgrade.py` keeps its dry-run default, with `--apply` for the real run, matching `corpus_migrate.py` (2026-12-10).
+- The factory may comment on and close this repository's own GitHub issues without asking each time, such as posting a ticket's test results (maintainer, 2026-12-19).
 
 ## Live caveats and open decisions
 
