@@ -769,3 +769,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1095: checking-rules: verify the packaged artifact through installation (2026-12-18)
 
 - note: criterion 1 is content coverage with no executable check that can go red; verified by reading the file against each named item. No `(red)` criteria, so no red-checkpoint deviation applies (redck printed none).
+
+## T-1101: context-system: validate local Markdown and HTML fragments (2026-12-18)
+
+- note: redck.py deviations printed no `process deviation:` lines, so no red-checkpoint deviation applies.

@@ -3,7 +3,7 @@ id: T-1101
 issue: 276
 title: "context-system: validate local Markdown and HTML fragments"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1100]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - A test fails a renamed static id by changing only the target id, flags a duplicate HTML id, and keeps valid links and literal examples green.
 - `(cd plugins/context/skills/context-system && python3 -B -m unittest discover -s tests)` passes.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 93015e05a2ac
+- Changed: see commits
+- Commits: 462cc95 T-1101: context-system validates local Markdown and HTML fragments; cb6c572 T-1101: record lane T-1101-t1101
+- Check: 1 A test fails a renamed static id by changing only the target id, flags a duplicate HTML id, keeps...: pass
+- Check: 2 `(cd plugins/context/skills/context-system && python3 -B -m unittest discover -s tests)` passes: pass
+- Check: 3 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: note: redck.py deviations printed no process deviation: lines, so no... -> notes.md
