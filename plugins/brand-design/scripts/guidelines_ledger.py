@@ -37,6 +37,10 @@ RELATIONSHIPS = ("supports", "expresses", "constrains", "contradicts", "exemplif
                  "specializes", "inherits_from", "applies_to_surface", "derived_from")
 MOVE_REQUIRED = ("move", "rationale", "expected_effect")
 SEVERITIES = ("must", "should", "may")
+# an entry's optional `proof`: the rendered artwork the designer chose (the-loop.md § Rendered comparison mode)
+PROOF_FIELDS = {"id": "stable proof id, <entry id>-<quadrant>-v<revision>", "revision": "integer >= 1",
+                "artifact": "path or link to the kept rendering", "text": "its readable text equivalent",
+                "from": "earlier proof ids this one revises or blends (optional)"}
 # domain → corpus layer the assembler writes it into (the design's domain↦layer map)
 LAYER_OF = {"mark": "03-identity", "voice": "05-voice", "color": "04-expression",
             "type": "04-expression", "expression": "04-expression", "governance": "07-guidelines"}
@@ -109,6 +113,24 @@ def _validate_entry(e, i, ids):
     spec = CAPTURE_SPEC.get(e.get("domain"), ())
     if res is not None and not (isinstance(res, list) and res and all(r in spec for r in res)):
         bad(f"`resolves` must be a non-empty list of {e.get('domain')!r} capture-spec decisions {spec}, got {res!r}")
+    proof = e.get("proof")
+    if proof is not None:
+        if not isinstance(proof, dict):
+            bad("`proof` must be an object {id, revision, artifact, text, from}")
+        else:
+            if not (isinstance(proof.get("id"), str) and proof["id"].strip()):
+                bad("`proof.id` is required: the stable id of the rendered proof the designer chose")
+            rv = proof.get("revision")
+            if not (isinstance(rv, int) and not isinstance(rv, bool) and rv >= 1):
+                bad(f"`proof.revision` must be an integer >= 1, got {rv!r}")
+            for k in ("artifact", "text"):
+                if not str(proof.get(k, "")).strip():
+                    bad(f"`proof.{k}` is required and non-empty (the kept rendering and its text equivalent)")
+            frm = proof.get("from", [])
+            if not (isinstance(frm, list) and all(isinstance(x, str) and x.strip() for x in frm)):
+                bad(f"`proof.from` must be a list of earlier proof ids, got {frm!r}")
+            elif proof.get("id") in frm:
+                bad(f"`proof.from` names the proof's own id {proof.get('id')!r}")
     sup = e.get("supersedes")
     if sup is not None and sup not in ids:
         bad(f"`supersedes` ({sup!r}) does not reference an earlier entry id")
@@ -126,13 +148,18 @@ def validate(ledger):
     entries = ledger.get("entries")
     if not isinstance(entries, list):
         return p + ["`entries` must be a list"]
-    seen, by_id = set(), {}
+    seen, by_id, proof_ids = set(), {}, set()
     for i, e in enumerate(entries):
         prior_ids = set(seen)  # supersedes may only point at an EARLIER entry
         p += _validate_entry(e, i, prior_ids)
         eid = e.get("id") if isinstance(e, dict) else None
         if eid in seen:
             p.append(f"entries[{i}]: duplicate id {eid!r}")
+        pid = e.get("proof", {}).get("id") if isinstance(e, dict) and isinstance(e.get("proof"), dict) else None
+        if isinstance(pid, str) and pid:
+            if pid in proof_ids:
+                p.append(f"entries[{i}]: duplicate proof id {pid!r} (a revised proof takes a new id)")
+            proof_ids.add(pid)
         if eid:
             seen.add(eid)
             by_id.setdefault(eid, e)
@@ -222,10 +249,17 @@ def _state_by_progress(info):
     return "verified" if info["verification"] == "current" else "specified"
 
 
-def coverage(ledger, state_rule=_state_by_progress):
+def _covers_every_live(mine_ids, covers):
+    """A verification is current only when it covers every live entry of its domain (the-loop.md § Stale)."""
+    return mine_ids <= set(covers)
+
+
+def coverage(ledger, state_rule=_state_by_progress, covers_rule=_covers_every_live):
     """Per-domain progress over the six domains. Each domain reports its live-choice count, its state (STATES),
-    the capture-spec decisions resolved, deferred (with reasons) and still open, and its verification:
-    `none`, `current`, `stale` (a covered entry was superseded) or `premature` (the domain is not specified)."""
+    the capture-spec decisions resolved, deferred (with reasons) and still open, its verification:
+    `none`, `current` (its `covers` holds every live entry of the domain), `stale` (a covered entry was
+    superseded, or a live entry was added that it does not cover) or `premature` (the domain is not specified),
+    and the proof each live choice records."""
     live = live_entries(ledger)
     live_ids = {e.get("id") for e in live}
     out = {}
@@ -239,12 +273,17 @@ def coverage(ledger, state_rule=_state_by_progress):
         deferred = [{"decision": k, "reason": reasons[k]} for k in CAPTURE_SPEC[d] if k in reasons]
         open_ = [k for k in CAPTURE_SPEC[d] if k not in resolved and k not in reasons]
         verifs = [v for v in ledger.get("verifications", []) or [] if isinstance(v, dict) and v.get("domain") == d]
-        current = [v for v in verifs if all(c in live_ids for c in v.get("covers", []))]
+        mine_ids = {e.get("id") for e in mine}
+        unsuperseded = [v for v in verifs if all(c in live_ids for c in v.get("covers", []))]
+        current = [v for v in unsuperseded if covers_rule(mine_ids, v.get("covers", []))]
         info = {"choices": len(mine), "resolved": resolved, "deferred": deferred, "open": open_,
                 "verification": "current" if current else "stale" if verifs else "none",
-                "evidence": [x for v in current for x in v.get("evidence", [])]}
+                "evidence": [x for v in current for x in v.get("evidence", [])],
+                "proofs": [{"entry": e.get("id"), "id": e["proof"].get("id"), "revision": e["proof"].get("revision"),
+                            "artifact": e["proof"].get("artifact"), "from": e["proof"].get("from", [])}
+                           for e in mine if isinstance(e.get("proof"), dict)]}
         info["state"] = state_rule(info)
-        if info["verification"] == "current" and info["state"] not in ("specified", "verified"):
+        if unsuperseded and info["state"] not in ("specified", "verified"):
             info["verification"] = "premature"
         out[d] = info
     return out
@@ -317,7 +356,12 @@ def _render_domain_doc(domain, entries, sources_ref, progress=None):
             out.append(f"Like: {ev.get('brand', '')} — {ev.get('what', '')} ({ev.get('why_cited', '')}).")
         if e.get("comment"):
             out.append(f"_Designer note:_ {e['comment']}")
-        out.append(f"_[{' × '.join(e.get('axes', []))} · chose {e.get('chosen')} · round {e.get('round')} · ledger:{e.get('id')}]_")
+        pf = e.get("proof") if isinstance(e.get("proof"), dict) else None
+        ptrace = f" · proof:{pf.get('id')} r{pf.get('revision')}" if pf else ""
+        out.append(f"_[{' × '.join(e.get('axes', []))} · chose {e.get('chosen')} · round {e.get('round')} · ledger:{e.get('id')}{ptrace}]_")
+        if pf:
+            out.append(f"Proof: {pf.get('artifact')} ({pf.get('text')})"
+                       + (f"; earlier: {', '.join(pf.get('from', []))}" if pf.get("from") else ""))
         out.append("")
     if progress and progress["deferred"]:
         out.append("## Deferred decisions")
@@ -535,6 +579,52 @@ def selftest():
     expect(coverage(gpre)["color"]["state"] == "in development"
            and coverage(gpre)["color"]["verification"] == "premature",
            f"a premature verification verified the domain: {coverage(gpre)['color']}")
+    # a new live entry the verification does not cover (no supersede) stales it too; covering it verifies again
+    gn = _copy.deepcopy(gv)
+    extra = _copy.deepcopy(rest)
+    extra.update(id="color-r5", round=5, resolves=["misuse"])
+    gn["entries"].append(extra)
+    expect(validate(gn) == [], f"an added live entry failed: {validate(gn)}")
+    expect(coverage(gn)["color"]["verification"] == "stale" and coverage(gn)["color"]["state"] == "specified",
+           f"an uncovered new live entry left the verification current: {coverage(gn)['color']}")
+    # negative control: the old rule (covers need only be live) leaves it current, so the check discriminates
+    old_covers = lambda mine_ids, covers: True  # noqa: E731
+    expect(coverage(gn, covers_rule=old_covers)["color"]["verification"] == "current",
+           "negative control: the old covers-are-live rule did not leave the uncovered entry verified")
+    gn["verifications"].append({"domain": "color", "covers": ["color-r1", "color-r2", "color-r3", "color-r5"],
+                                "evidence": [{"application": "launch poster v2", "link": "06-applications/p2.md"}],
+                                "who": "designer", "date": "2026-06-23"})
+    expect(coverage(gn)["color"]["state"] == "verified", f"a covering verification did not re-verify: {coverage(gn)['color']}")
+    # a proof: the chosen rendering's stable id, revision, kept artifact and text equivalent; a blend keeps
+    # the earlier proof ids in `from`, and coverage names the exact proof a resume picks up
+    gpf = _copy.deepcopy(good)
+    gpf["entries"][0]["proof"] = {"id": "color-r1-B-v2", "revision": 2, "from": ["color-r1-B-v1", "color-r1-C-v1"],
+                                  "artifact": "00-sources/proofs/color-r1-B-v2.svg",
+                                  "text": "near-neutral base, one terracotta accent at 5% of the area"}
+    expect(validate(gpf) == [], f"a well-formed proof failed: {validate(gpf)}")
+    expect(coverage(gpf)["color"]["proofs"] == [{"entry": "color-r1", "id": "color-r1-B-v2", "revision": 2,
+                                                 "artifact": "00-sources/proofs/color-r1-B-v2.svg",
+                                                 "from": ["color-r1-B-v1", "color-r1-C-v1"]}],
+           f"coverage did not name the chosen proof: {coverage(gpf)['color']['proofs']}")
+    for mut, why in ((lambda q: q.pop("id"), "missing proof.id"), (lambda q: q.update(revision=0), "revision 0"),
+                     (lambda q: q.update(text=""), "empty text equivalent"), (lambda q: q.pop("artifact"), "no artifact"),
+                     (lambda q: q.update(**{"from": ["color-r1-B-v2"]}), "proof.from naming itself")):
+        gbp = _copy.deepcopy(gpf)
+        mut(gbp["entries"][0]["proof"])
+        expect(validate(gbp) != [], f"a bad proof not caught: {why}")
+    gdp = _copy.deepcopy(gpf)
+    dup = _copy.deepcopy(gpf["entries"][0])
+    dup.update(id="color-r2", round=2)
+    gdp["entries"].append(dup)
+    expect(any("duplicate proof id" in x for x in validate(gdp)), "a reused proof id not caught")
+    with _tf.TemporaryDirectory(prefix="guidelines-proof-selftest-") as td:
+        lpf = os.path.join(td, "ledger.json")
+        json.dump(gpf, open(lpf, "w"))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            main(["coverage", lpf])
+        expect("proof: color-r1 -> color-r1-B-v2 r2" in buf.getvalue() and "earlier: color-r1-B-v1" in buf.getvalue(),
+               f"coverage CLI did not name the chosen proof: {buf.getvalue()!r}")
     # supersession is honored by live_entries: the revision wins, count stays 1 for color
     expect(len(live_entries(g2)) == 1 and live_entries(g2)[0]["id"] == "color-r2", "supersession not honored in live_entries")
     # assemble: dry-run plans one domain doc; --apply writes a provenance-carrying corpus doc; mixed is refused
@@ -606,8 +696,9 @@ def selftest():
     print("guidelines-ledger selftest: OK (validate: a well-formed ledger + a legitimate supersession pass, "
           "bad domain/quadrant/axes/move/confidence/severity/contributors/supersedes/duplicate-id/graph-edge "
           "each caught; coverage reports absent/direction chosen/in development/specified/verified with open decisions "
-          "and deferrals apart, the old one-choice rule fails its negative control, a superseded decision stales "
-          "its verification; supersession honored; assemble dry-run + --apply write a provenance-carrying "
+          "and deferrals apart, the old one-choice rule fails its negative control, a superseded decision or an "
+          "uncovered new live entry stales its verification (old covers rule as negative control); a proof's id, "
+          "revision, artifact, text and earlier ids validate and coverage names it; supersession honored; assemble dry-run + --apply write a provenance-carrying "
           "domain doc and refuse a mixed corpus; card projects a brand-spec card for the brand-decomposer seam; "
           "coherence surfaces commitments + edges + contradictions, dangling graph refs caught)")
     return 0
@@ -631,7 +722,8 @@ def main(argv):
     if cmd == "schema":
         print(json.dumps({"domains": DOMAINS, "axes": AXES, "quadrants": QUADRANTS,
                           "relationships": RELATIONSHIPS, "move_required": MOVE_REQUIRED,
-                          "capture_spec": CAPTURE_SPEC, "states": STATES}, indent=2))
+                          "capture_spec": CAPTURE_SPEC, "states": STATES,
+                          "proof_fields": PROOF_FIELDS}, indent=2))
         return 0
     if cmd == "validate":
         path = _ledger()
@@ -666,6 +758,9 @@ def main(argv):
                       f"{len(c['deferred'])} deferred; verification {c['verification']})")
                 if c["choices"] and c["open"]:
                     print(f"      open: {', '.join(c['open'])}")
+                for pf in c["proofs"]:
+                    earlier = f"; earlier: {', '.join(pf['from'])}" if pf["from"] else ""
+                    print(f"      proof: {pf['entry']} -> {pf['id']} r{pf['revision']} ({pf['artifact']}{earlier})")
             deferred = [(dom, x) for dom in DOMAINS for x in cov[dom]["deferred"]]
             if deferred:
                 print("  deferred (explicit, with reasons):")

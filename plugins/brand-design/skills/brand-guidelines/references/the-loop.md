@@ -41,7 +41,49 @@ A signature accent on a near-neutral base — one hot color used sparingly as th
 
 ## The pick model
 
-Present the 2×2 as a Markdown grid + the four lettered cards, then ask for **one quadrant (A/B/C/D) + free-text comments/corrections**. One quadrant is the primary capture (it keeps the ledger unambiguous + the coherence graph clean). A comment may **amend** the chosen move ("B, but warmer — terracotta") or **request a blend** ("B's base with C's energy") — in which case record the **amended move verbatim** *and* **re-render a refined card for confirmation** before appending, so the ledger faithfully reflects intent. (Whether to support a first-class multi-quadrant "blend" pick is an open question; today a blend is captured as an amended single choice.)
+Present the 2×2 as a Markdown grid + the four lettered cards, then ask for **one quadrant (A/B/C/D) + free-text comments/corrections**. One quadrant is the primary capture (it keeps the ledger unambiguous + the coherence graph clean). A comment may **amend** the chosen move ("B, but warmer — terracotta") or **request a blend** ("B's base with C's energy") — in which case record the **amended move verbatim** *and* **re-render a refined card for confirmation** before appending, so the ledger faithfully reflects intent. (Whether to support a first-class multi-quadrant "blend" pick is an open question; today a blend is captured as an amended single choice.) In rendered mode the refined card is a new proof, rendered and confirmed before the append (§ Rendered comparison mode).
+
+## Rendered comparison mode
+
+A written card can hide what only a drawing shows: a counter that pinches at toolbar size, a hue that muddies on dark. For visual domains (mark, color, type, expression) the loop can pair each A to D card with a rendered **proof**, so the designer judges the artwork and the ledger records the exact version chosen. The cards, the foundation trace, the rationale and the exemplar citations stay as they are; the proof sits beside each card.
+
+**Stable proof id.** Each proof gets `<entry id>-<quadrant>-v<revision>`, fixed before the designer sees it: `mark-r1-B-v1` is round 1's card B, first rendering. A revision or blend never edits a proof; it renders a new one with the next revision (`mark-r1-B-v2`). Every proof is kept as a file beside the ledger, `00-sources/proofs/<proof id>.<ext>` (SVG or PNG), so a later session or a verifier opens the artwork that was approved.
+
+**Comparable proofs.** The four proofs differ only in the move under test:
+
+| Domain | Hold constant across A to D |
+|---|---|
+| mark | the same sizes, scale and backgrounds: one sheet per card at the same pixel sizes (for example 16, 32, 64 and 256 px), each on the same light, dark and brand-color grounds |
+| type | identical copy: the same headline, paragraph and UI label, at the same sizes and measure |
+| color | identical artwork: one fixed layout (a page, a UI panel, a chart) recolored per card, never a different layout per palette |
+| expression | comparable applications: the same application (the same poster, screen or post) built under each card's move |
+
+**Text equivalent.** Every proof carries a readable description of what it shows, written for a reader who cannot see it, so the choice stays usable without the image. Present the grid, then for each card its proof id, a link or inline render, and its text equivalent.
+
+**Worked mark round (synthetic brand "Fernwork").** Axes literal↔metaphorical × systematic↔organic; each sheet renders the candidate at 16, 32, 64 and 256 px on white, near-black and the brand green, at one shared scale:
+
+| Card | Proof id | Text equivalent |
+|---|---|---|
+| A literal + systematic | `mark-r1-A-v1` | A fern frond built from five equal circles on a vertical stem; reads as a frond at 32 px, merges into a dot at 16 px |
+| B literal + organic | `mark-r1-B-v1` | A hand-drawn unfurling fiddlehead; the inner curve closes at 16 px and pinches at 32 px |
+| C metaphorical + systematic | `mark-r1-C-v1` | A square spiral of four strokes suggesting growth; holds at every size on all three grounds |
+| D metaphorical + organic | `mark-r1-D-v1` | An open loop like a seedling's first leaf; thins out on the green ground at 16 px |
+
+The designer picks "B, but open the inner curve so it survives 16 px". That amendment is a revision: render `mark-r1-B-v2` at the same sizes and grounds, show it beside `mark-r1-B-v1`, and append only once the designer confirms it. A blend works the same way ("B's curve with C's stroke weight" renders `mark-r1-B-v2` with `from: ["mark-r1-B-v1", "mark-r1-C-v1"]`).
+
+**Record.** The chosen entry carries an optional `proof` (`guidelines_ledger.py schema` prints `proof_fields`):
+
+```json
+"proof": { "id": "mark-r1-B-v2", "revision": 2, "from": ["mark-r1-B-v1"],
+           "artifact": "00-sources/proofs/mark-r1-B-v2.svg",
+           "text": "Fiddlehead with the inner curve opened; the counter stays open at 16 px on all three grounds" }
+```
+
+`validate` requires `id`, a `revision` of 1 or more, `artifact` and `text`, refuses a proof id used twice, and refuses a `from` that names the proof itself. `from` is the decision history: the earlier proof ids this one revises or blends, kept so the approved version can be traced to what it replaced. A revision after the append is a new entry with `supersedes` and a proof whose `from` names the superseded entry's proof; the superseded entry and its proof stay in the ledger and on disk.
+
+**Resume.** `guidelines_ledger.py coverage` prints a `proof:` line under each domain for every live choice that has one (`proof: mark-r1 -> mark-r1-B-v2 r2 (00-sources/proofs/mark-r1-B-v2.svg; earlier: mark-r1-B-v1)`), and assembly writes the proof id and artifact under each rule's ledger trace. On resume, name that exact proof and open its artifact before the next round, so the designer continues from the artwork they approved, not from a re-description.
+
+**Text fallback.** When the host cannot render images, or cannot write files to keep them, say so before the round and run the text workflow: the four written cards, the pick and the comment as above, with no `proof` on the entry. A rendering shown but not kept is not a proof: disclose that it was not saved, and record no `proof` field for it. A later session with rendering can re-render the live choices as proofs at revision 1.
 
 ## Capture → the choice-ledger
 
@@ -55,12 +97,15 @@ Append a typed **choice** to the ledger (validated by `python3 "${CLAUDE_PLUGIN_
   "move": { "move": "...", "rationale": "...", "expected_effect": "...",
             "exemplar_evidence": [{"brand":"Stripe","what":"accent on white","why_cited":"restrained-expressive at scale"}],
             "confidence": 0.8 },
+  "proof": { "id": "color-r1-B-v2", "revision": 2, "from": ["color-r1-B-v1"],
+             "artifact": "00-sources/proofs/color-r1-B-v2.svg",
+             "text": "the fixed launch page with a near-neutral base and one terracotta accent" },
   "contributors": [{"who":"designer","role":"chooser","date":"2026-06-20"},
                    {"who":"brand-guidelines","role":"proposer","date":"2026-06-20"}],
   "supersedes": null }
 ```
 
-**Location:** the ledger lives in the corpus so the assembled docs can `sources:`-cite it — **`00-sources/guidelines-elicitation.json` under the default corpus root `./brand-corpus`** (the same default `file-brand-corpus` + `make-brand-stack` use; pass a path to override). It is evidence — the choices that produced the guidelines. Append-only; a revision sets `supersedes` to the earlier entry id (never rewrite a decision — the corpus write-discipline). Validate after every write: `guidelines_ledger.py validate` (no arg → the default ledger).
+**Location:** the ledger lives in the corpus so the assembled docs can `sources:`-cite it — **`00-sources/guidelines-elicitation.json` under the default corpus root `./brand-corpus`** (the same default `file-brand-corpus` + `make-brand-stack` use; pass a path to override). It is evidence — the choices that produced the guidelines. `proof` is optional (§ Rendered comparison mode); a text-mode entry has none. Append-only; a revision sets `supersedes` to the earlier entry id (never rewrite a decision — the corpus write-discipline). Validate after every write: `guidelines_ledger.py validate` (no arg → the default ledger).
 
 ## Drill-down
 
@@ -89,8 +134,8 @@ A domain moves through five states, computed by `guidelines_ledger.py coverage` 
 
 - **Resolve:** a drill-down choice names the decisions it settles in `resolves` (keys from the domain's capture spec). A choice without `resolves` sets the direction only.
 - **Defer:** append `{"domain", "decision", "reason", "who", "date"}` to the ledger's top-level `deferrals`. A reason is required. Coverage lists deferrals apart from the open decisions, and assembly writes them under "Deferred decisions". A later choice that resolves the decision overrides the deferral.
-- **Verify:** append `{"domain", "covers", "evidence", "who", "date"}` to `verifications`. `covers` lists the entry ids the application checked; `evidence` is a non-empty list of `{"application", "link"}`. Validation refuses a verification without a link.
-- **Stale:** superseding an entry a verification covers makes that verification `stale`, and the domain drops back to specified until a new verification covers the live entries. A verification of a domain that is not yet specified reports `premature` and does not verify it.
+- **Verify:** append `{"domain", "covers", "evidence", "who", "date"}` to `verifications`. `covers` lists the entry ids the application checked, and must include every live entry of the domain for the verification to count; `evidence` is a non-empty list of `{"application", "link"}`. Validation refuses a verification without a link.
+- **Stale:** superseding an entry a verification covers, or adding a live entry it does not cover, makes that verification `stale`, and the domain drops back to specified until a new verification covers the live entries. A verification of a domain that is not yet specified reports `premature` and does not verify it.
 - **Older ledgers:** a ledger written before progress tracking has no `resolves`, `deferrals` or `verifications`; it validates unchanged, and each domain with a live choice reports `direction chosen` with its whole capture spec open (the old report called it `resolved`).
 
 When resuming a round, coverage prints each started domain's open decisions: drill into those next, or defer them with a reason. The frontier is every domain not yet specified.
