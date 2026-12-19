@@ -84,6 +84,8 @@ Before you report, read:
 
 Then report modes, generator, hue set, gamut, roles as resolved (an anchor can move a role), any anchor that broke contrast order or was clipped, and the contrast and CVD misses as found. They are reported, never fixed, so don't claim a pair passes because the steps are APCA-placed; raise `apca` for body text.
 
+A panel embedded in a host page: check it on light and dark hosts ([Host contrast](references/system.md#host-contrast)).
+
 ## Source palettes (`scripts/generate.cjs`)
 
 Use the bundled offline generator; do not estimate swatches, translate hue angles between color spaces, or recreate the math in prose. It carries the source project's color core and Prime scheduler ([engine](references/engine.md)). Node.js 22+ is the only runtime requirement; no repository, network or npm installation is needed.
