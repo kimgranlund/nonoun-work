@@ -12,10 +12,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1126 | [1126-app-as-cli-recording-proof](https://github.com/kimgranlund/nonoun-work/issues/325) | app-as-cli: verify recording privacy and safe replay | chore | L2 | P1 | none | 🔵 ready |
 | T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P1 | none | 🔵 ready |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
-| T-1130 | [1130-badge-01-reconcile](https://github.com/kimgranlund/nonoun-work/issues/329) | sdlc references: one badge-01 definition and resource-budget pointer | chore | L1 | P3 | none | 🟡 claimed |
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🔵 ready |
 
-Closed: 1082 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1083 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -26,14 +25,13 @@ Closed: 1082 done, 31 dropped (git log or .NNNN-* folders)
   - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
-- claimed: 4
+- claimed: 3
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision), claimed by nonoun-author 2026-12-18
   - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin), claimed by nonoun-author 2026-12-18
-  - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1082
+- done: 1083
 - dropped: 31
 
 ## Open follow-ups

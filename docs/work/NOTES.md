@@ -1032,3 +1032,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: maintainer safety check, signals: met. Signals go only to Popen children the script started (stop_child terminate/kill at :99-103, owner.kill at :227) and to the recorded process group of the orphan the script's own owner spawned, and only after the record's marker matches the live endpoint (:245). The residual risk, pid reuse for a recorded pgid, is stated in the reference. Nothing is signalled by port, name or sweep output.
 - note: maintainer safety check, sweep.py: met. `git diff 8733f62 HEAD -- scripts/sweep.py` is empty; sweep.py only runs read commands (docstring "Read-only, kills nothing"), and `--kill-list` merely prints PIDs.
 - note: source issue 295 acceptance checks (four): met by the same evidence as criteria 1 and 2 above.
+
+## T-1130: sdlc references: one badge-01 definition and resource-budget pointer (2026-12-18)
+
+- note: plan gate 1 (one shared badge-01) met: pipeline-fidelity.md:7-11 defines frame plus three children as four new objects; minimum-outcome.md:8-10, empty-success.md:8-9 (F4 "3-child source"), resource-budgets.md:12, contract-compatibility.md:55 and :82 (padded label mutation kept) agree.
+- note: plan gate 2 (separate Undo variant) met: simulated-vs-native.md:8-9,30,44,59 use badge-04 with six objects (group, outline, four text layers); pipeline-fidelity.md:11-13 now says it is a different item; no "same item" sentence remains (git grep empty).
+- note: plan gate 2 rollback counts met: rollback-retry.md:31 create 3 fails leaves two objects (frame, outline), :32 failed select after all four creates removes four, :40-41 report "create 3 of 4 ... removed 1 of 2", :55 retry frame holds three children; note/logo and star.svg preserved (:55-58).
+- note: plan gate 3 (resource-limits pointer) met: minimum-outcome.md:136-142 names "Resource budgets (synthetic)" (exists at contract-compatibility.md:51) and resource-budgets.md via ${CLAUDE_PLUGIN_ROOT}, and states budget rejection precedes the usefulness check.
+- note: plan Verify commands met: check.sh --changed, check-packaging.py and git diff --check green (see #3).
