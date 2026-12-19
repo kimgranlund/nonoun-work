@@ -111,6 +111,16 @@ The icon owns an S-square box with its glyph a centred, a margin of (S − a)/2 
 The same rule serves chips, segments and menu rows with an optional icon at either end.
 - Inline control (a chip or tag): h_o tall, offset g_c + (S − a)/2. A button inside an input is an item: h − 2d_c, inset d_c, like a segment.
 
+**A native select's caret.** Keep the real `<select>`: its label, options, focus and keyboard stay native. Leave the browser's indicator in place when it is acceptable or no wrapper is available. Where it must line up, put a decorative chevron (a small CSS chevron is enough) in the trailing slot of a wrapper and hide the browser's indicator only while the chevron shows. One variable, `--caret-inset`, places both the slot and the text, so the two cannot drift apart. For a borderless wrapper aligned to the select's outer edge it defaults to I; S stays the slot, whatever the glyph.
+
+| Length | Equation | 14px, caret-inset = I = 6 | caret-inset = 9 |
+|---|---|---|---|
+| slot position | `inset-inline-end: var(--caret-inset)` | 6 | 9 |
+| caret centre from the trailing edge | caret-inset + S/2 | 16 | 19 |
+| select `padding-inline-end` | caret-inset + S + I − b (b: its trailing border) | 31 | 34 |
+
+So a 32 px standard control at 14px with a 1 px border has its caret centre 16 px from the edge and 31 px of end padding, and the text ends I clear of the slot. Moving the inset by 3 px moves both by 3 px. These are worked values, not constants. The chevron is out of the accessibility tree (`aria-hidden="true"`) and takes `pointer-events: none`, so a click on it opens the native control; logical properties carry it to RTL. Check short and long values in LTR and RTL at two insets (the text clears the slot and h stays constant), and hit testing over the caret, focus, the disabled state and one visible indicator in forced colours, restoring the browser's indicator where needed. The wireframe-review recipe [`native-select.html`](../../wireframe-review/assets/recipes/native-select.html) has the markup. Checked: "a native select's caret shares one inset with its end padding".
+
 ## 4b. Marks, tracks and rows
 
 Marks and tracks ignore density. A cell of a one-time code is square (1:1) at every width: when the code fills its host, the cells grow by aspect-ratio, never in width alone. A choice (checkbox, radio, switch) is a row h tall with no shape around it, so its mark is the visible edge and starts on the content edge, like headings, captions and shapes; the label follows at I + (S − a)/2 (8 at 14px, so the label sits at 24). One left edge holds for everything outside a shape; text inside a shape sits at T, and a field label sits at T over its control's value.
@@ -434,6 +444,17 @@ A fixed measure width (the standard preset's 160q) can be checked against this: 
 ## 17. Icon stroke
 
 stroke(a) = max(s_min, ρ_s · a). With ρ_s = 3/32 and s_min = 1px, strokes are 1.31, 1.5, 1.69 and 1.88px for icons sm to full at 14px. The stroke-to-size ratio stays fixed, so every stratum reads at the same weight. Below the floor, the stroke stops thinning.
+
+**Exporting by display size and density.** Optical size and raster density are two keys, not one. Choose the drawing (the optical master) by the size the icon is shown at, then rasterize it at display size × density, and keep surface, drawing and density in the asset mapping. A pipeline keyed by pixel width alone breaks: a 16 px toolbar icon at 2× and a 32 px listing icon at 1× are both 32 × 32 files, one overwrites the other, and fine gaps drawn for 32 px close up in the toolbar.
+
+| Surface | Display | Density | Drawing | Output |
+|---|---|---|---|---|
+| Toolbar | 16 px | 1× | Small | 16 × 16 |
+| Toolbar | 16 px | 2× | Small | 32 × 32 |
+| Listing | 32 px | 1× | Regular | 32 × 32 |
+| Listing | 32 px | 2× | Regular | 64 × 64 |
+
+Name each file by all three keys (`toolbar-small-16@2x`, `listing-regular-32@1x`), so the mapping shows which drawing made each file. Fallback, when the host accepts only one asset per physical size: give the shared size the drawing for the smaller display (Small at 32 × 32). Its simplified detail stays legible when the listing shows it at 1×, which costs the listing some detail, whereas the Regular drawing's fine gaps close up in the toolbar at 2×. Check the compromise in both placements, on light and dark surfaces, for counters, stroke weight, padding and sharpness. Checked: "icon export keys by display size and density".
 
 ## 18. Strata and fitting
 
