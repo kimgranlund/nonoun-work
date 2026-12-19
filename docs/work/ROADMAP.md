@@ -7,13 +7,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🟡 claimed |
-| T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🟡 claimed |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
 | T-1135 | [1135-ui-colors-token-inventory-link](https://github.com/kimgranlund/nonoun-work/issues/335) | ui-colors: link to the rendered token inventory check | chore | L1 | P3 | T-1120 | 🔵 ready |
 | T-1136 | [1136-design-browser-foreground-checks](https://github.com/kimgranlund/nonoun-work/issues/336) | design: verify the browser suite in bounded foreground runs | chore | L3 | P2 | T-1120 | 🔵 ready |
 | T-1137 | [1137-tickets-lane-delivery-warning](https://github.com/kimgranlund/nonoun-work/issues/337) | ticket: exclude lane records from delivery warnings | bug | L2 | P1 | T-1120 | 🔵 ready |
 
-Closed: 1091 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1092 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -24,12 +23,11 @@ Closed: 1091 done, 31 dropped (git log or .NNNN-* folders)
   - T-1135 ui-colors: link to the rendered token inventory check (1135-ui-colors-token-inventory-link)
   - T-1136 design: verify the browser suite in bounded foreground runs (1136-design-browser-foreground-checks)
   - T-1137 ticket: exclude lane records from delivery warnings (1137-tickets-lane-delivery-warning)
-- claimed: 2
-  - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback), claimed by nonoun-author 2026-12-18
+- claimed: 1
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1091
+- done: 1092
 - dropped: 31
 
 ## Open follow-ups
