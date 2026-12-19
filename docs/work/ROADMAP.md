@@ -17,7 +17,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1119 | [1119-inspector-view-state-export](https://github.com/kimgranlund/nonoun-work/issues/317) | ui-kit-inspector: inspection controls leave exports unchanged | feature | L2 | P2 | none | 🟡 claimed |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🔵 ready |
-| T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🟡 claimed |
 | T-1123 | [1123-context-inventory-refresh](https://github.com/kimgranlund/nonoun-work/issues/322) | context-system: refresh generated index inventories | feature | L2 | P2 | none | 🔵 ready |
 | T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🔵 ready |
 | T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🔵 ready |
@@ -26,7 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P2 | none | ⏳ proposed |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | ⏳ proposed |
 
-Closed: 1070 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1071 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -48,14 +47,13 @@ Closed: 1070 done, 31 dropped (git log or .NNNN-* folders)
   - T-1123 context-system: refresh generated index inventories (1123-context-inventory-refresh)
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
   - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
-- claimed: 4
+- claimed: 3
   - T-1107 brand-guidelines: mark variants, true knockouts and palette proofing (1107-brand-mark-variants-and-palettes), claimed by nonoun-author 2026-12-18
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1119 ui-kit-inspector: inspection controls leave exports unchanged (1119-inspector-view-state-export), claimed by nonoun-author 2026-12-18
-  - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1070
+- done: 1071
 - dropped: 31
 
 ## Open follow-ups
