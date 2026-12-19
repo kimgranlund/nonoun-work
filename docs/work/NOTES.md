@@ -1251,3 +1251,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1144: dev-tools: raise the description budget to 2,200 and restore triggers (2026-12-19)
 
 - note: docs/work/NOTES.md:977 the second dropped quote, "set up this repo for cloud sessions" in plugins/dev-tools/skills/claude-code-projects/SKILL.md:3, is not restored; the ticket's criteria scope only app-as-cli, so it stays a follow-up candidate.
+
+## T-1149: chore: sdlc: document the cache probe interpreter fallback (2026-12-19)
+
+- note: CHANGELOG.md still repeats the old T-1140 "only with CACHE_PROBE_PYTHON" wording (builder-reported, outside ticket scope).
+- note: the #349 plan preamble asks to record the tested revision and results on the issue; the builder recorded them in harness-effects.md only and posted nothing (no external writes).
