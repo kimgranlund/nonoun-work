@@ -25,4 +25,9 @@ Driven with no model agent — the ledger is the recorded output of the (model +
 5. `corpus-provenance` — the assembled corpus is **clean** (every `sources:` resolves to the ledger; `contributors:` present): the build loop closes into the provenance gate.
 6. `guidelines-ledger card` — projects a `*.brand.json` card (≥6 rules, the idea embedded) for the optional brand-decomposer grading seam.
 
-Run it: `python3 replay.py` (exit 0 = the loop closes). CI runs it on every push.
+Run it from the plugin checkout, from any directory: `python3 -I skills/make-brand-guidelines/assets/calibration/replay.py` (exit 0 = the loop closes). It finds its tools relative to its own file, never the working directory or `PATH`, and uses one layout whole:
+
+- a skill-local `bin/` (`guidelines-ledger` and `corpus-provenance` beside `SKILL.md`), when a stamp bundles one; else
+- the plugin's `scripts/` (`guidelines_ledger.py` and `corpus_provenance.py`), the layout of a plugin checkout or install.
+
+If a layout is incomplete, or neither exists, it exits 2 with one line naming the missing tools and runs nothing. `scripts/calibration_replay.py selftest` covers the asset (the plugin tree, simulated `scripts/` and `bin/` layouts, a missing tool, an invalidated ledger); it uses disposable copies, not a real stamp. `scripts/calibration_replay.py` on its own replays a separate embedded copy of the ledger.
