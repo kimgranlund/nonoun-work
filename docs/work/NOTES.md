@@ -1040,3 +1040,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan gate 2 rollback counts met: rollback-retry.md:31 create 3 fails leaves two objects (frame, outline), :32 failed select after all four creates removes four, :40-41 report "create 3 of 4 ... removed 1 of 2", :55 retry frame holds three children; note/logo and star.svg preserved (:55-58).
 - note: plan gate 3 (resource-limits pointer) met: minimum-outcome.md:136-142 names "Resource budgets (synthetic)" (exists at contract-compatibility.md:51) and resource-budgets.md via ${CLAUDE_PLUGIN_ROOT}, and states budget rejection precedes the usefulness check.
 - note: plan Verify commands met: check.sh --changed, check-packaging.py and git diff --check green (see #3).
+
+## T-1125: make-brand-guidelines: calibration replay runs from the plugin tree (2026-12-18)
+
+- note: issue #324 plan Build 1 (resolve one pair relative to the file, bin/ preferred, no cwd/PATH): met. Evidence: replay.py resolve_tools(); asset run from /tmp exits 0.
+- note: plan Build 2 (incomplete or missing layout exits nonzero with one line before any subprocess, no mixing): met. Evidence: scratch copy with bin/ holding only guidelines-ledger printed one line `... bin is missing corpus-provenance; it needs both ...`, exit 2, no cascade, no fallback to the present scripts/.
+- note: plan Build 3 (README describes both layouts and the command; standalone selftest independent; no embedded-ledger redirect): met. Evidence: assets/calibration/README.md diff; replay.py still reads meridian.ledger.json beside it.
+- note: plan Verify (subprocess from unrelated cwd, bin/ precedence, removed tool, invalidated ledger fixture, temp outside tree, simulated vs real stamp stated): met. Evidence: calibration_replay.py asset_checks(); my own scratch copy with `created` deleted printed `ledger does not validate: - ledger missing created`; README says simulated layouts, no real stamp.
+- note: plan gate commands (replay.py and selftest from plugins/brand-design, check-packaging, git diff --check): met, all exit 0.
