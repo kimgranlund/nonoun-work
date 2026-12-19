@@ -8,9 +8,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
 | T-1136 | [1136-design-browser-foreground-checks](https://github.com/kimgranlund/nonoun-work/issues/336) | design: verify the browser suite in bounded foreground runs | chore | L3 | P2 | T-1120 | 🟡 claimed |
-| T-1138 | [1138-tickets-skips-bookkeeping](https://github.com/kimgranlund/nonoun-work/issues/338) | tickets: treat skips.md-only commits as lane bookkeeping | bug | L1 | P3 | none | 🟡 claimed (branch lane/T-1138-t1138) |
 
-Closed: 1095 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1096 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -18,12 +17,11 @@ Closed: 1095 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 2
+- claimed: 1
   - T-1136 design: verify the browser suite in bounded foreground runs (1136-design-browser-foreground-checks), claimed by nonoun-author 2026-12-18
-  - T-1138 tickets: treat skips.md-only commits as lane bookkeeping (1138-tickets-skips-bookkeeping), claimed by nonoun-author 2026-12-19, branch lane/T-1138-t1138
 - paused: 0
 - blocked: 0
-- done: 1095
+- done: 1096
 - dropped: 31
 
 ## Open follow-ups

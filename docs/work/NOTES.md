@@ -1176,3 +1176,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan step 2 gate 2 (check.sh --changed, prompt_lint, check-packaging, git diff --check): met. check.sh `23 jobs ok`, prompt_lint `0 errors`, check-packaging PASS, `git diff --check` rc 0.
 - note: plan step 2 read-only comparison on the historical example (T-1128 and others): partly met. I did not run it and the builder report was not relied on; it is "if available" in the plan and no criterion needs it.
 - note: lookalike control: the selftest case `similar` commits `T-NNNN: record lane T-9999-x` touching `src/lanes.py`; it is green on the built tree (still warns with its own SHA), so a bookkeeping-worded commit on real paths stays eligible.
+
+## T-1138: tickets: treat skips.md-only commits as lane bookkeeping (2026-12-19)
+
+- note: plugins/sdlc/scripts/tickets.py:1983 delivered_warnings now runs one extra git show per candidate commit to read its changed paths.

@@ -3,7 +3,7 @@ id: T-1138
 issue: 338
 title: "tickets: treat skips.md-only commits as lane bookkeeping"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `python3 plugins/sdlc/scripts/tickets.py selftest` gains a case where a commit touching only the ticket's `skips.md` gives no delivery warning, which fails on the base code and passes after, and a guard case where a commit touching `skips.md` plus a real source file still warns with its own SHA, which passes before and after.
 - `python3 plugins/sdlc/scripts/lanes.py selftest` passes.
 - `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`, `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 790922e87661
+- Changed: see commits
+- Commits: 280e065 T-1138: tickets treats skips.md-only commits as lane bookkeeping; fd1b725 T-1138: record lane T-1138-t1138
+- Check: 1 tickets.py selftest gains a skips-only case (fails on base, passes after) and a guard skips-plus-...: pass
+- Check: 2 `python3 plugins/sdlc/scripts/lanes.py selftest` passes: pass
+- Check: 3 `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`, `python3 scripts/check-packaging...: pass
+- Follow-up: note: plugins/sdlc/scripts/tickets.py:1983 delivered_warnings now runs... -> notes.md
