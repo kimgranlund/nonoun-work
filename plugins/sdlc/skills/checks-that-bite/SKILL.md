@@ -83,6 +83,7 @@ stderr.
 
 Each states its negative control: [simulated versus native evidence](references/simulated-vs-native.md),
 [partial failure, rollback and retry](references/rollback-retry.md),
-[a harness that changes the behavior under test](references/harness-effects.md).
+[a harness that changes the behavior under test](references/harness-effects.md),
+[a successful operation that produced nothing usable](references/empty-success.md).
 
 A red you cannot yet trust (contention vs regression) is a separate question: the user-level `flaky-gates` skill, if installed.

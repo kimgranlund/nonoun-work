@@ -75,5 +75,5 @@ the JSON hash and the preview unchanged. The preview criterion stays green; the 
 editability row and the outcome check must go red. A rubric that stays green on case B is
 reading pixels, not the final object.
 
-Minimum useful outcomes for a partly lossy import (which losses a user could still accept) are
-out of scope here and tracked separately.
+Minimum useful outcomes for a partly lossy import (which losses a user could still accept) are in
+[the minimum useful outcome rubric](minimum-outcome.md).
