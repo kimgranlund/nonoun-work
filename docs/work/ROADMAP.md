@@ -6,18 +6,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app verification in browser-extension-verify | feature | L2 | P3 | T-1114 | 🟡 claimed |
-| T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🟡 claimed |
+| T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: simulated cross-account transfer proof | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1134-t1134) |
 | T-1140 | [1140-wire-proof-checks](https://github.com/kimgranlund/nonoun-work/issues/340) | gates: run the six unwired proof checks | chore | L2 | P2 | none | 🟡 claimed |
+| T-1141 | [1141-system-atlas-maturity-example](https://github.com/kimgranlund/nonoun-work/issues/341) | system-atlas: capability-maturity example follows its diagram rules | chore | L1 | P2 | none | 🔵 ready |
+| T-1142 | [1142-guidelines-ledger-uncovered-entry](https://github.com/kimgranlund/nonoun-work/issues/342) | brand-design: a new uncovered live entry drops a verified domain | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 2
+  - T-1141 system-atlas: capability-maturity example follows its diagram rules (1141-system-atlas-maturity-example)
+  - T-1142 brand-design: a new uncovered live entry drops a verified domain (1142-guidelines-ledger-uncovered-entry)
 - claimed: 3
   - T-1115 dev-tools: embedded-app verification in browser-extension-verify (1115-embedded-app-verify-skill), claimed by nonoun-author 2026-12-19
-  - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer), claimed by nonoun-author 2026-12-19
+  - T-1134 code-projects: simulated cross-account transfer proof (1134-code-projects-live-account-transfer), claimed by nonoun-author 2026-12-19, branch lane/T-1134-t1134
   - T-1140 gates: run the six unwired proof checks (1140-wire-proof-checks), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
@@ -26,8 +30,6 @@ Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Open follow-ups
 
-- decide: plugins/brand-design/scripts/guidelines_ledger.py (coverage, `current = [v ... all(c in live_ids ...)]`): a verification stays `current` when a new live entry that it does not cover is added without superseding anything, yet the-loop.md says the domain drops back to specified "until a new verification covers the live entries". decide: either require covers to include every live entry of the domain, or reword the doc to "covers entries that are still live". (from T-1105: brand-guidelines: domain progress beyond a chosen direction (2026-12-18))
-- decide: plugins/brand-design/skills/make-brand-guidelines/assets/calibration/replay.py fails when run directly in this tree (`bin/guidelines-ledger` missing, it is a stamped asset). The failure is about the missing `bin/` stub, not the changed coverage assertion. note: it was not run against a stamp. (from T-1105: brand-guidelines: domain progress beyond a chosen direction (2026-12-18))
 - decide: plan gate 1 (rubric under references/ with a short SKILL.md route, same synthetic item and shared asset as #271): partly met. Rubric file plus one pointer line exist and the shared asset `star.svg` appears, but the plan names the item `label-1`; the build uses `badge-01` (the maintainer says `badge-01` is by design, and it matches T-1096). (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
 - decide: plan gate 2 (trace source, extraction, encoding; identical bytes to preview and import as parallel consumers; per-boundary content, geometry, appearance, structure, editability with tolerances and allowed losses): met. Evidence: section 1 diagram with SHA-256 check, section 2 table with tolerances (0.01 px, 1 px, 0.5 px, 0.5 percent) and an allowed-degradation paragraph. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
 - decide: plan gate 3 (drop the outline in extraction, then restore it and flatten only the import; first diverging boundary per run; edit text and resize the final object; minimum useful outcomes left to #319): met. Evidence: section 4 cases A (first boundary: extract) and B (first boundary: import), section 3 edits (label to `SALE`, resize to 200 percent), last paragraph defers minimum useful outcomes. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
@@ -45,7 +47,6 @@ Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plan gate 9 (build report with failing control): partly met. No builder report sits in the artifacts dir (only the dispatch files), so no reproduction steps or failing control are recorded; my own base-versus-now count (unmeasured 0 before, 13 and 7 after) is the only control seen. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
 - decide: plan gate 10 (evidence terms consistent with rollout review #299): partly met. The evidence-gap row (owner, state, review date) mirrors Phase 4 § Rollout of `team-operations-by-phase.md` as the diff cites it; #299 has not landed, so the match to its final terms cannot be confirmed. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
 - decide: plugins/context/skills/system-atlas/references/capability-maturity.md:79-87: decide: the example mermaid diagram breaks the skill's own `references/mermaid-rules.md`. Rule 5 says a dashed edge means dispatch, but dashed edges carry maturity (C4, C5, C6). Rule 2 wants a verb on every edge, but `U --> C1`, `U --> C3` and `U -.-> C4` are unlabeled and `"removed in 2.0"` is not an action. The tags carry the state, so the monochrome rule holds, but the example is a diagram that `anti-patterns` and rules 2 and 5 would reject. Consider solid edges with verb labels such as `"saves"`, `"exports"`, `"tries"`. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
-- decide: plugins/context/skills/system-atlas/references/capability-maturity.md:99-105: note: the removed-evidence "after" row cites `test/save.test.js`, which the inventory above never lists. It is plausible as new evidence for the downgrade but not shown in the example's input. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: plan gate 1 (maturity apart from execution, substituted behavior named, intended vs observed kept): met. capability-maturity.md:11-22 splits the two axes and keeps the intended/observed label; C1 and C3 name `demo/memstore.js` and `demo/fake-print.js` as what each substitutes, and C3 says native page layout is unverified. The plan's "what the demo exercised" is only partly explicit (stated for C1 and C3 in the Path 2 cell, not as a labelled field). (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: plan gate 2 (six-case synthetic inventory with independent evidence, gaps recorded): met. C1 to C6 each have two paths; the missing-evidence and stale-reference gaps are written as findings (lines 112-124). (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: plan gate 3 (stable IDs across views, short tags with a key, monochrome inspection, no renderer change): partly met. IDs and bracket tags carry through inventory, diagram and findings, and the key table is there. No renderer file changed. No monochrome inspection was run: nobody rendered the diagram or the page with color removed, and no builder report records one. Lines 126-130 only tell the reader to do it. The tags are text, so the property is plausible but unobserved. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
@@ -57,4 +58,3 @@ Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:70: note: removing only the `srv.server_close` callback does not turn any check red, because the unreferenced server is garbage collected and its socket closes. The listener checks bite only when the shutdown and close teardown are both gone. Acceptable for an example. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: The process deviation check (redck.py deviations) printed no lines for this build. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: .sdlc/runtime/tasks/1126-app-as-cli-recording-proof has no builder-*.md and the ticket handoff has no `## Outcome`, so the "observed results" record for independent review lives only in the script's output and the replay.md bullet; write the Outcome with the commands and 37/37 result at close. (from T-1126: app-as-cli: verify recording privacy and safe replay (2026-12-18))
-- decide: `plugins/design/AGENTS.md:74` carried from try 1: the only place that names `scripts/test-design-browser.sh`; no gate or CI job runs it. (from T-1136: design: verify the browser suite in bounded foreground runs (2026-12-19))
