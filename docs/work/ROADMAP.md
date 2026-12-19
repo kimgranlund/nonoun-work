@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🟡 claimed |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
-| T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
+| T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🟡 claimed |
 | T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🔵 ready |
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🔵 ready |
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
@@ -29,10 +29,9 @@ Closed: 1073 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 15
+- ready: 14
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
-  - T-1108 brand-methodology-rules: specialist drawing, territories and rollout (1108-brand-methodology-specialists-territories-rollout)
   - T-1109 brand-rubrics: unmeasured recognition apart from failed tests (1109-brand-rubric-unmeasured-recognition)
   - T-1112 closed-loop-run: portable offline deliverable example (1112-closed-loop-offline-deliverable)
   - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership)
@@ -45,8 +44,9 @@ Closed: 1073 done, 31 dropped (git log or .NNNN-* folders)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 3
+- claimed: 4
   - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target), claimed by nonoun-author 2026-12-18
+  - T-1108 brand-methodology-rules: specialist drawing, territories and rollout (1108-brand-methodology-specialists-territories-rollout), claimed by nonoun-author 2026-12-18
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
 - paused: 0
