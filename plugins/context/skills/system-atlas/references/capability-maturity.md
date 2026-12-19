@@ -78,12 +78,12 @@ replaces the desktop file system with an in-memory store. Footer sha `a1b2c3d`. 
 
 ```mermaid
 flowchart LR
-  U(["Writer"]) --> C1["C1 [SHIPPED][SIM] save a note"]
-  U --> C3["C3 [IMPL][SIM] export as PDF"]
-  C1 --> C2["C2 [IMPL] tag suggestions"]
-  U -.-> C4["C4 [EXP] voice capture"]
-  U -.-> C5["C5 [PLAN] sync to cloud"]
-  U -. "removed in 2.0" .-> C6["C6 [RETIRED] legacy import"]
+  U(["Writer"]) -- "saves" --> C1["C1 [SHIPPED][SIM] save a note"]
+  U -- "exports" --> C3["C3 [IMPL][SIM] export as PDF"]
+  C1 -- "suggests tags" --> C2["C2 [IMPL] tag suggestions"]
+  U -- "tries" --> C4["C4 [EXP] voice capture"]
+  U -- "would sync" --> C5["C5 [PLAN] sync to cloud"]
+  U -- "imports (exits 2)" --> C6["C6 [RETIRED] legacy import"]
 ```
 
 ### Findings
