@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design`: `make-brand-guidelines`' calibration `replay.py` asset runs from the plugin tree: it resolves one tool pair from its own location (a bundled `bin/` pair first, else the plugin's `scripts/`) and exits with one line naming the missing tools instead of failing on an absent `bin/` (T-1125; #324).
 - `design`: `explore-variants` keeps each review's feedback draft under its own exploration id and round, carries each variant's revision in the saved state and the exported JSON, and holds a draft whose variant changed instead of restoring it into the new markup; two pages with the same title no longer share answers (T-1116; #307).
 
 ### Added
