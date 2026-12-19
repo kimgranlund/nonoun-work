@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- Gates: `check.sh` runs `rollback_proof`, `cache_probe` (selftest always; browser legs when `CACHE_PROBE_PYTHON` is set), `resource_budget_example` and the two app-as-cli proofs as fast jobs selected by their paths (the dev-tools ones only when dev-tools sits beside sdlc), and `check-design.sh` runs `scripts/test-design-browser.sh` (T-1140; #340).
 - `browser-extension-verify`: `scripts/verify-frames.mjs` waits through one timeout with a larger default and a `VERIFY_FRAMES_TIMEOUT_MS` override, and a timed-out wait names its step (T-1143; #343).
 - `system-atlas`: the capability-maturity example's removed-evidence row cites only evidence its inventory lists (T-1141; #341).
 - `scripts/check-design-browser.sh`: the stale-inputs `next:` line names a real new results folder, so it runs as pasted; `scripts/test-design-browser.sh` stops each call within its window plus 5 s, names the path that ended it and ignores log lines from earlier calls (T-1139; #339).
