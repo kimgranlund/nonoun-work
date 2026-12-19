@@ -19,6 +19,8 @@ The optional `diagnostics` object contains the catalog, coverage counts, limits 
 - **Broken reference:** a literal failed-lookup target must appear in previously returned named guidance. The path may be an example, a working-directory mismatch, or unrelated to the failing subcommand. Treat as low-confidence provenance-based candidate, not causal attribution.
 - **Late guidance:** compare first observed returns of AGENTS.md/SKILL.md with earlier edits under their directory. Scope proximity is only a hypothesis. Root/ambiguous paths are excluded; task applicability, inherited/injected instructions, hidden delivery and prior retention cannot be established by this heuristic. Require review before proposing earlier mandatory loading.
 
+Reads of generated bundles, encoded fixtures and other opaque payloads before the editable source are a separate, task-sensitive check over a read ledger, not a catalog detector: [generated reads](generated-reads.md).
+
 Coverage `assessed` counts eligible observations or literal targets considered, not complete semantic coverage or unique tasks. Zero findings is not proof of a healthy context system. Opaque wrappers, incomplete read extraction, unrecorded changes and absent scope metadata reduce coverage.
 
 ## Investigation workflow

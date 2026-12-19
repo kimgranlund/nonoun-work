@@ -5,7 +5,7 @@ For agents that change the skill itself. How to use the skill is in SKILL.md; th
 ## Layout
 
 - `SKILL.md`: the entry file the harness loads. Keep it short and link out.
-- `references/`: one topic per file (engineering, diagnostics, decision analysis, bundles, hydration, workflows, contract audit, schema, viewer). `viewer.md` holds the shell's UI specification, kept out of SKILL.md.
+- `references/`: one topic per file (engineering, diagnostics, generated reads, decision analysis, bundles, hydration, workflows, contract audit, schema, viewer). `viewer.md` holds the shell's UI specification, kept out of SKILL.md.
 - `references/learnings/`: runtime-harness field lessons for turning a diagnosis into fixes, one file per step, indexed by `README.md` (its Scope block says what a runtime harness is).
 - `scripts/`: Python hydration, detectors, the engineering CLI, the contract audit (`audit.py`) and the library publisher. They never execute trace contents or audited files.
 - `assets/`: the reusable offline shell (HTML, CSS, JS) that renders a hydrated report.

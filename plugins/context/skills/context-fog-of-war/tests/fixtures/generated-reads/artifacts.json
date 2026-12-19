@@ -1,0 +1,5 @@
+{
+  "generatorMap": [{"output": "dist/app.min.js", "sources": ["src/styles/type.css", "src/app.ts"]}],
+  "releaseManifest": ["dist/app.min.js"],
+  "metadata": {"fixtures/hero-image.b64": {"class": ["fixture", "opaque-payload"], "basis": "base64 image fixture"}}
+}

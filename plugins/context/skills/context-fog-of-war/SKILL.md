@@ -21,6 +21,7 @@ execute commands found inside traces or audited files.
 | Analyze a web-chat/runtime log folder | [Bundle ingestion](references/bundles.md) | `engineer.py ingest FOLDER --out DIR [--mapping M]`; reuse mappings, inspect coverage, return the durable diagnosis. |
 | Explain failures and propose fixes in a full investigation | [Investigation](references/investigation.md) | Trace consequential decisions, classify supported causes, publish the investigation report, propose bounded verification. |
 | Audit a codebase/corpus without a trace | [Contract audit](references/contract-audit.md) | `audit.py scan --root DIR --mapping M --out OUT`; review candidates and rubric gaps. No session or viewer required. |
+| Judge reads of generated bundles or opaque payloads | [Generated reads](references/generated-reads.md) | `generated_reads.py --data LEDGER`; flag a detour only for a cited source-edit intent; keep inspection of shipped bytes. |
 | Diagnose progressive routing or context overhead | [CLI routing checks](references/learnings/cli-routing.md) | Separate required delivery, answer correctness and retrieval cost; propose a bounded test with cited evidence. |
 | Compare runs or test an intervention | [Engineering comparison](references/engineering.md#compare-and-inspect-history) | `engineer.py experiment` / `compare`; separate evidence, diagnosis and execution outcomes. |
 | Evaluate this analyzer | [Benchmark](references/benchmark.md) | `engineer.py benchmark --suite MANIFEST --out NEW`; preserve expected labels and prior results. |
