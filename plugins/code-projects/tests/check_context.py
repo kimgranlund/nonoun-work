@@ -9,7 +9,10 @@ Standard library only, so it runs where the Context plugin is not installed. It 
 
 Profile: the lean repository profile when the root AGENTS.md says it follows it, otherwise the full layout (the
 skill's existing defaults). An INDEX.md declares its role on its first line (`<!-- index: authored -->` or
-`<!-- index: generated; source: GLOB; ... -->`); an undeclared one is a generated contents list.
+`<!-- index: generated; source: GLOB; ... -->`); an undeclared one is a generated contents list. A generated index
+with `<!-- generated:begin -->` and `<!-- generated:end -->` lines owns only the rows between them (the block Context's
+refresh_inventory.py rewrites); links outside it are authored routes, checked for reach but never counted as rows.
+Without markers the whole document is the list. Either way the expected rows are the files GLOB matches, sorted.
 Exit 0 pass, 1 a check failed, 2 a decision for the person (an ambiguous Facts home); nothing is written on 1 or 2.
 """
 import argparse
@@ -20,6 +23,7 @@ from pathlib import Path
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 ROLE = re.compile(r'<!-- index: (authored|generated; source: (\S+);[^>]*) -->')
 FACTS = re.compile(r'^## Facts\s*$', re.M)
+BEGIN, END = '<!-- generated:begin -->', '<!-- generated:end -->'
 
 
 def profile(root):
@@ -44,6 +48,20 @@ def role(path):
     if not m:
         return 'undeclared', None
     return ('authored', None) if m.group(1) == 'authored' else ('generated', m.group(2))
+
+
+def block(path):
+    """(first, last) line numbers inside the generated block, None when unmarked; raise ValueError when malformed."""
+    text = path.read_text(encoding='utf-8')
+    lines = text.splitlines()
+    begins = [n for n, line in enumerate(lines, 1) if line.strip() == BEGIN]
+    ends = [n for n, line in enumerate(lines, 1) if line.strip() == END]
+    stray = sum(text.count(marker) for marker in (BEGIN, END)) - len(begins) - len(ends)
+    if not begins and not ends and not stray:
+        return None
+    if len(begins) != 1 or len(ends) != 1 or stray or ends[0] < begins[0]:
+        raise ValueError(f'needs exactly one {BEGIN} line followed by one {END} line')
+    return begins[0] + 1, ends[0] - 1
 
 
 def reachable(root):
@@ -86,8 +104,13 @@ def check(root):
         if doc.name == 'INVENTORY.md' or doc.name == 'INDEX.md':
             what, source = role(doc)
             if what == 'generated':
-                listed = [t for _, t in links(doc)]
-                expected = sorted(p.relative_to(doc.parent).as_posix() for p in doc.parent.glob(source))
+                try:
+                    span = block(doc)
+                except ValueError as exc:
+                    errors.append(f'ERROR inventory-markers {rel}: {exc}')
+                    continue
+                listed = [t for n, t in links(doc) if span is None or span[0] <= n <= span[1]]
+                expected = sorted(p.relative_to(doc.parent).as_posix() for p in doc.parent.glob(source) if p.is_file())
                 if listed != expected:
                     errors.append(f'ERROR inventory-drift {rel}: lists {listed}, source has {expected}')
             elif what == 'undeclared' and doc.parent != root:

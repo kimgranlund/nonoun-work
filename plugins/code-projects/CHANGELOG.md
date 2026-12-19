@@ -10,6 +10,7 @@ The code-projects plugin, newest first.
 
 ### Changed
 
+- `context`: the reference check (`tests/check_context.py`) reads a marked generated inventory's rows only from its `generated:begin`/`generated:end` block, as Context's `refresh_inventory.py` writes it, and compares them with the files its source matches. An authored link outside the block is route-checked but is no longer a row, a generated row moved out of the block is reported missing, and malformed markers fail with the path (T-1131, #331).
 - `context` and `memory` follow the repository's context profile: explicit local conventions first, then the declared profile (the lean repository profile from `context:context-system`), then the full layout. Neither requires a root `INDEX.md` or `CONTEXT.md` for a lean repository; completeness applies only to generated inventories; refresh keeps authored indexes; a memory-off fact goes to the existing designated Facts home, and an ambiguous home is asked about first. Conflicts are named, never migrated. `tests/` adds lean and full fixtures with a stdlib route check (T-1117, #308).
 
 ## [0.3.0] - 2026-12-18
