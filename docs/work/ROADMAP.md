@@ -10,12 +10,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P1 | none | 🟡 claimed |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🟡 claimed |
-| T-1131 | [1131-code-projects-inventory-boundaries](https://github.com/kimgranlund/nonoun-work/issues/331) | code-projects: validate only generated inventory rows | bug | L2 | P1 | T-1117, T-1123 | 🟡 claimed |
 | T-1132 | [1132-code-projects-profile-resolution](https://github.com/kimgranlund/nonoun-work/issues/332) | code-projects: preserve undeclared layouts and local rules | bug | L2 | P1 | T-1117, T-1131 | 🔵 ready |
 | T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | T-1122, T-1130 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1086 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1087 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -26,14 +25,13 @@ Closed: 1086 done, 31 dropped (git log or .NNNN-* folders)
   - T-1132 code-projects: preserve undeclared layouts and local rules (1132-code-projects-profile-resolution)
   - T-1133 architect: exercise resource budgets at both boundaries (1133-sdlc-resource-budget-proof)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 4
+- claimed: 3
   - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof), claimed by nonoun-author 2026-12-18
   - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof), claimed by nonoun-author 2026-12-18
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback), claimed by nonoun-author 2026-12-18
-  - T-1131 code-projects: validate only generated inventory rows (1131-code-projects-inventory-boundaries), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1086
+- done: 1087
 - dropped: 31
 
 ## Open follow-ups

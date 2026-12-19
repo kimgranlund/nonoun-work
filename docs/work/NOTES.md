@@ -1076,3 +1076,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan gate, retention marked in plugins/design/AGENTS.md: met by diff (ui-geometry row and the Checks paragraph).
 - note: plan gate, check-design.sh, check-packaging.py and git diff --check: met. check-design.sh reported 26 checks, 0 failed.
 - note: plan gate, check-design-browser.sh in full: not met in this run. The ticket's criteria do not name it; the builder reported 30 checks, 0 failed.
+
+## T-1131: code-projects: validate only generated inventory rows (2026-12-18)
+
+- note: no builder report file (builder-*.md) was present in the artifacts dir, so criterion 4's "record in the build report" was not independently checkable.
+- note: plan gate step 1a (`-p test_context_profile.py` passes both regressions on both profiles, broken authored link by path and line): met. Run in lane: Ran 17, OK; `ERROR broken-route design/INVENTORY.md:<line>` asserted.
+- note: plan gate step 1b (directory matching the glob, unmarked inventories, malformed markers covered; copied checker passes alone): met. The three cases are in InventoryBlock; the tests directory copied alone to scratch ran 17, OK (skipped=1, RealRefresh only).
+- note: plan gate step 2a (full discovery passes, packaging and diff --check exit 0, before and after in the handoff): partly met. Discovery 17 OK, check-packaging PASS, diff --check 0; the new tests fail at the base checker (10 failures, 5 cases times 2 profiles) and pass on the lane. No builder report was present to confirm the before and after record.
+- note: plan gate step 2b (Context `test_lean_profile.py` passes; integration case ran in the full checkout): met. Context run: Ran 8, OK. `RealRefresh ... ok` (not skipped) in the lane, skipped only when the tests dir is copied alone.
