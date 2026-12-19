@@ -933,3 +933,16 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan gate, #250 output densities and #270 package check: met. Display size by density output table (16 px 1x/2x, 32 px 1x/2x) cites ui-geometry "Exporting by display size and density" (equations.md:460); rollout checks rendered and packaged bytes, unpacking before any rebuild, citing the sdlc checking-rules skill (checking-rules/SKILL.md:65).
 - note: plan gate, plugin AGENTS.md records the local change: met (plugins/brand-design/AGENTS.md, T-1108 line). Ledger selftest: not required, no script under plugins/brand-design/scripts changed.
 - note: plan gate, repository-root checks: met (`python3 scripts/check-packaging.py` and `git diff --check` pass; no `.name-map*` file opened).
+
+## T-1103: context-fog-of-war: avoidable reads of generated bundles (2026-12-18)
+
+- note: `redck.py deviations` printed no process deviation lines for this task.
+- note: Fixtures are synthetic, and the report carries no raw content (test_missing_telemetry_and_payload_never_reach_the_report checks this).
+- note: plan gate Verify, missing telemetry and marker: met. Observed CLI run (`generated_reads.py --data`) on the typography trace with all four measures null and a synthetic marker in `content` and `excerpt` on every read: exit 0, marker count 0 in the report, `"value": 0` count 0, all four measures `value: null, status: unavailable`, finding still raised on cited order and class only.
+- note: plan gate 1, classify with provenance and confidence, unknown on missing or conflicting evidence: met. scripts/generated_reads.py:classify returns basis and confidence; test_classes_need_evidence_and_conflicts_stay_unknown passes.
+- note: plan gate 2, two traces, ambiguous and truncated controls, exactly one flag: met. Observed: typography-edit 1 finding, package-inspection 0 findings (e2 kept), ambiguous intent (null) 0 findings with 1 gap, truncated e2 listed in truncatedReads.
+- note: plan gate 3, 600+200 yields 800 once, measures separate, partial and unavailable labelled, ids and counts only: met. Observed returnedBytes 800 against fileBytes 138000; truncated run gives 800 `partial-lower-bound`; submittedTokens null `unavailable`.
+- note: plan gate 4 replay with fixed task, revision and check: met. test_direct_route_replay_keeps_the_check passes (800 against 0 bytes, same check pass; changed revision refuses).
+- note: plan gate 4, "if automating, extend scripts/diagnostics.py with tests in tests/test_diagnostics.py" and "analysis in hydration": partly met. The check is a standalone script (references/generated-reads.md says it is not wired into hydration or diagnostics.py) with its own test file; the plan's wording was conditional, and diagnostics.md links to it. The existing excerpt handling in diagnostics.py was not exercised by this check.
+- note: plan gate, updates log and plugins/context/AGENTS.md row: met. Both changed in the diff (AGENTS.md row names T-1103 files, updates-log/CHANGELOG.md and a dated changelog added).
+- note: plan gate, shorter route shows same result and unverified items reported: met for the recorded fixture check; the correctness check result is recorded in the run record, not measured by the script (stated in the reference).
