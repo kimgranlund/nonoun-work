@@ -1294,3 +1294,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/bench-summary.sh:22: note: the builder reports a pre-existing arithmetic syntax error on a step dir with no runs.jsonl (jq exits 2, `|| echo 0` adds a second 0); not part of this ticket, worth a follow-up ticket.
 - note: the 0.12.0 binary was supplied by the builder (not installed system-wide); its provenance (builder-reported sha256 match) was not re-verified, but `--version` reports 0.12.0 and it reproduces SC2337 on the base tree.
+
+## T-1153: bug: gates: check both paths of renamed files (2026-12-19)
+
+- decide: plugins/sdlc/scripts/check.sh:16 still describes the diff as `git diff --name-only <base>`; check_select.py's usage line and check-design.sh's comment were updated but this one was not. decide: add `--no-renames` there.
+- note: other name-only consumers (plugins/sdlc/hooks/warn-risky-change.sh:158-180, dispatch.py, fanout.py) are outside the three sites the issue names and are unchanged.
+- note: "record the tested revision on the issue" (#353 plan) is a GitHub write the solo role does not do; it is the parent's to post. The tested revision is 8fe11a1a6.

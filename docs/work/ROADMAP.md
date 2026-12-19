@@ -5,23 +5,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1153 | [1153-rename-aware-checks](https://github.com/kimgranlund/nonoun-work/issues/353) | bug: gates: check both paths of renamed files | bug | L2 | P3 | none | 🟡 claimed |
 | T-1158 | [1158-bench-summary-missing-runs](https://github.com/kimgranlund/nonoun-work/issues/358) | sdlc: bench-summary.sh survives a step dir with no runs.jsonl | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1117 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1118 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
-  - T-1153 bug: gates: check both paths of renamed files (1153-rename-aware-checks), claimed by nonoun-author 2026-12-19
+- claimed: 1
   - T-1158 sdlc: bench-summary.sh survives a step dir with no runs.jsonl (1158-bench-summary-missing-runs), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1117
+- done: 1118
 - dropped: 31
 
 ## Open follow-ups
 
 - decide: plugins/sdlc/scripts/bench-summary.sh:22: note: the builder reports a pre-existing arithmetic syntax error on a step dir with no runs.jsonl (jq exits 2, `|| echo 0` adds a second 0); not part of this ticket, worth a follow-up ticket. (from T-1154: chore: sdlc: fix ShellCheck 0.12 pipefail warnings (2026-12-19))
+- decide: plugins/sdlc/scripts/check.sh:16 still describes the diff as `git diff --name-only <base>`; check_select.py's usage line and check-design.sh's comment were updated but this one was not. decide: add `--no-renames` there. (from T-1153: bug: gates: check both paths of renamed files (2026-12-19))
