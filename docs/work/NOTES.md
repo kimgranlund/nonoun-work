@@ -1289,3 +1289,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `check_move.py --after` did not bite on the evals `evidence:` path. With 0007 reverted to the old path in a copy, `--after` still reported 0 errors, because it does not scan front-matter values. The grep above is what shows the two evals are updated, and no other live reference to the old paths remains.
 - note: `docs/specs/sdlc/solo-lane/solo-lane-assessment.md:2` still cites the contract as "blob e60e1b04c912". The contract's bytes changed with the link-depth edit, so that blob is now a historical revision (the builder's report records this).
+
+## T-1154: chore: sdlc: fix ShellCheck 0.12 pipefail warnings (2026-12-19)
+
+- decide: plugins/sdlc/scripts/bench-summary.sh:22: note: the builder reports a pre-existing arithmetic syntax error on a step dir with no runs.jsonl (jq exits 2, `|| echo 0` adds a second 0); not part of this ticket, worth a follow-up ticket.
+- note: the 0.12.0 binary was supplied by the builder (not installed system-wide); its provenance (builder-reported sha256 match) was not re-verified, but `--version` reports 0.12.0 and it reproduces SC2337 on the base tree.
