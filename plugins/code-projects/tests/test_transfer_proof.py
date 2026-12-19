@@ -10,7 +10,10 @@ the branch, the full SHA and the guarded fetch, SHA check and checkout chain the
 chain from it, so removing the comparison from the reference fails the suite); a template that lost one of those
 placeholders fails the proof even though the fixture knows the values (#348). The generated checkout steps chain with
 && so a SHA mismatch stops before checkout; they run in clean Bash with the remote and SHA as positional arguments, and
-a copy with the comparison stripped (or the old `|| stop; checkout` form) fails the proof (#352). A clean
+a copy with the comparison stripped (or the old `|| stop; checkout` form) fails the proof (#352). A second branch,
+`feature/price$USD`, sits at a different commit: the chain copied from each rendered pickup (values single-quoted, as
+the reference says) checks out each branch's own commit, the raw name lets Bash expand $USD and fails, and a template
+whose fetch names a fixed branch fails the second branch even though the metadata names it correctly (#359). A clean
 target clone given a different full SHA stops on the mismatch before any test runs; given the right pickup it fetches,
 matches FETCH_HEAD to the SHA and runs the documented test to exit 0. The marker has zero matches in every pushed object
 and in the pickup, and the source's git status is unchanged. What stays unverified live is listed in targets.md.
@@ -30,6 +33,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PICKUP_TEMPLATE = HERE.parent / 'skills/transfer/references/pickup-prompt.md'
 CONTROL = os.environ.get('CODE_PROJECTS_TRANSFER_CONTROL', '')
+# A second branch whose name holds a literal dollar sign: unquoted in the chain, Bash expands $USD (#359).
+PRICE_BRANCH = 'feature/price$USD'
 UNMERGED = re.compile(r'^- Unmerged work.*?: (?P<remote>\S+) (?P<branch>\S+) (?P<sha>[0-9a-f]{40})\b', re.M)
 TEST_LINE = re.compile(r'^Test: `(?P<cmd>[^`]+)`$', re.M)
 UNMERGED_FIELDS = ('[credential-free remote]', '[branch]', '[commit SHA]')
@@ -177,6 +182,15 @@ class TransferProof(unittest.TestCase):
         git(src, 'commit', '--quiet', '-m', 'topic: add the commit-unique test', env=self.env)
         self.sha = git(src, 'rev-parse', 'HEAD', env=self.env).strip()
 
+        git(src, 'switch', '--quiet', '-c', PRICE_BRANCH, 'main', env=self.env)
+        (src / 'tests/test_price.py').write_text(
+            'import unittest\n\n\nclass Price(unittest.TestCase):\n'
+            '    def test_price_commit_only(self):\n        self.assertEqual(3 * 3, 9)\n', encoding='utf-8')
+        git(src, 'add', '-A', env=self.env)
+        git(src, 'commit', '--quiet', '-m', 'price: add the second branch test', env=self.env)
+        self.price_sha = git(src, 'rev-parse', 'HEAD', env=self.env).strip()
+        git(src, 'switch', '--quiet', 'topic/demo', env=self.env)
+
         (src / '.private').mkdir()
         (src / '.private/notes.md').write_text(f'Private project context: {self.marker}\n', encoding='utf-8')
         with open(src / '.git/info/exclude', 'a', encoding='utf-8') as fh:
@@ -187,7 +201,7 @@ class TransferProof(unittest.TestCase):
         self.bare = root / 'remote.git'
         git(root, 'init', '--quiet', '--bare', str(self.bare), env=self.env)
         git(src, 'remote', 'add', 'origin', str(self.bare), env=self.env)
-        git(src, 'push', '--quiet', 'origin', 'main', 'topic/demo', env=self.env)
+        git(src, 'push', '--quiet', 'origin', 'main', 'topic/demo', PRICE_BRANCH, env=self.env)
         self.status = git(src, 'status', '--porcelain', '--untracked-files=all', env=self.env)
         self.refs = git(root, 'ls-remote', str(self.bare), env=self.env)
         self.root = root
@@ -339,6 +353,68 @@ class TransferProof(unittest.TestCase):
         self.assertTrue(all(step in swapped for step in STEP_ORDER))
         with self.assertRaisesRegex(AssertionError, 'not fetch, then SHA check, then checkout'):
             check_pickup(swapped, self.marker)
+
+
+    def assert_branch_checkout(self, steps, sha, wanted, name):
+        """The steps check out exactly `sha`, detached, with the branch's own test file and not the other's."""
+        self.sentinel.unlink(missing_ok=True)
+        run, target, head = self.run_steps(steps, sha, name)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(head, sha)
+        detached = subprocess.run(['git', 'symbolic-ref', '-q', 'HEAD'], cwd=target, env=self.env)
+        self.assertEqual(detached.returncode, 1, 'HEAD is not detached')
+        for test_file in ('tests/test_topic.py', 'tests/test_price.py'):
+            self.assertEqual((target / test_file).exists(), test_file == wanted, test_file)
+        self.assertTrue(self.sentinel.exists())
+
+    def branches(self):
+        return (('topic/demo', self.sha, 'tests/test_topic.py'), (PRICE_BRANCH, self.price_sha, 'tests/test_price.py'))
+
+    def test_published_chain_checks_out_each_branch(self):
+        self.assertNotEqual(self.price_sha, self.sha)
+        self.assertIn(f'{self.price_sha}\trefs/heads/{PRICE_BRANCH}', self.refs)
+        for i, (branch, sha, wanted) in enumerate(self.branches()):
+            with self.subTest(branch):
+                pickup = fill_pickup(self.bare.as_uri(), branch, sha)
+                self.assertEqual(check_pickup(pickup, self.marker), (self.bare.as_uri(), branch, sha))
+                self.assertIn(f'git fetch origin {shlex.quote(branch)} &&', pickup)
+                self.assert_branch_checkout(template_chain(pickup), sha, wanted, f'run-branch-{i}')
+        self.assert_source_and_remote_unchanged()
+
+    def test_raw_dollar_branch_is_expanded(self):
+        raw = checkout_steps('"$1"', PRICE_BRANCH, '"$2"')
+        run, target, head = self.run_steps(raw, self.price_sha, 'run-raw')
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("couldn't find remote ref feature/price", run.stderr)
+        self.assertNotIn(PRICE_BRANCH, run.stderr)
+        self.assertNotEqual(head, self.price_sha)
+        self.assertFalse((target / 'tests/test_price.py').exists())
+        self.assert_branch_checkout(checkout_steps('"$1"', shlex.quote(PRICE_BRANCH), '"$2"'), self.price_sha,
+                                    'tests/test_price.py', 'run-quoted')
+        self.assert_source_and_remote_unchanged()
+
+    def test_fixed_fetch_argument_fails_the_second_branch(self):
+        template = PICKUP_TEMPLATE.read_text(encoding='utf-8')
+        fixed = template.replace('git fetch origin [branch]', 'git fetch origin topic/demo')
+        self.assertNotEqual(fixed, template)
+        (topic, topic_sha, topic_file), (price, price_sha, price_file) = self.branches()
+        self.assert_branch_checkout(template_chain(fill_pickup(self.bare.as_uri(), topic, topic_sha, template=fixed)),
+                                    topic_sha, topic_file, 'run-fixed-topic')
+        pickup = fill_pickup(self.bare.as_uri(), price, price_sha, template=fixed)
+        self.assertEqual(check_pickup(pickup, self.marker), (self.bare.as_uri(), price, price_sha))
+        with self.assertRaises(AssertionError):
+            self.assert_branch_checkout(template_chain(pickup), price_sha, price_file, 'run-fixed-price')
+        self.assertFalse((self.root / 'run-fixed-price/target/tests/test_price.py').exists())
+        self.assert_source_and_remote_unchanged()
+
+    def test_second_branch_mismatch_stops(self):
+        pickup = fill_pickup(self.bare.as_uri(), PRICE_BRANCH, self.sha)
+        run, target, head = self.run_steps(template_chain(pickup), self.sha, 'run-price-mismatch')
+        self.assertNotEqual(run.returncode, 0, 'a SHA mismatch did not stop the steps')
+        self.assertNotEqual(head, self.price_sha)
+        self.assertFalse((target / 'tests/test_price.py').exists(), 'the price file was checked out')
+        self.assertFalse(self.sentinel.exists(), 'a test ran after a SHA mismatch')
+        self.assert_source_and_remote_unchanged()
 
 
 if __name__ == '__main__':
