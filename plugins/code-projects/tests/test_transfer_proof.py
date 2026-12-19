@@ -7,7 +7,9 @@ source repository has an entry file with a documented test command, a topic bran
 exists nowhere else, a dirty source-only edit and a random private marker kept out of Git. A pickup filled from
 skills/transfer/references/pickup-prompt.md, its placeholders substituted in place, carries the credential-free remote,
 the branch, the full SHA and fetch, SHA check and checkout steps in that order; a template that lost one of those
-placeholders fails the proof even though the fixture knows the values (#348). A clean
+placeholders fails the proof even though the fixture knows the values (#348). The generated checkout steps chain with
+&& so a SHA mismatch stops before checkout; they run in clean Bash with the remote and SHA as positional arguments, and
+a copy with the comparison stripped (or the old `|| stop; checkout` form) fails the proof (#352). A clean
 target clone given a different full SHA stops on the mismatch before any test runs; given the right pickup it fetches,
 matches FETCH_HEAD to the SHA and runs the documented test to exit 0. The marker has zero matches in every pushed object
 and in the pickup, and the source's git status is unchanged. What stays unverified live is listed in targets.md.
@@ -31,6 +33,10 @@ UNMERGED = re.compile(r'^- Unmerged work.*?: (?P<remote>\S+) (?P<branch>\S+) (?P
 TEST_LINE = re.compile(r'^Test: `(?P<cmd>[^`]+)`$', re.M)
 UNMERGED_FIELDS = ('[credential-free remote]', '[branch]', '[commit SHA]', '[fetch and checkout steps in a clean copy]')
 STEP_ORDER = ('git fetch origin', 'git rev-parse FETCH_HEAD', 'git checkout --detach FETCH_HEAD')
+SHA_GATE = 'test "$(git rev-parse FETCH_HEAD)" = {sha} && git checkout --detach FETCH_HEAD'
+# The pre-#352 sequence: `stop` is no command, so checkout ran after a mismatch. Kept as a control.
+LEGACY_STEPS = ('git clone {remote} target; cd target; git fetch origin {branch}; '
+                'test "$(git rev-parse FETCH_HEAD)" = {sha} || stop; git checkout --detach FETCH_HEAD')
 
 
 class PickupMismatch(Exception):
@@ -56,13 +62,25 @@ def git_env(home):
     return env
 
 
+def checkout_steps(remote, branch, sha):
+    """The fetch and checkout steps a pickup carries; each argument is a shell word (quoted value or "$1")."""
+    return (f'git clone --quiet --no-checkout -- {remote} target && cd target && git fetch origin {branch} && '
+            + SHA_GATE.format(sha=sha))
+
+
+def strip_sha_check(steps):
+    """Negative control: drop the comparison, keep all three step markers."""
+    stripped = re.sub(r'test "\$\(git rev-parse FETCH_HEAD\)" = \S+ && ', 'git rev-parse FETCH_HEAD && ', steps)
+    assert stripped != steps and all(step in stripped for step in STEP_ORDER), stripped
+    return stripped
+
+
 def fill_pickup(remote, branch, sha, template=None):
     """Fill the reference template in place: each transfer placeholder must be present and gets its value; other
     brackets get stubs. A template that lost a transfer field raises TemplateFieldMissing, whatever the caller knows."""
     text = PICKUP_TEMPLATE.read_text(encoding='utf-8') if template is None else template
     prompt = re.search(r'```\n(Pick up .*?)```', text, re.S).group(1)
-    steps = (f'git clone {remote} target; cd target; git fetch origin {branch}; '
-             f'test "$(git rev-parse FETCH_HEAD)" = {sha} || stop; git checkout --detach FETCH_HEAD')
+    steps = checkout_steps(shlex.quote(remote), shlex.quote(branch), shlex.quote(sha))
     values = {'[credential-free remote]': remote, '[branch]': branch, '[commit SHA]': sha,
               '[fetch and checkout steps in a clean copy]': f'({steps})',
               '[clean checkout and commit]': f'a clean clone of {remote} at {sha or "the commit below"}'}
@@ -89,6 +107,8 @@ def check_pickup(pickup, marker):
     at = [line.find(step) for step in STEP_ORDER]
     if -1 in at or at != sorted(at):
         raise AssertionError('pickup steps are not fetch, then SHA check, then checkout')
+    if SHA_GATE.format(sha=found['sha']) not in line:
+        raise AssertionError('pickup checkout is not gated on the pickup SHA')
     return found['remote'], found['branch'], found['sha']
 
 
@@ -165,6 +185,30 @@ class TransferProof(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def run_steps(self, steps, sha, name):
+        """Run only the fixture's generated steps in clean Bash, isolated Git config and a fresh directory, with the
+        local remote and SHA as $1 and $2; run the target's documented test only if the steps exit 0."""
+        work = self.root / name
+        work.mkdir()
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.root), 'LC_ALL': 'C',
+               'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_TERMINAL_PROMPT': '0'}
+        run = subprocess.run(['bash', '--noprofile', '--norc', '-c', steps, 'bash', self.bare.as_uri(), sha],
+                             cwd=work, env=env, capture_output=True, text=True)
+        target = work / 'target'
+        head = subprocess.run(['git', 'rev-parse', '-q', '--verify', 'HEAD'], cwd=target, env=self.env,
+                              capture_output=True, text=True).stdout.strip() if (target / '.git').exists() else None
+        if run.returncode == 0:
+            cmd = TEST_LINE.search((target / 'AGENTS.md').read_text(encoding='utf-8'))['cmd']
+            subprocess.run(shlex.split(cmd), cwd=target, env=self.env, capture_output=True, text=True)
+        return run, target, head
+
+    def assert_mismatch_stops(self, steps, name):
+        run, target, head = self.run_steps(steps, self.base_sha, name)
+        self.assertNotEqual(run.returncode, 0, 'a SHA mismatch did not stop the steps')
+        self.assertNotEqual(head, self.sha, 'the mismatched topic commit was checked out')
+        self.assertFalse((target / 'tests/test_topic.py').exists(), 'the topic file was checked out')
+        self.assertFalse(self.sentinel.exists(), 'a test ran after a SHA mismatch')
+
     def assert_source_and_remote_unchanged(self):
         self.assertEqual(git(self.src, 'status', '--porcelain', '--untracked-files=all', env=self.env), self.status)
         self.assertEqual(git(self.root, 'ls-remote', str(self.bare), env=self.env), self.refs)
@@ -202,6 +246,43 @@ class TransferProof(unittest.TestCase):
         self.assertTrue(self.sentinel.exists())
         self.assert_source_and_remote_unchanged()
 
+    def test_generated_steps_are_in_the_pickup(self):
+        steps = checkout_steps(shlex.quote(self.bare.as_uri()), 'topic/demo', self.sha)
+        self.assertIn(f'({steps})', fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha))
+
+    def test_generated_steps_check_out_the_exact_commit(self):
+        run, target, head = self.run_steps(checkout_steps('"$1"', 'topic/demo', '"$2"'), self.sha, 'run-match')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(head, self.sha)
+        detached = subprocess.run(['git', 'symbolic-ref', '-q', 'HEAD'], cwd=target, env=self.env)
+        self.assertEqual(detached.returncode, 1, 'HEAD is not detached')
+        self.assertTrue((target / 'tests/test_topic.py').exists())
+        self.assertTrue(self.sentinel.exists())
+        self.assert_source_and_remote_unchanged()
+
+    def test_generated_steps_stop_on_a_mismatch(self):
+        self.assert_mismatch_stops(checkout_steps('"$1"', 'topic/demo', '"$2"'), 'run-mismatch')
+        self.assert_source_and_remote_unchanged()
+
+    def test_mismatch_check_catches_unguarded_checkout(self):
+        for name, steps in (('run-legacy', LEGACY_STEPS.format(remote='"$1"', branch='topic/demo', sha='"$2"')),
+                            ('run-stripped', strip_sha_check(checkout_steps('"$1"', 'topic/demo', '"$2"')))):
+            with self.subTest(name), self.assertRaises(AssertionError):
+                self.assert_mismatch_stops(steps, name)
+            self.sentinel.unlink(missing_ok=True)
+        self.assert_source_and_remote_unchanged()
+
+    def test_stripped_comparison_fails_the_pickup_check(self):
+        pickup = fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha)
+        stripped = strip_sha_check(pickup)
+        with self.assertRaisesRegex(AssertionError, 'not gated on the pickup SHA'):
+            check_pickup(stripped, self.marker)
+        legacy = pickup.replace(checkout_steps(shlex.quote(self.bare.as_uri()), 'topic/demo', self.sha),
+                                LEGACY_STEPS.format(remote=self.bare.as_uri(), branch='topic/demo', sha=self.sha))
+        self.assertNotEqual(legacy, pickup)
+        with self.assertRaisesRegex(AssertionError, 'not gated on the pickup SHA'):
+            check_pickup(legacy, self.marker)
+
     def test_broken_pickups_are_refused(self):
         with self.assertRaisesRegex(AssertionError, 'leaks the private marker'):
             check_pickup(self.pickup + self.marker, self.marker)
@@ -226,7 +307,10 @@ class TransferProof(unittest.TestCase):
         self.assertIn(f'a clean clone of {self.bare.as_uri()} at {self.sha}', pickup)
         check_pickup(pickup, self.marker)
         swapped = pickup.replace('git checkout --detach FETCH_HEAD', 'CHECKOUT').replace(
-            'git fetch origin', 'git checkout --detach FETCH_HEAD; git fetch origin').replace('; CHECKOUT', '')
+            'git fetch origin', 'git checkout --detach FETCH_HEAD && git fetch origin').replace(
+            ' && CHECKOUT', '')
+        self.assertNotEqual(swapped, pickup)
+        self.assertTrue(all(step in swapped for step in STEP_ORDER))
         with self.assertRaisesRegex(AssertionError, 'not fetch, then SHA check, then checkout'):
             check_pickup(swapped, self.marker)
 
