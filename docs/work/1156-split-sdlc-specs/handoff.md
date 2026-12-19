@@ -1,0 +1,27 @@
+---
+id: T-1156
+issue: 356
+title: "docs: split docs/specs/sdlc into topic subfolders"
+type: chore           # feature | bug | chore | spike | idea
+status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-19
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+Split `docs/specs/sdlc/` into topic subfolders so it holds at most 12 documents directly, clearing the D-14 warning without breaking any link.
+
+## Context
+- `docs_check.py` warns: `D-14 docs/specs/sdlc/: 14 documents directly in this folder, over the cap of 12`.
+- The folder holds `bounded-plan-correction.md`, `cascade-guard.md`, `cost-control.md`, `design.md`, `fleet-config.md`, `gate-lock-admission.md`, `lane-lifecycle.md`, `pillars.md`, `plan-doc-executor.md`, `plan-verification.md`, `restart-and-blocked-run-plan.md`, `solo-lane-assessment.md`, `solo-lane-contract.md`, `verifier-held-criteria.md`, plus `CONTEXT.md`, `INDEX.md`, `README.md`.
+- 31 tracked files outside closed ticket records name `specs/sdlc/`; plugin files may link these specs too.
+- Use `context:context-system`'s `check_move.py --before . --map <map.json>` before and `--after` the move, and keep `docs/CONTRIBUTING.md` rules for folder entry files.
+- outcome metric: `python3 plugins/sdlc/scripts/docs_check.py` D-14 count, before: 1.
+
+## Acceptance criteria
+- `docs/specs/sdlc/` holds at most 12 documents directly; each new subfolder has the entry file the docs contract requires, and `INDEX.md` lists the new paths.
+- Every link and written path to a moved file is updated: `check_move.py` before and after report no unresolved reference, and `python3 plugins/sdlc/scripts/docs_check.py` reports 0 errors, no D-14 and no new D-10.
+- `python3 scripts/check-packaging.py` and `git diff --check` pass; closed ticket records under `docs/work/.*` are not rewritten.
