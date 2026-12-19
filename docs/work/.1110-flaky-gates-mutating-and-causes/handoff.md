@@ -3,7 +3,7 @@ id: T-1110
 issue: 301
 title: "flaky-gates: mutating checks and causes beyond contention"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,20 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - SKILL.md section 3 no longer calls the pair proof of contention, and links the new reference.
 - The reference holds both #290 command orders and both #294 fixtures, each with its control; any fixture script runs from its stated command.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 13cb6c6541aa
+- Changed: see commits
+- Commits: 3640024 T-1110: leg B shared-writer cell matches same_pattern.py (verifier fix-now); ac00bcf T-1110: flaky-gates diagnoses mutating checks and causes before blaming load; db8b5d7 T-1110: record lane T-1110-t1110
+- Check: 1 SKILL.md section 3 no longer calls the pair proof of contention, and links the new reference: pass
+- Check: 2 The reference holds both #290 command orders and both #294 fixtures, each with its control; any f...: pass
+- Check: 3 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: fix-now: plugins/dev-tools/skills/flaky-gates/references/diagnose-before-bla... -> notes.md
+- Follow-up: note: the load in the fixtures is simulated by slot counts and barriers... -> notes.md
+- Follow-up: note: plan gate 1 replace the automatic contention verdict in section 3... -> notes.md
+- Follow-up: note: plan gate 2 #290 from the #270 synthetic release example, two... -> notes.md
+- Follow-up: note: plan gate 3 #294 shared-output and resource-pressure failures... -> notes.md
+- Follow-up: note: plan gate 4 checking first exposes drift, building first masks it... -> notes.md
+- Follow-up: note: plan gate 5 run python3 scripts/check-packaging.py and git diff... -> notes.md
+- Follow-up: note: plan gate 6 record the command, failing control, passing result and... -> notes.md
