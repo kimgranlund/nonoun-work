@@ -490,6 +490,7 @@ REWRITE_SKIP_RE = re.compile(r'\s*rewrite_skip\s*:\s*([^#]*?)\s*(?:#.*)?')  # T-
 TOP_LEVEL_ALLOW_RE = re.compile(r'\s*top_level_allow\s*:\s*([^#]*?)\s*(?:#.*)?')  # T-0544: comma-separated globs
 SUCCESSOR_RE = re.compile(r'(?:([A-Za-z0-9][A-Za-z0-9._-]*):)?(T-\d{4})')  # T-0528: T-NNNN or <repo>:T-NNNN
 SUBJECT_ID_RE = re.compile(r'(T-\d{4}):')  # T-0528: a commit subject that starts with a ticket id
+LANE_RECORD_RE = re.compile(r'T-\d{4}(?:, T-\d{4})*: (?:record lane \S+|lane \S+ closed)')  # T-1137: lanes.py
 STORE_RE = re.compile(r'\s*ticket_store\s*:\s*(\S+)\s*(?:#.*)?')  # T-0997: github | files
 TICKET_REPO_RE = re.compile(r'\s*ticket_repo\s*:\s*(\S+)\s*(?:#.*)?')  # T-0997: OWNER/NAME of the ticket issues
 
@@ -1935,9 +1936,35 @@ def worktree_warnings(root, ts):
     return out
 
 
+def lane_record_paths(root):
+    """T-1137: the paths, relative to file_base(root), a lane record commit may change: any handoff.md under the
+    ticket dir, the roadmap and the managed router files (what record_branch writes)."""
+    base = file_base(root).resolve()
+
+    def rel(p):
+        try:
+            return pathlib.Path(p).resolve().relative_to(base).as_posix()
+        except ValueError:
+            return None
+    lp = layout_paths(root)
+    fixed = {rel(lp.roadmap)} | {rel(path) for _, path, _ in router_files(root)}
+    tdir = rel(lp.tickets)
+    fixed.discard(None)
+
+    def ok(path):
+        if path in fixed:
+            return True
+        return (tdir is not None and path.endswith('/handoff.md')
+                and (tdir == '.' or path.startswith(tdir.rstrip('/') + '/')))
+    return ok
+
+
 def delivered_warnings(root, ts):
     """T-0528: one `warning:` line per open ticket whose id starts a commit subject (`T-NNNN:`) on the default
-    branch, naming the newest such commit and the close line. Nothing outside git or with no default branch."""
+    branch, naming the newest such commit and the close line. Nothing outside git or with no default branch.
+    T-1137: a lane record commit (the whole subject is `<ids>: record lane <leaf>` or `<id>: lane <name> closed`, as
+    lanes.py writes them, and every path it changed is a lane record per lane_record_paths) is skipped and the scan
+    goes on to the next older commit; a commit worded that way that changes any other path still counts."""
     open_ids = {m['id']: slug for slug, m in ts
                 if m.get('status') not in ('done', 'dropped') and isinstance(m.get('id'), str)}
     if not open_ids:
@@ -1954,12 +1981,35 @@ def delivered_warnings(root, ts):
         return []
     if p.returncode:
         return []
-    seen = {}
+    cands, done = {}, set()  # id -> [(sha, is lane record subject)], newest first, up to the first other subject
     for line in p.stdout.splitlines():
         sha, _, subj = line.partition(' ')
         mo = SUBJECT_ID_RE.match(subj)
-        if mo and mo.group(1) in open_ids and mo.group(1) not in seen:
-            seen[mo.group(1)] = sha
+        if mo and mo.group(1) in open_ids and mo.group(1) not in done:
+            rec = bool(LANE_RECORD_RE.fullmatch(subj))
+            cands.setdefault(mo.group(1), []).append((sha, rec))
+            if not rec:
+                done.add(mo.group(1))
+    recs = [sha for rows in cands.values() for sha, rec in rows if rec]
+    paths = {}
+    if recs:  # one git call for the changed paths of every lane record candidate
+        try:
+            q = subprocess.run(['git', '-C', str(base), 'show', '--no-renames', '--name-only', '--format=%x00%h',
+                                *recs, '--'], env=env, capture_output=True, text=True)
+        except OSError:
+            q = None
+        if q is not None and not q.returncode:
+            for chunk in q.stdout.split('\0')[1:]:
+                head, *rest = chunk.strip('\n').split('\n')
+                paths[head.strip()] = [r for r in rest if r.strip()]
+    ok = lane_record_paths(root) if recs else None
+    seen = {}
+    for i, rows in cands.items():
+        for sha, rec in rows:
+            if rec and sha in paths and all(ok(f) for f in paths[sha]):
+                continue
+            seen[i] = sha
+            break
     cmd = tickets_cmd(root) or f'tickets.py --root {root}'
     return [f'warning: {open_ids[i]}: {i} is open but commit {sha} on {branch} starts with "{i}:"; fix: '
             f'{cmd} close {open_ids[i]} --reason "delivered in {sha}"'
@@ -10151,6 +10201,95 @@ def selftest():
         expect(f'(T-0568) check warns on a tracked .sdlc/x/shot.png, naming wtroot.py evidence, and not on .md: '
                f'rc={rc} {out!r} {err!r}', rc == 0 and len(rows) == 1 and 'x/shot.png' in rows[0]
                and 'wtroot.py evidence' in rows[0] and 'note.md' not in out)
+
+    # T-1137: lane records (`<ids>: record lane <leaf>`, `<id>: lane <name> closed`) are not delivery evidence
+    with tempfile.TemporaryDirectory() as tmp:
+        lr = pathlib.Path(tmp) / 'c-lanerec' / '.sdlc'
+        names = ('reg', 'cleanup', 'fixrec', 'twofix', 'similar', 'side', 'shut')
+        for slug in names:
+            run(lr, 'new', ('feature', slug, slug.title()))
+        ids = {s: m['id'] for s, m in load(ticket_dir(lr))}
+        lenv = {k: v for k, v in os.environ.items() if k not in GIT_ENV_DROP}
+        lenv.update(GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+
+        def lgit(*args):
+            p = subprocess.run(['git', '-C', str(lr.parent), *args], env=lenv, capture_output=True, text=True)
+            if p.returncode:
+                raise AssertionError(f'selftest git fixture failed: git {" ".join(args)}: {p.stderr.strip()}')
+            return p.stdout.strip()
+
+        def commit(msg):
+            lgit('add', '-A')
+            lgit('commit', '-q', '--allow-empty', '-m', msg)
+            return lgit('rev-parse', '--short', 'HEAD')
+
+        def lane_open(slug):  # what lanes.py open writes and commits in main
+            record_branch(lr, ids[slug], f'{ids[slug]}-{slug}', worktree=f'../wt/{ids[slug]}-{slug}')
+            return commit(f'{ids[slug]}: record lane {ids[slug]}-{slug}')
+
+        def lane_close(slug):  # what lanes.py close writes and commits in main
+            record_branch(lr, ids[slug], None)
+            return commit(f'{ids[slug]}: lane {ids[slug]}-{slug} closed')
+
+        def work(slug, path, msg):
+            (lr.parent / path).parent.mkdir(parents=True, exist_ok=True)
+            (lr.parent / path).write_text(f'{msg}\n', encoding='utf-8')
+            return commit(msg)
+
+        def delivered(out):
+            return [ln for ln in out.splitlines() if 'is open but commit' in ln]
+
+        lgit('init', '-q', '-b', 'main')
+        commit('init')
+        reg = lane_open('reg')
+        rc, out, err = run(lr, 'check')
+        expect(f'(T-1137) a registration commit alone gives no delivery warning or close line: rc={rc} {out!r} {err!r}',
+               rc == 0 and not delivered(out) and f'delivered in {reg}' not in out)
+        lane_open('cleanup')
+        clean = lane_close('cleanup')
+        rc, out, err = run(lr, 'check')
+        expect(f'(T-1137) a lane cleanup commit alone gives no delivery warning or close line: rc={rc} {out!r} {err!r}',
+               rc == 0 and not delivered(out) and f'delivered in {clean}' not in out)
+        lane_open('fixrec')
+        fix = work('fixrec', 'src/a.py', f'{ids["fixrec"]}: fix a')
+        rec = lane_close('fixrec')
+        lane_open('twofix')
+        work('twofix', 'src/b.py', f'{ids["twofix"]}: first fix')
+        lane_close('twofix')
+        lane_open('twofix')
+        fix2 = work('twofix', 'docs/b.md', f'{ids["twofix"]}: second fix, docs only')
+        lane_close('twofix')
+        sim = work('similar', 'src/lanes.py', f'{ids["similar"]}: record lane T-9999-x')
+        lane_open('similar')
+        lgit('checkout', '-q', '-b', 'side')
+        work('side', 'src/side.py', f'{ids["side"]}: side work')
+        lgit('checkout', '-q', 'main')
+        lane_open('side')
+        work('shut', 'src/s.py', f'{ids["shut"]}: done work')
+        edit(ticket_dir(lr), 'shut', r'^status:.*$', 'status: dropped')
+        run(lr, 'roadmap')
+        commit('drop shut')
+        before = (lgit('for-each-ref'), lgit('status', '--porcelain'), lgit('rev-parse', 'HEAD'),
+                  sorted((str(p), p.read_bytes()) for p in lr.rglob('*') if p.is_file()))
+        rc, out, err = run(lr, 'check')
+        rows = delivered(out)
+        expect(f'(T-1137) a real fix then a newer lane record warns once, naming the fix sha: rc={rc} {rows!r} {err!r}',
+               rc == 0 and [r for r in rows if f'{ids["fixrec"]} is open' in r] == [
+                   f'warning: fixrec: {ids["fixrec"]} is open but commit {fix} on main starts with '
+                   f'"{ids["fixrec"]}:"; fix: tickets.py --root {lr} close fixrec --reason "delivered in {fix}"']
+               and f'delivered in {rec}' not in out)
+        expect(f'(T-1137) two real fixes split by lane records name the newer, docs-only one once: rc={rc} {rows!r}',
+               len([r for r in rows if f'{ids["twofix"]} is open' in r]) == 1
+               and f'close twofix --reason "delivered in {fix2}"' in out)
+        expect(f'(T-1137) a genuine commit worded like a lane record stays eligible: rc={rc} {rows!r}',
+               len([r for r in rows if f'{ids["similar"]} is open' in r]) == 1
+               and f'close similar --reason "delivered in {sim}"' in out)
+        expect(f'(T-1137) control: unmerged side work, registration and a dropped ticket give no warning: {rows!r}',
+               not [r for r in rows if any(f'{ids[s]} is open' in r for s in ('reg', 'cleanup', 'side', 'shut'))]
+               and len(rows) == 3)
+        after = (lgit('for-each-ref'), lgit('status', '--porcelain'), lgit('rev-parse', 'HEAD'),
+                 sorted((str(p), p.read_bytes()) for p in lr.rglob('*') if p.is_file()))
+        expect('(T-1137) check leaves fixture refs, status, HEAD and files unchanged', before == after)
 
     # T-0544 layout rule: check warns on a loose top-level entry, tidy lists and moves it; claim --by any word
     with tempfile.TemporaryDirectory() as tmp:
