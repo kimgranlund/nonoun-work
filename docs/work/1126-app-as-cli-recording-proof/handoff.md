@@ -1,0 +1,32 @@
+---
+id: T-1126
+issue: 325
+title: "app-as-cli: verify recording privacy and safe replay"
+type: chore           # feature | bug | chore | spike | idea
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P1         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-18
+claimed_by: nonoun-author 2026-12-18
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+budget_usd: 30
+---
+
+## Goal
+A runnable synthetic recorder demonstrates that the recording policy protects every durable output and that replay cannot silently recover private inputs.
+
+## Context
+Follow-up to #292 and #302 (T-1111). `plugins/dev-tools/skills/app-as-cli/references/replay.md` specifies the policy and a diagnostic leak control. The original verification checked the guidance and packaging. It did not run a recorder or inspect saved bytes.
+
+Read `plugins/dev-tools/AGENTS.md` and the implementation plan in this issue’s comments. Keep examples synthetic and project-neutral.
+
+## Constraints
+Cover recording and replay through the existing policy. Keep target identity checks in the separate stale-target follow-up. Use only synthetic data in a disposable directory. Do not touch live clipboard contents, personal files or host history.
+
+## Acceptance criteria
+- Run a positive fixture for all five policies. Inspect saved scripts, history, undo labels, logs, diagnostics, crash output and exports. A metadata-only export retains only the approved format, dimensions and count.
+- Seed distinct values in nested inputs, a reason, a failed command, a URL and binary data. Reject raw and encoded leaks. An undeclared nested field is omitted. Deliberately leaking only into diagnostics fails the same scanner and identifies the sink without printing the value.
+- An omitted or redacted required input stops replay and names the required fixture. On a fresh session the synthetic equivalent produces the expected digest or count with zero live input reads.
+- Link the runnable example from the relevant skill reference. Record the exact commands, observed results, failing control and any remaining unverified behavior for independent review.
+- `python3 scripts/check-packaging.py` and `git diff --check` pass.
