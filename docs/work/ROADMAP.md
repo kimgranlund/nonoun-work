@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🟡 claimed |
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🟡 claimed |
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
 | T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🟡 claimed |
@@ -20,7 +19,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
 | T-1130 | [1130-badge-01-reconcile](https://github.com/kimgranlund/nonoun-work/issues/329) | sdlc references: one badge-01 definition and resource-budget pointer | chore | L1 | P3 | none | 🔵 ready |
 
-Closed: 1077 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1078 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -36,14 +35,13 @@ Closed: 1077 done, 31 dropped (git log or .NNNN-* folders)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 4
-  - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity), claimed by nonoun-author 2026-12-18
+- claimed: 3
   - T-1112 closed-loop-run: portable offline deliverable example (1112-closed-loop-offline-deliverable), claimed by nonoun-author 2026-12-18
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1077
+- done: 1078
 - dropped: 31
 
 ## Open follow-ups
@@ -66,3 +64,10 @@ Closed: 1077 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plan gate 8 (AGENTS.md divergence recorded; synthetic names; .name-map* unopened): met. plugins/brand-design/AGENTS.md gains the T-1109 line; no real brand names added; no .name-map* file read. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
 - decide: plan gate 9 (build report with failing control): partly met. No builder report sits in the artifacts dir (only the dispatch files), so no reproduction steps or failing control are recorded; my own base-versus-now count (unmeasured 0 before, 13 and 7 after) is the only control seen. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
 - decide: plan gate 10 (evidence terms consistent with rollout review #299): partly met. The evidence-gap row (owner, state, review date) mirrors Phase 4 § Rollout of `team-operations-by-phase.md` as the diff cites it; #299 has not landed, so the match to its final terms cannot be confirmed. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plugins/context/skills/system-atlas/references/capability-maturity.md:79-87: decide: the example mermaid diagram breaks the skill's own `references/mermaid-rules.md`. Rule 5 says a dashed edge means dispatch, but dashed edges carry maturity (C4, C5, C6). Rule 2 wants a verb on every edge, but `U --> C1`, `U --> C3` and `U -.-> C4` are unlabeled and `"removed in 2.0"` is not an action. The tags carry the state, so the monochrome rule holds, but the example is a diagram that `anti-patterns` and rules 2 and 5 would reject. Consider solid edges with verb labels such as `"saves"`, `"exports"`, `"tries"`. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: plugins/context/skills/system-atlas/references/capability-maturity.md:99-105: note: the removed-evidence "after" row cites `test/save.test.js`, which the inventory above never lists. It is plausible as new evidence for the downgrade but not shown in the example's input. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: plan gate 1 (maturity apart from execution, substituted behavior named, intended vs observed kept): met. capability-maturity.md:11-22 splits the two axes and keeps the intended/observed label; C1 and C3 name `demo/memstore.js` and `demo/fake-print.js` as what each substitutes, and C3 says native page layout is unverified. The plan's "what the demo exercised" is only partly explicit (stated for C1 and C3 in the Path 2 cell, not as a labelled field). (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: plan gate 2 (six-case synthetic inventory with independent evidence, gaps recorded): met. C1 to C6 each have two paths; the missing-evidence and stale-reference gaps are written as findings (lines 112-124). (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: plan gate 3 (stable IDs across views, short tags with a key, monochrome inspection, no renderer change): partly met. IDs and bracket tags carry through inventory, diagram and findings, and the key table is there. No renderer file changed. No monochrome inspection was run: nobody rendered the diagram or the page with color removed, and no builder report records one. Lines 126-130 only tell the reader to do it. The tags are text, so the property is plausible but unobserved. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: plan gate 4 (remove release proof, recompute, restore, separate stale case, AGENTS row): partly met. The AGENTS.md row is done. The remove-and-restore proof and the stale-reference case are documented as a worked narrative only. Nothing was executed: no fixture, no script and no page was built, so "zero remaining shipped claims" and "claim returns when proof is restored" were not observed. Restoration is one sentence (line 110) with no restored-state view. The stale case is a worked example with a `git log a1b2c3d..HEAD` hint but was not run against any tree. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: plan verify (compare views by ID before and after; monochrome and stale results reported separately from renderer tests): not met as an executed check. The before/after table covers C1 only (inventory, diagram, findings), and the renderer test does not cover this reference. The handoff criteria, which decide the verdict, ask only for the documented example, so this is a note and not a fail. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
