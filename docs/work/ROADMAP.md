@@ -5,16 +5,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1144 | [1144-dev-tools-budget-triggers](https://github.com/kimgranlund/nonoun-work/issues/344) | dev-tools: raise the description budget to 2,200 and restore triggers | chore | L1 | P2 | none | 🔵 ready |
+| T-1144 | [1144-dev-tools-budget-triggers](https://github.com/kimgranlund/nonoun-work/issues/344) | dev-tools: raise the description budget to 2,200 and restore triggers | chore | L1 | P2 | none | 🟡 claimed |
 
 Closed: 1104 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 1
-  - T-1144 dev-tools: raise the description budget to 2,200 and restore triggers (1144-dev-tools-budget-triggers)
-- claimed: 0
+- ready: 0
+- claimed: 1
+  - T-1144 dev-tools: raise the description budget to 2,200 and restore triggers (1144-dev-tools-budget-triggers), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1104
