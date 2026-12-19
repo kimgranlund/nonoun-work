@@ -48,7 +48,10 @@ Accept a reply only when every check holds, in this order, and log each decision
 1. Sender: `event.source` is the declared host window. A sibling frame on the host's own origin fails here.
 2. Origin: `event.origin` equals the host origin exactly. A lookalike (`http://host.test.other.test`
    for `http://host.test`) fails here; never compare with `startsWith`, `includes` or a loose pattern.
-3. Shape: the payload is an object with the contract's fields and types.
+3. Shape: the payload is an object with the contract's fields and types, including the result field
+   of its branch: a reply with `ok: true` carries a string `value`, one with `ok: false` a string
+   `error`. A reply missing it or with the wrong type fails here, before the id is consumed, so the
+   request stays pending and the displayed result is unchanged; a later valid reply still completes it.
 4. Correlation id: it names a request this app sent and still has pending.
 5. Pending state: the request was not dismissed and its reply was not consumed already.
 
@@ -95,7 +98,7 @@ Use the fields of [evidence-record.md](evidence-record.md) that apply (command, 
 then two separate sections:
 
 - Simulated: the fixture run, one line per check. Fixture-only by nature: the sibling and lookalike
-  senders, malformed data, the mismatched id, the replay and the post-dismissal reply. An installed
+  senders, malformed data (each result branch), the mismatched id, the replay and the post-dismissal reply. An installed
   host cannot be made to send them, so the fixture is the only evidence for them.
 - Native: the installed-host walkthrough below, done by a person or a driver attached to the real
   host. Each step not done is named as unverified, with what would complete it.
@@ -114,8 +117,12 @@ Installed-host walkthrough:
 ## A recorded run
 
 Recorded on 2026-12-19 with Playwright 1.66.0 and Chromium 160.0.8195.19, headless, macOS arm64,
-with `--host-resolver-rules=MAP *.test 127.0.0.1`: all 34 checks held. The parent-only receiver
+with `--host-resolver-rules=MAP *.test 127.0.0.1`: all 42 checks held. The parent-only receiver
 accepted the direct reply once and rejected the nested one as the wrong sender with the request still
 pending; the explicit receiver accepted exactly one valid reply in both fixtures and rejected the
-sibling, malformed, mismatched, replayed, post-dismissal and lookalike-origin replies. No installed
+sibling, malformed, mismatched, replayed, post-dismissal and lookalike-origin replies. The malformed
+replies (a non-Boolean `ok`, and on each branch a missing or non-string `value` or `error`) left the
+request pending and the status unchanged. Without the branch check in `receiver.js`, the same run
+accepted the success reply missing its value, consumed the id, and then rejected the valid reply as
+a replay, in both fixtures. No installed
 host was walked through: native evidence for the frame behavior is unverified.
