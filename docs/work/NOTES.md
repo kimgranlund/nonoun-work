@@ -862,3 +862,14 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan gate, no dependency on the Context plugin or the T-1123 inventory generator: met. test_runs_without_the_context_plugin passes with the script copied alone. The skills name `context:context-system` without linking it. The fixture does carry a `generated` INVENTORY.md role in the checker, but it models the contract and does not duplicate a generator.
 - note: plan gate, lean fixture modeled on plugins/context/skills/context-system/fixtures/lean-repo: partly met. The code-projects lean-repo is a smaller variant (AGENTS.md, CLAUDE.md, authored apps/INDEX.md, direct demo route, docs/operating-notes.md). It leaves out the design, packages and regression folders, which is within the plan's "model on".
 - note: plan gate, `check-packaging.py` and `git diff --check`: met (criterion 3). Static route validation (check_context.py, unittest) and observed fresh-session retrieval are separate in the evidence above.
+
+## T-1118: code-projects: optional milestone review of project lessons (2026-12-18)
+
+- note: `plugins/code-projects/skills/memory/references/milestone-review.md` example C names the owner as "`code-projects:memory`, When project memory is off" with a capital W, matching the `### When project memory is off` heading. No change needed.
+- note: plan gate Build 1 (evidence first, eight-field record, `skill-report-card` and `closed-loop-run` named as optional sources, usable with only Code Projects): met. `milestone-review.md` "Defaults" and "The record".
+- note: plan gate Build 2 (three synthetic cases, unknown coverage recorded as unknown): met. Examples A, B and C, plus the `unknown` rule under "The record".
+- note: plan gate Build 3 (privacy before drafting, shareable text reviewed apart from local evidence, recommendation only, publication inside stated destination and scope): met. "Defaults" and "Privacy before anything leaves".
+- note: plan gate Build 4 (two source proposals to one ticket with separate checks, filed, implemented and verified outcomes, the one-of-two case, adoption by a later project): met. "Tracking proposals to outcomes" (P-1 and P-2 under T-9) and "Adoption in a later project".
+- note: plan gate Verify (walk-through with memory off and optional plugins absent, one local, one duplicate, one new, zero writes, seeded markers absent, untested proposal stays unverified, second project with a different fact location): met on the factory's evidence, not re-run by me. `fresh-trial-result.md` shows lean-repo and full-repo each at 1/1/1, `git status --short` empty, and no seeded marker in the shareable draft. The unverified-P-2 rule is stated in the reference text.
+- note: plan gate on the two repository checks (`check-packaging.py`, `git diff --check`): met, both rc=0 as run above.
+- note: plan instruction to follow #302's recording policy: not checked. I did not read #302, and no criterion names it.
