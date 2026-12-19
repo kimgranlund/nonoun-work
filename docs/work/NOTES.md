@@ -1256,3 +1256,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: CHANGELOG.md still repeats the old T-1140 "only with CACHE_PROBE_PYTHON" wording (builder-reported, outside ticket scope).
 - note: the #349 plan preamble asks to record the tested revision and results on the issue; the builder recorded them in harness-effects.md only and posted nothing (no external writes).
+
+## T-1148: bug: code-projects: catch missing SHA fields in pickup tests (2026-12-19)
+
+- note: results are not posted to issue #348 (the lane makes no remote writes); the parent records them.
