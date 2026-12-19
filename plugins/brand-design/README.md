@@ -36,6 +36,7 @@ seam: no seat judges its own work.
 | `scripts/brand_stamp.py` | Script | CLI + selftest | Stamps a corpus into a plugin/skill/MCP distributable, or (`project` form) in place into the corpus repo's own `.claude/` scaffold — a facts consult skill, `/ask-brand`, `agents/brand-liaison.md`, `.mcp.json` — per `file-brand` |
 | `scripts/build_sitemap.py` | Script | CLI + selftest | Builds the corpus site viewer's navigation, per `file-brand-corpus` |
 | `scripts/guidelines_ledger.py` | Script | CLI + selftest | The append-only choice ledger + card-projection interface (`card` subcommand) `make-brand-guidelines` writes through and the `design-skills:brand-decomposer` seam (`nonoun-skills` marketplace, optional, when installed) reads |
+| `scripts/mark_alpha.py` | Script | CLI + selftest | Proves a mark export is a true knockout (alpha sampled at tile, symbol and outside points in SVG and PNG; a painted-white substitute fails) and that a palette swap kept its geometry, per `brand-guidelines` (`the-loop.md`) |
 | `scripts/corpus_migrate.py` | Script | CLI + selftest | Converts a corpus between the flat and folder naming conventions at the same layout version |
 | `scripts/corpus_upgrade.py` | Script | CLI + selftest | Upgrades a corpus on an older layout to the current one, reading the `00-meta` manifest; dry run by default, never touches private layers |
 | `scripts/corpus_provenance.py` | Script | CLI + selftest | Reads/writes per-document `contributors`/`sources` provenance frontmatter, per `brand-corpus` |
