@@ -1,6 +1,6 @@
 {
   "name": "code-projects",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Set up and run a Claude Code project: standing instructions, what to remember between sessions, and the in-repo context agents read before changing code.",
   "author": {
     "name": "Kim Granlund"

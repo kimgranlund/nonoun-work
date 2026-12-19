@@ -4,6 +4,16 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.61] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-61.md](docs/reports/2026-12-19-release-1-0-61.md)
+
+Marketplace release: `sdlc` 1.8.2, `code-projects` 0.4.2, `design` 0.15.1, `dev-tools` 0.6.2; `context` 0.11.0, `brand-design` 0.18.0 and `rsi` 0.3.0 unchanged.
+
+### Changed
+
+- design, dev-tools, code-projects: plugin `AGENTS.md` rows describe the T-1145 to T-1151 behavior (the `@repo` row and `--skills`, the proof deletion gate, the frame receiver, launcher routing and waits, the simulated transfer proof).
+
 ### Fixed
 
 - sdlc: `bench-summary.sh` counts a step folder with no `runs.jsonl` as zero attempts instead of failing with an arithmetic error (T-1158).
