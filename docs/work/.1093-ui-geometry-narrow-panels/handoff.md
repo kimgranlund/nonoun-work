@@ -3,7 +3,7 @@ id: T-1093
 issue: 254
 title: "ui-geometry: narrow panels stable under long labels and feedback"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,16 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `(cd plugins/design/skills/ui-geometry && node --test)` passes.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` and `python3 scripts/check-packaging.py` pass.
 - The `ui-geometry` row of `plugins/design/AGENTS.md` names this change.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f822e817a7c5
+- Changed: see commits
+- Commits: 6cedf5f T-1093: ui-geometry keeps narrow panels stable under long labels and feedback; 5e188c2 T-1093: record lane T-1093-t1093
+- Check: 1 `grep -n 'minmax(0, 1fr)' .../equations.md` finds the rule and `ui-content` links to it: pass
+- Check: 2 The fixture's command is in the result, passes, and both negative controls fail: pass
+- Check: 3 `(cd plugins/design/skills/ui-geometry && node --test)` passes: pass
+- Check: 4 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` and `python3 scripts/check-packaging.py` ...: pass
+- Check: 5 The `ui-geometry` row of `plugins/design/AGENTS.md` names this change: pass
+- Follow-up: note: no builder-.md exists in the artifacts dir solo lane, so no builder... -> notes.md
+- Follow-up: note: the fixture goes beyond the ticket with an RTL variant and a third... -> notes.md

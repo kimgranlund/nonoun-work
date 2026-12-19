@@ -748,3 +748,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1090: ui-colors: contrast against light and dark hosts (2026-12-18)
 
 - note: check.mjs covers contrast arithmetic only (system.md says so); the issue's rendered-browser check of sticky regions and real ancestors is guidance, not a run fixture. The ticket allows this ("where the skill's tooling allows").
+
+## T-1093: ui-geometry: narrow panels stable under long labels and feedback (2026-12-18)
+
+- note: no builder-*.md exists in the artifacts dir (solo lane), so no builder claims were taken on trust; `redck.py deviations` printed no process deviations.
+- note: the fixture goes beyond the ticket with an RTL variant and a third negative control (no reserved feedback room); both pass and are described in equations.md section 14.
