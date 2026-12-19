@@ -82,6 +82,13 @@ extension keep the steps and the record, and replace the fixture page and the pa
    `finally`, with an exit handler and a watchdog for a hung run. Close the fixture server, or Node
    stays alive after the browser is gone.
 
+## Embedded apps
+
+For an editor plugin, embedded widget or webview in a host's frames, see [references/embedded-frames.md](references/embedded-frames.md).
+Check replies against the host's real frame relationships (sender, exact origin, shape, correlation
+id, pending state), then resize, focus, shortcuts, theme, capabilities, teardown and the loaded
+resources; `node scripts/verify-frames.mjs <scratch>` runs its direct and nested fixtures.
+
 ## Report
 
 Give the command, then one record per launch configuration with the fields in
