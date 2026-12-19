@@ -11,7 +11,9 @@
 #                      list: ui-materials' check.mjs joins ui-colors/scripts/system.mjs); a change to this script
 #                      runs every check; a change to scripts/test-design-browser.sh or scripts/check-design-browser.sh
 #                      runs the @repo check
-#   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
+#   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control);
+#                      the @repo check is not a skill and does not live in the copy, so without --changed it is left
+#                      out with a printed line, not run against the real repository
 #   --jobs N           checks at once (default 4)
 # Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
 # "skip <glob> (<files>): <reason>". Exits 1 when a check fails or a check script in git is in neither table, else 0.
@@ -19,12 +21,13 @@ set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 skills="$repo/plugins/design/skills"
+scratch=""
 changed=""
 jobs=4
 while [ $# -gt 0 ]; do
   case $1 in
     --changed) changed=${SDLC_BASE_SHA:-HEAD}; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
-    --skills) skills=$(cd "${2:?--skills takes a directory}" && pwd) || exit 2; shift ;;
+    --skills) skills=$(cd "${2:?--skills takes a directory}" && pwd) || exit 2; scratch=1; shift ;;
     --jobs) jobs=${2:?--jobs takes a number}; shift ;;
     *) echo "usage: check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]" >&2; exit 2 ;;
   esac
@@ -124,6 +127,10 @@ if [ -n "$changed" ]; then
   echo "changed since $changed: ${want:-no design skill}" | tr '\n' ' '; echo
 else
   want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
+  if [ -n "$scratch" ]; then
+    want=$(printf '%s\n' "$want" | grep -vx @repo)
+    echo "skip @repo: --skills $skills is a copy of the skills; @repo runs from the repository root, not from the copy (use --changed to select it)"
+  fi
 fi
 
 logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
