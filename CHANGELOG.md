@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- sdlc: `check.sh --changed` fails and names the path when an app-as-cli proof is deleted, instead of printing nothing to check (T-1146).
 - dev-tools: verify-frames names the resize and focus-return waits when they time out instead of swallowing them (T-1150).
 - dev-tools: the embedded-frame receiver rejects host replies with a missing or wrongly typed result field and keeps the request pending (T-1145).
 - code-projects: the transfer proof fails when the pickup template drops the commit SHA field, and the receiver stops before checking out an unexpected commit (T-1148).
