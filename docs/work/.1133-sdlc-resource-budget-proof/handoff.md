@@ -3,7 +3,7 @@ id: T-1133
 issue: 333
 title: "architect: exercise resource budgets at both boundaries"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1122, T-1130]  # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,24 @@ Read `plugins/sdlc/AGENTS.md`. Keep the example synthetic, deterministic, offlin
 - Verify raw UTF-8 size before consumer parsing, selection-dependent materialization, one decode per unique asset and every placement per layer. Show the byte-only, per-reference and premature-write controls fail for the intended reason.
 - Link the runnable example from both references and distinguish observations from predictions. Record the command, passing result and failing controls.
 - `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`, `python3 plugins/sdlc/scripts/prompt_lint.py`, `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: bbc73427ee60
+- Changed: see commits
+- Commits: 65de05f T-1133: architect resource budget example exercised at both boundaries; 88a08af T-1133: record lane T-1133-t1133
+- Check: 1 One documented command runs both sides against all original cases and at-limit and one-over pairs...: pass
+- Check: 2 Capture usage, limit, unit, stage, code, remedy; measure parse, decode, producer file writes and ...: pass
+- Check: 3 Verify raw UTF-8 size before consumer parsing, selection-dependent materialization, one decode pe...: pass
+- Check: 4 Link the runnable example from both references; distinguish observations from predictions; record...: pass
+- Check: 5 Gates: pass
+- Follow-up: note: plugins/sdlc/skills/checks-that-bite/references/resource-budgets.md... -> notes.md
+- Follow-up: note: the character-count form of R1 has no --fault mode and is... -> notes.md
+- Follow-up: note: plan gate issue #333 step 1, plain run exits 0, both sides agree on... -> notes.md
+- Follow-up: note: plan gate N1, D1, G1, A2, A5 covered; every rejection reports... -> notes.md
+- Follow-up: note: plan gate exact boundary pairs, independent expectations: met -> notes.md
+- Follow-up: note: plan gate existing output file left unchanged on reject: met -> notes.md
+- Follow-up: note: plan gate step 2 faults and self-test: met -> notes.md
+- Follow-up: note: plan gate document commands and observed differences in both... -> notes.md
+- Follow-up: note: issue #313 Met items: byte boundary and one over before parsing... -> notes.md
+- Follow-up: note: layout fit, plugins/sdlc/AGENTS.md:11: fits -> notes.md
