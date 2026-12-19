@@ -57,6 +57,27 @@ After recovery, retry the import with no injection. Assert:
 Two groups means a leftover was counted as success or the retry did not check what the failed
 attempt left.
 
+## 5. Verdicts
+
+Each example ends in one verdict line that names the state it rests on, not the error alone:
+
+> Before the first write: PASS when the error appears, the layer list equals `before.json`, the
+> selection is `["logo"]` and no object carries `attempt: a1`. FAIL on any `a1` object.
+
+> Midway: PASS when the error appears, both `a1` objects are gone, the layer list equals
+> `before.json` and the selection is `["logo"]`. FAIL when either `a1` object remains, even with
+> the expected error.
+
+> During commit: PASS when all six `a1` objects are gone and the selection is `["logo"]`. FAIL
+> on an empty selection or any remaining `a1` object.
+
+> Cleanup that fails: PASS when the report does not claim a complete rollback, names `outline`
+> (id 7, attempt a1), states the selection, and its recovery action leaves zero `a1` objects when
+> run. FAIL on a report of "rolled back" with an `a1` object still in the document.
+
+> Retry: PASS on exactly one `badge-01` group stamped `a2`, zero `a1` objects, `note` and `logo`
+> unchanged, and the new group selected. FAIL on two groups.
+
 ## Negative control
 
 Disable cleanup (make it return without deleting) and rerun the midway row. The expected error

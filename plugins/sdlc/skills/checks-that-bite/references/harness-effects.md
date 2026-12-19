@@ -59,6 +59,28 @@ Use a representative integration check when the claim is about the replaced mech
 (caching, time, permissions, asset resolution), or when a fixture's replacement could flip the
 result. A unit check with the fixture still covers the logic around the mechanism.
 
+## 4. Verdicts
+
+Each example ends in one verdict line. Behavior the run did not observe is named UNVERIFIED with
+the check that would observe it.
+
+> Claim (cache-only export makes no new requests): PASS on run A when `warm.png` is in the export
+> and the server counts after export are 1 and 1. The evidence is the server's counter, with run
+> A's configuration recorded.
+
+> Run B: not a product verdict. Recorded as a harness limitation: with interception on,
+> `warm.png` missed the cache in the recorded engine and version.
+
+> Browser behavior (request interception disables the HTTP cache): UNVERIFIED beyond the one
+> engine and version run B used. Neither run observed the browser's cache itself, only its
+> effect on the export; other engines, versions and the headed mode were not run. Outstanding
+> check: repeat runs A and B in each engine and mode the claim covers and record the server count
+> and the export contents per run.
+
+> Fake clocks, mocked permission prompts, development-only assets: UNVERIFIED for any claim about
+> real ordering, the deny path, or the built bundle until the paired real-clock run, real-prompt
+> check, or built-output run named in section 3 has been observed.
+
 ## Negative control
 
 The variable that bites is whether the export hits the network. Make the export ignore the cache
