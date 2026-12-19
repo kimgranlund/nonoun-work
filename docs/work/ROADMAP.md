@@ -9,23 +9,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: simulated cross-account transfer proof | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1134-t1134) |
 | T-1140 | [1140-wire-proof-checks](https://github.com/kimgranlund/nonoun-work/issues/340) | gates: run the six unwired proof checks | chore | L2 | P2 | none | 🟡 claimed |
 | T-1141 | [1141-system-atlas-maturity-example](https://github.com/kimgranlund/nonoun-work/issues/341) | system-atlas: capability-maturity example follows its diagram rules | chore | L1 | P2 | none | 🟡 claimed |
-| T-1142 | [1142-guidelines-ledger-uncovered-entry](https://github.com/kimgranlund/nonoun-work/issues/342) | brand-design: a new uncovered live entry drops a verified domain | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1099 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 5
+- claimed: 4
   - T-1115 dev-tools: embedded-app verification in browser-extension-verify (1115-embedded-app-verify-skill), claimed by nonoun-author 2026-12-19
   - T-1134 code-projects: simulated cross-account transfer proof (1134-code-projects-live-account-transfer), claimed by nonoun-author 2026-12-19, branch lane/T-1134-t1134
   - T-1140 gates: run the six unwired proof checks (1140-wire-proof-checks), claimed by nonoun-author 2026-12-19
   - T-1141 system-atlas: capability-maturity example follows its diagram rules (1141-system-atlas-maturity-example), claimed by nonoun-author 2026-12-19
-  - T-1142 brand-design: a new uncovered live entry drops a verified domain (1142-guidelines-ledger-uncovered-entry), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1098
+- done: 1099
 - dropped: 31
 
 ## Open follow-ups
