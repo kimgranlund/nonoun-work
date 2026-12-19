@@ -5,13 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1159 | [1159-literal-pickup-branch](https://github.com/kimgranlund/nonoun-work/issues/359) | bug: code-projects: preserve literal branch names in pickup | bug | L2 | P3 | none | 🔵 ready |
+| T-1160 | [1160-bench-verdict-parser](https://github.com/kimgranlund/nonoun-work/issues/360) | bug: sdlc: count canonical verifier results in benchmarks | bug | L2 | P3 | none | 🔵 ready |
 
 Closed: 1119 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 2
+  - T-1159 bug: code-projects: preserve literal branch names in pickup (1159-literal-pickup-branch)
+  - T-1160 bug: sdlc: count canonical verifier results in benchmarks (1160-bench-verdict-parser)
 - claimed: 0
 - paused: 0
 - blocked: 0
