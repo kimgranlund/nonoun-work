@@ -7,9 +7,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
-| T-1136 | [1136-design-browser-foreground-checks](https://github.com/kimgranlund/nonoun-work/issues/336) | design: verify the browser suite in bounded foreground runs | chore | L3 | P2 | T-1120 | 🟡 claimed |
 
-Closed: 1096 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1097 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -17,11 +16,10 @@ Closed: 1096 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 1
-  - T-1136 design: verify the browser suite in bounded foreground runs (1136-design-browser-foreground-checks), claimed by nonoun-author 2026-12-18
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1096
+- done: 1097
 - dropped: 31
 
 ## Open follow-ups
@@ -57,3 +55,4 @@ Closed: 1096 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:70: note: removing only the `srv.server_close` callback does not turn any check red, because the unreferenced server is garbage collected and its socket closes. The listener checks bite only when the shutdown and close teardown are both gone. Acceptable for an example. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: The process deviation check (redck.py deviations) printed no lines for this build. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: .sdlc/runtime/tasks/1126-app-as-cli-recording-proof has no builder-*.md and the ticket handoff has no `## Outcome`, so the "observed results" record for independent review lives only in the script's output and the replay.md bullet; write the Outcome with the commands and 37/37 result at close. (from T-1126: app-as-cli: verify recording privacy and safe replay (2026-12-18))
+- decide: `plugins/design/AGENTS.md:74` carried from try 1: the only place that names `scripts/test-design-browser.sh`; no gate or CI job runs it. (from T-1136: design: verify the browser suite in bounded foreground runs (2026-12-19))
