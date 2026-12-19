@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `design`: `explore-variants` adds `references/combine.md`, a worked example for a `combine` request that keeps shared state once and compares only the navigation left open (T-1092; #249).
 - Docs: a live Codex run shows Codex leaves the plugin-root and arguments placeholders in skill bodies unexpanded, and that `$<plugin>:<skill>` loads a user-only skill that stays off the implicit listing (T-1088).
 
 ## [1.0.57] - 2026-12-18
