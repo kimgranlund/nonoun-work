@@ -795,3 +795,15 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1102: context-system: lean repo profile and authored task indexes (2026-12-18)
 
 - note: `fixtures/lean-repo/` has no `CLAUDE.md` or `AGENTS.md` under source folders, and `tests/test_lean_profile.py` asserts that. The #266 issue item "run a refresh on the example" has no criterion in the handoff, so it was not judged.
+
+## T-1096: checks-that-bite: simulated vs native, rollback and retry, harness effects (2026-12-18)
+
+- note: `redck.py deviations` printed no `process deviation:` lines, and no `(red)` criteria exist in the handoff.
+- note: plan gate "route from the skill, link evidence example from checking-rules, keep the #270 release guide": met. SKILL.md:82-88 routes all three; checking-rules/SKILL.md:66 still carries release-artifact.md and :67-68 adds the new link.
+- note: plan gate "#257 artifact and claim per leg, stubbed Undo proves invocation, native compares document before import and after Undo, outstanding check named": met. simulated-vs-native.md sections 2 to 4.
+- note: plan gate "#259 item label-1 with a reused asset, matching #273": partly met. The example uses `badge-01` (build) not `label-1`, and has no reused asset (grep for asset in rollback-retry.md finds nothing). Failure injection at three points, attempt-scoped cleanup, cleanup-failure report, single retry result are met.
+- note: plan gate "#261 cacheable and no-store assets, warm cache, cache-only export, repeat with interception, record browser and harness settings, fake clocks, mocked prompts, dev-only assets": met. harness-effects.md sections 1 to 3.
+- note: plan gate "distinct verdict per example": partly met. simulated-vs-native.md has an explicit verdict table and UNVERIFIED text; rollback-retry.md and harness-effects.md state expected results and a negative control but no verdict statement.
+- note: plan gate "disabled cleanup leaves an orphan despite the expected error; cache check catches an unexpected request": met. rollback-retry.md and harness-effects.md "Negative control" sections (two a1 objects remain; warm.png server count rises to 2). These are described, not observed runs; the verifier did not execute them (reference docs, no harness).
+- note: plan gate "identify unobserved browser behavior explicitly": not met. harness-effects.md names no unobserved browser behavior (no "unverified" or "not observed" wording).
+- note: plan gate "command run: check.sh --changed, prompt_lint, check-packaging, git diff --check": met. All four rc 0 (git diff --check empty).

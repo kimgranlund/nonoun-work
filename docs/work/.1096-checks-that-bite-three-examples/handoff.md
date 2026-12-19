@@ -3,7 +3,7 @@ id: T-1096
 issue: 271
 title: "checks-that-bite: simulated vs native, rollback and retry, harness effects"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: [T-1095]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,22 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `plugins/sdlc/skills/checking-rules/SKILL.md` or its reference cross-links the simulated-versus-native example.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` passes.
 - `python3 plugins/sdlc/scripts/prompt_lint.py` and `python3 scripts/check-packaging.py` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 1a2f704a1266
+- Changed: see commits
+- Commits: 04846e1 T-1096: checks-that-bite worked examples for simulated vs native, rollback and harness effects; ed29635 T-1096: record lane T-1096-t1096
+- Check: 1 SKILL.md links each of the three examples and each example states its negative control: pass
+- Check: 2 checking-rules cross-links the simulated-versus-native example: pass
+- Check: 3 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` passes: pass
+- Check: 4 `prompt_lint.py` and `check-packaging.py` pass: pass
+- Follow-up: note: redck.py deviations printed no process deviation: lines, and no red... -> notes.md
+- Follow-up: note: plan gate "route from the skill, link evidence example from... -> notes.md
+- Follow-up: note: plan gate "#257 artifact and claim per leg, stubbed Undo proves... -> notes.md
+- Follow-up: note: plan gate "#259 item label-1 with a reused asset, matching #273"... -> notes.md
+- Follow-up: note: plan gate "#261 cacheable and no-store assets, warm cache... -> notes.md
+- Follow-up: note: plan gate "distinct verdict per example": partly met -> notes.md
+- Follow-up: note: plan gate "disabled cleanup leaves an orphan despite the expected... -> notes.md
+- Follow-up: note: plan gate "identify unobserved browser behavior explicitly": not met -> notes.md
+- Follow-up: note: plan gate "command run: check.sh --changed, prompt_lint... -> notes.md
