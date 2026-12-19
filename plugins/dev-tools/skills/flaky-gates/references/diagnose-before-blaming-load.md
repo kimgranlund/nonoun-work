@@ -84,7 +84,7 @@ Then two controlled legs, each changing one factor:
 | Leg | Holds | Changes | shared-writer | pressure | readiness |
 | --- | --- | --- | --- | --- | --- |
 | A | 4 workers, load 2 | output from shared to per-worker | green | red, 2 of 4 | red |
-| B | 4 workers, per-worker output | load 0, then load 3 | green, green | green, then red 3 of 4 | red, red |
+| B | 4 workers, per-worker output | load 0, then load 3 | not run (settled at leg A) | green, then red 3 of 4 | red, red |
 
 Verdicts, as the script prints them:
 - shared-writer: shared mutable output. Leg A turns it green at the same concurrency.
