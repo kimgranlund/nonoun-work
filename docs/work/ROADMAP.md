@@ -8,13 +8,33 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1090 | [1090-ui-colors-host-contrast](https://github.com/kimgranlund/nonoun-work/issues/251) | ui-colors: contrast against light and dark hosts | feature | L2 | P2 | none | 🟡 claimed |
 | T-1093 | [1093-ui-geometry-narrow-panels](https://github.com/kimgranlund/nonoun-work/issues/254) | ui-geometry: narrow panels stable under long labels and feedback | feature | L2 | P2 | none | 🟡 claimed |
 | T-1094 | [1094-ui-geometry-superellipse-nesting](https://github.com/kimgranlund/nonoun-work/issues/255) | ui-geometry: measure nested superellipse corners | spike | L3 | P2 | none | 🟡 claimed |
+| T-1095 | [1095-checking-rules-release-artifact](https://github.com/kimgranlund/nonoun-work/issues/270) | checking-rules: verify the packaged artifact through installation | feature | L2 | P1 | none | 🔵 ready |
+| T-1096 | [1096-checks-that-bite-three-examples](https://github.com/kimgranlund/nonoun-work/issues/271) | checks-that-bite: simulated vs native, rollback and retry, harness effects | feature | L2 | P1 | none | 🔵 ready |
+| T-1097 | [1097-architect-contracts-and-permissions](https://github.com/kimgranlund/nonoun-work/issues/272) | architect: contract versions and permission lifecycle | feature | L2 | P1 | none | 🔵 ready |
+| T-1098 | [1098-plan-verification-pipeline-fidelity](https://github.com/kimgranlund/nonoun-work/issues/273) | plan-verification: trace fidelity through a pipeline | feature | L2 | P2 | none | 🔵 ready |
+| T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🔵 ready |
+| T-1100 | [1100-context-route-reachability](https://github.com/kimgranlund/nonoun-work/issues/275) | context-system: guidance reachability from the canonical entry | feature | L2 | P1 | none | 🔵 ready |
+| T-1101 | [1101-context-fragment-links](https://github.com/kimgranlund/nonoun-work/issues/276) | context-system: validate local Markdown and HTML fragments | feature | L2 | P2 | T-1100 | 🔵 ready |
+| T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100 | 🔵 ready |
+| T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
+| T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
 
 Closed: 1052 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 10
+  - T-1095 checking-rules: verify the packaged artifact through installation (1095-checking-rules-release-artifact)
+  - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples)
+  - T-1097 architect: contract versions and permission lifecycle (1097-architect-contracts-and-permissions)
+  - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity)
+  - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
+  - T-1100 context-system: guidance reachability from the canonical entry (1100-context-route-reachability)
+  - T-1101 context-system: validate local Markdown and HTML fragments (1101-context-fragment-links)
+  - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes)
+  - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
+  - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
 - claimed: 3
   - T-1090 ui-colors: contrast against light and dark hosts (1090-ui-colors-host-contrast), claimed by nonoun-author 2026-12-18
   - T-1093 ui-geometry: narrow panels stable under long labels and feedback (1093-ui-geometry-narrow-panels), claimed by nonoun-author 2026-12-18
