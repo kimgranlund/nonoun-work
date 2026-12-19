@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `brand-design`: `brand-guidelines`' loop adds mark variants and true knockouts (a production table per variant, four-ground previews kept out of exports, SVG and PNG alpha checked at tile, symbol and outside with painted white failing) and palette alternatives on the same artwork with a geometry check, through the new `scripts/mark_alpha.py` (T-1107; #283, #285).
 - `design`: `ui-kit-inspector`'s `check-jig.mjs` adds a `view` check: each control marked `data-jig-view` and a window resize must change the canvas yet leave the exported change set equal apart from documented volatile fields, with two failing fixtures (a proof background leaking into a fill, a view change resetting the edit) (T-1119; #310).
 - `sdlc`: `architect`'s contract-compatibility reference adds resource budgets (unit, scope, inclusive limit, stage and code per budget; unique-resource cost apart from per-use placements; producer and consumer share fixtures and reject before any host write), and `checks-that-bite` adds `references/resource-budgets.md` with paired boundary controls kept apart from empty-success (T-1122; #313).
 - `code-projects`: the `memory` skill adds an optional, read-only milestone review (`references/milestone-review.md`): each lesson gets an eight-field record and is kept local, linked to an existing issue, or drafted as a new proposal with private details stripped and nothing published without authorization (T-1118; #309).
