@@ -1127,6 +1127,21 @@ lgmk lg-c L1 T-0901
 printf '%s\n' '## Lane' '- lane: lean; point: before planning; reasons: chain chose lean' >"$sgrepo/.sdlc/lg-c/skips.md"
 rc=$(lgrun "$tmp/lg5" lg-c planner)
 [[ "$rc" == 0 ]] || fail "lane gate: planner after a recorded non-solo lane exited $rc, want 0: $(cat "$tmp/lg5")"
+# T-1154: conflicting lane records, the latest decides; a dry-run override proceeds without an attempt record.
+lgmk lg-cs L1 T-0902
+printf '%s\n' '## Lane' '- lane: lean; point: before planning' '- lane: solo; point: after replan' >"$sgrepo/.sdlc/lg-cs/skips.md"
+rc=$(lgrun "$tmp/lg6" lg-cs planner handoff.md SDLC_DRY_RUN=1)
+[[ "$rc" == 5 ]] || fail "lane gate: planner with solo as the latest of conflicting lane records exited $rc, want 5: $(cat "$tmp/lg6")"
+lgmk lg-cf L1 T-0903
+printf '%s\n' '## Lane' '- lane: solo; point: before planning' '- lane: full; point: after replan' >"$sgrepo/.sdlc/lg-cf/skips.md"
+rc=$(lgrun "$tmp/lg7" lg-cf planner handoff.md SDLC_DRY_RUN=1)
+[[ "$rc" == 0 ]] || fail "lane gate: planner with full as the latest of conflicting lane records exited $rc, want 0: $(cat "$tmp/lg7")"
+cp "$sgrepo/.sdlc/lg-cs/skips.md" "$tmp/lg-cs-skips"
+rc=$(lgrun "$tmp/lg8" lg-cs planner handoff.md SDLC_DRY_RUN=1 "SDLC_LANE_OVERRIDE=dry override")
+[[ "$rc" == 0 ]] || fail "lane gate: dry-run planner with SDLC_LANE_OVERRIDE exited $rc, want 0: $(cat "$tmp/lg8")"
+[[ -z "$(find "$sgrepo/.sdlc/lg-cs" -name '*.attempt.json' -o -name runs.jsonl)" && ! -e "$(rd "$sgrepo/.sdlc/lg-cs")" ]] \
+  || fail "lane gate: a dry-run override left an attempt record (or made its records dir)"
+cmp -s "$sgrepo/.sdlc/lg-cs/skips.md" "$tmp/lg-cs-skips" || fail "lane gate: a dry-run override wrote skips.md: $(cat "$sgrepo/.sdlc/lg-cs/skips.md")"
 # Stale input: lifecycle records the launch hash; run.sh flags a handoff that changed during the run.
 srepo="$tmp/srepo"
 mkdir -p "$srepo/.sdlc/s" "$tmp/sbin"
