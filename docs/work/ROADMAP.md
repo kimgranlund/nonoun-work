@@ -14,21 +14,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1131 | [1131-code-projects-inventory-boundaries](https://github.com/kimgranlund/nonoun-work/issues/331) | code-projects: validate only generated inventory rows | bug | L2 | P1 | T-1117, T-1123 | 🔵 ready |
 | T-1132 | [1132-code-projects-profile-resolution](https://github.com/kimgranlund/nonoun-work/issues/332) | code-projects: preserve undeclared layouts and local rules | bug | L2 | P1 | T-1117, T-1131 | 🔵 ready |
 | T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | T-1122, T-1130 | 🔵 ready |
-| T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | ⏳ proposed |
+| T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1085 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- ready: 6
+- proposed: 0
+- ready: 7
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1131 code-projects: validate only generated inventory rows (1131-code-projects-inventory-boundaries)
   - T-1132 code-projects: preserve undeclared layouts and local rules (1132-code-projects-profile-resolution)
   - T-1133 architect: exercise resource budgets at both boundaries (1133-sdlc-resource-budget-proof)
+  - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
 - claimed: 3
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
   - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof), claimed by nonoun-author 2026-12-18
