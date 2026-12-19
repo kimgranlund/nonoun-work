@@ -15,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1110 | [1110-flaky-gates-mutating-and-causes](https://github.com/kimgranlund/nonoun-work/issues/301) | flaky-gates: mutating checks and causes beyond contention | feature | L2 | P1 | none | 🟡 claimed |
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🔵 ready |
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
-| T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🔵 ready |
+| T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🟡 claimed |
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1117 | [1117-code-projects-context-profile](https://github.com/kimgranlund/nonoun-work/issues/315) | code-projects: follow the repository's context profile | feature | L2 | P1 | T-1102 | 🔵 ready |
 | T-1118 | [1118-code-projects-milestone-review](https://github.com/kimgranlund/nonoun-work/issues/316) | code-projects: optional milestone review of project lessons | feature | L2 | P2 | T-1117 | 🔵 ready |
@@ -32,7 +32,7 @@ Closed: 1065 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 19
+- ready: 18
   - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
@@ -41,7 +41,6 @@ Closed: 1065 done, 31 dropped (git log or .NNNN-* folders)
   - T-1109 brand-rubrics: unmeasured recognition apart from failed tests (1109-brand-rubric-unmeasured-recognition)
   - T-1112 closed-loop-run: portable offline deliverable example (1112-closed-loop-offline-deliverable)
   - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership)
-  - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill)
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1117 code-projects: follow the repository's context profile (1117-code-projects-context-profile)
   - T-1118 code-projects: optional milestone review of project lessons (1118-code-projects-milestone-review)
@@ -52,9 +51,10 @@ Closed: 1065 done, 31 dropped (git log or .NNNN-* folders)
   - T-1123 context-system: refresh generated index inventories (1123-context-inventory-refresh)
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
   - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
-- claimed: 2
+- claimed: 3
   - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity), claimed by nonoun-author 2026-12-18
   - T-1110 flaky-gates: mutating checks and causes beyond contention (1110-flaky-gates-mutating-and-causes), claimed by nonoun-author 2026-12-18
+  - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
 - done: 1065
