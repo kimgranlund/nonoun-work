@@ -19,7 +19,7 @@ It is a *clean, coherent* example (the "what good looks like" reference) — the
 Driven with no model agent — the ledger is the recorded output of the (model + designer) interaction; this replays the **deterministic** machinery the catalog gates:
 
 1. `guidelines-ledger validate` — the ledger is well-formed.
-2. `guidelines-ledger coverage` — **6/6 domains resolved** (proves supersession is honored: `color` resolves via the live `color-r2`).
+2. `guidelines-ledger coverage`: **6/6 domains started**, each at `direction chosen` with its open decisions (one choice per domain sets a direction, not a finished domain; supersession is honored: `color` counts one live choice, `color-r2`).
 3. `guidelines-ledger coherence` — surfaces the `constrains` edge.
 4. `guidelines-ledger assemble --apply` — writes the six per-domain corpus docs in their layers; the **superseded loud color is dropped, the restrained choice kept**.
 5. `corpus-provenance` — the assembled corpus is **clean** (every `sources:` resolves to the ledger; `contributors:` present): the build loop closes into the provenance gate.
