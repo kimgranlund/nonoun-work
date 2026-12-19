@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🟡 claimed |
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🟡 claimed |
 | T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🟡 claimed |
@@ -16,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1130 | [1130-badge-01-reconcile](https://github.com/kimgranlund/nonoun-work/issues/329) | sdlc references: one badge-01 definition and resource-budget pointer | chore | L1 | P3 | none | 🔵 ready |
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🔵 ready |
 
-Closed: 1081 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1082 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -29,13 +28,12 @@ Closed: 1081 done, 31 dropped (git log or .NNNN-* folders)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 3
-  - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership), claimed by nonoun-author 2026-12-18
+- claimed: 2
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1081
+- done: 1082
 - dropped: 31
 
 ## Open follow-ups
@@ -68,3 +66,5 @@ Closed: 1081 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/dev-tools/skills/app-as-cli/SKILL.md:3` main trigger phrases, not confirmed as asked. Of the five quoted `Use for` triggers before the ticket, three are kept verbatim and two are no longer quoted: "audit for a command kernel" (its words audit, command and kernel remain in the first sentence) and, at `plugins/dev-tools/skills/claude-code-projects/SKILL.md:3`, "set up this repo for cloud sessions" (the first sentence now starts "Set up a repo for Claude Code cloud sessions"). I compared quoted phrases only; unquoted wording also went ("handoff prompt" in `claude-code-projects`, "(one per branch)" in `git-bare-repo-setup`, "goals" in `skill-report-card`). Restoring the `app-as-cli` quote costs 30 characters and brings the total to 1999. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
 - decide: plan gate "Keep the combined dev-tools descriptions under 2,000 characters and leave room for #306", half met: the total is 1969 (criterion #3), which leaves 30 usable characters. #306 is T-1115 `embedded-app-verify` (`docs/work/1115-embedded-app-verify-skill/handoff.md`); its description cannot fit without more trims or a budget change, and this handoff's Context already says 33 free characters cannot hold a new one. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
 - decide: added check 2 (skip reported as unverified; outstanding command and environment; runtime coverage only from a recorded run; native prompt apart from simulated checks), partly met: `plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs:40` to 42 print the skip reason, the outstanding command and `runtime: unverified`, and `SKILL.md:90` says to claim runtime coverage only from a recorded run, but the skip output has no line that states the environment it ran in (three lines are all it prints). (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
+- decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:70: note: removing only the `srv.server_close` callback does not turn any check red, because the unreferenced server is garbage collected and its socket closes. The listener checks bite only when the shutdown and close teardown are both gone. Acceptable for an example. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
+- decide: The process deviation check (redck.py deviations) printed no lines for this build. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))

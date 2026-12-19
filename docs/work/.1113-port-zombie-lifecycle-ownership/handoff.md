@@ -3,7 +3,7 @@ id: T-1113
 issue: 304
 title: "port-zombie-sweep: owned lifecycle for disposable servers"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,25 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - SKILL.md links the prevention example, and the example states the unrelated-listener control.
 - Any added script runs from its stated command and leaves no listener behind (`lsof` or equivalent in the result).
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8733f6226075
+- Changed: see commits
+- Commits: 4ab3fb1 T-1113: port-zombie-sweep owned lifecycle for disposable servers; 481ccda T-1113: record lane T-1113-t1113
+- Check: 1 SKILL.md links the prevention example, and the example states the unrelated-listener control: pass
+- Check: 2 Any added script runs from its stated command and leaves no listener behind (lsof or equivalent i...: pass
+- Check: 3 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py... -> notes.md
+- Follow-up: decide: The process deviation check redck.py deviations printed no lines... -> notes.md
+- Follow-up: note: plan gate issue 304 comment "separate harness owns a long-running... -> notes.md
+- Follow-up: note: plan gate "cleanup at acquisition, single teardown path, bounded... -> notes.md
+- Follow-up: note: plan gate "subprocess keeps handle, run id, endpoint; abrupt-exit... -> notes.md
+- Follow-up: note: plan gate "probe control throughout, including after the read-only... -> notes.md
+- Follow-up: note: plan gate "swap expected markers to show open port alone gives a... -> notes.md
+- Follow-up: note: plan gate "all four exits leave zero owned listeners, control... -> notes.md
+- Follow-up: note: plan gate "report unsupported sweep checks separately; report... -> notes.md
+- Follow-up: note: maintainer safety check, bind: met -> notes.md
+- Follow-up: note: maintainer safety check, signals: met -> notes.md
+- Follow-up: note: maintainer safety check, sweep.py: met -> notes.md
+- Follow-up: note: source issue 295 acceptance checks four: met by the same evidence... -> notes.md
