@@ -37,6 +37,8 @@ Draft 3 to 5 numbered criteria from the goal's Done when and the tickets' own ac
 
 One line naming a state in which the measure reads red and the variable that makes it red. The cheapest: the `before` value sits on the wrong side of `target`. Otherwise name a mutation, per the `checks-that-bite` skill at `${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/SKILL.md`.
 
+When the outcome is an item carried through a pipeline (extract, encode, preview, import), use [the pipeline fidelity rubric](references/pipeline-fidelity.md): properties per boundary, both failures (extraction drops the outline, first differing at extract; only import flattens, first differing at import) and the edit-or-resize outcome check a matching preview cannot pass.
+
 ## 6. Return
 
 Return the four parts as lines in the order of the example, plus one `Why this plan` line with the measure command and its output. When no KPI exists for a measure worth keeping, add `propose K-file for <command>`, left to a ticket. A missing target or measure: one `AskUserQuestion` round with 2 to 4 reasoned options.
