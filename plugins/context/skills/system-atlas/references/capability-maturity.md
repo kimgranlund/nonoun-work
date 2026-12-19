@@ -101,7 +101,7 @@ Recompute all three views by ID:
 
 | View | C1 before | C1 after |
 |---|---|---|
-| Inventory | `[SHIPPED][SIM]`, path 1 the release record | `[IMPL][SIM]`, path 1 `app/save.js` at `a1b2c3d`, path 2 `test/save.test.js` |
+| Inventory | `[SHIPPED][SIM]`, path 1 the release record | `[IMPL][SIM]`, path 1 `app/save.js` at `a1b2c3d`, path 2 `demo/run-0412.log` (the save ran, file write simulated) |
 | Diagram | `C1 [SHIPPED][SIM] save a note` | `C1 [IMPL][SIM] save a note` |
 | Findings | none for C1 | 🟡 C1 shipped claim dropped: no release record or distributed artifact; demo `demo/run-0412.log` still passes with the file write simulated, which proves the code path, not the release |
 
