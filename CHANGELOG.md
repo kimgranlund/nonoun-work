@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `context`: `context-system` `check_links.py --fragments` checks local Markdown and HTML fragment links (GitHub-style heading slugs, explicit HTML ids, duplicate ids), drops query strings before path resolution, and marks dynamic targets unverified instead of running scripts, with `tests/test_check_fragments.py` (T-1101; #267).
 - `sdlc`: `checking-rules` adds `references/release-artifact.md`: verify the packaged artifact from source through generation, build, packaging and a clean install, with a drift check before any rewriting command and fixtures for an extra file and an older bundle (T-1095; #256).
 - `context`: `context-system` `check_links.py --routes [ENTRY]` checks every declared guidance file is reachable from the canonical entry by full path, ends on cycles and reports detached ones, with `tests/test_check_routes.py` (T-1100; #264).
 
