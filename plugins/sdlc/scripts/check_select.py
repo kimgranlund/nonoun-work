@@ -3,7 +3,8 @@
 
 Usage:
   check_select.py select <path>...        print the selected job names, one per line, in check.sh order
-  check_select.py changed [<base>]        the same for `git diff --name-only <base>` plus untracked files
+  check_select.py changed [<base>]        the same for `git diff --name-only --no-renames <base>` plus untracked
+                                          files (a rename lists both its old and new path)
   check_select.py prune <list dir> [<base>]
                                           check.sh --changed: delete the queued job files the changed paths
                                           do not select; exit 3 with `nothing to check` when none is left
@@ -184,9 +185,10 @@ def git(top, *args):
 
 
 def changed_paths(start, base='HEAD'):
-    """Repository-relative paths changed since base, plus untracked files."""
+    """Repository-relative paths changed since base, plus untracked files. --no-renames keeps both sides of a
+    rename whatever diff.renames says: the old path's job must still run (and fail on the missing file)."""
     top = git(start, 'rev-parse', '--show-toplevel').strip()
-    out = git(top, 'diff', '--name-only', base, '--').splitlines()
+    out = git(top, 'diff', '--name-only', '--no-renames', base, '--').splitlines()
     out += git(top, 'ls-files', '--others', '--exclude-standard', '--full-name').splitlines()
     return sorted(set(p for p in out if p)), top
 
@@ -302,7 +304,7 @@ def rerun(list_dir, plugin=PLUGIN, out=sys.stdout):
         return REFUSE_EXIT
     _, tree = snapshot(plugin)
     try:
-        paths = git(top, 'diff', '--name-only', rec.get('tree', ''), tree, '--').splitlines()
+        paths = git(top, 'diff', '--name-only', '--no-renames', rec.get('tree', ''), tree, '--').splitlines()
     except subprocess.CalledProcessError:
         print('rerun: refused: the recorded tree %s is gone; run check.sh or check.sh --fast' % rec.get('tree'),
               file=out)
@@ -347,9 +349,9 @@ def proof_cases(env):
     """[(case name, passed, output)] for check.sh --changed on throwaway repositories with and without dev-tools."""
     cases = []
 
-    def changed_run(top):
+    def changed_run(top, base='HEAD'):
         run_env = {k: v for k, v in env.items() if k != 'SDLC_BASE_SHA'}
-        r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), '--changed', 'HEAD',
+        r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), '--changed', base,
                             '--jobs', '1'], cwd=top, env=run_env, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
@@ -394,6 +396,26 @@ def proof_cases(env):
                           rc == 0 and 'changed: %s' % p in out and '%s: ok' % p in out, (rc, out)))
             subprocess.run(['git', '-C', top, 'checkout', '-q', '--', '.'], check=True)
         cases.append(('proofs: both jobs listed while dev-tools is present', set(PROOFS) <= set(jobs), jobs))
+        # A rename to a path no job names (T-1153): the old path still selects its job, which fails naming the
+        # missing file, staged against HEAD and committed against its parent, with rename detection on and off.
+        scripts = os.path.join(top, 'plugins', 'dev-tools', 'skills', 'app-as-cli', 'scripts')
+        for renames in ('true', 'false'):
+            subprocess.run(['git', '-C', top, 'config', '--local', 'diff.renames', renames], check=True)
+            for p in PROOFS:
+                subprocess.run(['git', '-C', top, 'mv', os.path.join(scripts, p + '.py'),
+                                os.path.join(scripts, p + '_moved.py')], check=True)
+                for where, base in (('staged', 'HEAD'), ('committed', 'HEAD^')):
+                    if where == 'committed':
+                        subprocess.run(['git', '-C', top, 'commit', '-qm', 'move', '--no-gpg-sign'], check=True,
+                                       env=env, stdout=subprocess.DEVNULL)
+                    rc, out = changed_run(top, base)
+                    cases.append(('proofs: %s rename of %s.py (diff.renames %s) fails its job by the old path'
+                                  % (where, p, renames), rc != 0 and 'changed: %s' % p in out and p + '.py' in out
+                                  and ('No such file' in out or "can't open file" in out), (rc, out)))
+                subprocess.run(['git', '-C', top, 'reset', '-q', '--hard', 'HEAD^'], check=True)
+                rc, out = changed_run(top)
+                cases.append(('proofs: %s.py restored after the rename (diff.renames %s) checks nothing'
+                              % (p, renames), rc == 0 and 'nothing to check (base HEAD)' in out, (rc, out)))
         with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'a') as fh:
             fh.write('y\n')
         rc, out = changed_run(top)
@@ -480,7 +502,8 @@ def selftest():
             shutil.copy(os.path.join(HERE, f), os.path.join(plug, 'scripts', f))
         env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t',
                    GIT_COMMITTER_EMAIL='t@t')
-        for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'base', '--no-gpg-sign']):
+        for args in (['init', '-q'], ['config', '--local', 'diff.renames', 'true'], ['add', '-A'],
+                     ['commit', '-qm', 'base', '--no-gpg-sign']):
             subprocess.run(['git', '-C', tmp] + args, check=True, env=env, stdout=subprocess.DEVNULL)
         sel, _ = selected_for('HEAD', plug)
         check('changed: a clean tree selects nothing', sel == [], sel)
@@ -506,6 +529,16 @@ def selftest():
         rc = prune(lst, 'HEAD', plug, buf)
         check('prune: nothing to check exits %d' % NOTHING_EXIT, rc == NOTHING_EXIT
               and 'nothing to check' in buf.getvalue() and os.listdir(lst) == [], buf.getvalue())
+        # A staged rename between two paths jobs name (T-1153): both owners are selected.
+        os.makedirs(os.path.join(plug, 'skills', 'decompose', 'scripts'))
+        subprocess.run(['git', '-C', tmp, 'mv', os.path.join(plug, 'scripts', 'cite_check.py'),
+                        os.path.join(plug, 'skills', 'decompose', 'scripts', 'coverage_check.py')], check=True)
+        sel, paths = selected_for('HEAD', plug)
+        check('changed: a rename between two owned paths selects both owners',
+              paths == [PREFIX + 'scripts/cite_check.py', PREFIX + 'skills/decompose/scripts/coverage_check.py']
+              and {'cite_check', 'coverage_check'} <= set(sel), (paths, sel))
+        subprocess.run(['git', '-C', tmp, 'reset', '-q', '--hard'], check=True)
+        os.makedirs(os.path.join(plug, 'skills'), exist_ok=True)  # the reset pruned the emptied folders
 
         # check.sh --changed with no base diffs against SDLC_BASE_SHA when it is set (T-0987): a committed
         # change is still selected, and with the variable unset the default HEAD finds nothing.
@@ -594,6 +627,17 @@ def selftest():
         rc, left, text = try_rerun()
         check('rerun: a record from a tip that is not an ancestor refuses', rc == REFUSE_EXIT
               and 'not an ancestor of HEAD' in text, text)
+        # A rename since a saved record (T-1153): the old path's job is rerun, the earlier failure is kept and
+        # the record's fast tier still leaves out the full jobs.
+        sha4, tree4 = snapshot(plug)
+        write_record(results([(n, 1 if n == 'roots' else 0) for n in names]), 'fast', sha4, tree4, plugin=plug)
+        os.makedirs(os.path.join(tmp, 'docs'), exist_ok=True)
+        subprocess.run(['git', '-C', tmp, 'mv', os.path.join(plug, 'scripts', 'cite_check.py'),
+                        os.path.join(tmp, 'docs', 'cite_check_moved.py')], check=True)
+        rc, left, text = try_rerun()
+        check('rerun: a rename since the record reruns the old path\'s job and keeps the earlier failure',
+              rc == 0 and left == ['cite_check', 'roots', 'check.py'] and 'tickets' not in left, (left, text))
+        subprocess.run(['git', '-C', tmp, 'reset', '-q', '--hard'], check=True)
     finally:
         os.environ.pop('SDLC_CHECK_RECORD', None)
         shutil.rmtree(tmp, ignore_errors=True)
