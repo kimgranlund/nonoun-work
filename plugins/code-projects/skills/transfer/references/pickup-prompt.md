@@ -2,6 +2,8 @@
 
 Paste as the first message on the target. Fill every bracket or delete its line; keep each step checkable. It holds moment-in-time state, so save it only in an authorized location outside the repository. Omit private details and credentials.
 
+Inside the parenthesized checkout chain, each placeholder is a shell word: fill it with the value in single quotes so Bash passes it to Git as data, not text to expand. A branch named `feature/price$USD` goes in as `git fetch origin 'feature/price$USD'`; unquoted, Bash expands `$USD` and Git fetches `feature/price` or fails. Write a single quote inside a value as `'\''`. Outside the chain, write the remote, branch and SHA as plain text.
+
 ```
 Pick up [project] here. Use the repository and this prompt. Confirm any host access you need.
 
