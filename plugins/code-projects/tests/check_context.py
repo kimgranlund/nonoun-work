@@ -7,13 +7,26 @@ Standard library only, so it runs where the Context plugin is not installed. It 
     check_context.py ROOT --setup         list the files setup would create for that profile; writes nothing
     check_context.py ROOT --remember FACT memory off: append FACT to the one designated Facts home, once
 
-Profile: the lean repository profile when the root AGENTS.md says it follows it, otherwise the full layout (the
-skill's existing defaults). An INDEX.md declares its role on its first line (`<!-- index: authored -->` or
+Profile, one resolution for setup and the check. A folder's entry files (AGENTS.md, CLAUDE.md, CONTEXT.md) declare a
+profile for that folder and its subtree when one sentence on one line affirms it with a closed form, "follows", "uses",
+"adopts", or a subject (repository, repo, project, folder, package, tree, fixture) then "on", "for" or "in", followed
+by "the lean repository profile" or "the full layout": `This repository follows the lean repository profile.` or
+`Synthetic fixture for the full layout:`. Anything else is a mention and declares nothing: a negation or pointer before
+the name (`Do not use the lean repository profile.`, `See ... for the lean repository profile.`), a bare preposition
+(`required in the full layout`), text in quotes, backticks, code fences or a `>` quote. The root's declaration sets the
+profile; with none, a root with an entry file (AGENTS.md, CLAUDE.md, CONTEXT.md, INDEX.md) is an existing layout kept
+as it is (routes, reachability and inventories are checked; only the root AGENTS.md is required), and a root with none
+is a new project on the full layout. A nearer folder's declaration owns its subtree
+(full: that folder needs an INDEX.md; lean: it needs none) and is reported as an override; its siblings keep the root's
+rule. Two different declarations for one folder are the person's decision. Nothing is ever migrated.
+
+An INDEX.md declares its role on its first line (`<!-- index: authored -->` or
 `<!-- index: generated; source: GLOB; ... -->`); an undeclared one is a generated contents list. A generated index
 with `<!-- generated:begin -->` and `<!-- generated:end -->` lines owns only the rows between them (the block Context's
 refresh_inventory.py rewrites); links outside it are authored routes, checked for reach but never counted as rows.
 Without markers the whole document is the list. Either way the expected rows are the files GLOB matches, sorted.
-Exit 0 pass, 1 a check failed, 2 a decision for the person (an ambiguous Facts home); nothing is written on 1 or 2.
+Exit 0 pass, 1 a check failed, 2 a decision for the person (conflicting profile declarations for one folder, or an
+ambiguous Facts home); nothing is written on 1 or 2.
 """
 import argparse
 import re
@@ -26,10 +39,86 @@ FACTS = re.compile(r'^## Facts\s*$', re.M)
 BEGIN, END = '<!-- generated:begin -->', '<!-- generated:end -->'
 
 
-def profile(root):
-    entry = root / 'AGENTS.md'
-    text = entry.read_text(encoding='utf-8') if entry.is_file() else ''
-    return 'lean' if 'lean repository profile' in text.lower() else 'full'
+ENTRY = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md')
+NAMES = {'lean repository profile': 'lean', 'full layout': 'full'}
+LABEL = {'lean': 'lean repository profile', 'full': 'full layout'}
+SUBJECT = r'(?:repository|repo|project|folder|package|subtree|tree|fixture)'
+DECLARE = re.compile(r'\b(?:follows?|following|uses?|using|adopts?|' + SUBJECT + r'\s+(?:is\s+)?(?:on|for|in))\s+the\s+'
+                     r'(lean repository profile|full layout)\b', re.I)
+NEGATED = re.compile(r"\b(?:not|no|never|without|instead|rather|except|nor|avoids?)\b|n't\b", re.I)
+MENTION = re.compile(r'\b(?:see|defined|defines|definition|describes?|described|examples?|e\.g)\b', re.I)
+QUOTED = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d|`[^`\n]*`')
+
+
+class Resolution:
+    """The profile for the root (lean, full or existing), the folder overrides and any conflicts."""
+
+    def __init__(self, kind, scopes, overrides, conflicts):
+        self.kind, self.scopes, self.overrides, self.conflicts = kind, scopes, overrides, conflicts
+
+    def effective(self, folder):
+        """The profile that governs a folder: its nearest declaring ancestor's, else the root's."""
+        for f in (folder, *folder.parents):
+            if f in self.scopes:
+                return self.scopes[f][0]
+        return self.kind
+
+
+def declarations(folder, root):
+    """(profile, path:line) for each affirmative declaration in a folder's entry files."""
+    found = []
+    for name in ENTRY:
+        path = folder / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding='utf-8')
+        text = re.sub(r'```.*?```', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+        for number, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith('>'):
+                continue
+            for sentence in re.split(r'(?<=[.!?:;])\s+', QUOTED.sub('', line)):
+                for m in DECLARE.finditer(sentence):
+                    if NEGATED.search(sentence[:m.start()]) or MENTION.search(sentence[:m.start()]):
+                        continue
+                    found.append((NAMES[m.group(1).lower()], f'{path.relative_to(root).as_posix()}:{number}'))
+    return found
+
+
+def folders(root):
+    return [d for d in sorted(root.rglob('*')) if d.is_dir()
+            and not any(p.startswith('.') or p == 'node_modules' for p in d.relative_to(root).parts)]
+
+
+def resolve(root):
+    scopes, conflicts = {}, []
+    for folder in [root, *folders(root)]:
+        found = declarations(folder, root)
+        if len({kind for kind, _ in found}) > 1:
+            conflicts.append((folder, found))
+        elif found:
+            scopes[folder] = found[0]
+    if root in scopes:
+        kind = scopes[root][0]
+    else:
+        kind = 'existing' if any((root / name).is_file() for name in (*ENTRY, 'INDEX.md')) else 'full'
+    res = Resolution(kind, scopes, [], conflicts)
+    for folder in sorted(f for f in scopes if f != root):
+        if scopes[folder][0] != res.effective(folder.parent):
+            res.overrides.append((folder, *scopes[folder]))
+    return res
+
+
+def report(root, res):
+    """Print the decision or the overrides; True when the person must decide first."""
+    for folder, found in res.conflicts:
+        scope = f'{folder.relative_to(root).as_posix()}/' if folder != root else 'the root'
+        named = '; '.join(f'{LABEL[kind]} at {where}' for kind, where in found)
+        print(f'ASK conflicting profile declarations for {scope}: {named}. Keep one declaration for that folder and '
+              f'rerun; nothing written')
+    for folder, kind, where in res.overrides:
+        print(f'NOTE override {folder.relative_to(root).as_posix()}/: {LABEL[kind]} ({where}); '
+              f'the rest of the tree keeps its own rule')
+    return bool(res.conflicts)
 
 
 def links(path):
@@ -93,8 +182,8 @@ def named(index):
     return {target.split('/')[0] for _, target in links(index)}
 
 
-def check(root):
-    kind = profile(root)
+def check(root, res=None):
+    res = res or resolve(root)
     seen, errors = reachable(root)
     docs = sorted(p for p in root.rglob('*.md') if p.name in ('INDEX.md', 'CONTEXT.md', 'INVENTORY.md'))
     for doc in docs:
@@ -116,18 +205,25 @@ def check(root):
             elif what == 'undeclared' and doc.parent != root:
                 for name in sorted(set(entries(doc.parent)) - named(doc)):
                     errors.append(f'ERROR index-misses {rel}: {name}')
-    for missing in setup_plan(root):
-        errors.append(f'ERROR missing {missing}: the {kind} layout requires it')
-    return kind, errors
+    for missing in setup_plan(root, res):
+        root_entry = missing == 'AGENTS.md' and res.kind != 'full'
+        why = 'every profile routes from it' if root_entry else 'the full layout requires it'
+        errors.append(f'ERROR missing {missing}: {why}')
+    return res.kind, errors
 
 
-def setup_plan(root):
-    """Files the profile requires that do not exist. The lean profile requires none beyond the root entry."""
+def setup_plan(root, res=None):
+    """Files the resolved rules require that do not exist. Lean and an existing layout require none beyond the root
+    entry; the full layout adds the root INDEX.md and CONTEXT.md and an INDEX.md per top-level folder it governs; a
+    nested full override adds an INDEX.md to its own folder."""
+    res = res or resolve(root)
     need = ['AGENTS.md']
-    if profile(root) == 'full':
+    if res.kind == 'full':
         need += ['INDEX.md', 'CONTEXT.md']
-        need += [f'{d.name}/INDEX.md' for d in sorted(root.iterdir()) if d.is_dir() and not d.name.startswith('.')]
-    return [n for n in need if not (root / n).exists()]
+        need += [f'{d.name}/INDEX.md' for d in sorted(root.iterdir())
+                 if d.is_dir() and not d.name.startswith('.') and res.effective(d) == 'full']
+    need += [f'{f.relative_to(root).as_posix()}/INDEX.md' for f, kind, _ in res.overrides if kind == 'full']
+    return [n for n in dict.fromkeys(need) if not (root / n).exists()]
 
 
 def remember(root, fact):
@@ -159,11 +255,14 @@ def main(argv=None):
     root = args.root.resolve()
     if args.remember:
         return remember(root, args.remember)
+    res = resolve(root)
+    if report(root, res):
+        return 2
     if args.setup:
-        plan = setup_plan(root)
-        print(f'profile {profile(root)}: ' + (', '.join(f'would create {p}' for p in plan) if plan else 'nothing to create'))
+        plan = setup_plan(root, res)
+        print(f'profile {res.kind}: ' + (', '.join(f'would create {p}' for p in plan) if plan else 'nothing to create'))
         return 0
-    kind, errors = check(root)
+    kind, errors = check(root, res)
     for e in errors:
         print(e)
     print(f'{"FAIL" if errors else "PASS"} profile {kind}: {len(errors)} error(s)')

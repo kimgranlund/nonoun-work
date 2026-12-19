@@ -1,6 +1,6 @@
 # Code Projects maintenance
 
-Read [repository guidance](../../AGENTS.md) first. This plugin ships four skills for setting up and running a Claude Code project. It has no hooks, subagents, runtime scripts, model mapping or SDLC dependency; `tests/` holds the context-profile fixtures (lean and full layout) and the reference route check the skills describe, which no skill runs at runtime.
+Read [repository guidance](../../AGENTS.md) first. This plugin ships four skills for setting up and running a Claude Code project. It has no hooks, subagents, runtime scripts, model mapping or SDLC dependency; `tests/` holds the context-profile fixtures (lean and full layout, with the existing-layout, override and conflict cases built from them) and the reference route check the skills describe, which no skill runs at runtime.
 
 | Skill | Use | Source (2026-12-17) |
 |---|---|---|
