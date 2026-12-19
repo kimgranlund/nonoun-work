@@ -127,7 +127,7 @@ def check_pickup(pickup, marker):
     at = [line.find(step) for step in STEP_ORDER]
     if -1 in at or at != sorted(at):
         raise AssertionError('pickup steps are not fetch, then SHA check, then checkout')
-    if SHA_GATE.format(sha=found['sha']) not in line:
+    if not any(SHA_GATE.format(sha=word) in line for word in (found['sha'], f"'{found['sha']}'")):
         raise AssertionError('pickup checkout is not gated on the pickup SHA')
     return found['remote'], found['branch'], found['sha']
 
@@ -340,6 +340,22 @@ class TransferProof(unittest.TestCase):
                 fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha, template=broken)
         self.assertEqual(fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha, template=template),
                          fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha))
+
+    def test_quoted_and_bare_sha_both_pass_the_pickup_check(self):
+        url, branch = self.bare.as_uri(), PRICE_BRANCH
+        bare = fill_pickup(url, branch, self.price_sha)
+        quoted_steps = checkout_steps(f"'{url}'", f"'{branch}'", f"'{self.price_sha}'")
+        quoted = bare.replace(template_chain(bare), quoted_steps)
+        self.assertNotEqual(quoted, bare)
+        self.assertIn(f"= '{self.price_sha}' &&", quoted)
+        self.assertIn(f'= {self.price_sha} &&', bare)
+        self.assert_branch_checkout(quoted_steps, self.price_sha, 'tests/test_price.py', 'run-quoted-sha')
+        for pickup in (bare, quoted):
+            self.assertEqual(check_pickup(pickup, self.marker), (url, branch, self.price_sha))
+        mismatch = bare.replace(template_chain(bare), checkout_steps(f"'{url}'", f"'{branch}'", f"'{self.sha}'"))
+        with self.assertRaisesRegex(AssertionError, 'not gated on the pickup SHA'):
+            check_pickup(mismatch, self.marker)
+        self.assert_source_and_remote_unchanged()
 
     def test_rendered_pickup_orders_fetch_check_checkout(self):
         pickup = fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha)
