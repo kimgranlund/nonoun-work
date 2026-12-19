@@ -83,8 +83,8 @@ Each over-limit fixture trips exactly one bound, so its first rejection point is
 | B2 bytes over | B1 plus one ASCII space in `label` | R1: 65,537 bytes (22,537 characters) | reject at R1, before parsing |
 | N1 wide | root plus 63 children, depth 1 | R2: 64 nodes | pass |
 | N2 too wide | root plus 64 children, depth 1 | R2: 65 nodes | reject at R2 |
-| D1 deep | a chain whose deepest node is at depth 8 (9 nodes) | R3: 8 | pass |
-| D2 too deep | the same chain one level deeper (10 nodes) | R3: 9 | reject at R3 |
+| D1 deep | a chain whose deepest node is at depth 8 (9 nodes on the path, 12 with the other badge children) | R3: 8 | pass |
+| D2 too deep | the same chain one level deeper (10 nodes on the path, 13 in all) | R3: 9 | reject at R3 |
 | G1 geometry at limit | 4 vectors of 256 points | R4: 256 each; R5: 1,024 | pass |
 | G2 geometry over | 5 vectors of 256 points, each valid alone | R5: 1,280 | reject at R5 |
 | G3 one vector over | 1 vector of 257 points | R4: 257 | reject at R4 |
@@ -95,33 +95,56 @@ Each over-limit fixture trips exactly one bound, so its first rejection point is
 | A4s A4, subset | A4 with the `ring.png` placement deselected before commit | R7: 100 | pass |
 | A5 one large asset | one 11 x 10 asset | R6: 110 | reject at R6 |
 
+Exact pairs that the table above leaves implicit, so every bound has an at-limit case and a one-over case: G4 (one vector of 256 points, pass) against G3; G5 (4 vectors of 256 plus a fifth of 1 point, R5: 1,025, reject at R5 only) against G1; A6 (`star.svg` at 101 x 1, R6: 101, reject at R6) against A1; A7 (`star.svg` 10 x 10 plus `ring.png` 5 x 10, R7: 150, pass) and A8 (`ring.png` at 51 x 1, R7: 151, reject at R7 only); B2s (B2 with the `star.svg` placement deselected on import, after the whole buffer arrived: still rejected at R1, 0 parses).
+
 The document for A4 is about 1 KB; the bytes say nothing about the 200 decoded pixels. B2 under a deselection stays rejected, because R1 runs before there is anything to select.
 
 ### 8. Trace at producer and consumer
 
-Run every fixture through both sides. A diagnostic names the code, the bound, the unit, the observed use, the limit, where it was found and what to do, for example: `LIMIT_DECODED_PIXELS: 200 decoded pixels over the limit of 150 (star.svg 100, ring.png 100). Deselect or remove an asset, or reduce its size.`
+Run every fixture through both sides. The runnable example [resource_budget_example.py](resource_budget_example.py) does (`CLAUDE_PLUGIN_ROOT` is the sdlc plugin folder; set it when the host has not):
 
-| Fixture | First rejection, producer | First rejection, consumer | Parses | Decodes | Host writes | Remediation |
-|---|---|---|---|---|---|---|
-| B1 | none | none | 1 | 1 | 1 | none |
-| B2 | before writing the file | before parsing | 0 | 0 | 0 | shorten `label` by one byte or more |
-| N2 | before serializing | before materializing | 1 | 0 | 0 | remove a node, or group children |
-| D2 | before serializing | before materializing | 1 | 0 | 0 | flatten one level |
-| G2 | before serializing | before building geometry | 1 | 0 | 0 | simplify or remove a vector (256 points over) |
-| G3 | before serializing | before building geometry | 1 | 0 | 0 | simplify the vector to 256 points |
-| A1 | none | none | 1 | 1 | 1 | none |
-| A3 | before serializing | before materializing | 1 | 0 | 0 | move a placement to another layer, or remove one |
-| A4 | before serializing | after reading headers, before any decode buffer | 1 | 0 | 0 | deselect or shrink an asset (50 pixels over) |
-| A4s | none | none | 1 | 1 | 1 | none |
+```
+python3 -B "${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py"
+python3 -B "${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py" --self-test
+```
+
+The first prints one line per fixture and side (code, observed use, limit, unit, stage, remedy, counters, and whether the destination changed) and exits 0 only when every line matches a hand-written expected table. The producer serializes the selected subset with only the assets it references and writes a real file over an earlier export in a temporary folder; every written file is read back by a fresh consumer and must pass. The consumer commits into a simulated host document, and only the selected nodes reach it (A4s commits `star-1`, never `ring-1`). A diagnostic names the code, the bound, the unit, the observed use, the limit, where it was found and what to do, for example: `LIMIT_DECODED_PIXELS: 200 decoded pixels over the limit of 150 (star.svg 100, ring.png 100). Deselect or remove an asset, or reduce its size.`
+
+Every row below is observed: `ran: resource_budget_example.py` on the simulated host, matching the expected table. Parses, decodes and host writes are the consumer's counters; on a rejected row the producer also reports 0 file writes and the earlier export unchanged.
+
+| Fixture | Use / limit | First rejection, producer | First rejection, consumer | Parses | Decodes | Host writes | Remediation |
+|---|---|---|---|---|---|---|---|
+| B1 | R1 65,536 / 65,536 bytes | none | none | 1 | 1 | 1 | none |
+| B2, B2s | R1 65,537 / 65,536 bytes | before writing the file | before parsing | 0 | 0 | 0 | shorten the document by 1 byte or more |
+| N1 | R2 64 / 64 nodes | none | none | 1 | 1 | 1 | none |
+| N2 | R2 65 / 64 nodes | before serializing | before materializing | 1 | 0 | 0 | remove 1 node, or group children |
+| D1 | R3 8 / 8 levels | none | none | 1 | 1 | 1 | none |
+| D2 | R3 9 / 8 levels | before serializing | before materializing | 1 | 0 | 0 | flatten 1 level |
+| G1 | R5 1,024 / 1,024 points | none | none | 1 | 1 | 1 | none |
+| G2 | R5 1,280 / 1,024 points | before serializing | before building geometry | 1 | 0 | 0 | simplify or remove a vector (256 points over) |
+| G5 | R5 1,025 / 1,024 points | before serializing | before building geometry | 1 | 0 | 0 | simplify or remove a vector (1 point over) |
+| G4 | R4 256 / 256 points | none | none | 1 | 1 | 1 | none |
+| G3 | R4 257 / 256 points | before serializing | before building geometry | 1 | 0 | 0 | simplify the vector to 256 points |
+| A1 | R7 100 / 150 pixels | none | none | 1 | 1 | 1 | none |
+| A2 | R8 32 / 32 placements | none | none | 1 | 1 | 1 | none |
+| A3 | R8 33 / 32 placements | before serializing | before materializing | 1 | 0 | 0 | move 1 placement to another layer, or remove it |
+| A7 | R7 150 / 150 pixels | none | none | 1 | 2 | 1 | none |
+| A4 | R7 200 / 150 pixels | before serializing | after reading headers, before any decode buffer | 1 | 0 | 0 | deselect or shrink an asset (50 pixels over) |
+| A8 | R7 151 / 150 pixels | before serializing | after reading headers, before any decode buffer | 1 | 0 | 0 | deselect or shrink an asset (1 pixel over) |
+| A4s | R7 100 / 150 pixels | none | none | 1 | 1 | 1 | none |
+| A5 | R6 110 / 100 pixels | before serializing | after reading headers, before any decode buffer | 1 | 0 | 0 | shrink the asset by 10 pixels or more |
+| A6 | R6 101 / 100 pixels | before serializing | after reading headers, before any decode buffer | 1 | 0 | 0 | shrink the asset by 1 pixel or more |
 
 Host writes count changes to the host document on the consumer side and file writes on the producer side; a rejected fixture leaves both at 0. A partial import or a truncated file is a failed case, not a degrade.
 
-Two wrong models, walked against the same table:
+Two wrong models, run against the same table with `--self-test` (each is also `--fault <name>`):
 
 | Accounting | A1 shared | A4 distinct | Verdict |
 |---|---|---|---|
-| bytes only (R1 alone) | pass | pass: about 1 KB of input | misses the decoded cost |
-| every reference decodes (pixels times placements) | reject: 200 pixels charged for 100 decoded | reject | overcounts the shared asset and refuses a valid document |
+| bytes only (R1 alone), `--fault bytes-only` | pass | pass: about 1 KB of input, written by the producer | misses the decoded cost |
+| every reference decodes (pixels times placements), `--fault per-reference` | reject: 200 pixels charged for 100 decoded | reject | overcounts the shared asset and refuses a valid document |
 | this budget | pass: 100 pixels, 1 decode, 2 placements | reject at R7 | |
 
-This table is a worked trace, not a measurement. Report each cell as `predicted` or `ran: <test name> <observed>`, as in step 5. The negative controls for each bound are in the `checks-that-bite` skill's resource budgets reference.
+Observed by `--self-test` (exit 0): bytes-only accepts A4 at both sides while A1 stays green; per-reference rejects A1 at 200 pixels while A4 stays rejected; a byte check after parsing parses B2 once (expected 0) while B1 stays green; write-then-validate leaves G2's file and host unchanged after restoring them but counts 2 producer file writes and 2 host writes (expected 0) while B1 stays green; charging the whole document rejects A4s; decoding before the size check decodes A4 twice (expected 0). The corrected run then has 0 mismatches.
+
+Observed covers the synthetic producer, a real temporary file, and the simulated host only. A native host's parser, decoder and document writes did not run: those cells stay `predicted` until a test runs them, as in step 5. The negative controls for each bound, and which of them the example runs, are in the `checks-that-bite` skill's resource budgets reference.

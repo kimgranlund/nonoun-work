@@ -56,8 +56,41 @@ over must both be run, or an off-by-one at the root goes unseen.
 > The stage differs and is reported: before serializing on the producer, before parsing or
 > materializing on the consumer.
 
-These verdicts are a worked trace. A verdict becomes evidence only as `ran: <test name> <observed>`
-with the parse, decode and host write counts read from the run.
+A verdict becomes evidence only as `ran: <test name> <observed>` with the parse, decode and host
+write counts read from the run. The PASS halves above (B2, A1, A4, A3, producer and consumer)
+and the A1 and A4 FAIL halves have run; section 3 records them. The B2 FAIL half, a
+character-count check, has no fault mode and stays predicted.
+
+## 3. Runnable controls
+
+`${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py` runs every fixture
+above, plus the at-limit and one-over pair for each bound, through a synthetic producer (a real
+file over an earlier export in a temporary folder) and a consumer (a simulated host document):
+
+```
+python3 -B "${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py"
+python3 -B "${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py" --self-test
+python3 -B "${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py" --fault <name>
+```
+
+The plain run exits 0: 21 cases, both sides reporting the same code, limit and unit, every rejected
+case with 0 producer file writes, 0 host writes and both destinations unchanged. `--self-test` exits
+0 only when each fault below fails its intended assertion, its neighbor stays green, and the
+corrected run has 0 mismatches. Observed:
+
+| Control (row in section 1) | `--fault` | Observed red | Neighbor, observed green |
+|---|---|---|---|
+| Bytes only, no decoded size | `bytes-only` | A4 accepted at both sides, code expected `LIMIT_DECODED_PIXELS` observed none; the producer writes the file | A1 |
+| Charge each placement as a decode | `per-reference` | A1 rejected, `LIMIT_DECODED_PIXELS` at 200 pixels for one 10 x 10 decode | A4 still rejected at 200 |
+| Check R1 after parsing | `late-bytes` | B2: consumer parses 1, expected 0 | B1 |
+| Write, then validate | `premature-write` | G2: 2 producer file writes and 2 host writes (the write and the restore), expected 0; file and host unchanged, so only the counters catch it | B1 |
+| Charge the whole document, not the selection | `whole-document` | A4s rejected at 200 pixels | A4 still rejected |
+| Decode, then check the size | `decode-first` | A4: 2 decodes, expected 0 | A1 decodes once |
+
+The other rows of section 1 (character count, root left out of the node count, root at depth 1, no
+geometry total, unique assets only, consumer-only checks, a diagnostic with no code) have no fault
+mode yet and stay predicted. Every observation is from the synthetic producer and the simulated
+host; a native host's parser, decoder and writes did not run and stay unverified.
 
 ## Negative control
 
