@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
-| T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🟡 claimed |
 | T-1126 | [1126-app-as-cli-recording-proof](https://github.com/kimgranlund/nonoun-work/issues/325) | app-as-cli: verify recording privacy and safe replay | chore | L2 | P1 | none | 🟡 claimed |
 | T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P1 | none | 🟡 claimed |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
@@ -16,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | T-1122, T-1130 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1085 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1086 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -28,14 +27,13 @@ Closed: 1085 done, 31 dropped (git log or .NNNN-* folders)
   - T-1132 code-projects: preserve undeclared layouts and local rules (1132-code-projects-profile-resolution)
   - T-1133 architect: exercise resource budgets at both boundaries (1133-sdlc-resource-budget-proof)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 4
-  - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
+- claimed: 3
   - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof), claimed by nonoun-author 2026-12-18
   - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof), claimed by nonoun-author 2026-12-18
   - T-1131 code-projects: validate only generated inventory rows (1131-code-projects-inventory-boundaries), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1085
+- done: 1086
 - dropped: 31
 
 ## Open follow-ups

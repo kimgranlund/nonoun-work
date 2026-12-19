@@ -1060,3 +1060,19 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan gate build 4 (SKILL.md and plugin AGENTS.md row): met. Both diffs read.
 - note: plan gate verify (changed option under same id, explicit revision, legacy draft, recover, discard, second reload, rounds, clearing; control bypasses only the revision comparison): met. Control for the relabel case edits only `const same = s.revision === REV.get(k)` to `const same = true`.
 - note: plan gate commands: met. check.mjs both engines exit 0; design gate, packaging and `git diff --check` exit 0. The design gate ran 0 checks (check.mjs is a listed skip), so the browser run above is the evidence. T-1120's design browser gate was not run.
+
+## T-1120: ui-kit-inspector: token documentation inventory check (2026-12-18)
+
+- note: the ui-geometry link alone satisfies the handoff (criterion #2 reads "ui-geometry or ui-colors"). ui-colors/SKILL.md is 17945 of 18000 characters, so it carries no link; #311 asks for both, and making room in that synced skill is a separate ticket.
+- note: check-jig.mjs after the browser.mjs split: the diff only moves CannotCheck, locate and loadPlaywright verbatim into scripts/browser.mjs and imports them. Run in the scratch project under gate_lock, check-jig.mjs on examples/minimal-system-jig/jig.html passes all 8 checks (load, markers, changeset, edit, refuse-base, refuse-from, round-trip, view). The fixtures run under gate_lock also gave "7 cases, 0 not as expected".
+- note: the full scripts/check-design-browser.sh did not finish inside the 600 s foreground cap, so I stopped it and did not rely on it. The fixtures and the jig check were run individually as above.
+- note: plan gate, authoritative scope (palette steps, aliases, theme overrides, exclusions): met. Output "16 declarations, 12 names in scope, 3 overridden in a theme, 1 excluded".
+- note: plan gate, membership in both directions with duplicate rows kept: met. missing, duplicate and undeclared are separate checks, and the rows are not deduplicated.
+- note: plan gate, mounted themes, copy and component usage: met. value is resolved in light and dark ("24 shown values"), copy asserts the exact var(--name) string, and usage perturbs the token and checks the component property follows it.
+- note: plan gate, the paired defect with an unchanged total, and count-only shown to miss it: met. The missing-and-duplicate case reports "12 rows for 12 declared names: a count alone would pass".
+- note: plan gate, removed token, wrong group, wrong value, wrong copy, hardcoded component, each from a clean copy: met. Each case fails exactly its expected id. The valid neighbour with a dark override, repeated samples and an exclusion passes.
+- note: plan gate, link from inspector SKILL.md and from ui-colors or ui-geometry: met via ui-geometry. ui-colors is partly met (no room at its cap).
+- note: plan gate, added to scripts/check-design-browser.sh beside the jig checks: met by diff (two runs, example page and --fixtures). The wrapper's overall run was not completed here.
+- note: plan gate, retention marked in plugins/design/AGENTS.md: met by diff (ui-geometry row and the Checks paragraph).
+- note: plan gate, check-design.sh, check-packaging.py and git diff --check: met. check-design.sh reported 26 checks, 0 failed.
+- note: plan gate, check-design-browser.sh in full: not met in this run. The ticket's criteria do not name it; the builder reported 30 checks, 0 failed.
