@@ -30,6 +30,10 @@ Stop dividing a module when it is **one responsibility, one interface, one owner
 - Every leaf module must expose a capability **or** carry a `justify` (`adapter`, `shared-util`) → else `UNJUSTIFIED-LEAF` (a speculative layer).
 - Honor the dependency direction: a unit hosting a capability must sit in a layer allowed to own it (inward-only).
 
+## Versioned contracts
+
+When a data or integration node is persisted or transported and its readers and writers update independently, map its version matrix, fixtures and field trace per `${CLAUDE_PLUGIN_ROOT}/skills/architect/references/contract-compatibility.md`.
+
 ## Worked pass (the A2UI renderer subsystem)
 
 OUTSIDE-IN: `renderer` → `{stream, surface, tree, binding, action, validate}` (modules).
