@@ -4,6 +4,16 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.62] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-62.md](docs/reports/2026-12-19-release-1-0-62.md)
+
+Marketplace release: `sdlc` 1.8.3, `code-projects` 0.4.3; `context` 0.11.0, `design` 0.15.1, `dev-tools` 0.6.2, `brand-design` 0.18.0 and `rsi` 0.3.0 unchanged.
+
+### Changed
+
+- sdlc: the `check.sh` usage comment names `--no-renames`; code-projects: the `transfer` row in `AGENTS.md` covers T-1152 to T-1159.
+
 ### Fixed
 
 - sdlc: `bench-summary.sh` counts a step as passed from the canonical verifier verdict (`results.key_value`), not any `pass` line after a verdict heading (T-1160).
