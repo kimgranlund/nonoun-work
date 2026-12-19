@@ -534,7 +534,6 @@ def selftest():
             check(name, rc, out)
 
         # --rerun: a run record in the throwaway repository, then the four cases the ticket names.
-        # --rerun: a run record in the throwaway repository, then the four cases the ticket names.
         os.environ['SDLC_CHECK_RECORD'] = os.path.join(tmp, 'record.json')
         names = ['cite_check', 'roots', 'steps', 'tickets', 'check.py']  # tickets is a full job
 
