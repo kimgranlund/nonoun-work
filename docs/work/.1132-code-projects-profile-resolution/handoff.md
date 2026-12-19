@@ -3,7 +3,7 @@ id: T-1132
 issue: 332
 title: "code-projects: preserve undeclared layouts and local rules"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: [T-1117, T-1131]  # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -45,3 +45,20 @@ Read `plugins/code-projects/AGENTS.md` and the profile precedence in `plugins/co
 - Setup and validation agree. Ambiguity surfaces an actionable decision without writes. Missing routes still fail. File snapshots prove no migration and the existing fact remains discoverable once.
 - `python3 -B -m unittest discover -s plugins/code-projects/tests -v` passes, including the standalone run without Context installed.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass. Record the failing control, corrected result and any unverified behavior in the build report.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a48404b23829
+- Changed: see commits
+- Commits: 229ca8b T-1132: code-projects resolves the context profile once; preserves undeclared layouts; 2b0ed78 T-1132: record lane T-1132-t1132
+- Check: 1 Tests reproduce both failures, cover explicit lean and full, new vs existing undeclared, nearer o...: pass
+- Check: 2 Setup and validation agree; ambiguity surfaces an actionable decision without writes; missing rou...: pass
+- Check: 3 `python3 -B -m unittest discover -s plugins/code-projects/tests -v` passes including standalone r...: pass
+- Follow-up: note: plan gate step 1, matrix passes met: python3 -B -m unittest... -> notes.md
+- Follow-up: note: plan gate step 1, unchanged files on ambiguity and no duplicate... -> notes.md
+- Follow-up: note: plan gate, baseline failures recorded for both reproductions met by... -> notes.md
+- Follow-up: note: plan gate step 2 met: full suite 24 OK in the lane... -> notes.md
+- Follow-up: note: T-1131 inventory tests unchanged and passing met: the only deleted... -> notes.md
+- Follow-up: note: "existing" defined as any root AGENTS.md, CLAUDE.md, CONTEXT.md or... -> notes.md
+- Follow-up: note: plugins/code-projects/tests/check_context.py MENTION and NEGATED... -> notes.md
+- Follow-up: note: no solo report exists in the artifacts dir, so the "record in the... -> notes.md
