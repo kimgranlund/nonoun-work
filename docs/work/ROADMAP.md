@@ -7,21 +7,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app verification in browser-extension-verify | feature | L2 | P3 | T-1114 | 🟡 claimed |
 | T-1140 | [1140-wire-proof-checks](https://github.com/kimgranlund/nonoun-work/issues/340) | gates: run the six unwired proof checks | chore | L2 | P2 | none | 🟡 claimed |
-| T-1141 | [1141-system-atlas-maturity-example](https://github.com/kimgranlund/nonoun-work/issues/341) | system-atlas: capability-maturity example follows its diagram rules | chore | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1100 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1101 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 3
+- claimed: 2
   - T-1115 dev-tools: embedded-app verification in browser-extension-verify (1115-embedded-app-verify-skill), claimed by nonoun-author 2026-12-19
   - T-1140 gates: run the six unwired proof checks (1140-wire-proof-checks), claimed by nonoun-author 2026-12-19
-  - T-1141 system-atlas: capability-maturity example follows its diagram rules (1141-system-atlas-maturity-example), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1100
+- done: 1101
 - dropped: 31
 
 ## Open follow-ups
