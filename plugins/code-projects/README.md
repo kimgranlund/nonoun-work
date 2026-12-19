@@ -1,12 +1,13 @@
 # code-projects
 
-Three skills for setting up and running a Claude Code project:
+Four skills for setting up and running a Claude Code project:
 
 | skill | covers |
 |---|---|
 | `code-projects:instructions` | the standing rules for how the work runs: intent, threads and their titles, artifacts, lanes, self-review and tiered reviewers, lean CI, parallel work, questions to the person, models and effort, and the Project status page made at setup |
 | `code-projects:memory` | where each fact a thread learns should live, operating facts when project memory is off, an end-of-thread audit, and an optional milestone review of lessons worth sharing upstream |
 | `code-projects:context` | what agents read in the repository: entry files and routing, the knowledge stack, controlled language and naming, and a route test |
+| `code-projects:transfer` | moving a project to local Claude Code, Codex, another account or a fresh session: what travels with the repository, what to mirror into it, a pickup prompt, and a five-question proof on the target |
 
 Worked example throughout: NOISE, a browser-native modular synth.
 
