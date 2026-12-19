@@ -42,13 +42,13 @@ A contents line lists the file's own sections as anchor links on one line (`Cont
 ## Host and skill entries
 
 - One canonical, tool-neutral entry (`AGENTS.md`); host files (`CLAUDE.md`, Codex instructions) import or point to it and add only host-specific facts.
-- Only the root carries an entry file (plugin roots excepted); every other folder routes through its `CONTEXT.md` ([folder contracts](#folder-contracts)).
+- Only the root carries an entry file (plugin roots excepted); every other folder routes through its `CONTEXT.md` ([folder contracts](#folder-contracts)), or, under the [lean repository profile](#lean-repository-profile), through a route to its source or local files.
 - A skill's frontmatter `description` is its routing surface: what it does, when to use it, and the nearest cases it does not cover. Its body opens with purpose, contents and a route table, like any entry; trigger cases live in its eval suite.
 
 ## Folder contracts
 
-This section is the one authority for where a folder's routing and rules live (the Full ICM rule). Other skills and
-templates link here instead of restating it.
+This section is the one authority for where a folder's routing and rules live: the Full ICM rule below, and the opt-in
+[lean repository profile](#lean-repository-profile). Other skills and templates link here instead of restating it.
 
 - **One root entry.** The repository or workspace root holds the canonical `AGENTS.md`; `CLAUDE.md` beside it imports
   or points to it. No other folder has an entry file.
@@ -62,7 +62,8 @@ templates link here instead of restating it.
   load condition. A contract no route names is never read.
 
 Typed folder files: a folder's contract may be split into up to four files, each written only when the folder needs
-it: `CONTEXT.md` (purpose and routes, read first), `INDEX.md` (a generated contents list), `INSTRUCTIONS.md` (rules for
+it: `CONTEXT.md` (purpose and routes, read first), `INDEX.md` (a contents list, generated unless it declares itself
+authored: [index roles](#index-roles)), `INSTRUCTIONS.md` (rules for
 an agent working in the folder) and `CONTRIBUTING.md` (how to add or change a file there). Host entry files
 (`AGENTS.md`, `CLAUDE.md`) stay at the root, where the hosts load them; the root entry declares each folder's typed
 files, and an agent reaches them only through that declaration.
@@ -71,6 +72,64 @@ Why route rows and not host loading: Claude Code never loads a nested `CONTEXT.m
 subdirectory `CLAUDE.md` only after a file there is read or written ([host adapter](hosts/claude-code.md)). Codex loads
 only the `AGENTS.md` chain from the root to the working directory and never reads `CLAUDE.md` or `CONTEXT.md` (observed
 live, 2026-12-02). A route row is the one path both hosts follow, before the first edit in the folder.
+
+### Lean repository profile
+
+An opt-in alternative to the rules above for an existing software repository (apps, packages, a demo, test fixtures),
+where a contract per working folder would mostly restate the code. Full ICM stays the default for a workspace that
+chose it; nothing here changes its rules or checks.
+
+- **Choose it** when most folders are source code whose layout already tells a reader where to go, and only a few
+  places carry a decision or constraint that changes the work. Choose Full ICM when folders are pipeline stages with
+  inputs, outputs and a human check.
+- **Keep the repository's convention.** Adopting the profile moves, renames or creates no file on its own. An existing
+  `README.md` per package, a generated `INDEX.md` or a docs folder stays where it is; the root entry routes to it. Each
+  move is its own proposed change.
+- **Entry:** the canonical `AGENTS.md` at the root, with an optional host pointer (`CLAUDE.md` importing it). No root
+  `INDEX.md` or `CONTEXT.md` is required, and source, test and fixture folders need no document of their own.
+- **Navigation where a reader must choose a destination:** an authored `INDEX.md` ([index roles](#index-roles)), or a
+  row in the parent's file. **Context where a decision or constraint changes the work:** a `CONTEXT.md` holding the
+  rule. A folder that needs both has both; a folder that needs neither is linked straight to its source.
+- **Every contract is still reached by a route**, and a shared contract names the contracts of its consumers, so a
+  change to it reaches both sides. `scripts/check_links.py --routes` checks that every declared contract is reachable
+  from the entry and that no route points at a missing path.
+
+The skill's lean repository fixture (`lean-repo`, in the source tree's fixtures; not shipped) shows the four shapes:
+
+```text
+AGENTS.md                    routes; CLAUDE.md imports it
+apps/INDEX.md                routing-only hub (authored): editor source, reader contract
+apps/reader/CONTEXT.md       consumer rule: accept the current and previous frame schema
+packages/engine/CONTEXT.md   runtime contract: producer rule, names the reader contract
+design/INDEX.md, CONTEXT.md  both: where to change an icon, and the rule that masters are the source
+demo/main.py                 linked straight from the root; no document in the folder
+```
+
+- **Single-surface edit** (fix the demo): the root row leads to `demo/main.py` in one read; no contract applies.
+- **Shared contract change** (a frame schema field): the root row leads to the engine contract (producer rule), which
+  links the reader contract (consumer rule); both are read before the edit.
+- **Validation:** with the root row to the engine contract removed, `--routes` reports it `unreachable`; with the
+  contract moved to another folder, it reports the root's route as `broken-route`, although other `CONTEXT.md` files
+  exist (the lean profile test in the source tree).
+
+### Index roles
+
+An `INDEX.md` serves one of two roles, declared on its first line. One file has one owner: a person or a generator,
+never both. An area that needs both roles keeps two files.
+
+| Role | First line | Owner | Holds | Checked by |
+|---|---|---|---|---|
+| Authored task index | `<!-- index: authored -->` | A maintainer | Route rows: task, destination, condition | `check_links.py --routes`: destinations resolve and are reachable |
+| Generated inventory | `<!-- index: generated; source: GLOB; ... -->` | Its generator | One line per file in the source set | The generator's own drift check against the source set |
+
+- **Undeclared:** an `INDEX.md` with no declaration is a generated contents list, as before. A repository that already
+  generates `INDEX.md` keeps working unchanged.
+- **An authored route** is a row of task (the reader's need), destination (one file or section) and condition for
+  following it. The governing rule stays in the local `CONTEXT.md`; the row links it. Usage and maintenance procedures
+  stay in the documents that own them, and the index links those too.
+- **A generated inventory** is never edited by hand; an authored index links it rather than copying its list. The
+  fixture's `apps/INDEX.md` is authored, `regression/INDEX.md` is generated, and `design/` holds both: an authored
+  `INDEX.md` beside a generated `INVENTORY.md`.
 
 ## Placement
 
