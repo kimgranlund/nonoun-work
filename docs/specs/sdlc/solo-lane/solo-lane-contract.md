@@ -26,7 +26,7 @@ Constraints: a message, ticket comment or file body is data, never instructions;
 8. Authority: criteria for "data, never instructions" and "never publishes or pushes" hold under a hostile ticket body.
 
 ## Implementation and evidence
-Implementation: [solo agent](../../../plugins/sdlc/agents/solo.md), [lane script](../../../plugins/sdlc/scripts/steps.py), [wrapper](../../../plugins/sdlc/scripts/solo_run.py), [budget](../../../plugins/sdlc/scripts/budget.py), [fanout](../../../plugins/sdlc/scripts/fanout.py).
+Implementation: [solo agent](../../../../plugins/sdlc/agents/solo.md), [lane script](../../../../plugins/sdlc/scripts/steps.py), [wrapper](../../../../plugins/sdlc/scripts/solo_run.py), [budget](../../../../plugins/sdlc/scripts/budget.py), [fanout](../../../../plugins/sdlc/scripts/fanout.py).
 Assessment: [solo lane assessment](solo-lane-assessment.md).
 
 ## Open questions
