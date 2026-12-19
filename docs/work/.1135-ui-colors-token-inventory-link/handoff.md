@@ -3,7 +3,7 @@ id: T-1135
 issue: 335
 title: "ui-colors: link to the rendered token inventory check"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed
+status: done
 size: L1
 priority: P3
 depends: [T-1120]
@@ -31,3 +31,16 @@ Read `plugins/design/AGENTS.md`. Preserve existing generator behavior, skill des
 - [ ] Follow the link from `plugins/design/skills/ui-colors/SKILL.md` to the “Checking a token reference” heading in the inspector. A deliberately broken fragment fails the focused check.
 - [ ] The `ui-colors` maintenance row says to retain the link on the next sync. Record the final character count.
 - [ ] The changed design gate, packaging check and whitespace check in the implementation plan pass.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 2e0a956dc5b0
+- Changed: see commits
+- Commits: 759f8ce T-1135: ui-colors links the rendered token inventory check; 1231228 T-1135: record lane T-1135-t1135
+- Check: 1 Follow the link from ui-colors SKILL.md to the "Checking a token reference" heading; a broken fra...: pass
+- Check: 2 Maintenance row says to retain the link and records the final character count: pass
+- Check: 3 Design gate, packaging check and whitespace check pass: pass
+- Follow-up: note: no builder-.md report was present in the artifacts dir; redck.py... -> notes.md
+- Follow-up: note: plan gate 1 link grep and target heading grep: met -> notes.md
+- Follow-up: note: plan gate 2 character cap: met -> notes.md
+- Follow-up: note: plan gate 3 check-design.sh --changed, check-packaging.py, git diff... -> notes.md
