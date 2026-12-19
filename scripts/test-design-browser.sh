@@ -62,15 +62,32 @@ export STUB_CTL="$T/ctl"
 reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; }
 reset_ctl
 gate() { bash "$gate" "$T/scratch" --skills "$S" "$@"; }
+# mid_stub: true when the newest started stub is mid-run: at least two progress ticks (0.1 s in) and at least 0.5 s
+# short of its planned sleep, so a TERM sent now lands inside it whatever the gate's per-check overhead was.
+mid_stub() {
+  local id f n secs
+  id=$(tail -n 1 "$STUB_CTL/exec.log" 2>/dev/null); [ -n "$id" ] || return 1
+  f="$STUB_CTL/progress-$(printf '%s' "$id" | tr '/:' '__')"; [ -f "$f" ] || return 1
+  n=$(cat "$f" 2>/dev/null); [ -n "$n" ] || return 1
+  secs=$(awk -v id="$id" '$1 == id && $2 == "sleep" { s = $3 } END { print s + 0 }' "$STUB_CTL/plan" 2>/dev/null)
+  awk -v n="$n" -v s="${secs:-0}" 'BEGIN { exit !(n >= 2 && n <= s * 10 - 5) }'
+}
 # host <secs> <out> <args...>: the gate under a foreground window that sends TERM when it ends; 124 when it did.
+# The window is a sleep timer started with the gate, so it lasts the stated seconds to 0.1 s at any launch phase (a
+# whole-second SECONDS deadline cut it by up to 1 s). Once it ends, TERM waits for a stub to be mid-run (at most 10 s
+# more), so the kill never lands between checks or in a stub's last moments.
 host() {
-  local secs=$1 out=$2 p end; shift 2
+  local secs=$1 out=$2 p t i=0; shift 2
   bash "$gate" "$T/scratch" --skills "$S" "$@" >"$out" 2>&1 &
-  p=$!; end=$((SECONDS + secs))
+  p=$!; sleep "$secs" & t=$!
   while kill -0 "$p" 2>/dev/null; do
-    if [ "$SECONDS" -ge "$end" ]; then kill -TERM "$p"; wait "$p"; return 124; fi
-    sleep 0.1
+    if ! kill -0 "$t" 2>/dev/null; then
+      if mid_stub || [ "$i" -ge 200 ]; then kill -TERM "$p"; wait "$p"; return 124; fi
+      i=$((i + 1))
+    fi
+    sleep 0.05
   done
+  kill "$t" 2>/dev/null; wait "$t" 2>/dev/null
   wait "$p"
 }
 count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
