@@ -68,3 +68,8 @@ Hundreds of orphaned `workerd` processes under `.worktrees/*/apps/playground` me
 starts `wrangler dev` / vite with the Cloudflare plugin in agent worktrees and never stops it.
 Killing them treats the symptom. Say so, and suggest that the worktree teardown step (or the
 test harness) kill its dev server before removing the tree.
+
+For servers a run starts for itself, prevention beats the sweep: see
+[owned-lifecycle.md](references/owned-lifecycle.md) (loopback on port 0, readiness by run
+marker, one awaited teardown, an unrelated-listener control) and its runnable
+`scripts/owned_servers.py`.
