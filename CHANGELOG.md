@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `dev-tools`: the description budget is 2,200 characters; `browser-extension-verify` now names embedded apps (editor plugins, widgets, webviews, iframes) and `app-as-cli` quotes "audit for a command kernel" again (T-1144; #344).
+
 ## [1.0.59] - 2026-12-19
 
 ### Fixed
