@@ -38,6 +38,7 @@ A step whose input was omitted or redacted is not replayable. Mark it with the f
 
 - *Check:* seed a run with a unique synthetic sentinel in each path: a nested argument, a reason, a failed command, a URL and a binary payload. Run it, save, export and collect diagnostics. Then scan every persisted byte (script, history, logs, export, diagnostics) for each sentinel and for its URL-encoded and base64 forms. Any hit fails, naming the sentinel and the sink. Replay the saved script with its fixtures on a fresh session and assert the expected outcome (a count or a digest).
 - *Negative control:* a recorder that strips the request but copies a failed command's raw input into a diagnostic line fails the scan, which finds that one sentinel in the diagnostic and nowhere else.
+- *Runnable example:* [`scripts/recording_proof.py`](../scripts/recording_proof.py) records a synthetic session under all five policies into seven sinks in a temporary directory, scans them for raw, URL-escaped, hex and base64 forms, runs the diagnostic-leak control and replays on a fresh session with live-input tripwires. Run `python3 -B scripts/recording_proof.py` from the skill folder: it exits 0 when every check passes. `--leak-only` runs the faulty recorder alone and exits 1, naming the marker and the sink but not the value. It does not cover a real app's recorder, compressed or other encodings, or target identity on replay.
 
 ## Keep a drift list (C3)
 
