@@ -1,7 +1,7 @@
 ---
 id: T-1134
 issue: 334
-title: "code-projects: verify a live cross-account transfer"
+title: "code-projects: simulated cross-account transfer proof"
 type: chore           # feature | bug | chore | spike | idea
 status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
@@ -16,24 +16,19 @@ budget_usd: 30
 ---
 
 ## Goal
-Verify that a fresh session under a different Claude account can resume a synthetic project from the repository and an approved pickup prompt alone. Demonstrate recovery of unmerged work and protection of source-only information.
+A local, simulated proof shows that a `code-projects:transfer` pickup lets a fresh checkout on the target side find the right commit, refuse a wrong one, and run the checks, while private source material stays with the source. The live two-account trial stays unverified.
 
 ## Context
-Follow-up to [PR #330](https://github.com/kimgranlund/nonoun-work/pull/330), merged in [ffd54b8](https://github.com/kimgranlund/nonoun-work/commit/ffd54b80cf523b7544a0c225899121cc228e70bc). Packaging, the existing plugin tests and a simulated handoff passed. We still lack evidence from a second authenticated account.
-
-Read the implementation plan in this issue’s comments, `plugins/code-projects/AGENTS.md` and `plugins/code-projects/skills/transfer/SKILL.md`, especially steps 1–3 and 6–8. Use the accompanying `references/targets.md` and `references/pickup-prompt.md`. Record the skill revision actually tested.
-
-## Intent
-- Prepare a repeatable, operator-assisted trial using two distinct authorized accounts, a disposable synthetic repository and an unmerged branch without a PR.
-- Run a failing control and a corrected handoff in independent target sessions. Compare observed results against a source-side answer key.
-- Publish a sanitized evidence summary on this issue. Keep the live result separate from any preparatory checks.
-
-## Constraints
-The account holders handle sign-in. Use separate sessions without shared history, memory, local checkout or credential state. Record roles A and B only. Use existing approved test resources or obtain permission before creating or changing any. No production data, repository ownership transfer, account changes, live schedules, permission grants or target writes are required. Keep the source available. Never post credentials, private URLs, raw prompts, account identifiers, customer data or private memory.
+- Source: issue #334 and its plan (`gh issue view 334 --comments`). Maintainer decision 2026-12-19: no second account is available, so downgrade the live trial to a simulated check; the plan's steps apply with the two accounts replaced by two separate local clones of one local bare remote.
+- Read `plugins/code-projects/AGENTS.md`, `plugins/code-projects/skills/transfer/SKILL.md` and its `references/pickup-prompt.md` and `references/targets.md`.
+- Fixtures are synthetic and built in a temp dir at test time; name no real account, person or project. Make no network call and no remote write.
+- `tests/` already holds the context-profile fixtures; the plugin's test command is `python3 -B -m unittest discover -s plugins/code-projects/tests -v`.
+- outcome metric: the new test's cases pass and its control fails on a broken pickup; before: no transfer proof exists.
 
 ## Acceptance criteria
-- [ ] The operator attests to two distinct accounts and records the tested host, date, skill revision, fixture revision and target isolation method.
-- [ ] Account A prepares the pickup using the actual skill. A synthetic source-only marker is absent from every shared file, shared commit and the pickup. The original private state remains intact.
-- [ ] An intentionally incorrect required commit causes the target to report the mismatch and stop. A fresh session with the corrected prompt retrieves the exact branch commit and passes the fixture’s documented checks.
-- [ ] All five step 7 questions are answered without coaching. Cite the evidence for each answer, including actual target command results.
-- [ ] Record permissions and capabilities left untested, source preservation and cleanup. If either account, required access or live evidence is missing, record the blocker and keep the ticket open. A simulation cannot close it.
+- A new test under `plugins/code-projects/tests/` builds a synthetic source repo (entry file, documented test command, a topic branch with one commit-unique test, a dirty source-only edit and a private marker kept out of Git), a local bare remote, and a pickup written from `references/pickup-prompt.md` holding the remote, branch and full SHA.
+- A clean second clone given a pickup with a different full SHA stops on the mismatch before running any test; given the correct pickup it fetches, matches `FETCH_HEAD` to the SHA, and runs the documented test to exit 0.
+- The private marker has zero matches in the pushed history and the pickup, and the source's `git status --porcelain` is unchanged after the trial.
+- A negative control: a pickup that leaks the marker, or omits the SHA, makes the test fail (show the command and output).
+- `references/targets.md` or the skill states in one line that this proof is simulated and lists what stays unverified live (a second account, push access, PR creation, connectors).
+- `python3 -B -m unittest discover -s plugins/code-projects/tests -v`, `python3 scripts/check-packaging.py` and `git diff --check` pass.
