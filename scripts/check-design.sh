@@ -129,7 +129,7 @@ else
   want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
   if [ -n "$scratch" ]; then
     want=$(printf '%s\n' "$want" | grep -vx @repo)
-    echo "skip @repo: --skills $skills is a copy of the skills; @repo runs from the repository root, not from the copy (use --changed to select it)"
+    echo "skip @repo: --skills $skills is a copy of the skills; @repo runs from the repository root, not from the copy (--changed selects it when the diff touches the browser scripts or check-design.sh)"
   fi
 fi
 
