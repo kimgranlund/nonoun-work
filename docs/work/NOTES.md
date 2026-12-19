@@ -765,3 +765,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1100: context-system: guidance reachability from the canonical entry (2026-12-18)
 
 - note: plugins/context/skills/context-system/scripts/check_links.py `--routes` run on the skill itself with SKILL.md as entry and the default `--strict` check both stay at 0 errors, so the default link check is unchanged on a real corpus.
+
+## T-1095: checking-rules: verify the packaged artifact through installation (2026-12-18)
+
+- note: criterion 1 is content coverage with no executable check that can go red; verified by reading the file against each named item. No `(red)` criteria, so no red-checkpoint deviation applies (redck printed none).

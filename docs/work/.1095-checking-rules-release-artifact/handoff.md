@@ -3,7 +3,7 @@ id: T-1095
 issue: 270
 title: "checking-rules: verify the packaged artifact through installation"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,13 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `plugins/sdlc/skills/checking-rules/SKILL.md` links `references/release-artifact.md`, and that file covers the drift check order, the archive comparison, both fixtures with their catching check, and the unverified-install rule.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` passes.
 - `python3 plugins/sdlc/scripts/prompt_lint.py` and `python3 scripts/check-packaging.py` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 55c5868b4d0e
+- Changed: see commits
+- Commits: 65c5df2 T-1095: checking-rules release artifact example; bce0c7f T-1095: record lane T-1095-t1095
+- Check: 1 SKILL.md links references/release-artifact.md and the file covers drift order, archive comparison...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` passes: pass
+- Check: 3 `python3 plugins/sdlc/scripts/prompt_lint.py` and `python3 scripts/check-packaging.py` pass: pass
+- Follow-up: note: criterion 1 is content coverage with no executable check that can... -> notes.md
