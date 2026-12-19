@@ -21,12 +21,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1123 | [1123-context-inventory-refresh](https://github.com/kimgranlund/nonoun-work/issues/322) | context-system: refresh generated index inventories | feature | L2 | P2 | none | 🔵 ready |
 | T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🔵 ready |
 | T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🔵 ready |
+| T-1126 | [1126-app-as-cli-recording-proof](https://github.com/kimgranlund/nonoun-work/issues/325) | app-as-cli: verify recording privacy and safe replay | chore | L2 | P2 | none | ⏳ proposed |
+| T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P2 | none | ⏳ proposed |
+| T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P2 | none | ⏳ proposed |
+| T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1070 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 4
+  - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof)
+  - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof)
+  - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
+  - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
 - ready: 12
   - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
