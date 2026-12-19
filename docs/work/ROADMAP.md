@@ -7,7 +7,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🟡 claimed |
-| T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🟡 claimed |
 | T-1126 | [1126-app-as-cli-recording-proof](https://github.com/kimgranlund/nonoun-work/issues/325) | app-as-cli: verify recording privacy and safe replay | chore | L2 | P1 | none | 🔵 ready |
 | T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P1 | none | 🔵 ready |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
@@ -16,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1132 | [1132-code-projects-profile-resolution](https://github.com/kimgranlund/nonoun-work/issues/332) | code-projects: preserve undeclared layouts and local rules | bug | L1 | P2 | none | ⏳ proposed |
 | T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | none | ⏳ proposed |
 
-Closed: 1084 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1085 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -30,12 +29,11 @@ Closed: 1084 done, 31 dropped (git log or .NNNN-* folders)
   - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
-- claimed: 2
+- claimed: 1
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
-  - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1084
+- done: 1085
 - dropped: 31
 
 ## Open follow-ups
