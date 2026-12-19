@@ -10,8 +10,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1097 | [1097-architect-contracts-and-permissions](https://github.com/kimgranlund/nonoun-work/issues/272) | architect: contract versions and permission lifecycle | feature | L2 | P1 | none | 🔵 ready |
 | T-1098 | [1098-plan-verification-pipeline-fidelity](https://github.com/kimgranlund/nonoun-work/issues/273) | plan-verification: trace fidelity through a pipeline | feature | L2 | P2 | none | 🔵 ready |
 | T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🔵 ready |
-| T-1100 | [1100-context-route-reachability](https://github.com/kimgranlund/nonoun-work/issues/275) | context-system: guidance reachability from the canonical entry | feature | L2 | P1 | none | 🟡 claimed |
-| T-1101 | [1101-context-fragment-links](https://github.com/kimgranlund/nonoun-work/issues/276) | context-system: validate local Markdown and HTML fragments | feature | L2 | P2 | T-1100 | 🔵 ready |
+| T-1101 | [1101-context-fragment-links](https://github.com/kimgranlund/nonoun-work/issues/276) | context-system: validate local Markdown and HTML fragments | feature | L2 | P2 | T-1100 | 🟡 claimed |
 | T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100, T-1101 | 🔵 ready |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
@@ -34,17 +33,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 
-Closed: 1055 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1056 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 24
+- ready: 23
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples)
   - T-1097 architect: contract versions and permission lifecycle (1097-architect-contracts-and-permissions)
   - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity)
   - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
-  - T-1101 context-system: validate local Markdown and HTML fragments (1101-context-fragment-links)
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
@@ -66,10 +64,10 @@ Closed: 1055 done, 31 dropped (git log or .NNNN-* folders)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
 - claimed: 4
   - T-1095 checking-rules: verify the packaged artifact through installation (1095-checking-rules-release-artifact), claimed by nonoun-author 2026-12-18
-  - T-1100 context-system: guidance reachability from the canonical entry (1100-context-route-reachability), claimed by nonoun-author 2026-12-18
+  - T-1101 context-system: validate local Markdown and HTML fragments (1101-context-fragment-links), claimed by nonoun-author 2026-12-18
   - T-1105 brand-guidelines: domain progress beyond a chosen direction (1105-brand-ledger-domain-progress), claimed by nonoun-author 2026-12-18
   - T-1116 explore-variants: isolate feedback drafts by exploration (1116-explore-variants-draft-isolation), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1055
+- done: 1056
 - dropped: 31

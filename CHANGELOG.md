@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `context`: `context-system` `check_links.py --routes [ENTRY]` checks every declared guidance file is reachable from the canonical entry by full path, ends on cycles and reports detached ones, with `tests/test_check_routes.py` (T-1100; #264).
+
 ## [1.0.58] - 2026-12-18
 
 ### Added
