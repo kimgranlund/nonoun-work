@@ -1230,3 +1230,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan verify 5, a skipped run leaves behavior unverified and names the missing prerequisite and command: met. The no-project run prints `skip:`, `outstanding: mkdir <scratch> && ... npx playwright install chromium; then node scripts/verify-frames.mjs <scratch>` and `runtime: unverified` (verify-frames.mjs lines 29-33); not re-run by me, read from the script.
 - note: plan build 3, opaque-origin and sandbox limits documented and teardown exercised: partly met. The opaque-origin limit is documented in the reference but not exercised by a fixture; teardown is exercised with one request pending, but not teardown after a failure.
 - note: plan build 1, inventory before and after with the total under 2,000: met by the fold-in decision. Description unchanged, dev-tools total 1969, no new skill directory. The plan's `agents/openai.yaml` and new-skill row are superseded by the maintainer decision of 2026-12-19.
+
+## T-1143: browser-extension-verify: frame check waits too short under load (2026-12-19)
+
+- note: plugins/dev-tools/skills/browser-extension-verify/scripts/verify-frames.mjs:155,168 the resize and focus-return waits still `.catch(() => {})`, so a timeout there is reported by the following check rather than by step name.
