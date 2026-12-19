@@ -62,33 +62,48 @@ export STUB_CTL="$T/ctl"
 reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; }
 reset_ctl
 gate() { bash "$gate" "$T/scratch" --skills "$S" "$@"; }
-# mid_stub: true when the newest started stub is mid-run: at least two progress ticks (0.1 s in) and at least 0.5 s
-# short of its planned sleep, so a TERM sent now lands inside it whatever the gate's per-check overhead was.
+# mid_stub <from>: true when the newest stub started after line <from> of exec.log (so by this call) is mid-run: at
+# least two progress ticks (0.1 s in) and at least 0.5 s short of its planned sleep, so a TERM sent now lands inside it
+# whatever the gate's per-check overhead was. Lines from earlier calls never count.
 mid_stub() {
   local id f n secs
-  id=$(tail -n 1 "$STUB_CTL/exec.log" 2>/dev/null); [ -n "$id" ] || return 1
+  id=$(tail -n +"$(($1 + 1))" "$STUB_CTL/exec.log" 2>/dev/null | tail -n 1); [ -n "$id" ] || return 1
   f="$STUB_CTL/progress-$(printf '%s' "$id" | tr '/:' '__')"; [ -f "$f" ] || return 1
   n=$(cat "$f" 2>/dev/null); [ -n "$n" ] || return 1
   secs=$(awk -v id="$id" '$1 == id && $2 == "sleep" { s = $3 } END { print s + 0 }' "$STUB_CTL/plan" 2>/dev/null)
   awk -v n="$n" -v s="${secs:-0}" 'BEGIN { exit !(n >= 2 && n <= s * 10 - 5) }'
 }
-# host <secs> <out> <args...>: the gate under a foreground window that sends TERM when it ends; 124 when it did.
-# The window is a sleep timer started with the gate, so it lasts the stated seconds to 0.1 s at any launch phase (a
-# whole-second SECONDS deadline cut it by up to 1 s). Once it ends, TERM waits for a stub to be mid-run (at most 10 s
-# more), so the kill never lands between checks or in a stub's last moments.
+# host <secs> <out> <args...>: the gate under a foreground window; returns the gate's status when it ends inside the
+# window, else 124. The window is a sleep timer started with the gate, so it lasts the stated seconds to 0.1 s at any
+# launch phase. Once it ends, TERM waits for a stub this call started to be mid-run, so the kill lands inside a check,
+# but never more than HOST_BOUND seconds: then TERM goes anyway. HOST_END names the path that ended the call ("stub
+# mid-run", "fallback", or "gate exited during the wait", which is still 124: the call overran its window; empty when
+# the gate ended inside the window), and host appends a "host:" line naming it to <out>.
+HOST_BOUND=5
 host() {
-  local secs=$1 out=$2 p t i=0; shift 2
+  local secs=$1 out=$2 p t b="" from st; shift 2
+  from=$(wc -l <"$STUB_CTL/exec.log" | tr -d ' ')
+  HOST_END=""
   bash "$gate" "$T/scratch" --skills "$S" "$@" >"$out" 2>&1 &
   p=$!; sleep "$secs" & t=$!
   while kill -0 "$p" 2>/dev/null; do
     if ! kill -0 "$t" 2>/dev/null; then
-      if mid_stub || [ "$i" -ge 200 ]; then kill -TERM "$p"; wait "$p"; return 124; fi
-      i=$((i + 1))
+      [ -n "$b" ] || { sleep "$HOST_BOUND" & b=$!; }
+      if mid_stub "$from"; then HOST_END="stub mid-run"; elif ! kill -0 "$b" 2>/dev/null; then HOST_END=fallback; fi
+      if [ -n "$HOST_END" ]; then
+        kill "$b" 2>/dev/null; wait "$b" 2>/dev/null; kill -TERM "$p"; wait "$p"
+        echo "host: TERM after the $secs s window ($HOST_END)" >>"$out"
+        return 124
+      fi
     fi
     sleep 0.05
   done
-  kill "$t" 2>/dev/null; wait "$t" 2>/dev/null
-  wait "$p"
+  wait "$p"; st=$?
+  if kill -0 "$t" 2>/dev/null; then kill "$t" 2>/dev/null; wait "$t" 2>/dev/null; return "$st"; fi
+  [ -z "$b" ] || { kill "$b" 2>/dev/null; wait "$b" 2>/dev/null; }
+  HOST_END="gate exited during the wait"
+  echo "host: the gate exited with $st after the $secs s window, during the wait for a stub (counted as 124)" >>"$out"
+  return 124
 }
 count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
 leftout=$(awk "/^WR_LEFT_OUT='/{f=1} f{n++} f&&/'\$/{exit} END{print n+0}" "$gate")
@@ -135,7 +150,7 @@ host 5 "$T/w.out" --results "$T/r1" --only "$six"; rc=$?
 ran=$(wc -l <"$STUB_CTL/exec.log" | tr -d ' ')
 livid=$(tail -n 1 "$STUB_CTL/exec.log"); live=$(printf '%s' "$livid" | tr '/:' '__')
 check "the 5 s window ends the call (124) after $ran of 6 starts" '[ $rc = 124 ] && [ "$ran" -ge 1 ] && [ "$ran" -lt 6 ]' "$T/w.out"
-check "the window ended it while a stub advanced" '[ "$(cat "$STUB_CTL/progress-$live")" -ge 2 ]'
+check "the window ended it while a stub advanced" '[ "$HOST_END" = "stub mid-run" ] && [ "$(cat "$STUB_CTL/progress-$live")" -ge 2 ]' "$T/w.out"
 p1=$(cat "$STUB_CTL/progress-$live"); sleep 0.5
 check "the interrupted stub stopped with the call" '[ "$(cat "$STUB_CTL/progress-$live")" = "$p1" ]'
 check "no usage, launch or dependency error" '! grep -qiE "usage:|cannot find|not found|ERR_MODULE" "$T/w.out"' "$T/w.out"
@@ -191,6 +206,12 @@ gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
 check "changed input at the same HEAD fails the summary as stale" '[ $rc = 1 ] && grep -q "^stale inputs" "$T/s.out" && grep -q "c.skills" "$T/s.out" && [ "$(grep -c "^stale " "$T/s.out")" -gt 1 ]' "$T/s.out"
 gate --results "$T/c" --only pending >"$T/s.out" 2>&1; rc=$?
 check "a call on changed input is refused (exit 2)" '[ $rc = 2 ] && grep -q "inputs changed" "$T/s.out"' "$T/s.out"
+# The stale summary's next: command, pasted as printed from the checkout root, runs every check into a new dir.
+gate --results "$T/c" --summary >"$T/s.out" 2>&1
+sed -n 's/^next: .*into a new results dir: //p' "$T/s.out" >"$T/paste.sh"
+(cd "$repo" && bash "$T/paste.sh") >"$T/p.out" 2>&1; rc=$?
+newdir=$(sed -n 's/.* --results \([^ ]*\) --only pending$/\1/p' "$T/paste.sh")
+check "the stale-inputs next: line runs as pasted (exit 0) into a new dir that then passes" '[ -s "$T/paste.sh" ] && [ $rc = 0 ] && [ -n "$newdir" ] && gate --results "$newdir" --summary >/dev/null 2>&1' "$T/p.out"
 sed -i.bak '$d' "$S/fill-worksheet/scripts/check.mjs"; rm -f "$S/fill-worksheet/scripts/check.mjs.bak"
 gate --results "$r" --summary >/dev/null 2>&1
 check "restoring the input restores the pass" '[ $? = 0 ]'
@@ -240,6 +261,15 @@ printf '%s sleep 20\n' ui-kit-inspector/inspector-panel >"$STUB_CTL/plan"
 host 3 "$T/k.out" --results "$T/r4" --only ui-kit-inspector; rc=$?
 u=$(head -n 1 "$STUB_CTL/urls" 2>/dev/null)
 check "a host kill during an inspector check stops its server" '[ $rc = 124 ] && [ -n "$u" ] && ! curl -fsS -o /dev/null "$u" 2>/dev/null' "$T/k.out"
+
+# 9. host's own paths: a gate that ends while host waits for a stub after the window is a 124 that says so, and a stub
+# line from an earlier call (a fake one here, which looks mid-run) never counts as this call's.
+reset_ctl
+d=$(sed -n 15p "$T/ids"); e=$(sed -n 16p "$T/ids"); z=$(sed -n 17p "$T/ids")
+printf '%s sleep 0.4\n%s sleep 0.4\n%s sleep 20\n' "$d" "$e" "$z" >"$STUB_CTL/plan"
+echo "$z" >>"$STUB_CTL/exec.log"; echo 3 >"$STUB_CTL/progress-$(printf '%s' "$z" | tr '/:' '__')"
+host 0.2 "$T/h.out" --results "$T/r5" --only "$d,$e"; rc=$?
+check "a gate that exits during host's wait: 124, named, an earlier call's stub ignored" '[ $rc = 124 ] && [ "$HOST_END" = "gate exited during the wait" ] && grep -q "^host: the gate exited with 0 after" "$T/h.out"' "$T/h.out"
 
 echo "test-design-browser: $fails failed"
 [ "$fails" = 0 ]
