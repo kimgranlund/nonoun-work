@@ -11,7 +11,8 @@
 // intermediate frame on another origin (nested fixture) and replies straight to the app's window. The parent-only
 // receiver is the failing control: it must accept the reply in the direct fixture and lose it in the nested one.
 // The explicit receiver, with one declared sender per fixture, must accept exactly one valid reply in both and
-// reject a sibling window, malformed data, a mismatched id, a replay, a reply after dismissal and (on the lookalike
+// reject a sibling window, malformed data (a missing or wrongly typed result field on either branch leaves the
+// request pending and the status unchanged), a mismatched id, a replay, a reply after dismissal and (on the lookalike
 // host) a lookalike origin. It also checks resize limits, focus return, Escape ownership, the inherited theme, an
 // unavailable capability, teardown and the app's loaded resources. Exits 0 when every check holds, 1 otherwise.
 import { createRequire } from 'node:module'
@@ -125,9 +126,22 @@ async function run(fixture, mode) {
         w.postMessage({ type: 'reply', id, ok: true, value: '#d0021b' }, appOrigin)
       }, { id, appOrigin: origin('app.test'), nested }))
       expect('sibling window, same origin, valid reply rejected', fromSibling.reason === 'sender', said(fromSibling))
-      const malformed = await deliver('the malformed reply to be logged', app, () => host.evaluate((id) => window.host.post({ type: 'reply', id, ok: 'yes' }), id))
-      expect('malformed reply rejected', malformed.reason === 'shape', said(malformed))
-      const mismatched = await deliver('the mismatched id reply to be logged', app, () => host.evaluate(() => window.host.post({ type: 'reply', id: 'req-999', ok: true })))
+      // Each malformed reply comes from the trusted host with the live id: it must fail the shape check before the
+      // id is consumed, leaving the request pending and the displayed result unchanged.
+      const malformedCases = [
+        ['malformed reply rejected (ok not a Boolean)', { ok: 'yes', value: '#d0021b' }],
+        ['success reply without a value rejected', { ok: true }],
+        ['success reply with a non-string value rejected', { ok: true, value: 42 }],
+        ['error reply without an error rejected', { ok: false }],
+        ['error reply with a non-string error rejected', { ok: false, error: 42 }],
+      ]
+      for (const [name, fields] of malformedCases) {
+        const shown = await app.evaluate(() => document.getElementById('status').textContent)
+        const bad = await deliver(`the reply for "${name}" to be logged`, app, () => host.evaluate(({ id, fields }) => window.host.post({ type: 'reply', id, ...fields }), { id, fields }))
+        const after = await app.evaluate((id) => ({ pending: window.receiver.pending.has(id), shown: document.getElementById('status').textContent }), id)
+        expect(name, bad.reason === 'shape' && after.pending && after.shown === shown, `${said(bad)}; request ${after.pending ? 'still pending' : 'not pending'}; status "${after.shown}"`)
+      }
+      const mismatched = await deliver('the mismatched id reply to be logged', app, () => host.evaluate(() => window.host.post({ type: 'reply', id: 'req-999', ok: true, value: '#d0021b' })))
       expect('mismatched id rejected', mismatched.reason === 'unknown id', said(mismatched))
     }
     const valid = await deliver('the valid reply to be logged', app, () => host.evaluate((id) => window.host.reply(id), id))

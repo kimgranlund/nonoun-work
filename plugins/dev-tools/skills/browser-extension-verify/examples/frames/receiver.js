@@ -16,6 +16,8 @@
     if (!d || typeof d !== 'object' || typeof d.type !== 'string') return 'shape'
     if (d.type === 'init') return typeof d.theme === 'string' ? '' : 'shape'
     if (d.type !== 'reply' || typeof d.id !== 'string' || typeof d.ok !== 'boolean') return 'shape'
+    // The result field must match the branch before the id is consumed: a string value on success, a string error on failure.
+    if (typeof (d.ok ? d.value : d.error) !== 'string') return 'shape'
     if (consumed.has(d.id)) return 'replay'
     if (dismissed.has(d.id)) return 'after dismissal'
     if (!pending.has(d.id)) return 'unknown id'
