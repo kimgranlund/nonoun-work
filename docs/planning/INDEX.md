@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v3 sha256:8e5443941806 -->
+<!-- sdlc:managed:start v4 sha256:d9cc0aba17bc -->
 ## Contents
 
 - [generative-constructs/](generative-constructs/INDEX.md)
@@ -6,7 +6,6 @@
 - [author-output-block-draft.md](author-output-block-draft.md)
 - [compaction-prompt.md](compaction-prompt.md)
 - [inner-loop-profile.md](inner-loop-profile.md)
-- [light-merge-lane.md](light-merge-lane.md)
 - [marketplace-context-review.md](marketplace-context-review.md)
 - [merge-ops-and-queue.md](merge-ops-and-queue.md)
 - [doc-standards/source-list.md](doc-standards/source-list.md)
