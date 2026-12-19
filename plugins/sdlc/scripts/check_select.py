@@ -340,6 +340,90 @@ def rerun(list_dir, plugin=PLUGIN, out=sys.stdout):
     return 0
 
 
+PROOFS = ('recording_proof', 'stale_target_proof')
+
+
+def proof_cases(env):
+    """[(case name, passed, output)] for check.sh --changed on throwaway repositories with and without dev-tools."""
+    cases = []
+
+    def changed_run(top):
+        run_env = {k: v for k, v in env.items() if k != 'SDLC_BASE_SHA'}
+        r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), '--changed', 'HEAD',
+                            '--jobs', '1'], cwd=top, env=run_env, capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def fixture(with_devtools):
+        top = tempfile.mkdtemp(prefix='check-select-proof-')
+        plug = os.path.join(top, PREFIX)
+        os.makedirs(os.path.join(plug, 'scripts'))
+        os.makedirs(os.path.join(plug, 'skills'))
+        for f in ('check.sh', 'check_select.py', 'check_pool.py'):
+            shutil.copy(os.path.join(HERE, f), os.path.join(plug, 'scripts', f))
+        if with_devtools:
+            dev = os.path.join(top, 'plugins', 'dev-tools')
+            os.makedirs(os.path.join(dev, '.claude-plugin'))
+            with open(os.path.join(dev, '.claude-plugin', 'plugin.json'), 'w') as fh:
+                fh.write('{"name": "dev-tools"}\n')
+            os.makedirs(os.path.join(dev, 'skills', 'app-as-cli', 'scripts'))
+            for p in PROOFS:
+                with open(os.path.join(dev, 'skills', 'app-as-cli', 'scripts', p + '.py'), 'w') as fh:
+                    fh.write('print("%s: ok")\n' % p)
+        os.makedirs(os.path.join(top, 'plugins', 'design'))
+        with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'w') as fh:
+            fh.write('x\n')
+        for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'base', '--no-gpg-sign']):
+            subprocess.run(['git', '-C', top] + args, check=True, env=env, stdout=subprocess.DEVNULL)
+        return top
+
+    top = fixture(True)
+    try:
+        jobs = Selector(os.path.join(top, PREFIX)).names
+        for p in PROOFS:
+            proof = os.path.join(top, 'plugins', 'dev-tools', 'skills', 'app-as-cli', 'scripts', p + '.py')
+            os.rename(proof, proof + '.away')
+            rc, out = changed_run(top)
+            cases.append(('proofs: deleting %s.py fails its job and names the path' % p,
+                          rc != 0 and 'changed: %s' % p in out and p + '.py' in out
+                          and ('No such file' in out or "can't open file" in out), (rc, out)))
+            os.rename(proof + '.away', proof)
+            with open(proof, 'a') as fh:
+                fh.write('# edit\n')
+            rc, out = changed_run(top)
+            cases.append(('proofs: %s.py restored and edited passes its job' % p,
+                          rc == 0 and 'changed: %s' % p in out and '%s: ok' % p in out, (rc, out)))
+            subprocess.run(['git', '-C', top, 'checkout', '-q', '--', '.'], check=True)
+        cases.append(('proofs: both jobs listed while dev-tools is present', set(PROOFS) <= set(jobs), jobs))
+        with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'a') as fh:
+            fh.write('y\n')
+        rc, out = changed_run(top)
+        cases.append(('proofs: an unrelated non-sdlc edit selects no proof job',
+                      rc == 0 and 'nothing to check (base HEAD)' in out, (rc, out)))
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+
+    top = fixture(False)
+    try:
+        # check.sh's own job registration with no sibling plugin: its job lines evaluated with a job() that
+        # only prints the name, so no job runs.
+        r = subprocess.run(['bash', '-c', 'job(){ shift; echo "$1"; }; root="$1"; tier=fast; '
+                            'eval "$(sed -n "/^job full fanout-1 /,/^if command -v shellcheck/p" '
+                            '"$root/scripts/check.sh" | grep -v "^if command -v shellcheck")"',
+                            'x', os.path.join(top, PREFIX.rstrip('/'))], capture_output=True, text=True)
+        names = r.stdout.split()
+        cases.append(('proofs: standalone sdlc registers neither proof job',
+                      r.returncode == 0 and 'check_select' in names and not set(PROOFS) & set(names),
+                      (r.returncode, names, r.stderr)))
+        with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'a') as fh:
+            fh.write('y\n')
+        rc, out = changed_run(top)
+        cases.append(('proofs: standalone sdlc, an unrelated edit checks nothing',
+                      rc == 0 and 'nothing to check (base HEAD)' in out, (rc, out)))
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+    return cases
+
+
 def selftest():
     misses = []
 
@@ -444,6 +528,12 @@ def selftest():
         check('check.sh --changed: no base, SDLC_BASE_SHA unset, HEAD finds nothing',
               'nothing to check (base HEAD)' in changed_run(), None)
 
+        # The dev-tools proofs (T-1146): with the sibling plugin present, a deleted proof keeps its job and
+        # fails naming the missing path; restored and edited, the job passes; with no sibling, nothing runs.
+        for name, rc, out in proof_cases(env):
+            check(name, rc, out)
+
+        # --rerun: a run record in the throwaway repository, then the four cases the ticket names.
         # --rerun: a run record in the throwaway repository, then the four cases the ticket names.
         os.environ['SDLC_CHECK_RECORD'] = os.path.join(tmp, 'record.json')
         names = ['cite_check', 'roots', 'steps', 'tickets', 'check.py']  # tickets is a full job

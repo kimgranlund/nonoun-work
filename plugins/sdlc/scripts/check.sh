@@ -122,8 +122,12 @@ job fast rollback_proof python3 "$root/skills/checks-that-bite/scripts/rollback_
 job fast cache_probe python3 "$root/skills/checks-that-bite/scripts/cache_probe.py" gate
 job fast resource_budget_example python3 "$root/skills/architect/references/resource_budget_example.py" --self-test
 # The dev-tools app-as-cli proofs (T-1140): this repository only; an installed sdlc plugin has no dev-tools beside it.
-if [ -f "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py" ]; then job fast recording_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py"; fi
-if [ -f "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py" ]; then job fast stale_target_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py"; fi
+# The guard is the sibling's manifest, not the proof files (T-1146): a deleted proof keeps its job, which then fails
+# naming the missing path, instead of silently dropping out of the list.
+if [ -f "$root/../dev-tools/.claude-plugin/plugin.json" ]; then
+  job fast recording_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py"
+  job fast stale_target_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py"
+fi
 # The repository gate: docs/ conforms to docs/layout.md (this repository only; a consumer install has no docs/layout.md beside it).
 if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; fi
 if command -v shellcheck >/dev/null; then
