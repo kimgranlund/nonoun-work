@@ -729,3 +729,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `.sdlc/runtime/tasks/1088-codex-placeholder-and-explicit-invoke/42-listing-check.log` prints the filename `p20-explicit-useronly.rollout.jsonl` on both lines; the second line (make-brand-stack listed True) is evidently a different rollout, so the label is wrong. The doc's claim (make-critic absent from the p20 listing) holds on the first line.
 - note: the doc says the make-brand-stack body is "neither replaced by the cache root"; the cache root does appear in the injected message only in the `<path>` header (the verbatim-match check in `41-body-match.log` is what proves the body is unmodified).
+
+## T-1092: explore-variants: worked example for a combine request (2026-12-18)
+
+- note: scripts/check-design.sh ran 0 checks for this change (the explore-variants browser check is skipped without a scratch Playwright project), so criterion #3's design gate is green but exercises nothing on these files; the docs-only change has no runnable check that can go red.
+- note: plugins/design/AGENTS.md explore-variants row ends "keep both on the next sync", which now reads awkwardly after a third local change was appended; it was already "both" before this ticket.
