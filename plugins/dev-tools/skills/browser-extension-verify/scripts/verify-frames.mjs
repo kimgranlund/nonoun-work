@@ -75,17 +75,23 @@ const watchdog = setTimeout(() => { console.log('FAIL: watchdog, 120 s'); proces
 const launch = { channel: 'chromium', headless: true, args: ['--host-resolver-rules=MAP *.test 127.0.0.1'] }
 let browser, failed = false
 const checks = []
+// One timeout for every wait on the fixtures (ms). A loaded host needs longer; raise it with VERIFY_FRAMES_TIMEOUT_MS.
+// A missing reply still fails: the wait throws and the output names the step that timed out.
+const envWait = Number(process.env.VERIFY_FRAMES_TIMEOUT_MS)
+const WAIT_MS = Number.isFinite(envWait) && envWait > 0 ? envWait : 15000
+const wait = (step, target, fn, arg) => target.waitForFunction(fn, arg, { timeout: WAIT_MS })
+  .catch(() => { throw new Error(`timed out after ${WAIT_MS} ms waiting for: ${step}`) })
 const expect = (name, ok, detail) => { checks.push(name); console.log(`  ${ok ? 'ok' : 'FAIL'}: ${name}${detail ? ` (${detail})` : ''}`); if (!ok) failed = true }
 
-async function frameBy(page, test) {
-  for (let i = 0; i < 100; i++) { const f = page.frames().find((x) => test(x.url())); if (f) return f; await page.waitForTimeout(50) }
-  throw new Error('frame did not appear')
+async function frameBy(step, page, test) {
+  for (let waited = 0; waited < WAIT_MS; waited += 50) { const f = page.frames().find((x) => test(x.url())); if (f) return f; await page.waitForTimeout(50) }
+  throw new Error(`timed out after ${WAIT_MS} ms waiting for: ${step}`)
 }
 // Run an action that posts one message to the app, wait until the receiver logs it, return that entry.
-async function deliver(app, action) {
+async function deliver(step, app, action) {
   const n = await app.evaluate(() => window.receiver.log.length)
   await action()
-  await app.waitForFunction((n) => window.receiver.log.length > n, n, { timeout: 3000 })
+  await wait(step, app, (n) => window.receiver.log.length > n, n)
   return app.evaluate((n) => window.receiver.log[n], n)
 }
 const said = (e) => e.decision === 'accepted' ? 'accepted' : `rejected: ${e.reason}`
@@ -97,9 +103,9 @@ async function open(fixture, mode, hostname = 'host.test') {
   page.on('requestfinished', async (r) => requests.push({ url: r.url(), status: (await r.response())?.status() }))
   page.on('requestfailed', (r) => requests.push({ url: r.url(), status: 'failed' }))
   await page.goto(`${origin(hostname)}/host.html?fixture=${fixture}&mode=${mode}`)
-  const app = await frameBy(page, (u) => u.startsWith(origin('app.test')))
-  await app.waitForFunction(() => window.receiver)
-  const sibling = await frameBy(page, (u) => u.endsWith('/sibling.html'))
+  const app = await frameBy('the app frame to load', page, (u) => u.startsWith(origin('app.test')))
+  await wait('the app receiver to start', app, () => window.receiver)
+  const sibling = await frameBy('the sibling frame to load', page, (u) => u.endsWith('/sibling.html'))
   return { page, host: page.mainFrame(), app, sibling, requests }
 }
 
@@ -108,30 +114,30 @@ async function run(fixture, mode) {
   const { page, host, app, sibling, requests } = await open(fixture, mode)
   try {
     // The host answers the app's ready message with init (theme); wait until the receiver has decided on it.
-    await app.waitForFunction(() => window.receiver.log.some((e) => e.type === 'init'), null, { timeout: 3000 })
+    await wait('the receiver to decide on the host init', app, () => window.receiver.log.some((e) => e.type === 'init'))
     const id = await app.evaluate(() => window.receiver.request('pick'))
-    await host.waitForFunction((id) => window.host.requests.some((r) => r.id === id), id, { timeout: 3000 })
+    await wait('the host to receive the pick request', host, (id) => window.host.requests.some((r) => r.id === id), id)
     if (mode === 'explicit') {
       const nested = fixture === 'nested'
-      const fromSibling = await deliver(app, () => sibling.evaluate(({ id, appOrigin, nested }) => {
+      const fromSibling = await deliver('the sibling reply to be logged', app, () => sibling.evaluate(({ id, appOrigin, nested }) => {
         let w = parent.document.getElementById('embed').contentWindow
         if (nested) w = w.frames[0]
         w.postMessage({ type: 'reply', id, ok: true, value: '#d0021b' }, appOrigin)
       }, { id, appOrigin: origin('app.test'), nested }))
       expect('sibling window, same origin, valid reply rejected', fromSibling.reason === 'sender', said(fromSibling))
-      const malformed = await deliver(app, () => host.evaluate((id) => window.host.post({ type: 'reply', id, ok: 'yes' }), id))
+      const malformed = await deliver('the malformed reply to be logged', app, () => host.evaluate((id) => window.host.post({ type: 'reply', id, ok: 'yes' }), id))
       expect('malformed reply rejected', malformed.reason === 'shape', said(malformed))
-      const mismatched = await deliver(app, () => host.evaluate(() => window.host.post({ type: 'reply', id: 'req-999', ok: true })))
+      const mismatched = await deliver('the mismatched id reply to be logged', app, () => host.evaluate(() => window.host.post({ type: 'reply', id: 'req-999', ok: true })))
       expect('mismatched id rejected', mismatched.reason === 'unknown id', said(mismatched))
     }
-    const valid = await deliver(app, () => host.evaluate((id) => window.host.reply(id), id))
+    const valid = await deliver('the valid reply to be logged', app, () => host.evaluate((id) => window.host.reply(id), id))
     if (mode === 'parent-only' && fixture === 'nested') {
       const stillPending = await app.evaluate((id) => window.receiver.pending.has(id), id)
       expect('control: authorized nested reply lost', valid.reason === 'sender' && stillPending, `${said(valid)}; request ${stillPending ? 'still pending' : 'not pending'}`)
       return
     }
     expect('valid reply accepted', valid.decision === 'accepted', said(valid))
-    const replay = await deliver(app, () => host.evaluate((id) => window.host.reply(id), id))
+    const replay = await deliver('the replayed reply to be logged', app, () => host.evaluate((id) => window.host.reply(id), id))
     expect('replay rejected', replay.reason === 'replay', said(replay))
     expect('valid reply accepted exactly once', (await acceptedOnce(app, id)) === 1, `${await acceptedOnce(app, id)} accepted`)
     if (mode === 'parent-only') return
@@ -139,14 +145,14 @@ async function run(fixture, mode) {
     const theme = await app.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
     expect('inherited theme applied from the host init', theme === 'rgb(17, 17, 17)', theme)
     const capId = await app.evaluate(() => window.receiver.request('clipboard'))
-    await host.waitForFunction((id) => window.host.requests.some((r) => r.id === id), capId, { timeout: 3000 })
-    await deliver(app, () => host.evaluate((id) => window.host.reply(id), capId))
+    await wait('the host to receive the clipboard request', host, (id) => window.host.requests.some((r) => r.id === id), capId)
+    await deliver('the clipboard reply to be logged', app, () => host.evaluate((id) => window.host.reply(id), capId))
     const capStatus = await app.evaluate(() => document.getElementById('status').textContent)
     expect('unavailable capability reported, not assumed', capStatus === 'unavailable', capStatus)
 
     const height = async (h) => {
       await app.evaluate((h) => window.receiver.resize(h), h)
-      await host.waitForFunction((want) => document.getElementById('embed').style.height === want, h > 400 ? '400px' : '80px', { timeout: 3000 }).catch(() => {})
+      await wait(`the host to resize to the clamped height for ${h}`, host, (want) => document.getElementById('embed').style.height === want, h > 400 ? '400px' : '80px').catch(() => {})
       return host.evaluate(() => document.getElementById('embed').style.height)
     }
     const tall = await height(5000), short = await height(10)
@@ -156,17 +162,17 @@ async function run(fixture, mode) {
     await host.evaluate(() => document.getElementById('open').focus())
     const box = await (await app.$('#act')).boundingBox()
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-    await host.waitForFunction(() => window.host.requests.some((r) => r.op === 'pick' && r.id !== 'req-1'), null, { timeout: 3000 })
+    await wait('the host to receive the request from the app button click', host, () => window.host.requests.some((r) => r.op === 'pick' && r.id !== 'req-1'))
     const id2 = await host.evaluate(() => window.host.requests.at(-1).id)
     await page.keyboard.press('Escape')
-    await host.waitForFunction(() => document.activeElement?.id === 'open', null, { timeout: 3000 }).catch(() => {})
+    await wait('focus to return to the opener after Escape', host, () => document.activeElement?.id === 'open').catch(() => {})
     const focus = await host.evaluate(() => ({ active: document.activeElement?.id, escapes: window.host.escapes }))
     expect('focus returned to the opener after dismissal', focus.active === 'open', `active element #${focus.active}`)
     // Control: the same key with focus back in the host does reach the host's handler.
     await page.keyboard.press('Escape')
     const after = await host.evaluate(() => window.host.escapes)
     expect('Escape owned by the app, not seen by the host', focus.escapes === 0 && after === 1, `host saw ${focus.escapes} from the app, ${after} after focus returned`)
-    const late = await deliver(app, () => host.evaluate((id) => window.host.reply(id), id2))
+    const late = await deliver('the post-dismissal reply to be logged', app, () => host.evaluate((id) => window.host.reply(id), id2))
     expect('reply after dismissal rejected', late.reason === 'after dismissal', said(late))
 
     const appFiles = requests.filter((r) => new URL(r.url).hostname === 'app.test')
@@ -175,7 +181,7 @@ async function run(fixture, mode) {
 
     // Tear down with a request still open: the frame, the listener and that request must all go.
     const openId = await app.evaluate(() => window.receiver.request('pick'))
-    await host.waitForFunction((id) => window.host.requests.some((r) => r.id === id), openId, { timeout: 3000 })
+    await wait('the host to receive the teardown request', host, (id) => window.host.requests.some((r) => r.id === id), openId)
     const before = await host.evaluate(() => window.host.state())
     await host.evaluate(() => window.host.teardown())
     const state = await host.evaluate(() => window.host.state())
@@ -192,7 +198,7 @@ async function lookalike() {
     // The app addresses the real host origin, so Chromium drops its request to the lookalike; the lookalike posts
     // a reply with the live id anyway, from the right window (the parent) and the wrong origin.
     const id = await app.evaluate(() => window.receiver.request('pick'))
-    const reply = await deliver(app, () => host.evaluate((id) => window.host.post({ type: 'reply', id, ok: true, value: '#d0021b' }), id))
+    const reply = await deliver('the lookalike origin reply to be logged', app, () => host.evaluate((id) => window.host.post({ type: 'reply', id, ok: true, value: '#d0021b' }), id))
     expect('lookalike origin rejected', reply.reason === 'origin', said(reply))
     const seen = await host.evaluate(() => window.host.requests.length)
     expect('request not delivered to the lookalike host', seen === 0, `${seen} requests seen`)
