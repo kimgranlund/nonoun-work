@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- sdlc: `bench-summary.sh` counts a step as passed from the canonical verifier verdict (`results.key_value`), not any `pass` line after a verdict heading (T-1160).
 - code-projects: the pickup prompt fills its checkout chain with single-quoted words, so a branch such as `feature/price$USD` is fetched as written; the proof checks a second branch (T-1159).
 
 ## [1.0.61] - 2026-12-19
