@@ -19,13 +19,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1118 | [1118-code-projects-milestone-review](https://github.com/kimgranlund/nonoun-work/issues/316) | code-projects: optional milestone review of project lessons | feature | L2 | P2 | T-1117 | 🔵 ready |
 | T-1119 | [1119-inspector-view-state-export](https://github.com/kimgranlund/nonoun-work/issues/317) | ui-kit-inspector: inspection controls leave exports unchanged | feature | L2 | P2 | none | 🟡 claimed |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🔵 ready |
-| T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🟡 claimed |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 | T-1123 | [1123-context-inventory-refresh](https://github.com/kimgranlund/nonoun-work/issues/322) | context-system: refresh generated index inventories | feature | L2 | P2 | none | 🔵 ready |
 | T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🔵 ready |
 | T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🔵 ready |
 
-Closed: 1067 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1068 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -46,14 +45,13 @@ Closed: 1067 done, 31 dropped (git log or .NNNN-* folders)
   - T-1123 context-system: refresh generated index inventories (1123-context-inventory-refresh)
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
   - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
-- claimed: 4
+- claimed: 3
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1117 code-projects: follow the repository's context profile (1117-code-projects-context-profile), claimed by nonoun-author 2026-12-18
   - T-1119 ui-kit-inspector: inspection controls leave exports unchanged (1119-inspector-view-state-export), claimed by nonoun-author 2026-12-18
-  - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1067
+- done: 1068
 - dropped: 31
 
 ## Open follow-ups

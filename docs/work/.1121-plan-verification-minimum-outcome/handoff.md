@@ -3,7 +3,7 @@ id: T-1121
 issue: 319
 title: "plan-verification: minimum useful outcomes for imports and batches"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1098, T-1096]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,21 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ## Acceptance criteria
 - plan-verification's SKILL.md links the rubric with all five classes and the paired fixtures; checks-that-bite links the negative controls.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA`, `python3 plugins/sdlc/scripts/prompt_lint.py` and `python3 scripts/check-packaging.py` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 56964620c401
+- Changed: see commits
+- Commits: 9097e20 T-1121: plan-verification minimum useful outcome; checks-that-bite empty-success controls and verdict lines; 138ffeb T-1121: record lane T-1121-t1121
+- Check: 1 plan-verification's SKILL.md links the rubric with all five classes and the paired fixtures; chec...: pass
+- Check: 2 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA`, `python3 plugins/sdlc/scripts/prom...: pass
+- Follow-up: note: plugins/sdlc/skills/checks-that-bite/references/harness-effects.md:... -> notes.md
+- Follow-up: note: the red-checkpoint script printed no process deviation: lines, and... -> notes.md
+- Follow-up: note: plan gate 1 worked reference plus short SKILL.md pointer, table... -> notes.md
+- Follow-up: note: plan gate 2 all five classes, editable result, useful partial with... -> notes.md
+- Follow-up: note: plan gate 3 recompute on final selection, batch per-item plus... -> notes.md
+- Follow-up: note: plan gate 4 stable codes, reword keeps class, unknown warning kept... -> notes.md
+- Follow-up: note: plan gate 5 reuse #273/#271 fixture and item id, resources left to... -> notes.md
+- Follow-up: note: plan verify walk table twice, old verdict fails after last useful... -> notes.md
+- Follow-up: note: plan commands check.sh --changed, prompt_lint, check-packaging, git... -> notes.md
+- Follow-up: note: plan build report with reproduction steps and failing control... -> notes.md
