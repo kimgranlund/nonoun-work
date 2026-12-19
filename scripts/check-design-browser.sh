@@ -1,79 +1,83 @@
 #!/usr/bin/env bash
-# The design browser gate (T-1043, T-1047, T-1050): runs the design skills' Playwright checks that scripts/check-design.sh
-# lists under SKIPS, as plugins/design/AGENTS.md › Checks describes. check-design.sh stays Playwright-free; this script
-# needs a scratch Playwright project made outside the repository:
+# The design browser gate (T-1043, T-1047, T-1050, T-1136): runs the design skills' Playwright checks that
+# scripts/check-design.sh lists under SKIPS, as plugins/design/AGENTS.md › Checks describes. check-design.sh stays
+# Playwright-free; this script needs a scratch Playwright project made outside the repository:
 #   mkdir <scratch> && cd <scratch> && npm init -y && npm i playwright && npx playwright install chromium firefox webkit
 #
 # Usage: scripts/check-design-browser.sh <scratch> [--skills <dir>]
+#        scripts/check-design-browser.sh <scratch> --results <dir> [--only <ids>] [--window <secs>] [--skills <dir>]
+#        scripts/check-design-browser.sh <scratch> --results <dir> --summary [--skills <dir>]
+#        scripts/check-design-browser.sh --list [--skills <dir>]
 #   <scratch>          a folder with node_modules/playwright and playwright-core and their Chromium, Firefox and WebKit
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
-# Runs, one after another:
+#   --list             print the check inventory, "<id><TAB><where>: <command>" in run order, then the "left out" lines
+#   --results <dir>    record each finished check in <dir> (outside the checkout) so several calls make one run
+#   --only <ids>       run only these comma-separated check ids, groups (a skill name: every id under it) or
+#                      "pending" (each id with no passing record in --results for the current inputs)
+#   --window <secs>    the caller's foreground limit in seconds (4 or more), counted from the script's start: stop
+#                      a running check a margin before it (15 s, or a quarter of a window under 60 s) and start no
+#                      check in the margin before that. A check stopped while it ran first in the call is
+#                      "over-limit" (a failure: it alone exceeds the window); one stopped after others is
+#                      "interrupted" (the call ran out; the next call reruns it)
+#   --summary          check --results: exactly one passing record per inventory id for this run and these inputs,
+#                      and the inventory audit; prints each id's state, the outstanding ids and a retry command
+# The ids, from the registrations below: explore-variants/check, fill-worksheet/check,
+# wireframe-review/review-patterns:<engine>, wireframe-review/<check> for each check in WR_RUN,
+# ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
+# ui-kit-inspector/check-token-inventory:fixtures. The full run, --list, --only and --summary read the same inventory.
+# The checks, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   fill-worksheet:   node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   wireframe-review: node scripts/check-review-patterns.mjs <scratch> <engine>, once each in chromium, firefox, webkit
 #   wireframe-review: node scripts/<check> <playwright> <out> for each check in WR_RUN (no per-artifact input)
 #   ui-kit-inspector: examples/test.mjs against inspector-panel/examples/demo.html, and scripts/check-jig.mjs against
-#                     minimal-system-jig/jig.html (the example that is a jig), the examples folder served on a free port;
-#                     scripts/check-token-inventory.mjs against token-reference/index.html on that port, and --fixtures
-# Prints one line per check: "ok   <skill>: <command> (<s>s)" or "FAIL <skill>: ..." with the log tail, and one
+#                     minimal-system-jig/jig.html (the example that is a jig), the examples folder served on a free port
+#                     (only when one of these is selected); scripts/check-token-inventory.mjs against
+#                     token-reference/index.html on that port, and --fixtures
+# Prints one line per check: "ok   <skill>: <command> (<s>s) [<id>]" or "FAIL <skill>: ..." with the log tail, and one
 # "left out" line with its reason for each wireframe-review Playwright check in WR_LEFT_OUT. A wireframe-review
-# scripts/check-*.mjs that loads Playwright and is in neither list prints a FAIL line.
-# Exits 2 on bad usage (no scratch, or a scratch without Playwright), 1 when a check fails, else 0.
+# scripts/check-*.mjs that loads Playwright and is in neither list prints a FAIL line. With --results, --only or
+# --window it also prints "start <id>" before each check, and "stop" for a check stopped at the window.
+# Exits 2 on bad usage (no scratch, or a scratch without Playwright), 1 when a check fails, 3 when --window left
+# selected checks to run (none failed), else 0. --summary exits 0 only for a complete run, else 1.
 set -u
 
-usage() { echo "usage: check-design-browser.sh <scratch-playwright-project> [--skills <dir>]" >&2; exit 2; }
+usage() {
+  echo "usage: check-design-browser.sh <scratch-playwright-project> [--skills <dir>] [--results <dir> [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
+  exit 2
+}
+die() { echo "check-design-browser.sh: $*" >&2; exit 2; }
 repo="$(cd "$(dirname "$0")/.." && pwd)"
+self="$repo/scripts/$(basename "$0")"
 skills="$repo/plugins/design/skills"
-scratch=""
+scratch="" results="" only="" window="" list="" summary=""
 while [ $# -gt 0 ]; do
   case $1 in
     --skills) [ -n "${2:-}" ] || usage; skills=$(cd "$2" && pwd) || usage; shift ;;
+    --results) [ -n "${2:-}" ] || usage; results=$2; shift ;;
+    --only) [ -n "${2:-}" ] || usage; only=$2; shift ;;
+    --window) case ${2:-} in '' | *[!0-9]*) usage ;; esac; [ "$2" -ge 4 ] || usage; window=$2; shift ;;
+    --list) list=1 ;;
+    --summary) summary=1 ;;
     -*) usage ;;
     *) [ -z "$scratch" ] || usage; scratch=$1 ;;
   esac
   shift
 done
-[ -n "$scratch" ] || usage
-scratch=$(cd "$scratch" 2>/dev/null && pwd) || usage
-pwcore="$scratch/node_modules/playwright-core/index.mjs"
-pwpkg="$scratch/node_modules/playwright"
-[ -f "$pwcore" ] && [ -f "$pwpkg/package.json" ] || { echo "check-design-browser.sh: no Playwright in $scratch (node_modules/playwright and playwright-core)" >&2; usage; }
-
-logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design-browser.XXXXXX")
-server=""
-cleanup() { [ -z "$server" ] || kill "$server" 2>/dev/null; chmod -R u+w "$logs" 2>/dev/null; rm -rf "$logs"; }
-trap cleanup EXIT
-
-start=$(date +%s)
-n=0; failed=0
-# report <rc> <secs> <where> <command> <log>
-report() {
-  n=$((n + 1))
-  if [ "$1" = 0 ]; then
-    echo "ok   $3: $4 (${2}s)"
-  else
-    echo "FAIL $3: $4 (exit $1, ${2}s)"
-    { grep -E '^ *(FAIL|BAD|not ok)|Error' "$5" || tail -n 15 "$5"; } | head -n 15 | sed 's/^/     | /'
-    failed=$((failed + 1))
-  fi
-}
-
-for skill in explore-variants fill-worksheet; do
-  t=$(date +%s)
-  (cd "$skills/$skill" && exec node scripts/check.mjs "$scratch") >"$logs/$skill.log" 2>&1
-  report $? $(( $(date +%s) - t )) "$skill" "node scripts/check.mjs <scratch>" "$logs/$skill.log"
-done
-
-# The four review-pattern families, rendered with the same page and asserts as the design gate's Chrome mode.
-for engine in chromium firefox webkit; do
-  t=$(date +%s)
-  (cd "$skills/wireframe-review" && exec node scripts/check-review-patterns.mjs "$scratch" "$engine") >"$logs/review-$engine.log" 2>&1
-  report $? $(( $(date +%s) - t )) "wireframe-review" "node scripts/check-review-patterns.mjs <scratch> $engine" "$logs/review-$engine.log"
-done
+if [ -n "$list" ]; then
+  [ -z "$results$only$window$summary" ] || usage
+else
+  [ -n "$scratch" ] || usage
+  [ -z "$summary" ] || { [ -n "$results" ] && [ -z "$only$window" ]; } || usage
+  scratch=$(cd "$scratch" 2>/dev/null && pwd) || usage
+  pwcore="$scratch/node_modules/playwright-core/index.mjs"
+  pwpkg="$scratch/node_modules/playwright"
+  [ -f "$pwcore" ] && [ -f "$pwpkg/package.json" ] || { echo "check-design-browser.sh: no Playwright in $scratch (node_modules/playwright and playwright-core)" >&2; usage; }
+fi
 
 # The wireframe-review checks that need no per-artifact input: their only arguments are a Playwright path and an
-# output dir (a new folder in the logs dir; the ones that take only the Playwright path ignore it). TMPDIR keeps the
-# temp folders some of them make inside the logs dir.
+# output dir (a new folder in the call's temp dir; the ones that take only the Playwright path ignore it). TMPDIR
+# keeps the temp folders some of them make inside that temp dir.
 WR_RUN='check-acceptance.mjs
 check-authoring-starter.mjs
 check-composition-specimens.mjs
@@ -119,65 +123,444 @@ check-staged-focus.mjs|needs a generated artifact folder (GENERATED PLAYWRIGHT R
 check-static-select.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT)
 check-token-rhythm.mjs|needs a built sheets folder (SHEETS PLAYWRIGHT REPORT)
 check-workflow-generated.mjs|needs a generated artifact folder (GENERATED PLAYWRIGHT REPORT)'
-
 wrdir="$skills/wireframe-review"
-for f in $WR_RUN; do
-  t=$(date +%s); name=${f%.mjs}
-  mkdir -p "$logs/tmp-$name"
-  (cd "$wrdir" && TMPDIR="$logs/tmp-$name" exec node "scripts/$f" "$pwpkg" "$logs/out-$name") >"$logs/$name.log" 2>&1
-  report $? $(( $(date +%s) - t )) "wireframe-review" "node scripts/$f <playwright> <out>" "$logs/$name.log"
-done
-while IFS='|' read -r f reason; do
-  if [ -f "$wrdir/scripts/$f" ]; then
-    echo "left out wireframe-review: $f: $reason"
-  else
-    echo "FAIL wireframe-review: $f is in WR_LEFT_OUT but not in scripts/; drop it from the list"; failed=$((failed + 1))
-  fi
-done <<LIST
+examples="$skills/ui-kit-inspector/examples"
+
+# The one ordered inventory: "<id>|<where>|<command shown>" per registered check. The full run, --list, --only and
+# --summary all read it; launch() below runs an id.
+inventory() {
+  local s e f
+  for s in explore-variants fill-worksheet; do echo "$s/check|$s|node scripts/check.mjs <scratch>"; done
+  # The four review-pattern families, rendered with the same page and asserts as the design gate's Chrome mode.
+  for e in chromium firefox webkit; do
+    echo "wireframe-review/review-patterns:$e|wireframe-review|node scripts/check-review-patterns.mjs <scratch> $e"
+  done
+  for f in $WR_RUN; do echo "wireframe-review/${f%.mjs}|wireframe-review|node scripts/$f <playwright> <out>"; done
+  echo "ui-kit-inspector/inspector-panel|ui-kit-inspector/examples/inspector-panel|node examples/test.mjs http://127.0.0.1:<port>/inspector-panel/examples/demo.html"
+  echo "ui-kit-inspector/check-jig|ui-kit-inspector|node scripts/check-jig.mjs http://127.0.0.1:<port>/minimal-system-jig/jig.html (in <scratch>)"
+  echo "ui-kit-inspector/check-token-inventory|ui-kit-inspector|node scripts/check-token-inventory.mjs http://127.0.0.1:<port>/token-reference/index.html (in <scratch>)"
+  echo "ui-kit-inspector/check-token-inventory:fixtures|ui-kit-inspector|node scripts/check-token-inventory.mjs --fixtures (in <scratch>)"
+}
+inv=$(inventory)
+all_ids=$(printf '%s\n' "$inv" | cut -d'|' -f1)
+
+# The inventory audit: a "left out" line per WR_LEFT_OUT entry, and a FAIL (counted in audit_failed) for a listed file
+# that is gone, a wireframe-review check-*.mjs that loads Playwright and is in neither list, or a repeated id.
+audit() {
+  local f reason p d
+  audit_failed=0
+  while IFS='|' read -r f reason; do
+    if [ -f "$wrdir/scripts/$f" ]; then
+      echo "left out wireframe-review: $f: $reason"
+    else
+      echo "FAIL wireframe-review: $f is in WR_LEFT_OUT but not in scripts/; drop it from the list"; audit_failed=$((audit_failed + 1))
+    fi
+  done <<LIST
 $WR_LEFT_OUT
 LIST
-# A check script that loads Playwright (names it, requires a module path, or launches a browser) is run or left out.
-for p in "$wrdir"/scripts/check-*.mjs; do
-  f=$(basename "$p")
-  grep -qiE 'playwright|createRequire\(import\.meta\.url\)\(|\.launch\(' "$p" || continue
-  [ "$f" = check-review-patterns.mjs ] && continue
-  printf '%s\n' "$WR_RUN" | grep -qxF "$f" && continue
-  printf '%s\n' "$WR_LEFT_OUT" | cut -d'|' -f1 | grep -qxF "$f" && continue
-  echo "FAIL wireframe-review: $f loads Playwright but is neither run nor left out; add it to WR_RUN or WR_LEFT_OUT in scripts/check-design-browser.sh"
-  failed=$((failed + 1))
-done
+  # A check script that loads Playwright (names it, requires a module path, or launches a browser) is run or left out.
+  for p in "$wrdir"/scripts/check-*.mjs; do
+    f=$(basename "$p")
+    grep -qiE 'playwright|createRequire\(import\.meta\.url\)\(|\.launch\(' "$p" || continue
+    [ "$f" = check-review-patterns.mjs ] && continue
+    printf '%s\n' "$WR_RUN" | grep -qxF "$f" && continue
+    printf '%s\n' "$WR_LEFT_OUT" | cut -d'|' -f1 | grep -qxF "$f" && continue
+    echo "FAIL wireframe-review: $f loads Playwright but is neither run nor left out; add it to WR_RUN or WR_LEFT_OUT in scripts/check-design-browser.sh"
+    audit_failed=$((audit_failed + 1))
+  done
+  for d in $(printf '%s\n' "$all_ids" | sort | uniq -d); do
+    echo "FAIL inventory: the id $d is registered twice"; audit_failed=$((audit_failed + 1))
+  done
+}
 
-# The inspector panel test loads demo.html, the jig check jig.html and the token inventory check token-reference/index.html,
-# over http from the examples folder. check-jig.mjs and check-token-inventory.mjs load Playwright from the folder they run
-# in, so they run in the scratch project; the token fixtures run from temporary copies as files.
-examples="$skills/ui-kit-inspector/examples"
-t=$(date +%s)
-port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
-python3 -m http.server "$port" --bind 127.0.0.1 --directory "$examples" >"$logs/server.log" 2>&1 &
-server=$!
-base="http://127.0.0.1:$port"
-up=""
-for _ in $(seq 1 50); do
-  curl -fsS -o /dev/null "$base/inspector-panel/examples/demo.html" 2>/dev/null && { up=1; break; }
-  python3 -c 'import time; time.sleep(0.1)'
-done
-if [ -z "$up" ]; then
-  echo "the http server on port $port did not answer" >"$logs/inspector.log"; cat "$logs/server.log" >>"$logs/inspector.log"
-  report 1 $(( $(date +%s) - t )) "ui-kit-inspector/examples" "python3 -m http.server <port>" "$logs/inspector.log"
-else
-  (cd "$examples/inspector-panel" && PLAYWRIGHT_MODULE="$pwcore" exec node examples/test.mjs "$base/inspector-panel/examples/demo.html" "$logs/inspector-out") >"$logs/inspector.log" 2>&1
-  report $? $(( $(date +%s) - t )) "ui-kit-inspector/examples/inspector-panel" "node examples/test.mjs http://127.0.0.1:<port>/inspector-panel/examples/demo.html" "$logs/inspector.log"
-  t=$(date +%s)
-  (cd "$scratch" && exec node "$skills/ui-kit-inspector/scripts/check-jig.mjs" "$base/minimal-system-jig/jig.html") >"$logs/jig.log" 2>&1
-  report $? $(( $(date +%s) - t )) "ui-kit-inspector" "node scripts/check-jig.mjs http://127.0.0.1:<port>/minimal-system-jig/jig.html (in <scratch>)" "$logs/jig.log"
-  t=$(date +%s)
-  (cd "$scratch" && exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" "$base/token-reference/index.html") >"$logs/tokens.log" 2>&1
-  report $? $(( $(date +%s) - t )) "ui-kit-inspector" "node scripts/check-token-inventory.mjs http://127.0.0.1:<port>/token-reference/index.html (in <scratch>)" "$logs/tokens.log"
-  t=$(date +%s)
-  (cd "$scratch" && exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" --fixtures) >"$logs/token-fixtures.log" 2>&1
-  report $? $(( $(date +%s) - t )) "ui-kit-inspector" "node scripts/check-token-inventory.mjs --fixtures (in <scratch>)" "$logs/token-fixtures.log"
+if [ -n "$list" ]; then
+  printf '%s\n' "$inv" | while IFS='|' read -r id where cmd; do printf '%s\t%s: %s\n' "$id" "$where" "$cmd"; done
+  audit
+  [ "$audit_failed" = 0 ]; exit
 fi
-kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; server=""
 
-echo "design browser gate: $n checks, $failed failed, $(( $(date +%s) - start ))s"
-[ "$failed" = 0 ]
+# Records: <results>/run.env names the run and its inputs; records/<id>.<call>.started marks a check that began and
+# records/<id>.<call>.rec its result, each written to a .tmp. file and renamed, ending in "end=1". Only a .rec counts;
+# a .started with no .rec is a call that ended (or was killed) while that check ran. logs/<id>.log is diagnostic only.
+safe() { local s=${1//\//.}; echo "${s//:/@}"; }
+put() { # <file> <lines>: write atomically
+  local dir=${1%/*} base=${1##*/}
+  printf '%s\nend=1\n' "$2" >"$dir/.tmp.$base" && mv -f "$dir/.tmp.$base" "$1"
+}
+field() { sed -n "s/^$1=//p" "$2" | head -n 1; }
+sha() { shasum -a 256 | cut -c1-64; }
+version() { sed -n 's/^  "version": "\([^"]*\)".*/\1/p' "$1" 2>/dev/null | head -n 1; }
+# The inputs a result stands for: the effective skills tree (every file, committed or not), this script, the inventory,
+# Node, the Playwright packages and their browser revisions. A change to any one makes earlier records stale.
+fingerprint() {
+  local tree bj
+  tree=$(cd "$skills" && find . \( -name node_modules -o -name .DS_Store \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | sha)
+  bj="$scratch/node_modules/playwright-core/browsers.json"
+  parts="c.skills=$tree
+c.runner=$(sha <"$self")
+c.inventory=$(printf '%s\n' "$inv" | sha)
+c.node=$(node -v 2>/dev/null || echo none)
+c.playwright=$(version "$pwpkg/package.json")
+c.playwright-core=$(version "$scratch/node_modules/playwright-core/package.json")
+c.browsers=$( { [ -f "$bj" ] && sha <"$bj"; } || echo none)
+c.browsers-path=${PLAYWRIGHT_BROWSERS_PATH:-default}
+c.os=$(uname -sm)"
+  input=$(printf '%s\n' "$parts" | sha | cut -c1-16)
+}
+# results_state <ids file> <run> <input>: one "<status><TAB><id><TAB><detail>" line per inventory id, then one per
+# record for an id outside the inventory. Status: ok, failed, over-limit, interrupted, missing, stale, foreign,
+# duplicate, partial or unexpected; only ok counts.
+results_state() {
+  python3 - "$results/records" "$1" "$2" "$3" <<'PY'
+import os, sys
+rdir, idsf, run, inp = sys.argv[1:5]
+ids = [l.strip() for l in open(idsf) if l.strip()]
+unsafe = lambda s: s.replace('.', '/').replace('@', ':')
+NEED = {'.rec': ('id', 'status', 'exit', 'secs', 'run', 'input', 'call', 'position'),
+        '.started': ('id', 'run', 'input', 'call', 'position')}
+def parse(path, ext):
+    try:
+        lines = open(path).read().split('\n')
+    except OSError:
+        return None
+    if lines and lines[-1] == '':
+        lines.pop()
+    if not lines or lines[-1] != 'end=1':
+        return None
+    d = {}
+    for l in lines[:-1]:
+        k, sep, v = l.partition('=')
+        if not sep:
+            return None
+        d[k] = v
+    return d if all(k in d for k in NEED[ext]) else None
+recs, marks, bad = {}, {}, {}
+for f in sorted(os.listdir(rdir)):
+    ext = next((e for e in NEED if f.endswith(e)), None)
+    if ext is None:
+        continue
+    tmp = f.startswith('.tmp.')
+    stem = f[5 if tmp else 0:-len(ext)]
+    sid = unsafe(stem.rsplit('.', 1)[0])
+    if tmp:
+        bad.setdefault(sid, []).append('unfinished write ' + f)
+        continue
+    d = parse(os.path.join(rdir, f), ext)
+    if d is None:
+        bad.setdefault(sid, []).append('partial record %s (no end line or a missing field)' % f)
+    elif d['id'] != sid:
+        bad.setdefault(sid, []).append('record %s names %s' % (f, d['id']))
+    else:
+        (recs if ext == '.rec' else marks).setdefault(sid, []).append(d)
+def other(d):
+    if d['run'] != run:
+        return ('foreign', 'recorded by run %s, not this run %s' % (d['run'], run))
+    if d['input'] != inp:
+        return ('stale', 'recorded for inputs %s, the inputs now are %s' % (d['input'], inp))
+for i in ids:
+    rs, ms, bs = recs.pop(i, []), marks.pop(i, []), bad.pop(i, [])
+    if bs:
+        s = ('partial', '; '.join(bs))
+    elif len(rs) > 1:
+        s = ('duplicate', '%d records (calls %s); exactly one may count' % (len(rs), ', '.join(r['call'] for r in rs)))
+    elif rs:
+        r = rs[0]
+        s = other(r)
+        if s:
+            pass
+        elif ms:
+            s = ('interrupted', 'call %s started it again and left no record' % ms[-1]['call'])
+        elif r['status'] == 'ok':
+            s = ('ok', '%ss, call %s' % (r['secs'], r['call']))
+        elif r['status'] == 'over-limit':
+            s = ('over-limit', 'ran first in call %s and was stopped at its window after %ss: this check alone exceeds '
+                 'the window, so splitting cannot help; run it where the window is longer' % (r['call'], r['secs']))
+        elif r['status'] == 'interrupted':
+            s = ('interrupted', 'stopped at the window of call %s after %ss as check %s of that call: the call ran out, '
+                 'not this check; rerun it' % (r['call'], r['secs'], r['position']))
+        else:
+            s = ('failed', 'exit %s after %ss in call %s' % (r['exit'], r['secs'], r['call']))
+    elif ms:
+        m = ms[-1]
+        s = other(m)
+        if s:
+            pass
+        elif m['position'] == '1':
+            s = ('interrupted', 'call %s ended with no record while this check ran first in it: it may exceed the '
+                 'host limit alone; rerun it alone with --window <host limit> to tell' % m['call'])
+        else:
+            s = ('interrupted', 'call %s ended with no record while this ran as check %s of it: the call exceeded '
+                 'the host limit; rerun it' % (m['call'], m['position']))
+    else:
+        s = ('missing', 'no record')
+    print('%s\t%s\t%s' % (s[0], i, s[1]))
+for i in sorted(set(recs) | set(marks) | set(bad)):
+    print('unexpected\t%s\ta record for an id that is not in the inventory' % i)
+PY
+}
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/check-design-browser.XXXXXX")
+server="" child="" locked="" cur=""
+cleanup() {
+  [ -z "$server" ] || kill "$server" 2>/dev/null
+  chmod -R u+w "$tmp" 2>/dev/null; rm -rf "$tmp"
+  [ -z "$locked" ] || rm -rf "$results/lock"
+}
+# A child and everything it started, by exact pid: TERM, a short grace, then KILL.
+descendants() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do descendants "$c"; echo "$c"; done; }
+kill_tree() {
+  local pids _
+  pids="$(descendants "$1") $1"
+  # shellcheck disable=SC2086
+  kill -TERM $pids 2>/dev/null
+  for _ in 1 2 3 4 5 6 7 8; do kill -0 "$1" 2>/dev/null || break; sleep 0.25; done
+  # shellcheck disable=SC2086
+  kill -KILL $pids 2>/dev/null
+}
+on_signal() {
+  trap - INT TERM HUP
+  [ -z "$child" ] || kill_tree "$child"
+  echo "design browser gate: stopped by SIG$1${cur:+ during $cur}" >&2
+  exit "$2"
+}
+trap cleanup EXIT
+trap 'on_signal INT 130' INT
+trap 'on_signal TERM 143' TERM
+trap 'on_signal HUP 129' HUP
+
+run=""
+if [ -n "$results" ]; then
+  results=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$results") || usage
+  for inside in "$(cd "$repo" && pwd -P)" "$(cd "$skills" && pwd -P)"; do
+    case "$results/" in "$inside/"*) die "--results $results is inside $inside; keep evidence outside the checkout" ;; esac
+  done
+  mkdir -p "$results/records" "$results/logs" 2>/dev/null || die "cannot make $results"
+  if ! mkdir "$results/lock" 2>/dev/null; then
+    other=$(cat "$results/lock/pid" 2>/dev/null)
+    [ -n "$other" ] && kill -0 "$other" 2>/dev/null && die "$results is in use by pid $other; wait for that call to end"
+    rm -rf "$results/lock"; mkdir "$results/lock" || die "cannot lock $results"
+  fi
+  echo $$ >"$results/lock/pid"; locked=1
+  fingerprint
+  if [ -f "$results/run.env" ]; then
+    [ "$(tail -n 1 "$results/run.env")" = end=1 ] || die "$results/run.env is partial; use a new --results dir"
+    run=$(field run "$results/run.env")
+    if [ "$(field input "$results/run.env")" != "$input" ] && [ -z "$summary" ]; then
+      echo "check-design-browser.sh: the inputs changed since run $run in $results began:" >&2
+      printf '%s\n' "$parts" | while IFS='=' read -r k v; do
+        [ "$(field "$k" "$results/run.env")" = "$v" ] || echo "  $k: $(field "$k" "$results/run.env") -> $v" >&2
+      done
+      die "its records are stale; start over with a new --results dir"
+    fi
+  elif [ -n "$summary" ]; then
+    echo "design browser summary: no run in $results (run.env missing); run the checks with --results first"; exit 1
+  else
+    run="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+    rev=$(git -C "$repo" rev-parse HEAD 2>/dev/null || echo none)
+    dirty=$(git -C "$repo" status --porcelain -- plugins/design/skills scripts/check-design-browser.sh 2>/dev/null | head -n 1)
+    put "$results/run.env" "run=$run
+input=$input
+revision=$rev
+dirty=$([ -n "$dirty" ] && echo yes || echo no)
+skills=$skills
+created=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+$parts" || die "cannot write $results/run.env"
+  fi
+  printf '%s\n' "$all_ids" >"$tmp/ids"
+fi
+retry_cmd() { # <selection>
+  local c
+  c="bash $(printf '%q' "$self") $(printf '%q' "$scratch")"
+  [ "$skills" = "$repo/plugins/design/skills" ] || c="$c --skills $(printf '%q' "$skills")"
+  echo "$c --results $(printf '%q' "$results") --only $1${window:+ --window $window}"
+}
+
+if [ -n "$summary" ]; then
+  echo "design browser results: run $run, revision $(field revision "$results/run.env") (uncommitted changes: $(field dirty "$results/run.env")), inputs $(field input "$results/run.env")"
+  stale_inputs=""
+  if [ "$(field input "$results/run.env")" != "$input" ]; then
+    stale_inputs=1
+    echo "stale inputs: these changed since the run began, so no record counts:"
+    printf '%s\n' "$parts" | while IFS='=' read -r k v; do
+      [ "$(field "$k" "$results/run.env")" = "$v" ] || echo "  $k: $(field "$k" "$results/run.env") -> $v"
+    done
+  fi
+  results_state "$tmp/ids" "$run" "$input" >"$tmp/state" || die "cannot read the records in $results"
+  while IFS="$(printf '\t')" read -r st id detail; do
+    printf '%-11s %s  %s\n' "$st" "$id" "$detail"
+    [ "$st" != failed ] || [ ! -f "$results/logs/$(safe "$id").log" ] || echo "            log: $results/logs/$(safe "$id").log"
+  done <"$tmp/state"
+  audit
+  total=$(printf '%s\n' "$all_ids" | wc -l | tr -d ' ')
+  oks=$(grep -c '^ok	' "$tmp/state")
+  outstanding=$(grep -v -e '^ok	' -e '^unexpected	' "$tmp/state" | cut -f2 | paste -sd, -)
+  bad=$(grep -c -v '^ok	' "$tmp/state")
+  over=$(grep -c '^over-limit	' "$tmp/state")
+  echo "design browser summary: $oks of $total checks passed for run $run; $bad ids missing or bad; $audit_failed inventory failures"
+  [ "$over" = 0 ] || echo "over the window: $over checks exceed the window by themselves; splitting cannot help them (see over-limit above)"
+  if [ -n "$stale_inputs" ]; then
+    echo "next: the inputs changed; run every check again into a new results dir: $(results='<new dir>' retry_cmd pending)"
+  elif [ -n "$outstanding" ]; then
+    echo "outstanding: $outstanding"
+    echo "retry: $(retry_cmd "$outstanding")"
+    echo "retry in calls that fit a window: $(retry_cmd pending) --window <host limit in s>, until the summary passes"
+  fi
+  [ "$oks" = "$total" ] && [ "$bad" = 0 ] && [ "$audit_failed" = 0 ] && [ -z "$stale_inputs" ]; exit
+fi
+
+# The selection, in inventory order.
+announce=""; [ -z "$results$only$window" ] || announce=1
+if [ -z "$only" ]; then
+  sel=$all_ids
+else
+  want=""
+  for tok in $(printf '%s' "$only" | tr ',' ' '); do
+    if [ "$tok" = pending ]; then
+      [ -n "$results" ] || die "--only pending needs --results"
+      results_state "$tmp/ids" "$run" "$input" >"$tmp/state" || die "cannot read the records in $results"
+      want="$want
+$(grep -v -e '^ok	' -e '^unexpected	' "$tmp/state" | cut -f2)"
+    elif printf '%s\n' "$all_ids" | grep -qxF "$tok"; then
+      want="$want
+$tok"
+    elif printf '%s\n' "$all_ids" | awk -v p="$tok/" 'index($0, p) == 1 { f = 1 } END { exit !f }'; then
+      want="$want
+$(printf '%s\n' "$all_ids" | awk -v p="$tok/" 'index($0, p) == 1')"
+    else
+      die "unknown check id or group: $tok (see --list)"
+    fi
+  done
+  printf '%s\n' "$want" | sed '/^$/d' >"$tmp/want"
+  sel=$(printf '%s\n' "$all_ids" | grep -xF -f "$tmp/want")
+  [ -n "$sel" ] || { echo "design browser gate: nothing selected (every requested check has a passing record); run --summary"; exit 0; }
+fi
+
+# launch <id>: run one check, in a background subshell whose pid becomes the check's (exec).
+launch() {
+  local f
+  export DESIGN_BROWSER_CHECK="$1"
+  case $1 in
+    explore-variants/check | fill-worksheet/check)
+      cd "$skills/${1%/check}" || exit 127; exec node scripts/check.mjs "$scratch" ;;
+    wireframe-review/review-patterns:*)
+      cd "$wrdir" || exit 127; exec node scripts/check-review-patterns.mjs "$scratch" "${1#*:}" ;;
+    wireframe-review/*)
+      f=${1#wireframe-review/}; mkdir -p "$tmp/tmp-$f"
+      cd "$wrdir" || exit 127; TMPDIR="$tmp/tmp-$f" exec node "scripts/$f.mjs" "$pwpkg" "$tmp/out-$f" ;;
+    ui-kit-inspector/inspector-panel)
+      cd "$examples/inspector-panel" || exit 127
+      PLAYWRIGHT_MODULE="$pwcore" exec node examples/test.mjs "$base/inspector-panel/examples/demo.html" "$tmp/inspector-out" ;;
+    ui-kit-inspector/check-jig)
+      cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-jig.mjs" "$base/minimal-system-jig/jig.html" ;;
+    ui-kit-inspector/check-token-inventory)
+      cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" "$base/token-reference/index.html" ;;
+    ui-kit-inspector/check-token-inventory:fixtures)
+      cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" --fixtures ;;
+    *) echo "no launcher for $1" >&2; exit 127 ;;
+  esac
+}
+# The inspector checks load their pages over http from the examples folder; check-jig.mjs and
+# check-token-inventory.mjs load Playwright from the folder they run in, so they run in the scratch project. The
+# server starts once, for the first selected inspector check, and stops after the last check.
+base="" server_bad=""
+start_server() {
+  local port up _
+  port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+  python3 -m http.server "$port" --bind 127.0.0.1 --directory "$examples" >"$tmp/server.log" 2>&1 &
+  server=$!
+  base="http://127.0.0.1:$port"
+  up=""
+  for _ in $(seq 1 50); do
+    curl -fsS -o /dev/null "$base/inspector-panel/examples/demo.html" 2>/dev/null && { up=1; break; }
+    python3 -c 'import time; time.sleep(0.1)'
+  done
+  [ -n "$up" ] || { server_bad="the http server on port $port did not answer"; cat "$tmp/server.log" >>"$tmp/server-bad.log"; }
+}
+
+start=$SECONDS
+call="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+# --window: stop a check at the deadline (window minus a margin for the kill and the records) and start none in the
+# margin before it. SECONDS counts from the script's start, as the caller's window does.
+deadline="" margin=0
+if [ -n "$window" ]; then
+  margin=15; [ "$window" -ge 60 ] || margin=$((window / 4))
+  deadline=$((window - margin))
+fi
+n=0; failed=0; stopped=0; pos=0; left=""
+for id in $sel; do
+  if [ -n "$deadline" ] && [ "$SECONDS" -ge $((deadline - margin)) ]; then left="$left,$id"; continue; fi
+  line=$(printf '%s\n' "$inv" | awk -F'|' -v id="$id" '$1 == id')
+  where=$(printf '%s' "$line" | cut -d'|' -f2); cmd=$(printf '%s' "$line" | cut -d'|' -f3)
+  case $id in ui-kit-inspector/*) [ -n "$base" ] || start_server ;; esac
+  pos=$((pos + 1)); s=$(safe "$id"); cur=$id
+  if [ -n "$results" ]; then
+    rm -f "$results/records/$s".*.rec "$results/records/$s".*.started "$results/records/.tmp.$s".*
+    log="$results/logs/$s.log"
+    put "$results/records/$s.$call.started" "id=$id
+run=$run
+input=$input
+call=$call
+position=$pos
+started=$(date +%s)" || die "cannot write a start marker in $results"
+  else
+    log="$tmp/$s.log"
+  fi
+  [ -z "$announce" ] || echo "start $id"
+  t=$SECONDS; how=ran
+  if [ -n "$server_bad" ] && [ "${id#ui-kit-inspector/}" != "$id" ]; then
+    { echo "$server_bad"; cat "$tmp/server-bad.log" 2>/dev/null; } >"$log"; rc=1
+  else
+    launch "$id" >"$log" 2>&1 &
+    child=$!
+    if [ -n "$deadline" ]; then
+      while kill -0 "$child" 2>/dev/null; do
+        if [ "$SECONDS" -ge "$deadline" ]; then how=window; kill_tree "$child"; break; fi
+        sleep 0.25
+      done
+    fi
+    wait "$child"; rc=$?; child=""
+  fi
+  secs=$((SECONDS - t))
+  if [ "$how" = window ]; then
+    if [ "$pos" = 1 ]; then status='over-limit'; else status=interrupted; fi
+  elif [ "$rc" = 0 ]; then status=ok; else status=fail; fi
+  case $status in
+    ok) n=$((n + 1)); echo "ok   $where: $cmd (${secs}s) [$id]" ;;
+    fail | over-limit)
+      n=$((n + 1)); failed=$((failed + 1))
+      if [ "$status" = fail ]; then
+        echo "FAIL $where: $cmd (exit $rc, ${secs}s) [$id]"
+      else
+        echo "FAIL $where: $cmd (over the window: it ran first in this call and was stopped after ${secs}s, so it alone needs more than --window $window) [$id]"
+      fi
+      { grep -E '^ *(FAIL|BAD|not ok)|Error' "$log" || tail -n 15 "$log"; } | head -n 15 | sed 's/^/     | /' ;;
+    interrupted)
+      stopped=$((stopped + 1)); left="$left,$id"
+      echo "stop $where: $cmd (stopped at the window after ${secs}s; it runs again in the next call) [$id]" ;;
+  esac
+  if [ -n "$results" ]; then
+    put "$results/records/$s.$call.rec" "id=$id
+status=$status
+exit=$rc
+secs=$secs
+run=$run
+input=$input
+revision=$(field revision "$results/run.env")
+call=$call
+position=$pos
+finished=$(date +%s)" && rm -f "$results/records/$s.$call.started"
+  fi
+  cur=""
+done
+[ -z "$server" ] || { kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; server=""; }
+[ -n "$only" ] || { audit; failed=$((failed + audit_failed)); }
+
+left=${left#,}
+echo "design browser gate: $n checks, $failed failed, $((SECONDS - start))s${left:+, $(printf '%s\n' "$left" | tr ',' '\n' | wc -l | tr -d ' ') left for the next call}"
+if [ -n "$left" ]; then
+  echo "left: $left"
+  [ -z "$results" ] || echo "next: $(retry_cmd pending)"
+fi
+[ "$failed" = 0 ] || exit 1
+[ -z "$left" ] || exit 3
+exit 0
