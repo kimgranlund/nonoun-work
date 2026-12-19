@@ -166,7 +166,7 @@ async function run(fixture, mode) {
 
     const height = async (h) => {
       await app.evaluate((h) => window.receiver.resize(h), h)
-      await wait(`the host to resize to the clamped height for ${h}`, host, (want) => document.getElementById('embed').style.height === want, h > 400 ? '400px' : '80px').catch(() => {})
+      await wait(`the host to resize to the clamped height for ${h}`, host, (want) => document.getElementById('embed').style.height === want, h > 400 ? '400px' : '80px')
       return host.evaluate(() => document.getElementById('embed').style.height)
     }
     const tall = await height(5000), short = await height(10)
@@ -179,7 +179,7 @@ async function run(fixture, mode) {
     await wait('the host to receive the request from the app button click', host, () => window.host.requests.some((r) => r.op === 'pick' && r.id !== 'req-1'))
     const id2 = await host.evaluate(() => window.host.requests.at(-1).id)
     await page.keyboard.press('Escape')
-    await wait('focus to return to the opener after Escape', host, () => document.activeElement?.id === 'open').catch(() => {})
+    await wait('focus to return to the opener after Escape', host, () => document.activeElement?.id === 'open')
     const focus = await host.evaluate(() => ({ active: document.activeElement?.id, escapes: window.host.escapes }))
     expect('focus returned to the opener after dismissal', focus.active === 'open', `active element #${focus.active}`)
     // Control: the same key with focus back in the host does reach the host's handler.
