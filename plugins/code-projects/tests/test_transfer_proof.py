@@ -6,7 +6,8 @@ Two clones of one local bare remote stand in for the two accounts; no network ca
 source repository has an entry file with a documented test command, a topic branch whose one commit adds a test that
 exists nowhere else, a dirty source-only edit and a random private marker kept out of Git. A pickup filled from
 skills/transfer/references/pickup-prompt.md, its placeholders substituted in place, carries the credential-free remote,
-the branch, the full SHA and fetch, SHA check and checkout steps in that order; a template that lost one of those
+the branch, the full SHA and the guarded fetch, SHA check and checkout chain the reference shows (the tests read the
+chain from it, so removing the comparison from the reference fails the suite); a template that lost one of those
 placeholders fails the proof even though the fixture knows the values (#348). The generated checkout steps chain with
 && so a SHA mismatch stops before checkout; they run in clean Bash with the remote and SHA as positional arguments, and
 a copy with the comparison stripped (or the old `|| stop; checkout` form) fails the proof (#352). A clean
@@ -31,7 +32,8 @@ PICKUP_TEMPLATE = HERE.parent / 'skills/transfer/references/pickup-prompt.md'
 CONTROL = os.environ.get('CODE_PROJECTS_TRANSFER_CONTROL', '')
 UNMERGED = re.compile(r'^- Unmerged work.*?: (?P<remote>\S+) (?P<branch>\S+) (?P<sha>[0-9a-f]{40})\b', re.M)
 TEST_LINE = re.compile(r'^Test: `(?P<cmd>[^`]+)`$', re.M)
-UNMERGED_FIELDS = ('[credential-free remote]', '[branch]', '[commit SHA]', '[fetch and checkout steps in a clean copy]')
+UNMERGED_FIELDS = ('[credential-free remote]', '[branch]', '[commit SHA]')
+CHAIN = re.compile(r'\((git clone --quiet --no-checkout .*?)\)(?=\. )')
 STEP_ORDER = ('git fetch origin', 'git rev-parse FETCH_HEAD', 'git checkout --detach FETCH_HEAD')
 SHA_GATE = 'test "$(git rev-parse FETCH_HEAD)" = {sha} && git checkout --detach FETCH_HEAD'
 # The pre-#352 sequence: `stop` is no command, so checkout ran after a mismatch. Kept as a control.
@@ -62,10 +64,23 @@ def git_env(home):
     return env
 
 
-def checkout_steps(remote, branch, sha):
-    """The fetch and checkout steps a pickup carries; each argument is a shell word (quoted value or "$1")."""
-    return (f'git clone --quiet --no-checkout -- {remote} target && cd target && git fetch origin {branch} && '
-            + SHA_GATE.format(sha=sha))
+def template_chain(template=None):
+    """The guarded chain as the reference shows it, placeholders unfilled; the reference is the one source."""
+    text = PICKUP_TEMPLATE.read_text(encoding='utf-8') if template is None else template
+    unmerged = re.search(r'^- Unmerged work.*$', text, re.M)
+    found = CHAIN.search(unmerged.group(0)) if unmerged else None
+    if not found:
+        raise TemplateFieldMissing('pickup template unmerged-work line lacks the guarded checkout chain')
+    return found.group(1)
+
+
+def checkout_steps(remote, branch, sha, template=None):
+    """The fetch and checkout steps a pickup carries, read from the reference; each argument is a shell word
+    (quoted value or "$1")."""
+    steps = template_chain(template)
+    for field, value in (('[credential-free remote]', remote), ('[branch]', branch), ('[commit SHA]', sha)):
+        steps = steps.replace(field, value)
+    return steps
 
 
 def strip_sha_check(steps):
@@ -80,16 +95,16 @@ def fill_pickup(remote, branch, sha, template=None):
     brackets get stubs. A template that lost a transfer field raises TemplateFieldMissing, whatever the caller knows."""
     text = PICKUP_TEMPLATE.read_text(encoding='utf-8') if template is None else template
     prompt = re.search(r'```\n(Pick up .*?)```', text, re.S).group(1)
-    steps = checkout_steps(shlex.quote(remote), shlex.quote(branch), shlex.quote(sha))
+    steps = checkout_steps(shlex.quote(remote), shlex.quote(branch), shlex.quote(sha), template=text)
+    prompt = prompt.replace(f'({template_chain(text)})', f'({steps})')
     values = {'[credential-free remote]': remote, '[branch]': branch, '[commit SHA]': sha,
-              '[fetch and checkout steps in a clean copy]': f'({steps})',
               '[clean checkout and commit]': f'a clean clone of {remote} at {sha or "the commit below"}'}
     unmerged = re.search(r'^- Unmerged work.*$', prompt, re.M)
     for field in UNMERGED_FIELDS:
         if not unmerged or field not in unmerged.group(0):
             raise TemplateFieldMissing(f'pickup template unmerged-work line lacks {field}')
     for field, value in values.items():
-        if field not in prompt:
+        if field not in text:
             raise TemplateFieldMissing(f'pickup template lacks {field}')
         prompt = prompt.replace(field, value)
     return re.sub(r'\[[^\]\n]*\]', 'demo-item', prompt)
@@ -291,6 +306,17 @@ class TransferProof(unittest.TestCase):
         with self.assertRaisesRegex(PickupMismatch, 'no full SHA'):
             pick_up(fill_pickup(self.bare.as_uri(), 'topic/demo', ''), self.root / 'target-nosha', self.env)
         self.assertFalse(self.sentinel.exists())
+
+    def test_reference_without_the_comparison_fails(self):
+        template = PICKUP_TEMPLATE.read_text(encoding='utf-8')
+        stripped = template.replace('test "$(git rev-parse FETCH_HEAD)" = [commit SHA] && ', '')
+        self.assertNotEqual(stripped, template)
+        pickup = fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha, template=stripped)
+        with self.assertRaisesRegex(AssertionError, 'not fetch, then SHA check, then checkout'):
+            check_pickup(pickup, self.marker)
+        with self.assertRaisesRegex(TemplateFieldMissing, 'lacks the guarded checkout chain'):
+            fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha, template=template.replace('git clone --quiet', 'git clone'))
+        self.assertIn('stop and report', template)
 
     def test_template_missing_sha_field_fails(self):
         template = PICKUP_TEMPLATE.read_text(encoding='utf-8')

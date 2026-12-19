@@ -17,7 +17,7 @@ Start check:
 
 Where the work stands (repository at [commit or "main as of date"]):
 - Merged since [point]: [one line each, with PR link].
-- Unmerged work, including branches without PRs: [credential-free remote] [branch] [commit SHA] [fetch and checkout steps in a clean copy].
+- Unmerged work, including branches without PRs: [credential-free remote] [branch] [commit SHA] (git clone --quiet --no-checkout -- [credential-free remote] target && cd target && git fetch origin [branch] && test "$(git rev-parse FETCH_HEAD)" = [commit SHA] && git checkout --detach FETCH_HEAD). Run it as one chain in a clean copy; if the fetched commit is not [commit SHA], stop and report, and check out nothing else.
 - Source-only work: [what remains unavailable and who can provide it].
 - Open PRs: [link] [what it waits on] [who drives it next].
 - Open threads or tasks: [goal] [state] [next step].
