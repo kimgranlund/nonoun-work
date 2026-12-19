@@ -3,7 +3,7 @@ id: T-1097
 issue: 272
 title: "architect: contract versions and permission lifecycle"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,14 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `decompose/references/technical-architecture.md` links the compatibility reference, and `build/SKILL.md` names the permission acceptance cases or links them.
 - `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` passes.
 - `python3 plugins/sdlc/scripts/prompt_lint.py` and `python3 scripts/check-packaging.py` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ffe8e28e953d
+- Changed: see commits
+- Commits: 7d7e3f9 T-1097: architect references for contract compatibility and permission lifecycle; d8f8fa0 T-1097: record lane T-1097-t1097
+- Check: 1 architect/SKILL.md links both references and each states its negative control: pass
+- Check: 2 technical-architecture.md links the compatibility reference, and build/SKILL.md names or links th...: pass
+- Check: 3 `bash plugins/sdlc/scripts/check.sh --changed $SDLC_BASE_SHA` passes: pass
+- Check: 4 `python3 plugins/sdlc/scripts/prompt_lint.py` and `python3 scripts/check-packaging.py` pass: pass
+- Follow-up: note: the technical-architecture.md and build/SKILL.md pointers are... -> notes.md

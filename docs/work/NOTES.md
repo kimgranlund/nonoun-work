@@ -778,3 +778,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/brand-design/scripts/guidelines_ledger.py (coverage, `current = [v ... all(c in live_ids ...)]`): a verification stays `current` when a new live entry that it does not cover is added without superseding anything, yet the-loop.md says the domain drops back to specified "until a new verification covers the live entries". decide: either require covers to include every live entry of the domain, or reword the doc to "covers entries that are still live".
 - decide: plugins/brand-design/skills/make-brand-guidelines/assets/calibration/replay.py fails when run directly in this tree (`bin/guidelines-ledger` missing, it is a stamped asset). The failure is about the missing `bin/` stub, not the changed coverage assertion. note: it was not run against a stamp.
+
+## T-1097: architect: contract versions and permission lifecycle (2026-12-18)
+
+- note: the technical-architecture.md and build/SKILL.md pointers are backticked `${CLAUDE_PLUGIN_ROOT}/...` paths, not markdown links; they resolve to existing files, and no check validates link form here.

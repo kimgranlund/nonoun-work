@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1096 | [1096-checks-that-bite-three-examples](https://github.com/kimgranlund/nonoun-work/issues/271) | checks-that-bite: simulated vs native, rollback and retry, harness effects | feature | L2 | P1 | T-1095 | 🔵 ready |
-| T-1097 | [1097-architect-contracts-and-permissions](https://github.com/kimgranlund/nonoun-work/issues/272) | architect: contract versions and permission lifecycle | feature | L2 | P1 | none | 🟡 claimed |
 | T-1098 | [1098-plan-verification-pipeline-fidelity](https://github.com/kimgranlund/nonoun-work/issues/273) | plan-verification: trace fidelity through a pipeline | feature | L2 | P2 | none | 🔵 ready |
 | T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🔵 ready |
 | T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100, T-1101 | 🟡 claimed |
@@ -30,7 +29,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 
-Closed: 1059 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1060 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -56,14 +55,13 @@ Closed: 1059 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
-- claimed: 4
-  - T-1097 architect: contract versions and permission lifecycle (1097-architect-contracts-and-permissions), claimed by nonoun-author 2026-12-18
+- claimed: 3
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes), claimed by nonoun-author 2026-12-18
   - T-1106 make-brand-guidelines: rendered comparison rounds with kept proofs (1106-brand-rendered-comparisons), claimed by nonoun-author 2026-12-18
   - T-1116 explore-variants: isolate feedback drafts by exploration (1116-explore-variants-draft-isolation), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1059
+- done: 1060
 - dropped: 31
 
 ## Open follow-ups
