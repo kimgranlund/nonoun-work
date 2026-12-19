@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1090 | [1090-ui-colors-host-contrast](https://github.com/kimgranlund/nonoun-work/issues/251) | ui-colors: contrast against light and dark hosts | feature | L2 | P2 | none | 🟡 claimed |
 | T-1093 | [1093-ui-geometry-narrow-panels](https://github.com/kimgranlund/nonoun-work/issues/254) | ui-geometry: narrow panels stable under long labels and feedback | feature | L2 | P2 | none | 🟡 claimed |
 | T-1094 | [1094-ui-geometry-superellipse-nesting](https://github.com/kimgranlund/nonoun-work/issues/255) | ui-geometry: measure nested superellipse corners | spike | L3 | P2 | none | 🟡 claimed |
 | T-1095 | [1095-checking-rules-release-artifact](https://github.com/kimgranlund/nonoun-work/issues/270) | checking-rules: verify the packaged artifact through installation | feature | L2 | P1 | none | 🔵 ready |
@@ -19,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
 
-Closed: 1052 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1053 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -35,11 +34,10 @@ Closed: 1052 done, 31 dropped (git log or .NNNN-* folders)
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
-- claimed: 3
-  - T-1090 ui-colors: contrast against light and dark hosts (1090-ui-colors-host-contrast), claimed by nonoun-author 2026-12-18
+- claimed: 2
   - T-1093 ui-geometry: narrow panels stable under long labels and feedback (1093-ui-geometry-narrow-panels), claimed by nonoun-author 2026-12-18
   - T-1094 ui-geometry: measure nested superellipse corners (1094-ui-geometry-superellipse-nesting), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1052
+- done: 1053
 - dropped: 31

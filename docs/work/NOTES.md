@@ -744,3 +744,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed no process deviation lines.
 - note: the `async.invalidate` record states no phase-only control exists for close; the rule's evidence is honest about that, and the criterion asks the control only for the phase-only guard overall.
+
+## T-1090: ui-colors: contrast against light and dark hosts (2026-12-18)
+
+- note: check.mjs covers contrast arithmetic only (system.md says so); the issue's rendered-browser check of sticky regions and real ancestors is guidance, not a run fixture. The ticket allows this ("where the skill's tooling allows").
