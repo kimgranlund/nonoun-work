@@ -787,3 +787,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the builder left the work as commit deda2a529 although the brief said not to commit; content is unaffected.
 - note: fill-worksheet restores an old answer into a revised field label under the same worksheet id (no per-field revision); the solo report names it as a possible follow-up ticket.
+
+## T-1106: make-brand-guidelines: rendered comparison rounds with kept proofs (2026-12-18)
+
+- note: `plugins/brand-design/scripts/guidelines_ledger.py` (`coverage`, `_covers_every_live`) tightens T-1105's verification semantics beyond the ticket's Do; a reviewer may want it as its own ticket. It is documented and its selftest passes.

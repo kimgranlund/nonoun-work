@@ -11,7 +11,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100, T-1101 | 🟡 claimed |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
-| T-1106 | [1106-brand-rendered-comparisons](https://github.com/kimgranlund/nonoun-work/issues/297) | make-brand-guidelines: rendered comparison rounds with kept proofs | feature | L2 | P1 | T-1105 | 🟡 claimed |
 | T-1107 | [1107-brand-mark-variants-and-palettes](https://github.com/kimgranlund/nonoun-work/issues/298) | brand-guidelines: mark variants, true knockouts and palette proofing | feature | L2 | P2 | T-1106 | 🔵 ready |
 | T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
 | T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🔵 ready |
@@ -28,7 +27,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 
-Closed: 1061 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1062 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -53,13 +52,12 @@ Closed: 1061 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
-- claimed: 3
+- claimed: 2
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples), claimed by nonoun-author 2026-12-18
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes), claimed by nonoun-author 2026-12-18
-  - T-1106 make-brand-guidelines: rendered comparison rounds with kept proofs (1106-brand-rendered-comparisons), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1061
+- done: 1062
 - dropped: 31
 
 ## Open follow-ups
