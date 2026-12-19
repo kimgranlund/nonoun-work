@@ -7,7 +7,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🟡 claimed |
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🟡 claimed |
-| T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🟡 claimed |
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🟡 claimed |
 | T-1123 | [1123-context-inventory-refresh](https://github.com/kimgranlund/nonoun-work/issues/322) | context-system: refresh generated index inventories | feature | L2 | P2 | none | 🔵 ready |
@@ -19,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
 | T-1130 | [1130-badge-01-reconcile](https://github.com/kimgranlund/nonoun-work/issues/329) | sdlc references: one badge-01 definition and resource-budget pointer | chore | L1 | P3 | none | 🔵 ready |
 
-Closed: 1078 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1079 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -34,14 +33,13 @@ Closed: 1078 done, 31 dropped (git log or .NNNN-* folders)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 4
+- claimed: 3
   - T-1112 closed-loop-run: portable offline deliverable example (1112-closed-loop-offline-deliverable), claimed by nonoun-author 2026-12-18
   - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership), claimed by nonoun-author 2026-12-18
-  - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1078
+- done: 1079
 - dropped: 31
 
 ## Open follow-ups
@@ -71,3 +69,6 @@ Closed: 1078 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plan gate 3 (stable IDs across views, short tags with a key, monochrome inspection, no renderer change): partly met. IDs and bracket tags carry through inventory, diagram and findings, and the key table is there. No renderer file changed. No monochrome inspection was run: nobody rendered the diagram or the page with color removed, and no builder report records one. Lines 126-130 only tell the reader to do it. The tags are text, so the property is plausible but unobserved. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: plan gate 4 (remove release proof, recompute, restore, separate stale case, AGENTS row): partly met. The AGENTS.md row is done. The remove-and-restore proof and the stale-reference case are documented as a worked narrative only. Nothing was executed: no fixture, no script and no page was built, so "zero remaining shipped claims" and "claim returns when proof is restored" were not observed. Restoration is one sentence (line 110) with no restored-state view. The stale case is a worked example with a `git log a1b2c3d..HEAD` hint but was not run against any tree. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: plan verify (compare views by ID before and after; monochrome and stale results reported separately from renderer tests): not met as an executed check. The before/after table covers C1 only (inventory, diagram, findings), and the renderer test does not cover this reference. The handoff criteria, which decide the verdict, ask only for the documented example, so this is a note and not a fail. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
+- decide: `plugins/dev-tools/skills/app-as-cli/SKILL.md:3` main trigger phrases, not confirmed as asked. Of the five quoted `Use for` triggers before the ticket, three are kept verbatim and two are no longer quoted: "audit for a command kernel" (its words audit, command and kernel remain in the first sentence) and, at `plugins/dev-tools/skills/claude-code-projects/SKILL.md:3`, "set up this repo for cloud sessions" (the first sentence now starts "Set up a repo for Claude Code cloud sessions"). I compared quoted phrases only; unquoted wording also went ("handoff prompt" in `claude-code-projects`, "(one per branch)" in `git-bare-repo-setup`, "goals" in `skill-report-card`). Restoring the `app-as-cli` quote costs 30 characters and brings the total to 1999. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
+- decide: plan gate "Keep the combined dev-tools descriptions under 2,000 characters and leave room for #306", half met: the total is 1969 (criterion #3), which leaves 30 usable characters. #306 is T-1115 `embedded-app-verify` (`docs/work/1115-embedded-app-verify-skill/handoff.md`); its description cannot fit without more trims or a budget change, and this handoff's Context already says 33 free characters cannot hold a new one. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
+- decide: added check 2 (skip reported as unverified; outstanding command and environment; runtime coverage only from a recorded run; native prompt apart from simulated checks), partly met: `plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs:40` to 42 print the skip reason, the outstanding command and `runtime: unverified`, and `SKILL.md:90` says to claim runtime coverage only from a recorded run, but the skip output has no line that states the environment it ran in (three lines are all it prints). (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))

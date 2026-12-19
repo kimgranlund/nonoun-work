@@ -3,7 +3,7 @@ id: T-1114
 issue: 305
 title: "dev-tools: browser-extension-verify skill"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,33 @@ dev-tools has a `browser-extension-verify` skill: verify an installed extension 
 - `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description characters.
 - `python3 scripts/context_review.py selftest` exits 0.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 66a06f961f2a
+- Changed: see commits
+- Commits: cce2343 T-1114: browser-extension-verify probes; restore trimmed description ids and triggers; 1ccb903 T-1114: replan after verifier fail (probes, selftest criterion, description trims); 6995bf4 T-1114: record lane T-1114-t1114
+- Check: 1 `plugins/dev-tools/skills/browser-extension-verify/SKILL.md` exists with `agents/openai.yaml`, an...: pass
+- Check: 2 The example's command is in the result and either runs (with the DPR crop case failing as intende...: pass
+- Check: 3 `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description...: pass
+- Check: 4 `python3 scripts/context_review.py selftest` exits 0: pass
+- Check: 5 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: note: plugins/dev-tools/skills/app-as-cli/SKILL.md:3 NOT neighbours by... -> notes.md
+- Follow-up: decide: plugins/dev-tools/skills/app-as-cli/SKILL.md:3 main trigger... -> notes.md
+- Follow-up: note: plan gates on issue #305 are read here as the header line and the... -> notes.md
+- Follow-up: note: plan gate "Independent verification required", met... -> notes.md
+- Follow-up: note: plan gate "Run the example in a real browser and record its exact... -> notes.md
+- Follow-up: note: plan gate "Show that the DPR-based crop fails and the measured crop... -> notes.md
+- Follow-up: note: plan gate "Separate pre-granted access, simulated denial and an... -> notes.md
+- Follow-up: note: plan gate "If unavailable, print a skip reason and the outstanding... -> notes.md
+- Follow-up: decide: plan gate "Keep the combined dev-tools descriptions under 2,000... -> notes.md
+- Follow-up: note: plan gate, the command block inventory, check-packaging.py, git... -> notes.md
+- Follow-up: note: plan gate "Record the command, failing control, passing result and... -> notes.md
+- Follow-up: note: plan gate "Preserve the ticket's existing acceptance criteria"... -> notes.md
+- Follow-up: note: added check 1 real browser; command, browser version, loaded build... -> notes.md
+- Follow-up: decide: added check 2 skip reported as unverified; outstanding command and... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/browser-extension-verify/SKILL.md:95 names... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mj... -> notes.md
+- Follow-up: note: scripts/context_review.py:361 inventory returns 0 whatever the... -> notes.md
+- Follow-up: note: scripts/context_review_probes.json:1546 routing is unmeasured: no... -> notes.md
+- Follow-up: note: scripts/context_review_probes.json:2 the about line says the probes... -> notes.md
