@@ -45,7 +45,9 @@ the value (both in `grid-area: 1 / 1`, the copy `visibility: hidden` and `aria-h
 Align the value inside that width: to its end where values are compared, centred under a control. Recompute when the
 range, step, unit or locale changes, never when the value does. Test it: set the value to each end and the floor and
 read the box width; the widths are equal. This rule names the texts to measure; the box around them (its height,
-insets and the lengths beside it) is ui-geometry's.
+insets and the lengths beside it) is ui-geometry's. A label with no bound (an identifier, a path) cannot hold one
+width: it shrinks, wraps or truncates in its track by ui-geometry's
+[narrow-panel rules](../ui-geometry/references/equations.md#14-fluid-scale-and-container-breakpoints).
 
 **Time.** A position or length in media, and a timer, prints as `m:ss` under an hour and `h:mm:ss` from an hour: the
 leading unit unpadded, the rest two digits (0:05, 4:00, 1:02:03). Build it; `Intl.DurationFormat`'s digital style pads
