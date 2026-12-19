@@ -1,6 +1,6 @@
 ---
 name: git-bare-repo-setup
-description: Set up, operate or migrate to a bare clone with sibling worktrees (one per branch), and diagnose tooling that breaks under that layout (branch -d refusals, lockfile or path assumptions).
+description: "Set up, operate or migrate to a bare clone with sibling worktrees; diagnose tools that break under it (branch -d refusals, lockfile or path assumptions)."
 ---
 
 # git-bare-repo-setup

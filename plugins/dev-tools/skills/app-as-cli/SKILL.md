@@ -1,6 +1,6 @@
 ---
 name: app-as-cli
-description: "Design, retrofit or audit an app so every action is a named command run through one kernel, with GUI, agent, shell and MCP as thin clients. Use for \"make this app scriptable\", \"add an agent, CLI or MCP door\", \"audit for a command kernel\". NOT for generation pipelines (context:generative-systems), cross-harness plugins (dev-tools:author-cross-harness-plugins) or one-off scripts."
+description: "Make every app action a named command through one kernel, with GUI, agent, shell and MCP as thin clients: design, retrofit or audit. Use for \"make this app scriptable\". NOT for generation pipelines (context:generative-systems), cross-harness plugins or one-off scripts."
 ---
 
 # App as a CLI

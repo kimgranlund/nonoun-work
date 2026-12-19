@@ -1,6 +1,6 @@
 ---
 name: claude-code-projects
-description: "Prepare a repo for Claude Code cloud sessions and hand work between local and cloud: what the VM lacks, setup script, secrets, push rules, handoff prompt. Use for \"set up this repo for cloud sessions\", \"why didn't the cloud session see X\". NOT for scheduling (schedule), CI design or AGENTS.md structure (context:context-system)."
+description: "Prepare a repo for Claude Code cloud sessions and local-cloud handoffs: VM gaps, setup script, secrets, push rules. Use for \"why didn't the cloud session see X\". NOT for scheduling (schedule), CI or AGENTS.md structure (context:context-system)."
 ---
 
 # Claude Code Projects (cloud sessions)
