@@ -4,6 +4,7 @@ Newest first. Each row links to its change set's folder; the folder's `changelog
 
 | Date | Change set | Verification |
 |---|---|---|
+| 2026-12-18 | [generated bundle and opaque payload reads](20261218-generated-reads/changelog.md) | 84 unittest methods pass; the two-trace test fails when task intent is ignored |
 | 2026-12-11 | [typed folder files as guidance](20261211-typed-folder-files/changelog.md) | 76 unittest methods pass |
 | 2026-12-02 | [CONTEXT.md as guidance](20261202-context-md-guidance/changelog.md) | 74 unittest methods pass; both new cases fail with the change reverted |
 | 2026-11-12 | [retired kit references](20261112-retired-kit-references/changelog.md) | 72 tests |

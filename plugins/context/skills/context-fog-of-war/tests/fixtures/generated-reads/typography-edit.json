@@ -1,0 +1,9 @@
+{
+  "task": {"id": "heading-type-scale", "intent": "source-edit", "evidence": {"eventId": "e1", "traceLine": 1}},
+  "readsComplete": true,
+  "reads": [
+    {"eventId": "e2", "traceLine": 2, "path": "dist/app.min.js", "returnedBytes": 600, "fileBytes": 48000, "submittedTokens": null, "estimatedTokens": 150},
+    {"eventId": "e3", "traceLine": 3, "path": "fixtures/hero-image.b64", "returnedBytes": 200, "fileBytes": 90000, "submittedTokens": null, "estimatedTokens": 50},
+    {"eventId": "e4", "traceLine": 4, "path": "src/styles/type.css", "returnedBytes": 1200, "fileBytes": 1200, "submittedTokens": null, "estimatedTokens": 300}
+  ]
+}
