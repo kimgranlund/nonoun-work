@@ -1,6 +1,7 @@
 """The lean repository profile fixture (fixtures/lean-repo): the healthy tree passes check_links.py --routes; removing the only
 route to a required contract fails, and so does a moved contract even though other files share its name. Each INDEX.md
-declares its role, and each generated inventory lists exactly its source set (references/routing/entry-files.md)."""
+declares its role, and each generated inventory lists exactly its source set (references/routing/entry-files.md).
+refresh_inventory.py detects a stale generated block, rewrites only that block and refuses authored or malformed input."""
 import re
 import shutil
 import subprocess
@@ -11,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts' / 'check_links.py'
+REFRESH = ROOT / 'scripts' / 'refresh_inventory.py'
+BEGIN, END = '<!-- generated:begin -->', '<!-- generated:end -->'
 FIXTURE = ROOT / 'fixtures' / 'lean-repo'
 ROLE = re.compile(r'<!-- index: (authored|generated; source: (\S+);[^>]*) -->')
 
@@ -74,6 +77,70 @@ class LeanProfile(unittest.TestCase):
                 expected = sorted(p.relative_to(path.parent).as_posix() for p in path.parent.glob(m.group(2)))
                 self.assertEqual([target for _, target in listed], expected, path)
         self.assertEqual(sorted(roles), ['authored', 'authored', 'generated', 'generated'])
+
+
+    def refresh(self, rel, *extra):
+        return subprocess.run([sys.executable, '-B', str(REFRESH), str(self.dir / rel), *extra], capture_output=True, text=True)
+
+    def split(self, rel):
+        data = (self.dir / rel).read_bytes()
+        head, rest = data.split(BEGIN.encode(), 1)
+        block, tail = rest.split(END.encode(), 1)
+        return head, block, tail
+
+    def test_refresh_rewrites_only_the_generated_block(self):
+        inv, sibling = 'design/INVENTORY.md', 'design/INDEX.md'
+        self.assertEqual(self.refresh(inv, '--check').returncode, 0)
+        before, sibling_before = (self.dir / inv).read_bytes(), (self.dir / sibling).read_bytes()
+        head0, _, tail0 = self.split(inv)
+        (self.dir / 'design/icons/new.svg').write_text('<svg/>', encoding='utf-8')
+        r = self.refresh(inv, '--check')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('INVENTORY.md: stale generated block; repair: python3 scripts/refresh_inventory.py', r.stdout)
+        self.assertEqual((self.dir / inv).read_bytes(), before)  # --check writes nothing
+        r = self.refresh(inv)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('refreshed', r.stdout)
+        head1, block1, tail1 = self.split(inv)
+        self.assertEqual((head1, tail1), (head0, tail0))  # authored bytes on both sides are identical
+        self.assertEqual(re.findall(r'\(([^)]+)\)', block1.decode()), ['icons/arrow.svg', 'icons/check.svg', 'icons/new.svg'])
+        self.assertEqual(block1.decode().count('new.svg)'), 1)
+        self.assertEqual((self.dir / sibling).read_bytes(), sibling_before)
+        after = (self.dir / inv).read_bytes()
+        self.assertEqual(self.refresh(inv, '--check').returncode, 0)
+        r = self.refresh(inv)
+        self.assertEqual((r.returncode, r.stdout.strip().endswith('fresh')), (0, True))
+        self.assertEqual((self.dir / inv).read_bytes(), after)  # idempotent
+        (self.dir / 'design/icons/new.svg').unlink()
+        self.assertEqual(self.refresh(inv, '--check').returncode, 1)
+        self.assertEqual(self.refresh(inv).returncode, 0)
+        self.assertEqual((self.dir / inv).read_bytes(), before)  # obsolete row removed, file back to its start
+
+    def test_refresh_keeps_crlf_line_endings(self):
+        rel = 'regression/INDEX.md'
+        p = self.dir / rel
+        p.write_bytes(p.read_bytes().replace(b'\n', b'\r\n'))
+        (self.dir / 'regression/new-case.json').write_text('{}', encoding='utf-8')
+        self.assertEqual(self.refresh(rel).returncode, 0)
+        data = p.read_bytes()
+        self.assertIn(b'- [new-case.json](new-case.json)\r\n', data)
+        self.assertNotIn(b'\n', data.replace(b'\r\n', b''))
+
+    def test_refresh_refuses_authored_and_malformed_indexes(self):
+        authored = self.dir / 'design/INDEX.md'
+        before = authored.read_bytes()
+        r = self.refresh('design/INDEX.md')
+        self.assertEqual(r.returncode, 2)
+        self.assertIn('refused, not rewritten', r.stderr)
+        self.assertEqual(authored.read_bytes(), before)
+        self.edit('design/INVENTORY.md', END, 'end of list')
+        (self.dir / 'design/icons/new.svg').write_text('<svg/>', encoding='utf-8')
+        broken = (self.dir / 'design/INVENTORY.md').read_bytes()
+        for extra in ((), ('--check',)):
+            r = self.refresh('design/INVENTORY.md', *extra)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn(f'needs exactly one {BEGIN}', r.stderr)
+            self.assertEqual((self.dir / 'design/INVENTORY.md').read_bytes(), broken)
 
 
 if __name__ == '__main__':
