@@ -1,10 +1,10 @@
 ---
 id: T-1115
 issue: 306
-title: "dev-tools: embedded-app-verify skill"
+title: "dev-tools: embedded-app verification in browser-extension-verify"
 type: feature        # feature | bug | chore | spike | idea
 status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
-size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: [T-1114]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-18
@@ -12,23 +12,22 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
 ## Goal
-dev-tools has an `embedded-app-verify` skill: verify editor plugins, embedded widgets and webviews against the host's real frame relationships and message contract (#296).
+`dev-tools:browser-extension-verify` also covers embedded apps: editor plugins, embedded widgets and webviews checked against the host's real frame relationships and message contract (#296). This is a reference and fixtures inside that skill, not a new skill.
 
 ## Context
-- Source: issue #296 (P2).
-- The source issue is a spec the maintainer wrote: read it in full with `gh issue view <n>`. Its acceptance checks state the intent; the criteria below are what this ticket must show.
-- Read `plugins/dev-tools/AGENTS.md` before editing. Keep each `SKILL.md` under its size limit by moving sections to `references/`.
-- Examples and fixtures are synthetic. Name no real product, person or private project.
-- A new skill needs a trigger-first description with its main NOT neighbour, `agents/openai.yaml` for Codex, and a row in `plugins/dev-tools/AGENTS.md`. The dev-tools model-visible descriptions must stay under 2,000 characters in total: check with `python3 scripts/context_review.py inventory --out <tmp>`, and shorten the new description, not others, to fit.
-- Relates to #289 (T-1114) and #291 (T-1111); evidence reporting follows #257 (T-1096). Name those skills, never link across plugins.
+- Source: issue #296. Read it in full with `gh issue view 296`, and the plan on `gh issue view 306 --comments`; its build and verify steps apply, except that the maintainer decided on 2026-12-19 to fold this into `browser-extension-verify` instead of adding an `embedded-app-verify` skill (dev-tools has about 30 of its 2,000 description characters left).
+- Read `plugins/dev-tools/AGENTS.md` before editing. `browser-extension-verify/SKILL.md` is 7,048 characters; add one pointer line and a short section, and put the material in `references/embedded-frames.md`.
+- Its description may gain a few words only if the dev-tools total stays under 2,000 (`python3 scripts/context_review.py inventory --out <tmp>`); do not shorten other skills' descriptions.
+- Examples and fixtures are synthetic. Name no real product, person or private project. Name other skills, never link across plugins.
+- Evidence reporting follows the skill's existing `references/evidence-record.md`.
 
 ## Do
-- Write the skill with direct-child and nested-frame fixtures, showing a parent-only implementation that passes the first and misses an authorized reply in the second.
-- Check sender, origin, payload shape and pending operation; ignore unrelated windows, lookalike origins, stale replies and messages after dismissal. Cover resize limits, focus, shortcut ownership, inherited themes, unavailable capabilities, teardown, and that the installed entry point uses the intended resources.
+- Write `references/embedded-frames.md` with direct-child and nested-frame fixtures under the skill's `examples/`, showing a parent-only receiver that passes the first and misses an authorized reply in the second, and a corrected receiver with an explicit expected sender per fixture.
+- Check sender, exact origin, payload shape, correlation id and pending operation; reject a sibling window, lookalike origin, malformed data, mismatched id, replay and a reply after dismissal; consume a valid reply once. Cover resize limits, focus return, shortcut ownership, inherited themes, unavailable capabilities, teardown, and that the installed entry point loads the intended resources.
 - Report simulated and native evidence apart, with a short installed-host walkthrough and the fixture-only checks marked.
 
 ## Acceptance criteria
-- `plugins/dev-tools/skills/embedded-app-verify/SKILL.md` exists with `agents/openai.yaml`, and the plugin AGENTS.md lists it.
-- The nested-frame fixture shows the parent-only failure (command in the result, or a skip reason without a browser).
-- `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description characters.
+- `plugins/dev-tools/skills/browser-extension-verify/references/embedded-frames.md` exists, `SKILL.md` points to it in one line, and the `browser-extension-verify` row in `plugins/dev-tools/AGENTS.md` mentions embedded apps.
+- The nested-frame fixture shows the parent-only failure and the corrected receiver accepting exactly one valid reply in both fixtures (the command and Chromium version in the result, or a skip reason without a browser).
+- `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description characters, and no new skill directory exists under `plugins/dev-tools/skills/`.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.

@@ -5,17 +5,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
+| T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app verification in browser-extension-verify | feature | L2 | P3 | T-1114 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
+| T-1140 | [1140-wire-proof-checks](https://github.com/kimgranlund/nonoun-work/issues/340) | gates: run the six unwired proof checks | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 2
-  - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
+- ready: 3
+  - T-1115 dev-tools: embedded-app verification in browser-extension-verify (1115-embedded-app-verify-skill)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
+  - T-1140 gates: run the six unwired proof checks (1140-wire-proof-checks)
 - claimed: 0
 - paused: 0
 - blocked: 0
