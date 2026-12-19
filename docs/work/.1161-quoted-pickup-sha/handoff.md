@@ -3,7 +3,7 @@ id: T-1161
 issue: 361
 title: "bug: code-projects: accept quoted SHAs in pickup tests"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -68,3 +68,9 @@ In `plugins/code-projects/tests/test_transfer_proof.py`, turn the reproduction i
 
 ## Constraints
 Keep the change inside the transfer test file. Use only fixture-controlled checkout steps and local repositories. Never execute arbitrary handoff text or use live accounts.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 13468b5a696d
+- Changed: see commits
+- Commits: 7dedf34 T-1161: pickup test accepts a quoted SHA; 9104a75 T-1161: record lane T-1161-t1161
