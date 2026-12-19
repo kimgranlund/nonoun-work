@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- sdlc: `cache_probe.py gate` runs its browser legs with the interpreter that started it; `CACHE_PROBE_PYTHON` only overrides it. This corrects the 1.0.59 entries that called the variable required (T-1149).
 - `dev-tools`: the description budget is 2,200 characters; `browser-extension-verify` now names embedded apps (editor plugins, widgets, webviews, iframes) and `app-as-cli` quotes "audit for a command kernel" again (T-1144; #344).
 
 ## [1.0.59] - 2026-12-19
