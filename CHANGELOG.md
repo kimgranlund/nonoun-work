@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `code-projects`: setup and the context check resolve the profile once, from closed affirmative declarations, so a negated or incidental mention no longer selects a profile, an existing undeclared layout is kept as it is with nothing created, and conflicting declarations at one scope ask instead of writing (T-1132; #332).
 - `code-projects`: the context profile check validates only the rows inside a generated inventory's marked block, counts files only, and reports malformed markers, so authored links outside the block no longer read as drift and a real stale block still fails (T-1131; #331).
 - `design`: `fill-worksheet` gives each field a revision (an explicit `revision`, else a hash of its kind, label and options) saved with its answer; a draft answer whose field changed is held with Recover and Discard instead of being restored, exported or counted, and a reused option id no longer exports the new option text as approved (T-1124; #323).
 - `brand-design`: `make-brand-guidelines`' calibration `replay.py` asset runs from the plugin tree: it resolves one tool pair from its own location (a bundled `bin/` pair first, else the plugin's `scripts/`) and exits with one line naming the missing tools instead of failing on an absent `bin/` (T-1125; #324).
