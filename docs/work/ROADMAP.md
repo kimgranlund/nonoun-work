@@ -7,7 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1145 | [1145-embedded-reply-payload](https://github.com/kimgranlund/nonoun-work/issues/345) | bug: dev-tools: reject incomplete frame replies | bug | L2 | P2 | none | 🟡 claimed |
 | T-1146 | [1146-gate-missing-cli-proofs](https://github.com/kimgranlund/nonoun-work/issues/346) | bug: sdlc: fail when an app-as-cli proof disappears | bug | L2 | P3 | none | 🟡 claimed |
-| T-1147 | [1147-skill-embedded-discovery](https://github.com/kimgranlund/nonoun-work/issues/347) | chore: dev-tools: verify embedded app launcher routing | chore | L1 | P3 | T-1144 | 🔵 ready |
+| T-1147 | [1147-skill-embedded-discovery](https://github.com/kimgranlund/nonoun-work/issues/347) | chore: dev-tools: verify embedded app launcher routing | chore | L1 | P3 | T-1144 | 🟡 claimed |
 | T-1148 | [1148-transfer-template-sha](https://github.com/kimgranlund/nonoun-work/issues/348) | bug: code-projects: catch missing SHA fields in pickup tests | bug | L2 | P2 | none | 🔵 ready |
 | T-1149 | [1149-update-cache-probe-docs](https://github.com/kimgranlund/nonoun-work/issues/349) | chore: sdlc: document the cache probe interpreter fallback | chore | L1 | P3 | none | 🔵 ready |
 | T-1150 | [1150-verify-frames-swallowed-waits](https://github.com/kimgranlund/nonoun-work/issues/350) | browser-extension-verify: resize and focus waits name their step | bug | L1 | P2 | none | 🔵 ready |
@@ -18,15 +18,15 @@ Closed: 1105 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 5
-  - T-1147 chore: dev-tools: verify embedded app launcher routing (1147-skill-embedded-discovery)
+- ready: 4
   - T-1148 bug: code-projects: catch missing SHA fields in pickup tests (1148-transfer-template-sha)
   - T-1149 chore: sdlc: document the cache probe interpreter fallback (1149-update-cache-probe-docs)
   - T-1150 browser-extension-verify: resize and focus waits name their step (1150-verify-frames-swallowed-waits)
   - T-1151 check-design.sh: --skills leaves the @repo check out with a reason (1151-check-design-skills-repo)
-- claimed: 2
+- claimed: 3
   - T-1145 bug: dev-tools: reject incomplete frame replies (1145-embedded-reply-payload), claimed by nonoun-author 2026-12-19
   - T-1146 bug: sdlc: fail when an app-as-cli proof disappears (1146-gate-missing-cli-proofs), claimed by nonoun-author 2026-12-19
+  - T-1147 chore: dev-tools: verify embedded app launcher routing (1147-skill-embedded-discovery), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1105
