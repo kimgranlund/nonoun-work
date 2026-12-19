@@ -3,7 +3,7 @@ id: T-1159
 issue: 359
 title: "bug: code-projects: preserve literal branch names in pickup"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -63,3 +63,13 @@ Raw substitution expands the unset variable. Git reports `fatal: couldn't find r
 
 ## Constraints
 Keep the scope to the pickup instructions and local fixtures. Use controlled arguments only. Never execute free-form handoff text. No live accounts, credentials or network transfers.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 16beff5bcbe5
+- Changed: see commits
+- Commits: 42973b0 T-1159: pickup checkout keeps literal branch names; 3351147 T-1159: record lane T-1159-t1159
+- Check: 1 Focused transfer suite proves the published procedure works for two branches at different commits...: pass
+- Check: 2 A SHA mismatch still stops before checkout or tests; source state, privacy checks and remote refs...: pass
+- Check: 3 Complete code-projects tests and packaging check pass: pass
+- Follow-up: note: test_fixed_fetch_argument_fails_the_second_branch mutates the... -> notes.md
