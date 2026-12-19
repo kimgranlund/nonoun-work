@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🟡 claimed |
 | T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🟡 claimed |
-| T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🔵 ready |
+| T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🟡 claimed |
 | T-1126 | [1126-app-as-cli-recording-proof](https://github.com/kimgranlund/nonoun-work/issues/325) | app-as-cli: verify recording privacy and safe replay | chore | L2 | P1 | none | 🔵 ready |
 | T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P1 | none | 🔵 ready |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
@@ -20,17 +20,17 @@ Closed: 1082 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 7
+- ready: 6
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
-  - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
   - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof)
   - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 2
+- claimed: 3
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision), claimed by nonoun-author 2026-12-18
+  - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
 - done: 1082
