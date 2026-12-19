@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🟡 claimed |
-| T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🟡 claimed |
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🔵 ready |
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
 | T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🟡 claimed |
@@ -21,7 +20,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
 | T-1130 | [1130-badge-01-reconcile](https://github.com/kimgranlund/nonoun-work/issues/329) | sdlc references: one badge-01 definition and resource-budget pointer | chore | L1 | P3 | none | 🔵 ready |
 
-Closed: 1076 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1077 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -38,14 +37,13 @@ Closed: 1076 done, 31 dropped (git log or .NNNN-* folders)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 4
+- claimed: 3
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity), claimed by nonoun-author 2026-12-18
-  - T-1109 brand-rubrics: unmeasured recognition apart from failed tests (1109-brand-rubric-unmeasured-recognition), claimed by nonoun-author 2026-12-18
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1076
+- done: 1077
 - dropped: 31
 
 ## Open follow-ups
@@ -57,3 +55,14 @@ Closed: 1076 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plan gate 3 (drop the outline in extraction, then restore it and flatten only the import; first diverging boundary per run; edit text and resize the final object; minimum useful outcomes left to #319): met. Evidence: section 4 cases A (first boundary: extract) and B (first boundary: import), section 3 edits (label to `SALE`, resize to 200 percent), last paragraph defers minimum useful outcomes. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
 - decide: plan gate 4 (show the two defects implicate different stages; a matching preview fails editability for a flattened import; passing editable control with expected observations for both edits): met. Evidence: section 4 case B preview "matches the source within tolerance" while the import is a bitmap and the outcome check fails at step 1; section 3 states the control expectations for both edits; negative control section names the flatten flag. These are expectations written in prose, not observed runs of a live editor, which is unverified and appropriate for a rubric. (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
 - decide: plan gate 5 (command block): met. check.sh --changed exit 0, prompt_lint exit 0, check-packaging exit 0, `git diff --check 442e1028a` exit 0 (all run by this verifier). (from T-1098: plan-verification: trace fidelity through a pipeline (2026-12-18))
+- decide: plugins/brand-design/skills/brand-rubrics/references/rubric-visual-identity.md (evidence-gap row): the review date 2026-08-14 is earlier than today (2026-12-18); note: harmless in a synthetic example but a future date reads cleaner. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 1 (separate craft, coherence, acquired recognition; four-field record; D3 defensibility and unrelated caps kept): met. rubric-visual-identity.md § Recognition evidence table (three kinds of evidence) and the four-field list (audience, stimulus, criterion, observed result); D3 defensibility stays a separate check under every condition; anti-pattern caps (D1 <= 2, D1 <= 3, D2 <= 3, D3 <= 2, D4 <= 2) unchanged in the diff apart from the D1 <= 3 line's wording. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 2 (unmeasured: denominator, summary, no cap, no credit; observed failure keeps rule; positive credit limited): met. Denominator stays 5 and an unmeasured part is neither dropped nor zeroed (rubric § In a score and a summary; evaluation-posture.md § Unmeasured evidence); positive credit limited to the stimulus, audience and criterion tested. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 3 (one synthetic identity, three columns, scores, caps, calculation, rationale, summary): met. Fernwork table has all six rows per column; only the recognition record row varies, and the line after the table states every score change traces to it. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 4 (wordmark removed on two applications, research still needed, reviewer impression apart from audience result): met. Coherence table over documentation header and printed signage, "Reviewer result" versus "Audience result: unmeasured", and a named study plus an evidence-gap row with owner and review date. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 5 (the two wrong readings): met. The example names "An automatic failure" (scoring 2 or zero for no study) and "Assumed recognition" (5 on reviewer impression); the no-study column gives 4/5, which is neither. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 6 (a documented negative still triggers the cap): met. rubric lines 19 and 39 ("Documented negative result -> cap at 2") and the Documented negative status ("hard-test cap applies ... whatever the reviewer evidence says"); the negative column scores D1 and D3 at 2/5 from reviewer evidence 4. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 7 (calibration fixtures for D1 or D3, selftest): met. None read D1 or D3; selftest OK anyway. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 8 (AGENTS.md divergence recorded; synthetic names; .name-map* unopened): met. plugins/brand-design/AGENTS.md gains the T-1109 line; no real brand names added; no .name-map* file read. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 9 (build report with failing control): partly met. No builder report sits in the artifacts dir (only the dispatch files), so no reproduction steps or failing control are recorded; my own base-versus-now count (unmeasured 0 before, 13 and 7 after) is the only control seen. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
+- decide: plan gate 10 (evidence terms consistent with rollout review #299): partly met. The evidence-gap row (owner, state, review date) mirrors Phase 4 § Rollout of `team-operations-by-phase.md` as the diff cites it; #299 has not landed, so the match to its final terms cannot be confirmed. (from T-1109: brand-rubrics: unmeasured recognition apart from failed tests (2026-12-18))
