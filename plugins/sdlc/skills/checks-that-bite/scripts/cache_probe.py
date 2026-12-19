@@ -3,10 +3,12 @@
 
   cache_probe.py [--engines chromium,firefox,webkit] [--headed] [--json <path>]
   cache_probe.py selftest
+  cache_probe.py gate        the check.sh job: selftest, then the chromium probe run by $CACHE_PROBE_PYTHON (default
+                             this interpreter); a probe that cannot run (exit 3) prints `skip:` and the gate passes
 
 Opt-in and local. It needs an external Python Playwright installation (a scratch venv; browsers from
-`python -m playwright install`), binds 127.0.0.1 on an assigned port, and loads no remote asset. It is
-not part of any standard gate.
+`python -m playwright install`), binds 127.0.0.1 on an assigned port, and loads no remote asset. check.sh runs
+it as the `cache_probe` job through `gate`, which skips the browser legs where Playwright is missing.
 
 Fixture: a loopback server serves `/` (the page), `/warm.png` (`Cache-Control: public, max-age=3600`)
 and `/cold.png` (`Cache-Control: no-store`) with distinct synthetic bytes, and counts requests per path.
@@ -347,9 +349,27 @@ def selftest():
     return 1 if failed else 0
 
 
+def gate():
+    """selftest, then the chromium probe in $CACHE_PROBE_PYTHON; exit 3 (nothing ran) is a printed skip."""
+    if selftest():
+        return 1
+    import os
+    import subprocess
+    py = os.environ.get("CACHE_PROBE_PYTHON") or sys.executable
+    sys.stdout.flush()
+    rc = subprocess.run([py, "-B", os.path.abspath(__file__), "--engines", "chromium"], stdin=subprocess.DEVNULL).returncode
+    if rc == EXIT_SKIPPED:
+        print("skip: cache_probe browser legs: no runnable Playwright chromium in %s (set CACHE_PROBE_PYTHON to a venv"
+              " python with Playwright); the selftest above ran" % py)
+        return 0
+    return rc
+
+
 def main(argv):
     if argv[:1] == ["selftest"]:
         return selftest()
+    if argv[:1] == ["gate"]:
+        return gate()
     ap = argparse.ArgumentParser(description="Measure whether request interception changes a cache-only export.")
     ap.add_argument("--engines", default=",".join(ENGINES))
     ap.add_argument("--headed", action="store_true")

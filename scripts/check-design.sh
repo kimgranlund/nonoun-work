@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The design gate: runs the design skills' own checks (T-1028). check.sh is the sdlc plugin's suite and selects
-# nothing under plugins/design, so a design change runs this instead.
+# The design gate: runs the design skills' own checks (T-1028) and scripts/test-design-browser.sh, the stub test of the
+# design browser runner (T-1140). check.sh is the sdlc plugin's suite and selects nothing under plugins/design, so a design
+# change runs this instead.
 #
 # Usage: scripts/check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]
 #   (no flag)          every check below, in parallel
@@ -8,7 +9,8 @@
 #                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); also every
 #                      other skill whose .mjs or .js code names a path inside a changed skill (git grep, no hand
 #                      list: ui-materials' check.mjs joins ui-colors/scripts/system.mjs); a change to this script
-#                      runs every skill
+#                      runs every check; a change to scripts/test-design-browser.sh or scripts/check-design-browser.sh
+#                      runs the @repo check
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
 #   --jobs N           checks at once (default 4)
 # Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
@@ -29,7 +31,8 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# The checks: <skill>|<folder inside the skill>|<command>. Every one runs headless with no arguments.
+# The checks: <skill>|<folder inside the skill>|<command>. Every one runs headless with no arguments. The skill @repo is
+# the repository root: its command runs there (about 70 s, stubs only, no browser).
 CHECKS='ui-colors|.|node scripts/check.mjs
 ui-geometry|.|node --test
 ui-geometry|.|node scripts/docs.mjs --check
@@ -55,7 +58,8 @@ wireframe-review|.|node scripts/check-review-ids.mjs
 wireframe-review|.|node scripts/check-corpus-graph.mjs
 wireframe-review|.|node scripts/check-implementation-ownership.mjs
 wireframe-review|.|node scripts/check-review-patterns.mjs
-component-variants|.|node scripts/check-build.mjs'
+component-variants|.|node scripts/check-build.mjs
+@repo|.|bash scripts/test-design-browser.sh'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.
 SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
@@ -113,6 +117,9 @@ if [ -n "$changed" ]; then
       readers=$(git -C "$repo" grep -lE "(^|[^A-Za-z0-9_-])$a(/|['\"\`] *, *['\"\`])($top)" -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
       want=$(printf '%s\n%s\n' "$want" "$readers" | sed '/^$/d' | sort -u)
     done
+    if printf '%s\n' "$paths" | grep -qxE 'scripts/(test|check)-design-browser\.sh'; then
+      want=$(printf '%s\n@repo\n' "$want" | sed '/^$/d' | sort -u)
+    fi
   fi
   echo "changed since $changed: ${want:-no design skill}" | tr '\n' ' '; echo
 else
@@ -128,8 +135,9 @@ while IFS='|' read -r skill dir cmd; do
   n=$((n + 1))
   (
     t=$(date +%s)
+    if [ "$skill" = @repo ]; then here=$repo; else here=$skills/$skill/$dir; fi
     # shellcheck disable=SC2086
-    (cd "$skills/$skill/$dir" && exec $cmd) >"$logs/$n.log" 2>&1
+    (cd "$here" && exec $cmd) >"$logs/$n.log" 2>&1
     rc=$?
     echo "$rc|$(( $(date +%s) - t ))|$skill|$dir|$cmd" >"$logs/$n.rc"
   ) &

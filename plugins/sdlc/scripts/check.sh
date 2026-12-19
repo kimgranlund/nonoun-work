@@ -6,7 +6,9 @@
 # hook live probe selftest
 # (hook-live-probe.sh --selftest: offline, a stub claude; the live probe spends a model call and
 # never runs here), the check_pool.py selftest, the wtroot.py selftest (worktree root, owner markers, crash sweep) and the
-# migrate-worktrees.sh selftest (the legacy .worktrees/ and .claude/worktrees/ to sibling-root migration on a fixture repo), a shellcheck pass,
+# migrate-worktrees.sh selftest (the legacy .worktrees/ and .claude/worktrees/ to sibling-root migration on a fixture repo), the skill proofs
+# (checks-that-bite rollback_proof.py and cache_probe.py gate, architect resource_budget_example.py --self-test, and in this repository the
+# dev-tools app-as-cli recording_proof.py and stale_target_proof.py), a shellcheck pass,
 # plugin manifest validation.
 # Usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
@@ -116,6 +118,12 @@ job fast shards python3 "$root/scripts/shards.py" selftest
 job fast shards-closure python3 "$root/scripts/shards.py" check "$root/scripts/check.sh"
 job fast wtroot python3 "$root/scripts/wtroot.py" selftest
 job fast migrate-worktrees bash "$root/scripts/migrate-worktrees.sh" --selftest
+job fast rollback_proof python3 "$root/skills/checks-that-bite/scripts/rollback_proof.py"
+job fast cache_probe python3 "$root/skills/checks-that-bite/scripts/cache_probe.py" gate
+job fast resource_budget_example python3 "$root/skills/architect/references/resource_budget_example.py" --self-test
+# The dev-tools app-as-cli proofs (T-1140): this repository only; an installed sdlc plugin has no dev-tools beside it.
+if [ -f "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py" ]; then job fast recording_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py"; fi
+if [ -f "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py" ]; then job fast stale_target_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py"; fi
 # The repository gate: docs/ conforms to docs/layout.md (this repository only; a consumer install has no docs/layout.md beside it).
 if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; fi
 if command -v shellcheck >/dev/null; then

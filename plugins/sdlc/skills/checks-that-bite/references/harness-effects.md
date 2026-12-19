@@ -92,7 +92,9 @@ breaks the cache from the harness side and leaves the product unchanged.
 ## Runnable probe
 
 [`cache_probe.py`](../scripts/cache_probe.py) runs sections 1 and 2 and the negative control in real
-browsers. It is opt-in and stays out of every standard gate: it needs an external Python Playwright
+browsers. Its browser legs are opt-in: the `cache_probe` job of `check.sh` runs `cache_probe.py gate`,
+which runs the selftest and then the chromium probe under `$CACHE_PROBE_PYTHON`, and prints `skip:` when
+no Playwright is importable there. The probe needs an external Python Playwright
 installation, binds 127.0.0.1 on an assigned port and loads nothing remote. Each leg uses a fresh
 browser context and a fresh server: A (routing off), B (pass-through routing set before warm-up),
 A2 (A again after B) and the control (routing off, export forced to the network with
