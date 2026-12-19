@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- design: the browser runner test bounds recovery by the pending checks, each call passing a new one, and logs timing evidence per call, so it stays green beside a parallel check run (T-1162).
 - code-projects: the pickup proof accepts the metadata SHA bare or single-quoted, as the pickup prompt now writes it, and refuses any other value (T-1161).
 
 ## [1.0.62] - 2026-12-19
