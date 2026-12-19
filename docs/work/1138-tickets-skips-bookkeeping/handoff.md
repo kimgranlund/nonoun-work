@@ -1,0 +1,26 @@
+---
+id: T-1138
+issue: 338
+title: "tickets: treat skips.md-only commits as lane bookkeeping"
+type: bug             # feature | bug | chore | spike | idea
+status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P3         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-19
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+`tickets.py check` treats a commit that only writes a ticket's `skips.md` as lane bookkeeping, so an open ticket is not offered an administrative close because the factory recorded its lane choice.
+
+## Context
+- Observed on 2026-12-19 after T-1137 landed: `tickets.py --root .sdlc check` warns `T-1136 is open but commit 4e5f124d8 on origin/main starts with "T-1136:"` and suggests `close ... --reason "delivered in 4e5f124d8"`. That commit only writes `docs/work/1136-design-browser-foreground-checks/skips.md` (the factory's `- lane: solo` and `## Skipped` record), and T-1136 was still in verification.
+- T-1137 (#337) added `LANE_RECORD_RE` and `lane_record_paths()` in `plugins/sdlc/scripts/tickets.py` for `record lane` and `lane ... closed` subjects. A `skips.md` write is another bookkeeping write the factory makes, and `solo_run.py` also writes that file inside the lane.
+- Prefer path-based exclusion (a commit whose files are only the ticket's `skips.md`, handoff and roadmap) over another subject pattern, so a real fix that happens to touch `skips.md` stays eligible.
+- outcome metric: `python3 plugins/sdlc/scripts/tickets.py --root .sdlc check 2>&1 | grep -c 'is open but commit'` on a tree with a skips-only commit for an open ticket, before: 1.
+
+## Acceptance criteria
+- `python3 plugins/sdlc/scripts/tickets.py selftest` gains a case where a commit touching only the ticket's `skips.md` gives no delivery warning, and a case where a commit touching `skips.md` plus a real source file still warns with its own SHA; both fail on the base code and pass after.
+- `python3 plugins/sdlc/scripts/lanes.py selftest` passes.
+- `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`, `python3 scripts/check-packaging.py` and `git diff --check` pass.
