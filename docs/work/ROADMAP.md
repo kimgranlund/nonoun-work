@@ -15,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
 | T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🔵 ready |
 | T-1110 | [1110-flaky-gates-mutating-and-causes](https://github.com/kimgranlund/nonoun-work/issues/301) | flaky-gates: mutating checks and causes beyond contention | feature | L2 | P1 | none | 🟡 claimed |
-| T-1111 | [1111-app-as-cli-target-binding-and-privacy](https://github.com/kimgranlund/nonoun-work/issues/302) | app-as-cli: transient target binding and recording privacy | feature | L2 | P2 | none | 🔵 ready |
+| T-1111 | [1111-app-as-cli-target-binding-and-privacy](https://github.com/kimgranlund/nonoun-work/issues/302) | app-as-cli: transient target binding and recording privacy | feature | L2 | P2 | none | 🟡 claimed |
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🔵 ready |
 | T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
 | T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🔵 ready |
@@ -32,7 +32,7 @@ Closed: 1062 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 18
+- ready: 17
   - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity)
   - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
@@ -40,7 +40,6 @@ Closed: 1062 done, 31 dropped (git log or .NNNN-* folders)
   - T-1107 brand-guidelines: mark variants, true knockouts and palette proofing (1107-brand-mark-variants-and-palettes)
   - T-1108 brand-methodology-rules: specialist drawing, territories and rollout (1108-brand-methodology-specialists-territories-rollout)
   - T-1109 brand-rubrics: unmeasured recognition apart from failed tests (1109-brand-rubric-unmeasured-recognition)
-  - T-1111 app-as-cli: transient target binding and recording privacy (1111-app-as-cli-target-binding-and-privacy)
   - T-1112 closed-loop-run: portable offline deliverable example (1112-closed-loop-offline-deliverable)
   - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership)
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill)
@@ -51,10 +50,11 @@ Closed: 1062 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
-- claimed: 3
+- claimed: 4
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples), claimed by nonoun-author 2026-12-18
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes), claimed by nonoun-author 2026-12-18
   - T-1110 flaky-gates: mutating checks and causes beyond contention (1110-flaky-gates-mutating-and-causes), claimed by nonoun-author 2026-12-18
+  - T-1111 app-as-cli: transient target binding and recording privacy (1111-app-as-cli-target-binding-and-privacy), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
 - done: 1062
