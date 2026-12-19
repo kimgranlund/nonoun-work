@@ -7,7 +7,7 @@ committed.
 
 The example is synthetic and reuses the item from the pipeline fidelity rubric: `badge-01`, a
 120 x 32 frame with a fill, an editable outline path, one text layer `label` reading `NEW`, and a
-linked asset `star.svg`. Its contrast is `spacer-01`, a layout frame with the same 120 x 32
+linked asset `star.svg` (three visible children). Its contrast is `spacer-01`, a layout frame with the same 120 x 32
 geometry whose source holds no visible child and no fill, marked transparent on purpose.
 
 ## 1. Define the minimum before converting
@@ -133,5 +133,10 @@ intentional layout and a valid swatch refused. A rubric that stays green on both
 The matching controls for the check itself are in the `checks-that-bite` skill's empty-success
 reference.
 
-Resource limits for large batches (memory, time, item count) are out of scope here and tracked
-separately.
+Resource limits for large batches (memory, time, item count) are defined elsewhere. The bounds,
+their units, inclusive limits and diagnostic codes are in "Resource budgets (synthetic)" in
+`${CLAUDE_PLUGIN_ROOT}/skills/architect/references/contract-compatibility.md`, and the controls
+that make a budget check bite are in
+`${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/references/resource-budgets.md`. A budget rejection
+comes before the usefulness check in this reference: an input refused for a `LIMIT_*` code never
+reaches the outcome check, so it is not a total loss or an empty result.

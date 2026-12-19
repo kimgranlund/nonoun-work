@@ -4,9 +4,13 @@ A preview that matches the source proves the preview matches. When work moves an
 a pipeline (extract, encode, then show or import it), the outcome is the state of the final
 object, and the rubric follows one item across every boundary it crosses.
 
-The example is synthetic and shares its item with the checks-that-bite reference on simulated
-versus native evidence: `badge-01`, a badge with an editable outline path, one text layer
-`label` reading `NEW`, and a shared asset `star.svg` that two other items also reference.
+The example is synthetic. Its item is the canonical `badge-01` that the other sdlc skill
+references reuse: a 120 x 32 frame with a fill and three visible children, an editable outline
+path, one editable text layer `label` reading `NEW`, and a placement of the shared asset
+`star.svg` that two other items also reference. The frame and its three children are four new
+objects; the fill is a property and the pre-existing asset is not a new object. The
+checks-that-bite reference on simulated versus native evidence uses a different item, `badge-04`
+(a group, an outline and four editable text layers).
 
 ## 1. Stages and parallel consumers
 
@@ -28,10 +32,10 @@ where the id cannot be found fails the trace before any property is compared.
 
 | Boundary | Content | Geometry | Appearance | Structure | Editability |
 |---|---|---|---|---|---|
-| source to record (extract) | text `NEW`, asset ref `star.svg` | outline path points, bounds 120 x 32 | fill, stroke, font name | group of outline + label + asset ref | outline stored as path data, label as text |
+| source to record (extract) | text `NEW`, asset ref `star.svg` | outline path points, bounds 120 x 32 | fill, stroke, font name | frame holding outline + label + asset ref | outline stored as path data, label as text |
 | record to JSON (encode) | same text and asset ref | same points, bounds within 0.01 px | same values, colors as hex | same tree, asset stored once and referenced | path and text kept as typed fields |
 | JSON to preview | text visible | rendered bounds within 1 px | pixel diff under 0.5 percent | not checked (pixels only) | not checkable |
-| JSON to import | text layer reads `NEW` | object bounds within 0.5 px | fill and stroke equal; font may substitute if the name is recorded | one group, three children, asset linked not copied | outline is a vector path, label is a text layer |
+| JSON to import | text layer reads `NEW` | object bounds within 0.5 px | fill and stroke equal; font may substitute if the name is recorded | one frame, three children, asset linked not copied | outline is a vector path, label is a text layer |
 
 Allowed degradation: anti-aliasing and font hinting in the preview; a substituted font in the
 import when the substitution is logged. Never allowed: a path or text layer arriving as a bitmap,
@@ -45,7 +49,7 @@ column and an outcome check, not a second screenshot.
 In the editor, on the imported `badge-01`:
 
 1. Change the label text to `SALE`. Expected: the text layer reads `SALE` and wraps within the badge.
-2. Resize the group to 200 percent width. Expected: the outline path scales as vector (its point
+2. Resize the frame to 200 percent width. Expected: the outline path scales as vector (its point
    count is unchanged and the edge stays sharp), the label reflows, and `star.svg` stays one linked asset.
 
 Both edits pass on the editable control: the clean pipeline, where every row above holds.
@@ -58,7 +62,7 @@ responsible.
 | Case | extract | encode | preview | import | First differing boundary |
 |---|---|---|---|---|---|
 | A: extraction drops the outline | outline missing from the record | outline missing | badge renders without its border | no path object | source to record (extract) |
-| B: only import flattens | holds | holds | matches the source within tolerance | group arrives as one bitmap | JSON to import (the import consumer) |
+| B: only import flattens | holds | holds | matches the source within tolerance | frame arrives as one bitmap | JSON to import (the import consumer) |
 
 Case A points at extraction: every later boundary inherits the loss, and the preview shows it.
 Case B points at the import consumer alone: the JSON still carries the path and text, and the

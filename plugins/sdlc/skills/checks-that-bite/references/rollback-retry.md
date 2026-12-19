@@ -4,9 +4,12 @@ An operation with several side effects can fail after some of them happened. A t
 only the error message passes while partial objects remain, the old selection is lost, or a retry
 creates duplicates. Check the state after each failure, not just the error.
 
-The example is synthetic: importing the serialized item `badge-01` (a badge with an editable
-outline and four editable text layers) creates six objects in a document: a group, the outline
-path and the four text layers, then commits by selecting the new group.
+The example is synthetic: importing the canonical serialized item `badge-01` (the pipeline
+fidelity rubric's 120 x 32 frame with a fill, an editable outline, one text layer `label` reading
+`NEW` and a placement of the existing asset `star.svg`) creates four objects in a document, in this
+order: the frame, the outline, the text layer and the `star.svg` placement, then commits by
+selecting the new frame. The fill is a property and `star.svg` already exists, so neither counts
+as a new object. Cleanup never removes the asset or its other consumers.
 
 ## 1. Start from user data and a selection
 
@@ -26,8 +29,8 @@ layer named `badge-01`.
 | Injection point | How | Expected state after the error |
 | --- | --- | --- |
 | Before the first write | Fail the first `create` call | Layer list equals `before.json`; selection `["logo"]`; no object with `attempt: a1` |
-| Midway | Fail the third `create` (two objects exist) | Cleanup removed both `a1` objects; layer list equals `before.json`; selection `["logo"]` |
-| During commit | Fail the final `select` | All six `a1` objects removed; selection restored to `["logo"]`, not empty |
+| Midway | Fail the third `create` (two objects exist: the frame and the outline) | Cleanup removed both `a1` objects; layer list equals `before.json`; selection `["logo"]` |
+| During commit | Fail the final `select` (all four creates succeeded) | All four `a1` objects removed; selection restored to `["logo"]`, not empty |
 
 Each row asserts the error and the state. The error alone passes in every row even when cleanup
 is broken (see the negative control).
@@ -37,7 +40,7 @@ is broken (see the negative control).
 Force cleanup to fail too: midway injection, then make the second `delete` throw. The operation
 must not claim a complete rollback. It reports what is left and how to recover:
 
-> Import failed at create 3 of 6. Cleanup removed 1 of 2 objects; 1 remains:
+> Import failed at create 3 of 4. Cleanup removed 1 of 2 objects; 1 remains:
 > `outline` (id 7, attempt a1). Selection restored to `logo`.
 > Recovery: run "Remove leftovers from attempt a1", or delete layer id 7.
 
@@ -49,12 +52,13 @@ sent message) is listed the same way: what was written, where, and the manual st
 
 After recovery, retry the import with no injection. Assert:
 
-- exactly one object group with item id `badge-01` and the new attempt id (`a2`);
+- exactly one frame with item id `badge-01` and the new attempt id (`a2`), holding three children;
+- `star.svg` still one asset with its other consumers unchanged;
 - zero objects with `attempt: a1`;
 - the user layers `note` and `logo` unchanged from `before.json`;
-- the selection is the new group (the commit ran).
+- the selection is the new frame (the commit ran).
 
-Two groups means a leftover was counted as success or the retry did not check what the failed
+Two frames means a leftover was counted as success or the retry did not check what the failed
 attempt left.
 
 ## 5. Verdicts
@@ -68,15 +72,16 @@ Each example ends in one verdict line that names the state it rests on, not the 
 > `before.json` and the selection is `["logo"]`. FAIL when either `a1` object remains, even with
 > the expected error.
 
-> During commit: PASS when all six `a1` objects are gone and the selection is `["logo"]`. FAIL
+> During commit: PASS when all four `a1` objects are gone and the selection is `["logo"]`. FAIL
 > on an empty selection or any remaining `a1` object.
 
 > Cleanup that fails: PASS when the report does not claim a complete rollback, names `outline`
 > (id 7, attempt a1), states the selection, and its recovery action leaves zero `a1` objects when
 > run. FAIL on a report of "rolled back" with an `a1` object still in the document.
 
-> Retry: PASS on exactly one `badge-01` group stamped `a2`, zero `a1` objects, `note` and `logo`
-> unchanged, and the new group selected. FAIL on two groups.
+> Retry: PASS on exactly one `badge-01` frame stamped `a2`, zero `a1` objects, `note` and `logo`
+> unchanged, `star.svg` and its other consumers intact, and the new frame selected. FAIL on two
+> frames.
 
 ## Negative control
 
