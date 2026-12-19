@@ -1,0 +1,1 @@
+{"id": "chorus", "version": "0.1.0", "ports": ["in", "out"], "params": ["depth", "rate"]}

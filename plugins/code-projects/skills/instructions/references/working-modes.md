@@ -12,4 +12,4 @@ Separate building the system from using it. The published artifacts are the boun
 - **Steward:** releases, semver, changelogs, deprecations, migrations and registry publishing. Needs RELEASING.md and CI automation.
 - Agents act in any mode. Design the Composer surface for agents from the start when the core objects are plain data.
 - Generate downstream files (registries, manifests, `llms.txt`, API docs) from source in CI, or validate them there. Never edit them by hand.
-- Add a mode's surface only when someone in that mode actually exists. Until then, keep a line naming it in INDEX.md.
+- Add a mode's surface only when someone in that mode actually exists. Until then, keep a line naming it in INDEX.md (lean profile: in the root routing table; see `code-projects:context`).

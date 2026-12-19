@@ -1,6 +1,6 @@
 # Code Projects maintenance
 
-Read [repository guidance](../../AGENTS.md) first. This plugin ships three skills for setting up and running a Claude Code project. It has no hooks, subagents, scripts, model mapping or SDLC dependency.
+Read [repository guidance](../../AGENTS.md) first. This plugin ships three skills for setting up and running a Claude Code project. It has no hooks, subagents, runtime scripts, model mapping or SDLC dependency; `tests/` holds the context-profile fixtures (lean and full layout) and the reference route check the skills describe, which no skill runs at runtime.
 
 | Skill | Use | Source (2026-12-17) |
 |---|---|---|
@@ -14,4 +14,4 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships three skill
 - Keep each `SKILL.md` under the size limit in `scripts/check-packaging.py`; move whole sections into `references/` instead of trimming them.
 - Do not ship `.DS_Store`, `__pycache__` or `node_modules`.
 
-For any change, run `python3 scripts/check-packaging.py` from the repository root (identity, skill sizes, descriptions, relative links) and `git diff --check`.
+For any change, run `python3 scripts/check-packaging.py` from the repository root (identity, skill sizes, descriptions, relative links) and `git diff --check`. A change to `skills/context`, `skills/memory` or `tests/` also runs `python3 -B -m unittest discover -s plugins/code-projects/tests -v`; no `check.sh` job selects it.
