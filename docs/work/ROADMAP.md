@@ -6,17 +6,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1095 | [1095-checking-rules-release-artifact](https://github.com/kimgranlund/nonoun-work/issues/270) | checking-rules: verify the packaged artifact through installation | feature | L2 | P1 | none | 🟡 claimed |
-| T-1096 | [1096-checks-that-bite-three-examples](https://github.com/kimgranlund/nonoun-work/issues/271) | checks-that-bite: simulated vs native, rollback and retry, harness effects | feature | L2 | P1 | none | 🔵 ready |
+| T-1096 | [1096-checks-that-bite-three-examples](https://github.com/kimgranlund/nonoun-work/issues/271) | checks-that-bite: simulated vs native, rollback and retry, harness effects | feature | L2 | P1 | T-1095 | 🔵 ready |
 | T-1097 | [1097-architect-contracts-and-permissions](https://github.com/kimgranlund/nonoun-work/issues/272) | architect: contract versions and permission lifecycle | feature | L2 | P1 | none | 🔵 ready |
 | T-1098 | [1098-plan-verification-pipeline-fidelity](https://github.com/kimgranlund/nonoun-work/issues/273) | plan-verification: trace fidelity through a pipeline | feature | L2 | P2 | none | 🔵 ready |
 | T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🔵 ready |
 | T-1100 | [1100-context-route-reachability](https://github.com/kimgranlund/nonoun-work/issues/275) | context-system: guidance reachability from the canonical entry | feature | L2 | P1 | none | 🟡 claimed |
 | T-1101 | [1101-context-fragment-links](https://github.com/kimgranlund/nonoun-work/issues/276) | context-system: validate local Markdown and HTML fragments | feature | L2 | P2 | T-1100 | 🔵 ready |
-| T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100 | 🔵 ready |
+| T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100, T-1101 | 🔵 ready |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
 | T-1105 | [1105-brand-ledger-domain-progress](https://github.com/kimgranlund/nonoun-work/issues/288) | brand-guidelines: domain progress beyond a chosen direction | feature | L2 | P1 | none | 🟡 claimed |
-| T-1106 | [1106-brand-rendered-comparisons](https://github.com/kimgranlund/nonoun-work/issues/297) | make-brand-guidelines: rendered comparison rounds with kept proofs | feature | L2 | P1 | none | 🔵 ready |
+| T-1106 | [1106-brand-rendered-comparisons](https://github.com/kimgranlund/nonoun-work/issues/297) | make-brand-guidelines: rendered comparison rounds with kept proofs | feature | L2 | P1 | T-1105 | 🔵 ready |
 | T-1107 | [1107-brand-mark-variants-and-palettes](https://github.com/kimgranlund/nonoun-work/issues/298) | brand-guidelines: mark variants, true knockouts and palette proofing | feature | L2 | P2 | T-1106 | 🔵 ready |
 | T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
 | T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🔵 ready |
@@ -28,11 +28,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1116 | [1116-explore-variants-draft-isolation](https://github.com/kimgranlund/nonoun-work/issues/314) | explore-variants: isolate feedback drafts by exploration | bug | L2 | P1 | none | 🟡 claimed |
 | T-1117 | [1117-code-projects-context-profile](https://github.com/kimgranlund/nonoun-work/issues/315) | code-projects: follow the repository's context profile | feature | L2 | P1 | T-1102 | 🔵 ready |
-| T-1118 | [1118-code-projects-milestone-review](https://github.com/kimgranlund/nonoun-work/issues/316) | code-projects: optional milestone review of project lessons | feature | L2 | P2 | none | 🔵 ready |
+| T-1118 | [1118-code-projects-milestone-review](https://github.com/kimgranlund/nonoun-work/issues/316) | code-projects: optional milestone review of project lessons | feature | L2 | P2 | T-1117 | 🔵 ready |
 | T-1119 | [1119-inspector-view-state-export](https://github.com/kimgranlund/nonoun-work/issues/317) | ui-kit-inspector: inspection controls leave exports unchanged | feature | L2 | P2 | none | 🔵 ready |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🔵 ready |
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
-| T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097 | 🔵 ready |
+| T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 
 Closed: 1055 done, 31 dropped (git log or .NNNN-* folders)
 
