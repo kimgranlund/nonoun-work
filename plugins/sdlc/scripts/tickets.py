@@ -1938,7 +1938,8 @@ def worktree_warnings(root, ts):
 
 def lane_record_paths(root):
     """T-1137: the paths, relative to file_base(root), a lane record commit may change: any handoff.md under the
-    ticket dir, the roadmap and the managed router files (what record_branch writes)."""
+    ticket dir, the roadmap and the managed router files (what record_branch writes). T-1138: and any skips.md there
+    (the factory's lane choice)."""
     base = file_base(root).resolve()
 
     def rel(p):
@@ -1954,7 +1955,7 @@ def lane_record_paths(root):
     def ok(path):
         if path in fixed:
             return True
-        return (tdir is not None and path.endswith('/handoff.md')
+        return (tdir is not None and path.endswith(('/handoff.md', '/skips.md'))
                 and (tdir == '.' or path.startswith(tdir.rstrip('/') + '/')))
     return ok
 
@@ -1964,7 +1965,8 @@ def delivered_warnings(root, ts):
     branch, naming the newest such commit and the close line. Nothing outside git or with no default branch.
     T-1137: a lane record commit (the whole subject is `<ids>: record lane <leaf>` or `<id>: lane <name> closed`, as
     lanes.py writes them, and every path it changed is a lane record per lane_record_paths) is skipped and the scan
-    goes on to the next older commit; a commit worded that way that changes any other path still counts."""
+    goes on to the next older commit; a commit worded that way that changes any other path still counts.
+    T-1138: so is a commit with any subject whose changed paths are all lane record paths and include a skips.md."""
     open_ids = {m['id']: slug for slug, m in ts
                 if m.get('status') not in ('done', 'dropped') and isinstance(m.get('id'), str)}
     if not open_ids:
@@ -1981,35 +1983,45 @@ def delivered_warnings(root, ts):
         return []
     if p.returncode:
         return []
-    cands, done = {}, set()  # id -> [(sha, is lane record subject)], newest first, up to the first other subject
+    cands = {}  # id -> [(sha, is lane record subject)], newest first
     for line in p.stdout.splitlines():
         sha, _, subj = line.partition(' ')
         mo = SUBJECT_ID_RE.match(subj)
-        if mo and mo.group(1) in open_ids and mo.group(1) not in done:
-            rec = bool(LANE_RECORD_RE.fullmatch(subj))
-            cands.setdefault(mo.group(1), []).append((sha, rec))
-            if not rec:
-                done.add(mo.group(1))
-    recs = [sha for rows in cands.values() for sha, rec in rows if rec]
+        if mo and mo.group(1) in open_ids:
+            cands.setdefault(mo.group(1), []).append((sha, bool(LANE_RECORD_RE.fullmatch(subj))))
+    ok = lane_record_paths(root)
     paths = {}
-    if recs:  # one git call for the changed paths of every lane record candidate
+
+    def fetch(shas):  # one git call for the changed paths of every commit in shas
         try:
             q = subprocess.run(['git', '-C', str(base), 'show', '--no-renames', '--name-only', '--format=%x00%h',
-                                *recs, '--'], env=env, capture_output=True, text=True)
+                                *shas, '--'], env=env, capture_output=True, text=True)
         except OSError:
             q = None
+        for sha in shas:
+            paths.setdefault(sha, None)  # None: paths unknown, the commit counts as delivery evidence
         if q is not None and not q.returncode:
             for chunk in q.stdout.split('\0')[1:]:
                 head, *rest = chunk.strip('\n').split('\n')
                 paths[head.strip()] = [r for r in rest if r.strip()]
-    ok = lane_record_paths(root) if recs else None
-    seen = {}
-    for i, rows in cands.items():
-        for sha, rec in rows:
-            if rec and sha in paths and all(ok(f) for f in paths[sha]):
-                continue
-            seen[i] = sha
-            break
+
+    def bookkeeping(sha, rec):
+        fs = paths.get(sha)
+        if fs is None or not all(ok(f) for f in fs):
+            return False
+        return rec or any(f.endswith('/skips.md') or f == 'skips.md' for f in fs)
+    seen, at = {}, {i: 0 for i in cands}
+    while at:
+        fetch([cands[i][at[i]][0] for i in at])
+        for i in list(at):
+            sha, rec = cands[i][at[i]]
+            if bookkeeping(sha, rec):
+                at[i] += 1
+                if at[i] >= len(cands[i]):
+                    del at[i]
+            else:
+                seen[i] = sha
+                del at[i]
     cmd = tickets_cmd(root) or f'tickets.py --root {root}'
     return [f'warning: {open_ids[i]}: {i} is open but commit {sha} on {branch} starts with "{i}:"; fix: '
             f'{cmd} close {open_ids[i]} --reason "delivered in {sha}"'
@@ -10205,7 +10217,7 @@ def selftest():
     # T-1137: lane records (`<ids>: record lane <leaf>`, `<id>: lane <name> closed`) are not delivery evidence
     with tempfile.TemporaryDirectory() as tmp:
         lr = pathlib.Path(tmp) / 'c-lanerec' / '.sdlc'
-        names = ('reg', 'cleanup', 'fixrec', 'twofix', 'similar', 'side', 'shut')
+        names = ('reg', 'cleanup', 'fixrec', 'twofix', 'similar', 'side', 'shut', 'skipsonly', 'skipsreal')
         for slug in names:
             run(lr, 'new', ('feature', slug, slug.title()))
         ids = {s: m['id'] for s, m in load(ticket_dir(lr))}
@@ -10261,6 +10273,16 @@ def selftest():
         lane_close('twofix')
         sim = work('similar', 'src/lanes.py', f'{ids["similar"]}: record lane T-9999-x')
         lane_open('similar')
+        sk = ticket_dir(lr) / f'{ids["skipsonly"]}-skipsonly' / 'skips.md'  # T-1138: the factory's lane choice record
+        sk.parent.mkdir(parents=True, exist_ok=True)
+        sk.write_text('- lane: solo\n', encoding='utf-8')
+        commit(f'{ids["skipsonly"]}: skips record lane solo over full')
+        sk2 = ticket_dir(lr) / f'{ids["skipsreal"]}-skipsreal' / 'skips.md'
+        sk2.parent.mkdir(parents=True, exist_ok=True)
+        sk2.write_text('- lane: solo\n', encoding='utf-8')
+        (lr.parent / 'src').mkdir(exist_ok=True)
+        (lr.parent / 'src' / 'real.py').write_text('x = 1\n', encoding='utf-8')
+        skreal = commit(f'{ids["skipsreal"]}: fix real and record skips')
         lgit('checkout', '-q', '-b', 'side')
         work('side', 'src/side.py', f'{ids["side"]}: side work')
         lgit('checkout', '-q', 'main')
@@ -10284,9 +10306,14 @@ def selftest():
         expect(f'(T-1137) a genuine commit worded like a lane record stays eligible: rc={rc} {rows!r}',
                len([r for r in rows if f'{ids["similar"]} is open' in r]) == 1
                and f'close similar --reason "delivered in {sim}"' in out)
+        expect(f'(T-1138) a commit touching only the ticket skips.md gives no delivery warning: {rows!r}',
+               not [r for r in rows if f'{ids["skipsonly"]} is open' in r])
+        expect(f'(T-1138) a commit touching skips.md plus a source file still warns with its own sha: {rows!r}',
+               len([r for r in rows if f'{ids["skipsreal"]} is open' in r]) == 1
+               and f'close skipsreal --reason "delivered in {skreal}"' in out)
         expect(f'(T-1137) control: unmerged side work, registration and a dropped ticket give no warning: {rows!r}',
                not [r for r in rows if any(f'{ids[s]} is open' in r for s in ('reg', 'cleanup', 'side', 'shut'))]
-               and len(rows) == 3)
+               and len(rows) == 4)
         after = (lgit('for-each-ref'), lgit('status', '--porcelain'), lgit('rev-parse', 'HEAD'),
                  sorted((str(p), p.read_bytes()) for p in lr.rglob('*') if p.is_file()))
         expect('(T-1137) check leaves fixture refs, status, HEAD and files unchanged', before == after)
