@@ -9,7 +9,8 @@
   "createdAt": "2026-10-13T17:27:59.804Z",
   "context": {
     "content": "short",
-    "width": 360
+    "width": 360,
+    "background": "light"
   },
   "changes": [
     {

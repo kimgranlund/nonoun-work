@@ -21,7 +21,7 @@ Three examples ship with the skill. They do different jobs.
 What to read in `jig.html`:
 
 - It loads the host's CSS by relative link and draws the host's own markup, so the canvas is the real thing.
-- Context (canvas width, label length) sits apart from the five constants.
+- Context (canvas width, label length, proof background) sits apart from the five constants. Each context group carries `data-jig-view`, and the `view` check proves using it changes the canvas but not the export.
 - A number constant steps by 1 on the arrow keys, by 10 with Shift and by 0.1 with Alt, and scrubs when its label is dragged.
 - A changed row shows the old and the new value with a reset.
 - One derived value has an override row. It exports under `overrides`, never under `changes`.

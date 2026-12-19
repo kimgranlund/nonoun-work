@@ -131,6 +131,8 @@ When extending a host's established inspector, preserve its existing change-set 
 
 Keep stable setting IDs independent of display labels. Derive tab/section ownership from one canonical panel schema or the live panel, so exports follow rearrangements without duplicate routing tables. Use one committed-default diff for Copy changes, tab/section counts and empty-state disabling; omit UI-only navigation/debug state. Keep count decorations out of exported names. Preserve displayed units and exact before/after values, version any export-shape change, and treat persistence versioning separately. Reset scope must follow the same setting ownership. Test changed and unchanged groups, reset, restored settings and a round trip through the host's supported export consumer; do not add import functionality solely to satisfy a generic checker.
 
+Inspection must never edit. Make a real edit, export, change only the view (proof background, zoom, pan, bounds, tab, window size, whichever the host has), export again, and compare everything but the export time and the viewpoint; also confirm the view did change. [examples/minimal-system-jig/jig.html](examples/minimal-system-jig/jig.html) is the worked example: its context controls carry `data-jig-view`, and the `view` check of `check-jig.mjs` runs it. The fixtures [scripts/fixtures/view-leaks-background.html](scripts/fixtures/view-leaks-background.html) (a proof background written into a fill) and [scripts/fixtures/view-resets-edit.html](scripts/fixtures/view-resets-edit.html) (a width change that drops the edit) each fail only `view`.
+
 ## Checking a jig
 
 Every jig meets the jig contract, so a person, a script or another agent can check it. The contract is three attributes and two functions.
@@ -140,6 +142,7 @@ Every jig meets the jig contract, so a person, a script or another agent can che
 | `data-jig="<kind>"` | The panel root | This is a jig of that kind |
 | `data-jig-canvas` | The live canvas root | This is what the constants drive |
 | `data-jig-constant="<path>"` | Each control that edits a constant | The `path` its change would have |
+| `data-jig-view="<name>"` | Optional: each control, or group of controls, that changes only the view | Using it moves the canvas, never the export apart from `createdAt` and `context` |
 | `window.jig.changeSet()` | Function | Returns the current change set. It is valid at all times and has no changes at load. |
 | `window.jig.importSet(text)` | Function | Takes the JSON, or a prompt that holds it in a fenced block. Returns an array of refusal reasons, empty when applied. A refusal applies nothing. |
 
@@ -158,11 +161,11 @@ The verdict comes from running the script and reading its exit code. Reading the
 |---|---|---|
 | 0 | Nothing failed | Read the lines anyway. A `skip` line is a check that did not run. |
 | 1 | A check failed | Fix the jig and run it again. Each `fail` line names the check. |
-| 2 | It could not run, and prints `cannot check: <reason>` | Walk the seven checks below by hand in a browser, and say in your report that the jig was not machine-checked. |
+| 2 | It could not run, and prints `cannot check: <reason>` | Walk the eight checks below by hand in a browser, and say in your report that the jig was not machine-checked. |
 
 `check-jig.mjs` needs Playwright, which the skill does not ship. It loads it from the folder you run the command in, then from the page's folder, so run it from a project that has Playwright installed.
 
-The seven checks, in order:
+The eight checks, in order:
 
 | Check | What passes |
 |---|---|
@@ -172,8 +175,9 @@ The seven checks, in order:
 | `edit` | ArrowUp in the first visible number constant gives exactly one change, with that control's path |
 | `refuse-base` | `importSet` refuses that change set once its base identity is altered, and applies nothing |
 | `refuse-from` | `importSet` refuses it once the first change's `from` is altered, and applies nothing |
-| `round-trip` | `importSet` takes the unaltered change set, and `changes` equals what was exported |
+| `round-trip` | `importSet` takes the unaltered change set, and the export after it equals what was exported, apart from `createdAt` and `context` |
+| `view` | With the edit in place, each `data-jig-view` control and a 640 by 800 window change the canvas, and the export stays the same apart from `createdAt` (export time) and `context` (the viewpoint) |
 
-The `edit` check looks for a control that is, or contains, `input[type=number]` or `[role=spinbutton]`. Give every jig at least one number constant of that shape, so `edit` and the three import checks run. With `--save`, the change set captured by `edit` is written to the file, ready for the validator.
+The `edit` check looks for a control that is, or contains, `input[type=number]` or `[role=spinbutton]`. Give every jig at least one number constant of that shape, so `edit`, the three import checks and `view` run. With `--save`, the change set captured by `edit` is written to the file, ready for the validator.
 
 A jig is done when the checker exits 0 with no `skip` line, the kind reference's Done when list holds, and the report names every gap.

@@ -11,6 +11,7 @@
     [data-jig="system"]        the panel root, with the kind of jig
     [data-jig-canvas]          the live canvas root
     [data-jig-constant="/x"]   each control that edits a constant; the value is the change's path
+    [data-jig-view="name"]     each group of controls that changes only the view; it never moves the export apart from context
     window.jig.changeSet()     the current change set (jig.changeset/1), valid at all times
     window.jig.importSet(text) applies a change set onto the base; returns refusal reasons, empty when applied
 
@@ -112,16 +113,21 @@
     <fieldset class="jig-group">
       <legend>Context</legend>
       <p class="jig-muted">A viewpoint. It changes nothing in the system.</p>
-      <div class="jig-choice" role="radiogroup" aria-label="Canvas width">
+      <div class="jig-choice" role="radiogroup" aria-label="Canvas width" data-jig-view="width">
         <span>Canvas width</span>
         <label><input type="radio" name="width" value="280"> 280</label>
         <label><input type="radio" name="width" value="360"> 360</label>
         <label><input type="radio" name="width" value="520"> 520</label>
       </div>
-      <div class="jig-choice" role="radiogroup" aria-label="Label length">
+      <div class="jig-choice" role="radiogroup" aria-label="Label length" data-jig-view="content">
         <span>Label length</span>
         <label><input type="radio" name="content" value="short"> Short</label>
         <label><input type="radio" name="content" value="long"> Long</label>
+      </div>
+      <div class="jig-choice" role="radiogroup" aria-label="Proof background" data-jig-view="background">
+        <span>Proof background</span>
+        <label><input type="radio" name="background" value="light"> Light</label>
+        <label><input type="radio" name="background" value="dark"> Dark</label>
       </div>
     </fieldset>
 
@@ -200,7 +206,9 @@
   }
 
   /* ---- state: the base is read from the host's CSS at load, before any edit ---- */
-  var base = {}, values, overrides = {}, ctx = { content: "short", width: 360 }, note = "";
+  var base = {}, values, overrides = {}, ctx = { content: "short", width: 360, background: "light" }, note = "";
+  /* The proof background paints the stage behind the canvas, never the host's own parts. */
+  var PROOF = { light: "#f4f4f5", dark: "#27272a" };
   CONSTANTS.forEach(function (k) { base[k.path] = parseFloat(getComputedStyle(root).getPropertyValue(k.prop)); });
   values = clone(base);
   var BASE_DERIVED = {}; DERIVED.forEach(function (d) { BASE_DERIVED[d.target] = measure(d); });
@@ -255,7 +263,7 @@
   function changeSet() {
     var dv = derive(), contract = failures(run(CONTRACT, dv)), proposed = failures(run(PROPOSED, dv));
     return { $schema: "jig.changeset/1", kind: "system", base: clone(BASE), createdAt: new Date().toISOString(),
-      context: { content: ctx.content, width: ctx.width },
+      context: { content: ctx.content, width: ctx.width, background: ctx.background },
       changes: changesList(), overrides: overridesList(dv),
       checks: { contract: { passed: contract.length === 0, failures: contract }, proposed: { passed: proposed.length === 0, failures: proposed, notes: notes(dv) } },
       effects: effectsList(dv), note: note.trim() };
@@ -294,6 +302,7 @@
     plan.forEach(function (fn) { fn(); });
     if (o.context && (o.context.content === "short" || o.context.content === "long")) ctx.content = o.context.content;
     if (o.context && [280, 360, 520].indexOf(o.context.width) >= 0) ctx.width = o.context.width;
+    if (o.context && PROOF.hasOwnProperty(o.context.background)) ctx.background = o.context.background;
     note = typeof o.note === "string" ? o.note : "";
     update(); return [];
   }
@@ -360,9 +369,11 @@
     var dv = derive(), set = changeSet(), pinned = {};
     set.overrides.forEach(function (o) { pinned[o.target] = o; });
     canvas.style.width = ctx.width + "px";
+    canvas.parentNode.style.background = PROOF[ctx.background];
     Object.keys(CONTENT).forEach(function (sel) { canvas.querySelector(sel).textContent = ctx.content === "long" ? CONTENT[sel] : SHORT[sel]; });
     Array.prototype.forEach.call(document.querySelectorAll('input[name="width"]'), function (r) { r.checked = Number(r.value) === ctx.width; });
     Array.prototype.forEach.call(document.querySelectorAll('input[name="content"]'), function (r) { r.checked = r.value === ctx.content; });
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="background"]'), function (r) { r.checked = r.value === ctx.background; });
     CONSTANTS.forEach(function (k) {
       var r = rows[k.path], changed = values[k.path] !== base[k.path];
       show(r.input, values[k.path]); r.was.hidden = !changed; r.text.textContent = "was " + base[k.path] + ", now " + values[k.path];
@@ -388,6 +399,7 @@
   document.addEventListener("change", function (e) {
     if (e.target.name === "width") { ctx.width = Number(e.target.value); update(); }
     if (e.target.name === "content") { ctx.content = e.target.value; update(); }
+    if (e.target.name === "background") { ctx.background = e.target.value; update(); }
   });
   $("note").addEventListener("input", function () { note = $("note").value; update(); });
 
