@@ -25,7 +25,11 @@ for d in "$bench"/results/*/; do
       attempts=$((attempts + n))
     fi
     v=$(python3 "$root/scripts/order.py" newest "$s" verifier)
-    [[ -n "$v" ]] && grep -A1 '^## Verdict' "$v" | grep -x 'pass' >/dev/null && passed=$((passed+1))
+    # The verifier's own verdict (results.key_value): the first ## Verdict body line, normalized; anything else counts zero.
+    if [[ -n "$v" ]]; then
+      verdict=$(python3 -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import results; print(results.key_value(sys.argv[2], "verifier") or "")' "$root/scripts" "$v")
+      [[ "$verdict" == pass ]] && passed=$((passed+1))
+    fi
   done
   cost=$({ cat "$rd"/runs.jsonl "$rd"/step-*/runs.jsonl 2>/dev/null || true; } | jq -r -s 'if any(.[]; .backend == "codex" and .cost_usd == null) then "unknown" else (map(.cost_usd // 0) | add // 0 | . * 100 | round / 100) end')
   hidden=$(grep -o 'hidden_check: [a-z]*' "$d"grade.md 2>/dev/null | cut -d' ' -f2 || true)

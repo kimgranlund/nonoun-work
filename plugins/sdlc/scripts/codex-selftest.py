@@ -573,6 +573,30 @@ message = "<!-- SDLC Codex project factory: example -->"
         self.assertEqual(len(row),1,p.stdout)
         self.assertEqual(row[0][2:5],['5','1','5'],p.stdout)
 
+    def test_bench_summary_counts_canonical_verdict_per_row(self):
+        # T-1160: each row counts the verdict results.key_value reads, one fixture per row so a false pass and
+        # a missed pass cannot cancel out: a fenced pass in notes after a fail, a blank line, uppercase, ordinary.
+        import results
+        bench=self.repo/'bench'
+        fixtures=[('quoted','fail','\n## Notes\n```\n## Verdict\npass\n```','fail',0),
+                  ('blank','\npass','','pass',1),('upper','PASS','','pass',1),('ordinary','pass','','pass',1)]
+        for name,value,extra,_,_ in fixtures:
+            run=bench/'results'/name;step=run/'step-1';step.mkdir(parents=True)
+            (run/'runs.jsonl').write_text(json.dumps({'role':'factory','cost_usd':0.25})+'\n')
+            (step/'runs.jsonl').write_text(json.dumps({'role':'builder','cost_usd':0.5})+'\n')
+            f=step/'verifier-L1.md'
+            f.write_text('<!-- role=verifier level=L1 model=fixture effort=low -->\n## Verdict\n'+value+
+                         '\n\n## Criteria\n1. ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n'+extra+'\n')
+            self.assertIsNone(results.validate(f),name)
+        p=subprocess.run(['bash',str(ROOT/'scripts/bench-summary.sh'),'--bench-dir',str(bench)],
+                         cwd=self.repo,env=self.env,capture_output=True,text=True,timeout=DEADLINE)
+        self.assertEqual(p.returncode,0,p.stderr)
+        rows={l.split()[0]:l.split() for l in p.stdout.splitlines()[1:]}
+        for name,_,_,verdict,passed in fixtures:
+            with self.subTest(name):
+                self.assertEqual(results.key_value(bench/'results'/name/'step-1/verifier-L1.md','verifier'),verdict)
+                self.assertEqual(rows[name][1:],['none','1',str(passed),'1','0.75'],p.stdout)
+
     def test_bench_summary_counts_step_without_runs_jsonl(self):
         # T-1158: a step planned but never run has no runs.jsonl; it counts as a step with 0 attempts.
         bench=self.repo/'bench';run=bench/'results/planned';run.mkdir(parents=True)
