@@ -761,3 +761,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-geometry/references/equations.md:205 "under-fills the clear gap by about 0.13px" reads -0.156 on the 16x composite and 0.146 from the geometry; the log's 8x border band (1.133) is low against 16x (1.150), which shifts each clear-gap reading by about 0.02px. Against the 0.10px tolerance every verdict holds either way: r′ reads +0.028 (log, 8x) and -0.039 (composite, 16x), though -0.039 is outside the 16x round controls' own 0.016.
 - note: .sdlc/runtime/tasks/1094-ui-geometry-superellipse-nesting/measure.log 2x row "se 16/11.854" has border45 1.121 where the identical R 16, b 1 boxes read 1.086 (position noise); with 1.086 its clear gap is +0.066, still inside 0.10.
 - note: .sdlc/runtime/tasks/1094-ui-geometry-superellipse-nesting/measure.mjs:16 imports `check-emit-browser.mjs` by an absolute path into the lane worktree, so the kept script stops running once the lane is removed.
+
+## T-1100: context-system: guidance reachability from the canonical entry (2026-12-18)
+
+- note: plugins/context/skills/context-system/scripts/check_links.py `--routes` run on the skill itself with SKILL.md as entry and the default `--strict` check both stay at 0 errors, so the default link check is unchanged on a real corpus.
