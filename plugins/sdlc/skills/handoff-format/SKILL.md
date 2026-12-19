@@ -131,6 +131,8 @@ Optional. Written by /chain or the factory, never by a role: a plan defect found
 Written by `tickets.py close`, never by hand: one header line (`<date> · lane: <lane> <size> · verdict: <verdict> · verifier: <role-level> (<model>) · base: <sha12>`), then `- Changed:`, `- Commits:`, one `- Check:` line per verifier criterion, and any `- Deviation:` and `- Follow-up:` lines. It is the closed ticket's durable record.
 ```
 
+Conditional, for generated files, several targets or separate installers: [example](references/multi-target-release.md).
+
 ## Step handoff (`<records dir>/step-<n>/handoff.md`)
 
 `scripts/steps.py split` writes these files from the newest planner file. /chain 5 writes the `Loose ends` step handoff (`step-<n+1>/`) by hand from the same template and lints it with `steps.py lint`, and so does `/fix` for its single `step-1/`. `steps.py swap` (a verifier `swap old:`/`swap new:` pair, /chain 4.8), `steps.py amend` (a blocked builder's `amend old:`/`amend new:` pair, /chain 4.10), and `steps.py widen` (factory-allowed paths under `## Scope widened`, /chain 4.9) rewrite one part of a step handoff, never by hand (`references/step-handoff-rules.md`).
@@ -203,7 +205,7 @@ A criterion has four states: `pass`, `fail`, `unmet-dependency <subject>`, and `
 
 ## Numbered records across worktrees (ADR numbers)
 
-Lanes that each take "the next ADR number" from their own tree collide. A plan step never says "the next ADR number": it names the number, picked from every worktree and the integration branch, or names the repository's allocator. The full rule: `references/numbered-records.md`.
+A plan step names the ADR number, picked from every worktree and the integration branch, or the repository's allocator, never "the next" one (`references/numbered-records.md`).
 
 ## Free-text arguments
 
