@@ -39,6 +39,31 @@ An id or name such as `constructor` or `toString` is found on `Object.prototype`
 
 - *Negative control:* add, rename, look up and delete a thing named `constructor`, and refuse one named `__proto__`.
 
+## Targets outside the model (A4)
+
+Some ops act on things the app doesn't own: an embedded document, a browser tab, a node found by a selector, a window of another app. A URL or a selector names a place, not a thing. Resolve it again after an await and you can hold a different object: two embedded documents can share one URL, and a navigation can swap the document under a pending read.
+
+- **Bind once, to a handle.** Resolving a target (the person selects it, or a `select` command finds it) mints a session-scoped handle that binds four things: the session; the host document, by the host's own identity (a frame or tab id plus a load counter, never the URL); the target inside it, by the host's identity (a node reference, never the selector); and the revision the resolution saw. Ops take the handle, never the URL or the selector.
+- **Bump the revision** on every change to the target the host can see: a mutation, a navigation, a reload. A read needs the session, document and target to match; a write also needs the revision.
+- **Check twice.** The host checks the binding before any side effect, and again before it accepts a reply that arrives after an await. A mismatch returns `stale_target`, naming the field that changed, and applies nothing: no state change, no undo step, no rebound handle. A late reply on a stale handle is dropped and recorded as a failed act, so it never overwrites newer work.
+- **Select again only when asked.** After `stale_target` the caller selects again; the kernel never re-resolves the selector by itself. The person picks the target, or the agent runs `select`, which mints a new handle as an act of its own, so the change of target shows in the script.
+- **Replay never reuses a live handle.** The script records the `select` step and what it was given (URL, selector, title), never the handle as an id to reuse. On a fresh session a recorded handle is not live: a step that names it is `stale_target` until the replay's own `select` mints a fresh one, and a `select` that finds no match or several stops with the count rather than picking one.
+- **A valid handle grants nothing.** Whether the caller may touch the target (a grant, a permission prompt) is decided by the policy gate (B3), not by the binding.
+
+Test each case with work still pending, seeding each document and node with its own synthetic marker:
+
+| Case | Setup | Expected |
+|---|---|---|
+| Two documents, one URL | Two frames load the same URL; select the second and read | Only the second frame's marker comes back |
+| Deletion | Remove the target node while a read is pending | `stale_target` (target); nothing applied |
+| Navigation | Navigate the frame during an async read | `stale_target` (document); the late reply is dropped |
+| Same selector, new node | Remove the node and insert a new one that matches the same selector | `stale_target` (target); the new node is untouched |
+| Tab change | Switch the active tab while a write is pending | The write lands in its own tab or fails stale, never in the newly active tab |
+| Out of order | Start a slow read, then a write that bumps the revision; the read replies last | The read's reply is dropped as `stale_target` (revision); the write stays |
+
+- *Check:* after each rejected case, the digest of everything outside the target, the undo stack and the handle table equal their values before the call.
+- *Negative control:* a host that rebinds on a mismatch (it resolves the selector again and carries on) fails the same-selector case, because the op lands on the new node, and the replay case, because the recorded handle binds to whatever now matches.
+
 ## Caller-supplied ids are an option (C2)
 
 C2 mints ids in the session and records them in the script. The alternative is that the caller supplies the id of every thing it adds, and a command never generates one. Both keep commands pure and replay exact. Caller-supplied ids suit a stateless host, where no session holds a mint.
