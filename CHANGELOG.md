@@ -17,6 +17,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `code-projects`: `tests/test_transfer_proof.py` proves a `transfer` pickup offline: a clean second clone of a local bare remote refuses a wrong full SHA before running any test, runs the documented test on the right one, and the private marker never reaches the pushed history or the pickup; `targets.md` names what stays unverified live (T-1134; #334).
 - `scripts/check-design-browser.sh` runs the design browser suite in bounded foreground calls: one inventory with stable ids feeds the full run, `--list`, `--only <ids|skill|pending>`, `--window` and `--summary`; `--results` keeps an atomic record per check bound to the run, revision and inputs, so a missing, duplicate, failed, interrupted or stale record never yields an aggregate pass, and a retry runs only unfinished or failed checks. `scripts/test-design-browser.sh` tests it with stubs (T-1136; #336).
 - `sdlc`: `checks-that-bite/scripts/cache_probe.py` is an opt-in browser probe of whether request interception changes cache-only retrieval: a loopback server counts requests for a cacheable and a no-store asset, each leg runs in a fresh context, a forced-network control fails the same check, and unsupported, unobserved and inconclusive results stay apart from passes; `harness-effects.md` records one run in Chromium, Firefox and WebKit (T-1129; #328, #261).
 - `design`: `ui-colors` links to `ui-kit-inspector`'s rendered token inventory check where a color system is delivered (T-1135; #335).
