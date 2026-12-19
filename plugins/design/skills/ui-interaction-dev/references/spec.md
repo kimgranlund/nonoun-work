@@ -4,7 +4,7 @@
 
 Keywords are RFC 2119. **validated** means an implementation's test proved the rule, with a negative control; **sourced** means a primary source states it and no test here has proved it yet; **contested** means the sources disagree.
 
-138 rules: 17 sourced, 120 validated, 1 contested.
+142 rules: 17 sourced, 124 validated, 1 contested.
 
 ## drag
 
@@ -1168,6 +1168,44 @@ Where a capability the interface offers cannot run in the current engine or cont
 - Validated 2026-11-14, a self-contained page: a material switch (native radios Flat, Frosted, Refract) whose Refract option falls back to Frosted where detection says the lens is off (an SVG filter in backdrop-filter, drawn only by Chromium); headless Chromium 156 and WebKit 27.2 on macOS driven by page.mouse and the keyboard, each engine run with the lens forced off and on, and with a stored Refract choice: Where the lens is off, the option is disabled, its label names what it needs, and a note says what is shown; a click on it and ArrowDown from Frosted change nothing, and a stored Refract loads as Frosted with the note. Where it is on, neither label nor note, and Refract renders. Measured: WebKit draws no pixel of the lens (the pane is identical to the same face and blur without it), so there Refract and Frosted would render alike. Check: "support: an option that cannot run says so where it is offered" (by mouse and by keyboard), "a stored choice that cannot run moves to the fallback and says so" and "no option renders a look-alike under its own name", in both engines; negative control: the option stays enabled and the page renders the fallback with no note, under Refract's name, and every one of these checks fails on it.
 
 Sources: <https://html.spec.whatwg.org/multipage/dom.html#the-title-attribute>
+
+## async
+
+Async results and timers: which operation owns a target, and what a late result or an expiry may change.
+
+### async.operation-identity (validated)
+
+An async operation started by a user action MUST carry an identity bound to the target and the options it was started for; the newest operation on a target is its owner.
+
+*Why:* Two operations on one surface both enter the same pending state. Only an identity says which of them the surface is waiting for; a phase or a spinner cannot.
+
+- Validated 2026-12-18, a model of a surface that saves and restores asynchronously, in node:test with controllable promises and a fake clock; no browser and no real input: Operation A started on one target, B on another (and, in a second run, on the same target with other options); A carried the target and options it began with and B replaced it as owner, so A's late result matched nothing current. Not tested: identities built from anything but a target and an options object. Check: `scripts/async-ownership.test.mjs` "A settling after B starts commits nothing"; the same scenario under a phase-only guard (apply while the phase reads pending) fails on A's result.
+
+### async.owner-commits (validated)
+
+A result, a failure or a cleanup (clearing a busy state) MUST be applied only while its operation is still the owner of the target; a check that the phase reads pending MUST NOT stand in for it.
+
+*Why:* Once B has started, the phase reads pending for B, so a phase check lets A's success overwrite B's result, A's failure show over B's work, and A's cleanup clear B's busy indicator while B still runs.
+
+- Validated 2026-12-18, a model of a surface that saves and restores asynchronously, in node:test with controllable promises and a fake clock; no browser and no real input: With A resolved after B started, the result stayed empty and busy stayed on until B resolved, then held B's result; with A rejected after B started, no error showed and busy stayed on. Under the phase-only guard A's result was committed over B's slot and its cleanup cleared busy. Check: `scripts/async-ownership.test.mjs` "A settling after B starts commits nothing" and the negative control; the same scenario under a phase-only guard (apply while the phase reads pending) fails on "A committed its result over B" and "A's failure was shown while B runs".
+
+Sources: <https://react.dev/learn/synchronizing-with-effects#fetching-data>
+
+### async.invalidate (validated)
+
+Ownership MUST be taken away when the target or its options change, when the user sets the value by hand, and when the surface closes, so a late result of the old operation is dropped.
+
+*Why:* Without it a result arrives for a target that is no longer shown, a saved preference restored late overwrites the choice the user just made, and a closed surface changes state nobody can see.
+
+- Validated 2026-12-18, a model of a surface that saves and restores asynchronously, in node:test with controllable promises and a fake clock; no browser and no real input: A saved preference delivered after a manual choice left the manual choice; a result that settled after close changed nothing and busy read off; after a current failure, a retry committed its result and cleared the error. Check: `scripts/async-ownership.test.mjs` "a saved preference delivered after a manual choice" and "retry after a current failure commits; a close during pending work drops the late result"; the same scenario under a phase-only guard (apply while the phase reads pending) fails on "the saved preference overwrote the newer manual choice" (no phase-only control for close: a close that resets the phase also passes).
+
+### async.feedback-lifetime (validated)
+
+Transient feedback (a confirmation) MUST own its expiry: the timer it starts clears only the message it showed, and MUST NOT clear a newer message or a persistent note.
+
+*Why:* A shared timer, or one that clears whatever the feedback slot holds, lets an older confirmation's expiry erase a newer one early and can take a warning the user still needs with it.
+
+- Validated 2026-12-18, a model of a surface that saves and restores asynchronously, in node:test with controllable promises and a fake clock; no browser and no real input: A's confirmation was shown at 0 ms with a 3000 ms life and B's at 1000 ms; at 3000 ms B's confirmation stayed, at 4000 ms it was cleared, and the persistent note stayed at both. Not tested: real timers, or feedback read by a live region. Check: `scripts/async-ownership.test.mjs` "A's confirmation expiry keeps B's confirmation"; the same scenario under a phase-only guard (apply while the phase reads pending) fails on "A's expiry erased B's confirmation".
 
 ## testing
 
