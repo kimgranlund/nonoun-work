@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Synthetic intermediate frame</title>
+<!-- A sandbox layer the installed host puts between itself and the app. It relays the app's
+     messages up to the host and never relays replies down: the host replies to the app directly. -->
+<style>html, body { margin: 0 } iframe { border: 0; width: 100%; height: 100% }</style>
+<script>
+const HOST_ORIGIN = '{{HOST_ORIGIN}}', APP_ORIGIN = '{{APP_ORIGIN}}'
+const child = document.createElement('iframe')
+child.src = '{{APP_URL}}'
+child.title = 'app'
+addEventListener('DOMContentLoaded', () => document.body.append(child))
+addEventListener('message', (ev) => { if (ev.source === child.contentWindow && ev.origin === APP_ORIGIN) parent.postMessage(ev.data, HOST_ORIGIN) })
+</script>
