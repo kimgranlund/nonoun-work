@@ -4,9 +4,19 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.63] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-63.md](docs/reports/2026-12-19-release-1-0-63.md)
+
+Marketplace release: `code-projects` 0.4.4; `sdlc` 1.8.3, `context` 0.11.0, `design` 0.15.1, `dev-tools` 0.6.2, `brand-design` 0.18.0 and `rsi` 0.3.0 unchanged. The design browser test change (T-1162) is repository tooling and ships in no plugin.
+
+### Changed
+
+- code-projects: the `transfer` row in `AGENTS.md` covers T-1161.
+
 ### Fixed
 
-- design: the browser runner test bounds recovery by the pending checks, each call passing a new one, and logs timing evidence per call, so it stays green beside a parallel check run (T-1162).
+- repository tooling (design checks): the browser runner test bounds recovery by the pending checks, each call passing a new one, and logs timing evidence per call, so it stays green beside a parallel check run (T-1162).
 - code-projects: the pickup proof accepts the metadata SHA bare or single-quoted, as the pickup prompt now writes it, and refuses any other value (T-1161).
 
 ## [1.0.62] - 2026-12-19

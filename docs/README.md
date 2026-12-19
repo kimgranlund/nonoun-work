@@ -72,6 +72,7 @@
 - [Release 1.0.17](reports/2026-11-27-release-1-0-17.md): `design` 0.10.0 with `ui-colors` `settings.pageTint`, accent ramps re-based on an anchored page.
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
+- [Release 1.0.63](reports/2026-12-19-release-1-0-63.md): T-1161 and T-1162, the Codex-planned issues #361 and #362; `code-projects` 0.4.4.
 - [Release 1.0.62](reports/2026-12-19-release-1-0-62.md): T-1159 and T-1160, the Codex-planned issues #359 and #360; `sdlc` 1.8.3, `code-projects` 0.4.3.
 - [Release 1.0.61](reports/2026-12-19-release-1-0-61.md): T-1152 to T-1158, the Codex-planned issues #352 to #354, two docs-structure fixes and two follow-ups; `sdlc` 1.8.2, `code-projects` 0.4.2, `design` 0.15.1, `dev-tools` 0.6.2.
 - [Release 1.0.60](reports/2026-12-19-release-1-0-60.md): T-1144 to T-1151, the Codex-planned issues #345 to #349 and two verifier-note defects; `sdlc` 1.8.1, `dev-tools` 0.6.1, `code-projects` 0.4.1.
