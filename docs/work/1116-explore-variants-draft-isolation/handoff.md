@@ -1,0 +1,34 @@
+---
+id: T-1116
+issue: 314
+title: "explore-variants: isolate feedback drafts by exploration"
+type: bug             # feature | bug | chore | spike | idea
+status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P1         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-18
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+`explore-variants` keeps each exploration's feedback draft apart and detects a revised variant, so one review's verdict never appears in another (#307).
+
+## Context
+- Source: issue #307 (P0, a reproduced bug). The storage key in `plugins/design/skills/explore-variants/assets/feedback.js` uses document title and round, and choices are matched by variant id, so two same-titled pages on one origin share a draft.
+- The source issue is a spec the maintainer wrote: read it in full with `gh issue view <n>`. Its acceptance checks state the intent; the criteria below are what this ticket must show.
+- Examples and fixtures are synthetic. Name no real product, person or private project. A skill in another plugin is named, never linked.
+- Read `plugins/design/AGENTS.md` (Checks). A local change to a synced skill is named in its row there ("keep it on the next sync").
+- The browser checks need Playwright in a scratch project (`plugins/design/AGENTS.md`, Checks); `node scripts/check.mjs <scratch>` runs them.
+
+## Do
+- Give each exploration a stable identity; include round and a variant revision in saved drafts and exported feedback; restore an unchanged exploration; keep rounds independent; detect a materially revised variant under a reused id and say how to recover or discard older drafts without silently applying them.
+- Add the two-page regression (Panel and Toolbar, same title and origin) to the browser check: visible controls and exported JSON, and clearing one draft keeps the other.
+- Audit fill-worksheet's storage with an equivalent fixture and record the result in the report; fix it only if it shares the defect and the fix is the same.
+
+## Acceptance criteria
+- With the fix reverted, the new two-page case fails; with it, `(cd plugins/design/skills/explore-variants && node scripts/check.mjs <scratch>)` passes (commands and output in the result).
+- The exported JSON carries the exploration identity and variant revision, and SKILL.md's feedback section documents them and the stale-draft rule.
+- The fill-worksheet audit result is in the report.
+- `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` passes.
+- `python3 scripts/check-packaging.py` and `git diff --check` pass.

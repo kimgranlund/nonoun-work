@@ -6,7 +6,7 @@ type: feature        # feature | bug | chore | spike | idea
 status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
-depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+depends: [T-1095]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-18
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---

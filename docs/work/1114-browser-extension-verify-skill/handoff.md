@@ -1,0 +1,34 @@
+---
+id: T-1114
+issue: 305
+title: "dev-tools: browser-extension-verify skill"
+type: feature        # feature | bug | chore | spike | idea
+status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P1         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-18
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+dev-tools has a `browser-extension-verify` skill: verify an installed extension in a real Chromium, from toolbar invocation to exported bytes (#289).
+
+## Context
+- Source: issue #289 (P0). It measured a case where Playwright's page screenshot hid a device-scale difference that `chrome.tabs.captureVisibleTab` showed.
+- The source issue is a spec the maintainer wrote: read it in full with `gh issue view <n>`. Its acceptance checks state the intent; the criteria below are what this ticket must show.
+- Read `plugins/dev-tools/AGENTS.md` before editing. Keep each `SKILL.md` under its size limit by moving sections to `references/`.
+- Examples and fixtures are synthetic. Name no real product, person or private project.
+- A new skill needs a trigger-first description with its main NOT neighbour, `agents/openai.yaml` for Codex, and a row in `plugins/dev-tools/AGENTS.md`. The dev-tools model-visible descriptions must stay under 2,000 characters in total: check with `python3 scripts/context_review.py inventory --out <tmp>`, and shorten the new description, not others, to fit.
+- Relates to #256 and #257 (T-1095, T-1096): name those skills, never link across plugins.
+
+## Do
+- Write the skill and a runnable Chromium example: an isolated persistent profile, the production build loaded, waiting for its service worker and action listener, cleanup after failure; a toolbar invocation on the intended tab; a closed shadow tree observed; real keyboard or pointer input.
+- Record browser version, launch options, CSS viewport, reported scale and decoded bitmap size, with a case where assuming DPR gives a wrong crop. Check clipboard and download contents with synthetic data; keep pre-granted access, simulated denial and real prompt checks apart; keep test overrides out of the shipping manifest.
+- The example finds Chrome or Playwright the way `design`'s checks do and prints `skip` without one.
+
+## Acceptance criteria
+- `plugins/dev-tools/skills/browser-extension-verify/SKILL.md` exists with `agents/openai.yaml`, and the plugin AGENTS.md lists it.
+- The example's command is in the result and either runs (with the DPR crop case failing as intended) or prints its skip reason.
+- `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description characters.
+- `python3 scripts/check-packaging.py` and `git diff --check` pass.
