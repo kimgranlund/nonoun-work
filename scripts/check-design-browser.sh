@@ -399,7 +399,9 @@ if [ -n "$summary" ]; then
   echo "design browser summary: $oks of $total checks passed for run $run; $bad ids missing or bad; $audit_failed inventory failures"
   [ "$over" = 0 ] || echo "over the window: $over checks exceed the window by themselves; splitting cannot help them (see over-limit above)"
   if [ -n "$stale_inputs" ]; then
-    echo "next: the inputs changed; run every check again into a new results dir: $(results='<new dir>' retry_cmd pending)"
+    # A real path that does not exist yet, beside the stale one, so the line runs as pasted.
+    n=2; while [ -e "$results-$n" ]; do n=$((n + 1)); done
+    echo "next: the inputs changed; run every check again into a new results dir: $(results="$results-$n" retry_cmd pending)"
   elif [ -n "$outstanding" ]; then
     echo "outstanding: $outstanding"
     echo "retry: $(retry_cmd "$outstanding")"
