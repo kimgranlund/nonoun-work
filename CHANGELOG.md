@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- sdlc: `bench-summary.sh` counts a step folder with no `runs.jsonl` as zero attempts instead of failing with an arithmetic error (T-1158).
 - gates: `check.sh --changed`, `--rerun` and `check-design.sh --changed` see both paths of a renamed file (`--no-renames`), so a moved proof or browser script still selects its check (T-1153).
 - sdlc: `bench-summary.sh` and `run.sh` pass ShellCheck 0.12 (SC2337) as well as 0.11, with fixtures for exact-pass counting and lane decisions (T-1154).
 - code-projects: the `transfer` pickup prompt shows the SHA-guarded fetch and detached checkout, and the transfer proof reads that chain from the reference (T-1157).
