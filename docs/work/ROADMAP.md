@@ -12,12 +12,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1127 | [1127-app-as-cli-stale-target-proof](https://github.com/kimgranlund/nonoun-work/issues/326) | app-as-cli: verify stale targets and late replies | chore | L2 | P1 | none | 🔵 ready |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🔵 ready |
+| T-1131 | [1131-code-projects-inventory-boundaries](https://github.com/kimgranlund/nonoun-work/issues/331) | code-projects: validate only generated inventory rows | bug | L1 | P2 | none | ⏳ proposed |
+| T-1132 | [1132-code-projects-profile-resolution](https://github.com/kimgranlund/nonoun-work/issues/332) | code-projects: preserve undeclared layouts and local rules | bug | L1 | P2 | none | ⏳ proposed |
+| T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1084 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 3
+  - T-1131 code-projects: validate only generated inventory rows (1131-code-projects-inventory-boundaries)
+  - T-1132 code-projects: preserve undeclared layouts and local rules (1132-code-projects-profile-resolution)
+  - T-1133 architect: exercise resource budgets at both boundaries (1133-sdlc-resource-budget-proof)
 - ready: 5
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof)

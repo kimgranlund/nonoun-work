@@ -48,6 +48,10 @@ textarea.fw-input { resize: vertical; }
 .fw-first { display: grid; gap: 4px; }
 .fw-first-line { margin: 0; font-size: 13px; color: var(--muted); }
 .fw-first-add { background: var(--fill); line-height: 22px; }
+.fw-held { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--fill); font-size: 14px; }
+.fw-held p, .fw-held-done { margin: 0; font-size: 14px; color: var(--muted); }
+.fw-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fw-held button { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
 .fw-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .fw-page :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .fw-open-only [data-fw-decided] { display: none !important; }

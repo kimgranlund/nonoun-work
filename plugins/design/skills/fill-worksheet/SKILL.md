@@ -36,7 +36,8 @@ written back) comes in through the spec or stays in the project. The schema is t
 - Each record has an `id`, a `label`, an optional `about` line and its `fields`.
 - Each field has an `id`, a `label`, a `kind`, optional `help`, `status` (`open`, `decided`, `dropped`; decided
   ones carry their `value`), `candidates`, `seeds` or `noSeeds`, `constraints` (`minLength`, `maxLength`, `enum`,
-  a `pattern` the whole value must match), the `rules` to check by id, and the `dictionaries` it completes from.
+  a `pattern` the whole value must match), the `rules` to check by id, the `dictionaries` it completes from, and an
+  optional `revision` (see [Field revisions](#field-revisions)).
 - **`fact` fields** (a date range, a title, a status) offer only `candidates`: values found in the sources, each with
   its `source` and `state` (`found` or `approved`). The page adds "Write my own" and "Don't know yet". A fact field
   never has seeds: the agent never drafts a fact. When the sources hold nothing, the list is empty and the page says so.
@@ -71,6 +72,27 @@ pass or the rules it breaks, live. Per record the reader can flag the whole reco
 the end: what next (apply what was approved, draft more for the flagged fields, ask the rest in chat, review the
 approved copy), an overall note, **Copy feedback JSON**, and a preview. Answers are kept as a draft in the reader's
 browser, per worksheet and round. Where the clipboard is refused, the JSON is shown and selected for copying by hand.
+
+### Field revisions
+
+A saved answer comes back only into the field it was given for. Each field has a revision: its `revision` when the
+spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order.
+The page shows it as the fieldset's `data-revision` and saves it with each answer; an option choice is saved with the
+option's text too. Worksheet id, round, record and field ids, and the feedback JSON are unchanged.
+
+- Before the page shows, counts or copies anything, an answer saved for another revision, one from a draft saved
+  before revisions (no revision), and an option choice whose option now says something else (an id reused for new
+  text) are held. A held answer is not shown in the controls, counted in the line above the form, previewed or
+  copied; other answers, record flags and the overall block restore as before. It is kept through reloads and saves.
+- The field shows what the held answer said, with **Recover it** and **Discard it**. Recover makes it the field's
+  answer, checked against the field as it is now: an option comes back only while its text is the same, otherwise
+  the old text waits under "Write my own" and the reader chooses again; an origin that changed is dropped; refs keep
+  only entities the dictionaries still hold; the rules run on the text. Discard drops it. Clear, once confirmed,
+  drops held and live answers of this worksheet and round only.
+- Give a field an explicit `revision` when its label or options may be reworded without changing what it asks, and
+  bump it whenever the field asks something else, even with the label unchanged. A reworded option under an
+  unbumped revision is still held, by its saved text, and an Edit started from it keeps the reader's text but loses
+  its origin. Without `revision`, any change to the kind, label or an option holds the old answer.
 
 The feedback module (`assets/feedback.js` and `assets/feedback.css`) is adapted from
 `explore-variants/assets/feedback.js` and `explore-variants/assets/feedback.css`: the draft kept in the browser, the

@@ -4,9 +4,11 @@
 // place. The two copies are separate on purpose, so each skill ships alone: change this one here.
 //
 // window.fwFeedback({ root, key, worksheet, round, entries, summary, onClear }) keeps one draft in localStorage under
-// `key` ({ fields: {}, records: {}, overall: { next, note } }), appends "Send feedback" at the end of `root`, and
-// returns { draft, save, refresh, payload }. The page writes its answers into draft.fields and draft.records and calls
-// save(); entries() turns the draft into the JSON's entries, and summary(payload) gives the line above the form.
+// `key` ({ fields: {}, held: {}, records: {}, overall: { next, note } }), appends "Send feedback" at the end of `root`,
+// and returns { draft, save, refresh, payload }. The page writes its answers into draft.fields and draft.records and
+// calls save(); entries() turns the draft into the JSON's entries, and summary(payload) gives the line above the form.
+// draft.held keeps answers saved for another revision of a field (worksheet.js moves them there): saved with the
+// draft, never in the JSON, and gone on Clear.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
   const NEXT = [
@@ -15,7 +17,7 @@
     ['ask', 'Ask the rest in chat'],
     ['review', 'Review the approved copy'],
   ];
-  const blank = () => ({ fields: {}, records: {}, overall: { next: null, note: '' } });
+  const blank = () => ({ fields: {}, held: {}, records: {}, overall: { next: null, note: '' } });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   window.fwFeedback = function ({ root, key, worksheet, round, entries, summary, onClear }) {
@@ -23,7 +25,7 @@
     try {
       const got = JSON.parse(localStorage.getItem(key));
       if (got && typeof got === 'object') {
-        Object.assign(draft.fields, got.fields || {}); Object.assign(draft.records, got.records || {});
+        Object.assign(draft.fields, got.fields || {}); Object.assign(draft.held, got.held || {}); Object.assign(draft.records, got.records || {});
         Object.assign(draft.overall, got.overall || {});
       }
     } catch (e) { /* no storage: start empty */ }
@@ -84,7 +86,7 @@
     clear.addEventListener('click', () => {
       if (!armed) { armed = true; clear.textContent = 'Clear everything?'; setTimeout(() => { armed = false; clear.textContent = 'Clear'; }, 3000); return; }
       try { localStorage.removeItem(key); } catch (err) { /* nothing stored */ }
-      const b = blank(); draft.fields = b.fields; draft.records = b.records; draft.overall = b.overall;
+      const b = blank(); draft.fields = b.fields; draft.held = b.held; draft.records = b.records; draft.overall = b.overall;
       form.querySelectorAll('input').forEach((i) => { i.checked = false; }); note.value = '';
       armed = false; clear.textContent = 'Clear'; status.textContent = 'Cleared.';
       if (onClear) onClear();
