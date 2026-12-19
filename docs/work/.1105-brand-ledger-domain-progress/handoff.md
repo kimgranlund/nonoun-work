@@ -3,7 +3,7 @@ id: T-1105
 issue: 288
 title: "brand-guidelines: domain progress beyond a chosen direction"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,15 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - The selftest covers an older ledger, an empty domain, partial decisions, a deferral listed apart, a verified domain with evidence, and a stale verification after a supersede.
 - `(cd plugins/brand-design && python3 -I scripts/guidelines_ledger.py selftest)` passes.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ef5b17dcd770
+- Changed: see commits
+- Commits: 7e717c4 T-1105: brand guidelines ledger tracks domain progress by state; 62fb453 T-1105: record lane T-1105-t1105
+- Check: 1 One-choice fixture reports color as direction chosen with open decisions; negative control restor...: pass
+- Check: 2 Selftest covers older ledger, empty domain, partial decisions, deferral listed apart, verified do...: pass
+- Check: 3 `(cd plugins/brand-design && python3 -I scripts/guidelines_ledger.py selftest)` passes: pass
+- Check: 4 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: decide: plugins/brand-design/scripts/guidelines_ledger.py coverage, current... -> notes.md
+- Follow-up: decide: plugins/brand-design/skills/make-brand-guidelines/assets/calibratio... -> notes.md

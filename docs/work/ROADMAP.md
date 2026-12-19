@@ -12,7 +12,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100, T-1101 | 🟡 claimed |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
-| T-1105 | [1105-brand-ledger-domain-progress](https://github.com/kimgranlund/nonoun-work/issues/288) | brand-guidelines: domain progress beyond a chosen direction | feature | L2 | P1 | none | 🟡 claimed |
 | T-1106 | [1106-brand-rendered-comparisons](https://github.com/kimgranlund/nonoun-work/issues/297) | make-brand-guidelines: rendered comparison rounds with kept proofs | feature | L2 | P1 | T-1105 | 🔵 ready |
 | T-1107 | [1107-brand-mark-variants-and-palettes](https://github.com/kimgranlund/nonoun-work/issues/298) | brand-guidelines: mark variants, true knockouts and palette proofing | feature | L2 | P2 | T-1106 | 🔵 ready |
 | T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
@@ -31,7 +30,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
 
-Closed: 1058 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1059 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -58,12 +57,16 @@ Closed: 1058 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
-- claimed: 4
+- claimed: 3
   - T-1097 architect: contract versions and permission lifecycle (1097-architect-contracts-and-permissions), claimed by nonoun-author 2026-12-18
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes), claimed by nonoun-author 2026-12-18
-  - T-1105 brand-guidelines: domain progress beyond a chosen direction (1105-brand-ledger-domain-progress), claimed by nonoun-author 2026-12-18
   - T-1116 explore-variants: isolate feedback drafts by exploration (1116-explore-variants-draft-isolation), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1058
+- done: 1059
 - dropped: 31
+
+## Open follow-ups
+
+- decide: plugins/brand-design/scripts/guidelines_ledger.py (coverage, `current = [v ... all(c in live_ids ...)]`): a verification stays `current` when a new live entry that it does not cover is added without superseding anything, yet the-loop.md says the domain drops back to specified "until a new verification covers the live entries". decide: either require covers to include every live entry of the domain, or reword the doc to "covers entries that are still live". (from T-1105: brand-guidelines: domain progress beyond a chosen direction (2026-12-18))
+- decide: plugins/brand-design/skills/make-brand-guidelines/assets/calibration/replay.py fails when run directly in this tree (`bin/guidelines-ledger` missing, it is a stamped asset). The failure is about the missing `bin/` stub, not the changed coverage assertion. note: it was not run against a stamp. (from T-1105: brand-guidelines: domain progress beyond a chosen direction (2026-12-18))
