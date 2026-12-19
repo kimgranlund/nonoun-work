@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- dev-tools: verify-frames names the resize and focus-return waits when they time out instead of swallowing them (T-1150).
 - dev-tools: the embedded-frame receiver rejects host replies with a missing or wrongly typed result field and keeps the request pending (T-1145).
 - code-projects: the transfer proof fails when the pickup template drops the commit SHA field, and the receiver stops before checking out an unexpected commit (T-1148).
 - sdlc: `cache_probe.py gate` runs its browser legs with the interpreter that started it; `CACHE_PROBE_PYTHON` only overrides it. This corrects the 1.0.59 entries that called the variable required (T-1149).
