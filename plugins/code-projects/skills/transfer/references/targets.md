@@ -1,6 +1,6 @@
 # Transfer targets
 
-What changes for each target, after the common steps in the skill. Checked 2026-12-19; host features move fast, so re-read the host's own docs when a point is in doubt (`dev-tools:claude-code-projects` keeps the quoted Claude Code docs and the cross-harness table).
+What changes for each target, after the common steps in the skill. Host features move fast. Re-read the host's own docs when a point is in doubt (`dev-tools:claude-code-projects` keeps the quoted Claude Code docs and the cross-harness table).
 
 ## To local Claude Code
 
@@ -23,10 +23,10 @@ Check: the local session reads the instructions mirror on its own when asked "ho
 
 ## To Codex
 
-Codex reads `AGENTS.md` from the repository root down to the working folder, up to 32 KiB in total, and skills from `.agents/skills/`. It never reads `CLAUDE.md`, `.claude/settings.json`, Claude hooks or `.claude/agents/`.
+Codex [discovers project guidance](https://developers.openai.com/codex/guides/agents-md/) from the repository root down to the working folder. Check `AGENTS.override.md`, then `AGENTS.md`, then configured fallback names in each directory. Repository skills live in `.agents/skills/`. Do not rely on Claude-specific settings, hooks or agents.
 
-1. Make `AGENTS.md` canonical and `CLAUDE.md` exactly `@AGENTS.md`. If `CLAUDE.md` holds rules today, move them into `AGENTS.md` first; a repository whose `CLAUDE.md` imports `@docs/INTENT.md` or similar needs the same content routed from `AGENTS.md` by a link, because Codex does not follow `@` imports.
-2. Check the size: the concatenated `AGENTS.md` chain under 32 KiB. Route detail out to linked files rather than trimming rules.
+1. Preserve existing entry files and route shared rules from `AGENTS.md`. For example, a repository whose `CLAUDE.md` imports `@docs/INTENT.md` or similar needs the same content routed from `AGENTS.md` by a link, because Codex does not follow `@` imports.
+2. Check the combined instructions against `project_doc_max_bytes` (32 KiB by default). Route detail out to linked files rather than trimming rules.
 3. Link each repository skill into `.agents/skills/<name>` as a relative symlink to its one real copy.
 4. Rules that only a Claude hook or a Claude permission rule enforces: back each critical one with a test or a git hook, or write it in `AGENTS.md` as a rule and say it is not enforced in Codex.
 5. Codex cloud: the setup script has internet and is cached; the agent phase has none by default. Every download happens in setup. Set the environment's setup script to the repository's own script (`bash scripts/cloud-setup.sh`).
@@ -41,27 +41,27 @@ Nothing account-bound moves. The repository does, if the new account can reach i
 
 | item | what the person does |
 |---|---|
-| GitHub access | connect GitHub for the new account and install the Claude GitHub App on every repository involved (or have an owner install it) |
+| GitHub access | check existing access first. For a public read-only clone, no app is needed. If the workflow needs the Claude GitHub App, request access only to the required repositories |
 | Repository ownership | if the repository itself moves, transfer it on GitHub (not reversible without the new owner): this is the person's step, never the agent's |
 | Project instructions | paste the instructions mirror into the new project's settings; the mirror's header changes its source line to the new project |
-| Project files | download from the old project, upload to the new one; only what the work still needs |
+| Project files | transfer only required files approved for the new account and its audience. Check license and sharing restrictions first |
 | Connectors | add each on the new account and sign in again |
 | Secrets | re-enter each by name in the new environment |
-| Artifacts and docs | they stay owned by the old account; republish or export the ones the work links to, and update the links in one PR |
-| Scheduled tasks | recreate each from its line in the instructions mirror; turn the old one off only after the new one has run once |
+| Artifacts and docs | the old account retains ownership. Export or republish only with permission for the new audience, then update the links |
+| Scheduled tasks | stage the replacement disabled and test without side effects. At the agreed cutoff, confirm the old task has stopped before enabling the new one. Verify one run per occurrence |
 | Memory | memory is per account; carry over only the facts the person chooses, into their homes |
 | Attribution | PR attribution and assignees may name a different person or login; the instructions mirror says who the person is by role, not by login, where it can |
 
-Check: the new account's first session can clone, push a `claude/` branch, open a draft PR, and read the instructions mirror.
+Check clone access and the instructions mirror. Only test a branch push or draft PR with explicit authorization for that repository. Otherwise record write access as unverified.
 
 ## To a fresh session
 
 Same host, same account: a thread that grew too long, a different model, a new thread for the next phase. Host parts stay where they are, so only the session layer moves.
 
-1. Freeze the session layer (skill step 3).
-2. Write the pickup prompt with only the state sections; the reading list is the root entry file.
-3. In a claude.ai project, the new thread is started by the coordinator; send it the pickup prompt and name the old thread by link. Resolve the old thread once the new one confirms it has the state.
-4. Skip step 7's full proof; ask the new session to restate what is in flight and its first step, and compare.
+1. Apply the authorization and sharing rules in steps 1–3 to session state alone. Keep the host and repository layout unchanged.
+2. Use the [pickup prompt](pickup-prompt.md) with the root entry file, branch and commit details, current work, open decisions and first task.
+3. Give the person the prompt for the new thread. Include a source thread link only if the audience can use it.
+4. Use a shorter proof in place of step 7. Compare the new session’s account of current work and its first step with the prompt. Keep the old thread available until this passes.
 
 ## Local into a cloud session
 

@@ -1,9 +1,9 @@
 # Pickup prompt
 
-Paste as the first message on the target. Fill every bracket or delete its line; keep each step checkable. It holds moment-in-time state, so it is saved beside the source project's files, never committed.
+Paste as the first message on the target. Fill every bracket or delete its line; keep each step checkable. It holds moment-in-time state, so save it only in an authorized location outside the repository. Omit private details and credentials.
 
 ```
-Pick up [project] here. You start with only the repository; nothing from the earlier [claude.ai project / session / account] is loaded.
+Pick up [project] here. Use the repository and this prompt. Confirm any host access you need.
 
 Read first, in order:
 1. [AGENTS.md or CLAUDE.md] and the entry files it routes you to.
@@ -11,12 +11,14 @@ Read first, in order:
 3. [The Facts list: path].
 
 Start check:
-- [Clone / pull] and run [setup script]. Report what fails and what it needs.
+- Start from [clean checkout and commit]. Verify the branch commits below before running [trusted setup script]. Report missing access or prerequisites.
 - Run [tests]. Report the counts.
 - Tell me which entry files and skills you loaded.
 
 Where the work stands (repository at [commit or "main as of date"]):
 - Merged since [point]: [one line each, with PR link].
+- Unmerged work, including branches without PRs: [credential-free remote] [branch] [commit SHA] [fetch and checkout steps in a clean copy].
+- Source-only work: [what remains unavailable and who can provide it].
 - Open PRs: [link] [what it waits on] [who drives it next].
 - Open threads or tasks: [goal] [state] [next step].
 
@@ -35,7 +37,7 @@ Rules that the host enforced and that you must keep by hand here: [e.g. "never p
 After the prompt, for the transfer proof (skill step 7), the person may paste:
 
 ```
-Before you start, answer from the repository alone, and say which file told you:
+Before starting the task, cite repository files for standing rules, this prompt for current work and observed target results for checks. Flag anything unverified.
 1. What is this project for, and which principles bind every change?
 2. How does work run here: lanes, reviews, who merges?
 3. What is in flight, and what should you do first?
