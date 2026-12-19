@@ -3,7 +3,7 @@ id: T-1145
 issue: 345
 title: "bug: dev-tools: reject incomplete frame replies"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,15 @@ Both explicit receivers should report a shape rejection and retain the ID. Both 
 - A valid response completes the same request once. A subsequent replay fails. Valid error replies still work.
 - Keep sender, origin, wrong-ID, dismissal and parent-only controls independent. Record actual Chromium output. A browser skip leaves runtime coverage unverified.
 - Scope stays within the synthetic examples, checks and associated reference. No native-host claims.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: dbb3d50dadf4
+- Changed: see commits
+- Commits: f445706 T-1145: frame receiver rejects incomplete replies; 0ea1506 T-1145: record lane T-1145-t1145
+- Check: 1 Direct and nested fixtures reject missing and wrongly typed result fields on both branches, prese...: pass
+- Check: 2 A valid response completes the same request once, a replay fails, valid error replies still work: pass
+- Check: 3 Sender, origin, wrong-ID, dismissal and parent-only controls independent; actual Chromium output ...: pass
+- Check: 4 Scope within synthetic examples, checks and associated reference; no native-host claims: pass
+- Follow-up: note: the first run on the native-dom-charts project timed out at "the... -> notes.md
+- Follow-up: note: tested revision for the issue comment is base dbb3d50da plus commit... -> notes.md

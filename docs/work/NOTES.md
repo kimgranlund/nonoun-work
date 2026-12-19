@@ -1260,3 +1260,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1148: bug: code-projects: catch missing SHA fields in pickup tests (2026-12-19)
 
 - note: results are not posted to issue #348 (the lane makes no remote writes); the parent records them.
+
+## T-1145: bug: dev-tools: reject incomplete frame replies (2026-12-19)
+
+- note: the first run on the native-dom-charts project timed out at "the host to receive the request from the app button click" under load average 13; the rerun passed 42/42, so that was contention, not a regression.
+- note: tested revision for the issue comment is base dbb3d50da plus commit f44570689 (T-1145: frame receiver rejects incomplete replies).
