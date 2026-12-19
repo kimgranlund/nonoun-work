@@ -52,6 +52,8 @@ Before resolving a thread, take five minutes:
 6. If the thread opened, merged or closed a PR, or asked or answered a question for the person, make sure the Project status page is rebuilt (`code-projects:instructions`, section 15).
 7. Say in the thread's last message what you recorded and where.
 
+Optional, at a milestone or when the person asks: a read-only review of which lessons could improve reusable tools across projects, sorted into local facts, duplicates of known issues and new proposals, with privacy and authorization rules applied before anything is shared. See [milestone review](references/milestone-review.md).
+
 A weekly scheduled digest may run the same audit across the project, but only report what it finds; changes go through a thread.
 
 ## Worked example: NOISE
