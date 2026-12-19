@@ -5,21 +5,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app verification in browser-extension-verify | feature | L2 | P3 | T-1114 | 🟡 claimed |
 | T-1140 | [1140-wire-proof-checks](https://github.com/kimgranlund/nonoun-work/issues/340) | gates: run the six unwired proof checks | chore | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1101 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1102 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
-  - T-1115 dev-tools: embedded-app verification in browser-extension-verify (1115-embedded-app-verify-skill), claimed by nonoun-author 2026-12-19
+- claimed: 1
   - T-1140 gates: run the six unwired proof checks (1140-wire-proof-checks), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1101
+- done: 1102
 - dropped: 31
 
 ## Open follow-ups
@@ -47,8 +45,10 @@ Closed: 1101 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plan gate 4 (remove release proof, recompute, restore, separate stale case, AGENTS row): partly met. The AGENTS.md row is done. The remove-and-restore proof and the stale-reference case are documented as a worked narrative only. Nothing was executed: no fixture, no script and no page was built, so "zero remaining shipped claims" and "claim returns when proof is restored" were not observed. Restoration is one sentence (line 110) with no restored-state view. The stale case is a worked example with a `git log a1b2c3d..HEAD` hint but was not run against any tree. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: plan verify (compare views by ID before and after; monochrome and stale results reported separately from renderer tests): not met as an executed check. The before/after table covers C1 only (inventory, diagram, findings), and the renderer test does not cover this reference. The handoff criteria, which decide the verdict, ask only for the documented example, so this is a note and not a fail. (from T-1104: system-atlas: capability maturity and simulated execution (2026-12-18))
 - decide: `plugins/dev-tools/skills/app-as-cli/SKILL.md:3` main trigger phrases, not confirmed as asked. Of the five quoted `Use for` triggers before the ticket, three are kept verbatim and two are no longer quoted: "audit for a command kernel" (its words audit, command and kernel remain in the first sentence) and, at `plugins/dev-tools/skills/claude-code-projects/SKILL.md:3`, "set up this repo for cloud sessions" (the first sentence now starts "Set up a repo for Claude Code cloud sessions"). I compared quoted phrases only; unquoted wording also went ("handoff prompt" in `claude-code-projects`, "(one per branch)" in `git-bare-repo-setup`, "goals" in `skill-report-card`). Restoring the `app-as-cli` quote costs 30 characters and brings the total to 1999. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
-- decide: plan gate "Keep the combined dev-tools descriptions under 2,000 characters and leave room for #306", half met: the total is 1969 (criterion #3), which leaves 30 usable characters. #306 is T-1115 `embedded-app-verify` (`docs/work/1115-embedded-app-verify-skill/handoff.md`); its description cannot fit without more trims or a budget change, and this handoff's Context already says 33 free characters cannot hold a new one. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
+- decide: plan gate "Keep the combined dev-tools descriptions under 2,000 characters and leave room for #306", half met: the total is 1969 (criterion #3), which leaves 30 usable characters. #306 is T-1115 `embedded-app-verify` (`docs/work/.1115-embedded-app-verify-skill/handoff.md`); its description cannot fit without more trims or a budget change, and this handoff's Context already says 33 free characters cannot hold a new one. (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
 - decide: added check 2 (skip reported as unverified; outstanding command and environment; runtime coverage only from a recorded run; native prompt apart from simulated checks), partly met: `plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs:40` to 42 print the skip reason, the outstanding command and `runtime: unverified`, and `SKILL.md:90` says to claim runtime coverage only from a recorded run, but the skip output has no line that states the environment it ran in (three lines are all it prints). (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
 - decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:70: note: removing only the `srv.server_close` callback does not turn any check red, because the unreferenced server is garbage collected and its socket closes. The listener checks bite only when the shutdown and close teardown are both gone. Acceptable for an example. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: The process deviation check (redck.py deviations) printed no lines for this build. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: .sdlc/runtime/tasks/1126-app-as-cli-recording-proof has no builder-*.md and the ticket handoff has no `## Outcome`, so the "observed results" record for independent review lives only in the script's output and the replay.md bullet; write the Outcome with the commands and 37/37 result at close. (from T-1126: app-as-cli: verify recording privacy and safe replay (2026-12-18))
+- decide: plugins/dev-tools/skills/browser-extension-verify/scripts/verify-frames.mjs:134 and nearby: fixed 3000 ms `waitForFunction` timeouts failed once under heavy host load (first run, 13 checks then FAIL at the focus step). Consider a longer timeout, or a run-twice rule, so the check does not turn red on contention. (from T-1115: dev-tools: embedded-app verification in browser-extension-verify (2026-12-19))
+- decide: The native installed-host walkthrough is described in references/embedded-frames.md but was not performed; the reference and the script both say so (installed host: unverified). This matches the handoff. (from T-1115: dev-tools: embedded-app verification in browser-extension-verify (2026-12-19))

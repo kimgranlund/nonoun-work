@@ -3,7 +3,7 @@ id: T-1115
 issue: 306
 title: "dev-tools: embedded-app verification in browser-extension-verify"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: [T-1114]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,24 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - The nested-frame fixture shows the parent-only failure and the corrected receiver accepting exactly one valid reply in both fixtures (the command and Chromium version in the result, or a skip reason without a browser).
 - `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description characters, and no new skill directory exists under `plugins/dev-tools/skills/`.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6e9d1d973913
+- Changed: see commits
+- Commits: 49bbb24 T-1115: embedded-app frame checks in browser-extension-verify; 4c8512a T-1115: record lane T-1115-t1115
+- Check: 1 embedded-frames.md exists, SKILL.md points to it in one line, AGENTS.md row mentions embedded apps: pass
+- Check: 2 nested-frame fixture shows the parent-only failure and the corrected receiver accepts exactly one...: pass
+- Check: 3 dev-tools stays under 2,000 description characters, no new skill directory: pass
+- Check: 4 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: decide: plugins/dev-tools/skills/browser-extension-verify/scripts/verify-fr... -> notes.md
+- Follow-up: decide: The native installed-host walkthrough is described in... -> notes.md
+- Follow-up: note: maintainer item 2, rerun through gate_lock with... -> notes.md
+- Follow-up: note: maintainer item 3, synthetic fixtures name no real product: git... -> notes.md
+- Follow-up: note: plan verify 1, run both fixtures in Chromium with command and... -> notes.md
+- Follow-up: note: plan verify 2, parent-only control passes direct and loses the... -> notes.md
+- Follow-up: note: plan verify 3, corrected receiver accepts exactly one valid reply... -> notes.md
+- Follow-up: note: plan verify 4, separate installed-host walkthrough covering entry... -> notes.md
+- Follow-up: note: plan verify 5, a skipped run leaves behavior unverified and names... -> notes.md
+- Follow-up: note: plan build 3, opaque-origin and sandbox limits documented and... -> notes.md
+- Follow-up: note: plan build 1, inventory before and after with the total under... -> notes.md
