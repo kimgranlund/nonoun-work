@@ -3,7 +3,7 @@ id: T-1147
 issue: 347
 title: "chore: dev-tools: verify embedded app launcher routing"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: [T-1144]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,12 @@ Validate the default prompt and user-facing routes. Change only the remaining la
 - The default prompt directs the operator to identify the host and choose the correct verification procedure. A nested plugin request must not require extension installation or a toolbar.
 - Record a three-case routing comparison for toolbar export, nested plugin reply and a page-only UI request. Cite the post-#344 evidence for each.
 - Verify the current description cap and packaging. If #344 already covers the entire launcher surface, close with evidence and avoid a redundant edit.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 04fd4fcae056
+- Changed: see commits
+- Commits: 6fa4bee T-1147: embedded-app routing in the browser-extension-verify launcher prompt; 7b490ca T-1147: record lane T-1147-t1147
+- Check: 1 Default prompt identifies host, chooses procedure; nested plugin request needs no extension or to...: pass
+- Check: 2 Three-case routing comparison with post-#344 evidence: pass
+- Check: 3 Verify description cap and packaging; edit only if #344 left a gap: pass
