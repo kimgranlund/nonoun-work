@@ -3,7 +3,7 @@ id: T-1162
 issue: 362
 title: "bug: design: stabilize browser runner tests under load"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -69,3 +69,19 @@ Have the first stub in the interruption case finish immediately and observe the 
 
 ## Constraints
 Preserve production deadlines, real process termination, host bounds and negative controls. Avoid global timeout increases, unconditional retries and skipped assertions. If the evidence points to a runner defect, document a minimal reproduction before expanding scope.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 64ac49a00ab9
+- Changed: see commits
+- Commits: 42b820d T-1162: design browser runner test stable under load; edd0523 T-1162: record lane T-1162-t1162
+- Check: 1 Task AC: the harness proves bounded recovery, correct deadline classification and missing-ID dete...: pass
+- Check: 2 Plan gate, Step 1 AC1 (short host 124 during stub progress, progress stops, incomplete summary ex...: pass
+- Check: 3 Plan gate, Step 1 AC2 (forced exit 3 with unchanged pending is a bounded failure with diagnostics...: pass
+- Check: 4 Plan gate, Step 2 AC1 (first oversized check exit 1 over-limit; second stopped after the first pa...: pass
+- Check: 5 Plan gate, Step 2 AC2 (completed record removed: `--summary` exits 1, names the missing ID, print...: pass
+- Check: 7 Plan gate, Constraints (preserve deadlines, real termination, negative controls; no global timeou...: pass
+- Check: 8 Plan gate, lint (ShellCheck 0.11.0 and 0.12.0): pass
+- Follow-up: note: scripts/test-design-browser.sh: recovery stubs now run at 0 s, so a... -> notes.md
+- Follow-up: note: the ticket's 172 s load failure was not reproduced on the old... -> notes.md
+- Follow-up: note: posting the results on issue #362 is the factory's step after... -> notes.md

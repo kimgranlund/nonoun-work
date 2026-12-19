@@ -1308,3 +1308,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1160: bug: sdlc: count canonical verifier results in benchmarks (2026-12-19)
 
 - note: handoff.md lacks the implementation plan its criterion 3 refers to; the plan gates came from the plan comment on issue #360 (criteria #4 to #7). Verification results are not yet posted on #360 (the plan asks for it); that is the parent's step.
+
+## T-1162: bug: design: stabilize browser runner tests under load (2026-12-19)
+
+- note: scripts/test-design-browser.sh: recovery stubs now run at 0 s, so a deadline-ignoring runner no longer fails the recovery cases. Case 7 catches it (seen red), so coverage holds only through case 7.
+- note: the ticket's 172 s load failure was not reproduced on the old harness here (builder's own caveat); load stayed at 7 to 9.
+- note: posting the results on issue #362 is the factory's step after landing (not a criterion, not a fail).

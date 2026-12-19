@@ -5,17 +5,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1162 | [1162-design-window-contention](https://github.com/kimgranlund/nonoun-work/issues/362) | bug: design: stabilize browser runner tests under load | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1122 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1123 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1162 bug: design: stabilize browser runner tests under load (1162-design-window-contention), claimed by nonoun-author 2026-12-19
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1122
+- done: 1123
 - dropped: 31
