@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: references/sdlc-internals.md
 owner: maintainer
 ---
 # Light merge lane
@@ -38,7 +39,7 @@ Smallest first build, one ticket, size L3: "fanout.py land: a light gate class f
 - `plugins/sdlc/scripts/steps.py`: `gate_class(files, globs, rel, declared, forced_full)` returning `('light', '')` or `('full', reason)`, defined next to `merge_class` (`:2276`) and documented in `docs/references/sdlc-internals.md` under the fanout merge class.
 - `plugins/sdlc/scripts/fanout.py`: repeatable `--light-gate CMD` on `run`, `land` and `prep`, carried as `ctx['light_gates']` at the three context builders (`:845`, `:2011`, `:2245`) and in `land_command` (`:1723`); `merge_gate_close` (`:1405`) computes the class from `lane.files` before `:1439` and picks the set; the `say` line, the land report and the `land.jsonl` line (`:2169`) gain `gate: light|full`; the close reason text names the class. New `cover <integration> [--root .sdlc] [--lanes-dir DIR] --gate CMD... [--gate-need ...]`: full set at the tip under the merge lock, appends `<root>/gate-ledger.jsonl`, commits it with `git add -f`, prints the bisect line on red. `settle` gains `--require-covered` (reads the ledger; refuses with exit 2 and the uncovered range). `roll` is unchanged.
 - `<root>/gate-ledger.jsonl` (consumer repo, committed): one JSON object per `cover` run with the fields named under (2).
-- `docs/planning/light-merge-lane.md`: the design text above, moved there by the planner or factory (this role writes no file outside the artifacts dir).
+- `docs/archive/light-merge-lane.md`: the design text above, moved there by the planner or factory (this role writes no file outside the artifacts dir).
 
 ### Constraints and assumptions
 
@@ -92,4 +93,4 @@ Smallest first build, one ticket, size L3: "fanout.py land: a light gate class f
 - `tickets.py close` appends `## Closed` at `tickets.py:2010` and refuses held criteria at `:1962-1966` (T-0472 changes the latter).
 - `runs.jsonl` is a cost record: `plugins/sdlc/scripts/budget.py:81`, `plugins/sdlc/scripts/board.py:108`.
 - The `[owner: <stage>]` clause: `steps.py:1961`; T-0472 handoff at `docs/work/.0472-close-accepts-stage-deferred/handoff.md`.
-- The design text for `docs/planning/light-merge-lane.md` is this result; the first build ticket is one L3 fanout.py ticket named under Approach.
+- The design text for `docs/archive/light-merge-lane.md` is this result; the first build ticket is one L3 fanout.py ticket named under Approach.
