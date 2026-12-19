@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every link and every path a corpus names resolves, and that every shipped file is named somewhere.
 
-Usage: check_links.py [--root DIR] [--skip DIR,DIR] [--orphans DIR,DIR] [--also DIR,DIR] [--strict]
+Usage: check_links.py [--root DIR] [--skip DIR,DIR] [--orphans DIR,DIR] [--also DIR,DIR] [--routes [ENTRY]] [--strict]
 
 Three rules over the text files under --root (default: the current directory):
 
@@ -30,11 +30,27 @@ is not checked. --skip names directories to leave out entirely (default: .git, _
 --also names top-level directories that are not under the root but whose paths must still not be written, such as the
 folders a package leaves out.
 
+--routes ENTRY (opt-in, default AGENTS.md) adds a reachability check for a repository that declares agent routes.
+Declared guidance is every file named like an entry or a folder file (AGENTS.md, CLAUDE.md, CONTEXT.md, INDEX.md,
+INSTRUCTIONS.md, CONTRIBUTING.md, SKILL.md, GEMINI.md) under the root, under a tests folder too, but not under a
+fixtures folder, whose content may be invalid on purpose. From ENTRY it follows Markdown links (outside code fences)
+only out of guidance files, resolving each relative to the file that holds it; a file's identity is its
+root-relative path, so two CONTEXT.md files are two files, and a file already visited ends the walk (cycles end).
+A link to any other file (source, a README, a fixture) is an endpoint: it must exist, and it is not followed.
+
+  unreachable   A declared guidance file no route from ENTRY reaches, cycles of detached files included. A link from
+                a README or other non-guidance file does not count.
+  broken-route  A link in a routed guidance file whose target does not exist.
+  route-entry   ENTRY does not exist.
+
+Static reachability shows a route exists; it is not evidence that a fresh agent followed it (run a route trial).
+
 Each finding is one line: SEVERITY RULE FILE:LINE: problem. Fix: fix.
 Exit 0 when there are no errors (warnings allowed unless --strict), 1 on errors, 2 when --root cannot be read.
 Standard library only; runs on Python 3.9.
 """
 import argparse
+import os
 import re
 import sys
 from collections import namedtuple
@@ -122,12 +138,69 @@ def check(root, skip=SKIP, orphans=None, also=()):
     return findings
 
 
+GUIDANCE = ENTRY_NAMES - {'claude.local.md'}
+FIXTURES = ('fixtures',)  # content here may be invalid on purpose: not declared guidance, never followed into
+
+
+def guidance_links(path):
+    """Yield (line number, target) for each relative Markdown link outside a code fence."""
+    fenced = False
+    try:
+        text = path.read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError):
+        return
+    for n, line in enumerate(text.split('\n'), 1):
+        if line.lstrip().startswith('```'):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        for m in LINK.finditer(line):
+            target = m.group(1).split('#')[0]
+            if target and not re.match(r'[a-z][a-z0-9+.-]*:', target, re.I) and not PLACEHOLDER.search(target):
+                yield n, target
+
+
+def check_routes(root, entry='AGENTS.md', skip=SKIP, fixtures=FIXTURES):
+    """Walk guidance links from the entry; report declared guidance nothing reaches and routed links that do not resolve."""
+    is_guidance = lambda rel: rel.name.lower() in GUIDANCE and not set(rel.parts[:-1]) & set(fixtures)  # noqa: E731
+    declared = {p.relative_to(root) for p in files_under(root, skip) if is_guidance(p.relative_to(root))}
+    start = Path(entry)
+    if not (root / start).is_file():
+        return [Finding('ERROR', 'route-entry', entry, 'the canonical entry does not exist.',
+                        'pass the entry with --routes PATH, relative to the root.')]
+    findings, seen, queue = [], {start}, [start]
+    while queue:
+        rel = queue.pop(0)
+        for n, target in guidance_links(root / rel):
+            dest = Path(os.path.normpath(root / rel.parent / target))
+            if not dest.exists():
+                findings.append(Finding('ERROR', 'broken-route', f'{rel.as_posix()}:{n}', f'route to {target} does not resolve.',
+                                        'point it at the file\'s present path, or remove the route.'))
+                continue
+            try:
+                dest_rel = dest.relative_to(root)
+            except ValueError:
+                continue  # outside the root: an endpoint
+            if dest.is_file() and is_guidance(dest_rel) and dest_rel not in seen:
+                seen.add(dest_rel)
+                queue.append(dest_rel)
+    for rel in sorted(declared - seen):
+        parent = next((a for a in rel.parents if any(s.parent == a for s in seen)), None)
+        via = next(s for s in sorted(seen) if s.parent == parent).as_posix() if parent is not None else start.as_posix()
+        findings.append(Finding('ERROR', 'unreachable', rel.as_posix(), f'no route from {start.as_posix()} reaches it.',
+                                f'link {rel.as_posix()} from a routed guidance file such as {via}, or remove it; '
+                                'a link from a README or another non-guidance file is not a route.'))
+    return findings
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--root', default='.')
     ap.add_argument('--skip', default=','.join(SKIP))
     ap.add_argument('--orphans', default=None)
     ap.add_argument('--also', default='')
+    ap.add_argument('--routes', nargs='?', const='AGENTS.md', default=None, metavar='ENTRY')
     ap.add_argument('--strict', action='store_true')
     args = ap.parse_args(argv)
     root = Path(args.root)
@@ -137,6 +210,8 @@ def main(argv=None):
     findings = check(root.resolve(), tuple(x for x in args.skip.split(',') if x),
                      None if args.orphans is None else [x for x in args.orphans.split(',') if x],
                      tuple(x for x in args.also.split(',') if x))
+    if args.routes is not None:
+        findings += check_routes(root.resolve(), args.routes, tuple(x for x in args.skip.split(',') if x))
     for f in findings:
         print(f.line())
     errors = sum(f.severity == 'ERROR' for f in findings)
