@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `system-atlas`: the capability-maturity example's removed-evidence row cites only evidence its inventory lists (T-1141; #341).
 - `scripts/check-design-browser.sh`: the stale-inputs `next:` line names a real new results folder, so it runs as pasted; `scripts/test-design-browser.sh` stops each call within its window plus 5 s, names the path that ended it and ignores log lines from earlier calls (T-1139; #339).
 - `sdlc`: `tickets.py check` also treats a commit that only writes a ticket's `skips.md` as lane bookkeeping, so recording a lane choice no longer suggests closing an open ticket (T-1138; #338).
 - `sdlc`: `tickets.py check` no longer suggests closing an open ticket because of its own lane registration or lane cleanup commit; a lane record counts only when it touches lane bookkeeping files, so a real fix with similar wording still warns with its own SHA (T-1137; #337).
