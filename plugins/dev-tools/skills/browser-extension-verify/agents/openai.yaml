@@ -1,4 +1,4 @@
 interface:
   display_name: "Browser Extension Verify"
-  short_description: "Verify an installed Chromium extension from toolbar action to exported bytes"
+  short_description: "Verify an installed Chromium extension or embedded app across real frames, to exported bytes"
   default_prompt: "Use $browser-extension-verify to load the production build in an isolated Chromium profile, invoke its toolbar action on the intended tab, and check the exported bytes with measured capture scale."

@@ -1,6 +1,6 @@
 ---
 name: browser-extension-verify
-description: "Verify an installed Chromium extension from toolbar action to exported bytes: closed shadow UI, capture scale, clipboard, downloads, permissions. NOT for page-only UI (design:ui-interaction-dev)."
+description: "Verify an installed Chromium extension from toolbar action to exported bytes: closed shadow UI, capture scale, clipboard, downloads, permissions. Also embedded apps (editor plugins, widgets, webviews, iframes) across host frames. NOT for page-only UI (design:ui-interaction-dev)."
 ---
 
 # Browser extension verify
