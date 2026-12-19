@@ -1,6 +1,6 @@
 ---
 name: author-cross-harness-plugins
-description: "Build, port or audit one plugin that loads in Claude Code and Codex through shared cores and thin host adapters. NOT for a single-harness plugin."
+description: "Build, port or audit one plugin that loads in both Claude Code and Codex through shared cores and thin host adapters. NOT for a single-harness plugin."
 ---
 
 # Cross-Harness Plugin Authoring
