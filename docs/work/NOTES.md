@@ -791,3 +791,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1106: make-brand-guidelines: rendered comparison rounds with kept proofs (2026-12-18)
 
 - note: `plugins/brand-design/scripts/guidelines_ledger.py` (`coverage`, `_covers_every_live`) tightens T-1105's verification semantics beyond the ticket's Do; a reviewer may want it as its own ticket. It is documented and its selftest passes.
+
+## T-1102: context-system: lean repo profile and authored task indexes (2026-12-18)
+
+- note: `fixtures/lean-repo/` has no `CLAUDE.md` or `AGENTS.md` under source folders, and `tests/test_lean_profile.py` asserts that. The #266 issue item "run a refresh on the example" has no criterion in the handoff, so it was not judged.
