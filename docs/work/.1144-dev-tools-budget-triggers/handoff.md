@@ -3,7 +3,7 @@ id: T-1144
 issue: 344
 title: "dev-tools: raise the description budget to 2,200 and restore triggers"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,15 @@ dev-tools' description budget rises from 2,000 to 2,200 characters, and the room
 - `app-as-cli`'s description quotes the dropped trigger phrases again.
 - `python3 scripts/context_review.py inventory --out <tmp>` shows dev-tools under 2,200 description characters.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 13fd41243a43
+- Changed: see commits
+- Commits: 8c37099 T-1144: dev-tools budget 2,200; embedded-app and app-as-cli triggers; 785a74b T-1144: record lane T-1144-t1144
+- Check: 1 `plugins/dev-tools/AGENTS.md` states the 2,200 budget: pass
+- Check: 2 `browser-extension-verify`'s description names embedded apps: pass
+- Check: 3 `app-as-cli`'s description quotes the dropped trigger phrases again: pass
+- Check: 4 inventory shows dev-tools under 2,200: pass
+- Check: 5 check-packaging and git diff --check pass: pass
+- Follow-up: note: docs/work/NOTES.md:977 the second dropped quote, "set up this repo... -> notes.md

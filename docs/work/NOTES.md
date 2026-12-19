@@ -1246,3 +1246,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: no-browser behavior: met. In the 75-job run cache_probe is `ok` with no Playwright importable; run alone, `cache_probe.py gate` prints `skip: cache_probe browser legs: no runnable Playwright chromium ...; the selftest above ran`, rc 0.
 - note: dev-tools absent (consumer install): met. A scratch git repo holding only a copy of plugins/sdlc (no dev-tools sibling), rollback_proof touched: `check.sh --changed HEAD` listed 72 jobs total (`changed: check.py rollback_proof`, `skipped: 70 jobs`) against 75 in this repo, so recording_proof, stale_target_proof and docs-repo are not queued; `ok: rollback_proof`. check.py red there is the missing repo docs in that bare copy.
 - note: check_select: selftest `check_select selftest: PASS`; `select plugins/design/skills/ui-colors/scripts/check.mjs scripts/foo.py plugins/dev-tools/skills/app-as-cli/SKILL.md plugins/dev-tools/AGENTS.md README.md` printed nothing, and a dev-tools proof selects only its own job. check_select.py select of check.sh in a consumer layout still names recording_proof and stale_target_proof (static job map), harmless since only queued job files are kept.
+
+## T-1144: dev-tools: raise the description budget to 2,200 and restore triggers (2026-12-19)
+
+- note: docs/work/NOTES.md:977 the second dropped quote, "set up this repo for cloud sessions" in plugins/dev-tools/skills/claude-code-projects/SKILL.md:3, is not restored; the ticket's criteria scope only app-as-cli, so it stays a follow-up candidate.
