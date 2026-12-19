@@ -734,3 +734,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: scripts/check-design.sh ran 0 checks for this change (the explore-variants browser check is skipped without a scratch Playwright project), so criterion #3's design gate is green but exercises nothing on these files; the docs-only change has no runnable check that can go red.
 - note: plugins/design/AGENTS.md explore-variants row ends "keep both on the next sync", which now reads awkwardly after a third local change was appended; it was already "both" before this ticket.
+
+## T-1089: ui-geometry: native select caret slot and icon export density (2026-12-18)
+
+- note: plugins/design/skills/ui-geometry/scripts/icons.test.mjs:7-9 computes the caret numbers in the test itself, with only S, I and b read from derive(). The doc's table values are not read from the test, so the doc could drift without a red test. Acceptable for the "derive.mjs-backed or fixture" wording.
+- note: issue #248 also asks for a cross-reference from brand icon guidance. The ticket's Do and criteria do not include it, so it is not judged here.

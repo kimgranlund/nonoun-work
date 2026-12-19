@@ -3,7 +3,7 @@ id: T-1089
 issue: 250
 title: "ui-geometry: native select caret slot and icon export density"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,16 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - `(cd plugins/design/skills/ui-geometry && node --test)` passes.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` and `python3 scripts/check-packaging.py` pass.
 - The `ui-geometry` row of `plugins/design/AGENTS.md` names this change.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 7cea2a6a36c3
+- Changed: see commits
+- Commits: cb63453 T-1089: ui-geometry native select caret slot and icon export density; c1686ce T-1089: record lane T-1089-t1089
+- Check: 1 caret-inset tip with the 32 px example: pass
+- Check: 2 density export example with table and fallback: pass
+- Check: 3 `(cd plugins/design/skills/ui-geometry && node --test)`: pass
+- Check: 4 `check-design.sh --changed $SDLC_BASE_SHA` and `check-packaging.py`: pass
+- Check: 5 `ui-geometry` row of `plugins/design/AGENTS.md` names this change: pass
+- Follow-up: note: plugins/design/skills/ui-geometry/scripts/icons.test.mjs:7-9... -> notes.md
+- Follow-up: note: issue #248 also asks for a cross-reference from brand icon guidance -> notes.md
