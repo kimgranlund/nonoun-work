@@ -10,6 +10,10 @@ fact, the same file list plus nothing, and authored files byte for byte. The che
 Inventory boundaries (T-1131, #331): a marked generated inventory owns only the rows between its markers, so an authored
 link outside the block is a route, not a row, and a generated row moved out of the block is a missing row. When the
 source checkout holds Context, its real refresh_inventory.py runs against the same layout twice.
+
+Profile resolution (T-1132, #332): setup and the check agree on explicit lean and full, an existing undeclared layout
+(kept, nothing proposed), a new project (full), negated and quoted mentions, a nearer folder override and conflicting
+declarations for one folder (exit 2, nothing written).
 """
 import hashlib
 import re
@@ -55,8 +59,8 @@ class Scratch(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def copy(self, name):
-        dest = self.base / name
+    def copy(self, name, label=''):
+        dest = self.base / (label or name)
         shutil.copytree(FIXTURES / name, dest)
         return dest
 
@@ -157,6 +161,162 @@ class Profile(Scratch):
         for name in ('lean-repo', 'full-repo'):
             r = self.run_check(self.copy(name), script=script)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+def append(path, text):
+    path.write_text(path.read_text() + text)
+
+
+def undeclared(root):
+    """The issue's first repro: the lean fixture with its declaration reworded, routes and local conventions intact."""
+    agents = root / 'AGENTS.md'
+    agents.write_text(agents.read_text().replace('lean repository profile', 'existing app'))
+
+
+def tool(root, folder='tools'):
+    (root / folder).mkdir()
+    (root / folder / 'lint.py').write_text('print("ok")\n')
+
+
+class Resolution(Scratch):
+    """Setup and validation resolve one profile: declared, existing undeclared, new, local override or ask (T-1132, #332)."""
+
+    def both(self, root):
+        return self.run_check(root, '--setup'), self.run_check(root)
+
+    def assert_row(self, root, setup, check, code, errors=()):
+        before = snapshot(root)
+        plan, result = self.both(root)
+        self.assertEqual(snapshot(root), before)  # neither command writes, so nothing migrates
+        self.assertEqual(plan.returncode, 2 if code == 2 else 0, plan.stdout)
+        self.assertIn(setup, plan.stdout)
+        self.assertEqual(result.returncode, code, result.stdout)
+        self.assertIn(check, result.stdout)
+        self.assertEqual(sorted(line for line in result.stdout.splitlines() if line.startswith('ERROR')), sorted(errors))
+        return plan, result
+
+    def test_matrix(self):
+        rows = {
+            'explicit lean': ('lean-repo', lambda r: None,
+                              'profile lean: nothing to create', 'PASS profile lean', 0, ()),
+            'explicit full': ('full-repo', tool,
+                              'profile full: would create tools/INDEX.md', 'FAIL profile full', 1,
+                              ('ERROR missing tools/INDEX.md: the full layout requires it',)),
+            'existing undeclared': ('lean-repo', undeclared,
+                                    'profile existing: nothing to create', 'PASS profile existing', 0, ()),
+            'existing undeclared, new folder': ('lean-repo', lambda r: (undeclared(r), tool(r)),
+                                                'profile existing: nothing to create', 'PASS profile existing', 0, ()),
+            'negated lean keeps the declared full': (
+                'full-repo', lambda r: (append(r / 'AGENTS.md', 'Do not use the lean repository profile.\n'), tool(r)),
+                'profile full: would create tools/INDEX.md', 'FAIL profile full', 1,
+                ('ERROR missing tools/INDEX.md: the full layout requires it',)),
+            'incidental and quoted mentions declare nothing': (
+                'lean-repo', lambda r: (undeclared(r), append(r / 'AGENTS.md', (
+                    '\nSee `context:context-system` for the lean repository profile.\n'
+                    'A declaration reads "This repository follows the full layout."\n'
+                    '> This repository follows the lean repository profile.\n'
+                    '```\nThis repository follows the full layout.\n```\n'))),
+                'profile existing: nothing to create', 'PASS profile existing', 0, ()),
+            'affirmed full beside a negated lean': (
+                'full-repo', lambda r: (r.joinpath('AGENTS.md').write_text(r.joinpath('AGENTS.md').read_text().replace(
+                    'Synthetic fixture for the full layout:',
+                    'This repository follows the full layout, not the lean repository profile:')), tool(r)),
+                'profile full: would create tools/INDEX.md', 'FAIL profile full', 1,
+                ('ERROR missing tools/INDEX.md: the full layout requires it',)),
+            'a bare preposition is a mention': (
+                'lean-repo', lambda r: (undeclared(r), append(r / 'AGENTS.md', 'Notes on the lean repository profile live '
+                                                              'in docs.\n'),
+                                        append(r / 'apps/reader/CONTEXT.md', 'An INDEX.md is required in the full layout.\n')),
+                'profile existing: nothing to create', 'PASS profile existing', 0, ()),
+        }
+        for case, (name, edit, setup, check, code, errors) in rows.items():
+            with self.subTest(case=case):
+                root = self.copy(name, case)
+                edit(root)
+                self.assert_row(root, setup, check, code, errors)
+
+    def test_new_project_without_entry_files_gets_the_full_layout(self):
+        root = self.base / 'new'
+        root.mkdir()
+        tool(root, 'src')
+        plan, _ = self.assert_row(root, 'profile full: would create AGENTS.md, would create INDEX.md, would create '
+                                  'CONTEXT.md, would create src/INDEX.md', 'FAIL profile full', 1, tuple(
+                                      f'ERROR missing {p}: the full layout requires it'
+                                      for p in ('AGENTS.md', 'INDEX.md', 'CONTEXT.md', 'src/INDEX.md')))
+
+    def test_a_root_entry_file_marks_an_existing_layout(self):
+        root = self.base / 'claude-only'
+        root.mkdir()
+        (root / 'CLAUDE.md').write_text('# Example\n\nRun the tests before a PR.\n')
+        tool(root, 'src')
+        self.assert_row(root, 'profile existing: would create AGENTS.md', 'FAIL profile existing', 1,
+                        ('ERROR missing AGENTS.md: every profile routes from it',))
+
+    def test_nearer_local_rule_owns_its_subtree_and_siblings_keep_the_root_rule(self):
+        root = self.copy('full-repo')
+        tool(root)
+        tool(root, 'scripts')
+        (root / 'tools/AGENTS.md').write_text('# Tools\n\nThis folder follows the lean repository profile.\n')
+        plan, result = self.assert_row(root, 'profile full: would create scripts/INDEX.md', 'FAIL profile full', 1,
+                                       ('ERROR missing scripts/INDEX.md: the full layout requires it',))
+        self.assertNotIn('tools/INDEX.md', plan.stdout + result.stdout)
+        for out in (plan.stdout, result.stdout):
+            self.assertIn('NOTE override tools/: lean repository profile (tools/AGENTS.md:3)', out)
+
+        root = self.copy('lean-repo', 'override in an existing layout')
+        undeclared(root)
+        (root / 'demo/AGENTS.md').write_text('# Demo\n\nThis folder uses the full layout.\n')
+        plan, result = self.assert_row(root, 'profile existing: would create demo/INDEX.md', 'FAIL profile existing',
+                                       1, ('ERROR missing demo/INDEX.md: the full layout requires it',))
+        self.assertIn('NOTE override demo/: full layout (demo/AGENTS.md:3)', result.stdout)
+        self.assertNotIn('apps/', plan.stdout)
+
+    def test_conflicting_declarations_at_one_scope_ask_and_write_nothing(self):
+        cases = {
+            'one file': ('', 'AGENTS.md', 'This repository follows the full layout.\n', 'AGENTS.md:12'),
+            'two root entry files': ('', 'CLAUDE.md', 'This repository follows the full layout.\n', 'CLAUDE.md:2'),
+            'one folder': ('apps/', 'apps/AGENTS.md',
+                           'This folder follows the full layout.\nThis folder follows the lean repository profile.\n',
+                           'apps/AGENTS.md:1'),
+        }
+        for case, (scope, path, text, where) in cases.items():
+            with self.subTest(case=case):
+                root = self.copy('lean-repo', case)
+                target = root / path
+                append(target, text) if target.exists() else target.write_text(text)
+                before = snapshot(root)
+                for extra in (('--setup',), ()):
+                    r = self.run_check(root, *extra)
+                    self.assertEqual(r.returncode, 2, r.stdout)
+                    self.assertIn(f'ASK conflicting profile declarations for {scope or "the root"}', r.stdout)
+                    self.assertIn(where, r.stdout)
+                    self.assertIn('nothing written', r.stdout)
+                    self.assertNotIn('ERROR', r.stdout)
+                self.assertEqual(snapshot(root), before)
+
+    def test_existing_undeclared_layout_still_fails_a_broken_route(self):
+        root = self.copy('lean-repo')
+        undeclared(root)
+        (root / 'demo/main.py').rename(root / 'demo/renamed.py')
+        r = self.run_check(root)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertRegex(r.stdout, r'ERROR broken-route AGENTS\.md:\d+: route to demo/main\.py does not resolve')
+        self.assertIn('FAIL profile existing: 1 error(s)', r.stdout)
+
+    def test_existing_undeclared_layout_keeps_one_discoverable_fact(self):
+        root = self.copy('lean-repo')
+        undeclared(root)
+        before = snapshot(root)
+        for _ in range(2):
+            self.assertIn('nothing to create', self.run_check(root, '--setup').stdout)
+            self.assertEqual(self.run_check(root, '--remember', FACT).returncode, 0)
+            self.assertEqual(self.run_check(root).returncode, 0)
+        after = snapshot(root)
+        self.assertEqual(sorted(after), sorted(before))
+        self.assertEqual([p for p in before if before[p] != after[p]], ['docs/operating-notes.md'])
+        copies = [p for p in after if FACT in (root / p).read_text(encoding='utf-8', errors='replace')]
+        self.assertEqual(copies, ['docs/operating-notes.md'])
+        self.assertEqual((root / copies[0]).read_text().count(FACT), 1)
 
 
 class InventoryBlock(Scratch):
