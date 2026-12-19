@@ -4,6 +4,23 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
+### Added
+
+- `context-system` adds `scripts/refresh_inventory.py INDEX [--check]`: it rewrites only the delimited generated block of an opted-in index from its declared source glob, keeps authored text and line endings byte for byte, reports a stale block without writing, and refuses authored, undeclared or malformed indexes (T-1123; #266).
+- `system-atlas` adds `references/capability-maturity.md`: record maturity (planned, experimental, implemented, shipped, retired) apart from execution evidence, tag each capability with a monochrome-safe text label carried by stable id through inventory, diagram and findings, and keep only the strongest supported claim when release proof is missing (T-1104; #269).
+- `context-fog-of-war` adds `scripts/generated_reads.py` and `references/generated-reads.md`: classify each read artifact (editable source, generated derivative, distribution artifact, fixture, opaque payload, historical reference) apart from the reason for reading it, flag a detour through a generated bundle only when the task and trace justify it, count returned bytes before the first source event, and abstain on ambiguous intent or missing telemetry (T-1103; #268).
+- `context-system` `entry-files.md` adds a lean repository profile (folder contracts only where a reader needs them, no implicit migration) with authored and generated index roles, a synthetic `fixtures/lean-repo` tree and `tests/test_lean_profile.py`; `icm-architect` points to it (T-1102; #265, #266).
+- `context-system` `check_links.py --fragments` checks local Markdown and HTML fragment links (GitHub-style heading slugs, explicit HTML ids, duplicate ids), drops query strings before path resolution, and marks dynamic targets unverified instead of running scripts, with `tests/test_check_fragments.py` (T-1101; #267).
+- `context-system` `check_links.py --routes [ENTRY]` checks every declared guidance file is reachable from the canonical entry by full path, ends on cycles and reports detached ones, with `tests/test_check_routes.py` (T-1100; #264).
+
+### Fixed
+
+- `system-atlas`: the capability-maturity example's removed-evidence row cites only evidence its inventory lists (T-1141; #341).
+
+Released in marketplace 1.0.59.
+
 ## [0.10.7] - 2026-12-17
 
 ### Changed

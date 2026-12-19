@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.59] - 2026-12-19
+
 ### Fixed
 
 - Gates: `check.sh` runs `rollback_proof`, `cache_probe` (selftest always; browser legs when `CACHE_PROBE_PYTHON` is set), `resource_budget_example` and the two app-as-cli proofs as fast jobs selected by their paths (the dev-tools ones only when dev-tools sits beside sdlc), and `check-design.sh` runs `scripts/test-design-browser.sh` (T-1140; #340).
