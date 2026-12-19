@@ -5,7 +5,9 @@ Run from the repository root: python3 -B -m unittest discover -s plugins/code-pr
 Two clones of one local bare remote stand in for the two accounts; no network call and no remote write. A synthetic
 source repository has an entry file with a documented test command, a topic branch whose one commit adds a test that
 exists nowhere else, a dirty source-only edit and a random private marker kept out of Git. A pickup filled from
-skills/transfer/references/pickup-prompt.md carries the credential-free remote, the branch and the full SHA. A clean
+skills/transfer/references/pickup-prompt.md, its placeholders substituted in place, carries the credential-free remote,
+the branch, the full SHA and fetch, SHA check and checkout steps in that order; a template that lost one of those
+placeholders fails the proof even though the fixture knows the values (#348). A clean
 target clone given a different full SHA stops on the mismatch before any test runs; given the right pickup it fetches,
 matches FETCH_HEAD to the SHA and runs the documented test to exit 0. The marker has zero matches in every pushed object
 and in the pickup, and the source's git status is unchanged. What stays unverified live is listed in targets.md.
@@ -27,10 +29,16 @@ PICKUP_TEMPLATE = HERE.parent / 'skills/transfer/references/pickup-prompt.md'
 CONTROL = os.environ.get('CODE_PROJECTS_TRANSFER_CONTROL', '')
 UNMERGED = re.compile(r'^- Unmerged work.*?: (?P<remote>\S+) (?P<branch>\S+) (?P<sha>[0-9a-f]{40})\b', re.M)
 TEST_LINE = re.compile(r'^Test: `(?P<cmd>[^`]+)`$', re.M)
+UNMERGED_FIELDS = ('[credential-free remote]', '[branch]', '[commit SHA]', '[fetch and checkout steps in a clean copy]')
+STEP_ORDER = ('git fetch origin', 'git rev-parse FETCH_HEAD', 'git checkout --detach FETCH_HEAD')
 
 
 class PickupMismatch(Exception):
     """The fetched commit is not the one the pickup names."""
+
+
+class TemplateFieldMissing(Exception):
+    """The pickup template lost a placeholder the transfer needs."""
 
 
 def git(cwd, *args, env=None):
@@ -48,14 +56,24 @@ def git_env(home):
     return env
 
 
-def fill_pickup(remote, branch, sha):
-    """Fill the reference template: the unmerged-work line holds the remote, branch and SHA; other brackets get stubs."""
-    text = PICKUP_TEMPLATE.read_text(encoding='utf-8')
+def fill_pickup(remote, branch, sha, template=None):
+    """Fill the reference template in place: each transfer placeholder must be present and gets its value; other
+    brackets get stubs. A template that lost a transfer field raises TemplateFieldMissing, whatever the caller knows."""
+    text = PICKUP_TEMPLATE.read_text(encoding='utf-8') if template is None else template
     prompt = re.search(r'```\n(Pick up .*?)```', text, re.S).group(1)
-    line = re.search(r'^- Unmerged work.*$', prompt, re.M).group(0)
-    head = line.split(': [', 1)[0]
-    fetch = f'git clone {remote} target && cd target && git fetch origin {branch} && git checkout --detach FETCH_HEAD'
-    prompt = prompt.replace(line, f'{head}: {remote} {branch} {sha} ({fetch})')
+    steps = (f'git clone {remote} target; cd target; git fetch origin {branch}; '
+             f'test "$(git rev-parse FETCH_HEAD)" = {sha} || stop; git checkout --detach FETCH_HEAD')
+    values = {'[credential-free remote]': remote, '[branch]': branch, '[commit SHA]': sha,
+              '[fetch and checkout steps in a clean copy]': f'({steps})',
+              '[clean checkout and commit]': f'a clean clone of {remote} at {sha or "the commit below"}'}
+    unmerged = re.search(r'^- Unmerged work.*$', prompt, re.M)
+    for field in UNMERGED_FIELDS:
+        if not unmerged or field not in unmerged.group(0):
+            raise TemplateFieldMissing(f'pickup template unmerged-work line lacks {field}')
+    for field, value in values.items():
+        if field not in prompt:
+            raise TemplateFieldMissing(f'pickup template lacks {field}')
+        prompt = prompt.replace(field, value)
     return re.sub(r'\[[^\]\n]*\]', 'demo-item', prompt)
 
 
@@ -67,6 +85,10 @@ def check_pickup(pickup, marker):
     found = UNMERGED.search(pickup)
     if not found:
         raise AssertionError('pickup has no unmerged-work line with remote, branch and full SHA')
+    line = pickup[found.start():pickup.index('\n', found.start())]
+    at = [line.find(step) for step in STEP_ORDER]
+    if -1 in at or at != sorted(at):
+        raise AssertionError('pickup steps are not fetch, then SHA check, then checkout')
     return found['remote'], found['branch'], found['sha']
 
 
@@ -188,6 +210,25 @@ class TransferProof(unittest.TestCase):
         with self.assertRaisesRegex(PickupMismatch, 'no full SHA'):
             pick_up(fill_pickup(self.bare.as_uri(), 'topic/demo', ''), self.root / 'target-nosha', self.env)
         self.assertFalse(self.sentinel.exists())
+
+    def test_template_missing_sha_field_fails(self):
+        template = PICKUP_TEMPLATE.read_text(encoding='utf-8')
+        self.assertIn(' [commit SHA]', template)
+        for broken in (template.replace(' [commit SHA]', ''), template.replace('[commit SHA]', '[commit]')):
+            with self.assertRaisesRegex(TemplateFieldMissing, re.escape('unmerged-work line lacks [commit SHA]')):
+                fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha, template=broken)
+        self.assertEqual(fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha, template=template),
+                         fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha))
+
+    def test_rendered_pickup_orders_fetch_check_checkout(self):
+        pickup = fill_pickup(self.bare.as_uri(), 'topic/demo', self.sha)
+        self.assertNotIn('[', pickup.split('\n- Merged since', 1)[0].split('Start check:', 1)[1])
+        self.assertIn(f'a clean clone of {self.bare.as_uri()} at {self.sha}', pickup)
+        check_pickup(pickup, self.marker)
+        swapped = pickup.replace('git checkout --detach FETCH_HEAD', 'CHECKOUT').replace(
+            'git fetch origin', 'git checkout --detach FETCH_HEAD; git fetch origin').replace('; CHECKOUT', '')
+        with self.assertRaisesRegex(AssertionError, 'not fetch, then SHA check, then checkout'):
+            check_pickup(swapped, self.marker)
 
 
 if __name__ == '__main__':
