@@ -22,4 +22,4 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships skills for 
 - Keep each `SKILL.md` under the size limit in `scripts/check-packaging.py`; move whole sections into `references/` instead of trimming them.
 - Do not ship `.DS_Store`, `__pycache__`, `node_modules` or dated evidence trees.
 
-For any change, run `python3 scripts/check-packaging.py` from the repository root (identity, skill sizes, relative links) and `git diff --check`. Run a skill's own tests (for example `skill-report-card/scripts/test_*.py`) when its scripts change.
+For any change, run `python3 scripts/check-packaging.py` from the repository root (identity, skill sizes, relative links) and `git diff --check`. Run a skill's own tests (for example `skill-report-card/scripts/test_*.py`) when its scripts change. The two `app-as-cli` proofs, `recording_proof.py` and `stale_target_proof.py`, are `check.sh` jobs, so `bash plugins/sdlc/scripts/check.sh --changed <base>` runs the one a change touches.

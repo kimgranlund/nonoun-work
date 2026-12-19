@@ -22,21 +22,22 @@ Usage:
 
 Paths are relative to the repository top. The job map comes from check.sh itself (each `job <tier> <name>
 <command...>` line), so a new job needs no second edit here. Rules, first match per path:
-  - outside plugins/sdlc/ and docs/: nothing
   - docs/: check.py and docs-repo
+  - outside plugins/sdlc/ and docs/: the jobs whose command names the path (`$root/../dev-tools/...`), else nothing
   - scripts/check.sh, scripts/check_pool.py: every job
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, and check.py
-  - skills/ (not a skill script), the plugin's own *.md: check.py and prompt_lint
+  - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint and any job naming the file
   - any other plugins/sdlc/ path: every job
 """
 import fnmatch
 import io
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -142,7 +143,7 @@ class Selector:
         if path.startswith('docs/'):
             return {'check.py', 'docs-repo'}
         if not path.startswith(PREFIX):
-            return set()
+            return set(self.owners(posixpath.relpath(path, PREFIX.rstrip('/'))))
         rel = path[len(PREFIX):]
         if rel in ('scripts/check.sh', 'scripts/check_pool.py'):
             return ALL
@@ -163,7 +164,7 @@ class Selector:
         if rel.startswith('hooks/'):
             return {'hook-selftest', 'hook-live-probe', 'check.py'} | set(self.globbed(rel))
         if rel.startswith('skills/') or ('/' not in rel and ext == '.md'):
-            return {'check.py', 'prompt_lint'}
+            return {'check.py', 'prompt_lint'} | set(own)
         return ALL
 
     def select(self, paths):
@@ -376,6 +377,12 @@ def selftest():
           and len(agent) < n_all, agent)
     skill = s.select([PREFIX + 'skills/chain/SKILL.md'])
     check('skill doc: check.py and prompt_lint', skill == ['check.py', 'prompt_lint'], skill)
+    proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
+    check('skill reference a job names: that job too', proof == ['check.py', 'prompt_lint', 'resource_budget_example'],
+          proof)
+    devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
+    check('outside path a job names: that job only', devtools == ['recording_proof'], devtools)
+    check('outside path no job names: nothing', s.select(['plugins/dev-tools/skills/app-as-cli/SKILL.md']) == [])
     check('union keeps check.sh order', s.select([PREFIX + 'scripts/wtroot.py', 'docs/x.md'])
           == [n for n in s.names if n in set(s.select([PREFIX + 'scripts/wtroot.py'])) | {'check.py', 'docs-repo'}])
 
