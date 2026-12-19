@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1094 | [1094-ui-geometry-superellipse-nesting](https://github.com/kimgranlund/nonoun-work/issues/255) | ui-geometry: measure nested superellipse corners | spike | L3 | P2 | none | 🟡 claimed |
 | T-1095 | [1095-checking-rules-release-artifact](https://github.com/kimgranlund/nonoun-work/issues/270) | checking-rules: verify the packaged artifact through installation | feature | L2 | P1 | none | 🔵 ready |
 | T-1096 | [1096-checks-that-bite-three-examples](https://github.com/kimgranlund/nonoun-work/issues/271) | checks-that-bite: simulated vs native, rollback and retry, harness effects | feature | L2 | P1 | none | 🔵 ready |
 | T-1097 | [1097-architect-contracts-and-permissions](https://github.com/kimgranlund/nonoun-work/issues/272) | architect: contract versions and permission lifecycle | feature | L2 | P1 | none | 🔵 ready |
@@ -22,7 +21,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
 | T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1054 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1055 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -43,9 +42,8 @@ Closed: 1054 done, 31 dropped (git log or .NNNN-* folders)
   - T-1107 brand-guidelines: mark variants, true knockouts and palette proofing (1107-brand-mark-variants-and-palettes)
   - T-1108 brand-methodology-rules: specialist drawing, territories and rollout (1108-brand-methodology-specialists-territories-rollout)
   - T-1109 brand-rubrics: unmeasured recognition apart from failed tests (1109-brand-rubric-unmeasured-recognition)
-- claimed: 1
-  - T-1094 ui-geometry: measure nested superellipse corners (1094-ui-geometry-superellipse-nesting), claimed by nonoun-author 2026-12-18
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1054
+- done: 1055
 - dropped: 31

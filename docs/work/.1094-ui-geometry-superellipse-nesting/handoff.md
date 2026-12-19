@@ -3,7 +3,7 @@ id: T-1094
 issue: 255
 title: "ui-geometry: measure nested superellipse corners"
 type: spike           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,18 @@ Find out, by measurement, whether nested superellipse corners need a shape-depen
 - Section 5 either gains an opt-in paragraph that names its valid range, or the result says why none was added; the round defaults are unchanged (`git diff $SDLC_BASE_SHA -- plugins/design/skills/ui-geometry/scripts/derive.mjs` shows no change to `inward`).
 - `(cd plugins/design/skills/ui-geometry && node --test)` passes.
 - `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` passes.
+
+## Outcome
+
+2026-12-18 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: e713b162399e
+- Changed: see commits
+- Commits: 77a6a0a T-1094: state the floored R 4 case as the floor draws it (verifier fix-now); ef43e2a T-1094: ui-geometry measured opt-in for nested superellipse corners; 44dad41 T-1094: record lane T-1094-t1094
+- Check: 1 The result states the measured gaps per candidate at 1x and 2x, the tolerance, and the Chrome ver...: pass
+- Check: 2 Section 5 gains an opt-in paragraph that names its valid range, and the round defaults are unchan...: pass
+- Check: 3 `(cd plugins/design/skills/ui-geometry && node --test)` passes: pass
+- Check: 4 `bash scripts/check-design.sh --changed $SDLC_BASE_SHA` passes: pass
+- Follow-up: fix-now: plugins/design/skills/ui-geometry/references/equations.md:205 the... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/references/equations.md:205 my... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/references/equations.md:205... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1094-ui-geometry-superellipse-nesting/measure.l... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1094-ui-geometry-superellipse-nesting/measure.m... -> notes.md
