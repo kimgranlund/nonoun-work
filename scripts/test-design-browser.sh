@@ -2,9 +2,10 @@
 # shellcheck disable=SC2034  # variables read inside check()'s eval strings
 # Fast deterministic test of scripts/check-design-browser.sh (T-1136), with no browser: a disposable --skills tree whose
 # every registered check is one stub script, and a fake scratch holding the two files the usage check looks for. The
-# stub reads DESIGN_BROWSER_CHECK, logs each start to exec.log, advances a progress file while it sleeps, and sleeps or
-# fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host window is simulated by sending
-# TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per case; exits 1 on any not ok.
+# stub reads DESIGN_BROWSER_CHECK, logs each start to exec.log (and, with its time, to starts), advances a progress file
+# while it sleeps, and sleeps or fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host
+# window is simulated by sending TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per
+# case and a "# evidence: ..." line per host call (T-1162); exits 1 on any not ok.
 # Usage: bash scripts/test-design-browser.sh   (about a minute; needs node, python3, curl)
 set -u
 
@@ -29,6 +30,7 @@ cat >"$T/stub.mjs" <<'JS'
 import fs from 'node:fs';
 const id = process.env.DESIGN_BROWSER_CHECK, ctl = process.env.STUB_CTL;
 fs.appendFileSync(`${ctl}/exec.log`, `${id}\n`);
+fs.appendFileSync(`${ctl}/starts`, `${Date.now()} ${id}\n`);
 const url = process.argv.find((a) => a.startsWith('http://'));
 if (url) {
   fs.appendFileSync(`${ctl}/urls`, `${url}\n`);
@@ -59,7 +61,7 @@ done
 for p in "$repo"/plugins/design/skills/wireframe-review/scripts/check-*.mjs; do cp "$T/stub.mjs" "$S/wireframe-review/scripts/$(basename "$p")"; done
 for f in inspector-panel/examples/demo.html minimal-system-jig/jig.html token-reference/index.html; do echo '<!doctype html><title>stub</title>' >"$S/ui-kit-inspector/examples/$f"; done
 export STUB_CTL="$T/ctl"
-reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; }
+reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; : >"$STUB_CTL/starts"; }
 reset_ctl
 gate() { bash "$gate" "$T/scratch" --skills "$S" "$@"; }
 # mid_stub <from>: true when the newest stub started after line <from> of exec.log (so by this call) is mid-run: at
@@ -80,32 +82,77 @@ mid_stub() {
 # mid-run", "fallback", or "gate exited during the wait", which is still 124: the call overran its window; empty when
 # the gate ended inside the window), and host appends a "host:" line naming it to <out>.
 HOST_BOUND=5
+GATE=$gate
+ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
+ids_of() { sed -n "s/^$1 .*\[\(.*\)\]\$/\1/p" "$2" | paste -sd, -; }
 host() {
-  local secs=$1 out=$2 p t b="" from st; shift 2
-  from=$(wc -l <"$STUB_CTL/exec.log" | tr -d ' ')
-  HOST_END=""
-  bash "$gate" "$T/scratch" --skills "$S" "$@" >"$out" 2>&1 &
+  local secs=$1 out=$2 p t b="" from froms st="" t0 first; shift 2
+  from=$(wc -l <"$STUB_CTL/exec.log" | tr -d ' '); froms=$(wc -l <"$STUB_CTL/starts" | tr -d ' ')
+  HOST_END=""; t0=$(ms)
+  bash "$GATE" "$T/scratch" --skills "$S" "$@" >"$out" 2>&1 &
   p=$!; sleep "$secs" & t=$!
-  while kill -0 "$p" 2>/dev/null; do
+  while [ -z "$st" ] && kill -0 "$p" 2>/dev/null; do
     if ! kill -0 "$t" 2>/dev/null; then
       [ -n "$b" ] || { sleep "$HOST_BOUND" & b=$!; }
       if mid_stub "$from"; then HOST_END="stub mid-run"; elif ! kill -0 "$b" 2>/dev/null; then HOST_END=fallback; fi
       if [ -n "$HOST_END" ]; then
         kill "$b" 2>/dev/null; wait "$b" 2>/dev/null; kill -TERM "$p"; wait "$p"
-        echo "host: TERM after the $secs s window ($HOST_END)" >>"$out"
-        return 124
+        echo "host: TERM after the $secs s window ($HOST_END)" >>"$out"; st=124
       fi
     fi
-    sleep 0.05
+    [ -n "$st" ] || sleep 0.05
   done
-  wait "$p"; st=$?
-  if kill -0 "$t" 2>/dev/null; then kill "$t" 2>/dev/null; wait "$t" 2>/dev/null; return "$st"; fi
-  [ -z "$b" ] || { kill "$b" 2>/dev/null; wait "$b" 2>/dev/null; }
-  HOST_END="gate exited during the wait"
-  echo "host: the gate exited with $st after the $secs s window, during the wait for a stub (counted as 124)" >>"$out"
-  return 124
+  if [ -z "$st" ]; then
+    wait "$p"; st=$?
+    if kill -0 "$t" 2>/dev/null; then
+      kill "$t" 2>/dev/null; wait "$t" 2>/dev/null
+    else
+      [ -z "$b" ] || { kill "$b" 2>/dev/null; wait "$b" 2>/dev/null; }
+      HOST_END="gate exited during the wait"
+      echo "host: the gate exited with $st after the $secs s window, during the wait for a stub (counted as 124)" >>"$out"; st=124
+    fi
+  fi
+  # The call's evidence line: real elapsed time, status, how the host ended it, how long the first stub took to
+  # start (a startup delay), the ids it started, passed and stopped, and what it left.
+  first=$(tail -n +"$((froms + 1))" "$STUB_CTL/starts" | head -n 1 | cut -d' ' -f1)
+  if [ -n "$first" ]; then first="$((first - t0)) ms after launch"; else first="none (the call started no check)"; fi
+  echo "evidence: exit $st after $(($(ms) - t0)) ms; host: ${HOST_END:-ended inside the $secs s window};" \
+    "first start: $first;" \
+    "started: $(tail -n +"$((from + 1))" "$STUB_CTL/exec.log" | paste -sd, -);" \
+    "passed: $(ids_of ok "$out"); stopped: $(ids_of stop "$out"); $(grep '^left: ' "$out" || echo 'left: none')" >>"$out"
+  echo "# $(tail -n 1 "$out")"
+  return "$st"
 }
 count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
+# recover <results> <tag>: "--only pending --window 8" calls, each under a 10 s host, until one exits 0. The budget is
+# the initial pending inventory (each id the summary does not count ok), and every call must pass at least one new id,
+# so a call that passes none (a stall), any exit but 0 or 3, a host timeout (124) or a spent budget returns 1 at once.
+# $T/<tag>.calls keeps each call's evidence line and the reason it ended; $T/<tag>.stopped lists each id a call
+# stopped at the window (it runs again); $T/<tag>.pending ends with the ids still pending.
+recover() {
+  local res=$1 ev="$T/$2.calls" pend="$T/$2.pending" i=0 budget rc new
+  : >"$ev"; : >"$T/$2.stopped"
+  gate --results "$res" --summary 2>&1 | awk '$1 == "ok" { print $2 }' >"$T/$2.ok"
+  grep -vxFf "$T/$2.ok" "$T/ids" >"$pend"
+  budget=$(wc -l <"$pend" | tr -d ' ')
+  echo "recover: $budget ids pending, so at most $budget calls" >>"$ev"
+  while [ -s "$pend" ]; do
+    i=$((i + 1))
+    [ "$i" -le "$budget" ] || { echo "recover: budget spent after $budget calls; pending: $(paste -sd, - <"$pend")" >>"$ev"; return 1; }
+    host 10 "$T/$2.out" --results "$res" --only pending --window 8; rc=$?
+    echo "call $i: $(grep '^evidence: ' "$T/$2.out")" >>"$ev"
+    sed -n 's/^stop .*\[\(.*\)\]$/\1/p' "$T/$2.out" >>"$T/$2.stopped"
+    sed -n 's/^ok .*\[\(.*\)\]$/\1/p' "$T/$2.out" >"$T/$2.new"
+    new=$(grep -cxFf "$T/$2.new" "$pend")
+    grep -vxFf "$T/$2.new" "$pend" >"$pend.next"; mv "$pend.next" "$pend"
+    case $rc in
+      0 | 3) [ "$new" -gt 0 ] || { echo "recover: stall: call $i exited $rc and passed no pending id" >>"$ev"; return 1; }
+        [ $rc = 3 ] || [ ! -s "$pend" ] || { echo "recover: call $i exited 0 with ids still pending" >>"$ev"; return 1; } ;;
+      *) echo "recover: call $i exited $rc (124: the host ended it; want 0 or 3)" >>"$ev"; return 1 ;;
+    esac
+  done
+  echo "recover: done in $i calls" >>"$ev"
+}
 leftout=$(awk "/^WR_LEFT_OUT='/{f=1} f{n++} f&&/'\$/{exit} END{print n+0}" "$gate")
 
 # 1. One inventory: --list ids are unique and the same for the real and the stub tree; the full invocation runs each once.
@@ -156,19 +203,22 @@ check "the interrupted stub stopped with the call" '[ "$(cat "$STUB_CTL/progress
 check "no usage, launch or dependency error" '! grep -qiE "usage:|cannot find|not found|ERR_MODULE" "$T/w.out"' "$T/w.out"
 gate --results "$T/r1" --summary >"$T/s.out" 2>&1; rc=$?
 check "summary after the window: exit 1, the killed check interrupted, the rest missing" '[ $rc = 1 ] && grep -q "^interrupted .*ended with no record" "$T/s.out" && grep -q "^missing " "$T/s.out"' "$T/s.out"
-for i in 1 2 3 4 5 6; do
-  host 10 "$T/w.out" --results "$T/r1" --only pending --window 8; rc=$?
-  [ $rc = 124 ] && { no "a --window 8 call overran its host window"; break; }
-  [ $rc = 3 ] || break
-done
-check "calls with --window finish the work in the window (last exit 0)" '[ $rc = 0 ]' "$T/w.out"
+# The interrupted stub has stopped, so its 2 s delay can go: recovery then measures the runner, not the plan.
+: >"$STUB_CTL/plan"
+# Negative control: a gate that exits 3 and passes nothing (pending unchanged) fails the recovery at its first call.
+printf '%s\n' '#!/usr/bin/env bash' 'echo "design browser gate: 0 checks, 0 failed, 0s"' 'echo "left: stalled"' 'exit 3' >"$T/stall-gate.sh"
+GATE="$T/stall-gate.sh"; recover "$T/r1" stall; rc=$?; GATE=$gate
+check "a stalled recovery (exit 3, nothing passed) fails at its first call with diagnostics" '[ $rc = 1 ] && grep -q "^recover: stall: call 1 exited 3" "$T/stall.calls" && [ "$(grep -c "^call " "$T/stall.calls")" = 1 ] && grep -q "^call 1: evidence: exit 3 .*first start: none" "$T/stall.calls" && cmp -s "$T/stall.pending" <(grep -vxFf "$T/stall.ok" "$T/ids")' "$T/stall.calls"
+recover "$T/r1" w; rc=$?
+check "calls with --window finish the pending work, each passing a new id, within the pending budget" '[ $rc = 0 ]' "$T/w.calls"
 gate --results "$T/r1" --summary >"$T/s.out" 2>&1; rc=$?
 check "the summary then passes: $total of $total" '[ $rc = 0 ] && grep -q "^design browser summary: $total of $total checks passed" "$T/s.out"' "$T/s.out"
+check "the summary's ok ids are the --list inventory" '[ "$(awk "\$1 == \"ok\" { print \$2 }" "$T/s.out" | sort)" = "$(sort "$T/ids")" ]' "$T/s.out"
 dup=0; for i in $(cat "$T/ids"); do
-  want=1; [ "$i" != "$livid" ] || want=2
-  [ "$(count "$i")" = "$want" ] || dup=1
+  want=$((1 + $(grep -cxF "$i" "$T/w.stopped"))); [ "$i" != "$livid" ] || want=$((want + 1))
+  [ "$(count "$i")" = "$want" ] || { dup=1; echo "    | $i ran $(count "$i") times, want $want" >>"$T/w.calls"; }
 done
-check "each id ran once across the calls, the interrupted one twice" '[ $dup = 0 ]'
+check "each id ran once across the calls, plus once per recorded interruption" '[ $dup = 0 ]' "$T/w.calls"
 
 # 4. Equivalent coverage: the whole inventory in three group calls passes the summary with the full run's ids.
 reset_ctl
@@ -239,8 +289,10 @@ host 12 "$T/o.out" --results "$r3" --only "$a,$b" --window 8; rc=$?
 check "an overlong check alone: exit 1, FAIL over the window, the next check left" '[ $rc = 1 ] && grep -q "^FAIL .*over the window.*\[$a\]" "$T/o.out" && grep -q "^left: $b" "$T/o.out"' "$T/o.out"
 gate --results "$r3" --summary >"$T/s.out" 2>&1; rc=$?
 check "the summary names it over-limit and says splitting cannot help" '[ $rc = 1 ] && grep -qF "over-limit  $a" "$T/s.out" && grep -q "splitting cannot help" "$T/s.out"' "$T/s.out"
-printf '%s sleep 1.5\n%s sleep 6\n%s sleep 1.5\n' "$a" "$b" "$c" >"$STUB_CTL/plan"; : >"$STUB_CTL/exec.log"
+# The first check finishes at once, so the second starts well before the deadline and runs past it.
+printf '%s sleep 20\n' "$b" >"$STUB_CTL/plan"; : >"$STUB_CTL/exec.log"
 host 12 "$T/o.out" --results "$r3" --only "$a,$b,$c" --window 8; rc=$?
+check "launch order: the first check, then the second, and the third never started" '[ "$(paste -sd, - <"$STUB_CTL/exec.log")" = "$a,$b" ]' "$T/o.out"
 check "a suite over the window: exit 3, the check after others stopped, the rest left" '[ $rc = 3 ] && grep -q "^ok .*\[$a\]" "$T/o.out" && grep -q "^stop .*\[$b\]" "$T/o.out" && grep -q "^left: $b,$c" "$T/o.out" && grep -q "^next: .*--only pending" "$T/o.out"' "$T/o.out"
 gate --results "$r3" --summary >"$T/s.out" 2>&1
 check "the summary names it interrupted (the call ran out), not over-limit" 'grep -qF "interrupted $b" "$T/s.out" && grep -q "the call ran out" "$T/s.out" && ! grep -q "^over-limit" "$T/s.out"' "$T/s.out"
