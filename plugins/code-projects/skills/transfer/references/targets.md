@@ -54,6 +54,8 @@ Nothing account-bound moves. The repository does, if the new account can reach i
 
 Check clone access and the instructions mirror. Only test a branch push or draft PR with explicit authorization for that repository. Otherwise record write access as unverified.
 
+Proof status (2026-12-19): the pickup route for this target is proven only in simulation, two clones of one local bare remote (`tests/test_transfer_proof.py`); a second account, its push access, PR creation and connectors stay unverified live.
+
 ## To a fresh session
 
 Same host, same account: a thread that grew too long, a different model, a new thread for the next phase. Host parts stay where they are, so only the session layer moves.
