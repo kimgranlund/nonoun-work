@@ -6,22 +6,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1090 | [1090-ui-colors-host-contrast](https://github.com/kimgranlund/nonoun-work/issues/251) | ui-colors: contrast against light and dark hosts | feature | L2 | P2 | none | 🟡 claimed |
-| T-1091 | [1091-interaction-async-ownership](https://github.com/kimgranlund/nonoun-work/issues/252) | ui-interaction-dev: guard async results and timers by ownership | feature | L2 | P2 | none | 🟡 claimed |
 | T-1093 | [1093-ui-geometry-narrow-panels](https://github.com/kimgranlund/nonoun-work/issues/254) | ui-geometry: narrow panels stable under long labels and feedback | feature | L2 | P2 | none | 🟡 claimed |
 | T-1094 | [1094-ui-geometry-superellipse-nesting](https://github.com/kimgranlund/nonoun-work/issues/255) | ui-geometry: measure nested superellipse corners | spike | L3 | P2 | none | 🟡 claimed |
 
-Closed: 1051 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1052 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 4
+- claimed: 3
   - T-1090 ui-colors: contrast against light and dark hosts (1090-ui-colors-host-contrast), claimed by nonoun-author 2026-12-18
-  - T-1091 ui-interaction-dev: guard async results and timers by ownership (1091-interaction-async-ownership), claimed by nonoun-author 2026-12-18
   - T-1093 ui-geometry: narrow panels stable under long labels and feedback (1093-ui-geometry-narrow-panels), claimed by nonoun-author 2026-12-18
   - T-1094 ui-geometry: measure nested superellipse corners (1094-ui-geometry-superellipse-nesting), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1051
+- done: 1052
 - dropped: 31

@@ -739,3 +739,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/skills/ui-geometry/scripts/icons.test.mjs:7-9 computes the caret numbers in the test itself, with only S, I and b read from derive(). The doc's table values are not read from the test, so the doc could drift without a red test. Acceptable for the "derive.mjs-backed or fixture" wording.
 - note: issue #248 also asks for a cross-reference from brand icon guidance. The ticket's Do and criteria do not include it, so it is not judged here.
+
+## T-1091: ui-interaction-dev: guard async results and timers by ownership (2026-12-18)
+
+- note: `redck.py deviations` printed no process deviation lines.
+- note: the `async.invalidate` record states no phase-only control exists for close; the rule's evidence is honest about that, and the criterion asks the control only for the phase-only guard overall.
