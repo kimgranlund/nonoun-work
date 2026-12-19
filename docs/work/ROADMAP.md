@@ -9,20 +9,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1153 | [1153-rename-aware-checks](https://github.com/kimgranlund/nonoun-work/issues/353) | bug: gates: check both paths of renamed files | bug | L2 | P3 | none | 🟡 claimed |
 | T-1154 | [1154-shellcheck-pipefail](https://github.com/kimgranlund/nonoun-work/issues/354) | chore: sdlc: fix ShellCheck 0.12 pipefail warnings | chore | L2 | P3 | none | 🟡 claimed |
 | T-1155 | [1155-archive-light-merge-lane](https://github.com/kimgranlund/nonoun-work/issues/355) | docs: archive the built light-merge-lane plan | chore | L1 | P2 | none | 🟡 claimed |
-| T-1156 | [1156-split-sdlc-specs](https://github.com/kimgranlund/nonoun-work/issues/356) | docs: split docs/specs/sdlc into topic subfolders | chore | L2 | P2 | none | 🔵 ready |
+| T-1156 | [1156-split-sdlc-specs](https://github.com/kimgranlund/nonoun-work/issues/356) | docs: split docs/specs/sdlc into topic subfolders | chore | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1112 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 1
-  - T-1156 docs: split docs/specs/sdlc into topic subfolders (1156-split-sdlc-specs)
-- claimed: 4
+- ready: 0
+- claimed: 5
   - T-1152 bug: code-projects: stop pickup on a commit mismatch (1152-pickup-checkout-guard), claimed by nonoun-author 2026-12-19
   - T-1153 bug: gates: check both paths of renamed files (1153-rename-aware-checks), claimed by nonoun-author 2026-12-19
   - T-1154 chore: sdlc: fix ShellCheck 0.12 pipefail warnings (1154-shellcheck-pipefail), claimed by nonoun-author 2026-12-19
   - T-1155 docs: archive the built light-merge-lane plan (1155-archive-light-merge-lane), claimed by nonoun-author 2026-12-19
+  - T-1156 docs: split docs/specs/sdlc into topic subfolders (1156-split-sdlc-specs), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1112
