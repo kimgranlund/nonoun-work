@@ -88,3 +88,44 @@ The variable that bites is whether the export hits the network. Make the export 
 rises to 2. If the server count stays at 1, the counter is not wired to the export path and
 the check examines nothing. Run B's interception is not a valid negative control, because it
 breaks the cache from the harness side and leaves the product unchanged.
+
+## Runnable probe
+
+[`cache_probe.py`](../scripts/cache_probe.py) runs sections 1 and 2 and the negative control in real
+browsers. It is opt-in and stays out of every standard gate: it needs an external Python Playwright
+installation, binds 127.0.0.1 on an assigned port and loads nothing remote. Each leg uses a fresh
+browser context and a fresh server: A (routing off), B (pass-through routing set before warm-up),
+A2 (A again after B) and the control (routing off, export forced to the network with
+`cache: 'reload'`). The export is a synthetic stand-in, `fetch` with `mode: 'same-origin'` and
+`cache: 'only-if-cached'`, that omits a missed asset with a warning naming it.
+
+```bash
+python3 -m venv "$TMPDIR/pw" && "$TMPDIR/pw/bin/pip" install playwright
+"$TMPDIR/pw/bin/python" -m playwright install chromium firefox webkit
+"$TMPDIR/pw/bin/python" -B "${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/scripts/cache_probe.py" --json "$TMPDIR/cache-probe.json"
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/scripts/cache_probe.py" selftest
+```
+
+It prints, per engine and leg, the engine version, headless setting, routing, cache mode, server
+counts after warm-up, before and after the export, the exported assets, warnings and a verdict:
+PASS, FAIL (a count rose or bytes differ), UNOBSERVED (warm.png missed the cache with no extra
+request), INCONCLUSIVE (warm-up not 1/1) or UNSUPPORTED (the engine could not run the leg). An
+engine that cannot launch is named as SKIPPED. It then prints whether the control bit, an
+attribution (`harness effect` only when A and A2 both pass and B differs; `baseline unexpected`
+otherwise, never blamed on routing alone) and a teardown check (browser disconnected, each port
+refuses connections, each server thread ended). Exit 0: at least one engine ran, every control bit
+and teardown held. Exit 1: a control did not bite, or teardown failed. Exit 3: Playwright is not
+importable or every engine skipped; that is unverified, not a pass.
+
+One recorded run, 2026-12-18, Python Playwright 1.60.0, headless, macOS arm64:
+
+| Engine | A | B | A2 | Control (reload) | Attribution |
+| --- | --- | --- | --- | --- | --- |
+| Chromium 148.0.7778.96 | PASS, warm only, 1/1 | UNOBSERVED, neither, 1/1 | PASS, 1/1 | FAIL, 2/2, bites | harness effect |
+| Firefox 150.0.2 | PASS, warm only, 1/1 | UNOBSERVED, neither, 1/1 | PASS, 1/1 | FAIL, 2/2, bites | harness effect |
+| WebKit 26.4 | UNOBSERVED, neither, 1/1 | FAIL, both, 2/2 | UNOBSERVED, 1/1 | FAIL, 2/2, bites | baseline unexpected |
+
+These are one run's outcomes, not expectations: rerun the probe for the engine and version a claim
+covers. Still unverified: headed mode, any other engine or Playwright version, the cause of
+WebKit's baseline miss, and a real packaged export (the probe measures cache-only retrieval
+through `fetch`, not a product's export code).
