@@ -92,14 +92,33 @@ breaks the cache from the harness side and leaves the product unchanged.
 ## Runnable probe
 
 [`cache_probe.py`](../scripts/cache_probe.py) runs sections 1 and 2 and the negative control in real
-browsers. Its browser legs are opt-in: the `cache_probe` job of `check.sh` runs `cache_probe.py gate`,
-which runs the selftest and then the chromium probe under `$CACHE_PROBE_PYTHON`, and prints `skip:` when
-no Playwright is importable there. The probe needs an external Python Playwright
-installation, binds 127.0.0.1 on an assigned port and loads nothing remote. Each leg uses a fresh
+browsers. The `cache_probe` job of `check.sh` runs `cache_probe.py gate`, which runs the selftest and
+then the chromium probe, and prints `skip:` when no Playwright is importable there. The probe needs an
+external Python Playwright installation, binds 127.0.0.1 on an assigned port and loads nothing remote. Each leg uses a fresh
 browser context and a fresh server: A (routing off), B (pass-through routing set before warm-up),
 A2 (A again after B) and the control (routing off, export forced to the network with
 `cache: 'reload'`). The export is a synthetic stand-in, `fetch` with `mode: 'same-origin'` and
 `cache: 'only-if-cached'`, that omits a missed asset with a warning naming it.
+
+### Which interpreter runs the browser legs
+
+`gate` runs the chromium probe under `$CACHE_PROBE_PYTHON` when it is set and under the interpreter
+that started `gate` (`sys.executable`) when it is not. The variable is an override, not a switch: it
+is not required. `check.sh` starts `gate` with `python3`, so the browser legs run whenever that
+`python3` can import Playwright with a Chromium installed, and skip when it cannot. Set the variable
+to point the legs at a venv when `python3` has no Playwright.
+
+| Case | Command | Result |
+|---|---|---|
+| Unset, Playwright in the running interpreter | `env -u CACHE_PROBE_PYTHON "$PW_PY" "$PROBE" gate` | selftest, then the chromium legs (`chromium 148.0.7778.96 headless=True`, `control bites: yes`); exit 0 |
+| Override, working interpreter | `CACHE_PROBE_PYTHON="$PW_PY" "$EMPTY_PY" "$PROBE" gate` | the same legs, run under `$PW_PY`; exit 0 |
+| Override, no Playwright | `CACHE_PROBE_PYTHON="$EMPTY_PY" "$PW_PY" "$PROBE" gate` | selftest, `cache_probe: UNSUPPORTED ... nothing ran, result unverified`, then `skip: cache_probe browser legs: no runnable Playwright chromium in <py> ...`; exit 0 |
+| Probe alone, no Playwright | `"$EMPTY_PY" "$PROBE" --engines chromium` | the `UNSUPPORTED` message; exit 3 |
+
+Exit 3 is the probe's own code for "nothing ran, unverified". `gate` turns exactly that code into the
+printed `skip:` line and exits 0, so a passing job can mean the selftest only: browser behavior is
+unverified, not confirmed. Read the job's output for `skip:` before counting the browser legs as run.
+Measured on `05513dd71` with Playwright 1.60.0.
 
 ```bash
 python3 -m venv "$TMPDIR/pw" && "$TMPDIR/pw/bin/pip" install playwright
