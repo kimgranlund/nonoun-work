@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- sdlc: `bench-summary.sh` and `run.sh` pass ShellCheck 0.12 (SC2337) as well as 0.11, with fixtures for exact-pass counting and lane decisions (T-1154).
 - code-projects: the `transfer` pickup prompt shows the SHA-guarded fetch and detached checkout, and the transfer proof reads that chain from the reference (T-1157).
 - docs: `docs/specs/sdlc/` splits the two solo-lane specs into `solo-lane/`, keeping 12 documents at the top (T-1156).
 - docs: the built light-merge-lane plan moved to `docs/archive/` as superseded by `references/sdlc-internals.md` (T-1155).
