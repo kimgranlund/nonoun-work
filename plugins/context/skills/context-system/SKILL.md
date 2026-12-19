@@ -88,6 +88,7 @@ Python 3.9+; run by path from the skill root. Standard library only. Vocabulary 
 | `python3 scripts/validate.py --root CORPUS --profile PROFILE` | Optional JSON descriptors and routing profile ([contracts](references/routing/contracts.md)) |
 | `python3 scripts/replay.py --root CORPUS --profile P --suite S --out NEW.json` | Authored route replay; `replay.py compare` diffs two runs ([evaluation](references/routing/evaluation.md)) |
 | `python3 scripts/refresh_profile.py --root CORPUS --profile P [--check]` | Records each source's present hash in the profile after a deliberate edit |
+| `python3 scripts/refresh_inventory.py INDEX [--check]` | Rewrites only the generated block of a declared generated index from its source glob, leaving authored text byte for byte; `--check` writes nothing and exits 1 on a stale block, naming the repair command; an authored, undeclared or malformed index is refused ([index roles](references/routing/entry-files.md#index-roles)) |
 
 Worked examples: [routing corpus](examples/worked-corpus/README.md), [UI catalog model](examples/ui-catalog.md).
 
