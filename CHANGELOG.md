@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `context`: `context-system` `entry-files.md` adds a lean repository profile (folder contracts only where a reader needs them, no implicit migration) with authored and generated index roles, a synthetic `fixtures/lean-repo` tree and `tests/test_lean_profile.py`; `icm-architect` points to it (T-1102; #265, #266).
 - `brand-design`: `make-brand-guidelines` adds a rendered comparison mode (four drawings at fixed sizes and backgrounds with text equivalents, one variable held per domain) and keeps each shown proof under a stable id and revision in the ledger, so a resumed session names the exact proof; a verification now has to cover every live entry of its domain (T-1106; #281).
 - `sdlc`: `architect` adds `references/contract-compatibility.md` (a preserve, degrade, migrate or reject matrix per versioned-contract case with frozen legacy fixtures) and `references/permission-lifecycle.md` (grants through denial, cancellation, revocation and cleanup failure), linked from `decompose` and `build` (T-1097; #258, #262).
 - `brand-design`: the guidelines ledger tracks each domain by state (started, specified, verified) with a capture spec per domain, deferrals with a reason, and verifications that need linked evidence and go stale when an entry they cover is superseded; coverage lists open decisions so a resumed session continues from them (T-1105; #280).
