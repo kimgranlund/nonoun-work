@@ -146,7 +146,7 @@ Every jig meets the jig contract, so a person, a script or another agent can che
 | `window.jig.changeSet()` | Function | Returns the current change set. It is valid at all times and has no changes at load. |
 | `window.jig.importSet(text)` | Function | Takes the JSON, or a prompt that holds it in a fenced block. Returns an array of refusal reasons, empty when applied. A refusal applies nothing. |
 
-Two scripts ship with the skill. Both paths are relative to the skill folder.
+Two scripts check a jig. Both paths are relative to the skill folder.
 
 ```
 node scripts/check-jig.mjs <page.html or http URL> [--save <file>]
@@ -181,3 +181,14 @@ The eight checks, in order:
 The `edit` check looks for a control that is, or contains, `input[type=number]` or `[role=spinbutton]`. Give every jig at least one number constant of that shape, so `edit`, the three import checks and `view` run. With `--save`, the change set captured by `edit` is written to the file, ready for the validator.
 
 A jig is done when the checker exits 0 with no `skip` line, the kind reference's Done when list holds, and the report names every gap.
+
+## Checking a token reference
+
+A token reference page can look complete while one token is missing and another is listed twice: the totals match. [scripts/check-token-inventory.mjs](scripts/check-token-inventory.mjs) compares the page with its source, apart from the jig checks:
+
+```
+node scripts/check-token-inventory.mjs <page.html or http URL>
+node scripts/check-token-inventory.mjs --fixtures
+```
+
+The scope is every custom property in the `data-token-source` stylesheet (palette steps, aliases, theme overrides), minus the names in `data-token-exclude`. Rows (`data-token`) are counted, never deduplicated, and samples inside `data-token-example` never count. It fails a missing, duplicated or undeclared row, a row in the wrong group (from the source's `/* group: */` comments), a shown value that differs from the token resolved in each mounted theme, a copy that is not exactly `var(--name)`, and a component whose `data-token-requires` property does not move when its token does. The script's header lists the markers. [examples/token-reference/index.html](examples/token-reference/index.html) passes; `--fixtures` runs it and six defect cases from [scripts/fixtures/token-inventory.json](scripts/fixtures/token-inventory.json), each starting clean. Exit codes are those of `check-jig.mjs`.

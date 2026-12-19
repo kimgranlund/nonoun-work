@@ -1,0 +1,26 @@
+/* The component the reference demonstrates. It reads its colours and spacing only from semantic tokens. */
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+  color: var(--text);
+  font: 14px / 1.4 system-ui, sans-serif;
+}
+
+.chip {
+  display: inline-block;
+  padding: var(--unit) var(--gap);
+  border-radius: calc(var(--unit) * 2);
+  background-color: var(--surface-raised);
+  color: var(--text);
+}
+
+.ref td,
+.ref th {
+  padding: var(--unit) var(--gap);
+  text-align: start;
+}
+
+.ref code {
+  font-family: ui-monospace, monospace;
+}
