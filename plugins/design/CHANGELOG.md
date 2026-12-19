@@ -4,6 +4,15 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-18
+
+### Added
+
+- `ui-geometry`: a native select's caret in the trailing icon slot and icon export by display size and density, with `scripts/icons.test.mjs` (T-1089); narrow panels stable under long labels and changing feedback, with `scripts/check-narrow-panel.mjs` (T-1093); a measured opt-in for nested superellipse corners in section 5 (T-1094).
+- `ui-colors`: Host contrast, checked on light, dark and overriding hosts, with two negative controls in `scripts/check.mjs` (T-1090).
+- `ui-interaction-dev`: the `async` area, ownership guards for results and feedback timers, with `scripts/async-ownership.test.mjs` (T-1091).
+- `explore-variants`: `references/combine.md`, a worked example for a `combine` request (T-1092).
+
 ## [0.13.3] - 2026-12-18
 
 ### Fixed

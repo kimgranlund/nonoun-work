@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.58] - 2026-12-18
+
 ### Added
 
 - `design`: `ui-geometry` section 5 adds an opt-in for nested continuous corners, r′ = (R − b) − c(K)·p for `corner-shape: superellipse(K)`, measured in headless Chrome with its tolerance, valid range and `@supports` fallback; round defaults are unchanged (T-1094; #247).
