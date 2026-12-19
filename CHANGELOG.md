@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `tickets.py check` no longer suggests closing an open ticket because of its own lane registration or lane cleanup commit; a lane record counts only when it touches lane bookkeeping files, so a real fix with similar wording still warns with its own SHA (T-1137; #337).
 - `code-projects`: setup and the context check resolve the profile once, from closed affirmative declarations, so a negated or incidental mention no longer selects a profile, an existing undeclared layout is kept as it is with nothing created, and conflicting declarations at one scope ask instead of writing (T-1132; #332).
 - `code-projects`: the context profile check validates only the rows inside a generated inventory's marked block, counts files only, and reports malformed markers, so authored links outside the block no longer read as drift and a real stale block still fails (T-1131; #331).
 - `design`: `fill-worksheet` gives each field a revision (an explicit `revision`, else a hash of its kind, label and options) saved with its answer; a draft answer whose field changed is held with Recover and Discard instead of being restored, exported or counted, and a reused option id no longer exports the new option text as approved (T-1124; #323).
