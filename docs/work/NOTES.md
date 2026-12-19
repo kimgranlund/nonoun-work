@@ -1304,3 +1304,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1159: bug: code-projects: preserve literal branch names in pickup (2026-12-19)
 
 - note: test_fixed_fetch_argument_fails_the_second_branch mutates the template inside the test, so it proves the second-branch check catches that mutation, not that the reference file is unmutated; the published-chain test guards the file, as my reference-file mutation showed (T-1159-t1159:plugins/code-projects/tests/test_transfer_proof.py).
+
+## T-1160: bug: sdlc: count canonical verifier results in benchmarks (2026-12-19)
+
+- note: handoff.md lacks the implementation plan its criterion 3 refers to; the plan gates came from the plan comment on issue #360 (criteria #4 to #7). Verification results are not yet posted on #360 (the plan asks for it); that is the parent's step.
