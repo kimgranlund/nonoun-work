@@ -83,6 +83,12 @@ reply, the explicit receiver accepts exactly one valid reply in both, and every 
 check holds. Without the scratch project it prints `skip:` and exits 0: the frame behavior is then
 unverified, as for the extension example.
 
+Every wait in the script uses one timeout, 15000 ms by default. On a loaded host raise it with
+`VERIFY_FRAMES_TIMEOUT_MS=30000 node scripts/verify-frames.mjs <scratch>`. A reply that never comes
+still fails, after that timeout, with a line `FAIL: timed out after <ms> ms waiting for: <step>` that
+names the step. To see the failure path, set the variable tiny (`VERIFY_FRAMES_TIMEOUT_MS=1`): a wait
+fails and the output names it. A value that is not a positive number falls back to the default.
+
 ## Report simulated and native evidence apart
 
 Use the fields of [evidence-record.md](evidence-record.md) that apply (command, browser, launch),
