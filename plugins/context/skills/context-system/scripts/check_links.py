@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check that every link and every path a corpus names resolves, and that every shipped file is named somewhere.
 
-Usage: check_links.py [--root DIR] [--skip DIR,DIR] [--orphans DIR,DIR] [--also DIR,DIR] [--routes [ENTRY]] [--strict]
+Usage: check_links.py [--root DIR] [--skip DIR,DIR] [--orphans DIR,DIR] [--also DIR,DIR] [--routes [ENTRY]] [--fragments]
+                      [--strict]
 
 Three rules over the text files under --root (default: the current directory):
 
@@ -25,7 +26,8 @@ unreferenced may still have such a reader; `check_move.py --consumers DIR` searc
 Files under tests, fixtures and evals hold deliberate bad cases: their text is not scanned and they are not checked as
 orphans, but a file they name counts as named.
 
-Links with a scheme (https:, mailto:) and bare #anchors are not checked. A path holding a placeholder (<, >, *, {)
+Links with a scheme (https:, mailto:) are not checked, and fragments only with --fragments. A query is dropped
+before a link's path resolves. A path holding a placeholder (<, >, *, {)
 is not checked. --skip names directories to leave out entirely (default: .git, __pycache__, node_modules).
 --also names top-level directories that are not under the root but whose paths must still not be written, such as the
 folders a package leaves out.
@@ -45,8 +47,29 @@ A link to any other file (source, a README, a fixture) is an endpoint: it must e
 
 Static reachability shows a route exists; it is not evidence that a fresh agent followed it (run a route trial).
 
+--fragments (opt-in) checks the #fragment of every local link in a Markdown file (outside code fences and inline code
+spans, so literal examples stay inert) and of every <a>/<area> href in an HTML file (.html, .htm). A same-page link
+(#apply) is checked against its own file; a query (page.html?tab=2#apply) is dropped before the path resolves; a
+fragment matches as written or percent-decoded, case-sensitive. Static targets only: no page script is ever run.
+
+  Markdown targets: each ATX or setext heading gets the GitHub-style slug of its text (links and images reduced to
+  their text, inline HTML tags dropped, lowercased, every character that is not a letter, digit, underscore, hyphen
+  or space removed, each space turned into a hyphen); a repeated slug gets -1, -2 and so on in document order. An
+  inline HTML id or name attribute outside a code fence is an anchor too.
+  HTML targets: every id attribute, the name of an <a>, and #top. Markup inside <script>, comments and escaped
+  text (&lt;a id=...&gt;) is not an element and names no anchor.
+
+  broken-fragment      A fragment the static target does not define, or a fragment link from HTML to a file that
+                       does not exist. The line names the referring file and line, the target path and the fragment.
+  duplicate-id         An HTML file that gives two elements one id: a link to it is ambiguous.
+  unverified-fragment  (warning) A fragment the scanner cannot settle statically: the target is not Markdown or HTML,
+                       it is a text fragment (#:~:text=), or the HTML page runs scripts that may create the id.
+  runtime-fragment     (note, never fails) The page declares that a runtime check covers its dynamic anchors, with
+                       <meta name="check-links:runtime-anchors" content="PATH">; PATH resolves from the page, then the
+                       root. A PATH that names no file is an unverified-fragment warning instead.
+
 Each finding is one line: SEVERITY RULE FILE:LINE: problem. Fix: fix.
-Exit 0 when there are no errors (warnings allowed unless --strict), 1 on errors, 2 when --root cannot be read.
+Exit 0 when there are no errors (warnings allowed unless --strict; notes never count), 1 on errors, 2 when --root cannot be read.
 Standard library only; runs on Python 3.9.
 """
 import argparse
@@ -54,7 +77,9 @@ import os
 import re
 import sys
 from collections import namedtuple
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 
 TEXT = {'.md', '.py', '.yaml', '.yml', '.json', '.txt', '.toml'}
 SKIP = ('.git', '__pycache__', 'node_modules')
@@ -99,7 +124,7 @@ def check(root, skip=SKIP, orphans=None, also=()):
             where = f'{rel}:{n}'
             if f.suffix == '.md':
                 for m in LINK.finditer(line):
-                    target = m.group(1).split('#')[0]
+                    target = m.group(1).split('#')[0].split('?')[0]
                     if not target or re.match(r'[a-z][a-z0-9+.-]*:', target, re.I) or PLACEHOLDER.search(target):
                         continue
                     if (f.parent / target).exists():
@@ -156,7 +181,7 @@ def guidance_links(path):
         if fenced:
             continue
         for m in LINK.finditer(line):
-            target = m.group(1).split('#')[0]
+            target = m.group(1).split('#')[0].split('?')[0]
             if target and not re.match(r'[a-z][a-z0-9+.-]*:', target, re.I) and not PLACEHOLDER.search(target):
                 yield n, target
 
@@ -194,6 +219,152 @@ def check_routes(root, entry='AGENTS.md', skip=SKIP, fixtures=FIXTURES):
     return findings
 
 
+PAGES = {'.md': 'markdown', '.markdown': 'markdown', '.html': 'html', '.htm': 'html'}
+RUNTIME_META = 'check-links:runtime-anchors'
+CODE_SPAN = re.compile(r'(`+).+?\1')
+ATX = re.compile(r'^ {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$')
+SETEXT = re.compile(r'^ {0,3}(?:=+|-+)[ \t]*$')
+INLINE_ANCHOR = re.compile(r'<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*["\']([^"\']+)["\']')
+Page = namedtuple('Page', 'anchors ids scripts runtime hrefs')
+
+
+class _Html(HTMLParser):
+    """Static markup only: script bodies are data, never run, and name no element."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids, self.names, self.hrefs, self.scripts, self.runtime = {}, set(), [], False, None
+
+    def handle_starttag(self, tag, attrs):
+        a, line = dict(attrs), self.getpos()[0]
+        if tag == 'script':
+            self.scripts = True
+        if a.get('id'):
+            self.ids.setdefault(a['id'], []).append(line)
+        if tag == 'a' and a.get('name'):
+            self.names.add(a['name'])
+        if tag in ('a', 'area') and a.get('href'):
+            self.hrefs.append((line, a['href']))
+        if tag == 'meta' and a.get('name') == RUNTIME_META and a.get('content'):
+            self.runtime = a['content']
+
+
+def slug(text):
+    """GitHub-style heading slug; see the --fragments rules in the module docstring."""
+    text = re.sub(r'!?\[([^\]]*)\]\([^)]*\)', r'\1', text)
+    text = re.sub(r'<[^>]+>', '', text).strip().lower()
+    return re.sub(r'[^\w\- ]', '', text).replace(' ', '-')
+
+
+def markdown_lines(text):
+    """Yield (line number, line) outside code fences."""
+    fenced = False
+    for n, line in enumerate(text.split('\n'), 1):
+        if line.lstrip().startswith('```'):
+            fenced = not fenced
+            continue
+        if not fenced:
+            yield n, line
+
+
+def markdown_anchors(text):
+    anchors, occurrences, prev = set(), {}, ''
+    for _, line in markdown_lines(text):
+        m = ATX.match(line)
+        heading = (m.group(1) or '') if m else (prev if prev.strip() and SETEXT.match(line) and not ATX.match(prev) else None)
+        if heading is not None:
+            base = result = slug(heading)
+            while result in occurrences:  # github-slugger: a repeat gets -1, -2, ...
+                occurrences[base] += 1
+                result = f'{base}-{occurrences[base]}'
+            occurrences[result] = 0
+            anchors.add(result)
+        anchors.update(INLINE_ANCHOR.findall(CODE_SPAN.sub('', line)))
+        prev = '' if heading is not None else line
+    return anchors
+
+
+def read_page(path, kind):
+    text = path.read_text(encoding='utf-8', errors='replace')
+    if kind == 'markdown':
+        return Page(markdown_anchors(text), {}, False, None, [])
+    parser = _Html()
+    parser.feed(text)
+    parser.close()
+    return Page(set(parser.ids) | parser.names | {'top'}, parser.ids, parser.scripts, parser.runtime, parser.hrefs)
+
+
+def check_fragments(root, skip=SKIP):
+    """Check each local link's #fragment against the static anchors of its Markdown or HTML target."""
+    findings, pages = [], {}
+
+    def page(p):
+        if p not in pages:
+            pages[p] = read_page(p, PAGES[p.suffix.lower()])
+        return pages[p]
+
+    for f in files_under(root, skip):
+        rel, kind = f.relative_to(root), PAGES.get(f.suffix.lower())
+        if kind is None or rel.parts[0] in EXAMPLES:
+            continue
+        if kind == 'markdown':
+            text = f.read_text(encoding='utf-8', errors='replace')
+            links = [(n, m.group(1)) for n, line in markdown_lines(text) for m in LINK.finditer(CODE_SPAN.sub('', line))]
+        else:
+            links = page(f).hrefs
+            for anchor, lines in sorted(page(f).ids.items()):
+                if len(lines) > 1:
+                    findings.append(Finding('ERROR', 'duplicate-id', f'{rel}:{lines[1]}',
+                                            f'id "{anchor}" is defined {len(lines)} times (lines {", ".join(map(str, lines))}): '
+                                            f'a link to #{anchor} is ambiguous.', 'give each element its own id.'))
+        for n, raw in links:
+            if '#' not in raw or re.match(r'[a-z][a-z0-9+.-]*:', raw, re.I) or PLACEHOLDER.search(raw):
+                continue
+            path, frag = raw.split('#', 1)
+            path = path.split('?')[0]
+            if not frag:
+                continue
+            where, shown = f'{rel}:{n}', f'{path or rel.name}#{frag}'
+            dest = f if not path else Path(os.path.normpath(f.parent / path))
+            if path and not dest.exists():
+                dest = Path(os.path.normpath(f.parent / unquote(path)))
+            if not dest.exists():
+                if kind == 'html':  # a Markdown link to a missing file is already a broken-link
+                    findings.append(Finding('ERROR', 'broken-fragment', where, f'link to {shown}: {path} does not exist.',
+                                            'point it at the file\'s present path, or remove the link.'))
+                continue
+            target = os.path.relpath(dest, root)
+            if not dest.is_file() or dest.suffix.lower() not in PAGES or frag.startswith(':~:'):
+                findings.append(Finding('WARNING', 'unverified-fragment', where,
+                                        f'link to {shown}: fragments are checked only in Markdown and HTML targets, and text fragments (#:~:) not at all.',
+                                        'link the file without a fragment, or check the destination by hand.'))
+                continue
+            pg = page(dest)
+            if frag in pg.anchors or unquote(frag) in pg.anchors:
+                continue
+            if pg.runtime:
+                check_file = next((c for c in (dest.parent / pg.runtime, root / pg.runtime) if c.exists()), None)
+                if check_file is not None:
+                    findings.append(Finding('NOTE', 'runtime-fragment', where,
+                                            f'link to {shown}: {target} has no static anchor "{frag}"; its runtime check '
+                                            f'{os.path.relpath(check_file, root)} covers dynamic anchors.',
+                                            'nothing here; run that check to settle it.'))
+                else:
+                    findings.append(Finding('WARNING', 'unverified-fragment', where,
+                                            f'link to {shown}: the runtime check {pg.runtime} that {target} names does not exist.',
+                                            f'point the {RUNTIME_META} meta at the check\'s present path.'))
+            elif pg.scripts:
+                findings.append(Finding('WARNING', 'unverified-fragment', where,
+                                        f'link to {shown}: {target} has no static anchor "{frag}" and runs scripts that may create it.',
+                                        f'give the element a static id, or declare a runtime check with '
+                                        f'<meta name="{RUNTIME_META}" content="PATH">.'))
+            else:
+                findings.append(Finding('ERROR', 'broken-fragment', where,
+                                        f'link to {shown}: {target} has no id or heading "{frag}".',
+                                        'point the fragment at the section\'s present id or heading slug, or drop it.'))
+    return findings
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--root', default='.')
@@ -201,6 +372,7 @@ def main(argv=None):
     ap.add_argument('--orphans', default=None)
     ap.add_argument('--also', default='')
     ap.add_argument('--routes', nargs='?', const='AGENTS.md', default=None, metavar='ENTRY')
+    ap.add_argument('--fragments', action='store_true')
     ap.add_argument('--strict', action='store_true')
     args = ap.parse_args(argv)
     root = Path(args.root)
@@ -212,11 +384,14 @@ def main(argv=None):
                      tuple(x for x in args.also.split(',') if x))
     if args.routes is not None:
         findings += check_routes(root.resolve(), args.routes, tuple(x for x in args.skip.split(',') if x))
+    if args.fragments:
+        findings += check_fragments(root.resolve(), tuple(x for x in args.skip.split(',') if x))
     for f in findings:
         print(f.line())
     errors = sum(f.severity == 'ERROR' for f in findings)
-    warnings = len(findings) - errors
-    print(f'check_links: {errors} error(s), {warnings} warning(s)')
+    warnings = sum(f.severity == 'WARNING' for f in findings)
+    notes = len(findings) - errors - warnings
+    print(f'check_links: {errors} error(s), {warnings} warning(s)' + (f', {notes} note(s)' if notes else ''))
     return 1 if errors or (args.strict and warnings) else 0
 
 
