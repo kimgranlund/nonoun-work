@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- docs: the `docs/work/evals/` and `docs/work/proposals/` entry files are trimmed to their 30-line target; their formats and procedures moved unchanged to `docs/references/eval-and-proposal-records.md`. The supervisor live-run entry file drops a stale `AGENTS.md`/`CLAUDE.md` line and names the plugin rename. `sdlc-internals.md` names the eval folder by work root instead of `.sdlc/evals/`.
+
 ## [1.0.63] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-63.md](docs/reports/2026-12-19-release-1-0-63.md)
