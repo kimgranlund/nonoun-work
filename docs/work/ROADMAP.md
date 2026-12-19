@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1112 | [1112-closed-loop-offline-deliverable](https://github.com/kimgranlund/nonoun-work/issues/303) | closed-loop-run: portable offline deliverable example | feature | L2 | P2 | none | 🟡 claimed |
-| T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🔵 ready |
+| T-1113 | [1113-port-zombie-lifecycle-ownership](https://github.com/kimgranlund/nonoun-work/issues/304) | port-zombie-sweep: owned lifecycle for disposable servers | feature | L2 | P3 | none | 🟡 claimed |
 | T-1114 | [1114-browser-extension-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/305) | dev-tools: browser-extension-verify skill | feature | L3 | P1 | none | 🟡 claimed |
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🟡 claimed |
@@ -24,8 +24,7 @@ Closed: 1078 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 10
-  - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership)
+- ready: 9
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1123 context-system: refresh generated index inventories (1123-context-inventory-refresh)
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
@@ -35,8 +34,9 @@ Closed: 1078 done, 31 dropped (git log or .NNNN-* folders)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1130 sdlc references: one badge-01 definition and resource-budget pointer (1130-badge-01-reconcile)
-- claimed: 3
+- claimed: 4
   - T-1112 closed-loop-run: portable offline deliverable example (1112-closed-loop-offline-deliverable), claimed by nonoun-author 2026-12-18
+  - T-1113 port-zombie-sweep: owned lifecycle for disposable servers (1113-port-zombie-lifecycle-ownership), claimed by nonoun-author 2026-12-18
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory), claimed by nonoun-author 2026-12-18
 - paused: 0
