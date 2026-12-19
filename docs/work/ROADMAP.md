@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1095 | [1095-checking-rules-release-artifact](https://github.com/kimgranlund/nonoun-work/issues/270) | checking-rules: verify the packaged artifact through installation | feature | L2 | P1 | none | 🔵 ready |
+| T-1095 | [1095-checking-rules-release-artifact](https://github.com/kimgranlund/nonoun-work/issues/270) | checking-rules: verify the packaged artifact through installation | feature | L2 | P1 | none | 🟡 claimed |
 | T-1096 | [1096-checks-that-bite-three-examples](https://github.com/kimgranlund/nonoun-work/issues/271) | checks-that-bite: simulated vs native, rollback and retry, harness effects | feature | L2 | P1 | none | 🔵 ready |
 | T-1097 | [1097-architect-contracts-and-permissions](https://github.com/kimgranlund/nonoun-work/issues/272) | architect: contract versions and permission lifecycle | feature | L2 | P1 | none | 🔵 ready |
 | T-1098 | [1098-plan-verification-pipeline-fidelity](https://github.com/kimgranlund/nonoun-work/issues/273) | plan-verification: trace fidelity through a pipeline | feature | L2 | P2 | none | 🔵 ready |
@@ -39,8 +39,7 @@ Closed: 1055 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 27
-  - T-1095 checking-rules: verify the packaged artifact through installation (1095-checking-rules-release-artifact)
+- ready: 26
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples)
   - T-1097 architect: contract versions and permission lifecycle (1097-architect-contracts-and-permissions)
   - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity)
@@ -67,7 +66,8 @@ Closed: 1055 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
-- claimed: 1
+- claimed: 2
+  - T-1095 checking-rules: verify the packaged artifact through installation (1095-checking-rules-release-artifact), claimed by nonoun-author 2026-12-18
   - T-1116 explore-variants: isolate feedback drafts by exploration (1116-explore-variants-draft-isolation), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
