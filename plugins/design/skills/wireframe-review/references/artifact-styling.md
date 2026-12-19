@@ -16,7 +16,7 @@ Every preview embeds the Ultimate Tokens color export and unchanged Maison geome
 
 ## Contextual surfaces
 
-Use the [component foundation](style/product-foundation.md) for surface pairing. `.surface__inverse` already rebinds its contextual roles. Consume those aliases in descendants; custom backgrounds need a complete paired context and rendered contrast checks. Setting only container `color` cannot recolor paragraphs that explicitly use `--ui-muted`.
+Use the [component foundation](style/product-foundation.md) for surface pairing. `.surface__inverse` already rebinds its contextual roles. Consume those aliases in descendants; custom backgrounds need a complete paired context and rendered contrast checks. An embedded surface is checked against light and dark hosts by light and dark panel, with the panel's fills removed as the control ([ui-colors › Host contrast](../../ui-colors/references/system.md#host-contrast)). Setting only container `color` cannot recolor paragraphs that explicitly use `--ui-muted`.
 
 For navigation with glyphs, give rows consistent icon, text and indicator slots. Native details supplies disclosure behavior; replace its visual marker with a decorative Phosphor indicator when building the styled navigation recipe. Nested destinations are individual block/flex rows, not adjacent inline anchors. Read the navigation reference before authoring a sidebar or header.
 

@@ -587,6 +587,7 @@ function checkDisabled(j, split) {
     for (const p of c.pairs) if (/-disabled$/.test(p.fg) || /-disabled$/.test(p.bg)) f.push(`${id}: ${p.fg} on ${p.bg} holds a disabled role to a threshold`); }
   return f;
 }
+
 // 9c. Quiet ink on a solid: each scale role's -on-solid-muted is the step of its own family that solidMuted names, is held to
 // apca.hint against the role's solid in the matrix, and a solve reported as reached passes there.
 function checkSolidMuted(j) {
@@ -624,6 +625,38 @@ function checkEndpoints(j) {
     const hi = Math.max(...all), lo = Math.min(...all), e = 0.0002;
     if (w < hi - e || (HI < 1 - e && !(w > hi && w < 1))) f.push(`${id}: --colors-white L ${w} is not past the lightest step (${hi.toFixed(4)}) and short of pure`);
     if (b > lo + e || (LO > e && !(b < lo && b > 0))) f.push(`${id}: --colors-black L ${b} is not past the darkest step (${lo.toFixed(4)}) and short of pure`); }
+  return f;
+}
+// 9f. Host contrast (references/system.md › Host contrast): a panel embedded in a host page. The host's background and the
+// panel's scheme are independent inputs; what sits behind the panel's text is its own region fill when the panel paints it
+// and the host's background when the panel leaves it transparent. Every matrix pair whose background is a region fill (`bg`
+// for the body and gutters, `bg-subtle` for a sticky toolbar) is measured against that rendered background at the pair's own
+// threshold, plus each role's solid against it at `ui` (the action's edge). Hosts: light, dark, and a dark document-background
+// override, by the light and the dark panel. Focus pairs are reported apart; disabled text is reported with no level.
+const HOSTS = [['light host', 'light', [1, 0, 0]], ['dark host', 'dark', [0.2, 0, 0]], ['host override', 'dark', [0.3, 0.04, 250]]];
+function hostContrast(j, painted) {
+  const lcS = lcShown(j), rows = [];
+  for (const [host, hostScheme, hostBg] of HOSTS) for (const pid of ['light', 'dark']) { const M = j.modes[pid], V = M.variables, col = (r) => nums(resolveVar(V, `var(--colors-${r})`) || '').slice(0, 3);
+    const behind = (region) => (painted ? col(region) : hostBg), T = M.apca;
+    const pairs = M.contrast.pairs.filter((p) => p.bg === 'bg' || p.bg === 'bg-subtle').map((p) => ({ fg: p.fg, region: p.bg, intent: p.intent, threshold: p.threshold }));
+    for (const r of ['primary', 'secondary', 'neutral', 'critical', 'warning', 'success', 'info']) pairs.push({ fg: `${r}-solid`, region: 'bg', intent: 'ui', threshold: T.ui });
+    for (const p of pairs) { const lc = Math.round(lcS(col(p.fg), behind(p.region)) * 10) / 10;
+      rows.push({ host, hostScheme, panel: pid, ...p, focus: p.fg === 'focus-ring', lc, pass: lc >= p.threshold }); }
+    rows.push({ host, hostScheme, panel: pid, fg: 'fg-disabled', region: 'bg', intent: 'none', threshold: null, lc: Math.round(lcS(col('fg-disabled'), behind('bg')) * 10) / 10, pass: null }); }
+  return rows;
+}
+// Painted, every combination passes every pair. Transparent, the mismatched combinations (a light panel on a dark host, a
+// dark panel on a light host) fail some pair, and the matched ones pass on the plain light and dark hosts; on the override
+// a matched panel is reported, not held (a document background the host overrides can sink a row fill too). `expect` is
+// what the rows are held to; it differs from `painted` only in the controls.
+function checkHostContrast(j, painted, expect = painted) {
+  const f = [], rows = hostContrast(j, painted);
+  for (const [host, hostScheme] of HOSTS) for (const pid of ['light', 'dark']) { const miss = rows.filter((r) => r.host === host && r.panel === pid && r.pass === false);
+    const want = expect ? 0 : pid !== hostScheme ? 'some' : host === 'host override' ? null : 0;
+    if (want === 0 && miss.length) f.push(`${painted ? 'painted' : 'transparent'} ${pid} panel on the ${host}: ${miss.length} miss(es), first ${miss[0].fg} on ${miss[0].region} Lc ${miss[0].lc} < ${miss[0].threshold}`);
+    if (want === 'some' && !miss.length) f.push(`${painted ? 'painted' : 'transparent'} ${pid} panel on the ${host}: no miss, so the check cannot see a panel vanish`);
+    if (!rows.some((r) => r.host === host && r.panel === pid && r.fg === 'focus-ring')) f.push(`${pid} panel on the ${host}: focus not measured`);
+    if (!rows.some((r) => r.host === host && r.panel === pid && r.fg === 'fg-disabled' && r.pass === null)) f.push(`${pid} panel on the ${host}: disabled not reported apart`); }
   return f;
 }
 // 13. Neutrals split (references/system.md › Neutrals), each re-derived here from the request on its own.
@@ -1210,6 +1243,8 @@ try {
     'light-dark: color-scheme per block, P3 light-dark complete': () => checkLightDark(css2, j2),
     'split: base + per-mode files cover system.css': () => checkSplit(out2, j2),
     'figma: aliases resolve to their target colour': () => checkFigma(fg2),
+    'host contrast: light and dark host by light and dark panel, plus a host override; painted, every pair holds (default, light-dark)': () => [...checkHostContrast(j1, true), ...checkHostContrast(j2, true)],
+    'host contrast: transparent, the mismatched combinations miss and the matched ones hold (default, light-dark)': () => [...checkHostContrast(j1, false), ...checkHostContrast(j2, false)],
     'disabled: neutral fill and faded ink in every mode, reported with no level (default, light-dark, cross)': () => [...checkDisabled(j1, false), ...checkDisabled(j2, false), ...checkDisabled(j6, true)],
     'quiet ink on a solid: a step of the role\'s own family, held to apca.hint against its solid (default, light-dark, anchored, cross)': () => [...checkSolidMuted(j1), ...checkSolidMuted(j2), ...checkSolidMuted(j5), ...checkSolidMuted(j6)],
     'inverse: the pair follows each endpoint the request names, and neutral 12 and 1 otherwise (default, pure, white only, cross)': () => [...checkInverse(j1), ...checkInverse(jE), ...checkInverse(jE2), ...checkInverse(j6)],
@@ -1472,6 +1507,8 @@ try {
   control('a Radix scale with a step dropped', () => { const x = clone(RADIX); x.scales.sky.darkP3.pop(); x.provenance.scalesSha256 = sha(JSON.stringify(x.scales)); return checkRadixData(x); });
   control('a Radix value edited by hand', () => { const x = clone(RADIX); x.scales.mint.light[8] = '#86ead5'; return checkRadixData(x); });
   control('a valid compare in the bad list', () => checkBadRequests([{ compare: 'radix' }]));
+  control('the panel fills removed, held to the painted expectation', () => checkHostContrast(j1, false, true));
+  control('the panel fills restored, held to the transparent expectation', () => checkHostContrast(j1, true, false));
   // Named colors.
   control('a corrupted hex in the JSON fixture (round trip)', () => { const x = clone(NAMED_FIXTURE); x[2].hex = '#c2410d'; return checkNamedRoundTrip(nJson, nJsonText, x, 'encycolorpedia', NAMED_KEYS); });
   control('a corrupted hex in the Markdown fixture (round trip)', () => { const x = clone(NAMED_FIXTURE); x[4].hex = '#1f2a45'; return checkNamedRoundTrip(nMd, nMdText, x, 'encycolorpedia', NAMED_KEYS); });
