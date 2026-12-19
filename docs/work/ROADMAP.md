@@ -16,13 +16,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1102 | [1102-context-lean-profile-and-indexes](https://github.com/kimgranlund/nonoun-work/issues/277) | context-system: lean repo profile and authored task indexes | feature | L2 | P1 | T-1100 | 🔵 ready |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
+| T-1105 | [1105-brand-ledger-domain-progress](https://github.com/kimgranlund/nonoun-work/issues/288) | brand-guidelines: domain progress beyond a chosen direction | feature | L2 | P1 | none | 🔵 ready |
+| T-1106 | [1106-brand-rendered-comparisons](https://github.com/kimgranlund/nonoun-work/issues/297) | make-brand-guidelines: rendered comparison rounds with kept proofs | feature | L2 | P1 | none | 🔵 ready |
+| T-1107 | [1107-brand-mark-variants-and-palettes](https://github.com/kimgranlund/nonoun-work/issues/298) | brand-guidelines: mark variants, true knockouts and palette proofing | feature | L2 | P2 | T-1106 | 🔵 ready |
+| T-1108 | [1108-brand-methodology-specialists-territories-rollout](https://github.com/kimgranlund/nonoun-work/issues/299) | brand-methodology-rules: specialist drawing, territories and rollout | feature | L2 | P2 | none | 🔵 ready |
+| T-1109 | [1109-brand-rubric-unmeasured-recognition](https://github.com/kimgranlund/nonoun-work/issues/300) | brand-rubrics: unmeasured recognition apart from failed tests | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1054 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 10
+- ready: 15
   - T-1095 checking-rules: verify the packaged artifact through installation (1095-checking-rules-release-artifact)
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples)
   - T-1097 architect: contract versions and permission lifecycle (1097-architect-contracts-and-permissions)
@@ -33,6 +38,11 @@ Closed: 1054 done, 31 dropped (git log or .NNNN-* folders)
   - T-1102 context-system: lean repo profile and authored task indexes (1102-context-lean-profile-and-indexes)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
+  - T-1105 brand-guidelines: domain progress beyond a chosen direction (1105-brand-ledger-domain-progress)
+  - T-1106 make-brand-guidelines: rendered comparison rounds with kept proofs (1106-brand-rendered-comparisons)
+  - T-1107 brand-guidelines: mark variants, true knockouts and palette proofing (1107-brand-mark-variants-and-palettes)
+  - T-1108 brand-methodology-rules: specialist drawing, territories and rollout (1108-brand-methodology-specialists-territories-rollout)
+  - T-1109 brand-rubrics: unmeasured recognition apart from failed tests (1109-brand-rubric-unmeasured-recognition)
 - claimed: 1
   - T-1094 ui-geometry: measure nested superellipse corners (1094-ui-geometry-superellipse-nesting), claimed by nonoun-author 2026-12-18
 - paused: 0
