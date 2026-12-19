@@ -3,7 +3,7 @@ id: T-1139
 issue: 339
 title: "design browser runner: pasteable next: command and a strict test window"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1136]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,16 @@ The design browser runner prints a stale-inputs recovery command that can be pas
 - `bash scripts/test-design-browser.sh` exits 0 on 3 consecutive runs, and a phase sweep of the short-window case (20 launches in 50 ms steps) is all green.
 - A fresh partitioned real run ends with `--summary` reporting every registered check passed for the current revision and inputs.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b49514d1bdbe
+- Changed: see commits
+- Commits: d0b63b0 T-1139: pasteable stale-inputs next: line and a bounded test window; ba60470 T-1139: record lane T-1139-t1139
+- Check: 1 pasted stale-inputs next: case, red on base and green after: pass
+- Check: 2 host() bound, named path, earlier-call lines ignored, exit-during-wait case: pass
+- Check: 3 3 consecutive exit 0 and the 20-launch phase sweep: pass
+- Check: 4 fresh partitioned real run, --summary all passed for current revision and inputs: pass
+- Check: 5 check-packaging.py and git diff --check: pass
+- Follow-up: note: scripts/test-design-browser.sh host has no case that forces the... -> notes.md
+- Follow-up: note: the redck.py deviations run printed no process deviation lines. -> notes.md

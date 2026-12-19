@@ -7,9 +7,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
-| T-1139 | [1139-design-browser-runner-fixnow](https://github.com/kimgranlund/nonoun-work/issues/339) | design browser runner: pasteable next: command and a strict test window | bug | L2 | P2 | T-1136 | 🟡 claimed |
 
-Closed: 1097 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1098 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -17,11 +16,10 @@ Closed: 1097 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 1
-  - T-1139 design browser runner: pasteable next: command and a strict test window (1139-design-browser-runner-fixnow), claimed by nonoun-author 2026-12-19
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1097
+- done: 1098
 - dropped: 31
 
 ## Open follow-ups

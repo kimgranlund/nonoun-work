@@ -1197,3 +1197,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `docs/work/1136-design-browser-foreground-checks/handoff.md:34` carried from try 1: the plan's step 3 asks for the real results in the ticket without private paths; the builder left that to the parent.
 - note: `scripts/check-design.sh` with `--changed` ran 0 checks for both bases (no design skill changed), so that gate exercises nothing for this ticket's diff.
 - note: `.sdlc/runtime/tasks/1136-design-browser-foreground-checks/1136-solo-L3.md` holds the retry's solo report; the lane's artifacts dir still has the try 1 report under the same name.
+
+## T-1139: design browser runner: pasteable next: command and a strict test window (2026-12-19)
+
+- note: scripts/test-design-browser.sh `host` has no case that forces the `fallback` path (a stub that never looks mid-run for 5 s); only its code is read.
+- note: the `redck.py deviations` run printed no process deviation lines.
