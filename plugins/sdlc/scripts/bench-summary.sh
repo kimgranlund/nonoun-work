@@ -21,7 +21,7 @@ for d in "$bench"/results/*/; do
     steps=$((steps+1))
     attempts=$((attempts + $(jq -s '[.[] | select(.role=="builder")] | length' "$s/runs.jsonl" 2>/dev/null || echo 0)))
     v=$(python3 "$root/scripts/order.py" newest "$s" verifier)
-    [[ -n "$v" ]] && grep -A1 '^## Verdict' "$v" | grep -qx 'pass' && passed=$((passed+1))
+    [[ -n "$v" ]] && grep -A1 '^## Verdict' "$v" | grep -x 'pass' >/dev/null && passed=$((passed+1))
   done
   cost=$({ cat "$rd"/runs.jsonl "$rd"/step-*/runs.jsonl 2>/dev/null || true; } | jq -r -s 'if any(.[]; .backend == "codex" and .cost_usd == null) then "unknown" else (map(.cost_usd // 0) | add // 0 | . * 100 | round / 100) end')
   hidden=$(grep -o 'hidden_check: [a-z]*' "$d"grade.md 2>/dev/null | cut -d' ' -f2 || true)

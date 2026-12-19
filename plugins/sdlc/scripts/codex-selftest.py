@@ -555,6 +555,24 @@ message = "<!-- SDLC Codex project factory: example -->"
                          cwd=self.repo,env=dict(self.env,MODE='exit'),capture_output=True,text=True,timeout=DEADLINE)
         self.assertNotEqual(p.returncode,0,'A failed Codex factory must fail the benchmark launcher')
 
+    def test_bench_summary_counts_exact_pass_once(self):
+        # T-1154: an early exact pass followed by more matching output than a pipe buffer holds still counts
+        # the step once under pipefail; failed, inexact and missing verdicts count none.
+        bench=self.repo/'bench';run=bench/'results/verdicts';run.mkdir(parents=True)
+        (run/'runs.jsonl').write_text(json.dumps({'role':'factory','cost_usd':0})+'\n')
+        verdicts={'step-1':'## Verdict\npass\n'+'## Verdict\npass\n'*20000,'step-2':'## Verdict\nfail\n',
+                  'step-3':'## Verdict\npassed\n','step-4':'## Findings\npass\n','step-5':None}
+        for step,text in verdicts.items():
+            (run/step).mkdir();(run/step/'runs.jsonl').write_text(json.dumps({'role':'builder','cost_usd':0})+'\n')
+            if text is not None:(run/step/'verifier-L1.md').write_text(text)
+        self.assertGreater(len(verdicts['step-1']),65536)
+        p=subprocess.run(['bash',str(ROOT/'scripts/bench-summary.sh'),'--bench-dir',str(bench)],
+                         cwd=self.repo,env=self.env,capture_output=True,text=True,timeout=DEADLINE)
+        self.assertEqual(p.returncode,0,p.stderr)
+        row=[l.split() for l in p.stdout.splitlines() if l.startswith('verdicts')]
+        self.assertEqual(len(row),1,p.stdout)
+        self.assertEqual(row[0][2:5],['5','1','5'],p.stdout)
+
     def test_native_exchange_preserves_runner_artifacts(self):
         import codex_exchange
         codex_roles.install(self.repo)

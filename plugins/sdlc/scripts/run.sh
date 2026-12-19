@@ -390,7 +390,7 @@ fi
 if [[ "${SDLC_LIFECYCLE_CHILD:-}" != 1 && ( "$role" == planner || "$role" == builder || "$role" == plan-reviewer ) ]]; then
   lane_dir="$(python3 "$plugin_root/scripts/order.py" task-dir "$hdir" 2>/dev/null || true)"
   if [[ -n "$lane_dir" && -f "$lane_dir/handoff.md" ]] && grep -Eq '^id: *T-[0-9]+' "$lane_dir/handoff.md" \
-     && ! { [[ -f "$lane_dir/skips.md" ]] && grep -Ei '^(- )?lane: ' "$lane_dir/skips.md" | tail -n 1 | grep -Eviq '^(- )?lane: *solo'; } \
+     && ! { [[ -f "$lane_dir/skips.md" ]] && grep -Ei '^(- )?lane: ' "$lane_dir/skips.md" | tail -n 1 | grep -Evi '^(- )?lane: *solo' >/dev/null; } \
      && [[ "$(python3 "$plugin_root/scripts/steps.py" lane --check "$lane_dir" 2>/dev/null | head -n 1)" == solo ]]; then
     if [[ -n "${SDLC_LANE_OVERRIDE:-}" ]]; then
       export SDLC_LANE_OVERRIDE_APPLIED="$SDLC_LANE_OVERRIDE"
