@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- docs: `docs/specs/sdlc/` splits the two solo-lane specs into `solo-lane/`, keeping 12 documents at the top (T-1156).
 - docs: the built light-merge-lane plan moved to `docs/archive/` as superseded by `references/sdlc-internals.md` (T-1155).
 - code-projects: the generated pickup steps compare the fetched commit with the advertised SHA before checkout, and the transfer proof runs them in a clean shell (T-1152).
 
