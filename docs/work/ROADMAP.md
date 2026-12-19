@@ -25,13 +25,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1120 | [1120-inspector-token-inventory](https://github.com/kimgranlund/nonoun-work/issues/318) | ui-kit-inspector: token documentation inventory check | feature | L2 | P2 | T-1119 | 🔵 ready |
 | T-1121 | [1121-plan-verification-minimum-outcome](https://github.com/kimgranlund/nonoun-work/issues/319) | plan-verification: minimum useful outcomes for imports and batches | feature | L2 | P2 | T-1098, T-1096 | 🔵 ready |
 | T-1122 | [1122-architect-resource-budgets](https://github.com/kimgranlund/nonoun-work/issues/320) | architect: resource budgets in interchange contracts | feature | L2 | P2 | T-1097, T-1121 | 🔵 ready |
+| T-1123 | [1123-context-inventory-refresh](https://github.com/kimgranlund/nonoun-work/issues/322) | context-system: refresh generated index inventories | feature | L2 | P2 | none | 🔵 ready |
+| T-1124 | [1124-fill-worksheet-field-revision](https://github.com/kimgranlund/nonoun-work/issues/323) | fill-worksheet: hold answers for revised fields | bug | L2 | P2 | none | 🔵 ready |
+| T-1125 | [1125-brand-calibration-replay-bin](https://github.com/kimgranlund/nonoun-work/issues/324) | make-brand-guidelines: calibration replay runs from the plugin tree | bug | L1 | P3 | none | 🔵 ready |
 
 Closed: 1063 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 17
+- ready: 20
   - T-1098 plan-verification: trace fidelity through a pipeline (1098-plan-verification-pipeline-fidelity)
   - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
@@ -49,6 +52,9 @@ Closed: 1063 done, 31 dropped (git log or .NNNN-* folders)
   - T-1120 ui-kit-inspector: token documentation inventory check (1120-inspector-token-inventory)
   - T-1121 plan-verification: minimum useful outcomes for imports and batches (1121-plan-verification-minimum-outcome)
   - T-1122 architect: resource budgets in interchange contracts (1122-architect-resource-budgets)
+  - T-1123 context-system: refresh generated index inventories (1123-context-inventory-refresh)
+  - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
+  - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
 - claimed: 3
   - T-1096 checks-that-bite: simulated vs native, rollback and retry, harness effects (1096-checks-that-bite-three-examples), claimed by nonoun-author 2026-12-18
   - T-1110 flaky-gates: mutating checks and causes beyond contention (1110-flaky-gates-mutating-and-causes), claimed by nonoun-author 2026-12-18
