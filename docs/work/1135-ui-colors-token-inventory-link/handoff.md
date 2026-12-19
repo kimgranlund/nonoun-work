@@ -9,6 +9,8 @@ priority: P3
 depends: [T-1120]
 created: 2026-12-18
 claimed_by: nonoun-author 2026-12-18
+branch: lane/T-1135-t1135
+worktree: ../nonoun-work.worktrees/T-1135-t1135
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 budget_usd: 5
 ---
