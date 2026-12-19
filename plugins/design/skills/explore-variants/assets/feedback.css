@@ -21,6 +21,11 @@
 .fb-actions button { font-family: inherit; font-weight: 500; font-size: 14px; line-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
 .fb-actions .fb-copy { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
 .fb-actions button:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-held { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); font-size: 13px; }
+.fb-held p { margin: 0; }
+.fb-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-held button { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--fb-panel, var(--panel)); color: var(--fb-ink, var(--ink)); }
+.fb-held button:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
 .fb-status { color: var(--fb-muted, var(--muted)); font-size: 14px; }
 .fb-json summary { cursor: pointer; color: var(--fb-muted, var(--muted)); font-size: 14px; }
 .fb-json textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
