@@ -5,7 +5,8 @@
 #
 # Usage: scripts/check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]
 #   (no flag)          every check below, in parallel
-#   --changed [<base>] only the skills with a path in `git diff --name-only <base>` or an untracked file
+#   --changed [<base>] only the skills with a path in `git diff --name-only --no-renames <base>` (a rename counts
+#                      its old and new path) or an untracked file
 #                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); also every
 #                      other skill whose .mjs or .js code names a path inside a changed skill (git grep, no hand
 #                      list: ui-materials' check.mjs joins ui-colors/scripts/system.mjs); a change to this script
@@ -106,7 +107,7 @@ EOF
 # The skills to run.
 want=""
 if [ -n "$changed" ]; then
-  paths=$( { git -C "$repo" diff --name-only "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
+  paths=$( { git -C "$repo" diff --name-only --no-renames "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
   if printf '%s\n' "$paths" | grep -qx 'scripts/check-design.sh'; then
     want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
   else
