@@ -22,10 +22,8 @@
 //                but not the export: everything apart from createdAt (export time) and context (the viewpoint) is unchanged
 // With --save, the change set captured by the edit check is written to the file.
 
-import { existsSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { writeFileSync } from "node:fs";
+import { CannotCheck, loadPlaywright, locate } from "./browser.mjs";
 import { validate } from "./validate-changeset.mjs";
 
 const KINDS = ["system", "component", "layout", "theme"];
@@ -34,8 +32,6 @@ const NUMBER_CONTROL = "input[type=number], [role=spinbutton]";
 const VOLATILE = ["createdAt", "context"];
 const VIEW_CONTROL = "input, select, button";
 const NARROW = { width: 640, height: 800 };
-
-class CannotCheck extends Error {}
 
 function parseArgs(args) {
   let target = null;
@@ -47,24 +43,6 @@ function parseArgs(args) {
   }
   if (target === null) throw new CannotCheck("usage: node check-jig.mjs <page.html or http URL> [--save <file>]");
   return { target, save };
-}
-
-function locate(target) {
-  if (/^https?:\/\//.test(target)) return { url: target, folder: null };
-  const file = path.resolve(target);
-  if (!existsSync(file)) throw new CannotCheck(`no such page: ${file}`);
-  return { url: pathToFileURL(file).href, folder: path.dirname(file) };
-}
-
-function loadPlaywright(folders) {
-  for (const folder of folders) {
-    try {
-      return createRequire(folder + path.sep)("playwright");
-    } catch (error) {
-      if (error.code !== "MODULE_NOT_FOUND") throw new CannotCheck(`playwright failed to load from ${folder}: ${error.message}`);
-    }
-  }
-  throw new CannotCheck(`playwright does not resolve from ${folders.join(" or ")}; run this from a project that has it installed`);
 }
 
 function equal(a, b) {
