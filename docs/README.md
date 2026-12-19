@@ -73,7 +73,7 @@
 - [Release 1.0.34](reports/2026-12-10-release-1-0-34.md): `/sdlc:charter`, the NOTES-decision fixes T-0972 to T-0983 (`sdlc` 1.6.0) and GitHub issue #117 (`design` 0.11.1).
 - [Release 1.0.35](reports/2026-12-10-release-1-0-35.md): the retag-base and no-reflog land gaps T-0988 and T-0989, and the `/sdlc:charter` tracked-files step T-0990 (`sdlc` 1.6.1).
 - [Release 1.0.59](reports/2026-12-19-release-1-0-59.md): the issue waves of 2026-12-18 and 2026-12-19, T-1095 to T-1143, including the untagged 1.0.58 work; `sdlc` 1.8.0, `context` 0.11.0, `design` 0.15.0, `dev-tools` 0.6.0, `brand-design` 0.18.0, `code-projects` 0.4.0.
-- [Release 1.0.58](reports/2026-12-18-release-1-0-58.md): the design issue wave T-1089 to T-1094 and the T-1088 Codex evidence; `design` 0.14.0.
+- [Release 1.0.58](reports/2026-12-18-release-1-0-58.md) (never tagged; shipped in 1.0.59): the design issue wave T-1089 to T-1094 and the T-1088 Codex evidence; `design` 0.14.0.
 - [Release 1.0.57](reports/2026-12-18-release-1-0-57.md): Codex compatibility gaps T-1085 to T-1087; `design` 0.13.3, `brand-design` 0.17.1.
 - [Release 1.0.56](reports/2026-12-18-release-1-0-56.md): code-projects status page from PR #238 and negative-probe sampling T-1083; `sdlc` 1.7.1, `code-projects` 0.3.0.
 - [Release 1.0.55](reports/2026-12-17-release-1-0-55.md): listing trim and onboard footprint from the 2026-12-17 context review, T-1060 to T-1082; `sdlc` 1.7.0, `brand-design` 0.17.0, `dev-tools` 0.5.0, `rsi` 0.3.0, `context` 0.10.7, `design` 0.13.2, `code-projects` 0.2.1.
