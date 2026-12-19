@@ -1265,3 +1265,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the first run on the native-dom-charts project timed out at "the host to receive the request from the app button click" under load average 13; the rerun passed 42/42, so that was contention, not a regression.
 - note: tested revision for the issue comment is base dbb3d50da plus commit f44570689 (T-1145: frame receiver rejects incomplete replies).
+
+## T-1146: bug: sdlc: fail when an app-as-cli proof disappears (2026-12-19)
+
+- note: plugins/sdlc/scripts/check_select.py:536-537 the comment line `# --rerun: a run record in the throwaway repository, ...` is duplicated.
+- note: the red-checkpoint script printed no deviation lines; failing-first confirmed by my own control run against base check.sh.
