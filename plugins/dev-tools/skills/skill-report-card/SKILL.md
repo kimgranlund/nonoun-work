@@ -1,6 +1,6 @@
 ---
 name: skill-report-card
-description: Not for grading a skill from its instructions alone. Discovers local skill artifacts and evaluation evidence, then produces an evidence-backed KPI dashboard of skill performance, goals and trends.
+description: "Report skill performance and trends as an evidence-backed KPI dashboard from local skill artifacts and eval evidence. NOT for grading a skill from its instructions alone."
 ---
 # Skill report card
 
