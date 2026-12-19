@@ -6,7 +6,12 @@ picks A/B/C/D + comments) PRODUCED `meridian.ledger.json`; this replays the dete
 catalog can gate — validate → coverage (6/6) → coherence → assemble → **corpus-provenance clean** →
 project a brand-spec card. It proves the loop closes on a realistic, coherent brand (with a superseded
 first color pass that the restrained palette replaces, and a `constrains` coherence edge), and doubles
-as the worked example. Exit 0 = the loop closes; 1 = a step broke. Stdlib only; Python 3.8+.
+as the worked example. Exit 0 = the loop closes; 1 = a step broke; 2 = the tools it drives were not
+found. Stdlib only; Python 3.8+.
+
+It finds its tools relative to this file, never the working directory or PATH: the skill-local `bin/`
+pair (`guidelines-ledger`, `corpus-provenance`) when a stamp bundles one, else the plugin's `scripts/`
+pair (`guidelines_ledger.py`, `corpus_provenance.py`). One layout is used whole, never mixed.
 """
 import json
 import os
@@ -16,9 +21,31 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BIN = os.path.normpath(os.path.join(HERE, "..", "..", "bin"))
-GL = os.path.join(BIN, "guidelines-ledger")
-CP = os.path.join(BIN, "corpus-provenance")
+SKILL_BIN = os.path.normpath(os.path.join(HERE, "..", "..", "bin"))
+PLUGIN_SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "scripts"))
+BUNDLED = ("guidelines-ledger", "corpus-provenance")
+PLUGIN = ("guidelines_ledger.py", "corpus_provenance.py")
+
+
+def resolve_tools():
+    """Return (guidelines-ledger path, corpus-provenance path), or raise SystemExit with one line.
+    A skill-local bin/ wins; without one, the plugin's scripts/. A half-present layout is an error."""
+    if os.path.isdir(SKILL_BIN):
+        where, names = SKILL_BIN, BUNDLED
+    elif os.path.isdir(PLUGIN_SCRIPTS):
+        where, names = PLUGIN_SCRIPTS, PLUGIN
+    else:
+        sys.stderr.write(f"replay.py: no tools found: needs a stamped bin/ ({', '.join(BUNDLED)}) beside the skill "
+                         f"or the plugin's scripts/ ({', '.join(PLUGIN)}); looked in {SKILL_BIN} and {PLUGIN_SCRIPTS}\n")
+        raise SystemExit(2)
+    paths = [os.path.join(where, n) for n in names]
+    missing = [n for n, p in zip(names, paths) if not os.path.isfile(p)]
+    if missing:
+        sys.stderr.write(f"replay.py: {where} is missing {', '.join(missing)}; it needs both {' and '.join(names)}\n")
+        raise SystemExit(2)
+    return paths[0], paths[1]
+
+
 LEDGER = os.path.join(HERE, "meridian.ledger.json")
 
 
@@ -27,6 +54,7 @@ def _run(*args):
 
 
 def main():
+    GL, CP = resolve_tools()
     fails = []
 
     def expect(c, m):

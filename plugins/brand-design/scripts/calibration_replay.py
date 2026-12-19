@@ -16,7 +16,8 @@ from the command line (subprocess, not import) — the proof is of the real CLI 
 Usage:
   calibration_replay.py            # replay the bundled Meridian ledger end to end; exit 0 = loop closes
   calibration_replay.py selftest   # reverse control (the good ledger closes) + negative control (a
-                                    # broken ledger is rejected at validate) via the real subprocess path
+                                    # broken ledger is rejected at validate) via the real subprocess path,
+                                    # then the skill asset `replay.py` run as a subprocess (T-1125)
 Stdlib only; Python 3.8+.
 """
 import copy
@@ -246,6 +247,106 @@ def walkthrough(ledger_dict, log=print):
     return fails
 
 
+ASSET_DIR = os.path.join(HERE, "..", "skills", "make-brand-guidelines", "assets", "calibration")
+ASSET_OK = "guidelines-walkthrough: OK"
+
+
+def _asset_tree(root, layout):
+    """A disposable copy of the asset (replay.py + ledger) under `root`, laid out like the plugin
+    (`skills/make-brand-guidelines/assets/calibration`), with the tools in `layout`: "scripts" (the
+    plugin's two scripts), "bin" (shims for the stamped pair, over a poisoned scripts/ so only bin can
+    win), or "none". Returns the path of the copied replay.py. Simulated: no real stamp is built."""
+    cal = os.path.join(root, "skills", "make-brand-guidelines", "assets", "calibration")
+    os.makedirs(cal)
+    for n in ("replay.py", "meridian.ledger.json"):
+        shutil.copy(os.path.join(ASSET_DIR, n), cal)
+    scripts = os.path.join(root, "scripts")
+    if layout == "scripts":
+        os.makedirs(scripts)
+        for n in ("guidelines_ledger.py", "corpus_provenance.py"):
+            shutil.copy(os.path.join(HERE, n), scripts)
+    elif layout == "bin":
+        os.makedirs(scripts)
+        for n in ("guidelines_ledger.py", "corpus_provenance.py"):  # poison: using these fails the replay
+            with open(os.path.join(scripts, n), "w") as f:
+                f.write("import sys\nsys.stderr.write('poisoned scripts/ tool used\\n')\nsys.exit(9)\n")
+        b = os.path.join(root, "skills", "make-brand-guidelines", "bin")
+        os.makedirs(b)
+        for shim, real in (("guidelines-ledger", "guidelines_ledger.py"), ("corpus-provenance", "corpus_provenance.py")):
+            with open(os.path.join(b, shim), "w") as f:
+                f.write("import runpy, sys\nsys.argv[0] = %r\nrunpy.run_path(%r, run_name='__main__')\n"
+                        % (os.path.join(HERE, real), os.path.join(HERE, real)))
+    return os.path.join(cal, "replay.py")
+
+
+def asset_checks():
+    """Run the skill asset `replay.py` as a subprocess from an unrelated directory. Returns failure strings."""
+    fails = []
+
+    def expect(c, m):
+        if not c:
+            fails.append(m)
+
+    def run(script, cwd):
+        return subprocess.run([sys.executable, "-I", script], capture_output=True, text=True, cwd=cwd)
+
+    real = os.path.join(ASSET_DIR, "replay.py")
+    expect(os.path.isfile(real), f"the skill asset is missing: {real}")
+    if not os.path.isfile(real):
+        return fails
+    d = tempfile.mkdtemp(prefix="calibration-asset-")
+    try:
+        elsewhere = os.path.join(d, "elsewhere")
+        os.makedirs(elsewhere)
+
+        # The real asset, from the plugin tree, with the plugin's own scripts/.
+        r = run(os.path.abspath(real), elsewhere)
+        expect(r.returncode == 0 and ASSET_OK in r.stdout,
+               f"the asset must replay from the plugin tree: exit {r.returncode} {r.stdout.strip()} {r.stderr.strip()}")
+
+        # Simulated plugin layout (scripts/ only) in a disposable copy.
+        t = os.path.join(d, "plugin")
+        script = _asset_tree(t, "scripts")
+        r = run(script, elsewhere)
+        expect(r.returncode == 0 and ASSET_OK in r.stdout,
+               f"scripts/ layout copy must replay: exit {r.returncode} {r.stderr.strip()}")
+
+        # Fixture proof: invalidate the on-disk ledger in that copy and the replay must fail at validate.
+        lp = os.path.join(os.path.dirname(script), "meridian.ledger.json")
+        led = json.load(open(lp))
+        del led["created"]
+        json.dump(led, open(lp, "w"))
+        r = run(script, elsewhere)
+        expect(r.returncode == 1 and "does not validate" in r.stderr,
+               f"an invalidated on-disk ledger must fail the asset at validate: exit {r.returncode} {r.stderr.strip()}")
+
+        # Simulated bundled pair wins over scripts/ (scripts/ is poisoned there).
+        t = os.path.join(d, "bundle")
+        script = _asset_tree(t, "bin")
+        r = run(script, elsewhere)
+        expect(r.returncode == 0 and ASSET_OK in r.stdout,
+               f"a bundled bin/ pair must take precedence over scripts/: exit {r.returncode} {r.stderr.strip()}")
+
+        # One bundled tool removed: one clear line naming it, nothing launched, no fallback to scripts/.
+        os.remove(os.path.join(t, "skills", "make-brand-guidelines", "bin", "corpus-provenance"))
+        r = run(script, elsewhere)
+        lines = [x for x in r.stderr.splitlines() if x.strip()]
+        expect(r.returncode == 2 and r.stdout == "" and len(lines) == 1 and "corpus-provenance" in lines[0],
+               f"an incomplete bin/ must exit 2 with one line naming the missing tool: exit {r.returncode} "
+               f"stdout={r.stdout!r} stderr={r.stderr!r}")
+
+        # Neither layout: one line naming both layouts.
+        t = os.path.join(d, "empty")
+        script = _asset_tree(t, "none")
+        r = run(script, elsewhere)
+        lines = [x for x in r.stderr.splitlines() if x.strip()]
+        expect(r.returncode == 2 and r.stdout == "" and len(lines) == 1 and "bin/" in lines[0] and "scripts/" in lines[0],
+               f"no tools must exit 2 with one line naming bin/ and scripts/: exit {r.returncode} stderr={r.stderr!r}")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    return fails
+
+
 def main():
     fails = walkthrough(MERIDIAN_LEDGER)
     if fails:
@@ -281,6 +382,9 @@ def selftest():
            f"validate failure must short-circuit the rest of the pipeline (one finding, not a cascade); "
            f"got: {broken_fails}")
 
+    # The skill asset replay.py, run from the plugin tree and from simulated bundle layouts (T-1125).
+    fails.extend(asset_checks())
+
     if fails:
         sys.stderr.write("calibration-replay selftest: FAIL\n")
         for m in fails:
@@ -288,7 +392,8 @@ def selftest():
         return 1
     print("calibration-replay selftest: OK (the bundled Meridian ledger replays clean end to end; a ledger "
           "missing a required field is rejected at validate and the pipeline short-circuits rather than "
-          "cascading)")
+          "cascading; the skill asset replay.py runs from the plugin tree and from simulated scripts/ and bin/ layouts, "
+          "prefers a bundled bin/, and exits 2 with one line when a tool is missing)")
     return 0
 
 
