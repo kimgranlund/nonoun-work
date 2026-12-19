@@ -45,18 +45,31 @@ ps aux | grep '[v]itest' | grep -v 'grep -q' | grep -vc 'shell-snapshots'
 uptime
 ```
 
-Both, always. **A zero count with a high load average is still contention** — believe the
-load average.
+Both, always. **A zero count with a high load average is still a loaded host**: believe the
+load average, then run section 3 before naming a cause.
 
-## 3. The evidence pair that settles it
+## 3. The evidence pair starts the diagnosis
 
-Red-under-load + green-in-isolation = contention. Red in isolation = regression, route it.
+Red under load plus green in isolation is a reason to investigate, not proof of contention.
+Isolation also changes output ownership, execution order, profile, cache and listener readiness,
+and a different set of files failing each run fits shared mutable state as well as load.
 
-The contention signature is **a different set of files failing each run**. Three trials with
-zero overlap between any pair is contention, proven; the same file failing three times is a
-defect, and the count of failures is irrelevant next to which files they are.
+1. Before any rerun, run the gate's read-only form on the untouched tree and record the exit
+   code, `git status --porcelain --ignored` and the digests of the outputs it may write. A
+   generator, snapshot update, auto-fix or install hook can repair the red before the rerun.
+   Report the original checkout verdict apart from the regenerated one.
+2. Red with one worker on a reaped, quiet machine, in the foreground, no siblings = regression.
+   Route it.
+3. Otherwise keep the worker count fixed and isolate mutable output (per-worker directories,
+   ports, profiles, caches). Green now = shared mutable state, not load.
+4. Still red: keep output isolated and vary only load. Failures that follow load = resource
+   pressure.
+5. Neither leg moves it, or a leg was not run: report the verdict as inconclusive, with the
+   next check that would separate the causes left standing. Never pick the likeliest one.
 
-Run the isolation leg on a reaped, quiet machine, in the foreground, one shard, no siblings.
+Record failing identities, environment, duration and exit status for every run. Runnable
+fixtures for both command orders and for three causes with one pattern:
+[diagnose-before-blaming-load](references/diagnose-before-blaming-load.md).
 
 ## 4. Exit-code discipline
 
@@ -70,7 +83,7 @@ Run the isolation leg on a reaped, quiet machine, in the foreground, one shard, 
 
 | Mode | Symptom | Remedy |
 |---|---|---|
-| **A — the runner's bound is short** | `Test timed out in Nms` | Raise the per-file timeout, for the scheduler-waiting class only. Never globally: a genuine hang then takes 2× longer to surface, which is accepted for that class alone. |
+| **A — the runner's bound is short** | `Test timed out in Nms` | First rule out the causes listed in the reference linked from section 3. Then raise the per-file timeout, for the scheduler-waiting class only. Never globally: a genuine hang then takes 2× longer to surface, which is accepted for that class alone. |
 | **B — the test's own bounded wait false-settles** | a NORMAL assertion fails, reading exactly like a real regression | No timeout raise reaches this. The wait helper is the defect — it exhausted its budget and returned a stale value as if settled. Fix the helper. |
 
 Mode B is the expensive one: it wears the costume of a regression. A red assertion inside a
