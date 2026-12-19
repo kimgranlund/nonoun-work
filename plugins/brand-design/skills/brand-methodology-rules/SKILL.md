@@ -57,7 +57,7 @@ The foundation is the small set of **load-bearing** documents a brand actually s
 
 ## The three seats — aspire, make, review
 
-Three distinct seats: the **Muse** supplies the _pull_ (an ideal, provocation, or guiding concept), the **Team** _makes_ (converges, the middle), the **Council** _reviews_ (judges against the aspiration, after) — **no seat judges its own work**. The Team is on-demand making roles (Strategic Planner, Creative Director, Copywriter, Art Director, Design Director, Product/UX Designer, Brand Steward). The loop is **aspire → make → review → remake**; aspiration is a **soft, precondition gate** — name at least a provisional pull, never skip it.
+Three distinct seats: the **Muse** supplies the _pull_ (an ideal, provocation, or guiding concept), the **Team** _makes_ (converges, the middle), the **Council** _reviews_ (judges against the aspiration, after) — **no seat judges its own work**. The Team is on-demand making roles (Strategic Planner, Creative Director, Copywriter, Art Director, Design Director, Product/UX Designer, Brand Steward, and an Iconographer / Typographer the Design Director calls in for detailed drawing). The loop is **aspire → make → review → remake**; aspiration is a **soft, precondition gate** — name at least a provisional pull, never skip it.
 
 → Full model + phase staffing: [`references/creative-collaboration.md`](references/creative-collaboration.md), [`references/team-operations-by-phase.md`](references/team-operations-by-phase.md).
 
