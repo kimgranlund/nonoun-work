@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- code-projects: the pickup prompt fills its checkout chain with single-quoted words, so a branch such as `feature/price$USD` is fetched as written; the proof checks a second branch (T-1159).
+
 ## [1.0.61] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-61.md](docs/reports/2026-12-19-release-1-0-61.md)
