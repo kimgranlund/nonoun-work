@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1152 | [1152-pickup-checkout-guard](https://github.com/kimgranlund/nonoun-work/issues/352) | bug: code-projects: stop pickup on a commit mismatch | bug | L2 | P2 | none | 🟡 claimed |
-| T-1153 | [1153-rename-aware-checks](https://github.com/kimgranlund/nonoun-work/issues/353) | bug: gates: check both paths of renamed files | bug | L2 | P3 | none | 🔵 ready |
+| T-1153 | [1153-rename-aware-checks](https://github.com/kimgranlund/nonoun-work/issues/353) | bug: gates: check both paths of renamed files | bug | L2 | P3 | none | 🟡 claimed |
 | T-1154 | [1154-shellcheck-pipefail](https://github.com/kimgranlund/nonoun-work/issues/354) | chore: sdlc: fix ShellCheck 0.12 pipefail warnings | chore | L2 | P3 | none | 🔵 ready |
 
 Closed: 1112 done, 31 dropped (git log or .NNNN-* folders)
@@ -14,11 +14,11 @@ Closed: 1112 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 2
-  - T-1153 bug: gates: check both paths of renamed files (1153-rename-aware-checks)
+- ready: 1
   - T-1154 chore: sdlc: fix ShellCheck 0.12 pipefail warnings (1154-shellcheck-pipefail)
-- claimed: 1
+- claimed: 2
   - T-1152 bug: code-projects: stop pickup on a commit mismatch (1152-pickup-checkout-guard), claimed by nonoun-author 2026-12-19
+  - T-1153 bug: gates: check both paths of renamed files (1153-rename-aware-checks), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1112
