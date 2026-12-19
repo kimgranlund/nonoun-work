@@ -99,6 +99,7 @@
         "id": { "$ref": "#/$defs/id" },
         "label": { "$ref": "#/$defs/text" },
         "kind": { "enum": ["fact", "copy"] },
+        "revision": { "$ref": "#/$defs/text", "description": "The field's revision; a saved answer for another revision is held, not restored. Without it the page derives one from the kind, label and option ids and values. Bump it when the field asks something else, even with the label unchanged." },
         "help": { "type": "string" },
         "status": { "enum": ["open", "decided", "dropped"], "description": "Decided and dropped fields stay on the page, hidden until the reader asks for them." },
         "value": { "type": "string", "description": "The decided value, shown on a decided field." },

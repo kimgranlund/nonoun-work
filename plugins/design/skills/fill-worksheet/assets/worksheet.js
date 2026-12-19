@@ -6,6 +6,11 @@
 // dictionaries completes what is typed from them and keeps each picked entity by id. The spec's rules and the field's
 // constraints are checked live on the reader's text and on every candidate and seed. Answers go into the draft that
 // feedback.js keeps; entries() turns them into the JSON's entries. Spec text is only ever set as textContent.
+// Field revisions (issue #323): a field's revision is its `revision`, else a hash of its kind, label and option ids
+// and values. Each answer is saved with it, and an option choice with the option's text. Before the first render a
+// saved answer for another revision, from a draft saved before revisions, or whose chosen option's text changed, is
+// moved to draft.held: never restored, counted or copied. The field shows it with "Recover it" and "Discard it". An
+// Edit whose origin option was reworded keeps the reader's text and loses the origin.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
   const root = document.querySelector('[data-worksheet]');
@@ -66,10 +71,78 @@
   const refsOf = (o) => (o.refs || []).map((r) => ({ dictionary: r.dictionary, id: r.id, text: (ENTITY.get(r.dictionary + '/' + r.id) || {}).text || '' }));
   const keyOf = (rec, f) => rec.id + '/' + f.id;
   const isOpen = (f) => !f.status || f.status === 'open';
+  const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+  const REV = new Map(); // field key -> its revision: the spec's, else derived in a fixed order
+  for (const rec of spec.records) for (const f of rec.fields) {
+    REV.set(keyOf(rec, f), f.revision || 'h' + hash(JSON.stringify([f.kind, f.label, optsOf(f).map((o) => JSON.stringify([o.type, o.id, o.value])).sort()])));
+  }
 
   let fb = null;
   const FIELDS = []; // { rec, f, ... } in page order, rebuilt by render()
-  const stateOf = (k) => fb.draft.fields[k] || (fb.draft.fields[k] = { choice: null, from: null, text: '', refs: [], note: '' });
+  const stateOf = (k) => fb.draft.fields[k] || (fb.draft.fields[k] = { choice: null, from: null, text: '', refs: [], note: '', revision: REV.get(k) });
+  const filled = (s) => !!s && !!(s.choice || s.text || s.note);
+  // an option choice is kept only while the option still says what the reader chose
+  const kept = (s, f) => !(s.choice && s.choice.startsWith('opt:')) || optsOf(f).some((o) => 'opt:' + o.id === s.choice && o.value === s.optValue);
+
+  // Before anything reads the draft: each saved answer is restored or held.
+  function partition() {
+    let moved = false;
+    for (const rec of spec.records) for (const f of rec.fields) {
+      const k = keyOf(rec, f), s = fb.draft.fields[k];
+      if (!s) continue;
+      const same = s.revision === REV.get(k);
+      if (same && kept(s, f)) {
+        // an Edit keeps the reader's text, but not an origin whose option now says something else
+        if (s.from && !optsOf(f).some((o) => o.id === s.from && o.value === s.fromValue)) { s.from = null; s.fromValue = null; moved = true; }
+        continue;
+      }
+      if (filled(s)) fb.draft.held[k] = Object.assign({}, s, { revision: s.revision == null ? null : s.revision });
+      delete fb.draft.fields[k]; moved = true;
+    }
+    if (moved) fb.save();
+  }
+  function said(h) {
+    const out = [];
+    if (h.choice && h.choice.startsWith('opt:')) out.push(h.optValue != null ? `chose “${h.optValue}”` : `chose the option with id ${h.choice.slice(4)}`);
+    else if (h.choice === 'own') out.push(`wrote “${h.text || ''}”`);
+    else if (h.choice === 'unknown') out.push('Don’t know yet');
+    else if (h.choice === 'drop') out.push('Drop this field');
+    if (h.note) out.push(`note “${h.note}”`);
+    return out.join('; ') || 'nothing chosen';
+  }
+  // Recover: the held answer becomes the field's, checked against the field as it is now. An option comes back only
+  // while it says the same; otherwise its old text waits under Write my own and the reader chooses again. An origin
+  // that changed is dropped, refs keep only entities the dictionaries still hold, and the rules run on the text.
+  function recover(x) {
+    const h = fb.draft.held[x.key], list = optsOf(x.f), find = (id) => list.find((o) => o.id === id);
+    const s = { choice: null, from: null, text: '', refs: [], note: h.note || '', revision: REV.get(x.key) };
+    let told = 'Recovered.';
+    if (h.choice && h.choice.startsWith('opt:')) {
+      const o = find(h.choice.slice(4));
+      if (o && h.optValue != null && o.value === h.optValue) { s.choice = h.choice; s.optValue = o.value; }
+      else { s.text = h.optValue || ''; told = 'The option it chose changed or is gone: choose again' + (s.text ? ', or pick Write my own, which holds the old text.' : '.'); }
+    } else if (h.choice === 'own') {
+      s.choice = 'own'; s.text = h.text || '';
+      const o = h.from && find(h.from);
+      if (o && o.value === h.fromValue) { s.from = o.id; s.fromValue = o.value; }
+      s.refs = (h.refs || []).filter((r) => ENTITY.has(r.dictionary + '/' + r.id)).map((r) => ({ dictionary: r.dictionary, id: r.id, text: ENTITY.get(r.dictionary + '/' + r.id).text }));
+    } else if (h.choice === 'unknown' || h.choice === 'drop') s.choice = h.choice;
+    fb.draft.fields[x.key] = s; delete fb.draft.held[x.key];
+    fb.save(); render(x.key, told);
+  }
+  function discard(x) { delete fb.draft.held[x.key]; fb.save(); render(x.key, 'Discarded.'); }
+  function heldNotice(x) {
+    const h = fb.draft.held[x.key], n = el('div', 'fw-held');
+    n.setAttribute('role', 'status');
+    n.append(el('p', null, (h.revision === null
+      ? 'A draft saved before fields had revisions holds an answer here; the field may have changed since, so it was not applied: '
+      : 'This field changed since your answer was saved, so it was not applied: ') + said(h) + '.'));
+    const acts = el('div', 'fw-held-actions'), rb = el('button', 'fw-held-recover', 'Recover it'), db = el('button', 'fw-held-discard', 'Discard it');
+    rb.type = db.type = 'button';
+    rb.addEventListener('click', () => recover(x)); db.addEventListener('click', () => discard(x));
+    acts.append(rb, db); n.append(acts);
+    return n;
+  }
 
   function entryOf(rec, f) {
     const s = fb.draft.fields[keyOf(rec, f)];
@@ -199,13 +272,14 @@
     const key = keyOf(rec, f), name = 'fw-' + rec.id + '--' + f.id;
     const x = { rec, f, key };
     const fs = el('fieldset', 'fw-field');
-    fs.dataset.record = rec.id; fs.dataset.field = f.id; fs.dataset.kind = f.kind;
+    fs.dataset.record = rec.id; fs.dataset.field = f.id; fs.dataset.kind = f.kind; fs.dataset.revision = REV.get(key);
     if (!isOpen(f)) fs.dataset.fwDecided = f.status;
     const lg = el('legend', 'fw-legend');
     lg.append(el('span', 'fw-label', f.label), el('span', 'fw-kind', f.kind === 'fact' ? 'Fact' : 'Copy'));
     fs.append(lg);
     if (!isOpen(f)) fs.append(el('p', 'fw-decided', (f.status === 'dropped' ? 'Dropped' : 'Decided') + (f.value ? ': ' + f.value : '')));
     if (f.help) fs.append(el('p', 'fw-help', f.help));
+    if (fb.draft.held[key]) fs.append(heldNotice(x));
 
     const opts = el('div', 'fw-opts'), list = optsOf(f);
     for (const o of list) {
@@ -253,7 +327,7 @@
     };
     x.startFrom = (o) => {
       const s = stateOf(key);
-      s.choice = 'own'; s.from = o.id; s.text = o.value; s.refs = refsOf(o);
+      s.choice = 'own'; s.from = o.id; s.fromValue = o.value; s.text = o.value; s.refs = refsOf(o);
       ownInput.checked = true; input.value = s.text; changed(x);
       input.focus(); input.setSelectionRange(s.text.length, s.text.length);
     };
@@ -272,7 +346,8 @@
 
     fs.addEventListener('change', (e) => {
       if (e.target.name !== name) return;
-      stateOf(key).choice = e.target.value; changed(x);
+      const t = stateOf(key), o = list.find((y) => 'opt:' + y.id === e.target.value);
+      t.choice = e.target.value; t.optValue = o ? o.value : null; changed(x);
     });
     input.addEventListener('input', () => { const t = stateOf(key); t.text = input.value; if (!t.text) { t.from = null; t.refs = []; } changed(x); });
     note.addEventListener('input', () => { stateOf(key).note = note.value; fb.save(); });
@@ -322,14 +397,21 @@
   }
   const records = el('div', 'fw-records');
   root.append(records);
-  function render() {
+  // render(key, told) after Recover or Discard: focus goes back into that field, with what happened said there.
+  function render(key, told) {
     FIELDS.length = 0; records.textContent = '';
     for (const rec of spec.records) records.append(renderRecord(rec));
     FIELDS.forEach((x) => x.sync()); firstMentions(); fb.refresh();
+    const x = key && FIELDS.find((y) => y.key === key);
+    if (!x) return;
+    const fs = x.first.closest('fieldset'), done = el('p', 'fw-held-done', told);
+    done.setAttribute('role', 'status'); fs.querySelector('.fw-opts').before(done);
+    (fs.querySelector('input:checked') || fs.querySelector('input')).focus();
   }
   fb = window.fwFeedback({
     root, key: 'fill-worksheet:' + spec.worksheet + ':' + spec.round,
-    worksheet: spec.worksheet, round: spec.round, entries, summary, onClear: render,
+    worksheet: spec.worksheet, round: spec.round, entries, summary, onClear: () => render(),
   });
+  partition();
   render();
 })();

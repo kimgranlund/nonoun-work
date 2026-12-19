@@ -74,7 +74,7 @@
       "fields": [
         { "id": "years", "label": "Years", "kind": "fact", "constraints": { "pattern": "\\d{4}(–\\d{2})?" }, "candidates": [] },
         {
-          "id": "role", "label": "Studio's role", "kind": "fact", "dictionaries": ["roles"],
+          "id": "role", "label": "Studio's role", "kind": "fact", "revision": "role-1", "dictionaries": ["roles"],
           "candidates": [ { "id": "profile", "value": "Design lead", "source": "Team profile page", "state": "found", "refs": [{ "dictionary": "roles", "id": "r-design-lead" }] } ]
         },
         {
