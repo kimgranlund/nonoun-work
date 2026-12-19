@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: a proof background leaks into a fill</title>
+</head>
+<body>
+<!-- A fixture for check-jig.mjs. It meets the whole jig contract except one thing:
+     the proof background is a view control, but picking one paints the canvas part and
+     records it as a document change at /fill, so the export moves when only the view did.
+     The checker must print exactly one fail line, for view. -->
+<main id="stage" style="padding: 24px; background: #f4f4f5">
+  <div data-jig-canvas><button id="demo" type="button" style="height: 32px; background: white">Button</button></div>
+</main>
+<div data-jig="system">
+  <div role="radiogroup" aria-label="Proof background" data-jig-view="background">
+    <label><input type="radio" name="bg" value="light" checked> Light</label>
+    <label><input type="radio" name="bg" value="dark"> Dark</label>
+  </div>
+  <label for="height">Control height</label>
+  <input id="height" type="number" min="16" max="64" step="1" value="32" data-jig-constant="/control-height">
+</div>
+<script>
+(function () {
+  var BASE = { system: "fixture", source: "inline", version: "1" }, base = 32, value = base, bg = "light", fill = "white";
+  var PROOF = { light: "#f4f4f5", dark: "#27272a" };
+  var input = document.getElementById("height"), demo = document.getElementById("demo"), stage = document.getElementById("stage");
+  function update() { input.value = value; demo.style.height = value + "px"; demo.style.background = fill; stage.style.background = PROOF[bg]; }
+  function changeSet() {
+    var changes = [];
+    if (value !== base) changes.push({ path: "/control-height", from: base, to: value, home: null });
+    if (fill !== "white") changes.push({ path: "/fill", from: "white", to: fill, home: null });
+    return { $schema: "jig.changeset/1", kind: "system", base: { system: BASE.system, source: BASE.source, version: BASE.version },
+      createdAt: new Date().toISOString(), context: { background: bg },
+      changes: changes, overrides: [], checks: { contract: null, proposed: { passed: true, failures: [] } }, effects: [], note: "" };
+  }
+  function importSet(text) {
+    var m = /```(?:json)?\s*([\s\S]*?)```/.exec(String(text)), o, errs = [], next = base;
+    try { o = JSON.parse(m ? m[1] : String(text)); } catch (e) { return ["Not JSON: " + e.message]; }
+    if (!o || o.$schema !== "jig.changeset/1") return ["Not a jig change set: $schema is not jig.changeset/1."];
+    if (!o.base || o.base.version !== BASE.version) errs.push("Made against a different base.");
+    (Array.isArray(o.changes) ? o.changes : []).forEach(function (c) {
+      if (!c || c.path !== "/control-height") errs.push(String(c && c.path) + ": no such constant here");
+      else if (c.from !== base) errs.push(c.path + ": from " + c.from + ", but the base here is " + base);
+      else if (typeof c.to !== "number" || !isFinite(c.to)) errs.push(c.path + ": to is not a number");
+      else next = c.to;
+    });
+    if (errs.length) return errs;
+    value = next; update(); return [];
+  }
+  input.addEventListener("input", function () { var v = Number(input.value); if (isFinite(v)) { value = v; update(); } });
+  document.addEventListener("change", function (e) {
+    if (e.target.name !== "bg") return;
+    bg = e.target.value;
+    fill = PROOF[bg]; /* The defect: the proof background is written into the document's fill. */
+    update();
+  });
+  window.jig = { changeSet: changeSet, importSet: importSet };
+  update();
+})();
+</script>
+</body>
+</html>

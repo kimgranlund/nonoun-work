@@ -17,7 +17,9 @@
 //   edit         ArrowUp in the first visible number constant gives exactly one change, with that control's path
 //   refuse-base  importSet refuses that change set once its base identity is altered, and applies nothing
 //   refuse-from  importSet refuses it once the first change's from is altered, and applies nothing
-//   round-trip   importSet takes the unaltered change set and changes equals what was exported
+//   round-trip   importSet takes the unaltered change set and exports it again the same, apart from createdAt and context
+//   view         with that edit in place, each [data-jig-view] control and a smaller window change the canvas
+//                but not the export: everything apart from createdAt (export time) and context (the viewpoint) is unchanged
 // With --save, the change set captured by the edit check is written to the file.
 
 import { existsSync, writeFileSync } from "node:fs";
@@ -28,6 +30,10 @@ import { validate } from "./validate-changeset.mjs";
 
 const KINDS = ["system", "component", "layout", "theme"];
 const NUMBER_CONTROL = "input[type=number], [role=spinbutton]";
+// The only fields a view change may move: the export time and the viewpoint itself.
+const VOLATILE = ["createdAt", "context"];
+const VIEW_CONTROL = "input, select, button";
+const NARROW = { width: 640, height: 800 };
 
 class CannotCheck extends Error {}
 
@@ -90,6 +96,35 @@ function withAlteredFrom(set) {
   return copy;
 }
 
+// The change set without its volatile fields: what a view change must leave alone.
+function semantic(set) {
+  const copy = { ...set };
+  for (const key of VOLATILE) delete copy[key];
+  return copy;
+}
+
+// The top-level fields where two change sets differ, ignoring the volatile ones.
+function moved(a, b) {
+  const sa = semantic(a);
+  const sb = semantic(b);
+  return [...new Set([...Object.keys(sa), ...Object.keys(sb)])].filter((key) => !equal(sa[key], sb[key]));
+}
+
+// What the canvas looks like, as data: its box, text and markup, and the paint, transform and scroll of it and every ancestor.
+const viewPrint = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("[data-jig-canvas]");
+    const box = canvas.getBoundingClientRect();
+    const chain = [];
+    for (let el = canvas; el; el = el.parentElement) {
+      const s = getComputedStyle(el);
+      chain.push([s.backgroundColor, s.backgroundImage, s.transform, s.scale, s.translate, s.zoom, el.scrollLeft, el.scrollTop]);
+    }
+    return JSON.stringify({ box: [box.x, box.y, box.width, box.height], window: [innerWidth, innerHeight, scrollX, scrollY], markup: canvas.outerHTML, text: canvas.innerText, chain });
+  });
+
+const settle = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
 const readSet = (page) =>
   page.evaluate(() => {
     if (!window.jig || typeof window.jig.changeSet !== "function") return { error: "window.jig.changeSet is not a function" };
@@ -105,7 +140,8 @@ const importAndRead = (page, set) =>
     if (typeof window.jig.importSet !== "function") return { error: "window.jig.importSet is not a function" };
     try {
       const refusals = window.jig.importSet(text);
-      return { refusals, changes: window.jig.changeSet().changes };
+      const set = window.jig.changeSet();
+      return { refusals, changes: set.changes, set };
     } catch (error) {
       return { error: `window.jig.importSet() threw: ${error && error.message}` };
     }
@@ -218,7 +254,68 @@ async function runChecks(page, url, save) {
     else if (!Array.isArray(back.refusals)) record("fail", "round-trip", "importSet did not return an array");
     else if (back.refusals.length) record("fail", "round-trip", `importSet refused its own export: ${back.refusals[0]}`);
     else if (!equal(back.changes, exported.changes)) record("fail", "round-trip", "the changes after import differ from the export");
+    else if (moved(back.set, exported).length) record("fail", "round-trip", `after import the export differs in ${moved(back.set, exported).join(", ")}`);
     else record("pass", "round-trip", `${exported.changes.length} change imported and exported again unchanged`);
+  }
+
+  // view: inspection moves the canvas, never the export. It runs last, so a jig that fails it fails nothing else.
+  if (!exported) {
+    record("skip", "view", "the edit check gave no change set to hold");
+  } else {
+    const before = await readSet(page);
+    const faults = [];
+    const done = [];
+    // One action: it must change the canvas and leave the export as it was. The first export fault ends the run,
+    // since every action after it would be compared against a state the jig already lost.
+    let broken = false;
+    const act = async (name, action) => {
+      if (broken) return;
+      const print = await viewPrint(page);
+      await action();
+      await settle(page);
+      if ((await viewPrint(page)) === print) faults.push(`${name} changed nothing on the canvas`);
+      const after = await readSet(page);
+      if (after.error) faults.push(`after ${name}: ${after.error}`);
+      else if (after.set.changes.length === 0) faults.push(`after ${name} the edit is gone: no changes`);
+      else if (moved(after.set, before.set).length) faults.push(`after ${name} the export moved in ${moved(after.set, before.set).join(", ")}`);
+      else return done.push(name);
+      broken = true;
+    };
+    if (before.error) faults.push(before.error);
+    else if (before.set.changes.length === 0) faults.push("the edit did not survive to the view check");
+    else {
+      const views = page.locator("[data-jig-view]");
+      for (let i = 0; i < (await views.count()); i += 1) {
+        const view = views.nth(i);
+        const label = (await view.getAttribute("data-jig-view")) || (await view.getAttribute("aria-label")) || `view ${i + 1}`;
+        const own = await view.evaluate((el, selector) => el.matches(selector), VIEW_CONTROL);
+        const controls = own ? view : view.locator(VIEW_CONTROL);
+        for (let j = 0; j < (await controls.count()); j += 1) {
+          const control = controls.nth(j);
+          if (!(await control.isVisible())) continue;
+          const shape = await control.evaluate((el) => ({ tag: el.tagName.toLowerCase(), type: el.type, value: el.value, checked: el.checked, options: el.options ? Array.from(el.options, (o) => o.value) : [] }));
+          const name = `${label}=${shape.value || shape.tag}`;
+          if (shape.type === "radio") {
+            if (!shape.checked) await act(name, () => control.check());
+          } else if (shape.type === "checkbox" || shape.tag === "button") {
+            await act(`${label} ${shape.tag === "button" ? "pressed" : "toggled"}`, () => control.click());
+          } else if (shape.tag === "select") {
+            const next = shape.options.find((value) => value !== shape.value);
+            if (next !== undefined) await act(`${label}=${next}`, () => control.selectOption(next));
+          } else {
+            await act(`${label} stepped`, async () => {
+              await control.focus();
+              await page.keyboard.press("ArrowUp");
+            });
+          }
+        }
+      }
+      const wide = page.viewportSize();
+      await act(`window ${NARROW.width}x${NARROW.height}`, () => page.setViewportSize(NARROW));
+      if (wide) await page.setViewportSize(wide);
+    }
+    if (faults.length) record("fail", "view", faults.join("; "));
+    else record("pass", "view", `${done.join(", ")}: the canvas changed each time and the export did not, apart from ${VOLATILE.join(" and ")}`);
   }
 
   // load is judged last: it covers the whole run.
