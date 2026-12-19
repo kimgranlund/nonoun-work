@@ -22,16 +22,18 @@ dev-tools has a `browser-extension-verify` skill: verify an installed extension 
 - The source issue is a spec the maintainer wrote: read it in full with `gh issue view <n>`. Its acceptance checks state the intent; the criteria below are what this ticket must show.
 - Read `plugins/dev-tools/AGENTS.md` before editing. Keep each `SKILL.md` under its size limit by moving sections to `references/`.
 - Examples and fixtures are synthetic. Name no real product, person or private project.
-- A new skill needs a trigger-first description with its main NOT neighbour, `agents/openai.yaml` for Codex, and a row in `plugins/dev-tools/AGENTS.md`. The dev-tools model-visible descriptions must stay under 2,000 characters in total: check with `python3 scripts/context_review.py inventory --out <tmp>`, and shorten the new description, not others, to fit.
+- A new skill needs a trigger-first description with its main NOT neighbour, `agents/openai.yaml` for Codex, and a row in `plugins/dev-tools/AGENTS.md`. The dev-tools model-visible descriptions must stay under 2,000 characters in total: check with `python3 scripts/context_review.py inventory --out <tmp>`, and shorten descriptions to fit (replan 2026-12-19: other dev-tools descriptions may be shortened too, since 33 free characters cannot hold a new one, but each keeps its main trigger phrases and names its NOT neighbours by skill id).
 - Relates to #256 and #257 (T-1095, T-1096): name those skills, never link across plugins.
 
 ## Do
 - Write the skill and a runnable Chromium example: an isolated persistent profile, the production build loaded, waiting for its service worker and action listener, cleanup after failure; a toolbar invocation on the intended tab; a closed shadow tree observed; real keyboard or pointer input.
 - Record browser version, launch options, CSS viewport, reported scale and decoded bitmap size, with a case where assuming DPR gives a wrong crop. Check clipboard and download contents with synthetic data; keep pre-granted access, simulated denial and real prompt checks apart; keep test overrides out of the shipping manifest.
 - The example finds Chrome or Playwright the way `design`'s checks do and prints `skip` without one.
+- Replan (2026-12-19, after verifier L3 fail): a new model-invocable skill needs its probes in `scripts/context_review_probes.json`: two positive probes and one near-miss for `dev-tools:browser-extension-verify` in the file's existing shape, the negative set unchanged, ids unique. Re-check the probes of every skill whose description was shortened (for example `dev-tools.app-as-cli.n1` expects `dev-tools:author-cross-harness-plugins` by id).
 
 ## Acceptance criteria
 - `plugins/dev-tools/skills/browser-extension-verify/SKILL.md` exists with `agents/openai.yaml`, and the plugin AGENTS.md lists it.
 - The example's command is in the result and either runs (with the DPR crop case failing as intended) or prints its skip reason.
 - `python3 scripts/context_review.py inventory --out <tmp>` keeps dev-tools under 2,000 description characters.
+- `python3 scripts/context_review.py selftest` exits 0.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
