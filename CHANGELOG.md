@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- code-projects: the generated pickup steps compare the fetched commit with the advertised SHA before checkout, and the transfer proof runs them in a clean shell (T-1152).
+
 ## [1.0.60] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-60.md](docs/reports/2026-12-19-release-1-0-60.md)
