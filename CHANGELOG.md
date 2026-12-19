@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `design`: `ui-geometry` section 5 adds an opt-in for nested continuous corners, r′ = (R − b) − c(K)·p for `corner-shape: superellipse(K)`, measured in headless Chrome with its tolerance, valid range and `@supports` fallback; round defaults are unchanged (T-1094; #247).
 - `design`: `ui-geometry` keeps narrow panels and their actions stable under long unbroken labels and changing feedback (section 14), checked by `scripts/check-narrow-panel.mjs` in headless Chrome with three negative controls; `ui-content` links it (T-1093; #245).
 - `design`: `ui-colors` adds Host contrast: a panel is checked on light, dark and overriding hosts by light and dark panel, with `host contrast` checks and two negative controls in `scripts/check.mjs`; `wireframe-review` links it (T-1090; #244).
 - `design`: `ui-interaction-dev` adds the `async` area: an operation commits, fails or cleans up only while it still owns its target, and transient feedback keeps its own lifetime, with `scripts/async-ownership.test.mjs` and a phase-only negative control (T-1091; #246).
