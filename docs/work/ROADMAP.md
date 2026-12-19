@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🔵 ready |
+| T-1099 | [1099-handoff-format-multi-target](https://github.com/kimgranlund/nonoun-work/issues/274) | handoff-format: multi-target release maintenance example | feature | L2 | P3 | none | 🟡 claimed |
 | T-1103 | [1103-fog-of-war-generated-reads](https://github.com/kimgranlund/nonoun-work/issues/278) | context-fog-of-war: avoidable reads of generated bundles | feature | L2 | P2 | none | 🔵 ready |
 | T-1104 | [1104-system-atlas-maturity](https://github.com/kimgranlund/nonoun-work/issues/279) | system-atlas: capability maturity and simulated execution | feature | L2 | P3 | none | 🔵 ready |
 | T-1107 | [1107-brand-mark-variants-and-palettes](https://github.com/kimgranlund/nonoun-work/issues/298) | brand-guidelines: mark variants, true knockouts and palette proofing | feature | L2 | P2 | T-1106 | 🟡 claimed |
@@ -33,8 +33,7 @@ Closed: 1071 done, 31 dropped (git log or .NNNN-* folders)
   - T-1127 app-as-cli: verify stale targets and late replies (1127-app-as-cli-stale-target-proof)
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback)
   - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
-- ready: 13
-  - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target)
+- ready: 12
   - T-1103 context-fog-of-war: avoidable reads of generated bundles (1103-fog-of-war-generated-reads)
   - T-1104 system-atlas: capability maturity and simulated execution (1104-system-atlas-maturity)
   - T-1108 brand-methodology-rules: specialist drawing, territories and rollout (1108-brand-methodology-specialists-territories-rollout)
@@ -47,7 +46,8 @@ Closed: 1071 done, 31 dropped (git log or .NNNN-* folders)
   - T-1124 fill-worksheet: hold answers for revised fields (1124-fill-worksheet-field-revision)
   - T-1125 make-brand-guidelines: calibration replay runs from the plugin tree (1125-brand-calibration-replay-bin)
   - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof)
-- claimed: 3
+- claimed: 4
+  - T-1099 handoff-format: multi-target release maintenance example (1099-handoff-format-multi-target), claimed by nonoun-author 2026-12-18
   - T-1107 brand-guidelines: mark variants, true knockouts and palette proofing (1107-brand-mark-variants-and-palettes), claimed by nonoun-author 2026-12-18
   - T-1114 dev-tools: browser-extension-verify skill (1114-browser-extension-verify-skill), claimed by nonoun-author 2026-12-18
   - T-1119 ui-kit-inspector: inspection controls leave exports unchanged (1119-inspector-view-state-export), claimed by nonoun-author 2026-12-18
