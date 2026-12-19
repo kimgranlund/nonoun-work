@@ -3,7 +3,7 @@ id: T-1152
 issue: 352
 title: "bug: code-projects: stop pickup on a commit mismatch"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,17 @@ A mismatch must stop checkout. Bash reported `stop: command not found`, checked 
 - The focused suite exercises the generated sequence. Matching SHA produces the exact detached commit. A mismatch exits nonzero before checkout or tests.
 - Removing the comparison fails the proof even with all three markers present. Missing fields, reordered steps, privacy and independent Python receiver controls still work.
 - The complete code-projects suite passes with unchanged source status and remote refs. Use only the synthetic local repository. Never execute free-form pickup prose.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 17165c672014
+- Changed: see commits
+- Commits: 199e400 T-1152: generated pickup steps stop on a commit mismatch; f237c68 T-1152: record lane T-1152-t1152
+- Check: 1 The focused suite exercises the generated sequence; a matching SHA gives the exact detached commi...: pass
+- Check: 2 Removing the comparison fails the proof with all three markers present; missing fields, reordered...: pass
+- Check: 3 The complete code-projects suite passes with unchanged source status and remote refs; synthetic l...: pass
+- Check: 4 Plan gate (issue #352 step 1): the new mismatch test catches the original checkout; the stripped ...: pass
+- Check: 5 Plan gate (issue #352 step 2): arguments quoted, clone `--no-checkout`, `&&` chain, comparison us...: pass
+- Check: 6 Plan gate (issue #352 step 2): `python3 -B -m unittest discover -s plugins/code-projects/tests -v...: pass
+- Follow-up: note: No red-checkpoint deviation line was printed by redck.py, and no... -> notes.md
+- Follow-up: note: skills/transfer/references/pickup-prompt.md is untouched and still... -> notes.md

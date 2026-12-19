@@ -1274,3 +1274,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1151: check-design.sh: --skills leaves the @repo check out with a reason (2026-12-19)
 
 - note: scripts/check-design.sh:132 says --changed selects @repo under --skills, but it does so only when the diff touches the browser scripts or check-design.sh.
+
+## T-1152: bug: code-projects: stop pickup on a commit mismatch (2026-12-19)
+
+- note: No `red-checkpoint` deviation line was printed by redck.py, and no `(red)` criteria exist in this handoff.
+- note: skills/transfer/references/pickup-prompt.md is untouched and still holds only the placeholder. The `&&` chain exists only in the test fixture's generator, matching the ticket's scope (local simulation).
