@@ -6,20 +6,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1146 | [1146-gate-missing-cli-proofs](https://github.com/kimgranlund/nonoun-work/issues/346) | bug: sdlc: fail when an app-as-cli proof disappears | bug | L2 | P3 | none | 🟡 claimed |
-| T-1150 | [1150-verify-frames-swallowed-waits](https://github.com/kimgranlund/nonoun-work/issues/350) | browser-extension-verify: resize and focus waits name their step | bug | L1 | P2 | none | 🟡 claimed |
 | T-1151 | [1151-check-design-skills-repo](https://github.com/kimgranlund/nonoun-work/issues/351) | check-design.sh: --skills leaves the @repo check out with a reason | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1109 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1110 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 3
+- claimed: 2
   - T-1146 bug: sdlc: fail when an app-as-cli proof disappears (1146-gate-missing-cli-proofs), claimed by nonoun-author 2026-12-19
-  - T-1150 browser-extension-verify: resize and focus waits name their step (1150-verify-frames-swallowed-waits), claimed by nonoun-author 2026-12-19
   - T-1151 check-design.sh: --skills leaves the @repo check out with a reason (1151-check-design-skills-repo), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1109
+- done: 1110
 - dropped: 31
