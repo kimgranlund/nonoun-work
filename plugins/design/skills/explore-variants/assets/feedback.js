@@ -14,13 +14,22 @@
 // Rounds: when the page holds anything marked with a data-round lower than the container's (a variant kept from an
 // earlier round, or that round's table or reading), a control above the first variant shows the current round only,
 // or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
+// Drafts (issue #307): one per exploration and round. The exploration is the container's data-exploration, else the
+// page's path, title and question together, so two pages with one title on one origin never share a draft. Each
+// variant's revision is its data-revision, else a hash of its name and markup as the page loads; a saved answer whose
+// revision differs, or one from a draft saved before this rule (keyed by title and round only), is held, never applied:
+// the variant shows it with "Apply it here" and "Discard it". The JSON carries explorationId and each variant's revision.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
   const root = document.querySelector('[data-explore]');
   if (!root) return;
   const sections = [...root.querySelectorAll('section[data-variant]')];
   if (!sections.length) return;
-  const KEY = 'explore-variants:' + document.title + ':' + (root.dataset.round || '1');
+  const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+  const ROUND = root.dataset.round || '1';
+  const ID = root.dataset.exploration || 'page-' + hash([location.pathname, document.title, root.dataset.question || ''].join('\n'));
+  const OLD_KEY = 'explore-variants:' + document.title + ':' + ROUND; // before #307: shared by every page with this title
+  const KEY = 'explore-variants:' + ID + ':' + ROUND;
   const DEFAULT_VERDICTS = [['pursue', 'Pursue'], ['parts', 'Keep parts'], ['drop', 'Drop']];
   const NEXT = [['refine', 'Refine the picks'], ['combine', 'Combine the picks'], ['more', 'Explore further'], ['build', 'Build it']];
   const DEFAULT_ASPECTS = 'Clear,Fits the need,Worth its cost'; // a fallback only: a page names its own
@@ -35,11 +44,25 @@
   const OWN_VERDICTS = (root.dataset.verdicts || '').split(',').map((x) => x.trim()).filter(Boolean)
     .map((x) => { const i = x.indexOf(':'); return i < 0 ? [slug(x), x] : [slug(x.slice(0, i)), x.slice(i + 1).trim()]; });
   const VERDICTS = OWN_VERDICTS.length >= 2 ? OWN_VERDICTS : DEFAULT_VERDICTS;
+  const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
+  // taken before the module adds anything to a section
+  const revOf = Object.fromEntries(sections.map((s) => [s.dataset.variant, s.dataset.revision || hash(nameOf(s).trim() + '\n' + s.outerHTML.replace(/\s+/g, ' '))]));
   let state = { variants: {}, overall: {} };
   let roundsNote = ''; // set by the rounds control: how many variants are hidden
-  try { state = JSON.parse(localStorage.getItem(KEY)) || state; } catch (e) { /* no storage: start empty */ }
+  let legacy = null;
+  // the pre-#307 draft is read only while this exploration has none of its own (Clear leaves an empty one)
+  try { const raw = localStorage.getItem(KEY); state = JSON.parse(raw) || state; if (raw === null) legacy = KEY !== OLD_KEY && JSON.parse(localStorage.getItem(OLD_KEY)); } catch (e) { /* no storage: start empty */ }
+  state.held = state.held || {}; state.variants = state.variants || {}; state.exploration = ID; state.round = Number(ROUND);
+  const filled = (e) => !!e && !!(e.verdict || (e.works || []).length || (e.doesnt || []).length || e.note);
+  // a saved answer for another revision of the variant, or from a draft keyed by title alone, is held, not applied
+  for (const id of Object.keys(revOf)) {
+    const e = state.variants[id];
+    if (e && e.revision !== revOf[id]) { if (filled(e)) state.held[id] = e; delete state.variants[id]; }
+    const old = legacy && legacy.variants && legacy.variants[id];
+    if (filled(old) && !state.held[id]) state.held[id] = Object.assign({}, old, { revision: null });
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
-  const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
+  const paint = {}; // variant id -> redraw its form from the draft
   const noteOut = {}; // variant id -> its Compare card's Notes field, once Compare has built it
 
   const pill = (type, name, value, label, checked) =>
@@ -53,6 +76,7 @@
 
   for (const s of sections) {
     const id = s.dataset.variant, v = (state.variants[id] = state.variants[id] || { verdict: null, works: [], doesnt: [], note: '' });
+    v.revision = revOf[id];
     const ASPECTS = aspectsOf(s);
     const f = document.createElement('form');
     f.className = 'fb'; f.setAttribute('aria-label', 'Feedback on ' + nameOf(s));
@@ -87,6 +111,32 @@
       const k = noteOut[id]; if (k && k.value !== ta.value) k.value = ta.value;
       save();
     });
+    paint[id] = () => {
+      f.querySelectorAll('input').forEach((i) => { i.checked = i.name.endsWith('-verdict') ? i.value === v.verdict : (i.name.endsWith('-works') ? v.works : v.doesnt).includes(i.value); });
+      ta.value = v.note || '';
+    };
+    if (state.held[id]) hold(id, f, s);
+  }
+
+  // A held answer: shown in its variant's form with what it said, applied only when the reader asks.
+  function hold(id, f, s) {
+    const e = state.held[id], n = document.createElement('div');
+    const said = [e.verdict && 'verdict ' + ((VERDICTS.find(([k]) => k === e.verdict) || [])[1] || e.verdict),
+      (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
+      e.note && `note “${e.note}”`].filter(Boolean).join('; ');
+    n.className = 'fb-held'; n.setAttribute('role', 'status');
+    n.innerHTML = `<p></p><div class="fb-held-actions"><button type="button" class="fb-held-apply">Apply it here</button><button type="button" class="fb-held-discard">Discard it</button></div>`;
+    n.querySelector('p').textContent = (e.revision === null
+      ? 'A draft saved before drafts were kept per exploration holds an answer for this variant id; it may be another page’s, so it was not applied: '
+      : 'This variant changed since your answer was saved, so it was not applied: ') + said + '.';
+    const done = () => { delete state.held[id]; n.remove(); save(); };
+    n.querySelector('.fb-held-apply').addEventListener('click', () => {
+      const v = state.variants[id];
+      v.verdict = e.verdict || null; v.works = (e.works || []).slice(); v.doesnt = (e.doesnt || []).slice(); v.note = e.note || '';
+      paint[id](); done();
+    });
+    n.querySelector('.fb-held-discard').addEventListener('click', done);
+    f.prepend(n);
   }
 
   // As built: an element marked data-fb-built inside a variant (a specimen drawn by the system's own classes) is
@@ -173,7 +223,7 @@
     document.querySelectorAll('[data-fb-control-group] [aria-pressed="true"]').forEach((b) => { controls[b.closest('[data-fb-control-group]').dataset.fbControlGroup] = b.textContent.trim(); });
     return {
       skill: 'explore-variants', schema: 1,
-      exploration: document.title, question: root.dataset.question || null, round: Number(root.dataset.round || 1),
+      exploration: document.title, explorationId: ID, question: root.dataset.question || null, round: Number(root.dataset.round || 1),
       controls,
       ...(VERDICTS === OWN_VERDICTS ? { verdicts: VERDICTS.map(([k]) => k) } : {}), // only when the page named its own
       // offered: the aspects this variant showed, so a reader can tell one not ticked from one never asked
@@ -200,9 +250,11 @@
   let armed = false;
   box.querySelector('.fb-clear').addEventListener('click', (e) => {
     if (!armed) { armed = true; e.target.textContent = 'Clear everything?'; setTimeout(() => { armed = false; e.target.textContent = 'Clear'; }, 3000); return; }
-    try { localStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
+    try { localStorage.setItem(KEY, '{}'); } catch (err) { /* nothing stored */ }
     root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); document.querySelectorAll('.fb textarea, .fb-notes textarea').forEach((t) => { t.value = ''; });
-    for (const k of Object.keys(state.variants)) state.variants[k] = { verdict: null, works: [], doesnt: [], note: '' };
+    // in place: each form's handlers hold their variant's object. Held answers go too; a pre-#307 draft is left alone.
+    for (const k of Object.keys(state.variants)) Object.assign(state.variants[k], { verdict: null, works: [], doesnt: [], note: '' });
+    state.held = {}; root.querySelectorAll('.fb-held').forEach((x) => x.remove());
     o.next = null; o.note = ''; armed = false; e.target.textContent = 'Clear'; status.textContent = 'Cleared.'; refresh();
   });
   document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-fb-control]')) refresh(); });

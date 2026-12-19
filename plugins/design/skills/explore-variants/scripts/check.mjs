@@ -36,9 +36,10 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), 'explore-check-'))
 
 const edit = (text, from, to) => { if (!text.includes(from)) throw new Error(`negative control: the module no longer holds ${JSON.stringify(from)}`); return text.replace(from, to) }
 let n = 0
-const build = ({ src = SRC, page = (s) => s, js = (s) => s, css = (s) => s } = {}) => {
+const html = ({ src = SRC, page = (s) => s, js = (s) => s, css = (s) => s } = {}) => page(src).replace('/*@feedback.css*/', () => css(CSS)).replace('/*@feedback.js*/', () => js(JS))
+const build = (o) => {
   const f = path.join(tmp, `p${n++}.html`)
-  writeFileSync(f, page(src).replace('/*@feedback.css*/', () => css(CSS)).replace('/*@feedback.js*/', () => js(JS)))
+  writeFileSync(f, html(o))
   return 'file://' + f
 }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -86,6 +87,17 @@ const stress = async (p) => {
   }
   return { flagged: flagged.sort(), unstepped }
 }
+// Issue #307: two reviews on one origin. A page of one variant under the title "Review"; `name` labels the variant,
+// `round` and `extra` (more markup in its stage) make a later round or a revised variant under the same id.
+const REVIEW = ({ name, round = 1, extra = '', attrs = '' }) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Review</title><style>/*@feedback.css*/</style></head><body>
+<main data-explore data-question="Which one?" data-round="${round}" data-aspects="Clear,Calm"${attrs}><section data-variant="a"><h2>${name}</h2><div class="stage"><b>${name}</b>${extra}</div></section></main>
+<script>/*@feedback.js*/</script></body></html>`
+const SITE = 'http://review.test/'
+// state of one variant as the reader sees it: the checked verdict, the Notes field, and the JSON's entry
+const seen = async (p) => ({ radio: await p.evaluate(() => document.querySelector('input[name="fb-a-verdict"]:checked')?.value || null),
+  text: await p.locator('section[data-variant="a"] textarea').inputValue(), json: (await json(p)).variants[0], held: await p.locator('.fb-held').count() })
+const clear = async (p) => { await p.locator('.fb-clear').click(); await p.locator('.fb-clear').click() }
+const pursue = async (p, note) => { await verdict(p, 'a', 'pursue'); await p.locator('section[data-variant="a"] textarea').fill(note) }
 const HARDCODE = (s) => edit(s, ".dataset.size = size", ".dataset.size = sec.dataset.variant === 't-b' ? 'Medium' : size")
 const OWN = (s) => s.replace('data-round="2"', 'data-round="2" data-verdicts="keep:Keep,revert:Go back"')
 // as built (issue #115): unwrap the fixture's templates; LEAK makes the page's helper the bare class, UNMARKED drops the bundle's mark
@@ -97,6 +109,55 @@ const builtCheck = (p, want, text) => p.waitForFunction(([w, t]) => { const e = 
 
 // name, what the control removes, and fn(page, errors) -> true when the behaviour is there
 const CHECKS = [
+  { name: 'two reviews titled alike on one origin (issue #307): neither shows or exports the other’s draft, and clearing one keeps the other',
+    control: { js: (s) => edit(s, "const KEY = 'explore-variants:' + ID + ':' + ROUND;", 'const KEY = OLD_KEY;') },
+    fn: async (p, errors, site) => {
+      site.put('panel.html', REVIEW({ name: 'Panel' })); site.put('toolbar.html', REVIEW({ name: 'Toolbar' }))
+      await p.goto(SITE + 'panel.html'); await pursue(p, 'Keep the blue panel'); await p.reload()
+      const panel = await seen(p)
+      const t = await site.ctx.newPage(); await t.goto(SITE + 'toolbar.html')
+      const toolbar = await seen(t), ids = [(await json(p)).explorationId, (await json(t)).explorationId]
+      await verdict(t, 'a', 'drop'); await clear(t); await t.reload()
+      const cleared = await seen(t); await p.reload(); const kept = await seen(p)
+      const fine = (x, v, n) => x.radio === v && x.text === n && x.json.verdict === v && x.json.note === n && x.held === 0
+      return errors.length === 0 && fine(panel, 'pursue', 'Keep the blue panel') && panel.json.name === 'Panel'
+        && fine(toolbar, null, '') && toolbar.json.name === 'Toolbar' && fine(cleared, null, '') && fine(kept, 'pursue', 'Keep the blue panel')
+        && !!ids[0] && !!ids[1] && ids[0] !== ids[1] && typeof panel.json.revision === 'string' && panel.json.revision.length > 0 } },
+  { name: 'an unchanged exploration restores its draft, and each round keeps its own',
+    control: { js: (s) => edit(s, "const KEY = 'explore-variants:' + ID + ':' + ROUND;", "const KEY = 'explore-variants:' + ID;") },
+    fn: async (p, errors, site) => {
+      site.put('panel.html', REVIEW({ name: 'Panel' })); await p.goto(SITE + 'panel.html'); await pursue(p, 'Round one note'); await p.reload()
+      const one = await seen(p)
+      site.put('panel.html', REVIEW({ name: 'Panel', round: 2 })); await p.reload(); const two = await seen(p)
+      site.put('panel.html', REVIEW({ name: 'Panel' })); await p.reload(); const back = await seen(p)
+      return one.radio === 'pursue' && one.text === 'Round one note' && two.radio === null && two.text === '' && two.json.verdict === null && two.held === 0
+        && back.radio === 'pursue' && back.json.note === 'Round one note' && back.held === 0 } },
+  { name: 'a revised variant under a reused id: its saved answer is held and shown, applied only on Apply, dropped on Discard',
+    control: { js: (s) => edit(s, 'if (e && e.revision !== revOf[id])', 'if (false)') },
+    fn: async (p, errors, site) => {
+      const at = ' data-exploration="review-panel"'
+      site.put('panel.html', REVIEW({ name: 'Panel', attrs: at })); await p.goto(SITE + 'panel.html'); await pursue(p, 'Keep the blue panel'); await p.reload()
+      const same = await seen(p), sid = (await json(p)).explorationId
+      site.put('panel.html', REVIEW({ name: 'Panel', attrs: at, extra: '<i>now with a border</i>' })); await p.reload()
+      const revised = await seen(p), told = await p.locator('section[data-variant="a"] .fb-held').textContent()
+      await p.locator('.fb-held-apply').click(); const applied = await seen(p); await p.reload(); const kept = await seen(p)
+      site.put('panel.html', REVIEW({ name: 'Panel', attrs: at, extra: '<i>and a shadow</i>' })); await p.reload(); const again = await seen(p)
+      await p.locator('.fb-held-discard').click(); await p.reload(); const dropped = await seen(p)
+      return errors.length === 0 && same.radio === 'pursue' && same.held === 0 && sid === 'review-panel'
+        && revised.radio === null && revised.text === '' && revised.json.verdict === null && revised.held === 1 && /Pursue/.test(told) && /Keep the blue panel/.test(told)
+        && revised.json.revision !== same.json.revision
+        && applied.radio === 'pursue' && applied.text === 'Keep the blue panel' && applied.json.verdict === 'pursue' && applied.held === 0 && applied.json.revision === revised.json.revision
+        && kept.radio === 'pursue' && kept.held === 0 && again.held === 1 && again.radio === null && dropped.held === 0 && dropped.radio === null && dropped.json.note === '' } },
+  { name: 'a draft saved before #307 (title and round only) is held for the reader, never applied, and left in place',
+    control: { js: (s) => edit(s, 'legacy = KEY !== OLD_KEY && JSON.parse', 'legacy = false && JSON.parse') },
+    fn: async (p, errors, site) => {
+      site.put('panel.html', REVIEW({ name: 'Panel' })); await p.goto(SITE + 'panel.html')
+      await p.evaluate(() => localStorage.setItem('explore-variants:Review:1', JSON.stringify({ variants: { a: { verdict: 'pursue', works: [], doesnt: [], note: 'from another page' } }, overall: {} })))
+      await p.reload(); const before = await seen(p), told = await p.locator('.fb-held').textContent()
+      await p.locator('.fb-held-discard').click(); await p.reload(); const after = await seen(p)
+      await clear(p); await p.reload(); const cleared = await seen(p)
+      const left = await p.evaluate(() => localStorage.getItem('explore-variants:Review:1') !== null)
+      return before.radio === null && before.json.verdict === null && before.held === 1 && /from another page/.test(told) && after.held === 0 && after.radio === null && cleared.held === 0 && left } },
   { name: 'the module runs after a page script that ends without a semicolon',
     control: { js: (s) => edit(s, '\n;(function () {', '\n(function () {') },
     fn: async (p, errors) => errors.length === 0 && await p.locator('section[data-variant="m-a"] form.fb').count() === 1 },
@@ -232,8 +293,14 @@ for (const name of engines) {
     try { url = build({ src: c.src, page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
     const ctx = await browser.newContext(), p = await ctx.newPage(), errors = []
     p.on('pageerror', (e) => errors.push(String(e)))
+    // a same-origin site for the cases that open several pages in one context: put(name, html) serves html at SITE + name,
+    // with this run's module and stylesheet, so a control's edit reaches every page
+    const files = new Map(), opts = run === 'control' ? c.control : {}
+    const site = { ctx, put: (name, src) => files.set(name, html({ src, js: opts.js, css: opts.css })) }
+    await ctx.route(SITE + '**', (r) => { const f = files.get(new URL(r.request().url()).pathname.slice(1)); return f == null ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'text/html', body: f }) })
+    ctx.on('page', (q) => q.on('pageerror', (e) => errors.push(String(e))))
     let got = false, note = ''
-    try { await p.goto(url); got = await Promise.race([c.fn(p, errors), new Promise((r) => setTimeout(() => r(false), 8000))]) } catch (e) { note = ' (' + String(e.message).split('\n')[0].slice(0, 80) + ')' }
+    try { await p.goto(url); got = await Promise.race([c.fn(p, errors, site), new Promise((r) => setTimeout(() => r(false), 8000))]) } catch (e) { note = ' (' + String(e.message).split('\n')[0].slice(0, 80) + ')' }
     await ctx.close()
     const want = run === 'module'
     say(got === want, `${name.padEnd(8)} ${run === 'module' ? 'holds        ' : 'control fails'}  ${c.name}${got === want ? '' : note}`)

@@ -118,6 +118,18 @@ variant's `note`. At the end of the container it adds "Send feedback": what to d
 the picks, Explore further, Build it), an overall note, **Copy feedback JSON**, and a preview. Answers are kept
 as a draft in the reader's browser. Where the clipboard is refused, the JSON is selected for copying by hand.
 
+The draft is kept per exploration and round, so two pages with the same title on one origin never share one, and
+Clear empties only this page's draft for this round. Give the container `data-exploration="<slug>"`, unique to the
+exploration and kept across its rounds and republishes; without it the identity is the page's path, title and
+question together, so a page moved to another address, retitled or given a reworded question starts a new draft and
+the old one is not offered. Each variant has a revision: its
+`data-revision` when it sets one, otherwise a hash of its name and markup as the page loads (set `data-revision` on a
+variant whose stage is drawn differently on every load, such as from the clock). A saved answer whose revision no
+longer matches, because the variant was rebuilt under the same id, is held and never applied: the variant shows what
+it said with **Apply it here** and **Discard it**, and the JSON carries the empty answer until the reader picks one.
+A draft saved before this rule (kept under the title and round only, and possibly another page's) is held the same
+way and left in place. The JSON carries `explorationId` and each variant's `revision`.
+
 A page that asks another kind of question names its own verdicts: `data-verdicts` on the container, as labels or
 `key:Label` pairs with the positive one first (a review of what is already built: `data-verdicts="keep:Keep,revert:Go back"`).
 The JSON then carries `verdicts`, the keys offered. Where a moment's variants are alternatives and only one can win
@@ -127,11 +139,11 @@ are not judged, or that held it, to the last verdict, so one click answers the m
 
 ```json
 { "skill": "explore-variants", "schema": 1,
-  "exploration": "Calendar Event Layouts", "question": "…", "round": 2,
+  "exploration": "Calendar Event Layouts", "explorationId": "calendar-event-layouts", "question": "…", "round": 2,
   "controls": { "width": "440", "now": "560", "view": "Week" },
   "variants": [ { "id": "dots", "name": "Dots, with the day spelled out below",
                   "offered": ["Layout", "Shows duration"],
-                  "verdict": "pursue", "works": ["Layout"], "doesnt": [], "note": "…" } ],
+                  "verdict": "pursue", "works": ["Layout"], "doesnt": [], "note": "…", "revision": "1gnybsm" } ],
   "overall": { "next": "combine", "note": "…" },
   "capturedAt": "2026-11-13T14:02:11.000Z" }
 ```
@@ -145,6 +157,9 @@ from a page built before the rename; read it the same way. Save it beside the pa
 1. Restate it in two lines: what is pursued, kept in part and dropped, and the next step they chose.
 2. A `null` verdict is "not judged", not "dropped". A note outranks a choice when they disagree; quote it.
    An aspect in `offered` and in neither list was not ticked; one absent from `offered` was never asked.
+   Apply a verdict only to the page it came from: `explorationId` and `round` name it. A variant whose `revision`
+   differs from the one in the earlier round's saved feedback was rebuilt in between; ask before carrying an answer
+   across that change.
    When every verdict is `null` and there is no note, the JSON carries no answer (`overall.next` is then only the
    form's remembered value): do not run a round on it. Ask the user for the pick directly, with your recommendation
    first.
