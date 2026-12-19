@@ -3,7 +3,7 @@ id: T-1137
 issue: 337
 title: "ticket: exclude lane records from delivery warnings"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed
+status: done
 size: L2
 priority: P1
 depends: [T-1120]
@@ -42,3 +42,19 @@ Keep the existing read-only warning behavior and default-branch scope. Preserve 
 - [ ] A genuine delivery followed by bookkeeping still reports the newest genuine SHA exactly once. Similar wording in real work stays eligible.
 - [ ] Closed, dropped, successor and unmerged-branch behavior remains intact. The check does not change fixture refs, files or issue state.
 - [ ] The ticket skill documents the exception. Ticket selftests and the checks in the plan pass.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 2f68005acbfa
+- Changed: see commits
+- Commits: 47e888e T-1137: tickets excludes lane records from delivery warnings; 6698c22 T-1137: record lane T-1137-t1137
+- Check: 1 Regression tests reproduce the false positive before the fix; registration or cleanup alone gives...: pass
+- Check: 2 Genuine delivery then bookkeeping reports the newest genuine SHA once; similar wording in real wo...: pass
+- Check: 3 Closed, dropped, successor and unmerged-branch behavior intact; check does not change fixture ref...: pass
+- Check: 4 Ticket skill documents the exception; selftests and plan checks pass: pass
+- Follow-up: note: plan step 1 gate 1 selftest reproduces the failure before the fix... -> notes.md
+- Follow-up: note: plan step 1 gate 2 exact eligible SHA and single warning, no... -> notes.md
+- Follow-up: note: plan step 2 gate 1 tickets and lanes selftests pass, emitted... -> notes.md
+- Follow-up: note: plan step 2 gate 2 check.sh --changed, prompt_lint... -> notes.md
+- Follow-up: note: plan step 2 read-only comparison on the historical example T-1128... -> notes.md
+- Follow-up: note: lookalike control: the selftest case similar commits T-NNNN: record... -> notes.md

@@ -1167,3 +1167,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan gate "proposed commands, bare python3 probe line under set -e": partly met. The bare `python3 -B .../cache_probe.py` exits 3 without a Playwright install (reported unverified, correct behavior) so the plan's `set -e` sequence would stop there; the gates were run separately and pass.
 - note: source #261 acceptance checks: met. Local server with cacheable and no-store assets, server-side counts, result plus count checks, interception compare with configuration recorded and observed in three engines; fake-clock, permission and dev-asset notes were delivered by T-1096 (#271, closed) and not touched here.
 - note: source #271 (T-1096): met and preserved. The existing harness-effects.md sections are unchanged (diff is append-only, 41 insertions) and the cross-link from SKILL.md is untouched.
+
+## T-1137: ticket: exclude lane records from delivery warnings (2026-12-19)
+
+- note: plan step 1 gate 1 (selftest reproduces the failure before the fix, exits 0 after): met. Reverted-tree run printed `FAIL, these did not bite` with six `(T-1137)` cases and the old diagnostic `T-0001 is open but commit 40427f7 on main starts with "T-0001:"`; built tree prints `tickets selftest: PASS`.
+- note: plan step 1 gate 2 (exact eligible SHA and single warning, no administrative close suggestion, unchanged fixture state): met. The fix, twofix and similar cases compare the full warning line or count one row; `check leaves fixture refs, status, HEAD and files unchanged` is green.
+- note: plan step 2 gate 1 (tickets and lanes selftests pass, emitted subjects still covered): met. `tickets.py selftest` PASS; `lanes.py selftest` `ok: lanes.py selftest`; the fixture builds its commits with the same `record_branch` writes and subjects lanes.py emits.
+- note: plan step 2 gate 2 (check.sh --changed, prompt_lint, check-packaging, git diff --check): met. check.sh `23 jobs ok`, prompt_lint `0 errors`, check-packaging PASS, `git diff --check` rc 0.
+- note: plan step 2 read-only comparison on the historical example (T-1128 and others): partly met. I did not run it and the builder report was not relied on; it is "if available" in the plan and no criterion needs it.
+- note: lookalike control: the selftest case `similar` commits `T-NNNN: record lane T-9999-x` touching `src/lanes.py`; it is green on the built tree (still warns with its own SHA), so a bookkeeping-worded commit on real paths stays eligible.
