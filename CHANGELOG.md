@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- design: `scripts/check-design.sh --skills <dir>` leaves the repository-level browser check out with a printed reason instead of running it against the real repository (T-1151).
 - sdlc: `check.sh --changed` fails and names the path when an app-as-cli proof is deleted, instead of printing nothing to check (T-1146).
 - dev-tools: verify-frames names the resize and focus-return waits when they time out instead of swallowing them (T-1150).
 - dev-tools: the embedded-frame receiver rejects host replies with a missing or wrongly typed result field and keeps the request pending (T-1145).
