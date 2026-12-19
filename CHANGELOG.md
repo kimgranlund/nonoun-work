@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `sdlc`: `checks-that-bite` adds three worked examples: simulated versus native evidence (what a stubbed Undo proves), rollback and retry under injected failures with a disabled-cleanup negative control, and harness effects on observed behaviour (request counts with interception on and off, fake clocks, mocked prompts); `checking-rules` links the first (T-1096; #257, #259, #261).
 - `context`: `context-system` `entry-files.md` adds a lean repository profile (folder contracts only where a reader needs them, no implicit migration) with authored and generated index roles, a synthetic `fixtures/lean-repo` tree and `tests/test_lean_profile.py`; `icm-architect` points to it (T-1102; #265, #266).
 - `brand-design`: `make-brand-guidelines` adds a rendered comparison mode (four drawings at fixed sizes and backgrounds with text equivalents, one variable held per domain) and keeps each shown proof under a stable id and revision in the ledger, so a resumed session names the exact proof; a verification now has to cover every live entry of its domain (T-1106; #281).
 - `sdlc`: `architect` adds `references/contract-compatibility.md` (a preserve, degrade, migrate or reject matrix per versioned-contract case with frozen legacy fixtures) and `references/permission-lifecycle.md` (grants through denial, cancellation, revocation and cleanup failure), linked from `decompose` and `build` (T-1097; #258, #262).
