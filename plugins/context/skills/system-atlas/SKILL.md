@@ -61,6 +61,10 @@ markers and the reader and size rules.
    checks inventory also shows nothing does "none found" become a finding. On the first real run
    of this skill, the rules scout reported no enforcer for two rules the hooks-and-checks scout
    had evidence for.
+   When the system mixes maturity (shipped, source-only, simulated demos, experiments, plans,
+   retired parts), tag each capability with the optional legend and worked example in
+   `references/capability-maturity.md`: maturity and simulated execution are recorded apart, and
+   each claim shows only the strongest state its evidence supports.
 1. Harvest as many concepts as the chosen size, 5 to 12, each worth a canvas. Read README, agent and skill files, scripts, hooks,
    config. Each concept needs two independent evidence paths (`references/evidence-rules.md`).
    Fan scouts out per area when the system is large; they return paths and facts, you decide.
@@ -132,6 +136,7 @@ Read each when its step comes up, not before.
 | `references/mermaid-rules.md` | At step 3, while drafting every diagram. |
 | `references/mermaid-class-map.md` | When a diagram kind paints wrong, or when adding a new kind. |
 | `references/evidence-rules.md` | At steps 1 and 4, and before writing any finding. |
+| `references/capability-maturity.md` | At step 0, when capabilities differ in maturity or run only in a simulated demo. The legend, a worked six-state example, the removed-evidence case. |
 | `references/anti-patterns.md` | At step 3 and again before publishing. |
 | `assets/atlas.example.json` | At step 5, to see the input shape `atlas_build.py` takes. |
 | `assets/page-template.html` | Only to change the visual contract. `atlas_build.py` fills it. |
