@@ -6,14 +6,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
-| T-1126 | [1126-app-as-cli-recording-proof](https://github.com/kimgranlund/nonoun-work/issues/325) | app-as-cli: verify recording privacy and safe replay | chore | L2 | P1 | none | 🟡 claimed |
 | T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🟡 claimed |
 | T-1132 | [1132-code-projects-profile-resolution](https://github.com/kimgranlund/nonoun-work/issues/332) | code-projects: preserve undeclared layouts and local rules | bug | L2 | P1 | T-1117, T-1131 | 🔵 ready |
 | T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | T-1122, T-1130 | 🔵 ready |
 | T-1134 | [1134-code-projects-live-account-transfer](https://github.com/kimgranlund/nonoun-work/issues/334) | code-projects: verify a live cross-account transfer | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1088 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1089 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -24,12 +23,11 @@ Closed: 1088 done, 31 dropped (git log or .NNNN-* folders)
   - T-1132 code-projects: preserve undeclared layouts and local rules (1132-code-projects-profile-resolution)
   - T-1133 architect: exercise resource budgets at both boundaries (1133-sdlc-resource-budget-proof)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 2
-  - T-1126 app-as-cli: verify recording privacy and safe replay (1126-app-as-cli-recording-proof), claimed by nonoun-author 2026-12-18
+- claimed: 1
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback), claimed by nonoun-author 2026-12-18
 - paused: 0
 - blocked: 0
-- done: 1088
+- done: 1089
 - dropped: 31
 
 ## Open follow-ups
@@ -64,3 +62,4 @@ Closed: 1088 done, 31 dropped (git log or .NNNN-* folders)
 - decide: added check 2 (skip reported as unverified; outstanding command and environment; runtime coverage only from a recorded run; native prompt apart from simulated checks), partly met: `plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs:40` to 42 print the skip reason, the outstanding command and `runtime: unverified`, and `SKILL.md:90` says to claim runtime coverage only from a recorded run, but the skip output has no line that states the environment it ran in (three lines are all it prints). (from T-1114: dev-tools: browser-extension-verify skill (2026-12-18))
 - decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:70: note: removing only the `srv.server_close` callback does not turn any check red, because the unreferenced server is garbage collected and its socket closes. The listener checks bite only when the shutdown and close teardown are both gone. Acceptable for an example. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
 - decide: The process deviation check (redck.py deviations) printed no lines for this build. (from T-1113: port-zombie-sweep: owned lifecycle for disposable servers (2026-12-18))
+- decide: .sdlc/runtime/tasks/1126-app-as-cli-recording-proof has no builder-*.md and the ticket handoff has no `## Outcome`, so the "observed results" record for independent review lives only in the script's output and the replay.md bullet; write the Outcome with the commands and 37/37 result at close. (from T-1126: app-as-cli: verify recording privacy and safe replay (2026-12-18))
