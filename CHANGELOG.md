@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- code-projects: the `transfer` pickup prompt shows the SHA-guarded fetch and detached checkout, and the transfer proof reads that chain from the reference (T-1157).
 - docs: `docs/specs/sdlc/` splits the two solo-lane specs into `solo-lane/`, keeping 12 documents at the top (T-1156).
 - docs: the built light-merge-lane plan moved to `docs/archive/` as superseded by `references/sdlc-internals.md` (T-1155).
 - code-projects: the generated pickup steps compare the fetched commit with the advertised SHA before checkout, and the transfer proof runs them in a clean shell (T-1152).
