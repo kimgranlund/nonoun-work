@@ -85,6 +85,86 @@ The designer picks "B, but open the inner curve so it survives 16 px". That amen
 
 **Text fallback.** When the host cannot render images, or cannot write files to keep them, say so before the round and run the text workflow: the four written cards, the pick and the comment as above, with no `proof` on the entry. A rendering shown but not kept is not a proof: disclose that it was not saved, and record no `proof` field for it. A later session with rendering can re-render the live choices as proofs at revision 1.
 
+## Mark variants and true knockouts
+
+A confirmed mark proof is one drawing. Production needs it as a small set of variants, each with a reason to exist, and needs proof that a "knockout" really lets the ground through. A white glyph on a dark tile looks exactly like a cutout on a white page; on any other ground the white shows. Start from the exact proof revision the designer confirmed (the worked round's `mark-r1-B-v2`) and name it in every variant and every result below.
+
+**Production table.** List only combinations with an intended use. One row per variant, every column filled (synthetic brand Fernwork, master `mark-r1-B-v2`):
+
+| Variant | Editable master | Optical master | Tile ink | Symbol ink | Placement | Permitted backgrounds | Minimum size | Export filename |
+|---|---|---|---|---|---|---|---|---|
+| solid | `fernwork-mark-master.svg` (layers `tile`, `symbol`) | 32 px master below 48 px, 256 px master above | deep ink `#1f3d2b` | signature `#348a57` | app icon, favicon, avatar | any; the tile carries its own contrast | 16 px | `fernwork-mark-solid.svg`, `fernwork-mark-solid@4x.png` |
+| knockout | same master, symbol subtracted from tile | as solid | deep ink `#1f3d2b` | none: the ground shows through | print and signage on light grounds | light and mid grounds where the ground reads as the symbol | 24 px | `fernwork-mark-knockout.svg`, `fernwork-mark-knockout@4x.png` |
+| reverse knockout | same master, symbol subtracted from tile | as solid | white `#ffffff` | none: the ground shows through | dark product chrome, photography | dark and saturated grounds only | 24 px | `fernwork-mark-reverse-knockout.svg`, `fernwork-mark-reverse-knockout@4x.png` |
+| standalone symbol | same master, `symbol` layer alone | as solid | none | deep ink `#1f3d2b` | inline with text, favicon fallback, pattern | light grounds; use the solid mark on busy ones | 12 px | `fernwork-mark-standalone.svg`, `fernwork-mark-standalone@4x.png` |
+
+Keep one editable master per approved drawing (vector, layered, never flattened): every variant is derived from it, so a later revision changes the master and re-exports all four. The optical masters build on the minimum-size proof sheet; a variant smaller than its minimum is misuse.
+
+**Previews are not exports.** Render each variant on light, dark, saturated (the signature ink) and checkerboard grounds as a preview sheet kept with the proofs (`00-sources/proofs/mark-r1-B-v2-variants.svg`). The checkerboard is the one that shows transparency to the eye. The grounds exist only in the preview: an exported file carries no background rectangle and no matte.
+
+**The alpha check.** Open each exported SVG and PNG on its own, on a transparent surface, and sample alpha at three interior points chosen away from antialiased edges: one on the tile only, one inside the symbol, one outside the tile. Points are fractions of the artwork, so one set serves both formats at any export size. Expected alpha at `[tile, symbol, outside]`: solid `[1, 1, 0]`, knockout and reverse knockout `[1, 0, 0]`, standalone `[0, 1, 0]`. The knockout and standalone are complementary: their alphas at the symbol point sum to 1. `scripts/mark_alpha.py` (`selftest` covers every case below) runs it; `mark_alpha.py example <dir>` writes these Fernwork files to reproduce it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/mark_alpha.py" check \
+  knockout=fernwork-mark-knockout.svg standalone=fernwork-mark-standalone.svg \
+  knockout=fernwork-mark-knockout@4x.png standalone=fernwork-mark-standalone@4x.png \
+  --at tile=0.2,0.5 --at symbol=0.475,0.55 --at outside=0.05,0.05
+```
+
+| Format | Point (fraction) | Knockout expected / observed | Standalone expected / observed | Complement (sum at symbol) |
+|---|---|---|---|---|
+| SVG | tile 0.2,0.5 | 1 / 1.000 | 0 / 0.000 | |
+| SVG | symbol 0.475,0.55 | 0 / 0.000 | 1 / 1.000 | 1.000, pass |
+| SVG | outside 0.05,0.05 | 0 / 0.000 | 0 / 0.000 | |
+| PNG | tile 0.2,0.5 | 1 / 1.000 | 0 / 0.000 | |
+| PNG | symbol 0.475,0.55 | 0 / 0.000 | 1 / 1.000 | 1.000, pass |
+| PNG | outside 0.05,0.05 | 0 / 0.000 | 0 / 0.000 | |
+
+**Negative case: painted white.** The substitute draws the tile whole and paints the symbol `#ffffff` on top. Over a white page it composites to the same pixels as the knockout, so a visual check passes it. The alpha check fails it at the symbol point in both formats: observed 1.000 where 0 is expected, and the complement sums to 2.000. A preview background baked into an export fails the same way at the outside point (observed 1.000). Either failure blocks the export.
+
+**Scope of the check.** The script reads 8-bit PNG and a declared SVG subset (straight-segment paths, rects, circles, ellipses, polygons, flat fills, opacity, fill-rule) and samples the SVG geometry exactly. It refuses anything else (masks, clip paths, transforms, strokes, gradients, curves) with exit 2 rather than guess: rasterize such an SVG with a transparency-preserving renderer and check the PNG it writes, and say which renderer was used.
+
+**Record and verdict.** Record the transparency result apart from any palette result: the proof id, the sample points, expected and observed alpha per format, and the verdict. Append it to the ledger's `verifications` for the mark domain, with each export and the check output as linked evidence:
+
+```json
+{ "domain": "mark", "covers": ["mark-r1"], "who": "designer", "date": "2026-06-24",
+  "evidence": [{"application": "mark-r1-B-v2 knockout and standalone exports, alpha check pass (SVG, PNG)",
+                "link": "00-sources/proofs/mark-r1-B-v2-alpha-check.md"}] }
+```
+
+Only variants that pass go on to the application stage, named by their proof id and filenames.
+
+## Palette proofing on identical artwork
+
+A palette on a sparse poster beats another on a dense illustration, and the comparison says nothing about color. Color rounds compare values, never layouts.
+
+1. **One reference, mapped roles.** Start from the reference palette and name its roles. Each alternative fills the same roles, so a swap is a value change, not a new design:
+
+   | Role | Reference (`color-r1-A`) | Alternative B | Alternative C |
+   |---|---|---|---|
+   | ground | `#f4f1ea` | `#eef2f6` | `#faf3e8` |
+   | signature | `#348a57` | `#2b5f8a` | `#a4472f` |
+   | accent | `#d9a441` | `#e07a5f` | `#5b8c5a` |
+   | text | `#1f3d2b` | `#1b2633` | `#2a1d17` |
+
+2. **Same compositions.** Recolor one fixed composition (the launch poster) per palette, holding geometry, copy, type and crop fixed. Test the preferred pair again on a second application (a settings panel) before promoting it.
+3. **Geometry check.** A recolor must change only colors. `mark_alpha.py geometry <reference> <candidate>` samples a 64 by 64 grid in both files and passes only when one color-to-color map explains every sample in both directions. Alternatives B and C pass on both compositions (0 of 4096 samples break the map).
+4. **Negative case: geometry change.** A candidate that also moves the sun disc 6 units looks like "alternative B" but fails: 182 of 4096 samples (4.44%) break the map. Reject it and re-render from the reference composition. Without the script, overlay the candidate on the reference with colors normalized (every role to one flat tone) and check that nothing moves.
+5. **Grayscale and contrasting grounds.** Proof the preferred pair in grayscale (the roles must still separate by lightness) and on a contrasting ground (the dark product chrome), alongside the normal render.
+6. **Exploration stays in the artwork.** Exploratory values live only in the proof files. Preview controls, the surrounding product UI and production tokens stay unchanged until the designer approves a palette.
+7. **Swatches match what was shown.** Export the approved swatches and compare each hex to the value in the approved proof; any difference is a defect, fixed before promotion.
+
+**Functional action color.** The signature ink and an action color can differ for a measured reason. Fernwork's primary button label is white; the signature `#348a57` measures 4.27:1 against it (`mark_alpha.py contrast "#ffffff" "#348a57"`), below the 4.5:1 target for normal-size text. The action color is `#318556`, one step darker, which measures 4.55:1. Record it as its own role with the measure and the approval:
+
+| Role | Value | Label | Target | Measured | Approval |
+|---|---|---|---|---|---|
+| signature (brand ink) | `#348a57` | not used under text | none | 4.27:1 against white | `color-r1`, designer, 2026-06-24 |
+| action (primary button) | `#318556` | `#ffffff` | 4.5:1 (WCAG AA, normal text) | 4.55:1 | `color-r2`, designer, 2026-06-24 |
+
+Illustration accents keep the signature; controls take the action color.
+
+**Verdict.** Record the palette result separately from the transparency result: the proof ids compared, the geometry check output for each pair, the grayscale and contrasting-ground proofs, the swatch match and the action-color row. Approved proof ids (mark and color) are passed on to the application stage by id, never by re-description.
+
 ## Capture → the choice-ledger
 
 Append a typed **choice** to the ledger (validated by `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py"`):

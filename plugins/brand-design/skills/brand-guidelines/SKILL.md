@@ -28,7 +28,7 @@ because there are only two files to point at. Flat consult table below, no
 
 | Ask | Load |
 |---|---|
-| The full loop mechanism — the 2×2 recipe, the design-move card, drill-down, the coherence graph, assembly, the brand-decomposer seam | `references/the-loop.md` |
+| The full loop mechanism: the 2×2 recipe, the design-move card, drill-down, the coherence graph, assembly, the brand-decomposer seam; mark variants with the knockout alpha check, and palette proofing on identical artwork | `references/the-loop.md` |
 | Which real-brand exemplar grounds a given domain/axis quadrant | `references/exemplars.md` |
 
 This file is the table of contents; the full mechanism is in [`references/the-loop.md`](references/the-loop.md).
