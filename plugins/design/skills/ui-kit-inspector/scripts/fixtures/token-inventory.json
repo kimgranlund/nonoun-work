@@ -1,0 +1,102 @@
+{
+  "about": "Cases for check-token-inventory.mjs --fixtures. Each starts from a clean copy of the example, applies its edits (each must match exactly once) and must fail exactly the ids in expect. The unedited example is the valid neighbour: it has a dark theme override, repeated samples and an excluded name, and must pass with no skip.",
+  "example": "../../examples/token-reference",
+  "page": "index.html",
+  "cases": [
+    {
+      "name": "valid-neighbour",
+      "expect": [],
+      "edits": []
+    },
+    {
+      "name": "missing-and-duplicate",
+      "why": "--text-muted's row is replaced by a second --text row, so the total is unchanged",
+      "expect": [
+        "missing",
+        "duplicate"
+      ],
+      "edits": [
+        {
+          "file": "index.html",
+          "from": "<tr data-token=\"--text-muted\"><th><code>--text-muted</code></th><td data-token-value>#6b6b76</td><td><button type=\"button\" data-token-copy value=\"var(--text-muted)\">Copy</button></td></tr>",
+          "to": "<tr data-token=\"--text\"><th><code>--text</code></th><td data-token-value=\"light\">#1c1c21</td><td data-token-value=\"dark\">#ffffff</td><td><button type=\"button\" data-token-copy value=\"var(--text)\">Copy</button></td></tr>"
+        }
+      ]
+    },
+    {
+      "name": "removed-token",
+      "why": "--blue-9 is no longer declared, but its row is still documented",
+      "expect": [
+        "undeclared"
+      ],
+      "edits": [
+        {
+          "file": "tokens.css",
+          "from": "  --blue-9: #2f6fe4;\n",
+          "to": ""
+        }
+      ]
+    },
+    {
+      "name": "wrong-group",
+      "why": "--text-muted is documented under surface",
+      "expect": [
+        "group"
+      ],
+      "edits": [
+        {
+          "file": "index.html",
+          "from": "      <tr data-token=\"--text-muted\"><th><code>--text-muted</code></th><td data-token-value>#6b6b76</td><td><button type=\"button\" data-token-copy value=\"var(--text-muted)\">Copy</button></td></tr>\n",
+          "to": ""
+        },
+        {
+          "file": "index.html",
+          "from": "value=\"var(--surface-raised)\">Copy</button></td></tr>\n",
+          "to": "value=\"var(--surface-raised)\">Copy</button></td></tr>\n      <tr data-token=\"--text-muted\"><th><code>--text-muted</code></th><td data-token-value>#6b6b76</td><td><button type=\"button\" data-token-copy value=\"var(--text-muted)\">Copy</button></td></tr>\n"
+        }
+      ]
+    },
+    {
+      "name": "wrong-value",
+      "why": "the dark value of --text shows the light one",
+      "expect": [
+        "value"
+      ],
+      "edits": [
+        {
+          "file": "index.html",
+          "from": "<td data-token-value=\"dark\">#ffffff</td>",
+          "to": "<td data-token-value=\"dark\">#1c1c21</td>"
+        }
+      ]
+    },
+    {
+      "name": "wrong-copy",
+      "why": "Copy on --surface-raised writes the bare name, not a CSS variable reference",
+      "expect": [
+        "copy"
+      ],
+      "edits": [
+        {
+          "file": "index.html",
+          "from": "value=\"var(--surface-raised)\"",
+          "to": "value=\"--surface-raised\""
+        }
+      ]
+    },
+    {
+      "name": "hardcoded-component",
+      "why": "the chip paints its light background as a literal, equal to the token in light, so only perturbing the token shows it",
+      "expect": [
+        "usage"
+      ],
+      "edits": [
+        {
+          "file": "components.css",
+          "from": "background-color: var(--surface-raised);",
+          "to": "background-color: #f1f1f3;"
+        }
+      ]
+    }
+  ]
+}

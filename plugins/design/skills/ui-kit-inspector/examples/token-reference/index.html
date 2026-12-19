@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token reference</title>
+<link rel="stylesheet" href="tokens.css" data-token-source>
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<main data-token-reference data-token-themes="light dark" data-token-exclude="--debug-outline">
+  <h1>Tokens</h1>
+  <label>Theme
+    <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+  </label>
+
+  <section data-token-group="palette">
+    <h2>Palette</h2>
+    <table class="ref">
+      <tr data-token="--gray-1"><th><code>--gray-1</code></th><td data-token-value>#ffffff</td><td><button type="button" data-token-copy value="var(--gray-1)">Copy</button></td></tr>
+      <tr data-token="--gray-2"><th><code>--gray-2</code></th><td data-token-value>#f1f1f3</td><td><button type="button" data-token-copy value="var(--gray-2)">Copy</button></td></tr>
+      <tr data-token="--gray-9"><th><code>--gray-9</code></th><td data-token-value>#6b6b76</td><td><button type="button" data-token-copy value="var(--gray-9)">Copy</button></td></tr>
+      <tr data-token="--gray-11"><th><code>--gray-11</code></th><td data-token-value>#2a2a31</td><td><button type="button" data-token-copy value="var(--gray-11)">Copy</button></td></tr>
+      <tr data-token="--gray-12"><th><code>--gray-12</code></th><td data-token-value>#1c1c21</td><td><button type="button" data-token-copy value="var(--gray-12)">Copy</button></td></tr>
+      <tr data-token="--blue-9"><th><code>--blue-9</code></th><td data-token-value>#2f6fe4</td><td><button type="button" data-token-copy value="var(--blue-9)">Copy</button></td></tr>
+    </table>
+  </section>
+
+  <section data-token-group="surface">
+    <h2>Surface</h2>
+    <table class="ref">
+      <tr data-token="--surface"><th><code>--surface</code></th><td data-token-value="light">#ffffff</td><td data-token-value="dark">#1c1c21</td><td><button type="button" data-token-copy value="var(--surface)">Copy</button></td></tr>
+      <tr data-token="--surface-raised"><th><code>--surface-raised</code></th><td data-token-value="light">#f1f1f3</td><td data-token-value="dark">#2a2a31</td><td><button type="button" data-token-copy value="var(--surface-raised)">Copy</button></td></tr>
+    </table>
+  </section>
+
+  <section data-token-group="text">
+    <h2>Text</h2>
+    <table class="ref">
+      <tr data-token="--text"><th><code>--text</code></th><td data-token-value="light">#1c1c21</td><td data-token-value="dark">#ffffff</td><td><button type="button" data-token-copy value="var(--text)">Copy</button></td></tr>
+      <tr data-token="--text-muted"><th><code>--text-muted</code></th><td data-token-value>#6b6b76</td><td><button type="button" data-token-copy value="var(--text-muted)">Copy</button></td></tr>
+    </table>
+  </section>
+
+  <section data-token-group="space">
+    <h2>Space</h2>
+    <table class="ref">
+      <tr data-token="--unit"><th><code>--unit</code></th><td data-token-value>4px</td><td><button type="button" data-token-copy value="var(--unit)">Copy</button></td></tr>
+      <tr data-token="--gap"><th><code>--gap</code></th><td data-token-value>12px</td><td><button type="button" data-token-copy value="var(--gap)">Copy</button></td></tr>
+    </table>
+  </section>
+
+  <!-- Examples repeat tokens on purpose. They are not reference entries, so they never count as duplicates. -->
+  <section data-token-example>
+    <h2>In use</h2>
+    <p>
+      <span class="chip" data-token="--surface-raised" data-token-requires="background-color:--surface-raised color:--text padding-left:--gap">Draft</span>
+      <span class="chip" data-token="--surface-raised" data-token-requires="background-color:--surface-raised color:--text padding-left:--gap">Review</span>
+    </p>
+  </section>
+</main>
+<script>
+  document.getElementById("theme").addEventListener("change", (event) => {
+    document.documentElement.dataset.theme = event.target.value;
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-token-copy]");
+    if (button && navigator.clipboard) navigator.clipboard.writeText(button.value).catch(() => {});
+  });
+</script>
+</body>
+</html>

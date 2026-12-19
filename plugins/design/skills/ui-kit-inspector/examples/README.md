@@ -1,12 +1,13 @@
 # Examples
 
-Three examples ship with the skill. They do different jobs.
+Four examples ship with the skill. They do different jobs.
 
 | Folder | What it is | Use it for |
 |---|---|---|
 | [minimal-system-jig](minimal-system-jig/jig.html) | The worked example. A small system jig over a small host, and it meets the jig contract. | The shape to build to: the core loop, the contract, the change set |
 | [maison-jig](maison-jig/README.md) | One system jig for one system. It predates the jig contract. | Seeing the larger patterns at work: pick in both directions, before and after, undo and redo, presets, tabs, the actions menu |
 | [inspector-panel](inspector-panel/README.md) | A reusable plain-DOM panel: schema-driven controls, validation, persistence and an element inspector, on ui-geometry lengths. It predates the jig contract. | A tested panel to start from when the host has no components of its own; add the jig markers and change set |
+| [token-reference](token-reference/index.html) | A token reference page over its own token source: palette steps, aliases, a dark override, an excluded name and a component that reads the tokens | The valid neighbour for `scripts/check-token-inventory.mjs`, and the start of its defect cases |
 
 ## minimal-system-jig
 
@@ -46,3 +47,12 @@ Read [maison-jig/README.md](maison-jig/README.md) before opening it. It is not a
 ## inspector-panel
 
 Read [inspector-panel/README.md](inspector-panel/README.md). It was the `inspector-panels` skill. Its own tests run from its folder with `npm test` (Node 24 or later); the two scripts above apply only once a jig built from it has the markers and the change set.
+
+## token-reference
+
+`tokens.css` is the source, `components.css` the chip that reads it, `index.html` the reference. Each row carries its group, the value it shows per theme and a copy control; the "In use" samples repeat a token on purpose. Check it, and the six defect cases built from it, from a project that has Playwright installed:
+
+```
+node scripts/check-token-inventory.mjs examples/token-reference/index.html
+node scripts/check-token-inventory.mjs --fixtures
+```

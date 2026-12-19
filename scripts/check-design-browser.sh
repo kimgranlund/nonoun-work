@@ -13,7 +13,8 @@
 #   wireframe-review: node scripts/check-review-patterns.mjs <scratch> <engine>, once each in chromium, firefox, webkit
 #   wireframe-review: node scripts/<check> <playwright> <out> for each check in WR_RUN (no per-artifact input)
 #   ui-kit-inspector: examples/test.mjs against inspector-panel/examples/demo.html, and scripts/check-jig.mjs against
-#                     minimal-system-jig/jig.html (the example that is a jig), the examples folder served on a free port
+#                     minimal-system-jig/jig.html (the example that is a jig), the examples folder served on a free port;
+#                     scripts/check-token-inventory.mjs against token-reference/index.html on that port, and --fixtures
 # Prints one line per check: "ok   <skill>: <command> (<s>s)" or "FAIL <skill>: ..." with the log tail, and one
 # "left out" line with its reason for each wireframe-review Playwright check in WR_LEFT_OUT. A wireframe-review
 # scripts/check-*.mjs that loads Playwright and is in neither list prints a FAIL line.
@@ -146,8 +147,9 @@ for p in "$wrdir"/scripts/check-*.mjs; do
   failed=$((failed + 1))
 done
 
-# The inspector panel test loads demo.html, and the jig check loads jig.html, over http from the examples folder.
-# check-jig.mjs loads Playwright from the folder it runs in, so it runs in the scratch project.
+# The inspector panel test loads demo.html, the jig check jig.html and the token inventory check token-reference/index.html,
+# over http from the examples folder. check-jig.mjs and check-token-inventory.mjs load Playwright from the folder they run
+# in, so they run in the scratch project; the token fixtures run from temporary copies as files.
 examples="$skills/ui-kit-inspector/examples"
 t=$(date +%s)
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
@@ -168,6 +170,12 @@ else
   t=$(date +%s)
   (cd "$scratch" && exec node "$skills/ui-kit-inspector/scripts/check-jig.mjs" "$base/minimal-system-jig/jig.html") >"$logs/jig.log" 2>&1
   report $? $(( $(date +%s) - t )) "ui-kit-inspector" "node scripts/check-jig.mjs http://127.0.0.1:<port>/minimal-system-jig/jig.html (in <scratch>)" "$logs/jig.log"
+  t=$(date +%s)
+  (cd "$scratch" && exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" "$base/token-reference/index.html") >"$logs/tokens.log" 2>&1
+  report $? $(( $(date +%s) - t )) "ui-kit-inspector" "node scripts/check-token-inventory.mjs http://127.0.0.1:<port>/token-reference/index.html (in <scratch>)" "$logs/tokens.log"
+  t=$(date +%s)
+  (cd "$scratch" && exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" --fixtures) >"$logs/token-fixtures.log" 2>&1
+  report $? $(( $(date +%s) - t )) "ui-kit-inspector" "node scripts/check-token-inventory.mjs --fixtures (in <scratch>)" "$logs/token-fixtures.log"
 fi
 kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; server=""
 

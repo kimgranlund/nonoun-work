@@ -1,0 +1,33 @@
+/* A small token source: palette steps, semantic aliases, a dark mode override and one excluded name.
+   A "group:" comment names the semantic group of the declarations after it. */
+:root {
+  /* group: palette */
+  --gray-1: #ffffff;
+  --gray-2: #f1f1f3;
+  --gray-9: #6b6b76;
+  --gray-11: #2a2a31;
+  --gray-12: #1c1c21;
+  --blue-9: #2f6fe4;
+
+  /* group: surface */
+  --surface: var(--gray-1);
+  --surface-raised: var(--gray-2);
+
+  /* group: text */
+  --text: var(--gray-12);
+  --text-muted: var(--gray-9);
+
+  /* group: space */
+  --unit: 4px;
+  --gap: calc(var(--unit) * 3);
+
+  /* group: debug */
+  --debug-outline: 0px;
+}
+
+/* Dark mode: a legitimate override of three aliases. Still one entry each in the reference. */
+[data-theme="dark"] {
+  --surface: var(--gray-12);
+  --surface-raised: var(--gray-11);
+  --text: var(--gray-1);
+}
