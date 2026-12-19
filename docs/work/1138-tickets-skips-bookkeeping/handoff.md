@@ -24,6 +24,6 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - outcome metric: `python3 plugins/sdlc/scripts/tickets.py --root .sdlc check 2>&1 | grep -c 'is open but commit'` on a tree with a skips-only commit for an open ticket, before: 1.
 
 ## Acceptance criteria
-- `python3 plugins/sdlc/scripts/tickets.py selftest` gains a case where a commit touching only the ticket's `skips.md` gives no delivery warning, and a case where a commit touching `skips.md` plus a real source file still warns with its own SHA; both fail on the base code and pass after.
+- `python3 plugins/sdlc/scripts/tickets.py selftest` gains a case where a commit touching only the ticket's `skips.md` gives no delivery warning, which fails on the base code and passes after, and a guard case where a commit touching `skips.md` plus a real source file still warns with its own SHA, which passes before and after.
 - `python3 plugins/sdlc/scripts/lanes.py selftest` passes.
 - `bash plugins/sdlc/scripts/check.sh --changed "$SDLC_BASE_SHA"`, `python3 scripts/check-packaging.py` and `git diff --check` pass.
