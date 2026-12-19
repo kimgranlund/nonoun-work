@@ -62,6 +62,9 @@ verification, and the verdict shows the pre-filing self-check took place. Not do
 dismissal reads as an opinion, a builder claim is repeated from its summary with no independent
 check, or the first rebuttal a fail reason meets is the builder's.
 
+A criterion about a shipped release: check the packaged artifact through install, not the build
+tree, per [references/release-artifact.md](references/release-artifact.md).
+
 ## Example
 
 Bad (do not imitate): "Criterion 3 passes: the builder ran the tests and they are green." The
