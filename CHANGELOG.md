@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.60] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-60.md](docs/reports/2026-12-19-release-1-0-60.md)
+
+Marketplace release: `sdlc` 1.8.1, `dev-tools` 0.6.1, `code-projects` 0.4.1; `context` 0.11.0, `design` 0.15.0, `brand-design` 0.18.0 and `rsi` 0.3.0 unchanged.
+
 ### Added
 
 - dev-tools: the browser-extension-verify launcher prompt routes embedded-app requests to the frame procedure without an extension install (T-1147).
