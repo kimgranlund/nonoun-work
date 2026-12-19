@@ -3,7 +3,7 @@ id: T-1108
 issue: 299
 title: "brand-methodology-rules: specialist drawing, territories and rollout"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,22 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 - team-operations-by-phase.md (and creative-collaboration.md for #282) hold all three, and #284 links the rubric's restraint tests.
 - The rollout example names its two flagged cases and its kept historical exception.
 - `python3 scripts/check-packaging.py` and `git diff --check` pass.
+
+## Outcome
+
+2026-12-18 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f5a78fe48a8d
+- Changed: see commits
+- Commits: f5583b2 T-1108: brand methodology specialist drawing, visual territories and rollout; 6ae0c55 T-1108: record lane T-1108-t1108
+- Check: 1 team-operations-by-phase.md (and creative-collaboration.md for #282) hold all three, and #284 lin...: pass
+- Check: 2 The rollout example names its two flagged cases and its kept historical exception: pass
+- Check: 3 `python3 scripts/check-packaging.py` and `git diff --check` pass: pass
+- Follow-up: note: the red-checkpoint deviations command printed no process deviation... -> notes.md
+- Follow-up: note: plan gate, three independent verdicts #282, #284, #287: met as... -> notes.md
+- Follow-up: note: plan gate, small-size defect and correction shown: met -> notes.md
+- Follow-up: note: plan gate, second maker's application: partly met -> notes.md
+- Follow-up: note: plan gate, rollout table: met -> notes.md
+- Follow-up: note: plan gate, seeded duplicate header mark and stale packaged asset... -> notes.md
+- Follow-up: note: plan gate, #298 cross-check: not met as written -> notes.md
+- Follow-up: note: plan gate, #250 output densities and #270 package check: met -> notes.md
+- Follow-up: note: plan gate, plugin AGENTS.md records the local change: met... -> notes.md
+- Follow-up: note: plan gate, repository-root checks: met python3... -> notes.md
