@@ -6,12 +6,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1144 | [1144-dev-tools-budget-triggers](https://github.com/kimgranlund/nonoun-work/issues/344) | dev-tools: raise the description budget to 2,200 and restore triggers | chore | L1 | P2 | none | 🟡 claimed |
+| T-1145 | [1145-embedded-reply-payload](https://github.com/kimgranlund/nonoun-work/issues/345) | bug: dev-tools: reject incomplete frame replies | bug | L2 | P2 | none | ⏳ proposed |
+| T-1146 | [1146-gate-missing-cli-proofs](https://github.com/kimgranlund/nonoun-work/issues/346) | bug: sdlc: fail when an app-as-cli proof disappears | bug | L2 | P2 | none | ⏳ proposed |
+| T-1147 | [1147-skill-embedded-discovery](https://github.com/kimgranlund/nonoun-work/issues/347) | chore: dev-tools: surface embedded apps in skill discovery | chore | L1 | P2 | none | ⏳ proposed |
+| T-1148 | [1148-transfer-template-sha](https://github.com/kimgranlund/nonoun-work/issues/348) | bug: code-projects: catch missing SHA fields in pickup tests | bug | L2 | P2 | none | ⏳ proposed |
+| T-1149 | [1149-update-cache-probe-docs](https://github.com/kimgranlund/nonoun-work/issues/349) | chore: sdlc: document the cache probe interpreter fallback | chore | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1104 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 5
+  - T-1145 bug: dev-tools: reject incomplete frame replies (1145-embedded-reply-payload)
+  - T-1146 bug: sdlc: fail when an app-as-cli proof disappears (1146-gate-missing-cli-proofs)
+  - T-1147 chore: dev-tools: surface embedded apps in skill discovery (1147-skill-embedded-discovery)
+  - T-1148 bug: code-projects: catch missing SHA fields in pickup tests (1148-transfer-template-sha)
+  - T-1149 chore: sdlc: document the cache probe interpreter fallback (1149-update-cache-probe-docs)
 - ready: 0
 - claimed: 1
   - T-1144 dev-tools: raise the description budget to 2,200 and restore triggers (1144-dev-tools-budget-triggers), claimed by nonoun-author 2026-12-19
