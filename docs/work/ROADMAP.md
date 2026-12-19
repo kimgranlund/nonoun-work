@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1115 | [1115-embedded-app-verify-skill](https://github.com/kimgranlund/nonoun-work/issues/306) | dev-tools: embedded-app-verify skill | feature | L3 | P3 | T-1114 | 🔵 ready |
-| T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🔵 ready |
+| T-1129 | [1129-checks-that-bite-browser-cache](https://github.com/kimgranlund/nonoun-work/issues/328) | checks-that-bite: reproduce browser cache interference | chore | L2 | P2 | none | 🟡 claimed |
 | T-1128 | [1128-checks-that-bite-attempt-rollback](https://github.com/kimgranlund/nonoun-work/issues/327) | checks-that-bite: verify rollback, recovery and retry | chore | L2 | P1 | T-1130 | 🟡 claimed |
 | T-1132 | [1132-code-projects-profile-resolution](https://github.com/kimgranlund/nonoun-work/issues/332) | code-projects: preserve undeclared layouts and local rules | bug | L2 | P1 | T-1117, T-1131 | 🟡 claimed |
 | T-1133 | [1133-sdlc-resource-budget-proof](https://github.com/kimgranlund/nonoun-work/issues/333) | architect: exercise resource budgets at both boundaries | chore | L2 | P2 | T-1122, T-1130 | 🟡 claimed |
@@ -17,12 +17,12 @@ Closed: 1089 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 3
+- ready: 2
   - T-1115 dev-tools: embedded-app-verify skill (1115-embedded-app-verify-skill)
-  - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache)
   - T-1134 code-projects: verify a live cross-account transfer (1134-code-projects-live-account-transfer)
-- claimed: 3
+- claimed: 4
   - T-1128 checks-that-bite: verify rollback, recovery and retry (1128-checks-that-bite-attempt-rollback), claimed by nonoun-author 2026-12-18
+  - T-1129 checks-that-bite: reproduce browser cache interference (1129-checks-that-bite-browser-cache), claimed by nonoun-author 2026-12-18
   - T-1132 code-projects: preserve undeclared layouts and local rules (1132-code-projects-profile-resolution), claimed by nonoun-author 2026-12-18
   - T-1133 architect: exercise resource budgets at both boundaries (1133-sdlc-resource-budget-proof), claimed by nonoun-author 2026-12-18
 - paused: 0
