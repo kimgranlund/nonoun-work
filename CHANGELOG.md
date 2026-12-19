@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `design`: `explore-variants` keeps each review's feedback draft under its own exploration id and round, carries each variant's revision in the saved state and the exported JSON, and holds a draft whose variant changed instead of restoring it into the new markup; two pages with the same title no longer share answers (T-1116; #307).
+
 ### Added
 
 - `sdlc`: `architect` adds `references/contract-compatibility.md` (a preserve, degrade, migrate or reject matrix per versioned-contract case with frozen legacy fixtures) and `references/permission-lifecycle.md` (grants through denial, cancellation, revocation and cleanup failure), linked from `decompose` and `build` (T-1097; #258, #262).
