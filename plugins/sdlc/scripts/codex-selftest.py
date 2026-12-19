@@ -573,6 +573,18 @@ message = "<!-- SDLC Codex project factory: example -->"
         self.assertEqual(len(row),1,p.stdout)
         self.assertEqual(row[0][2:5],['5','1','5'],p.stdout)
 
+    def test_bench_summary_counts_step_without_runs_jsonl(self):
+        # T-1158: a step planned but never run has no runs.jsonl; it counts as a step with 0 attempts.
+        bench=self.repo/'bench';run=bench/'results/planned';run.mkdir(parents=True)
+        (run/'runs.jsonl').write_text(json.dumps({'role':'factory','cost_usd':0})+'\n')
+        (run/'step-1').mkdir()
+        p=subprocess.run(['bash',str(ROOT/'scripts/bench-summary.sh'),'--bench-dir',str(bench)],
+                         cwd=self.repo,env=self.env,capture_output=True,text=True,timeout=DEADLINE)
+        self.assertEqual(p.returncode,0,p.stderr)
+        row=[l.split() for l in p.stdout.splitlines() if l.startswith('planned')]
+        self.assertEqual(len(row),1,p.stdout)
+        self.assertEqual(row[0][2:5],['1','0','0'],p.stdout)
+
     def test_native_exchange_preserves_runner_artifacts(self):
         import codex_exchange
         codex_roles.install(self.repo)

@@ -19,7 +19,11 @@ for d in "$bench"/results/*/; do
     # Superseded dirs (step-N.superseded-K) count for cost only (line below the loop), not as steps.
     [[ "$(basename "$s")" =~ ^step-[0-9]+$ ]] || continue
     steps=$((steps+1))
-    attempts=$((attempts + $(jq -s '[.[] | select(.role=="builder")] | length' "$s/runs.jsonl" 2>/dev/null || echo 0)))
+    # A step planned but never run has no runs.jsonl: it counts as a step with 0 attempts.
+    if [[ -f "$s/runs.jsonl" ]]; then
+      n=$(jq -s '[.[] | select(.role=="builder")] | length' "$s/runs.jsonl" 2>/dev/null) || n=0
+      attempts=$((attempts + n))
+    fi
     v=$(python3 "$root/scripts/order.py" newest "$s" verifier)
     [[ -n "$v" ]] && grep -A1 '^## Verdict' "$v" | grep -x 'pass' >/dev/null && passed=$((passed+1))
   done
