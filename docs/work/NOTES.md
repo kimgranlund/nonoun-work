@@ -1279,3 +1279,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: No `red-checkpoint` deviation line was printed by redck.py, and no `(red)` criteria exist in this handoff.
 - note: skills/transfer/references/pickup-prompt.md is untouched and still holds only the placeholder. The `&&` chain exists only in the test fixture's generator, matching the ticket's scope (local simulation).
+
+## T-1155: docs: archive the built light-merge-lane plan (2026-12-19)
+
+- note: docs/work/1155-archive-light-merge-lane/handoff.md criterion 1 names `docs/planning/archive/`, which contradicts `docs/CONTEXT.md:32`; the Outcome should record that the move went to `docs/archive/`.
+- note: docs/planning/CONTEXT.md:3 now carries an inline rationale for using `docs/archive/`.
