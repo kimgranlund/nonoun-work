@@ -36,7 +36,7 @@ These hold for every rule in `references/spec.json`, and `node scripts/spec.mjs 
 
 ## Procedure
 
-1. **Read the area.** `node scripts/spec.mjs --area drag` (or `alternative`, `announce`, `focus`, `hover`, `motion`, `target`, `shadow`, `overlay`, `date`, `form`, `mode`, `support`, `testing`). Treat MUST as acceptance criteria and SHOULD as defaults to keep unless a test shows otherwise.
+1. **Read the area.** `node scripts/spec.mjs --area drag` (or `alternative`, `announce`, `focus`, `hover`, `motion`, `target`, `shadow`, `overlay`, `date`, `form`, `mode`, `support`, `async`, `testing`). Treat MUST as acceptance criteria and SHOULD as defaults to keep unless a test shows otherwise.
 2. **Build** from the guide for the interaction (`references/drag-and-drop.md` for drags), taking lengths from ui-geometry and paint from ui-materials.
 3. **Test with real input** (`testing.real-input`): page.mouse, CDP touch events with touch emulation, the browser's hit test, the live region's text.
 4. **Run each new check against the old code** and see it fail (`testing.negative-control`). A check that passes there is rewritten.
@@ -63,8 +63,8 @@ The rules most often missed; the full set is in `references/spec.md`.
 - `node scripts/spec.mjs`: validate the spec and write `references/spec.md`.
 - `node scripts/spec.mjs --check`: exit 1 on an invalid rule or a stale spec.md.
 - `node scripts/spec.mjs --area <area> [--status validated|sourced|contested]`: print the rules that match.
-- `node --test`: the spec's rules, each with a negative control, and this file's routes.
+- `node --test`: the spec's rules, each with a negative control, this file's routes, and the `async.*` model.
 
 ## Files
 
-`references/spec.json` (the rules, the source of truth), `references/spec.md` (generated), `references/drag-and-drop.md` (building a drag), `references/terms.json` (vocabulary), `scripts/spec.mjs` (validate, render, query), `scripts/spec.test.mjs` (checks), `evals/triggers.json` (routing cases for the description; rerun them when the description or scope changes).
+`references/spec.json` (the rules, the source of truth), `references/spec.md` (generated), `references/drag-and-drop.md` (building a drag), `references/terms.json` (vocabulary), `scripts/spec.mjs` (validate, render, query), `scripts/spec.test.mjs` (checks), `scripts/async-ownership.test.mjs` (the `async.*` rules as a model with a phase-only negative control), `evals/triggers.json` (routing cases for the description; rerun them when the description or scope changes).
