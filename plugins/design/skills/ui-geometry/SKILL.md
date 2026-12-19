@@ -93,12 +93,13 @@ Follow `references/fit.md`: collect lengths (`scripts/collect.js` in the page, o
 
 ## Commands
 
-Run from this folder. Done means all four are green.
+Run from this folder. Done means all five are green.
 
 - `node --test`: the identities, calculator, fitter, terms and generated blocks.
 - `node scripts/docs.mjs --check`: the generated tables in `references/` match their sources (`docs.mjs` rewrites them).
 - `node scripts/terms.mjs --check`: every symbol and role the scripts emit has one entry in `references/terms.json`, and no doc uses a phrase it bans (`avoidExact`).
 - `node scripts/check-emit-browser.mjs`: `--emit css` in Chrome equals `derive()` (skips without it).
+- `node scripts/check-narrow-panel.mjs`: the narrow-panel rules (› 14) in Chrome, with negative controls (skips without it).
 
 ## Files
 

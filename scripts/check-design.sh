@@ -35,6 +35,7 @@ ui-geometry|.|node --test
 ui-geometry|.|node scripts/docs.mjs --check
 ui-geometry|.|node scripts/terms.mjs --check
 ui-geometry|.|node scripts/check-emit-browser.mjs
+ui-geometry|.|node scripts/check-narrow-panel.mjs
 ui-materials|.|node scripts/check.mjs
 ui-content|.|node scripts/check.mjs
 ui-interaction-dev|.|node --test
