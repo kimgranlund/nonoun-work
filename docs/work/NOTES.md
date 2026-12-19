@@ -1270,3 +1270,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/check_select.py:536-537 the comment line `# --rerun: a run record in the throwaway repository, ...` is duplicated.
 - note: the red-checkpoint script printed no deviation lines; failing-first confirmed by my own control run against base check.sh.
+
+## T-1151: check-design.sh: --skills leaves the @repo check out with a reason (2026-12-19)
+
+- note: scripts/check-design.sh:132 says --changed selects @repo under --skills, but it does so only when the diff touches the browser scripts or check-design.sh.
