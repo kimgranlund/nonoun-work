@@ -2572,6 +2572,57 @@ def publish(root, it, path, name, tid):
     text = path.read_text(encoding='utf-8')
     issue_store(root).patch(it.get('number'), {'body': ti.body_from_local(text, bare_slug(name, tid)),
                                               'labels': ti.merge_labels(it, ti.labels_for(parse(text) or {}, tid))})
+    record_issue_base(root, tid, text)
+
+
+def issue_base_file(root, tid):
+    """T-1178: where this checkout keeps the handoff text it last published to tid's issue (claim, push, release)."""
+    return root / 'runtime' / 'issue-base' / f'{tid}.md'
+
+
+def record_issue_base(root, tid, text):
+    """Keep text as the last text this checkout published for tid; close compares the issue and the handoff to it."""
+    f = issue_base_file(root, tid)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    ignore = root / 'runtime' / '.gitignore'
+    if not ignore.exists():
+        ignore.write_text('*\n', encoding='utf-8')
+    f.write_text(text, encoding='utf-8')
+
+
+def close_guard(root, meta, raw, h):
+    """T-1178: compare the ticket issue with the local handoff raw before close writes anything. Returns
+    (issue, text, note). Both copies are compared without store-owned lines (issue, slug, branch, worktree), with
+    the issue's label fields applied and any ## Outcome dropped (a partial close's earlier write), against the base
+    record_issue_base kept. Equal, or the issue unchanged since the base: (issue, raw, None), close as before. The
+    handoff unchanged since the base and the issue edited: (issue, the issue text with the handoff's branch and
+    worktree lines, note), so the newer remote plan is the one closed. Otherwise (both edited, or no base and a
+    difference): (issue, None, the refusal with the steps to compare and reconcile both copies)."""
+    import ticket_issues as ti
+    it = issue_of(root, meta)
+    tid, n = meta.get('id'), it.get('number')
+    fields = ti.label_fields(it)
+    remote = ti.local_text(ti.drop_outcome(it.get('body')), n, fields)
+
+    def norm(t):
+        return ti.normalize(ti.drop_outcome(t), fields)
+    f = issue_base_file(root, tid)
+    base = norm(f.read_text(encoding='utf-8')) if f.is_file() else None
+    here, there = norm(raw), norm(remote)
+    if there == here or there == base:
+        return it, raw, None
+    if here == base:
+        m = FM_RE.match(raw)
+        for line in reversed(re.findall(r'^(?:branch|worktree)[ \t]*:.*$', m.group(1) if m else '', re.M)):
+            remote = ti.add_after(remote, 'id', line.rstrip('\r'))
+        return it, remote, f'adopt issue #{n} text: edited on GitHub since this checkout last published it'
+    why = ('both changed since this checkout last published the ticket' if base is not None else
+           'differ and this checkout has no record of the text it last published (claim, push or release), so '
+           'close cannot tell which copy is newer')
+    return it, None, (f'{tid}: issue #{n} and the local handoff {h} {why}; closing would lose one of them. '
+                      f'Reconcile: 1. compare them: gh api {issue_store(root).base}/issues/{n} --jq .body | '
+                      f'diff - {h}; 2. edit {h} until it holds every change to keep from both copies; '
+                      f'3. publish the merged handoff: tickets.py push {tid}; 4. rerun close; nothing written')
 
 
 def unwrite(path, created):
@@ -4446,7 +4497,10 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     is a declared `deferred` criterion owned by a stage word (not a T-NNNN ticket): its owner stage runs after the
     close, so the close goes ahead and writes `deferred: <ref> -> <owner>` as a Deviation line (T-0472).
     After a successful close, one `lane still open: <path> (branch <b>, <reason>)` line per plugin lane that lists the
-    ticket (lanes.still_open) follows the result line; the exit code is unchanged (T-0453)."""
+    ticket (lanes.still_open) follows the result line; the exit code is unchanged (T-0453).
+    In the github store, close_guard runs before any write on every route, dry run and preflight included: an issue
+    edited since this checkout last published it is closed in place of the unchanged handoff (the dry run prints
+    `adopt issue #N text`), and an edit on both sides refuses with the steps to reconcile (T-1178)."""
     if preflight and (dry_run or skip is not None or expect is not None or ticket is not None):
         raise Fail(f'{slug}: --preflight lists what close would demand and writes nothing, so it does not combine '
                    f'with --dry-run, --skip, --expect or --ticket; nothing written')
@@ -4509,6 +4563,13 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     if meta['status'] == 'done':
         raise Fail(f'{slug}: {pid} is already closed (status: done); a second close would file duplicate '
                    f'follow-ups; nothing written')
+    guarded, adopted = None, None
+    if config_ticket_store(root) == 'github':  # T-1178: a newer issue plan is closed, never overwritten
+        guarded, got_text, note = close_guard(root, meta, raw, h)
+        if got_text is None:
+            need(note)
+        elif got_text is not raw:
+            raw, meta, adopted = got_text, parse(got_text) or meta, note
     import steps  # local like messages: only close needs the verifier's held criteria (T-0408)
     import redck  # local: only close reads the recorded process deviations
     import results
@@ -4784,7 +4845,8 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
                     continue
                 seen[i] = f'open {i} {m.get("title", "")} [{x}] (worktree {wdir.name})'
         other_opens = [seen[i] for i in sorted(seen)]
-        return '\n'.join([f'{pid} dry run: {len(items)} proposed follow-up(s); nothing written'] + lines + opens
+        return '\n'.join([f'{pid} dry run: {len(items)} proposed follow-up(s); nothing written'] + lines
+                         + ([adopted] if adopted else []) + opens
                          + other_opens
                          + ([f'rename {slug} -> {dot.name}'] if archive else [])
                          + ([f'ack warnings: {ack_warnings.strip()}'] if ack_warnings is not None else [])
@@ -4808,6 +4870,9 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         st = issue_store(root)
         it = issue_of(root, meta)
         num = it.get('number')
+        if guarded is not None and ti.normalize(it.get('body')) != ti.normalize(guarded.get('body')):  # T-1178
+            raise Fail(f'{pid}: issue #{num} changed while close ran; rerun close to compare it again; '
+                       f'nothing written')
         for k, (s, t, build) in enumerate(planned):  # 1. the follow-up id, local and remote, so the Outcome names it
             while True:
                 fid = (parse(t) or {}).get('id', '')
@@ -4817,16 +4882,19 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
                 follow_lines[planned_at] = re.sub(r'T-\d+$', (parse(t) or {}).get('id', fid), follow_lines[planned_at])
             planned[k] = (s, t, build)
         text = final_text()
-        st.patch(num, {'body': ti.body_from_local(text, bare_slug(slug, pid))})  # 2. the body alone
-        back = st.get(num)  # 3. read it back
-        if ti.outcome_of(back.get('body')) != ti.outcome_of(text):  # read-back
-            raise Fail(f'{pid}: issue #{num} lost the ## Outcome on write; issue left open; nothing written locally')
+        sent = ti.body_from_local(text, bare_slug(slug, pid))
+        st.patch(num, {'body': sent})  # 2. the body alone
+        back = st.get(num)  # 3. read it back: the brief sent and exactly one Outcome (T-1178)
+        why = ti.readback_problem(back.get('body'), sent)
+        if why:  # read-back
+            raise Fail(f'{pid}: issue #{num} {why}; issue left open; nothing written locally')
         for k, (s, t, build) in enumerate(planned):  # 4. the follow-up issue; its folder is written below
             planned[k] = (s, create_issue(root, t, parse(t) or {}, bare_slug(s, (parse(t) or {}).get('id')))[0], build)
         closed_as = (parse(text) or {}).get('status') or 'done'
         st.patch(num, {'labels': ti.merge_labels(back, ti.labels_for(dict(meta, status=closed_as), pid)),  # 5.
                        'state': 'closed', 'state_reason': 'completed' if closed_as == 'done' else 'not_planned'})
         st.delete_ref(CLAIM_REFS + pid)  # 6.
+        issue_base_file(root, pid).unlink(missing_ok=True)  # a closed ticket keeps no publish base (T-1178)
         gh_text = text
     note_docs_waiver()
     for s, t, build in planned:

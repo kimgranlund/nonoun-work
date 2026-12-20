@@ -255,6 +255,24 @@ def outcome_of(text):
     return normalize(m.group(1)) if m else None
 
 
+def drop_outcome(text):
+    """text without its ## Outcome sections (a partial close's earlier write), so a retry compares the brief alone."""
+    return OUTCOME_RE.sub('', (text or '').replace('\r\n', '\n'))
+
+
+def readback_problem(body, sent):
+    """Why the issue body read back after close's write is not the body sent (T-1178), else None: the Outcome
+    lost or changed, more than one Outcome, or a brief other than the one sent."""
+    if outcome_of(body) != outcome_of(sent):
+        return 'lost the ## Outcome on write'
+    count = len(OUTCOME_RE.findall((body or '').replace('\r\n', '\n')))
+    if count != 1:
+        return f'holds {count} ## Outcome sections after the write, want 1'
+    if normalize(body) != normalize(sent):
+        return 'does not hold the brief close wrote'
+    return None
+
+
 def title_for(tid, title):
     return f"{tid}: {' '.join(str(title or '').split())}"
 
@@ -404,8 +422,9 @@ else:
 MUTANTS = [
     ('claim-race', 'ticket_issues.py', 'return False  # held: ' + 'another session holds ref',
      'return True  # held: ' + 'another session holds ref'),
-    ('outcome-loss', 'tickets.py', "if ti.outcome_of(back.get('body')) != ti.outcome_of(text):  # read-back",
-     'if False:  # read-back'),
+    ('outcome-loss', 'tickets.py', 'if why:  # read-' + 'back', 'if False:  # read-back'),
+    ('close-remote-plan', 'tickets.py', 'elif got_text is not raw:', 'elif False:'),
+    ('close-plan-conflict', 'tickets.py', '            need(note)\n', '            pass\n'),
     ('gh-issue', 'ticket_issues.py', "['gh', " + "'api'", "['gh', " + "'issue'"),
     ('closed-dep', 'tickets.py', 'out += closed  # closed-dep', 'out += []  # closed-dep'),
     ('unnumbered', 'tickets.py', "SLUG_RE.fullmatch(name[1:]) and name[:1] == '.':  # closed: .<slug> too",
@@ -418,7 +437,8 @@ MUTANTS = [
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
-         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse')
+         'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
+         'close-remote-plan', 'close-plan-conflict', 'close-local-edit')
 
 
 def run_cases(here, emit):
@@ -986,6 +1006,102 @@ def run_cases(here, emit):
                                  env=env, capture_output=True, text=True)
             need(got.returncode == 0 and got.stdout.split() == ['refs/sdlc/ids/T-0001'], ('local id ref left', got.stdout))
         case('cloud-refuse', c_cloud_refuse)
+
+        # T-1178: close compares the issue with the local handoff and the text this checkout last published
+        plan_mark = 'KEEP-REMOTE-REVISION'
+
+        def plan_side(name, follow=None):
+            """A claimed T-0001 on its own fake remote: (root, run, rows, gh dir, handoff path)."""
+            (P, _), tp, _, prows, pdir = side(name, numbered=True)
+            rc, out, err = tp(P, 'new', 'feature', name + 'one', name.title() + ' one')
+            need(rc == 0, ('new', rc, out, err))
+            folder = f'0001-{name}one'
+            ready(P, folder, follow=follow)
+            for args in (('push', 'T-0001'), ('claim', 'T-0001', '--by', 'bee')):
+                rc, out, err = tp(P, *args)
+                need(rc == 0, (args, rc, out, err))
+            return P, tp, prows, pdir, handoff(P, folder)
+
+        def edit_remote(prows, pdir):
+            rows = prows()
+            rows[0]['body'] += '\n## Implementation plan\n' + plan_mark + '\n'
+            (pdir / 'issues.json').write_text(json.dumps(rows))
+
+        def writes(pdir):
+            log = [json.loads(ln) for ln in (pdir / 'calls.log').read_text().splitlines() if ln.strip()]
+            return [c for c in log if '-X' in c and c[c.index('-X') + 1] != 'GET']
+
+        def snapshot(P, pdir):
+            files = {str(x): x.read_bytes() for x in sorted(P.parent.rglob('*'))
+                     if x.is_file() and '.git' not in x.parts and x.name != 'close.lock'}  # the lock close holds
+            got = subprocess.run(['git', 'for-each-ref', '--format=%(refname)'], cwd=str(P.parent), env=env,
+                                 capture_output=True, text=True)
+            return files, got.stdout, (pdir / 'issues.json').read_text(), (pdir / 'refs.json').read_text()
+
+        def c_close_remote_plan():  # only the issue changed after claim: the newer plan is the one closed
+            P, tp, prows, pdir, h = plan_side('rp')
+            h.write_text(add_after(h.read_text(), 'id', 'branch: lane-rp'))  # local lane metadata, never compared
+            edit_remote(prows, pdir)
+            (pdir / 'calls.log').write_text('')
+            rc, out, err = tp(P, 'close', h.parent.name, '--dry-run', '--reason', 'selftest work finished here')
+            need(rc == 0 and 'adopt issue #1 text' in out and not writes(pdir), ('dry run', rc, out, err))
+            rc, out, err = tp(P, 'close', h.parent.name, '--reason', 'selftest work finished here')
+            need(rc == 0, ('close', rc, out, err))
+            it = prows()[0]
+            need(it['state'] == 'closed' and 'status:done' in label_names(it), (it['state'], label_names(it)))
+            need(plan_mark in it['body'] and it['body'].count('\n## Outcome') == 1, it['body'])
+            done = P / 'tickets' / ('.' + h.parent.name) / 'handoff.md'
+            need(done.is_file() and plan_mark in done.read_text() and 'branch: lane-rp' in done.read_text(),
+                 'the archived handoff lacks the remote plan or the lane line')
+            need('refs/sdlc/claims/T-0001' not in json.loads((pdir / 'refs.json').read_text()), 'claim ref left')
+        case('close-remote-plan', c_close_remote_plan)
+
+        def c_close_plan_conflict():  # both copies changed: every mode refuses before any write; a merge closes once
+            P, tp, prows, pdir, h = plan_side('pc', follow='Split the plan loader in two')
+            local = h.read_text().replace('Context text.', 'Local context edit.', 1)
+            h.write_text(local)
+            edit_remote(prows, pdir)
+            before = snapshot(P, pdir)
+            (pdir / 'calls.log').write_text('')
+            slug = h.parent.name
+            for args in (('--reason', 'selftest work finished here'), ('--dry-run', '--reason', 'selftest'),
+                         ('--preflight', '--reason', 'selftest'),
+                         ('--reason', 'selftest', '--ticket', '1', '--expect', 'stale')):
+                rc, out, err = tp(P, 'close', slug, *args)
+                need(rc == 1 and 'both changed' in err and 'tickets.py push T-0001' in err, (args, rc, out, err))
+            need(not writes(pdir), ('a write reached the remote', writes(pdir)))
+            (pdir / 'calls.log').write_text('')
+            need(snapshot(P, pdir) == before, 'the conflict refusal changed a local file, ref or the remote')
+            it = prows()[0]
+            need(it['state'] == 'open' and 'status:claimed' in label_names(it), (it['state'], label_names(it)))
+            need(not (P / 'tickets' / ('.' + slug)).exists(), 'the folder was archived')
+            h.write_text(local.rstrip('\n') + '\n\n## Implementation plan\n' + plan_mark + '\n')  # the reconciled copy
+            for args in (('push', 'T-0001'), ('close', slug, '--reason', 'selftest work finished here')):
+                rc, out, err = tp(P, *args)
+                need(rc == 0, (args, rc, out, err))
+            it = prows()[0]
+            need(it['state'] == 'closed' and plan_mark in it['body'] and 'Local context edit.' in it['body']
+                 and it['body'].count('\n## Outcome') == 1, (it['state'], it['body']))
+            done = (P / 'tickets' / ('.' + slug) / 'handoff.md').read_text()
+            need(plan_mark in done and 'Local context edit.' in done and done.count('\n## Outcome') == 1, done)
+            need('refs/sdlc/claims/T-0001' not in json.loads((pdir / 'refs.json').read_text()), 'claim ref left')
+        case('close-plan-conflict', c_close_plan_conflict)
+
+        def c_close_local_edit():  # only the handoff changed: close publishes it; with no publish base it refuses
+            P, tp, prows, pdir, h = plan_side('le')
+            h.write_text(h.read_text().replace('Context text.', 'Local context edit.', 1))
+            base = P / 'runtime' / 'issue-base' / 'T-0001.md'
+            kept = base.read_text()
+            base.unlink()
+            rc, out, err = tp(P, 'close', h.parent.name, '--reason', 'selftest work finished here')
+            need(rc == 1 and 'no record of the text it last published' in err, ('no base', rc, out, err))
+            base.write_text(kept)
+            rc, out, err = tp(P, 'close', h.parent.name, '--reason', 'selftest work finished here')
+            need(rc == 0, ('close', rc, out, err))
+            it = prows()[0]
+            need(it['state'] == 'closed' and 'Local context edit.' in it['body'], (it['state'], it['body']))
+            need(not base.exists(), 'the publish base outlived the close')
+        case('close-local-edit', c_close_local_edit)
     return fails
 
 
