@@ -6,13 +6,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1181 | [1181-recheck-parent-after-reservation](https://github.com/kimgranlund/nonoun-work/issues/381) | bug: sdlc: preserve parent edits during follow-up ID reservation | bug | L2 | P2 | none | 🟡 claimed |
+| T-1183 | [1183-mode-aware-root-block](https://github.com/kimgranlund/nonoun-work/issues/395) | sdlc: onboard writes a root block that matches the session mode | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1142 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 1
+  - T-1183 sdlc: onboard writes a root block that matches the session mode (1183-mode-aware-root-block)
 - claimed: 1
   - T-1181 bug: sdlc: preserve parent edits during follow-up ID reservation (1181-recheck-parent-after-reservation), claimed by nonoun-author 2026-12-20
 - paused: 0
