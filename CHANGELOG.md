@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `sdlc`: `digest.py collect` proposes `learnings` from six record sources (verifier fail then pass, report.py snapshots, follow-up issues, `Still UNVERIFIED` lines, CI failures, re-runs and long poles, dated NOTES.md lines), each as the ship-digest plan's record; a candidate with no evidence pointer is dropped, `fixed` without a commit or ticket is downgraded, and `mark` is `checked` only when the collector opened the pointer (T-1171).
+
 ### Changed
 
 - Release CI drops the `design-browser` job (about 80% of a run's job-seconds); the design browser suite runs locally before each tag, as a new step in `docs/references/release.md` (`scripts/check-design-browser.sh` in bounded calls) with a `design browser suite (local)` row in the release report. The `check` job stays (T-1175).
@@ -21,7 +25,6 @@ Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tool
 ### Added
 
 - `sdlc`: `digest.py collect --since DATE [--until DATE] [--link LABEL=URL]` prints a period of releases as one JSON object (releases with plugins, CI runs and local checks, tickets with plugin, issues, lane times and cost, links), listing every unread field in `unknown`; a committed 2026-12-19 sample is the page skill's fixture (T-1170).
-- `sdlc`: `digest.py collect` proposes `learnings` from six record sources (verifier fail then pass, report.py snapshots, follow-up issues, `Still UNVERIFIED` lines, CI failures, re-runs and long poles, dated NOTES.md lines), each as the ship-digest plan's record; a candidate with no evidence pointer is dropped, `fixed` without a commit or ticket is downgraded, and `mark` is `checked` only when the collector opened the pointer (T-1171).
 
 ## [1.0.65] - 2026-12-19
 
