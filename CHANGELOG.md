@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.67] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-67.md](docs/reports/2026-12-19-release-1-0-67.md)
+
+Marketplace release: `sdlc` 1.11.0, `design` 0.16.0 (a new skill, `ship-digest`); `context` 0.11.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Waves 2 and 3 of the ship digest ([docs/specs/ship-digest.md](docs/specs/ship-digest.md)); the design changes are recorded in [plugins/design/CHANGELOG.md](plugins/design/CHANGELOG.md). Release CI no longer runs the design browser suite; it ran locally for this release.
+
 ### Added
 
 - `sdlc`: `digest.py selftest` validates the collector's output and the committed fixture against `scripts/fixtures/digest.schema.json` with a standard-library checker (types, required keys, enums, `$ref`, `oneOf`; an unknown keyword raises), with negative controls; each learning carries `public: false` when its evidence is a path git ignores (T-1173).

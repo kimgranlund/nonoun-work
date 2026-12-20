@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v3 sha256:e14f7a9d0b11 -->
+<!-- sdlc:managed:start v5 sha256:136bcff96e0e -->
 ## Contents
 
 - [doc-standards/](doc-standards/INDEX.md)
@@ -6,6 +6,7 @@
 - [new-skills/](new-skills/INDEX.md)
 - [repo-onboarding/](repo-onboarding/INDEX.md)
 - [sdlc/](sdlc/INDEX.md)
+- [ship-digest.md](ship-digest.md)
 - [council/engine.md](council/engine.md)
 - [systems/taxonomy.md](systems/taxonomy.md)
 - [ticket-stages/design.md](ticket-stages/design.md)
