@@ -6,7 +6,7 @@ Usage: digest.py collect --since DATE [--until DATE] [--link LABEL=URL]... [--re
 
 `collect` prints the object of the contract table in docs/planning/ship-digest.md ("The JSON contract").
 DATE is YYYY-MM-DD in the machine's local time zone; --until defaults to --since. --repo defaults to the
-current directory's checkout. Read-only: git, `gh run list` and `gh run view --json`, and files.
+current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh run view --json` and `gh issue list`, and files.
 
   schema, period   1; {kind: day (one date) or week, start, end, tz}
   repo             {name, url} from `git remote get-url origin` (a GitHub url)
@@ -27,12 +27,23 @@ current directory's checkout. Read-only: git, `gh run list` and `gh run view --j
   tickets[].cost   the records dir (order.records_dir; a lane worktree falls back to the main checkout's)
                    runs.jsonl: usd the sum of cost_usd, estimated when any cost_estimated is true, runs the
                    record count; one record with no cost_usd makes usd unknown
-  learnings[]      [] (T-1171 adds them)
+  learnings[]      candidates from records (T-1171), each the plan's record {n, at, observation, evidence, mark, mechanism,
+                   kind, status, change}, numbered by `at`, the evidence time. Sources: a verifier fail then a pass on a
+                   shipped ticket (runs.jsonl order, the fail's `## For the next attempt`); report.py snapshots under
+                   .sdlc/runtime/report/ stamped in the window with rework, retries or stall flagged (none: unknown
+                   learnings.report_signals; report.py is never run); `gh issue list` issues opened in the window after
+                   the release of a shipped ticket or version they name, their own id aside; each new `Still UNVERIFIED`
+                   line of a release report (a `Carried:` line skipped), at the tag time; per CI run a failed job or a
+                   re-run, and per job name a job over half its run's wall time; bullets of NOTES.md headings dated in
+                   the window, at the line's blame time. Rules: no evidence pointer, dropped; `fixed` with no commit or
+                   ticket in `change`, `mitigated` when the source saw it closed, else `open`; mark `checked` only when
+                   this run opened the pointer (a path:line read, a URL fetched through gh) and it holds the claim
   links[]          each release report (kind report) and each --link (kind link)
-  unknown[]        dotted paths not read, e.g. releases[v1.0.64].ci, tickets[T-1163].cost.usd; never a guess
+  unknown[]        dotted paths not read, e.g. releases[v1.0.64].ci, tickets[T-1163].cost.usd, learnings.issues; never a guess
 
-`selftest` builds a synthetic repo with a fake gh and checks every field; given FIXTURE (the committed sample
-scripts/fixtures/digest-2026-12-19.json, the ship-digest page's test input) it also checks that file's shape.
+`selftest` builds a synthetic repo with a fake gh and checks every field, one case per learning source and a
+negative control per rule; given FIXTURE (the committed sample scripts/fixtures/digest-2026-12-19.json, the
+ship-digest page's test input) it also checks that file's shape and its learnings.
 
 Exit 0 printed, 2 usage. Standard library only.
 """
@@ -146,7 +157,7 @@ def ci_run(gh, repo, tag):
         return None, 'no run'
     runs = [r for r in runs if r.get('event') == 'push'] or runs
     rid = min(runs, key=lambda r: r.get('createdAt') or '')['databaseId']
-    out = run([gh, 'run', 'view', str(rid), '--json', 'databaseId,url,conclusion,startedAt,jobs'], cwd=repo)
+    out = run([gh, 'run', 'view', str(rid), '--json', 'databaseId,url,conclusion,startedAt,attempt,jobs'], cwd=repo)
     try:
         v = json.loads(out) if out else None
     except ValueError:
@@ -162,7 +173,7 @@ def ci_run(gh, repo, tag):
                      'conclusion': j.get('conclusion') or None})
     return {'run_id': v.get('databaseId'), 'url': v.get('url'), 'conclusion': v.get('conclusion') or None,
             'started_at': v.get('startedAt'), 'finished_at': max(ends).isoformat().replace('+00:00', 'Z') if ends else None,
-            'jobs': jobs}, None
+            'jobs': jobs, '_raw': v}, None  # collect pops _raw: the learnings read job urls, times and attempt from it
 
 
 # ---------- tickets ----------
@@ -234,6 +245,338 @@ def records_for(repo, main, folder):
     return None
 
 
+# ---------- learnings ----------
+
+FIELDS_LEARNING = ('n', 'at', 'observation', 'evidence', 'mark', 'mechanism', 'kind', 'status', 'change')
+KINDS = ('plugin', 'repo', 'host', 'process')
+STATUSES = ('open', 'mitigated', 'fixed', 'accepted')
+REF = re.compile(r'^(?:T-\d{3,5}|[0-9a-f]{7,40})$')
+WATCHED = ('rework', 'retries', 'stall')
+MET = re.compile(r':\s*met\b')
+HOME = re.compile(r'/(?:Users|home)/[^/\s`]+')
+UTC = datetime.timezone.utc
+
+
+def cand(at, observation, evidence, quote, kind='repo', status='open', change='none', mechanism='not diagnosed', resolved=False):
+    """A raw candidate. quote is the text the pointer must show for mark checked; resolved says the source saw it
+    closed, so a `fixed` with no commit or ticket becomes mitigated, not open."""
+    return {'at': at, 'observation': HOME.sub('~', observation), 'evidence': evidence, 'mechanism': mechanism,
+            'kind': kind, 'status': status, 'change': change, '_quote': quote, '_resolved': resolved}
+
+
+def sentence(s):
+    return re.split(r'(?<=[.!?])\s+(?=[A-Z`(])', s.strip())[0]
+
+
+def when(at):
+    t = iso(at)
+    if t is None and at and re.fullmatch(r'\d{4}-\d{2}-\d{2}', at):
+        t = datetime.datetime.combine(datetime.date.fromisoformat(at), datetime.time(0), UTC)
+    return t or datetime.datetime.max.replace(tzinfo=UTC)
+
+
+def shows(c, tops, fetched):
+    """True only when the collector opened the pointer in this run and it holds the quoted claim: a URL fetched
+    through gh (fetched maps it to the text read), or a repo-relative `path[:line]` read here."""
+    ev, q = (c.get('evidence') or '').strip(), c.get('_quote')
+    if not ev or not q:
+        return False
+    if re.match(r'^https?://', ev):
+        return q in fetched.get(ev, '')
+    m = re.match(r'^(.*?):(\d+)$', ev)
+    path, line = (m.group(1), int(m.group(2))) if m else (ev, None)
+    if os.path.isabs(path) or path.startswith('..'):
+        return False
+    for top in tops:
+        p = os.path.join(top, path)
+        if os.path.isfile(p):
+            with open(p, encoding='utf-8', errors='replace') as f:
+                text = f.read()
+            if line is None:
+                return q in text
+            lines = text.splitlines()
+            return 0 < line <= len(lines) and q in lines[line - 1]
+    return False
+
+
+def finish(cands, tops, fetched, rules=True):
+    """The plan's rules, then number by evidence time. rules=False is the selftest's negative control only."""
+    out = []
+    for c in cands:
+        c = dict(c)
+        if rules and not (c.get('evidence') or '').strip():
+            continue  # rule 1: no evidence pointer, no learning; never repaired by guessing
+        if rules and c['status'] == 'fixed' and not REF.match(c.get('change') or ''):
+            c['status'] = 'mitigated' if c.get('_resolved') else 'open'  # rule 2: fixed names a commit or ticket
+        c['mark'] = 'checked' if shows(c, tops, fetched) else 'unverified'
+        out.append(c)
+    out.sort(key=lambda c: when(c['at']))
+    return [dict({'n': i + 1}, **{k: c[k] for k in FIELDS_LEARNING[1:]}) for i, c in enumerate(out)]
+
+
+def read(p):
+    try:
+        with open(p, encoding='utf-8', errors='replace') as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def jsonl(p):
+    rows = []
+    for line in (read(p) or '').splitlines():
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict):
+            rows.append(d)
+    return rows
+
+
+def rel_to(path, tops):
+    for top in tops:
+        r = os.path.relpath(os.path.realpath(path), os.path.realpath(top))
+        if not r.startswith('..'):
+            return r
+    return None
+
+
+def from_verifiers(repo, main, tids, folders, tops, unknown):
+    """A verifier fail followed by a pass on one ticket: what the first attempt missed, from its result file."""
+    out = []
+    for tid in tids:
+        rec = records_for(repo, main, folders[tid]) if folders.get(tid) else None
+        if not rec:
+            unknown.append('learnings.verifier[%s]' % tid)
+            continue
+        rows = sorted((r for r in jsonl(os.path.join(rec, 'runs.jsonl')) if r.get('role') == 'verifier'), key=lambda r: r.get('ts') or '')
+        seen = []
+        for r in rows:
+            text = read(os.path.join(rec, r['file'])) if r.get('file') else None
+            m = re.search(r'^## Verdict\s*\n+\s*(\w+)', text or '', re.M)
+            seen.append((r, text, m.group(1).lower() if m else None))
+        for i, (r, text, verdict) in enumerate(seen):
+            if verdict != 'fail' or not any(v == 'pass' for _, _, v in seen[i + 1:]):
+                continue
+            lines = text.splitlines()
+            at_line, quote = None, None
+            for k, line in enumerate(lines):
+                if re.match(r'^## For the next attempt\s*$', line):
+                    for j in range(k + 1, len(lines)):
+                        if lines[j].startswith('## '):
+                            break
+                        if lines[j].strip():
+                            at_line, quote = j + 1, sentence(lines[j])
+                            break
+                    break
+            if quote is None:
+                k = next((k for k, line in enumerate(lines) if re.match(r'^## Verdict', line)), None)
+                at_line, quote = (k + 2, 'fail') if k is not None else (None, None)
+            path = rel_to(os.path.join(rec, r['file']), tops)
+            ev = '%s:%d' % (path, at_line) if path and at_line else ''
+            mech = re.match(r'^([a-z][a-z -]{2,30}):', quote or '')
+            out.append(cand(r.get('ts'), '%s: verifier %s failed, a later attempt passed: %s' % (tid, r.get('level') or '', quote or 'fail'),
+                            ev, quote, kind='process', status='fixed', change=tid,
+                            mechanism=mech.group(1) if mech else 'not diagnosed', resolved=True))
+    return out
+
+
+def from_snapshots(tops, start, end, unknown):
+    """report.py health signals (rework, retries, stall) flagged in a stored snapshot whose UTC stamp is in the window.
+    Never runs report.py: it reports the live thread and render writes a snapshot."""
+    out, found, keys = [], False, set()
+    for top in tops:
+        d = os.path.join(top, '.sdlc', 'runtime', 'report')
+        names = sorted(os.listdir(d)) if os.path.isdir(d) else []
+        for n in names:
+            m = re.match(r'^(\d{8}T\d{6}Z)\.json$', n)
+            if not m:
+                continue
+            t = datetime.datetime.strptime(m.group(1), '%Y%m%dT%H%M%SZ').replace(tzinfo=UTC)
+            if not start <= t < end:
+                continue
+            found = True
+            try:
+                rec = json.loads(read(os.path.join(d, n)) or '')
+            except ValueError:
+                unknown.append('learnings.report_signals[%s]' % n)
+                continue
+            for s in ((rec.get('health') or {}).get('signals') or []) if isinstance(rec, dict) else []:
+                if not (isinstance(s, dict) and s.get('flagged') and s.get('name') in WATCHED):
+                    continue
+                key = (s['name'], str(s.get('evidence')))
+                if key in keys:
+                    continue
+                keys.add(key)
+                out.append(cand(t.isoformat().replace('+00:00', 'Z'),
+                                'report.py %s signal: value %s %s threshold %s (%s)' % (s['name'], s.get('value'), s.get('op'), s.get('threshold'), s.get('severity')),
+                                rel_to(os.path.join(d, n), tops) or '', '"name": "%s"' % s['name'], kind='process'))
+    if not found:
+        unknown.append('learnings.report_signals')
+    return out
+
+
+def from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unknown):
+    """Issues opened in the window, after the release that shipped a ticket or version they name (their own id aside)."""
+    if not gh or not shutil.which(gh):
+        unknown.append('learnings.issues')
+        return []
+    q = 'created:%s..%s' % ((start - datetime.timedelta(days=1)).date(), (end + datetime.timedelta(days=1)).date())
+    raw = run([gh, 'issue', 'list', '--state', 'all', '--search', q, '--limit', '1000',
+               '--json', 'number,title,body,createdAt,state,stateReason,url'], cwd=repo)
+    try:
+        issues = json.loads(raw) if raw else None
+    except ValueError:
+        issues = None
+    if not isinstance(issues, list):
+        unknown.append('learnings.issues')
+        return []
+    out = []
+    for i in issues:
+        at = iso(i.get('createdAt'))
+        if not at or not start <= at < end:
+            continue
+        title, text = i.get('title') or '', (i.get('title') or '') + '\n' + (i.get('body') or '')
+        own = re.match(r'^(T-\d{3,5}):\s*', title)
+        refs, quote = [], None
+        for tok in re.findall(r'\bT-\d{3,5}\b', text):
+            if tok not in refs and (not own or tok != own.group(1)) and tok in shipped and at > shipped[tok]:
+                refs.append(tok)
+                quote = quote or tok
+        for tok, ver in re.findall(r'\b(v?(\d+\.\d+\.\d+))\b', text):
+            if 'v' + ver not in refs and ver in versions and at > versions[ver]:
+                refs.append('v' + ver)
+                quote = quote or tok
+        if not refs:
+            continue
+        url = i.get('url') or ''
+        if url:
+            fetched[url] = text
+        closed = (i.get('state') or '').upper() == 'CLOSED'
+        status = 'open' if not closed else ('accepted' if (i.get('stateReason') or '').upper() == 'NOT_PLANNED' else 'fixed')
+        bare = title[own.end():] if own else title
+        out.append(cand(i.get('createdAt'), '#%s %s (follows %s)' % (i.get('number'), title, ', '.join(refs)), url, quote,
+                        kind='plugin' if plugin_of(bare, '', plugins) != 'repo' else 'repo', status=status,
+                        change=own.group(1) if own and status == 'fixed' else 'none', resolved=closed))
+    return out
+
+
+def from_unverified(text, path, at, plugins, seen):
+    """Each `- ` line under the report's `## Still UNVERIFIED`, once per period; a `Carried:` line repeats an
+    earlier report's and is skipped."""
+    out, inside = [], False
+    for k, line in enumerate(text.splitlines()):
+        if line.startswith('## '):
+            inside = bool(re.match(r'^## Still UNVERIFIED\s*$', line))
+            continue
+        if not inside or not line.startswith('- '):
+            continue
+        item = line[2:].strip()
+        if re.match(r'^carried\b', item, re.I) or item in seen:
+            continue
+        seen.add(item)
+        named = [p for p in re.findall(r'`([a-z][a-z0-9-]*)`', item) if p in plugins]
+        out.append(cand(at, item, '%s:%d' % (path, k + 1), item, kind='plugin' if named else 'repo'))
+    return out
+
+
+def from_ci(runs, fetched):
+    """Per run: a failed job, a re-run (attempt over 1); over the period: a job over half its run's wall time
+    (the run's startedAt to its last job's completedAt), one candidate per job name with the count of runs."""
+    out, long, total = [], {}, 0
+    for tag, v in runs:
+        url = v.get('url') or ''
+        if url:
+            fetched[url] = json.dumps(v)
+        jobs = v.get('jobs') or []
+        a = iso(v.get('startedAt'))
+        ends = [iso(j.get('completedAt')) for j in jobs if iso(j.get('completedAt'))]
+        wall = (max(ends) - a).total_seconds() if a and ends else None
+        total += 1
+        if isinstance(v.get('attempt'), int) and v['attempt'] > 1:
+            out.append(cand(max(ends).isoformat().replace('+00:00', 'Z') if ends else v.get('startedAt'),
+                            'CI run %s for %s ran %d attempts' % (v.get('databaseId'), tag, v['attempt']),
+                            url, '"attempt": %d' % v['attempt']))
+        for j in jobs:
+            ju = j.get('url') or url
+            if j.get('url'):
+                fetched[j['url']] = json.dumps(j)
+            c = (j.get('conclusion') or '').lower()
+            if c and c not in ('success', 'skipped', 'neutral'):
+                out.append(cand(j.get('completedAt'), 'CI job %s on %s ended %s' % (j.get('name'), tag, c), ju, '"conclusion": "%s"' % j.get('conclusion')))
+            s, e = iso(j.get('startedAt')), iso(j.get('completedAt'))
+            if s and e and wall and (e - s).total_seconds() > wall / 2:
+                long.setdefault(j.get('name'), []).append((j.get('completedAt'), int((e - s).total_seconds()), int(wall), ju, tag))
+    for name, hits in long.items():
+        first = min(hits)
+        secs = sorted(h[1] for h in hits)
+        out.append(cand(first[0], 'CI job %s took over half the run in %d of %d runs (%d to %d s), the long pole' % (
+            name, len(hits), total, secs[0], secs[-1]), first[3], '"name": "%s"' % name))
+    return out
+
+
+def blame_times(repo, path, lines):
+    """{line: committer time} for the given 1-based lines, from one `git blame --line-porcelain`; uncommitted lines are absent."""
+    if not lines:
+        return {}
+    args = ['blame', '--line-porcelain']
+    for n in sorted(lines):
+        args += ['-L', '%d,%d' % (n, n)]
+    out = git(repo, *args, '--', path) or ''
+    times, cur = {}, None
+    for line in out.splitlines():
+        m = re.match(r'^([0-9a-f]{40}) \d+ (\d+)', line)
+        if m:
+            cur = {'sha': m.group(1), 'line': int(m.group(2))}
+        elif cur and line.startswith('committer-time '):
+            cur['t'] = int(line.split()[1])
+        elif cur and line.startswith('committer-tz '):
+            tz = line.split()[1]
+            if set(cur['sha']) != {'0'} and 't' in cur:
+                off = datetime.timedelta(hours=int(tz[1:3]), minutes=int(tz[3:5])) * (-1 if tz[0] == '-' else 1)
+                times[cur['line']] = datetime.datetime.fromtimestamp(cur['t'], datetime.timezone(off)).isoformat()
+    return times
+
+
+def from_notes(repo, since, until, plugins, unknown):
+    """Bullets under `## ... (YYYY-MM-DD)` headings of the work root's NOTES.md dated in the window; `at` is the
+    line's commit time (git blame), else the heading date. A bullet whose first sentence records a criterion or gate
+    as met (`<gate>: met`) is a pass, not a learning, and is skipped; `: partly met` and `: not met` stay."""
+    try:
+        work = str(roots.ticket_dir(os.path.join(repo, '.sdlc')))
+    except roots.Fail:
+        work = None
+    path = os.path.join(work, 'NOTES.md') if work else None
+    text = read(path) if path else None
+    if text is None:
+        unknown.append('learnings.notes')
+        return []
+    rp = os.path.relpath(path, repo)
+    picked, date = [], None
+    for k, line in enumerate(text.splitlines()):
+        if line.startswith('## '):
+            m = re.search(r'\((\d{4}-\d{2}-\d{2})\)\s*$', line)
+            date = m.group(1) if m and since.isoformat() <= m.group(1) <= until.isoformat() else None
+        elif date and line.startswith('- ') and not MET.search(sentence(line[2:])):
+            picked.append((k + 1, date, line[2:].strip()))
+    times = blame_times(repo, rp, [n for n, _, _ in picked])
+    out = []
+    for n, date, item in picked:
+        fixed = re.search(r'\bfixed by (T-\d{3,5}|[0-9a-f]{7,40})\b', item)
+        filed = re.search(r'->\s*(T-\d{3,5})\s*$', item)
+        if fixed:
+            status, change = 'fixed', fixed.group(1)
+        elif re.search(r'\b(no action|kept as is|by design|deliberate)\b', item):
+            status, change = 'accepted', 'none'
+        else:
+            status, change = 'open', filed.group(1) if filed else 'none'
+        named = [p for p in re.findall(r'\bplugins/([a-z0-9-]+)/', item) if p in plugins]
+        quote = sentence(item)
+        out.append(cand(times.get(n, date), quote, '%s:%d' % (rp, n), quote, kind='plugin' if named else 'repo', status=status, change=change))
+    return out
+
+
 # ---------- collect ----------
 
 def collect(repo, since, until, links=(), gh='gh', tz=None):
@@ -264,6 +607,7 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
     tags.sort()
 
     releases, rows_by_ticket, link_out = [], {}, []
+    ci_raw, cands, said = [], [], set()
     for dt, tag, ver, sha, at in tags:
         key = 'releases[%s]' % tag
         rel = {'version': ver, 'tag': tag, 'tagged_at': at, 'commit': sha,
@@ -296,6 +640,7 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
                         if tid not in rel['tickets']:
                             rel['tickets'].append(tid)
                             rows_by_ticket.setdefault(tid, row)
+            cands.extend(from_unverified(text, rp, at, plugins, said))
             ver_rows = table(text, 'Verification')
             if ver_rows is None:
                 rel['local_checks'] = []
@@ -310,6 +655,8 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
             rel['local_checks'] = []
             unknown.extend(key + s for s in ('.report_url', '.plugins', '.tickets', '.local_checks'))
         ci, why = ci_run(gh, repo, tag)
+        if ci is not None:
+            ci_raw.append((tag, ci.pop('_raw')))
         rel['ci'] = ci
         if ci is None:
             unknown.append(key + '.ci')
@@ -374,7 +721,19 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
             unknown.append(key + '.cost.usd')
         tickets.append(t)
     out['tickets'] = tickets
-    out['learnings'] = []
+    tops = [repo] + ([main] if main and os.path.realpath(main) != os.path.realpath(repo) else [])
+    fetched = {}
+    shipped, versions = {}, {}
+    for r in releases:
+        versions[r['version']] = iso(r['tagged_at'])
+        for tid in r['tickets']:
+            shipped.setdefault(tid, iso(r['tagged_at']))
+    cands.extend(from_verifiers(repo, main, seen, folders, tops, unknown))
+    cands.extend(from_snapshots(tops, start, end, unknown))
+    cands.extend(from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unknown))
+    cands.extend(from_ci(ci_raw, fetched))
+    cands.extend(from_notes(repo, since, until, plugins, unknown))
+    out['learnings'] = finish(cands, tops, fetched)
     for label, u in links:
         link_out.append({'label': label, 'url': u, 'kind': 'link'})
     out['links'] = link_out
@@ -451,6 +810,26 @@ def shape_errors(d):
         chk(t.get('cost'), 'cost', 'cost')
     for l in d['links']:
         chk(l, 'link', 'link')
+    for i, l in enumerate(d['learnings']):
+        errs.extend(learning_errors(l, i + 1))
+    return errs
+
+
+def learning_errors(l, n):
+    where = 'learnings[%d]' % n
+    if not isinstance(l, dict) or tuple(l) != FIELDS_LEARNING:
+        return ['%s: fields %r, not the plan record' % (where, list(l) if isinstance(l, dict) else l)]
+    errs = []
+    if l['n'] != n:
+        errs.append('%s.n: %r' % (where, l['n']))
+    for k in FIELDS_LEARNING[1:]:
+        if not isinstance(l[k], str) or not l[k]:
+            errs.append('%s.%s: %r' % (where, k, l[k]))
+    for k, allowed in (('mark', ('checked', 'unverified')), ('kind', KINDS), ('status', STATUSES)):
+        if l[k] not in allowed:
+            errs.append('%s.%s: %r' % (where, k, l[k]))
+    if l['status'] == 'fixed' and not REF.match(l['change']):
+        errs.append('%s: fixed names no commit or ticket' % where)
     return errs
 
 
@@ -467,12 +846,30 @@ Marketplace release: `sdlc` 1.1.0, `design` 0.2.0; `context` 0.1.0 unchanged. It
 | T-0003 | maintainer | a ticket with no handoff | pass |
 | none | maintainer | docs | none |
 
+## Still UNVERIFIED
+
+- The `sdlc` live run (T-0001 is a simulated proof).
+- Carried: an item an older report already listed.
+
 ## Verification
 
 | Check | Result |
 |---|---|
 | `bash check.sh` (full) | 75 jobs ok in 471 s on `abcdef123` |
 | `make lint` | pass |
+"""
+
+NOTES = """# Notes
+
+## T-0001: alpha (2026-01-05)
+
+- note: plugins/sdlc/README.md:1 the readme is one line -> T-0009
+- note: criterion 1 (the alpha check): met.
+- note: fixed by T-0010, the gap closed
+
+## T-0000: older (2026-01-01)
+
+- note: a line from an earlier day
 """
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -482,9 +879,19 @@ if a[:2] == ['run', 'list']:
     print(json.dumps([{"databaseId": 77, "event": "push", "createdAt": "2026-01-05T13:00:00Z"}]))
 elif a[:2] == ['run', 'view']:
     print(json.dumps({"databaseId": 77, "url": "https://github.com/acme/widgets/actions/runs/77",
-        "conclusion": "success", "startedAt": "2026-01-05T13:00:05Z",
-        "jobs": [{"name": "check", "startedAt": "2026-01-05T13:00:05Z", "completedAt": "2026-01-05T13:02:05Z", "conclusion": "success"},
-                 {"name": "browser", "startedAt": "2026-01-05T13:00:05Z", "completedAt": "2026-01-05T13:05:00Z", "conclusion": "success"}]}))
+        "conclusion": "success", "startedAt": "2026-01-05T13:00:05Z", "attempt": 2,
+        "jobs": [{"name": "check", "startedAt": "2026-01-05T13:00:05Z", "completedAt": "2026-01-05T13:02:05Z", "conclusion": "success",
+                  "url": "https://github.com/acme/widgets/actions/runs/77/job/1"},
+                 {"name": "browser", "startedAt": "2026-01-05T13:00:05Z", "completedAt": "2026-01-05T13:05:00Z", "conclusion": "success",
+                  "url": "https://github.com/acme/widgets/actions/runs/77/job/2"}]}))
+elif a[:2] == ['issue', 'list']:
+    u = "https://github.com/acme/widgets/issues/"
+    print(json.dumps([
+        {"number": 11, "title": "T-0001: sdlc: alpha", "body": "depends on T-0002", "createdAt": "2026-01-05T08:00:00Z", "state": "CLOSED", "stateReason": "COMPLETED", "url": u + "11"},
+        {"number": 21, "title": "T-0009: sdlc: follow up the alpha", "body": "T-0001 shipped without a live run.", "createdAt": "2026-01-05T15:00:00Z", "state": "OPEN", "stateReason": "", "url": u + "21"},
+        {"number": 22, "title": "T-0011: next day", "body": "T-0001 again", "createdAt": "2026-01-06T09:00:00Z", "state": "OPEN", "stateReason": "", "url": u + "22"},
+        {"number": 23, "title": "T-0010: closed follow-up", "body": "seen after v1.0.2", "createdAt": "2026-01-05T16:00:00Z", "state": "CLOSED", "stateReason": "COMPLETED", "url": u + "23"},
+        {"number": 24, "title": "a loose follow-up of T-0002", "body": "", "createdAt": "2026-01-05T17:00:00Z", "state": "CLOSED", "stateReason": "COMPLETED", "url": u + "24"}]))
 else:
     sys.exit(1)
 '''
@@ -517,12 +924,20 @@ def build_repo(top):
     g('checkout', '-q', 'main')
     g('merge', '-q', '--no-ff', '-m', 'Merge lane/T-0001-a: T-0001', 'lane/T-0001-a', date='2026-01-05T10:00:00+01:00')
     w('docs/reports/2026-01-05-release-1-0-2.md', REPORT)
+    w('docs/work/NOTES.md', NOTES)
     g('add', '-A')
     g('commit', '-q', '-m', 'release 1.0.2', date='2026-01-05T12:00:00+01:00')
     g('tag', '-a', 'v1.0.2', '-m', 'v1.0.2', date='2026-01-05T12:30:00+01:00')
     g('tag', '-a', 'v1.0.1', '-m', 'v1.0.1', 'HEAD~1', date='2026-01-03T12:30:00+01:00')
     w('.sdlc/runtime/tasks/0001-alpha/runs.jsonl',
-      '{"role":"solo","cost_usd":1.5,"cost_estimated":true}\n{"role":"verifier","cost_usd":0.25,"cost_estimated":false}\n')
+      '{"role":"solo","cost_usd":1.5,"cost_estimated":true}\n'
+      '{"ts":"2026-01-05T08:40:00Z","role":"verifier","level":"L1","file":"verifier-L1-2.md","cost_usd":0.5,"cost_estimated":false}\n'
+      '{"ts":"2026-01-05T08:20:00Z","role":"verifier","level":"L1","file":"verifier-L1.md","cost_usd":0.25,"cost_estimated":false}\n')
+    w('.sdlc/runtime/tasks/0001-alpha/verifier-L1.md', '## Verdict\nfail\n\n## For the next attempt\nplan defect: the alpha check never ran. Rerun it.\n')
+    w('.sdlc/runtime/tasks/0001-alpha/verifier-L1-2.md', '## Verdict\npass\n')
+    sig = lambda name, flagged: {'name': name, 'severity': 'problem', 'value': 2, 'threshold': 1, 'op': '>', 'flagged': flagged, 'evidence': name}
+    w('.sdlc/runtime/report/20260105T140000Z.json',
+      json.dumps({'health': {'signals': [sig('rework', True), sig('stall', False), sig('dead', True)]}}, indent=1, sort_keys=True))
     w('.sdlc/runtime/tasks/0002-beta/runs.jsonl', '{"role":"solo","cost_usd":null}\n')
 
 
@@ -569,7 +984,7 @@ def selftest(fixture=None):
               a.get('plugin') == 'sdlc' and b.get('plugin') == 'design' and a.get('issues') == ['https://github.com/acme/widgets/issues/11'], (a, b))
         check('(k) lane opened at the record lane commit, landed at the merge commit',
               a.get('lane') == {'opened_at': '2026-01-05T09:00:00+01:00', 'landed_at': '2026-01-05T10:00:00+01:00'} and bool(a.get('merge_sha')), a)
-        check('(l) cost summed from runs.jsonl, estimated when any record is', a.get('cost') == {'usd': 1.75, 'estimated': True, 'runs': 2}, a.get('cost'))
+        check('(l) cost summed from runs.jsonl, estimated when any record is', a.get('cost') == {'usd': 2.25, 'estimated': True, 'runs': 3}, a.get('cost'))
         check('(m) an unpriced run and a ticket with no lane are unknown, never 0 or a guess',
               b.get('cost', {}).get('usd') is None and b.get('merge_sha') is None
               and {'tickets[T-0002].cost.usd', 'tickets[T-0002].merge_sha', 'tickets[T-0002].lane.opened_at'} <= set(d['unknown']), (b, d['unknown']))
@@ -577,13 +992,67 @@ def selftest(fixture=None):
         check('(m2) a ticket with no handoff: title, plugin and cost unknown, plugin not guessed as repo',
               c3.get('plugin') is None and c3.get('title') is None
               and {'tickets[T-0003].title', 'tickets[T-0003].plugin', 'tickets[T-0003].cost'} <= set(d['unknown']), (c3, d['unknown']))
-        check('(n) learnings empty; links carry the report and --link',
-              d['learnings'] == [] and [(l['kind'], l['label']) for l in d['links']] == [('report', 'Release 1.0.2 report'), ('link', 'Plan')], d['links'])
+        check('(n) links carry the report and --link',
+              [(l['kind'], l['label']) for l in d['links']] == [('report', 'Release 1.0.2 report'), ('link', 'Plan')], d['links'])
+        L = d['learnings']
+        by = lambda frag: [l for l in L if frag in l['evidence']]
+        v = by('verifier-L1')
+        check('(t1) verifier fail then pass: what the first attempt missed, at the failing run, fixed by the ticket',
+              [(l['evidence'], l['at'], l['status'], l['change'], l['mechanism'], l['mark']) for l in v]
+              == [('.sdlc/runtime/tasks/0001-alpha/verifier-L1.md:5', '2026-01-05T08:20:00Z', 'fixed', 'T-0001', 'plan defect', 'checked')]
+              and 'the alpha check never ran.' in v[0]['observation'], v)
+        rs = by('.sdlc/runtime/report/')
+        check('(t2) report.py snapshot: a flagged watched signal only, at the snapshot stamp',
+              [(l['at'], l['mark']) for l in rs] == [('2026-01-05T14:00:00Z', 'checked')] and 'rework' in rs[0]['observation'], rs)
+        iss = {l['evidence'].rsplit('/', 1)[1]: l for l in by('/issues/')}
+        check('(t3) issues opened in the window after the release they name; own id and earlier or later ones skipped',
+              sorted(iss) == ['21', '23', '24'] and iss['21']['at'] == '2026-01-05T15:00:00Z' and iss['21']['status'] == 'open'
+              and (iss['23']['status'], iss['23']['change']) == ('fixed', 'T-0010') and all(l['mark'] == 'checked' for l in iss.values()), iss)
+        uv = by('docs/reports/')
+        check('(t4) Still UNVERIFIED: one line at its report line, at the tag time, Carried skipped',
+              [(l['evidence'], l['at'], l['kind']) for l in uv] == [('docs/reports/2026-01-05-release-1-0-2.md:16', '2026-01-05T12:30:00+01:00', 'plugin')], uv)
+        ci = [l for l in L if '/actions/runs/' in l['evidence']]
+        check('(t5) CI: the re-run and the job over half the run, at the evidence time',
+              sorted((l['evidence'].rsplit('/', 2)[-2:][1], l['at']) for l in ci) == [('2', '2026-01-05T13:05:00Z'), ('77', '2026-01-05T13:05:00Z')]
+              and any('browser took over half' in l['observation'] for l in ci), ci)
+        nt = by('docs/work/NOTES.md')
+        check('(t6) NOTES.md bullets dated in the window, at the line commit time; met and older lines skipped',
+              [(l['evidence'], l['at'], l['status'], l['change'], l['kind']) for l in nt]
+              == [('docs/work/NOTES.md:5', '2026-01-05T12:00:00+01:00', 'open', 'T-0009', 'plugin'),
+                  ('docs/work/NOTES.md:7', '2026-01-05T12:00:00+01:00', 'fixed', 'T-0010', 'repo')], nt)
+        check('(t7) learnings are the plan record, numbered in evidence order, every pointer opened',
+              not shape_errors(d) and len(L) == 10 and [when(l['at']) for l in L] == sorted(when(l['at']) for l in L)
+              and all(l['mark'] == 'checked' for l in L), [(l['n'], l['at']) for l in L])
+        check('(t8) a downgraded fix: a closed issue with no ticket id is mitigated, not fixed',
+              (iss.get('24') or {}).get('status') == 'mitigated', iss.get('24'))
+        e = collect(top, datetime.date(2026, 1, 3), datetime.date(2026, 1, 3), gh=fake, tz=utc)
+        check('(t9) no report snapshot in the window: report signals are unknown, not empty', 'learnings.report_signals' in e['unknown']
+              and 'learnings.report_signals' not in d['unknown'], e['unknown'])
+        # negative controls on the rules: each case runs with and without the rule; the rule must change the result
+        base = dict(cand('2026-01-05T10:00:00Z', 'x', 'docs/work/NOTES.md:5', 'readme is one line'))
+        nop = dict(base, evidence='')
+        tops = [top]
+        check('(u1) a candidate with no evidence pointer is dropped; without the rule it would stay',
+              finish([nop, base], tops, {}) == finish([base], tops, {}) and len(finish([nop, base], tops, {}, rules=False)) == 2, 'rule 1')
+        fx = dict(base, status='fixed', change='none')
+        got = [finish([dict(fx, _resolved=r)], tops, {})[0]['status'] for r in (False, True)]
+        check('(u2) fixed without a commit or ticket becomes open or mitigated; with a ticket it stays; without the rule it would stay fixed',
+              got == ['open', 'mitigated'] and finish([dict(fx, change='T-0001')], tops, {})[0]['status'] == 'fixed'
+              and finish([fx], tops, {}, rules=False)[0]['status'] == 'fixed', got)
+        u = 'https://github.com/acme/widgets/issues/99'
+        marks = [finish([c], tops, f)[0]['mark'] for c, f in (
+            (base, {}), (dict(base, evidence='docs/work/NOTES.md:6'), {}), (dict(base, evidence=os.path.join(top, 'docs/work/NOTES.md:5')), {}),
+            (dict(base, evidence=u, _quote='T-0001'), {}), (dict(base, evidence=u, _quote='T-0001'), {u: 'names T-0001'}),
+            (dict(base, evidence=u, _quote='T-0001'), {u: 'names nothing'}))]
+        check('(u3) mark is checked only when the collector opened the pointer and it shows the claim',
+              marks == ['checked', 'unverified', 'unverified', 'unverified', 'checked', 'unverified'], marks)
         g = collect(top, day1, day1, gh=os.path.join(tmp, 'no-such-gh'), tz=utc)
         gr = g['releases'][0] if g['releases'] else {}
         check('(o) gh unavailable: ci is null and listed in unknown, the rest still read',
               gr.get('ci') is None and 'releases[v1.0.2].ci' in g['unknown'] and gr.get('tickets') == ['T-0001', 'T-0002', 'T-0003'] and not shape_errors(g),
               (gr, g['unknown']))
+        check('(o2) gh unavailable: issue learnings are unknown, no issue or CI candidate is made up',
+              'learnings.issues' in g['unknown'] and not [l for l in g['learnings'] if l['evidence'].startswith('http')], g['learnings'])
         mut = json.loads(json.dumps(d))
         del mut['tickets'][0]['lane']
         check('(p) negative control: a dropped field fails the shape check', bool(shape_errors(mut)), 'no error')
@@ -597,7 +1066,11 @@ def selftest(fixture=None):
             fx = json.load(f)
         errs = shape_errors(fx)
         check('(s) the committed sample has the contract shape and no home path',
-              not errs and fx.get('learnings') == [] and not re.search(r'/(Users|home)/', json.dumps(fx)), errs)
+              not errs and not re.search(r'/(Users|home)/', json.dumps(fx)), errs)
+        fl = fx.get('learnings') or []
+        check('(s2) the sample proposes the record-backed learnings: follow-up issues, the CI long pole, the unverified lines',
+              any('/issues/' in l['evidence'] for l in fl) and any('long pole' in l['observation'] for l in fl)
+              and any(l['evidence'].startswith('docs/reports/') for l in fl), len(fl))
     print('%d failed' % len(fails) if fails else 'all ok')
     return 1 if fails else 0
 
