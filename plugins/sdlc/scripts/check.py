@@ -271,8 +271,10 @@
 63. Anchor examples table (T-1164): references/visual-anchors.md ships the example line per anchor; the anchors in its table's Anchor column, in order, must equal the closed
    set of rule 3 of the talk block in output-styles/sdlc-feed.md (the glyphs after `The closed set:`), compared without the U+FE0F selector, with 20 anchors and no duplicate.
    The agents factory, hybrid and live and the style point at it by `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md` outside the talk block, and that path must exist.
-   Negative controls: an anchor dropped from the table, an extra anchor added, an anchor swapped for another glyph, a duplicated anchor, a table with no rows and
-   a block with no closed set must each be flagged.
+   The table body is parsed once (T-1168): every nonblank line after the delimiter row until the first blank line is a row with 4 cells, with or without outer pipes, and an
+   empty or whitespace-only example cell is flagged with its file line and anchor.
+   Negative controls: an anchor dropped from the table, an extra anchor added, an anchor swapped for another glyph, a duplicated anchor, a table with no rows,
+   a block with no closed set, an extra row without outer pipes and an emptied first example must each be flagged.
 """
 import os, re, sys, json, pathlib, subprocess, tempfile, shutil
 
@@ -1738,13 +1740,36 @@ if _tb and not talk_bad(_tk):
 # Anchor examples table (docstring item 63, T-1164): the shipped table's anchors must equal the talk block's closed set.
 ANCH_REF, ANCH_PTR = 'references/visual-anchors.md', '${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md'
 def _anch_norm(g): return g.replace('\ufe0f', '').strip()
+def _anch_cells(line):
+    t = line.strip()
+    if t.startswith('|'): t = t[1:]
+    if t.endswith('|') and not t.endswith('\\|'): t = t[:-1]
+    return [c.strip() for c in re.split(r'(?<!\\)\|', t)]
+def anchor_rows(table_text):
+    """Parse the example table once: (rows, problems). A row is (file line number, raw line, cells); every nonblank line after the delimiter row until the first blank line is a row, with or without outer pipes (GFM 4.10)."""
+    lines = table_text.splitlines()
+    for i, l in enumerate(lines):
+        c = _anch_cells(l)
+        if len(c) == 4 and c[1] == 'Anchor' and c[3] == 'Example line': break
+    else: return [], [f'{ANCH_REF}: no table with an Anchor and an Example line column']
+    if i + 1 >= len(lines) or not all(re.fullmatch(r':?-+:?', x) for x in _anch_cells(lines[i + 1])): return [], [f'{ANCH_REF}: line {i + 2} is not the table delimiter row']
+    rows, bad = [], []
+    for j in range(i + 2, len(lines)):
+        if not lines[j].strip(): break
+        c = _anch_cells(lines[j])
+        rows.append((j + 1, lines[j], c))
+        if len(c) != 4: bad.append(f'{ANCH_REF}: line {j + 1} holds {len(c)} cells, expected 4: {lines[j].strip()}')
+        elif not c[1]: bad.append(f'{ANCH_REF}: line {j + 1} has an empty Anchor cell')
+        elif not c[3]: bad.append(f'{ANCH_REF}: line {j + 1} has an empty example for {c[1]}')
+    return rows, bad
 def anchors_bad(table_text, style_text):
     block = talk_block(style_text) or ''
     m = re.search(r'The closed set: (.*?)\.\n', block)
     if not m: return [f'{TALK_SRC}: rule 3 holds no "The closed set:" list']
     want = [_anch_norm(x.split(' ', 1)[0]) for x in m.group(1).split(', ')]
-    got = [_anch_norm(r.group(1)) for r in re.finditer(r'(?m)^\|[^|\n]*\|\s*([^|\s][^|\n]*?)\s*\|[^|\n]*\|[^|\n]*\|\s*$', table_text) if r.group(1) not in ('Anchor', '---')]
-    out = []
+    _prow, _pbad = anchor_rows(table_text)
+    got = [_anch_norm(c[1]) for _n, _l, c in _prow if len(c) > 1 and c[1]]
+    out = list(_pbad)
     if len(want) != 20 or len(set(want)) != 20: out.append(f'{TALK_SRC}: the closed set holds {len(want)} anchors ({len(set(want))} distinct), expected 20')
     if len(got) != len(set(got)): out.append(f'{ANCH_REF}: an anchor appears twice in the table')
     if got != want:
@@ -1756,16 +1781,19 @@ errors.extend(f'check.py: anchor examples: {m}' for m in anchors_bad(_at, _as))
 for _rel in ('agents/factory.md', 'agents/hybrid.md', 'agents/live.md', TALK_SRC):
     if ANCH_PTR not in _rd(root/_rel): errors.append(f'check.py: anchor examples: {_rel} lacks the pointer {ANCH_PTR}')
 if not anchors_bad(_at, _as):
-    _rows = [l for l in _at.splitlines(keepends=True) if re.match(r'\| (State|Direction|Event|Guard|Measure) \|', l)]
+    _rows = [l + '\n' for _n, l, _c in anchor_rows(_at)[0]]
     if len(_rows) != 20: errors.append(f'check.py: anchor examples: expected 20 table rows, parsed {len(_rows)}')
     else:
         _drop = _at.replace(_rows[7], '')
         _extra = _at.replace(_rows[7], _rows[7] + '| Event | \U0001F389 | party | \U0001F389 party started |\n')
         _swap = _at.replace(_rows[3], _rows[3].replace('\u23f3', '\u231b'))
         _dup = _at.replace(_rows[7], _rows[7] + _rows[7])
+        _nopipe = _at.replace(_rows[-1], _rows[-1] + 'Event | \U0001F389 | party | \U0001F389 celebration\n')
+        _blank = _at.replace(_rows[0], _rows[0].replace('\U0001F7E2 T-0452 merged and closed', '  '))
         _warn = _at.replace(_rows[12], _rows[12].replace('\u26a0\ufe0f', '\u26a0'))
         if anchors_bad(_warn, _as): errors.append('check.py: anchor examples: a bare U+26A0 must equal U+26A0 U+FE0F (selector ignored)')
         for _name, _t, _s in (('a dropped anchor', _drop, _as), ('an extra anchor', _extra, _as), ('a swapped anchor', _swap, _as), ('a duplicated anchor', _dup, _as),
+                              ('an extra row without outer pipes', _nopipe, _as), ('an empty first example', _blank, _as),
                               ('an empty table', 'no table here\n', _as), ('a block with no closed set', _at, _as.replace('The closed set:', 'The set:'))):
             if not anchors_bad(_t, _s): errors.append(f'check.py: anchor examples negative control not flagged for {_name}')
 for e in errors: print('FAIL', e)
