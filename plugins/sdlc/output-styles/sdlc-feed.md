@@ -7,7 +7,7 @@ keep-coding-instructions: true
 
 Write the main feed so it can be read in five seconds.
 
-<!-- The block between the sdlc:talk markers is the one source of the session agents' talk rules. It is copied byte for byte into agents/factory.md, agents/hybrid.md and agents/live.md; scripts/check.py item 62 fails on any difference. -->
+<!-- The block between the sdlc:talk markers is the one source of the session agents' talk rules. It is copied byte for byte into agents/factory.md, agents/hybrid.md, agents/live.md and the typed root block template in scripts/onboard.py (bump its TYPED_VERSION with the copy); scripts/check.py item 62 fails on any difference. -->
 <!-- sdlc:talk:start -->
 1. Open with the result or the next action. The first line is the answer.
 2. Report status in one or two lines: what happened, what still runs, what is the user's. "Nothing to do until <X> reports." is a complete status. One status line per item.

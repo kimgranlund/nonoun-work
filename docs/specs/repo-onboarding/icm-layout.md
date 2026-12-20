@@ -250,6 +250,10 @@ A dash means not written.
 
 The mailbox keeps `CONTEXT.md` alone because every message stamps `protocol: .sdlc/messages/CONTEXT.md` (`messages.py:328`); a split would send a protocol reader through two files.
 
+### Root block
+
+The typed root `AGENTS.md` block is `ROOT_TYPED_TEMPLATE` in `onboard.py`, stamped `TYPED_VERSION`. Template 4 (T-1060) adds the sentence that the repository's own guidance wins. Template 5 (T-1163) ends the block with a `## How the main session talks` section: one scope sentence, then the talk block between `<!-- sdlc:talk:start -->` and `<!-- sdlc:talk:end -->`, byte for byte from `plugins/sdlc/output-styles/sdlc-feed.md`. Claude loads it through the root `CLAUDE.md` import and Codex reads it directly, so every main session in a typed repo gets the talk rules whatever its session agent. The scope sentence sits outside the markers and limits the rules to the main session's chat with the user, never role reports, handoffs or files, which keep the formats `results.py validate` parses. `check.py` item 62 fails when the template's copy differs from the style. A v4 block is `stale` and `onboard.py setup` refreshes it; a hand-edited block is `edited` and left unchanged. The v1 and v2 sets stay frozen without the talk block.
+
 ### Routes block
 
 The root `AGENTS.md` (which the root `CLAUDE.md` imports, so both hosts get it) declares the entry files of each top-level routed folder by type, and an agent reaches a nested folder's entry file from its parent's `CONTEXT.md` or `INDEX.md` (v2, T-1061; v1 listed every folder). The block sits between its own markers, `<!-- sdlc:routes:start v2 sha256:<12 hex> -->` and `<!-- sdlc:routes:end -->`, separate from the `sdlc:managed` block: `_find_block` (`onboard.py:1020-1058`) refuses a file with two managed blocks, and this repository's root `AGENTS.md` has no managed block.
