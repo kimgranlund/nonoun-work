@@ -3,7 +3,7 @@ id: T-1176
 issue: 376
 title: "sdlc: a verifier resumed after a fail keeps no record of the fail"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -47,3 +47,15 @@ Verifier: run the selftests and a control yourself; no CI run is needed or allow
 
 ## Constraints
 The failing test lands before or with the fix, never after.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 45431fc59c5b
+- Changed: see commits
+- Commits: bab3cfb T-1176: dispatch.py record keeps a verifier's earlier fail when it was resumed to a pass; bc49c82 T-1176: record lane T-1176-t1176
+- Check: 1 dispatch.py selftest case records a resumed verifier (fail turn then pass turn, result pass), kee...: pass
+- Check: 2 digest.py selftest proposes a fail-then-pass learning from the kept fail, and two separate attemp...: pass
+- Check: 3 one-turn verifier or several turns that never failed record as before: pass
+- Check: 4 dispatch.py selftest, digest.py selftest and check.sh --changed pass: pass
+- Follow-up: note: redck.py deviations printed no process deviation lines; no red... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/dispatch.py:181 docs the earlier_fails field... -> notes.md

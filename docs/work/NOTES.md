@@ -1374,3 +1374,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed no process deviation lines, and the handoff has no `(red)` criterion.
 - note: the lint regex `\sv\d` in `plugins/sdlc/scripts/steps.py` treats any `git push ... v<digit>` token as a tag push. A branch named like `v2-fix` would warn falsely. The warning is advisory only.
+
+## T-1176: sdlc: a verifier resumed after a fail keeps no record of the fail (2026-12-20)
+
+- note: redck.py deviations printed no process deviation lines; no (red) criteria in the handoff.
+- note: plugins/sdlc/scripts/dispatch.py:181 docs the earlier_fails field inside the record doc block; no separate factory doc line was added, which the handoff made optional ("if it needs a line").
