@@ -1319,3 +1319,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `AGENTS.md` is now 67 lines, over onboard's 60-line target; `onboard.py check` prints a `size` note only and exits 0, and `docs_check` has no root cap (builder reported the same).
 - note: the one-source choice is an embedded copy checked by item 62, not a render-time read; the reason is stated in the builder report (`_row_current` compares text).
+
+## T-1164: feature: sdlc: ship the emoji anchor examples with the plugin (2026-12-19)
+
+- note: redck.py deviations printed no process deviation lines.
+- note: docs/planning/author-output-block-draft.md:16 and :37 still name docs/references/visual-anchors.md. That is a historical planning record, and the pointer file still resolves.

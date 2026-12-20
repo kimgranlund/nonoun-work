@@ -5,17 +5,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1164 | [1164-anchor-examples-ship](https://github.com/kimgranlund/nonoun-work/issues/364) | feature: sdlc: ship the emoji anchor examples with the plugin | feature | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1125 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1126 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1164 feature: sdlc: ship the emoji anchor examples with the plugin (1164-anchor-examples-ship), claimed by nonoun-author 2026-12-19
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1125
+- done: 1126
 - dropped: 31
