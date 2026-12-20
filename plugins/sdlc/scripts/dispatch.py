@@ -178,6 +178,10 @@ it then does the following.
                record and the runs.jsonl line; a later edit no longer matches it. Old records lack the field.
   runs.jsonl   one line with the key set run.sh writes, plus agent_id and cost_reason, with transport subagent;
                loaded_context is {"status":"log absent"} (a sub-agent leaves no stream-json log).
+  earlier_fails (T-1176) a verifier resumed by SendMessage from a fail to a pass (--transcript or a found --agent-id transcript, the result
+               reading pass): each turn that ended `verifier fail <path>` after a Write of the result has that text saved as
+               <role>-<level>-fail-<k>.md beside the result and named as {file, ts} in this field on the one runs.jsonl row, which digest.py's
+               verifier source reads as a fail before the pass. A one-turn verifier, one that never failed, or a fresh second attempt has no field.
                cost_usd is estimated from the notice tokens by cost_estimate.py (cost_estimated true, cost_basis
                "tokens x blended"); with no tokens it is null with cost_reason "subagent usage not priced", never zero, the row holds unpriced true and stderr
                says `unpriced: <name> has no cost row; pass --transcript <jsonl>` (T-0402);
@@ -1921,6 +1925,56 @@ def started(dispatch_file, agent_id):
     return 0
 
 
+TURN_END_RE = re.compile(r'verifier (pass|fail) (\S+)')
+
+
+def earlier_fails(transcript, result):
+    """T-1176: the fails a resumed verifier replaced. Reads the sub-agent transcript's assistant lines: a Write to a file named
+    like the result sets the pending result text, and a text block that is exactly `verifier <pass|fail> <path>` ends a turn.
+    Returns [(text, timestamp)] for every turn that ended `fail` with a written result, oldest first; [] without a transcript,
+    with one turn, or when none failed."""
+    out, pending, stamp = [], None, None
+    try:
+        lines = Path(transcript).read_text(encoding='utf-8').splitlines()
+    except (OSError, TypeError):
+        return []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        msg = row.get('message') if isinstance(row, dict) else None
+        if not isinstance(msg, dict) or msg.get('role') != 'assistant' or not isinstance(msg.get('content'), list):
+            continue
+        for b in msg['content']:
+            if not isinstance(b, dict):
+                continue
+            if b.get('type') == 'tool_use' and b.get('name') == 'Write' and isinstance(b.get('input'), dict):
+                inp = b['input']
+                if Path(str(inp.get('file_path') or '')).name == result.name and isinstance(inp.get('content'), str):
+                    pending, stamp = inp['content'], row.get('timestamp')
+            elif b.get('type') == 'text':
+                m = TURN_END_RE.fullmatch((b.get('text') or '').strip())
+                if m and m.group(1) == 'fail' and pending is not None:
+                    out.append((pending, stamp))
+                if m:
+                    pending = None
+    return out
+
+
+def keep_earlier_fails(d, result, transcript):
+    """T-1176: when a verifier was resumed from a fail to a pass, save each earlier fail beside the result as
+    <role>-<level>-fail-<k>.md and return the runs.jsonl field entries ({file, ts}); [] for any other record."""
+    if d['role'] != 'verifier' or not transcript or results.key_value(str(result), 'verifier') != 'pass':
+        return []
+    kept = []
+    for k, (text, stamp) in enumerate(earlier_fails(transcript, result), 1):
+        path = result.parent / ('%s-%s-fail-%d.md' % (d['role'], d['level'], k))
+        write_header(d, path, text)
+        kept.append({'file': path.name, 'ts': stamp})
+    return kept
+
+
 def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=None, validate=validate_result, resolved_model=None, transcript=None, no_result=False):
     """Validate, record, and close one dispatched role; returns the exit code (0 ok, 1 failed, 2 refused or no result yet, 3 invalid result).
 
@@ -2053,6 +2107,9 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         line['specgate'] = d['specgate']
     if d.get('lane_override'):
         line['lane_override'] = d['lane_override']
+    kept = keep_earlier_fails(d, result, transcript)
+    if kept:  # T-1176: a verifier resumed from a fail to a pass names the fails it replaced
+        line['earlier_fails'] = kept
     with (result.parent / 'runs.jsonl').open('a', encoding='utf-8') as f:
         f.write(json.dumps(line, separators=(',', ':')) + '\n')
     if stale:
@@ -4597,6 +4654,46 @@ def selftest(spec=None, listing=False):
         drow = lines_of(rb / '.sdlc' / 'd3')[-1]
         case('record with no usable started_at derives duration_ms from the transcript first and last timestamps',
              drow.get('duration_ms') == 42000 and drow.get('duration_source') == 'derived')
+        # T-1176: a verifier resumed from a fail to a pass keeps the fail: the sub-agent transcript's earlier `verifier fail <path>` turn.
+        vfail = BODY['verifier'].replace('pass', 'fail', 1).replace('None\n', 'plan defect: the results were not posted yet.\n', 1)
+
+        def vtx(path, result, turns):
+            """A sub-agent transcript: per turn a Write of the result (or none) and the turn-ending `verifier <status> <path>` line."""
+            rows = []
+            for i, (written, status) in enumerate(turns):
+                if written is not None:
+                    rows.append({'timestamp': '2026-12-10T10:0%d:00Z' % i, 'message': {'id': 'w%d' % i, 'role': 'assistant', 'content': [
+                        {'type': 'tool_use', 'name': 'Write', 'input': {'file_path': str(result), 'content': written}}]}})
+                rows.append({'timestamp': '2026-12-10T10:0%d:30Z' % i, 'message': {'id': 't%d' % i, 'role': 'assistant', 'stop_reason': 'end_turn', 'content': [
+                    {'type': 'text', 'text': 'verifier %s %s' % (status, result)}]}})
+            Path(path).write_text('\n'.join(json.dumps(r) for r in rows) + '\n', encoding='utf-8')
+
+        def vrec(nm, turns, final=None, use_transcript=True):
+            put(rb / '.sdlc' / nm / 'handoff.md')
+            rc, gv, _ = prep(rb, 'verifier', 'L1', '.sdlc/%s/handoff.md' % nm, SDLC_DISPATCH_PARENT_PID=live_pid)
+            Path(gv['result']).write_text(final if final is not None else turns[-1][0], encoding='utf-8')
+            vt = rb / ('%s.jsonl' % nm)
+            vtx(vt, gv['result'], turns)
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                record(gv['dispatch_file'], transcript=str(vt) if use_transcript else None)
+            rows = lines_of(rb / '.sdlc' / nm)
+            return rows[-1], sorted(x.name for x in R(rb / '.sdlc' / nm).glob('verifier-L1*.md')), R(rb / '.sdlc' / nm)
+        vrow, vfiles, vdir = vrec('rv1', [(vfail, 'fail'), (BODY['verifier'], 'pass')])
+        kept = vrow.get('earlier_fails') or []
+        case('T-1176 record keeps the fail of a verifier resumed to a pass: one runs.jsonl row, earlier_fails names the saved fail with its failing text',
+             len(lines_of(rb / '.sdlc' / 'rv1')) == 1 and [k.get('file') for k in kept] == ['verifier-L1-fail-1.md']
+             and kept[0].get('ts') == '2026-12-10T10:00:00Z' and vfiles == ['verifier-L1-fail-1.md', 'verifier-L1.md']
+             and 'results were not posted yet' in (vdir / 'verifier-L1-fail-1.md').read_text() and 'fail' in (vdir / 'verifier-L1-fail-1.md').read_text().split('## Verdict')[1][:8]
+             and results.key_value(str(vdir / 'verifier-L1.md'), 'verifier') == 'pass' and vrow['file'] == 'verifier-L1.md')
+        vrow, vfiles, _ = vrec('rv2', [(vfail, 'fail'), (BODY['verifier'], 'pass')], use_transcript=False)
+        case('negative control: the same record with no transcript keeps no fail (the case above fails with the fix removed)',
+             'earlier_fails' not in vrow and vfiles == ['verifier-L1.md'])
+        vrow, vfiles, _ = vrec('rv3', [(BODY['verifier'], 'pass')])
+        case('T-1176 a one-turn verifier records as before: no earlier_fails, no fail file', 'earlier_fails' not in vrow and vfiles == ['verifier-L1.md'])
+        vrow, vfiles, _ = vrec('rv4', [(BODY['verifier'], 'pass'), (BODY['verifier'], 'pass')])
+        case('T-1176 several turns that never failed record as before: no earlier_fails, no fail file', 'earlier_fails' not in vrow and vfiles == ['verifier-L1.md'])
+        vrow, vfiles, _ = vrec('rv5', [(BODY['verifier'], 'pass'), (vfail, 'fail')], final=vfail)
+        case('T-1176 a transcript that ends on a fail with a fail result keeps nothing: the verdict is the fail itself', 'earlier_fails' not in vrow and vfiles == ['verifier-L1.md'])
         case('record with notice tokens estimates cost: cost_estimated, cost_basis, no cost_reason',
              line.get('cost_estimated') is True and line.get('cost_basis') == 'tokens x blended'
              and isinstance(line.get('cost_usd'), float) and line['cost_usd'] > 0 and line.get('cost_reason') is None)

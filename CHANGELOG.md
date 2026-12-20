@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - `sdlc`: roles verify locally, not through CI. `references/local-first.md` holds the posture once (the narrowest local check, CI as a one-run release backstop, ask before any extra run), and the solo, builder, verifier, planner, factory and hybrid agents point at it; `steps.py lint` warns on a criterion that needs a CI run (`gh workflow run`, `gh run rerun`, `gh run watch`, a tag push), with a selftest case and a local control (T-1177, #377).
 
+### Fixed
+
+- `sdlc`: `dispatch.py record` keeps the fail of a verifier resumed to a pass: it reads the sub-agent transcript's turn-ending `verifier <status> <path>` lines, saves each earlier fail as `verifier-<level>-fail-<k>.md` beside the result, and names it in an `earlier_fails` field on the pass row, which `digest.py`'s verifier source reads as a fail before the pass; single-turn and fresh-second-attempt records are unchanged (T-1176).
+
 ## [1.0.67] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-67.md](docs/reports/2026-12-19-release-1-0-67.md)
