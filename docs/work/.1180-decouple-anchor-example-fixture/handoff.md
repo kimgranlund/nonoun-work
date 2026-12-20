@@ -3,7 +3,7 @@ id: T-1180
 issue: 380
 title: "bug: sdlc: allow valid edits to anchor example wording"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -53,3 +53,12 @@ level: L1
 
 ## Constraints
 Limit the change to fixture construction and regression coverage. Keep the published examples and production parsing behavior unchanged. Coordinate with the parallel route-check work in the same file and rerun the checker after integration.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 6b6e3c1ec620
+- Changed: see commits
+- Commits: 7946b5a T-1180: check.py's empty-example control blanks only the parsed example cell; b868cfd T-1180: record lane T-1180-t1180
+- Check: 1 Both valid wordings pass without changing the test source: pass
+- Check: 2 Empty and whitespace-only cases fail for the right reason, and the extra-row control stays effective: pass
+- Follow-up: note: process deviation: redck.py deviations was not run, so the time... -> notes.md
