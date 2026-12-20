@@ -1399,3 +1399,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: markdown-it-py is not installed on this host, so the rendered-table equivalence part of the repro was skipped.
 - note: redck.py deviations printed no process deviation lines.
+
+## T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20)
+
+- decide: plugins/sdlc/scripts/tickets.py (cmd_close, the `unreserve` failure path): no case or probe forces a ref-delete failure, so the "names the ref with the delete command" message (Do #3) was read, not run.
+- decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion.

@@ -5,23 +5,23 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1181 | [1181-recheck-parent-after-reservation](https://github.com/kimgranlund/nonoun-work/issues/381) | bug: sdlc: preserve parent edits during follow-up ID reservation | bug | L2 | P2 | none | 🟡 claimed |
 | T-1183 | [1183-mode-aware-root-block](https://github.com/kimgranlund/nonoun-work/issues/395) | sdlc: onboard writes a root block that matches the session mode | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1142 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1143 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 1
   - T-1183 sdlc: onboard writes a root block that matches the session mode (1183-mode-aware-root-block)
-- claimed: 1
-  - T-1181 bug: sdlc: preserve parent edits during follow-up ID reservation (1181-recheck-parent-after-reservation), claimed by nonoun-author 2026-12-20
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1142
+- done: 1143
 - dropped: 31
 
 ## Open follow-ups
 
 - decide: the plugin rule goes past the plan's contract row (`second segment, else repo`): `plugins/sdlc/scripts/digest.py:199-207` also tries the first title segment, then the Contents row's leading `` `plugin`: ``. Each step reads a named source and is checked against the real plugin directory names, so it is sourced, not a guess. A plan edit would record it: the plan table still says second segment only. (from T-1170: sdlc: digest.py collects a period of releases as JSON (2026-12-19))
+- decide: plugins/sdlc/scripts/tickets.py (cmd_close, the `unreserve` failure path): no case or probe forces a ref-delete failure, so the "names the ref with the delete command" message (Do #3) was read, not run. (from T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20))
+- decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion. (from T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20))

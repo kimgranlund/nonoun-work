@@ -3,7 +3,7 @@ id: T-1181
 issue: 381
 title: "bug: sdlc: preserve parent edits during follow-up ID reservation"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -119,3 +119,14 @@ level: L2
 
 ## Constraints
 Use only temporary repositories and fake GitHub for reproduction and tests. Preserve preview behavior and file-store semantics. Keep the original claim and unrelated refs intact. This work can run independently of the Markdown fixture fix.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 9d34c38db5ed
+- Changed: see commits
+- Commits: 688ab07 T-1181: tickets.py close rereads the parent after follow-up ID reservation; 37ab09b T-1181: record lane T-1181-t1181
+- Check: 1 An edit during reservation or a failed final read stops publication before the parent PATCH; the ...: pass
+- Check: 2 Cleanup removes only reservations owned by this attempt; an ID held by another worker survives a ...: pass
+- Check: 3 A clean retry preserves the new plan, creates one follow-up, records one Outcome, archives the ma...: pass
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py cmd_close, the unreserve failure... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py cmd_close reservation loop: if... -> notes.md
