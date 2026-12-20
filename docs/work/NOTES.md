@@ -1345,3 +1345,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: criterion #4's bare `node scripts/check.mjs` exits 2 with a usage line; it needs a Playwright project path argument. Run with one, as above, it passes.
 - note: `plugins/design/skills/explore-variants/assets/feedback.css` keeps `.fb-notes textarea` rules that repeat the kit's textarea declarations outside the generated block, so the drift check does not cover them (the builder reported the same).
 - note: the release-check workflow comment citing "25 node checks" was already stale before this change (28 rows now); left for another ticket.
+
+## T-1171: sdlc: digest.py proposes learnings from records (2026-12-19)
+
+- note: all 118 live candidates are `checked`, because each source quotes the text the collector just read (the CI long pole quotes only the job name from the JSON it fetched); `unverified` occurs only for stale pointers (selftest u3). That matches the criterion, but the mark does not discriminate on real data.
+- note: 75 of 118 live learnings are NOTES.md bullets, and reworded Still UNVERIFIED lines repeat across releases; the page will need grouping or a cap (T-1172 or T-1173).
+- note: `mark: checked` means the collector re-read the path:line, or held the gh-returned text for the URL, and the quoted claim occurs in it. For notes, UNVERIFIED lines and verifier results that is a real re-open of a file at the line. For issues and CI it is the same gh response the candidate was built from (no second fetch), so it shows the pointer's text holds the claim, not independent confirmation; all 117 being `checked` is consistent with that.
+- note: fixture learnings n1, n9 and n10 point at `.sdlc/runtime/tasks/.../verifier-L*.md`, which `.gitignore:12` excludes, so a public reader cannot open them; the page should say so or the source should carry a public pointer.
