@@ -63,7 +63,7 @@ Host (maintainer, 2026-12-19): the collector is an sdlc script, because the data
 
 Three gaps the study's hand-built data had, closed by the contract:
 
-1. Plugin per ticket was a keyword guess. It comes from the ticket title's second segment (`feature: sdlc: ...`), else `repo`.
+1. Plugin per ticket was a keyword guess. It comes from the ticket title's second segment (`feature: sdlc: ...`), then its first segment when that names a plugin, then the release Contents row's leading plugin, else `repo` (as built in T-1170).
 2. The clock's build bar started at an invented time. It starts at the first `lane.opened_at` of the release's tickets.
 3. Links were rebuilt from `#NNN` by a regular expression. The collector carries each URL.
 
