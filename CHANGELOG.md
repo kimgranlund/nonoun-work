@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `check.py` item 63 parses the anchor examples table once, counts every nonblank row with or without outer pipes, and rejects an empty example cell, reporting the file line and anchor (T-1168).
+
 ## [1.0.64] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-64.md](docs/reports/2026-12-19-release-1-0-64.md)
