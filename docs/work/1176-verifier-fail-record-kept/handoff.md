@@ -3,7 +3,7 @@ id: T-1176
 issue: 376
 title: "sdlc: a verifier resumed after a fail keeps no record of the fail"
 type: bug             # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -26,7 +26,21 @@ The first verdict (fail: the results comment was not yet posted, learning 2 of t
 Observed: `runs.jsonl` holds one verifier row and `verifier-L1.md` reads pass; the fail appears only in the factory log. That the resumed verifier rewrote the file in place is a guess (see Context).
 
 ## Context
-Found by T-1173's comparison (`docs/reports/2026-12-19-ship-digest-comparison.md`, learnings row). Guess: a SendMessage resume of a finished verifier reuses its result path, and `dispatch.py record` records once per dispatch, not per verdict.
+Found by T-1173's comparison (`docs/reports/2026-12-19-ship-digest-comparison.md`, learnings row).
+
+Mechanism, confirmed from the factory transcript: the T-1161 verifier ended its first turn with `verifier fail <path>` and wrote `verifier-L1.md` with verdict fail (21:09:53Z). The factory resumed the same agent with SendMessage; it rewrote `verifier-L1.md` in place with verdict pass and ended `verifier pass <path>` (21:10:04Z). `dispatch.py record` ran once, after that, so it saw only the pass. The sub-agent transcript (`<projects>/*/*/subagents/agent-<id>.jsonl`, which `record --agent-id` already finds through `find_subagent_transcript`) still holds both end lines.
+
+Direction (the solo may pick another that meets the criteria): `record` reads every assistant turn-ending `verifier <status> <path>` line in the transcript; when an earlier one is `fail` and the result is `pass`, it keeps that fail, either as its own `runs.jsonl` row with the fail text saved beside the result, or as a field on the pass row that `digest.py`'s verifier source (`digest.py` around line 366) reads. A fresh second attempt (`dispatch.py prepare` again, as T-1172 did) already leaves two rows and must not change.
+
+Files: `plugins/sdlc/scripts/dispatch.py` (record and its selftest), `plugins/sdlc/scripts/digest.py` (verifier source and selftest), the factory doc that says how to resume a verifier if it needs a line, CHANGELOG. Do not rewrite existing run records (T-1161's stays as it is).
+
+Verifier: run the selftests and a control yourself; no CI run is needed or allowed.
+
+## Acceptance criteria
+- [ ] A `dispatch.py` selftest case records a verifier whose transcript ends one turn with `verifier fail <path>` and a later turn with `verifier pass <path>`, the result file reading pass: the record keeps the fail (row or field) with its failing text, and the case fails with the fix removed.
+- [ ] A `digest.py selftest` case proposes a "verifier fail then pass" learning from that kept fail, and an existing case with two separate attempts still yields exactly one learning.
+- [ ] A verifier with one turn, or with several turns that never failed, records exactly as before (selftest case).
+- [ ] `dispatch.py selftest`, `digest.py selftest` and `check.sh --changed` pass.
 
 ## Constraints
 The failing test lands before or with the fix, never after.
