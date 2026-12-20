@@ -27,6 +27,8 @@ Constraints settled before planning:
 
 Outcome metric: session types that receive the talk block in an onboarded repo, before: 3 session agents plus opt-in output style; after: every main session on Claude and Codex.
 
+Files: `AGENTS.md` (the root block refresh to template 5 that criterion 5 requires)
+
 ## Acceptance criteria
 - [ ] `onboard.py setup` on a typed repo writes a template 5 root block holding the talk block byte for byte from `sdlc-feed.md`, plus the main-session-only scope sentence outside the markers.
 - [ ] A drifted copy fails a check: `check.py` (or `onboard.py check`) reports it, shown with a negative control.
