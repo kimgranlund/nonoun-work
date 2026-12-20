@@ -7,18 +7,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1163 | [1163-talk-block-onboard](https://github.com/kimgranlund/nonoun-work/issues/363) | feature: sdlc: onboard writes the talk block into the root AGENTS.md | feature | L2 | P2 | none | 🟡 claimed |
 | T-1164 | [1164-anchor-examples-ship](https://github.com/kimgranlund/nonoun-work/issues/364) | feature: sdlc: ship the emoji anchor examples with the plugin | feature | L1 | P2 | none | 🔵 ready |
-| T-1165 | [1165-reject-spurious-pending](https://github.com/kimgranlund/nonoun-work/issues/365) | bug: design: reject exit 3 when no browser checks remain | bug | L1 | P3 | none | 🔵 ready |
+| T-1165 | [1165-reject-spurious-pending](https://github.com/kimgranlund/nonoun-work/issues/365) | bug: design: reject exit 3 when no browser checks remain | bug | L1 | P3 | none | 🟡 claimed |
 
 Closed: 1123 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 2
+- ready: 1
   - T-1164 feature: sdlc: ship the emoji anchor examples with the plugin (1164-anchor-examples-ship)
-  - T-1165 bug: design: reject exit 3 when no browser checks remain (1165-reject-spurious-pending)
-- claimed: 1
+- claimed: 2
   - T-1163 feature: sdlc: onboard writes the talk block into the root AGENTS.md (1163-talk-block-onboard), claimed by nonoun-author 2026-12-19
+  - T-1165 bug: design: reject exit 3 when no browser checks remain (1165-reject-spurious-pending), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1123
