@@ -234,6 +234,8 @@ Usage: steps.py {split <planner.md | task dir> [--only N ...] [--guard-timeout S
                 criterion command span that reads git log, git rev-list, or --oneline output)
               steps lint: warning: <plan> step <n>: absolute home path in a criterion: <span>
                 (T-0686; a criterion line holding /Users/, /home/, /var/folders/ or /private/tmp/)
+              steps lint: warning: <plan> step <n>: criterion needs a CI run: <span> (T-1177; a
+                criterion command span holding gh workflow run, gh run rerun, gh run watch, or a tag push)
   review    review <task dir>: decide whether the task dir's newest planner-*.md (by order.py) needs
             a plan review before split (/chain 3). Reads only; never file times. Stdout: "<action>"
             or "review L1", then "reason: <text>", then one "read: <path>" per result file consulted, each path
@@ -2007,6 +2009,26 @@ def history_warnings(plan, steps):
     return out
 
 
+# A criterion command that runs CI to prove itself (T-1177, references/local-first.md): a workflow dispatch, a job
+# rerun, a run watch, or a tag push (git push --tags or --follow-tags, a refs/tags/ ref, or a v<digit> tag name).
+CI_RUN_RE = re.compile(r'\bgh\s+workflow\s+run\b|\bgh\s+run\s+(?:rerun|watch)\b'
+                       r'|\bgit\s+push\b[^;&|]*?(?:\s--(?:follow-)?tags\b|\brefs/tags/|\sv\d)')
+
+
+def ci_warnings(plan, steps):
+    """One warning per command span in an acceptance criterion that needs a CI run to pass (CI_RUN_RE). Roles
+    verify locally and never trigger, rerun, or wait on CI to prove a step (T-1177). Advisory only."""
+    out = []
+    for n, block in steps.items():
+        for line in criteria_lines(block):
+            for span in line_spans(line):
+                if CI_RUN_RE.search(span):
+                    out.append(f'steps lint: warning: {plan} step {n}: criterion needs a CI run: {span[:100]}\n'
+                               '  prove it with a local command (a test file, a selftest, check.sh --changed) '
+                               'or by reading the workflow; see references/local-first.md')
+    return out
+
+
 # tickets.ABS_PATH_RE: a personal path in a tracked criterion trips a repo's personal-path gate (T-0686)
 ABS_HOME_RE = re.compile(r'/Users/|/home/|/var/folders/|/private/tmp/')
 
@@ -2913,7 +2935,7 @@ def cmd_lint(target, tree=None, approved=None):
         print(e, file=sys.stderr)
         return 1
     print('steps lint: ok')
-    for w in count_warnings(plan, steps) + history_warnings(plan, steps) + abs_path_warnings(plan, steps) + lean_warnings(plan, task_dir, steps):
+    for w in count_warnings(plan, steps) + history_warnings(plan, steps) + ci_warnings(plan, steps) + abs_path_warnings(plan, steps) + lean_warnings(plan, task_dir, steps):
         print(w, file=sys.stderr)
     return 0
 
@@ -5653,6 +5675,18 @@ def selftest():
         d = task(plan=PLAN.replace('- one works', '- `grep -q x scripts/steps.py`'))
         rc, out, err = run_main(['lint', str(d / 'planner-L2.md')])
         check('(t0686) a repo-relative criterion does not warn', rc == 0 and 'absolute home path' not in err)
+
+        # (t1177) a criterion that needs a CI run warns and exits 0; a local check.sh --changed control does not
+        for ci_span in ('gh workflow run release.yml', 'gh run rerun 123 --failed', 'gh run watch 123 --exit-status',
+                        'git push origin v1.2.3', 'git push --tags origin'):
+            d = task(plan=PLAN.replace('- one works', f'- `{ci_span}`'))
+            rc, out, err = run_main(['lint', str(d / 'planner-L2.md')])
+            check(f'(t1177) a CI-run criterion warns and exits 0: {ci_span}',
+                  rc == 0 and out == 'steps lint: ok\n' and f'step 1: criterion needs a CI run: {ci_span}' in err)
+        d = task(plan=PLAN.replace('- one works', '- `bash plugins/sdlc/scripts/check.sh --changed HEAD`'))
+        rc, out, err = run_main(['lint', str(d / 'planner-L2.md')])
+        check('(t1177) control: a local check.sh --changed criterion does not warn',
+              rc == 0 and out == 'steps lint: ok\n' and 'needs a CI run' not in err)
 
         # (k) command spans that parse, and non-command spans, pass
         k_spans = ['grep -c "x" scripts/steps.py', 'scripts/steps.py',
