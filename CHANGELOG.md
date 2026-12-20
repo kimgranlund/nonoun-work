@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `tickets.py close --ticket` reads the issue again after reserving the follow-up id, so a plan edited on GitHub during the reservation is no longer overwritten: an edit or a failed read refuses before any issue write, deletes only this attempt's id refs, keeps the claim, and asks for a rerun (T-1181, #381).
+
 ## [1.0.69] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-69.md](docs/reports/2026-12-20-release-1-0-69.md)

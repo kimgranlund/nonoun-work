@@ -4048,6 +4048,22 @@ def remote_id(root, tid, git):
     return False
 
 
+def unreserve(root, git, st, mine):
+    """T-1181: delete the id refs one close attempt made, mine = [fid, local made, remote made]; never an id another
+    worker holds. Returns one line per ref it could not delete, with the command to delete it by hand."""
+    left = []
+    for fid, local, remote in mine:
+        ref = ID_REFS + fid
+        if remote:
+            try:
+                st.delete_ref(ref)
+            except Fail as e:
+                left.append(f'{fid}: remote {ref} kept ({e}); delete it: gh api -X DELETE {st.base}/git/{ref}')
+        if local and git and ref_read(git, ref)[0] and git('update-ref', '-d', ref).returncode != 0:
+            left.append(f'{fid}: local {ref} kept; delete it: git update-ref -d {ref}')
+    return left
+
+
 def create_issue(root, text, meta, slug):
     """T-0997: POST the ticket issue for a stamped handoff text (ids already reserved) and return (the local text with
     its `issue: <n>` line, the `T-NNNN #<n> <html_url>` line). new and close --ticket use it."""
@@ -4873,14 +4889,38 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         if guarded is not None and ti.normalize(it.get('body')) != ti.normalize(guarded.get('body')):  # T-1178
             raise Fail(f'{pid}: issue #{num} changed while close ran; rerun close to compare it again; '
                        f'nothing written')
-        for k, (s, t, build) in enumerate(planned):  # 1. the follow-up id, local and remote, so the Outcome names it
-            while True:
-                fid = (parse(t) or {}).get('id', '')
-                if (not git or ref_write(git, ID_REFS + fid, s)) and remote_id(root, fid, git):
-                    break
-                s, t, _ = build(int(fid[2:]))
-                follow_lines[planned_at] = re.sub(r'T-\d+$', (parse(t) or {}).get('id', fid), follow_lines[planned_at])
-            planned[k] = (s, t, build)
+        mine = []  # T-1181: (fid, local ref made, remote ref made) of this attempt; only these are unwound
+        try:
+            for k, (s, t, build) in enumerate(planned):  # 1. the follow-up id, local and remote, so the Outcome names it
+                while True:
+                    fid = (parse(t) or {}).get('id', '')
+                    if not git or ref_write(git, ID_REFS + fid, s):
+                        mine.append([fid, bool(git), False])
+                        if remote_id(root, fid, git):  # False or Fail: remote_id dropped the local ref
+                            mine[-1][2] = True
+                            break
+                        mine.pop()
+                    s, t, _ = build(int(fid[2:]))
+                    follow_lines[planned_at] = re.sub(r'T-\d+$', (parse(t) or {}).get('id', fid),
+                                                      follow_lines[planned_at])
+                planned[k] = (s, t, build)
+            if planned:  # 1b. the final read, after every reservation, right before the body write (T-1181)
+                ids = ', '.join(f for f, _, _ in mine)
+                try:
+                    now = st.get(num)
+                except Fail as e:
+                    raise Fail(f'{pid}: could not read issue #{num} again after reserving {ids} ({e}), so close '
+                               f'cannot tell whether it changed')
+                if ti.normalize(now.get('body')) != ti.normalize(guarded.get('body')):  # final read (T-1181)
+                    raise Fail(f'{pid}: issue #{num} changed while close reserved {ids}')
+        except Exception as e:
+            left = unreserve(root, git, st, mine)
+            if not isinstance(e, Fail) and not left:
+                raise
+            raise Fail(f'{e}; issue #{num} left open and claimed; nothing written locally; '
+                       + (f'released {", ".join(f for f, _, _ in mine)}; ' if mine and not left else '')
+                       + ''.join(f'cleanup failed: {x}; ' for x in left)
+                       + f'rerun close (with --expect, run close --dry-run first for the new digest)') from e
         text = final_text()
         sent = ti.body_from_local(text, bare_slug(slug, pid))
         st.patch(num, {'body': sent})  # 2. the body alone
