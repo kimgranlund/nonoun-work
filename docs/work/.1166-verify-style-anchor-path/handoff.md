@@ -3,7 +3,7 @@ id: T-1166
 issue: 366
 title: "chore: sdlc: verify anchor access from the Claude output style"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -45,3 +45,13 @@ level: L2
 
 ## Constraints
 Keep one table and the shared talk block unchanged. Never add installation paths to consumer `AGENTS.md`. Use a disposable plugin copy for the control. Keep user settings, credentials and transcripts private. Codex live verification and Markdown row validation are separate work.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: dae24bf3c754
+- Changed: see commits
+- Commits: ad8fe5d T-1166: the sdlc-feed style reaches the anchor table through the sdlc:anchors skill; 0350a62 T-1166: record lane T-1166-t1166
+- Check: 1 The style-only and agent sessions each read the installed reference: pass
+- Check: 2 The missing-file control does not pass: pass
+- Check: 3 Repository checks pass and the issue records redacted host evidence: pass
+- Follow-up: note: a headless -p consumer needs a Read grant for plugin-cache files... -> notes.md

@@ -1329,3 +1329,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the transcript's last assistant message is stamped 00:59:57.907Z but the idle notification carrying that line arrived at 00:59:52Z (parent log 00:59:53Z). The issue comment says these are two deliveries of the same notification. The line content is identical, so no criterion is affected. The 5 s clock gap is unexplained.
 - note: the criterion 1 evidence is the original T-1163 run, not a replacement run. The handoff allows this, and it is labelled as such in the issue comment.
+
+## T-1166: chore: sdlc: verify anchor access from the Claude output style (2026-12-19)
+
+- note: a headless `-p` consumer needs a Read grant for plugin-cache files (also in the builder report); the Skill tool ran without a grant in these runs.
