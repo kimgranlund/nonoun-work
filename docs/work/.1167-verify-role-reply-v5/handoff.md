@@ -3,7 +3,7 @@ id: T-1167
 issue: 367
 title: "chore: sdlc: verify role reports and replies under template 5"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -45,3 +45,14 @@ level: L2
 
 ## Constraints
 Evidence only. Preserve original records and archived outcomes. Do not alter validators, weaken the role contract or publish raw reports, transcripts or private paths. A synthetic report cannot substitute for live evidence. Codex behavior is outside scope.
+
+## Outcome
+
+2026-12-19 · lane: full L2 · verdict: pass · verifier: verifier-L2 (sonnet) · base: 97d3835179ed
+- Changed: see commits
+- Commits: b6ef183 T-1167: record lane T-1167-t1167
+- Check: 1 One real run establishes the template version and a valid report: pass
+- Check: 2 The parent receives precisely one matching verifier line: pass
+- Check: 3 Both invalid samples are rejected and the issue records the evidence: pass
+- Follow-up: note: the transcript's last assistant message is stamped 00:59:57.907Z... -> notes.md
+- Follow-up: note: the criterion 1 evidence is the original T-1163 run, not a... -> notes.md

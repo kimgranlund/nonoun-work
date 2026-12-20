@@ -1324,3 +1324,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: redck.py deviations printed no process deviation lines.
 - note: docs/planning/author-output-block-draft.md:16 and :37 still name docs/references/visual-anchors.md. That is a historical planning record, and the pointer file still resolves.
+
+## T-1167: chore: sdlc: verify role reports and replies under template 5 (2026-12-19)
+
+- note: the transcript's last assistant message is stamped 00:59:57.907Z but the idle notification carrying that line arrived at 00:59:52Z (parent log 00:59:53Z). The issue comment says these are two deliveries of the same notification. The line content is identical, so no criterion is affected. The 5 s clock gap is unexplained.
+- note: the criterion 1 evidence is the original T-1163 run, not a replacement run. The handoff allows this, and it is labelled as such in the issue comment.
