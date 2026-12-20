@@ -20,7 +20,9 @@ entry files and docs/layout.md and appends a block to an unmanaged entry file, a
 `"agent": "sdlc:factory"` in .claude/settings.json (--local: .claude/settings.local.json; --mode hybrid or live
 declares sdlc:hybrid or sdlc:live, an unknown mode is refused before any write) unless
 either settings file already names an agent (then --mode did not apply, and stderr says so); other keys and malformed JSON are left untouched, and under
-SDLC_BACKEND=codex it writes no settings and says so on stderr. In a new repo (tickets.new_repo) with no
+SDLC_BACKEND=codex it writes no settings and says so on stderr. In a typed repo the root block's Work records section
+follows the session mode (T-1183): the agent a settings file names (sdlc:live or sdlc:hybrid; any other agent, or none,
+gives factory), else --mode with --init outside Codex; factory keeps the template 5 block byte for byte. In a new repo (tickets.new_repo) with no
 .sdlc/config, setup --init creates it as `work_root: docs/tickets`, and the blocks name docs/tickets/ (T-0857);
 an existing .sdlc/config is never changed.
 setup --dry-run prints a unified diff of every change on stdout and nothing else, and writes
@@ -32,7 +34,8 @@ repo gets the v1 set, the 1.0.21 files byte for byte. setup --init declares a ne
 a repo already set up with the v1 set (docs/AGENTS.md, or a v1 root block) gets the undeclared layout instead.
 check writes nothing, prints `<label> <path>` per file, and exits 1 unless every entry file is
 current and docs/layout.md is present; its session-agent line (current, other, malformed, missing; current
-names the mode on stderr as `agent: mode <mode> in <path>`) never changes the exit status. Reports (malformed, newer, edited, skipped symbolic
+names the mode on stderr as `agent: mode <mode> in <path>`) never changes the exit status; in a typed repo stderr also
+names the root block's mode as `block: mode <mode> in AGENTS.md` and adds a `differs from the declared agent's mode` line on a mismatch. Reports (malformed, newer, edited, skipped symbolic
 links, size targets) go to stderr. Outside a Git work tree, or on a docs/layout.md parse error,
 both commands print the reason to stderr, exit 1, and write nothing. In an undeclared repo check also prints
 `legacy layout: onboard.py migrate-context --dry-run shows the move` on stderr, exit status unchanged.
@@ -462,7 +465,7 @@ def resolve_entries(root, check_import=True, check_links=True, contracts=True):
 # repo renders: the root block linking docs/CONTEXT.md and the CONTEXT.md shapes. A later change bumps only its set.
 TEMPLATE_VERSION = 1
 CONTRACT_VERSION = 2
-TYPED_VERSION = 5  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block
+TYPED_VERSION = 5  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block; T-1183 adds live and hybrid Work records at v5 (ROOT_MODE_TEMPLATES)
 
 TEMPLATE_START = '<!-- sdlc:managed:start v<N> sha256:<H> -->'
 START_MARKER = '<!-- sdlc:managed:start v%d sha256:%s -->'
@@ -747,6 +750,27 @@ ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE.replace('The `.sdlc/CONTEXT.md` Fol
                        .replace('Managed by SDLC onboard, template <N>.\n',
                                 'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n')
                        .replace(END_MARKER + '\n', TALK_SECTION + END_MARKER + '\n'))
+# T-1183: the typed root block's Work records section follows the session mode (session_mode): factory, no declared
+# agent and any other agent keep ROOT_TYPED_TEMPLATE byte for byte; live swaps the section for a short note plus the
+# lines that still hold; hybrid adds one routing line. Both are cut from the factory text, so the path replacements in
+# render_templates and the no-.sdlc filter apply to them unchanged; everything outside Work records stays the same.
+# The template version stays TYPED_VERSION: a block of another mode differs in text, so setup reports it stale and
+# refreshes it (row 6), while a version bump would give every factory repo a diff.
+_WORK_FROM = ROOT_TYPED_TEMPLATE.index('## Work records\n')
+_WORK_TO = ROOT_TYPED_TEMPLATE.index(TALK_SECTION)
+_WORK_LINES = re.findall(r'[^\n]*\n', ROOT_TYPED_TEMPLATE[_WORK_FROM:_WORK_TO])
+LIVE_NOTE = ('This repository runs in live mode (`sdlc:live`): the session does the work directly with the user. '
+             'Tickets, handoffs, lanes and pipeline roles stay installed and run only when the user asks for one by '
+             'name; then the `sdlc:ticket` skill and the lane rules in the plugin\'s `AGENTS.md` apply as written.\n')
+HYBRID_LINE = ('- This repository runs in hybrid mode (`sdlc:hybrid`): ticket level L1 and L2 asks are done live in the '
+               'session; larger asks, background asks and changes to a path a ticket lists under `hash_bound:` go to a '
+               'ticket and a solo lane with one independent verifier.\n')
+LIVE_KEPT = ('- `.sdlc/roadmap.md`', '- `.sdlc/messages/`', '- Do not move')
+ROOT_LIVE_TEMPLATE = (ROOT_TYPED_TEMPLATE[:_WORK_FROM] + '## Work records\n\n' + LIVE_NOTE + '\n'
+                      + ''.join(ln for ln in _WORK_LINES if ln.startswith(LIVE_KEPT)) + ROOT_TYPED_TEMPLATE[_WORK_TO:])
+ROOT_HYBRID_TEMPLATE = ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', HYBRID_LINE + '- Pick the lane first', 1)
+ROOT_MODE_TEMPLATES = {'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE}
+BLOCK_MODE_RE = re.compile(r'^(?:- )?This repository runs in (live|hybrid) mode \(`sdlc:(?:live|hybrid)`\)', re.M)
 ADDING = '## Adding a document\n'
 CONTENTS = '## Contents\n'
 _DOCS_ADDING = DOCS_CONTEXT_TEMPLATE[DOCS_CONTEXT_TEMPLATE.index(ADDING) + len(ADDING):DOCS_CONTEXT_TEMPLATE.index(CONTENTS)]
@@ -785,9 +809,10 @@ Template.__doc__ = ('One entry file: starter text before the block, the block te
 
 Model = collections.namedtuple('Model',
                                'name topics homes loose readme nested roadmap notes archive tickets lanes work_home '
-                               'contracts declared kept typed',
+                               'contracts declared kept typed mode',
                                defaults=((), '.sdlc/roadmap.md', '.sdlc/notes.md', '.sdlc/archive/', '.sdlc/',
-                                         '../<repo>.worktrees/', 'work/', frozenset(), False, frozenset(), False))
+                                         '../<repo>.worktrees/', 'work/', frozenset(), False, frozenset(), False,
+                                         'factory'))
 Model.__doc__ = ('name: repository folder name. topics: list of Topic with one or more documents. '
                  'homes: list of Home that exist. loose: documents directly in docs/. '
                  'readme: docs/README.md exists. nested: list of Topic for a home, or a topic folder '
@@ -802,7 +827,9 @@ Model.__doc__ = ('name: repository folder name. topics: list of Topic with one o
                  'such a folder\'s entry names its CONTEXT.md. declared: docs/layout.md declares folder contracts, so '
                  'the v2 set renders (T-0920). '
                  'kept: nested names whose entry a frozen path keeps setup from writing; a link names what exists. '
-                 'typed: docs/layout.md declares typed folder files, so the typed set renders (T-0996).')
+                 'typed: docs/layout.md declares typed folder files, so the typed set renders (T-0996). '
+                 'mode: the session mode (a MODES key, session_mode) the typed root block\'s Work records section '
+                 'renders for (T-1183); the v1 and v2 sets ignore it.')
 NO_SDLC_LINE = 'SDLC tickets are not set up here: the repository has no `.sdlc/` folder.'
 Topic = collections.namedtuple('Topic', 'name docs readme')
 Home = collections.namedtuple('Home', 'path readme entry context', defaults=(False, False))
@@ -891,7 +918,8 @@ def render_templates(model):
     rv = TYPED_VERSION if typed else CONTRACT_VERSION if v2 else TEMPLATE_VERSION
     n = str(rv)
     out = collections.OrderedDict()
-    t = _split_template(ROOT_TYPED_TEMPLATE if typed else ROOT_CONTEXT_TEMPLATE if v2 else ROOT_AGENTS_TEMPLATE)
+    t = _split_template(ROOT_MODE_TEMPLATES.get(model.mode, ROOT_TYPED_TEMPLATE) if typed
+                        else ROOT_CONTEXT_TEMPLATE if v2 else ROOT_AGENTS_TEMPLATE)
     out['AGENTS.md'] = Template(t.before.replace('<repository folder name>', model.name),
                                 t.block.replace('<N>', n).replace('.sdlc/roadmap.md', model.roadmap)
                                 .replace('.sdlc/notes.md', model.notes).replace('.sdlc/archive/', model.archive)
@@ -1013,10 +1041,10 @@ def list_documents(root):
     return sorted(docs)
 
 
-def build_model(root, layout, documents, sdlc_config=None, planned=()):
+def build_model(root, layout, documents, sdlc_config=None, planned=(), mode='factory'):
     """Topics, existing homes, and loose documents, per the design's Definitions. sdlc_config is the text
     .sdlc/config is about to get (T-0814); the .sdlc paths then come from it, not from disk. planned: paths setup is
-    about to write (T-0996, the work root's CONTEXT.md); a home holding one counts as existing."""
+    about to write (T-0996, the work root's CONTEXT.md); a home holding one counts as existing. mode: Model.mode."""
     homes = list(layout.homes)
     loose, topics = [], collections.OrderedDict()
     for path in documents:
@@ -1052,7 +1080,7 @@ def build_model(root, layout, documents, sdlc_config=None, planned=()):
         (h for h in layout.homes if (layout.kinds.get(h) or {}).get('kind') == 'work'), 'work/')
     return Model(name, topic_list, home_list, sorted(loose),
                  os.path.isfile(os.path.join(root, 'docs', 'README.md')), nested, *_sdlc_paths(root, sdlc_config),
-                 _lane_root(root), work_home, contracts, declared(layout), kept, layout.typed)
+                 _lane_root(root), work_home, contracts, declared(layout), kept, layout.typed, mode)
 
 
 def _sdlc_paths(root, config_text=None):
@@ -1284,6 +1312,31 @@ def settings_change(root, local=False, mode=None, declare=_declare_agent):
                       ['malformed %s: %s; left unchanged' % (path, data)])
     return Change(path, None, 'create' if text is None else 'replace', 'missing', text,
                   declare(text, MODES[mode or 'factory']), [])
+
+
+def session_mode(root, settings=settings_change, local=False, mode=None):
+    """T-1183: the mode (a MODES key) the typed root block renders for: the mode the session-agent declaration names
+    once this run is done. The effective settings file (settings.local.json before settings.json) wins: one of the
+    MODES agents gives its mode, any other agent gives factory. With no declaration, mode (setup --init --mode, which
+    then writes that agent; None outside --init and under Codex, which writes no settings) or factory. A malformed
+    settings file gives factory."""
+    agent = settings(root, local, mode)
+    if agent.label in ('current', 'other'):
+        named = json.loads(agent.old).get('agent')
+        return next((m for m, a in MODES.items() if a == named), 'factory')
+    if agent.label == 'missing' and mode is not None:
+        return mode
+    return 'factory'
+
+
+def block_mode(text, find=None):
+    """T-1183: the mode the root AGENTS.md text's managed block was rendered for (live, hybrid or factory), or None
+    when it holds no well-formed block."""
+    found = (find or find_block)(text) if text is not None else None
+    if found is None or found.status != 'block':
+        return None
+    m = BLOCK_MODE_RE.search(found.block.text)
+    return m.group(1) if m else 'factory'
 
 
 SDLC_CONFIG_PATH = '.sdlc/config'
@@ -1640,8 +1693,9 @@ def _default_layout(root, impl, sdlc_config=None):
     return _rename_work_home(default, _sdlc_paths(root, sdlc_config)[3])
 
 
-def plan(root, impl=None, force=False, sdlc_config=None, planned=()):
+def plan(root, impl=None, force=False, sdlc_config=None, planned=(), mode=None):
     """Every managed file's Change, computed before anything is written. sdlc_config and planned: see build_model.
+    mode: the session mode the root block renders for; None reads it from the settings files (session_mode).
 
     Raises LayoutError on a bad docs/layout.md and SetupError on a path that cannot be written.
     """
@@ -1655,7 +1709,9 @@ def plan(root, impl=None, force=False, sdlc_config=None, planned=()):
             raise LayoutError(layout_full, e.object[:e.start].count(b'\n') + 1, 'not valid UTF-8')
     else:
         layout = _parse_layout_text(layout_text, LAYOUT_PATH)
-    model = build_model(root, layout, list_documents(root), sdlc_config, planned)
+    if mode is None:
+        mode = session_mode(root, impl.settings)
+    model = build_model(root, layout, list_documents(root), sdlc_config, planned, mode)
     targets = [(p, t) for p, t in impl.render(model).items() if not _frozen(layout.frozen, p)]
     present = []
     if impl.contracts:  # dual-read: a docs/ folder holding a CONTEXT.md plans no pair and is present
@@ -1688,9 +1744,9 @@ def _diff(path, old, new):
     return ''.join(ln if ln.endswith('\n') else ln + '\n\\ No newline at end of file\n' for ln in lines)
 
 
-def _plan_or_report(root, impl, force, err, sdlc_config=None, planned=()):
+def _plan_or_report(root, impl, force, err, sdlc_config=None, planned=(), mode=None):
     try:
-        return plan(root, impl, force, sdlc_config, planned)
+        return plan(root, impl, force, sdlc_config, planned, mode)
     except LayoutError as e:
         err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
     except (SetupError, OSError) as e:
@@ -1762,7 +1818,9 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     root AGENTS.md text this run leaves: created or appended with init, refreshed without it when it exists (T-0996).
     A typed repo that has, or is getting, .sdlc/config also gets its missing .sdlc/ router files, work root entry and
     mailbox entry files (_sdlc_changes) as creates, and the docs set and routes block are planned with them.
-    mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write.
+    mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write. The
+    typed root block renders for session_mode: the agent a settings file already names, else mode with init outside
+    Codex, else factory (T-1183).
     """
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
     if mode is not None and mode not in MODES:
@@ -1782,7 +1840,9 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     except LayoutError as e:
         err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
         return 1
-    changes = _plan_or_report(root, impl, force, err, sdlc_config, [c.path for c in sdlc] if init else ())
+    codex = os.environ.get('SDLC_BACKEND', 'claude') == 'codex'
+    rendered = session_mode(root, impl.settings, local, mode if init and not codex else None)
+    changes = _plan_or_report(root, impl, force, err, sdlc_config, [c.path for c in sdlc] if init else (), rendered)
     if changes is None:
         return 1
     changes = changes + sdlc
@@ -1812,7 +1872,7 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
             todo.append(config)
         else:
             err.write('--init would set %s in %s\n' % (config.new.strip(), config.path))
-    if os.environ.get('SDLC_BACKEND', 'claude') == 'codex':
+    if codex:
         err.write(CODEX_AGENT_NOTE + '\n')
     else:
         agent = impl.settings(root, local, mode)
@@ -1863,11 +1923,22 @@ def route_warnings(root):
     return ['warning: %s names %s but no skill route resolves; see steps.py routes' % (where, named)]
 
 
+def _typed_layout(root, impl):
+    """Whether plan renders the typed set: docs/layout.md, or the layout plan creates when it is missing, declares
+    typed folder files. Call after plan succeeded, which parsed the same file."""
+    full = os.path.join(root, *LAYOUT_PATH.split('/'))
+    if os.path.isfile(full):
+        return parse_layout(full).typed
+    return _parse_layout_text(_default_layout(root, impl), LAYOUT_PATH).typed
+
+
 def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     """check: one `<label> <path>` line per file; 1 unless all are current or present. The session-agent
     line (current, other, malformed, or missing), route warnings (route_warnings, on stderr) and the legacy layout
     hint (impl.hint, one stderr line in an undeclared repo) never change the exit status. A typed repo adds
-    `<label> AGENTS.md routes block` (current, stale, missing or malformed), which counts like a managed block."""
+    `<label> AGENTS.md routes block` (current, stale, missing or malformed), which counts like a managed block.
+    T-1183: in a typed repo stderr names the root block's mode (`block: mode <mode> in AGENTS.md`) and, when it differs
+    from session_mode, adds a mismatch line; neither changes the exit status. The v1 and v2 blocks have no mode."""
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
     for w in (warner or route_warnings)(root):
         err.write(w + '\n')
@@ -1893,6 +1964,13 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
         named = json.loads(agent.old)['agent']
         for mode in (m for m, a in MODES.items() if a == named):
             err.write('agent: mode %s in %s\n' % (mode, agent.path))
+    root_full = os.path.join(root, 'AGENTS.md')
+    got = block_mode(_read(root_full) if os.path.isfile(root_full) else None, impl.find_block)
+    if got is not None and _typed_layout(root, impl):
+        want = session_mode(root, impl.settings)
+        err.write('block: mode %s in AGENTS.md\n' % got)
+        if got != want:
+            err.write('block: mode %s in AGENTS.md differs from the declared agent\'s mode %s\n' % (got, want))
     problems = (resolver or resolve_entries)(root)
     for p in problems:
         out.write(p + '\n')
@@ -4192,6 +4270,93 @@ def gate_talk_block(impl):
         expect(got.endswith(TALK_SECTION), 'tickets %r: the root block does not end with the talk section' % tickets)
 
 
+def _render_factory_always(model):
+    """Defect variant: the root block ignores the session mode."""
+    return render_templates(model._replace(mode='factory'))
+
+
+def _render_live_for_factory(model):
+    """Defect variant: a factory session gets the live block."""
+    return render_templates(model._replace(mode='live' if model.mode == 'factory' else model.mode))
+
+
+def _mode_block(root, what):
+    return _parts(_text(root, 'AGENTS.md'), what)[1].text
+
+
+def gate_session_mode(impl):
+    """T-1183: setup --init --mode M renders M's Work records section in the typed root block and a later plain setup
+    keeps it (the mode is read back from settings); the factory block is the no-mode render, byte for byte (control);
+    live and hybrid differ from it only inside Work records; settings.local.json wins over settings.json; another agent
+    or Codex keeps the factory block; check names the block's mode and reports a factory block under a live agent as
+    stale with a mismatch line, and a refresh fixes it; switching back to factory restores the factory bytes."""
+    base = render_templates(Model('demo', [], [], [], False, declared=True, typed=True))['AGENTS.md'].block
+    expect(base == _split_template(ROOT_TYPED_TEMPLATE).block.replace('<N>', str(TYPED_VERSION))
+           and impl.render(Model('demo', [], [], [], False, declared=True, typed=True))['AGENTS.md'].block == base,
+           'factory control: the no-mode typed root block is not ROOT_TYPED_TEMPLATE byte for byte')
+    live = impl.render(Model('demo', [], [], [], False, declared=True, typed=True, mode='live'))['AGENTS.md'].block
+    expect(all(k in live for k in ('\n- `.sdlc/roadmap.md` is generated', '\n- `.sdlc/messages/` is a local mailbox',
+                                    '\n- Do not move or rewrite')) and 'Pick the lane first' not in live,
+           'live: the Work records section keeps the factory routing or drops a kept line')
+    head, tail = base[:base.index('## Work records\n')], base[base.index(TALK_SECTION):]
+    blocks = {}
+    for mode in ('factory', 'hybrid', 'live'):
+        with _fixture() as root:
+            rc, out, err = _call(run_setup, root, impl, init=True, mode=mode)
+            expect(rc == 0, '--mode %s: setup exited %d: %s' % (mode, rc, err.strip()))
+            text = _mode_block(root, '--mode %s' % mode)
+            blocks[mode] = text
+            expect(block_mode(_text(root, 'AGENTS.md')) == mode, '--mode %s: the root block is mode %s'
+                   % (mode, block_mode(_text(root, 'AGENTS.md'))))
+            expect(text.startswith(head) and text.endswith(tail),
+                   '--mode %s: the block differs outside Work records' % mode)
+            snap = _snapshot(root)
+            rc, out, err = _call(run_setup, root, impl, dry_run=True)
+            expect(rc == 0 and out == '', '--mode %s: a plain setup changes the block: %r' % (mode, out))
+            rc, out, err = _call(run_setup, root, impl)
+            expect(rc == 0 and _snapshot(root) == snap, '--mode %s: a plain setup wrote %r' % (mode, out))
+            rc, out, err = _call(run_check, root, impl)
+            expect(rc == 0 and 'current AGENTS.md' in out.splitlines(), '--mode %s: check exited %d: %r' % (mode, rc, out))
+            expect('block: mode %s in AGENTS.md' % mode in err.splitlines() and 'differs' not in err,
+                   '--mode %s: check stderr is %r' % (mode, err))
+    expect(len({blocks['factory'], blocks['hybrid'], blocks['live']}) == 3, 'the three modes render the same block')
+    with _fixture() as root:
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        factory = _mode_block(root, 'no mode')
+        expect(factory == blocks['factory'], 'factory control: --mode factory differs from the no-mode render')
+        _put(root, SETTINGS_PATH, '{"agent": "%s"}\n' % MODES['live'])
+        rc, out, err = _call(run_check, root, impl)
+        expect(rc == 1 and 'stale AGENTS.md' in out.splitlines(), 'mismatch: check did not report stale: %d %r' % (rc, out))
+        expect("block: mode factory in AGENTS.md differs from the declared agent's mode live" in err.splitlines(),
+               'mismatch: check stderr is %r' % err)
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0 and _mode_block(root, 'refresh to live') == blocks['live'], 'mismatch: refresh did not render live')
+        _put(root, LOCAL_SETTINGS_PATH, '{"agent": "%s"}\n' % MODES['hybrid'])
+        rc, out, err = _call(run_setup, root, impl)
+        expect(_mode_block(root, 'local hybrid') == blocks['hybrid'], 'settings.local.json did not win over settings.json')
+        os.remove(os.path.join(root, '.claude', 'settings.local.json'))
+        _put(root, SETTINGS_PATH, '{"agent": "%s"}\n' % FACTORY)
+        rc, out, err = _call(run_setup, root, impl)
+        expect(_mode_block(root, 'back to factory') == factory, 'back to factory: the factory bytes are not restored')
+    with _fixture({SETTINGS_PATH: '{"agent": "mine"}\n'}) as root:
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='live')
+        expect(_mode_block(root, 'other agent') == blocks['factory'], 'another agent with --mode live: not the factory block')
+    with _backend('codex'), _fixture() as root:
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='live')
+        expect(_mode_block(root, 'codex') == blocks['factory'], 'codex --mode live: not the factory block')
+    with _fixture(dict(V1_LAYOUT, **{SETTINGS_PATH: '{"agent": "%s"}\n' % MODES['live']})) as root:
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        rc, out, err = _call(run_check, root, impl)
+        expect(rc == 0 and not [ln for ln in err.splitlines() if ln.startswith('block:')],
+               'v1 repo with a live agent: check exited %d with stderr %r' % (rc, err))
+    model = Model('demo', [], [], [], False, declared=True, typed=True, tickets=None)
+    for mode in ('hybrid', 'live'):
+        got = render_templates(model._replace(mode=mode))['AGENTS.md'].block
+        m = BLOCK_MODE_RE.search(got)
+        expect(got.endswith(TALK_SECTION) and m and m.group(1) == mode,
+               'tickets None, %s: the root block lost its talk section or its mode line' % mode)
+
+
 def _render_layout(model, roadmap, notes, archive):
     return render_templates(model._replace(roadmap=roadmap, notes=notes, archive=archive))
 
@@ -5023,6 +5188,11 @@ GATES = [
     ('lane-text', gate_lane_text, REAL, [
         ('template still routes to the chain', REAL._replace(render=_render_old_route)),
         ('treats a stale block as current', REAL._replace(labels=_relabel(6, 'current'))),
+    ]),
+    ('session-mode', gate_session_mode, REAL, [
+        ('ignores the session mode', REAL._replace(render=_render_factory_always)),
+        ('renders live for factory', REAL._replace(render=_render_live_for_factory)),
+        ('labels a stale block current', REAL._replace(labels=_relabel(6, 'current'))),
     ]),
     ('talk-block', gate_talk_block, REAL, [
         ('renders the v4 root block', REAL._replace(render=_render_without_talk)),

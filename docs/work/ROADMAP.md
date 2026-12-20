@@ -6,13 +6,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1183 | [1183-mode-aware-root-block](https://github.com/kimgranlund/nonoun-work/issues/395) | sdlc: onboard writes a root block that matches the session mode | feature | L2 | P2 | none | 🟡 claimed |
+| T-1184 | [1184-protect-reacquired-local-id](https://github.com/kimgranlund/nonoun-work/issues/494) | bug: sdlc: preserve another worktree’s ID when close rolls back | bug | L2 | P2 | none | 🔵 ready |
+| T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🔵 ready |
 
 Closed: 1143 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 2
+  - T-1184 bug: sdlc: preserve another worktree’s ID when close rolls back (1184-protect-reacquired-local-id)
+  - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup)
 - claimed: 1
   - T-1183 sdlc: onboard writes a root block that matches the session mode (1183-mode-aware-root-block), claimed by nonoun-author 2026-12-20
 - paused: 0
