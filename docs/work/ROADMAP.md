@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1184 | [1184-protect-reacquired-local-id](https://github.com/kimgranlund/nonoun-work/issues/494) | bug: sdlc: preserve another worktree’s ID when close rolls back | bug | L2 | P2 | none | 🟡 claimed |
 | T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🔵 ready |
 | T-1186 | [1186-land-refuses-conflict-markers](https://github.com/kimgranlund/nonoun-work/issues/521) | bug: sdlc: lanes.py finish lands a merge that still holds conflict markers | bug | L1 | P2 | none | 🟡 claimed |
-| T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🔵 ready |
+| T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🟡 claimed |
 | T-1188 | [1188-sweep-s2-plan-validation](https://github.com/kimgranlund/nonoun-work/issues/523) | sdlc: S2 Validate plan completion, loop subjects and per-plan stop records | bug | L2 | P2 | none | 🔵 ready |
 | T-1189 | [1189-sweep-s3-fleet-and-traces](https://github.com/kimgranlund/nonoun-work/issues/524) | sdlc: S3 Verify process identity and keep fleet and trace reports in scope | bug | L2 | P2 | none | 🔵 ready |
 | T-1190 | [1190-sweep-s4-handoff-paths](https://github.com/kimgranlund/nonoun-work/issues/525) | sdlc: S4 Validate full handoffs and resolve task paths for ask and dig | bug | L2 | P2 | none | 🔵 ready |
@@ -54,9 +54,8 @@ Closed: 1144 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 41
+- ready: 40
   - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup)
-  - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes)
   - T-1188 sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (1188-sweep-s2-plan-validation)
   - T-1189 sdlc: S3 Verify process identity and keep fleet and trace reports in scope (1189-sweep-s3-fleet-and-traces)
   - T-1190 sdlc: S4 Validate full handoffs and resolve task paths for ask and dig (1190-sweep-s4-handoff-paths)
@@ -96,9 +95,10 @@ Closed: 1144 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 2
+- claimed: 3
   - T-1184 bug: sdlc: preserve another worktree’s ID when close rolls back (1184-protect-reacquired-local-id), claimed by nonoun-author 2026-12-20
   - T-1186 bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (1186-land-refuses-conflict-markers), claimed by nonoun-author 2026-12-20
+  - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1144
