@@ -5,8 +5,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1171 | [1171-digest-learnings](https://github.com/kimgranlund/nonoun-work/issues/371) | sdlc: digest.py proposes learnings from records | feature | L2 | P2 | T-1170 | 🔵 ready |
-| T-1172 | [1172-ship-digest-skill](https://github.com/kimgranlund/nonoun-work/issues/372) | design: ship-digest skill renders the digest page | feature | L2 | P2 | T-1169, T-1170 | 🔵 ready |
+| T-1171 | [1171-digest-learnings](https://github.com/kimgranlund/nonoun-work/issues/371) | sdlc: digest.py proposes learnings from records | feature | L2 | P2 | T-1170 | 🟡 claimed |
+| T-1172 | [1172-ship-digest-skill](https://github.com/kimgranlund/nonoun-work/issues/372) | design: ship-digest skill renders the digest page | feature | L2 | P2 | T-1169, T-1170 | 🟡 claimed |
 | T-1173 | [1173-digest-real-run](https://github.com/kimgranlund/nonoun-work/issues/373) | sdlc: generate the 2026-12-19 digest and compare | chore | L1 | P2 | T-1171, T-1172 | 🔵 ready |
 
 Closed: 1131 done, 31 dropped (git log or .NNNN-* folders)
@@ -14,11 +14,11 @@ Closed: 1131 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 3
-  - T-1171 sdlc: digest.py proposes learnings from records (1171-digest-learnings)
-  - T-1172 design: ship-digest skill renders the digest page (1172-ship-digest-skill)
+- ready: 1
   - T-1173 sdlc: generate the 2026-12-19 digest and compare (1173-digest-real-run)
-- claimed: 0
+- claimed: 2
+  - T-1171 sdlc: digest.py proposes learnings from records (1171-digest-learnings), claimed by nonoun-author 2026-12-19
+  - T-1172 design: ship-digest skill renders the digest page (1172-ship-digest-skill), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1131
