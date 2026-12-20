@@ -3,7 +3,7 @@ id: T-1175
 issue: 375
 title: "repo: release CI drops the design browser job; it runs locally before each tag"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,13 @@ Verifier: no CI run is needed or allowed; check the workflow by reading it and w
 - [ ] `.github/workflows/release-check.yml` has no design-browser job; the `check` job is unchanged apart from the stale comment.
 - [ ] The release runbook makes the local browser suite a step before tagging and adds a Verification row for it in the release report template; `plugins/design/AGENTS.md` and any doc that says CI runs the browser suite say it runs locally.
 - [ ] Every repo check that reads the workflow (check.py, check-packaging.py, docs_check.py, check.sh --changed) passes.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: bfcda5cf43bd
+- Changed: see commits
+- Commits: 9686a2d T-1175: release CI drops the design browser job; it runs locally before each tag; 8ca5863 T-1175: record lane T-1175-t1175
+- Check: 1 `.github/workflows/release-check.yml` has no design-browser job; the `check` job is unchanged apa...: pass
+- Check: 2 Runbook makes the local browser suite a pre-tag step with a Verification row; design AGENTS.md sa...: pass
+- Check: 3 Every repo check that reads the workflow passes: pass
+- Follow-up: note: plugins/design/AGENTS.md:78 ends "the release runbook keeps the... -> notes.md
