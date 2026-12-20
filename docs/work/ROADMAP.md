@@ -5,13 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1181 | [1181-recheck-parent-after-reservation](https://github.com/kimgranlund/nonoun-work/issues/381) | bug: sdlc: preserve parent edits during follow-up ID reservation | bug | L2 | P2 | none | 🔵 ready |
+| T-1182 | [1182-blank-anchor-cell-without-outer-pipe](https://github.com/kimgranlund/nonoun-work/issues/382) | bug: sdlc: accept anchor rows without a trailing pipe | bug | L1 | P3 | none | 🔵 ready |
 
 Closed: 1141 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 2
+  - T-1181 bug: sdlc: preserve parent edits during follow-up ID reservation (1181-recheck-parent-after-reservation)
+  - T-1182 bug: sdlc: accept anchor rows without a trailing pipe (1182-blank-anchor-cell-without-outer-pipe)
 - claimed: 0
 - paused: 0
 - blocked: 0
