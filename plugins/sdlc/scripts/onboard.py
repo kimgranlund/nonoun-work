@@ -462,7 +462,7 @@ def resolve_entries(root, check_import=True, check_links=True, contracts=True):
 # repo renders: the root block linking docs/CONTEXT.md and the CONTEXT.md shapes. A later change bumps only its set.
 TEMPLATE_VERSION = 1
 CONTRACT_VERSION = 2
-TYPED_VERSION = 4  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block
+TYPED_VERSION = 5  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block
 
 TEMPLATE_START = '<!-- sdlc:managed:start v<N> sha256:<H> -->'
 START_MARKER = '<!-- sdlc:managed:start v%d sha256:%s -->'
@@ -716,10 +716,37 @@ One job: say in one sentence the subject these documents specify.
 # CONTEXT.md (the starter text above the v2 block, no block) and an INDEX.md holding its Contents block.
 # T-1060: the v4 typed root block adds one precedence sentence after the "Managed by" line; v1 and v2 stay as frozen.
 PRECEDENCE_SENTENCE = "Where this block and the repository's own guidance differ, the repository's guidance wins."
+# T-1163: the v5 typed root block ends with the main session's talk rules. The lines between the sdlc:talk markers are a
+# byte-for-byte copy of the block in output-styles/sdlc-feed.md; check.py item 62 fails on any difference, so a style
+# edit lands here too, with a TYPED_VERSION bump. The scope sentence sits outside the markers: role reports, handoffs
+# and files keep their own formats.
+TALK_SECTION = """\
+
+## How the main session talks
+
+These rules cover the main session's chat with the user only, never role reports, handoffs or files.
+
+<!-- sdlc:talk:start -->
+1. Open with the result or the next action. The first line is the answer.
+2. Report status in one or two lines: what happened, what still runs, what is the user's. "Nothing to do until <X> reports." is a complete status. One status line per item.
+3. Anchor a line with one emoji, first on the line, followed by the item and the reason. Use it once per line, never alone, never mid-sentence, never as decoration, at most 8 anchored lines per reply. The closed set: 🟢 done, 🟡 attention, 🔴 blocked, ⏳ waiting, 👉 next action, ❓ decision, 🔁 retry, 🏆 win, 🚀 shipped, 🔀 merged, 🎫 filed, 🧹 cleaned, ⚠️ likely problem, 🛑 stopped by a rule, 🐛 defect, 🔑 needs your authorization, 📊 metric, 💰 cost, ⏱️ time, 🧪 experiment.
+4. Put each decision for the user in one AskUserQuestion call: 2 to 4 options, recommendation first. Never offer options as prose.
+5. Write one fact per sentence, at most 20 words, with ids and paths in backticks. Mark anything unchecked [U].
+6. Give numbers with units and a source. Write "unverified" for a check that did not run.
+7. Results of roles and checks live in files. Give the path and at most three bullets from it; never paste a result.
+8. Number the steps the user must do. Keep each paragraph to three lines or fewer.
+9. Write without em dashes, preamble, recaps, closing offers, or bold labels that restate the sentence after them.
+10. When the user asks for analysis or a design, answer first, then give the full reasoning under headers.
+11. Name exactly one next action when work remains, doable in under two minutes, on the last line after 👉.
+12. Never narrate what you are about to do, what you wait on beyond one line, or what you are not doing.
+<!-- sdlc:talk:end -->
+"""
+TALK_BLOCK = TALK_SECTION[TALK_SECTION.index('<!-- sdlc:talk:start -->'):]
 ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE.replace('The `.sdlc/CONTEXT.md` Folder layout',
                                                      'The `.sdlc/INSTRUCTIONS.md` Folder layout')
                        .replace('Managed by SDLC onboard, template <N>.\n',
-                                'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n'))
+                                'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n')
+                       .replace(END_MARKER + '\n', TALK_SECTION + END_MARKER + '\n'))
 ADDING = '## Adding a document\n'
 CONTENTS = '## Contents\n'
 _DOCS_ADDING = DOCS_CONTEXT_TEMPLATE[DOCS_CONTEXT_TEMPLATE.index(ADDING) + len(ADDING):DOCS_CONTEXT_TEMPLATE.index(CONTENTS)]
@@ -4123,6 +4150,48 @@ def gate_lane_text(impl):
         expect('edited by hand' in _text(root, 'AGENTS.md'), 'a hand-edited block was overwritten without --force')
 
 
+def _render_without_talk(model):
+    """Defect variant: the typed root block without the talk section, as template 4 wrote it."""
+    out = render_templates(model)
+    out['AGENTS.md'] = out['AGENTS.md']._replace(block=out['AGENTS.md'].block.replace(TALK_SECTION, ''))
+    return out
+
+
+def gate_talk_block(impl):
+    """T-1163: a typed setup writes the talk block into the root block once, the scope sentence outside its markers, with
+    or without a .sdlc/ folder; a v4 root block (no talk section) is reported stale and refreshed to v5 with the bytes
+    outside it kept; a hand-edited v5 block is reported edited and left unchanged."""
+    with _fixture({}) as root:
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        expect(rc == 0, 'typed init: setup exited %d: %s' % (rc, err.strip()))
+        before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
+        _expect_hash(block, 'AGENTS.md', TYPED_VERSION)
+        expect(block.text.endswith(TALK_SECTION) and block.text.count(TALK_BLOCK) == 1,
+               'typed init: the root block does not end with the talk section: %r' % block.text[-300:])
+        scope = 'never role reports, handoffs or files.'
+        expect(-1 < block.text.find(scope) < block.text.find(TALK_BLOCK), 'typed init: the scope sentence is not before the markers')
+        v4 = block.text.replace(TALK_SECTION, '').replace('template %d.' % TYPED_VERSION, 'template 4.')
+        _put(root, 'AGENTS.md', before + _region(4, v4) + after)
+        rc, out, err = _call(run_check, root, impl)
+        expect(rc == 1 and 'stale AGENTS.md' in out.splitlines(), 'v4 root block: check did not report it stale: %r' % out)
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0, 'v4 root block: setup exited %d: %s' % (rc, err.strip()))
+        b2, block2, a2 = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
+        expect((b2, a2) == (before, after), 'v4 root block: bytes outside the block changed on refresh')
+        _expect_hash(block2, 'AGENTS.md', TYPED_VERSION)
+        expect(block2.text == block.text, 'v4 root block: refreshed block is not the v5 block')
+        edited = block.text.replace('1. Open with the result', '1. Open with anything')
+        _put(root, 'AGENTS.md', before + _region(TYPED_VERSION, edited, block.text) + after)
+        snap = _text(root, 'AGENTS.md')
+        rc, out, err = _call(run_setup, root, impl)
+        expect('edited AGENTS.md' in err, 'hand-edited v5 block: not reported edited: %r' % err)
+        expect(_text(root, 'AGENTS.md') == snap, 'hand-edited v5 block: overwritten without --force')
+    model = Model('demo', [], [], [], False, declared=True, typed=True)
+    for tickets in ('.sdlc/', None):
+        got = impl.render(model._replace(tickets=tickets))['AGENTS.md'].block
+        expect(got.endswith(TALK_SECTION), 'tickets %r: the root block does not end with the talk section' % tickets)
+
+
 def _render_layout(model, roadmap, notes, archive):
     return render_templates(model._replace(roadmap=roadmap, notes=notes, archive=archive))
 
@@ -4954,6 +5023,11 @@ GATES = [
     ('lane-text', gate_lane_text, REAL, [
         ('template still routes to the chain', REAL._replace(render=_render_old_route)),
         ('treats a stale block as current', REAL._replace(labels=_relabel(6, 'current'))),
+    ]),
+    ('talk-block', gate_talk_block, REAL, [
+        ('renders the v4 root block', REAL._replace(render=_render_without_talk)),
+        ('labels a stale block current', REAL._replace(labels=_relabel(6, 'current'))),
+        ('rows 4 and 6 swapped', REAL._replace(rows=_swap_rows(ROWS, 4, 6))),
     ]),
     ('layout-variant', gate_layout_variant, REAL, [
         ('renders the topics text for a flat repo', REAL._replace(render=_render_topics_always)),

@@ -264,7 +264,8 @@
    WRITERS, the role added to the SDLC_READONLY_ROLES line, and a _role.sh with no such line must each be flagged.
 62. Session talk block (T-0908): output-styles/sdlc-feed.md holds exactly one non-empty block between the `<!-- sdlc:talk:start -->` and
    `<!-- sdlc:talk:end -->` marker lines; agents/factory.md, agents/hybrid.md and agents/live.md hold the same block byte for byte inside `## How you talk`,
-   (from the repository root) .claude/agents/nonoun-author.md holds it inside `## Output`, and the generated sdlc-factory-l1, sdlc-hybrid-l1 and
+   (from the repository root) .claude/agents/nonoun-author.md holds it inside `## Output`, scripts/onboard.py holds it inside the
+   `## How the main session talks` section of TALK_SECTION, the typed root block template (T-1163), and the generated sdlc-factory-l1, sdlc-hybrid-l1 and
    sdlc-live-l1 Codex agents carry it in developer_instructions. Negative controls: one changed character in each copy, the source's start marker
    removed, an empty source block, a second block in a copy, the block moved out of its section, and the block removed from one Codex agent must each be flagged.
 """
@@ -1685,7 +1686,7 @@ if not _hint_new('checking-rules', 'H-7', _hs['checking-rules'].replace('---\n',
 # Session talk block (docstring item 62, T-0908): the session agents' talk rules live once in the sdlc-feed style and are copied byte for byte.
 TALK_START, TALK_END, TALK_SRC = '<!-- sdlc:talk:start -->', '<!-- sdlc:talk:end -->', 'output-styles/sdlc-feed.md'
 TALK_COPIES = (('agents/factory.md', '## How you talk'), ('agents/hybrid.md', '## How you talk'), ('agents/live.md', '## How you talk'),
-               ('.claude/agents/nonoun-author.md', '## Output'))
+               ('.claude/agents/nonoun-author.md', '## Output'), ('scripts/onboard.py', '## How the main session talks'))
 TALK_CODEX = tuple(f'adapters/codex/agents/sdlc-{s}-l1.toml' for s in ('factory', 'hybrid', 'live'))
 def talk_block(text):
     """The block, both marker lines included, or None unless each marker line occurs once, start before end, with text between."""
