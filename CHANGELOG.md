@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- sdlc: the `sdlc-feed` style reaches the anchor example table through the new reference skill `sdlc:anchors`, since Claude Code does not substitute `${CLAUDE_PLUGIN_ROOT}` in an output style (T-1166).
+
 ## [1.0.64] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-64.md](docs/reports/2026-12-19-release-1-0-64.md)

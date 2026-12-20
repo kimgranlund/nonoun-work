@@ -250,7 +250,7 @@
    script map (ticket, board, report, fleet-status, fanout, onboard, review-traces, fleet-retro), in that script's usage text. H-5: for a skill in the script map, every
    `--flag` in the script's usage text is in the hint, or in the first column of the skill's `## Arguments` table when the hint holds `[options]`, or in the allowlist.
    H-6: a reader has exactly one `## Arguments` heading whose next non-blank line is the row `| Argument | Meaning | Default | Example |`. H-7: a reference skill
-   (checking-rules, checks-that-bite, handoff-format, level-rubric) has no `argument-hint`. Usage text
+   (anchors, checking-rules, checks-that-bite, handoff-format, level-rubric) has no `argument-hint`. Usage text
    is a script's lines from the first `usage:` line to the next blank line; flags are prompt_lint.FLAG matches. Every rule runs on every skill it applies to. Negative
    controls, each a mutant that must add a finding for its rule: H-1 a reader without its hint line; H-2 braces, two dots, free text, a space inside angle brackets, an
    unbalanced bracket, and a double quote; H-3 a hint of 101 characters; H-4 a hint flag absent from the body, and a hint flag absent from the mapped script; H-5 a usage
@@ -270,9 +270,10 @@
    removed, an empty source block, a second block in a copy, the block moved out of its section, and the block removed from one Codex agent must each be flagged.
 63. Anchor examples table (T-1164): references/visual-anchors.md ships the example line per anchor; the anchors in its table's Anchor column, in order, must equal the closed
    set of rule 3 of the talk block in output-styles/sdlc-feed.md (the glyphs after `The closed set:`), compared without the U+FE0F selector, with 20 anchors and no duplicate.
-   The agents factory, hybrid and live and the style point at it by `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md` outside the talk block, and that path must exist.
+   The agents factory, hybrid and live and skills/anchors/SKILL.md point at it by `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md`, and that path must exist; the style,
+   where Claude Code does not substitute the variable (T-1166), names the `sdlc:anchors` skill outside the talk block instead.
    Negative controls: an anchor dropped from the table, an extra anchor added, an anchor swapped for another glyph, a duplicated anchor, a table with no rows and
-   a block with no closed set must each be flagged.
+   a block with no closed set must each be flagged, and so must a style whose `sdlc:anchors` pointer sits only inside the talk block.
 """
 import os, re, sys, json, pathlib, subprocess, tempfile, shutil
 
@@ -1575,7 +1576,7 @@ HINT_ALLOW = {
     # fleet-retro: the skill passes --gh itself and never passes --days or --du-timeout.
     'fleet-retro': ('--gh', '--days', '--du-timeout'),
 }
-HINT_REF_SKILLS = ('checking-rules', 'checks-that-bite', 'handoff-format', 'level-rubric')
+HINT_REF_SKILLS = ('anchors', 'checking-rules', 'checks-that-bite', 'handoff-format', 'level-rubric')
 HINT_MAX = 100
 HINT_TABLE = '| Argument | Meaning | Default | Example |'
 _H_LOWER = r'[a-z][a-z0-9-]*'
@@ -1753,8 +1754,12 @@ def anchors_bad(table_text, style_text):
     return out
 _at, _as = _rd(root/ANCH_REF), _rd(root/TALK_SRC)
 errors.extend(f'check.py: anchor examples: {m}' for m in anchors_bad(_at, _as))
-for _rel in ('agents/factory.md', 'agents/hybrid.md', 'agents/live.md', TALK_SRC):
+for _rel in ('agents/factory.md', 'agents/hybrid.md', 'agents/live.md', 'skills/anchors/SKILL.md'):
     if ANCH_PTR not in _rd(root/_rel): errors.append(f'check.py: anchor examples: {_rel} lacks the pointer {ANCH_PTR}')
+if not (root/ANCH_REF).is_file(): errors.append(f'check.py: anchor examples: {ANCH_REF} is missing')
+def anch_skill_ptr_bad(style_text): return '`sdlc:anchors`' not in style_text.replace(talk_block(style_text) or '', '')
+if anch_skill_ptr_bad(_as): errors.append(f'check.py: anchor examples: {TALK_SRC} lacks the `sdlc:anchors` skill pointer outside the talk block')
+elif not anch_skill_ptr_bad(_as.replace('`sdlc:anchors`', '`sdlc:x`').replace(TALK_END, '`sdlc:anchors`\n' + TALK_END, 1)): errors.append('check.py: anchor examples negative control not flagged for the skill pointer only inside the talk block')
 if not anchors_bad(_at, _as):
     _rows = [l for l in _at.splitlines(keepends=True) if re.match(r'\| (State|Direction|Event|Guard|Measure) \|', l)]
     if len(_rows) != 20: errors.append(f'check.py: anchor examples: expected 20 table rows, parsed {len(_rows)}')
