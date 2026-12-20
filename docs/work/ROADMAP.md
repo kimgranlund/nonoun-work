@@ -7,18 +7,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1184 | [1184-protect-reacquired-local-id](https://github.com/kimgranlund/nonoun-work/issues/494) | bug: sdlc: preserve another worktree’s ID when close rolls back | bug | L2 | P2 | none | 🟡 claimed |
 | T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🔵 ready |
-| T-1186 | [1186-land-refuses-conflict-markers](https://github.com/kimgranlund/nonoun-work/issues/521) | bug: sdlc: lanes.py finish lands a merge that still holds conflict markers | bug | L1 | P2 | none | 🔵 ready |
+| T-1186 | [1186-land-refuses-conflict-markers](https://github.com/kimgranlund/nonoun-work/issues/521) | bug: sdlc: lanes.py finish lands a merge that still holds conflict markers | bug | L1 | P2 | none | 🟡 claimed |
 
 Closed: 1144 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 2
+- ready: 1
   - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup)
-  - T-1186 bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (1186-land-refuses-conflict-markers)
-- claimed: 1
+- claimed: 2
   - T-1184 bug: sdlc: preserve another worktree’s ID when close rolls back (1184-protect-reacquired-local-id), claimed by nonoun-author 2026-12-20
+  - T-1186 bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (1186-land-refuses-conflict-markers), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1144
