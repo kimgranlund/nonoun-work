@@ -20,4 +20,6 @@ Wave 3 of the ship digest plan (`docs/planning/ship-digest.md`). The hand-made p
 ## Acceptance criteria
 - [ ] The digest of 2026-12-19 is generated end to end by `digest.py collect` and the `ship-digest` skill.
 - [ ] A comparison table lists each figure in both pages; every difference is explained (hand data wrong, collector wrong, or by design) or filed as a ticket.
+- [ ] `digest.py selftest` checks its output against `plugins/sdlc/scripts/fixtures/digest.schema.json`, the generated copy of the `ship-digest` schema (moved here from T-1172, which could not edit `digest.py` while T-1171 did); a field of the wrong type fails it, shown by a negative control.
+- [ ] The learnings section stays readable on the real day: T-1171 proposes 117 candidates where the hand-made page has 11, so the page ranks, groups or caps them and says how many it left out; a learning whose evidence is a git-ignored path (`.sdlc/runtime/...`) is marked as not public or carries a public pointer.
 - [ ] The plan doc's status moves to built, its content moves to `docs/specs/`, and the plan goes to `docs/archive/`.

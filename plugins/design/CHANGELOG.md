@@ -8,6 +8,8 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 - `ship-digest`: a new skill that renders a period of releases as one page from the digest JSON of sdlc's `digest.py collect` (numbers, clock, releases compared, flow, every release, what we learned, reports, runs and issues) with a Ticket it or Not needed form per learning on the shared page kit; `references/digest.schema.json` is the input contract's home, copied byte for byte to `plugins/sdlc/scripts/fixtures/digest.schema.json` and checked by the `@digest-schema` row of `scripts/check-design.sh`; `scripts/check.mjs` is its check (T-1172).
 
+## [0.15.2] - 2026-12-19
+
 ### Changed
 
 - `explore-variants` and `fill-worksheet`: the feedback code they share (the form styles, copy with a clipboard fallback, the two-press Clear) has one home in `shared/page-kit/`, generated into each skill's `assets/feedback.css` and `feedback.js` by `shared/page-kit/sync.mjs`, with a drift check as the `@page-kit` row of `scripts/check-design.sh` (T-1169).

@@ -4,9 +4,16 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.66] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-66.md](docs/reports/2026-12-19-release-1-0-66.md)
+
+Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 1 of the ship digest plan ([docs/planning/ship-digest.md](docs/planning/ship-digest.md)); the design change is recorded in [plugins/design/CHANGELOG.md](plugins/design/CHANGELOG.md).
+
 ### Added
 
 - `sdlc`: `digest.py collect --since DATE [--until DATE] [--link LABEL=URL]` prints a period of releases as one JSON object (releases with plugins, CI runs and local checks, tickets with plugin, issues, lane times and cost, links), listing every unread field in `unknown`; a committed 2026-12-19 sample is the page skill's fixture (T-1170).
+- `sdlc`: `digest.py collect` proposes `learnings` from six record sources (verifier fail then pass, report.py snapshots, follow-up issues, `Still UNVERIFIED` lines, CI failures, re-runs and long poles, dated NOTES.md lines), each as the ship-digest plan's record; a candidate with no evidence pointer is dropped, `fixed` without a commit or ticket is downgraded, and `mark` is `checked` only when the collector opened the pointer (T-1171).
 
 ## [1.0.65] - 2026-12-19
 
