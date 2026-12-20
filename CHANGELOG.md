@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `sdlc`: `digest.py collect --since DATE [--until DATE] [--link LABEL=URL]` prints a period of releases as one JSON object (releases with plugins, CI runs and local checks, tickets with plugin, issues, lane times and cost, links), listing every unread field in `unknown`; a committed 2026-12-19 sample is the page skill's fixture (T-1170).
+
 ## [1.0.65] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-65.md](docs/reports/2026-12-19-release-1-0-65.md)

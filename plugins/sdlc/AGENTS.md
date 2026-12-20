@@ -61,6 +61,7 @@ Use the root validation matrix. Useful focused checks, run from the repository r
 - Proposals mined from runs: `python3 plugins/sdlc/scripts/proposals.py selftest`; read [the proposals entry file](../../docs/work/proposals/CONTEXT.md) before scan, accept, reject, or promote.
 - Prompt references in agents, skills, and overlays: `python3 plugins/sdlc/scripts/prompt_lint.py` (and `selftest`).
 - Thread report: `python3 plugins/sdlc/scripts/report.py selftest`.
+- Ship digest collector (a period of releases as JSON, the `ship-digest` page's input): `python3 plugins/sdlc/scripts/digest.py selftest plugins/sdlc/scripts/fixtures/digest-2026-12-19.json`.
 - Author reply rules scored over a session transcript: `python3 plugins/sdlc/scripts/reply_lint.py score <transcript.jsonl>` (and `selftest`).
 - Docs-only verifier skip and the tests-gate pilot: `python3 plugins/sdlc/scripts/verify_scope.py selftest` (its `tests-gate ok:` and `tests-gate red:` cases, and the `(docs-only)` and `(tests-gate)` cases of `tickets.py selftest`).
 - Runner: `bash plugins/sdlc/scripts/run-selftest.sh`.
