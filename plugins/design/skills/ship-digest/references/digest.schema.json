@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ship-digest/digest.schema.json",
-  "$comment": "The ship digest's input contract: the object `digest.py collect` prints (docs/planning/ship-digest.md, The JSON contract and The record). Home: plugins/design/skills/ship-digest/references/digest.schema.json. plugins/sdlc/scripts/fixtures/digest.schema.json, the copy for sdlc's collector selftest (not read by it yet), is a byte-for-byte copy written by plugins/design/skills/ship-digest/scripts/schema-copy.mjs; edit the home, never the copy. Null means the collector could not read the field, and unknown[] names it.",
+  "$comment": "The ship digest's input contract: the object `digest.py collect` prints (docs/specs/ship-digest.md, The JSON contract and The record). Home: plugins/design/skills/ship-digest/references/digest.schema.json. plugins/sdlc/scripts/fixtures/digest.schema.json, the copy for sdlc's collector selftest (its selftest validates the collector's output and the committed fixture against it), is a byte-for-byte copy written by plugins/design/skills/ship-digest/scripts/schema-copy.mjs; edit the home, never the copy. Null means the collector could not read the field, and unknown[] names it.",
   "title": "Ship digest",
   "type": "object",
   "required": ["schema", "period", "repo", "releases", "tickets", "learnings", "links", "unknown"],
@@ -127,7 +127,7 @@
       }
     },
     "learning": {
-      "$comment": "The milestone-review record with the fleet retro's marks (docs/planning/ship-digest.md, The record). Keys beyond these are allowed, so the collector can carry its candidate's source.",
+      "$comment": "The milestone-review record with the fleet retro's marks (docs/specs/ship-digest.md, The record). Keys beyond these are allowed, so the collector can carry its candidate's source.",
       "type": "object",
       "required": ["n", "at", "observation", "evidence", "mark", "mechanism", "kind", "status", "change"],
       "properties": {
@@ -139,7 +139,8 @@
         "mechanism": { "type": "string", "minLength": 1 },
         "kind": { "enum": ["plugin", "repo", "host", "process"] },
         "status": { "enum": ["open", "mitigated", "fixed", "accepted"] },
-        "change": { "type": "string", "minLength": 1 }
+        "change": { "type": "string", "minLength": 1 },
+        "public": { "type": "boolean", "$comment": "false when the evidence is a path git ignores (e.g. .sdlc/runtime/...), which a reader of the repository cannot open; absent means not known" }
       }
     },
     "link": {

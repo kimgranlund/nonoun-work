@@ -4,7 +4,7 @@
 Usage: digest.py collect --since DATE [--until DATE] [--link LABEL=URL]... [--repo PATH]
        digest.py selftest [FIXTURE]
 
-`collect` prints the object of the contract table in docs/planning/ship-digest.md ("The JSON contract").
+`collect` prints the object of the contract table in docs/specs/ship-digest.md ("The JSON contract").
 DATE is YYYY-MM-DD in the machine's local time zone; --until defaults to --since. --repo defaults to the
 current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh run view --json` and `gh issue list`, and files.
 
@@ -20,7 +20,8 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    `<n> s` in the result), sha (the first backticked hex)
   tickets[]        every ticket of those releases: the handoff (<work root>/[.]<n>-<slug>/handoff.md) gives
                    title; plugin is the title's second `: ` segment when it names a plugin, else its first,
-                   else the Contents row's leading `plugin`:, else `repo` (unknown when no
+                   else the plugin whose skills/ holds a skill named by the first, else the Contents
+                   row's leading `plugin`:, else `repo` (unknown when no
                    handoff was read); issues are the Contents Source
                    `#N` refs, else the handoff's `issue:`; lane.opened_at is the `T-<n>: record lane` commit
                    time, merge_sha and lane.landed_at the `Merge lane/T-<n>-...` commit
@@ -37,13 +38,15 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    re-run, and per job name a job over half its run's wall time; bullets of NOTES.md headings dated in
                    the window, at the line's blame time. Rules: no evidence pointer, dropped; `fixed` with no commit or
                    ticket in `change`, `mitigated` when the source saw it closed, else `open`; mark `checked` only when
-                   this run opened the pointer (a path:line read, a URL fetched through gh) and it holds the claim
+                   this run opened the pointer (a path:line read, a URL fetched through gh) and it holds the claim;
+                   public false when the evidence is a path git ignores (.sdlc/runtime/...), so no reader can open it
   links[]          each release report (kind report) and each --link (kind link)
   unknown[]        dotted paths not read, e.g. releases[v1.0.64].ci, tickets[T-1163].cost.usd, learnings.issues; never a guess
 
 `selftest` builds a synthetic repo with a fake gh and checks every field, one case per learning source and a
-negative control per rule; given FIXTURE (the committed sample scripts/fixtures/digest-2026-12-19.json, the
-ship-digest page's test input) it also checks that file's shape and its learnings.
+negative control per rule, and validates the output against scripts/fixtures/digest.schema.json (the generated
+copy of the ship-digest skill's input contract) with a standard-library checker and its negative controls; given FIXTURE (the committed sample scripts/fixtures/digest-2026-12-19.json, the
+ship-digest page's test input) it also checks that file's shape, its schema and its learnings.
 
 Exit 0 printed, 2 usage. Standard library only.
 """
@@ -207,11 +210,14 @@ def handoffs(repo):
     return out
 
 
-def plugin_of(title, change, plugins):
+def plugin_of(title, change, plugins, skills=None):
     segs = [s.strip() for s in (title or '').split(': ')]
     for s in segs[1:2] + segs[:1]:
         if s in plugins:
             return s
+    for s in segs[:1]:
+        if s in (skills or {}):
+            return skills[s]  # a title led by a skill name (`system-atlas: ...`) is its plugin's
     m = re.match(r'^`([a-z][a-z0-9-]*)`:', change or '')
     if m and m.group(1) in plugins:
         return m.group(1)
@@ -311,7 +317,21 @@ def finish(cands, tops, fetched, rules=True):
         c['mark'] = 'checked' if shows(c, tops, fetched) else 'unverified'
         out.append(c)
     out.sort(key=lambda c: when(c['at']))
-    return [dict({'n': i + 1}, **{k: c[k] for k in FIELDS_LEARNING[1:]}) for i, c in enumerate(out)]
+    return [dict({'n': i + 1}, **{k: c[k] for k in FIELDS_LEARNING[1:]}, public=public(c['evidence'], tops))
+            for i, c in enumerate(out)]
+
+
+def public(evidence, tops):
+    """False when the evidence is a path git ignores in the checkout (a reader of the repository cannot open it,
+    e.g. .sdlc/runtime/...), or a path outside it; True for a URL or a path git would track."""
+    ev = evidence.strip()
+    if re.match(r'^https?://', ev):
+        return True
+    path = re.sub(r':\d+$', '', ev)
+    if os.path.isabs(path) or path.startswith('..'):
+        return False
+    p = subprocess.run(['git', '-C', tops[0], 'check-ignore', '-q', '--', path], capture_output=True)
+    return p.returncode != 0
 
 
 def read(p):
@@ -595,6 +615,11 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
     if not url:
         unknown.append('repo.url')
     plugins = set(os.listdir(os.path.join(repo, 'plugins'))) if os.path.isdir(os.path.join(repo, 'plugins')) else set()
+    skills = {}
+    for pl in sorted(plugins):
+        sd = os.path.join(repo, 'plugins', pl, 'skills')
+        for sk in (sorted(os.listdir(sd)) if os.path.isdir(sd) else []):
+            skills.setdefault(sk, pl)
 
     refs = git(repo, 'for-each-ref', 'refs/tags', '--format=%(refname:short)\t%(creatordate:iso-strict)\t%(objectname)\t%(*objectname)') or ''
     tags = []
@@ -702,7 +727,7 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
             issues = ['%s/issues/%s' % (url, fm['issue'])]
         if not issues and not url and (re.search(r'#\d+', row.get('Source', '')) or fm.get('issue')):
             unknown.append(key + '.issues')
-        plugin = plugin_of(title, row.get('Change', ''), plugins)
+        plugin = plugin_of(title, row.get('Change', ''), plugins, skills)
         if plugin == 'repo' and title is None:
             plugin = None  # no title read and no plugin in the Contents row: unread, not `repo`
             unknown.append(key + '.plugin')
@@ -817,9 +842,11 @@ def shape_errors(d):
 
 def learning_errors(l, n):
     where = 'learnings[%d]' % n
-    if not isinstance(l, dict) or tuple(l) != FIELDS_LEARNING:
+    if not isinstance(l, dict) or tuple(l) not in (FIELDS_LEARNING, FIELDS_LEARNING + ('public',)):
         return ['%s: fields %r, not the plan record' % (where, list(l) if isinstance(l, dict) else l)]
     errs = []
+    if not isinstance(l.get('public', True), bool):
+        errs.append('%s.public: %r' % (where, l['public']))
     if l['n'] != n:
         errs.append('%s.n: %r' % (where, l['n']))
     for k in FIELDS_LEARNING[1:]:
@@ -831,6 +858,76 @@ def learning_errors(l, n):
     if l['status'] == 'fixed' and not REF.match(l['change']):
         errs.append('%s: fixed names no commit or ticket' % where)
     return errs
+
+
+SCHEMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'digest.schema.json')
+ANNOTATIONS = {'$schema', '$id', '$comment', 'title', 'description'}
+JSON_TYPES = {'object': dict, 'array': list, 'string': str, 'boolean': bool, 'null': type(None),
+              'integer': int, 'number': (int, float)}
+
+
+def is_type(v, t):
+    if t in ('integer', 'number') and isinstance(v, bool):
+        return False
+    if t == 'integer' and isinstance(v, float):
+        return v.is_integer()
+    return isinstance(v, JSON_TYPES[t])
+
+
+def schema_errors(node, v, root=None, where='$'):
+    """The JSON Schema keywords the ship-digest schema uses, standard library only: $ref (local #/...), oneOf, type
+    (a name or a list), const, enum, required, properties, additionalProperties false, items, pattern, minLength,
+    minimum. Any other keyword raises, so no part of the schema passes unchecked."""
+    root = node if root is None else root
+    unknown = set(node) - ANNOTATIONS - {'$ref', '$defs', 'oneOf', 'type', 'const', 'enum', 'required', 'properties',
+                                         'additionalProperties', 'items', 'pattern', 'minLength', 'minimum'}
+    if unknown:
+        raise ValueError('schema keyword(s) not implemented: %s' % ', '.join(sorted(unknown)))
+    if '$ref' in node:
+        target = root
+        for part in node['$ref'].lstrip('#/').split('/'):
+            target = target[part]
+        return schema_errors(target, v, root, where)
+    if 'oneOf' in node:
+        hits = [b for b in node['oneOf'] if not schema_errors(b, v, root, where)]
+        if len(hits) != 1:
+            return ['%s: matches %d of the oneOf branches, not 1' % (where, len(hits))]
+    errs = []
+    if 'type' in node:
+        ts = node['type'] if isinstance(node['type'], list) else [node['type']]
+        if not any(is_type(v, t) for t in ts):
+            return ['%s: %s, not %s' % (where, type(v).__name__, ' or '.join(ts))]
+    if 'const' in node and (v != node['const'] or type(v) is not type(node['const'])):
+        errs.append('%s: %r, not %r' % (where, v, node['const']))
+    if 'enum' in node and v not in node['enum']:
+        errs.append('%s: %r, not one of %s' % (where, v, ', '.join(map(str, node['enum']))))
+    if isinstance(v, str):
+        if len(v) < node.get('minLength', 0):
+            errs.append('%s: shorter than %d' % (where, node['minLength']))
+        if 'pattern' in node and not re.search(node['pattern'], v):
+            errs.append('%s: %r does not match %s' % (where, v, node['pattern']))
+    if 'minimum' in node and isinstance(v, (int, float)) and not isinstance(v, bool) and v < node['minimum']:
+        errs.append('%s: %r below %r' % (where, v, node['minimum']))
+    if isinstance(v, dict):
+        for k in node.get('required', []):
+            if k not in v:
+                errs.append('%s.%s: missing' % (where, k))
+        props = node.get('properties', {})
+        for k, x in v.items():
+            if k in props:
+                errs.extend(schema_errors(props[k], x, root, '%s.%s' % (where, k)))
+            elif node.get('additionalProperties') is False:
+                errs.append('%s.%s: not in the schema' % (where, k))
+    if isinstance(v, list) and 'items' in node:
+        for i, x in enumerate(v):
+            errs.extend(schema_errors(node['items'], x, root, '%s[%d]' % (where, i)))
+    return errs
+
+
+def contract_errors(d, path=SCHEMA):
+    """d checked against fixtures/digest.schema.json, the generated copy of the ship-digest skill's input contract."""
+    with open(path, encoding='utf-8') as f:
+        return schema_errors(json.load(f), d)
 
 
 REPORT = """# Release 1.0.2 (2026-01-05)
@@ -961,6 +1058,22 @@ def selftest(fixture=None):
         d = collect(top, day1, day1, [('Plan', 'https://example.com/plan')], gh=fake, tz=utc)
         errs = shape_errors(d)
         check('(a) every field of the contract table is present with its type', not errs, errs)
+        errs = contract_errors(d)
+        check('(a2) the output validates against fixtures/digest.schema.json, the ship-digest input contract', not errs, errs)
+        bad = json.loads(json.dumps(d))
+        bad['tickets'][0]['cost']['runs'] = '3'
+        bad['learnings'][0]['kind'] = 'code'
+        bad['releases'][0]['ci']['run_id'] = True
+        errs = contract_errors(bad)
+        check('(a3) negative control: a field of the wrong type, a bool for an integer and a value outside its enum each fail the schema',
+              any('cost.runs: str' in e for e in errs) and any('.kind' in e and "'code'" in e for e in errs)
+              and any('ci' in e and 'oneOf' in e for e in errs), errs)
+        try:
+            schema_errors({'type': 'string', 'format': 'date'}, 'x')
+            raised = False
+        except ValueError:
+            raised = True
+        check('(a4) negative control: a schema keyword the checker does not implement raises, never passes unchecked', raised, 'no error')
         check('(b) period is a day in the given tz', d['period'] == {'kind': 'day', 'start': '2026-01-05', 'end': '2026-01-05', 'tz': '+00:00'}, d['period'])
         check('(c) repo name and url come from origin', d['repo'] == {'name': 'widgets', 'url': 'https://github.com/acme/widgets'}, d['repo'])
         rels = d['releases']
@@ -980,6 +1093,9 @@ def selftest(fixture=None):
               and 'releases[v1.0.2].local_checks[1].seconds' in d['unknown'] and 'releases[v1.0.2].local_checks[1].sha' in d['unknown'], (lc, d['unknown']))
         t = {x['id']: x for x in d['tickets']}
         a, b = t.get('T-0001', {}), t.get('T-0002', {})
+        check('(j2) a title led by a skill name maps to the plugin that holds the skill',
+              plugin_of('system-atlas: an example', '', {'context'}, {'system-atlas': 'context'}) == 'context'
+              and plugin_of('system-atlas: an example', '', {'context'}) == 'repo', 'skill map')
         check('(j) ticket plugin from the title second segment; else the Contents row; issues from Source',
               a.get('plugin') == 'sdlc' and b.get('plugin') == 'design' and a.get('issues') == ['https://github.com/acme/widgets/issues/11'], (a, b))
         check('(k) lane opened at the record lane commit, landed at the merge commit',
@@ -1023,6 +1139,10 @@ def selftest(fixture=None):
         check('(t7) learnings are the plan record, numbered in evidence order, every pointer opened',
               not shape_errors(d) and len(L) == 10 and [when(l['at']) for l in L] == sorted(when(l['at']) for l in L)
               and all(l['mark'] == 'checked' for l in L), [(l['n'], l['at']) for l in L])
+        pub = {l['evidence'].split(':')[0]: l['public'] for l in L if not l['evidence'].startswith('http')}
+        check('(t10) public is false for evidence under a git-ignored path (.sdlc/runtime/), true for a tracked path or a URL',
+              pub.get('.sdlc/runtime/tasks/0001-alpha/verifier-L1.md') is False and pub.get('docs/work/NOTES.md') is True
+              and all(l['public'] for l in L if l['evidence'].startswith('http')), pub)
         check('(t8) a downgraded fix: a closed issue with no ticket id is mitigated, not fixed',
               (iss.get('24') or {}).get('status') == 'mitigated', iss.get('24'))
         e = collect(top, datetime.date(2026, 1, 3), datetime.date(2026, 1, 3), gh=fake, tz=utc)
@@ -1064,9 +1184,9 @@ def selftest(fixture=None):
     if fixture:
         with open(fixture, encoding='utf-8') as f:
             fx = json.load(f)
-        errs = shape_errors(fx)
-        check('(s) the committed sample has the contract shape and no home path',
-              not errs and not re.search(r'/(Users|home)/', json.dumps(fx)), errs)
+        errs = shape_errors(fx) + contract_errors(fx)
+        check('(s) the committed sample has the contract shape, validates against the schema, and holds no home or temp path',
+              not errs and not re.search(r'/(Users|home|private|tmp)/', json.dumps(fx)), errs)
         fl = fx.get('learnings') or []
         check('(s2) the sample proposes the record-backed learnings: follow-up issues, the CI long pole, the unverified lines',
               any('/issues/' in l['evidence'] for l in fl) and any('long pole' in l['observation'] for l in fl)

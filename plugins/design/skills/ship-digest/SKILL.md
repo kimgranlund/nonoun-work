@@ -38,7 +38,7 @@ python3 <sdlc plugin>/scripts/digest.py collect --since <YYYY-MM-DD> [--until <Y
 ```
 
 `references/digest.schema.json` is the contract, and its one home. sdlc keeps a byte-for-byte copy for its
-collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (not read by `digest.py` yet); edit the home, run `node scripts/schema-copy.mjs`, and the design
+collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its selftest validates the collector's output and the committed real day against it); edit the home, run `node scripts/schema-copy.mjs`, and the design
 gate fails while the copy differs. In short: `period` (day or week, with its zone), `repo`, `releases[]` (tag, time,
 report, plugins, tickets, CI run and jobs, local checks), `tickets[]` (title, plugin, issues, lane times, cost),
 `learnings[]` (below), `links[]` and `unknown[]`. Null is a field the collector could not read, named in `unknown[]`;
@@ -47,7 +47,8 @@ the page prints "unknown" and never guesses.
 A learning is the `milestone-review` record with the fleet retro's marks: `n`, `at` (the time of the evidence),
 `observation`, `evidence` (a pointer a reader can open or run), `mark` (`checked` or `unverified`), `mechanism` (or
 `not diagnosed`), `kind` (`plugin`, `repo`, `host`, `process`), `status` (`open`, `mitigated`, `fixed`, `accepted`)
-and `change` (or `none`).
+and `change` (or `none`), and optionally `public`: `false` when the evidence is a path git ignores
+(`.sdlc/runtime/...`), which no reader of the repository can open; the page marks it "not public".
 
 ## Build and publish
 
@@ -59,19 +60,23 @@ It validates the JSON, then writes one HTML file with everything inlined (it loa
 and writes nothing. Publish it as an Artifact or hand over the file. In the reply say the period, the counts, which
 sections collapsed and why, and how many fields are unknown.
 
-The page, top to bottom (the version 1 "work first" order of `docs/planning/ship-digest.md`):
+The page, top to bottom (the version 1 "work first" order of `docs/specs/ship-digest.md`):
 
 1. Today in numbers: releases, tickets landed, CI runs green, agent cost ("estimated" while any ticket's cost is),
    CI wall time, open learnings.
 2. The day on a clock: one time axis in the period's zone; per release a build bar from its first ticket lane to its
-   tag, the tag, the CI bar with its result; learnings as numbered pins at their time. A bar that starts before the
+   tag, the tag, the CI bar with its result; the learnings shown as cards as numbered pins at their time. A bar that starts before the
    period is cut at its start and says when it began. A week uses the same axis with a tick per day (unconfirmed).
 3. Compared across releases: tickets by plugin (stacked, to scale up to 12, then a hatched break and the count), with
    the counts as text, and CI time by job.
 4. Where the work went: plugins on the left, releases on the right, band width = tickets.
 5. Every release, newest first: changed plugins as chips, the first three tickets in the report's Contents order (the
    JSON has no rank), the rest opening in place, each ticket with its issue links and cost.
-6. What we learned: each learning once, numbered as on the clock, with its form; then a grid by kind and status.
+6. What we learned: grouped by status (open, mitigated, fixed, accepted), then kind (plugin, process, host, repo);
+   each group shows its first 3 by number as cards, with the form and a clock pin. The line under the heading says
+   how many are left out; they are listed one line each in a closed list, without a form. Then a grid by kind and
+   status with each count and the numbers shown as cards. A real day proposes over 100 candidates (129 on
+   2026-12-19, most of them NOTES.md lines), so a card per learning would bury the few that matter.
 7. Reports, runs and issues: per release its report, CI run (with its result) and issues; the period's other links;
    the fields the collector could not read.
 
@@ -80,7 +85,8 @@ Rules the build keeps:
 - A link is a URL from the JSON, never one built from parts (a sha or a `#NNN` gets no link). An `evidence` or
   `change` that is not a URL shows as text.
 - Every state in colour also reads as its word: `checked`, `unverified`, the status, the CI result.
-- On a phone the wide diagrams scroll sideways at a 640 px minimum instead of shrinking; the page never does.
+- On a phone the wide diagrams scroll sideways at a 640 px minimum instead of shrinking; the page never does, and a
+  long unbroken token (a path, a URL) breaks anywhere (`overflow-wrap: anywhere` on the page).
 - A section with nothing to show collapses to one line naming where the collector looked: no learnings, one release
   (nothing to compare), no release at all.
 

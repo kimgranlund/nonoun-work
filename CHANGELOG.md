@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `sdlc`: `digest.py selftest` validates the collector's output and the committed fixture against `scripts/fixtures/digest.schema.json` with a standard-library checker (types, required keys, enums, `$ref`, `oneOf`; an unknown keyword raises), with negative controls; each learning carries `public: false` when its evidence is a path git ignores (T-1173).
 - `sdlc`: `digest.py collect` proposes `learnings` from six record sources (verifier fail then pass, report.py snapshots, follow-up issues, `Still UNVERIFIED` lines, CI failures, re-runs and long poles, dated NOTES.md lines), each as the ship-digest plan's record; a candidate with no evidence pointer is dropped, `fixed` without a commit or ticket is downgraded, and `mark` is `checked` only when the collector opened the pointer (T-1171).
 
 ### Changed
@@ -14,13 +15,15 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `digest.py` maps a ticket title led by a skill name (`system-atlas: ...`) to the plugin that holds the skill, not `repo`; the 2026-12-19 fixture is regenerated from the real day (8 releases, 76 tickets, 129 learnings) (T-1173).
+- docs: the ship digest plan is built: its content is in `docs/specs/ship-digest.md`, the plan is in `docs/archive/`, and `docs/reports/2026-12-19-ship-digest-comparison.md` compares the collected page with the hand-made one (T-1173).
 - `sdlc`: `scripts/context_review.py selftest` passes again: `sdlc:anchors` and `code-projects:transfer` have their 2 positive and 1 near-miss probe, and `check.sh` runs the selftest as the fast job `context_review`, so a new model-invocable skill without probes fails the release fast job (T-1174).
 
 ## [1.0.66] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-66.md](docs/reports/2026-12-19-release-1-0-66.md)
 
-Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 1 of the ship digest plan ([docs/planning/ship-digest.md](docs/planning/ship-digest.md)); the design change is recorded in [plugins/design/CHANGELOG.md](plugins/design/CHANGELOG.md).
+Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 1 of the ship digest plan ([docs/archive/ship-digest.md](docs/archive/ship-digest.md)); the design change is recorded in [plugins/design/CHANGELOG.md](plugins/design/CHANGELOG.md).
 
 ### Added
 

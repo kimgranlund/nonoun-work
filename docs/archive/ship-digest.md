@@ -1,8 +1,11 @@
 ---
-status: proposed
+status: superseded
+superseded-by: specs/ship-digest.md
 owner: maintainer
 ---
 # Ship digest: a page for what shipped and what we learned
+
+Built by T-1169 to T-1173 (2026-12-19); the living contract is [the spec](../specs/ship-digest.md). This is the plan as it stood before the build.
 
 A skill that turns a period of releases (a day or a week) into one long visual page: what shipped, when, at what cost, and what we learned, with every claim linked to its evidence. Not built. The layout was chosen in a two-round `explore-variants` study on 2026-12-19, drawn from the real releases 1.0.59 to 1.0.63 (5 releases, 68 tickets, 5 green CI runs).
 

@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v4 sha256:947cc28231d8 -->
+<!-- sdlc:managed:start v5 sha256:bb86bd6c9492 -->
 ## Contents
 
 - [README.md](README.md)
@@ -10,6 +10,6 @@
 - [references/](references/INDEX.md)
 - [reports/](reports/CONTEXT.md)
 - `assets/`
-- `archive/`
+- [archive/](archive/INDEX.md)
 - [other/](other/CONTEXT.md)
 <!-- sdlc:managed:end -->

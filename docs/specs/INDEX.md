@@ -10,3 +10,5 @@
 - [systems/taxonomy.md](systems/taxonomy.md)
 - [ticket-stages/design.md](ticket-stages/design.md)
 <!-- sdlc:managed:end -->
+
+- [ship-digest.md](ship-digest.md): the ship digest, a page of a period of releases and its JSON contract (built, T-1169 to T-1173)
