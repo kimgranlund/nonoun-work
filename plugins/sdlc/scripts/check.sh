@@ -131,6 +131,9 @@ if [ -f "$root/../dev-tools/.claude-plugin/plugin.json" ]; then
 fi
 # The repository gate: docs/ conforms to docs/layout.md (this repository only; a consumer install has no docs/layout.md beside it).
 if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; fi
+# The context-review probe gate (T-1174): every model-invocable skill has 2 positive and 1 near-miss probe in
+# scripts/context_review_probes.json (this repository only; an installed sdlc plugin has no repo-level scripts/ beside it).
+if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; then job fast context_review python3 "$root/../../scripts/context_review.py" selftest; fi
 if command -v shellcheck >/dev/null; then
   job fast shellcheck shellcheck --severity=warning "$root"/scripts/*.sh "$root"/hooks/*.sh
 else
