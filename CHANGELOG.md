@@ -7,11 +7,17 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Added
 
 - `sdlc`: `digest.py selftest` validates the collector's output and the committed fixture against `scripts/fixtures/digest.schema.json` with a standard-library checker (types, required keys, enums, `$ref`, `oneOf`; an unknown keyword raises), with negative controls; each learning carries `public: false` when its evidence is a path git ignores (T-1173).
+- `sdlc`: `digest.py collect` proposes `learnings` from six record sources (verifier fail then pass, report.py snapshots, follow-up issues, `Still UNVERIFIED` lines, CI failures, re-runs and long poles, dated NOTES.md lines), each as the ship-digest plan's record; a candidate with no evidence pointer is dropped, `fixed` without a commit or ticket is downgraded, and `mark` is `checked` only when the collector opened the pointer (T-1171).
+
+### Changed
+
+- Release CI drops the `design-browser` job (about 80% of a run's job-seconds); the design browser suite runs locally before each tag, as a new step in `docs/references/release.md` (`scripts/check-design-browser.sh` in bounded calls) with a `design browser suite (local)` row in the release report. The `check` job stays (T-1175).
 
 ### Fixed
 
 - `sdlc`: `digest.py` maps a ticket title led by a skill name (`system-atlas: ...`) to the plugin that holds the skill, not `repo`; the 2026-12-19 fixture is regenerated from the real day (8 releases, 76 tickets, 129 learnings) (T-1173).
 - docs: the ship digest plan is built: its content is in `docs/specs/ship-digest.md`, the plan is in `docs/archive/`, and `docs/reports/2026-12-19-ship-digest-comparison.md` compares the collected page with the hand-made one (T-1173).
+- `sdlc`: `scripts/context_review.py selftest` passes again: `sdlc:anchors` and `code-projects:transfer` have their 2 positive and 1 near-miss probe, and `check.sh` runs the selftest as the fast job `context_review`, so a new model-invocable skill without probes fails the release fast job (T-1174).
 
 ## [1.0.66] - 2026-12-19
 
@@ -22,7 +28,6 @@ Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tool
 ### Added
 
 - `sdlc`: `digest.py collect --since DATE [--until DATE] [--link LABEL=URL]` prints a period of releases as one JSON object (releases with plugins, CI runs and local checks, tickets with plugin, issues, lane times and cost, links), listing every unread field in `unknown`; a committed 2026-12-19 sample is the page skill's fixture (T-1170).
-- `sdlc`: `digest.py collect` proposes `learnings` from six record sources (verifier fail then pass, report.py snapshots, follow-up issues, `Still UNVERIFIED` lines, CI failures, re-runs and long poles, dated NOTES.md lines), each as the ship-digest plan's record; a candidate with no evidence pointer is dropped, `fixed` without a commit or ticket is downgraded, and `mark` is `checked` only when the collector opened the pointer (T-1171).
 
 ## [1.0.65] - 2026-12-19
 

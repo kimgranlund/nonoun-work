@@ -35,6 +35,33 @@
    "request": "Create a new custom subagent definition for reviewing SQL migrations."
   },
   {
+   "id": "sdlc.anchors.p1",
+   "set": "positive",
+   "skill": "sdlc:anchors",
+   "expected": [
+    "sdlc:anchors"
+   ],
+   "request": "Which status emoji fits a line saying the build finished and the checks passed?"
+  },
+  {
+   "id": "sdlc.anchors.p2",
+   "set": "positive",
+   "skill": "sdlc:anchors",
+   "expected": [
+    "sdlc:anchors"
+   ],
+   "request": "I'm unsure which anchor to use for a blocked item versus a needs-attention item; show me an example line for each."
+  },
+  {
+   "id": "sdlc.anchors.n1",
+   "set": "near-miss",
+   "skill": "sdlc:anchors",
+   "expected": [
+    "none"
+   ],
+   "request": "Add emoji reactions to the messages our Slack bot posts when a deploy finishes."
+  },
+  {
    "id": "sdlc.architect.p1",
    "set": "positive",
    "skill": "sdlc:architect",
@@ -2471,6 +2498,33 @@
     "code-projects:instructions"
    ],
    "request": "Draft the standing rules for how our project runs parallel threads and reviews."
+  },
+  {
+   "id": "code-projects.transfer.p1",
+   "set": "positive",
+   "skill": "code-projects:transfer",
+   "expected": [
+    "code-projects:transfer"
+   ],
+   "request": "Move this claude.ai project to local Claude Code: package it so a fresh session can pick it up."
+  },
+  {
+   "id": "code-projects.transfer.p2",
+   "set": "positive",
+   "skill": "code-projects:transfer",
+   "expected": [
+    "code-projects:transfer"
+   ],
+   "request": "Hand this project off to Codex under another account, with a pickup prompt for the new session."
+  },
+  {
+   "id": "code-projects.transfer.n1",
+   "set": "near-miss",
+   "skill": "code-projects:transfer",
+   "expected": [
+    "dev-tools:claude-code-projects"
+   ],
+   "request": "Why didn't the cloud session see our setup script and secrets?"
   }
  ]
 }
