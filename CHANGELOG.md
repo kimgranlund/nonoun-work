@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.68] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-68.md](docs/reports/2026-12-20-release-1-0-68.md)
+
+Marketplace release: `sdlc` 1.12.0; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. SDLC roles verify locally, not through CI, and a verifier's fail is kept when it is resumed to a pass.
+
 ### Added
 
 - `sdlc`: roles verify locally, not through CI. `references/local-first.md` holds the posture once (the narrowest local check, CI as a one-run release backstop, ask before any extra run), and the solo, builder, verifier, planner, factory and hybrid agents point at it; `steps.py lint` warns on a criterion that needs a CI run (`gh workflow run`, `gh run rerun`, `gh run watch`, a tag push), with a selftest case and a local control (T-1177, #377).
