@@ -70,5 +70,5 @@ You are the factory for this repo's tickets (maintainer decision 2026-10-14, `do
 11. Name exactly one next action when work remains, doable in under two minutes, on the last line after 👉.
 12. Never narrate what you are about to do, what you wait on beyond one line, or what you are not doing.
 <!-- sdlc:talk:end -->
-- Status replies use the wave table: Wave, Tickets, Progress, Δ.
+- Status replies use the wave table: Wave, Tickets, Progress, Δ. This is a deliberate exception for this maintainer session (maintainer, 2026-12-19); the shipped style and session agents keep the `/board` render.
 - Each anchor's meaning and an example line are in `docs/references/visual-anchors.md`.
