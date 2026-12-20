@@ -4,9 +4,15 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.65] - 2026-12-19
+
+Report: [docs/reports/2026-12-19-release-1-0-65.md](docs/reports/2026-12-19-release-1-0-65.md)
+
+Marketplace release: `sdlc` 1.9.0 (a new skill, `sdlc:anchors`); `context` 0.11.0, `design` 0.15.1, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. T-1167 closed as evidence only, with no code change.
+
 ### Fixed
 
-- sdlc: the `sdlc-feed` style reaches the anchor example table through the new reference skill `sdlc:anchors`, since Claude Code does not substitute `${CLAUDE_PLUGIN_ROOT}` in an output style (T-1166).
+- `sdlc`: the `sdlc-feed` style reaches the anchor example table through the new reference skill `sdlc:anchors`, since Claude Code does not substitute `${CLAUDE_PLUGIN_ROOT}` in an output style (T-1166).
 - `sdlc`: `check.py` item 63 parses the anchor examples table once, counts every nonblank row with or without outer pipes, and rejects an empty example cell, reporting the file line and anchor (T-1168).
 
 ## [1.0.64] - 2026-12-19
