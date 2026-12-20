@@ -3,7 +3,7 @@ id: T-1173
 issue: 373
 title: "sdlc: generate the 2026-12-19 digest and compare"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1171, T-1172]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,18 @@ Verifier: before writing a verdict, rebuild the page from the real fixture yours
 - [ ] The learnings section stays readable on the real day: T-1171 proposes 117 candidates where the hand-made page has 11, so the page ranks, groups or caps them and says how many it left out; a learning whose evidence is a git-ignored path (`.sdlc/runtime/...`) is marked as not public or carries a public pointer.
 - [ ] The page built from the real fixture has no sideways overflow at 390 px in light and dark (on 2026-12-19 a learning title with a long unbroken token overflowed 611 px), and the skill's check runs on the real fixture as well as the samples.
 - [ ] The plan doc's status moves to built, its content moves to `docs/specs/`, and the plan goes to `docs/archive/`.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 276b3f48ac7a
+- Changed: see commits
+- Commits: c39eeb5 T-1173: generate the 2026-12-19 digest and compare; 4a9d5cf T-1173: record lane T-1173-t1173
+- Check: 1 Digest of 2026-12-19 generated end to end by `digest.py collect` and the `ship-digest` skill: pass
+- Check: 2 Comparison table lists each figure in both pages, every difference explained or filed: pass
+- Check: 3 `digest.py selftest` checks output against `fixtures/digest.schema.json`; a wrong-typed field fails: pass
+- Check: 4 Learnings readable on the real day; cap stated; git-ignored evidence marked: pass
+- Check: 5 No sideways overflow at 390 px in light and dark on the real fixture; skill check runs on the rea...: pass
+- Check: 6 Plan status built, content in `docs/specs/`, plan in `docs/archive/`: pass
+- Follow-up: note: docs/work/1173-digest-real-run/handoff.md:21 still says 6 releases... -> notes.md
+- Follow-up: note: the builder report says tickets.py --root .sdlc new opened GitHub... -> notes.md
+- Follow-up: note: the collector, rerun now, differs from the committed fixture only... -> notes.md

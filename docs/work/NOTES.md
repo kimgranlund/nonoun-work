@@ -1363,3 +1363,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1175: repo: release CI drops the design browser job; it runs locally before each tag (2026-12-19)
 
 - note: plugins/design/AGENTS.md:78 ends "the release runbook keeps the single full invocation", but runbook step 11 uses the bounded calls, not the single full invocation; wording drifts.
+
+## T-1173: sdlc: generate the 2026-12-19 digest and compare (2026-12-19)
+
+- note: `docs/work/1173-digest-real-run/handoff.md:21` still says 6 releases, 71 tickets, 6 green CI runs, $166.67 and 11 learnings; the comparison uses 8, 76, 8, $182.15 and 16 from the solo brief. Close the ticket with the handoff Context corrected.
+- note: the builder report says `tickets.py --root .sdlc new` opened GitHub issue #376 for T-1176 despite the brief; the issue is open and matches the T-1176 handoff, the factory decides whether to keep it.
+- note: the collector, rerun now, differs from the committed fixture only in learnings 120 and 129 (`status` open to fixed, `change` T-1174 and T-1175); the fixture is a snapshot and no check pins it to the live records.
