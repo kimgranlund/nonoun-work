@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.71] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-71.md](docs/reports/2026-12-20-release-1-0-71.md)
+
+Marketplace release: `sdlc` 1.13.0; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Onboard writes a root block that matches the declared session mode, so a live or hybrid repo no longer reads factory rules.
+
 ### Changed
 
 - `sdlc`: `onboard.py setup` renders the typed root `AGENTS.md` block's Work records section for the declared session agent (`.claude/settings.local.json` before `.claude/settings.json`, else `--mode` on `--init`): live gets a short live-mode note plus the generated-roadmap, mailbox and loose-file lines, hybrid adds one routing line, and factory, no agent or any other agent keep today's block byte for byte; a later plain `setup` keeps the mode, and `check` names the block's mode and reports a block whose mode differs from the declared agent (T-1183, #395).
