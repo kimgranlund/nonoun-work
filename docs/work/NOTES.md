@@ -1385,3 +1385,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: tickets claimed before this change have no publish base, so a close where handoff and issue differ refuses until `tickets.py push <id>`. This repo's in-flight tickets are affected, T-1178 included: the main checkout has no `.sdlc/runtime/issue-base/`. The refusal is by design and documented at `docs/specs/doc-standards/work-items.md:58`.
 - note: the "changed while close ran" recheck at `plugins/sdlc/scripts/tickets.py:4873` has no selftest case. The criteria do not require one.
 - note: the handoff asks to post the tested SHA and probe output to issue #378. The builder left this undone (outward-facing).
+
+## T-1180: bug: sdlc: allow valid edits to anchor example wording (2026-12-20)
+
+- note: process deviation: redck.py deviations was not run, so the time budget went to the factory-requested controls. #1's failing-first order was shown directly on the base tree.
