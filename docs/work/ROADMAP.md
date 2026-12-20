@@ -5,16 +5,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1183 | [1183-mode-aware-root-block](https://github.com/kimgranlund/nonoun-work/issues/395) | sdlc: onboard writes a root block that matches the session mode | feature | L2 | P2 | none | 🔵 ready |
+| T-1183 | [1183-mode-aware-root-block](https://github.com/kimgranlund/nonoun-work/issues/395) | sdlc: onboard writes a root block that matches the session mode | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1143 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 1
-  - T-1183 sdlc: onboard writes a root block that matches the session mode (1183-mode-aware-root-block)
-- claimed: 0
+- ready: 0
+- claimed: 1
+  - T-1183 sdlc: onboard writes a root block that matches the session mode (1183-mode-aware-root-block), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1143
