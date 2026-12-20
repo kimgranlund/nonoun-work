@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- repository tooling (design checks): the browser runner test fails a recovery call that exits 3 with no checks pending, instead of counting it as progress (T-1165).
+
 ### Changed
 
 - docs: the `docs/work/evals/` and `docs/work/proposals/` entry files are trimmed to their 30-line target; their formats and procedures moved unchanged to `docs/references/eval-and-proposal-records.md`. The supervisor live-run entry file drops a stale `AGENTS.md`/`CLAUDE.md` line and names the plugin rename. `sdlc-internals.md` names the eval folder by work root instead of `.sdlc/evals/`.
