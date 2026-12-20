@@ -1314,3 +1314,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: scripts/test-design-browser.sh: recovery stubs now run at 0 s, so a deadline-ignoring runner no longer fails the recovery cases. Case 7 catches it (seen red), so coverage holds only through case 7.
 - note: the ticket's 172 s load failure was not reproduced on the old harness here (builder's own caveat); load stayed at 7 to 9.
 - note: posting the results on issue #362 is the factory's step after landing (not a criterion, not a fail).
+
+## T-1163: feature: sdlc: onboard writes the talk block into the root AGENTS.md (2026-12-19)
+
+- note: `AGENTS.md` is now 67 lines, over onboard's 60-line target; `onboard.py check` prints a `size` note only and exits 0, and `docs_check` has no root cap (builder reported the same).
+- note: the one-source choice is an embedded copy checked by item 62, not a render-time read; the reason is stated in the builder report (`_row_current` compares text).

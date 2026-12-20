@@ -3,7 +3,7 @@ id: T-1163
 issue: 363
 title: "feature: sdlc: onboard writes the talk block into the root AGENTS.md"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,16 @@ Files: `AGENTS.md` (the root block refresh to template 5 that criterion 5 requir
 - [ ] A role run in a tree whose root `AGENTS.md` has the new block still writes a report that `results.py validate` accepts and ends with its single status line: the ticket's own verifier, run after the lane's `AGENTS.md` is refreshed, is that proof on Claude. Codex stays unverified.
 - [ ] Same-change repairs: this repository's root `AGENTS.md` refreshed to template 5 with `onboard.py setup`; `plugins/sdlc/AGENTS.md` line 14 and `docs/specs/repo-onboarding/` updated; a `CHANGELOG.md` Unreleased line with an upgrade note telling consumers to rerun `onboard.py setup`.
 - [ ] `bash plugins/sdlc/scripts/check.sh --changed` passes in the lane.
+
+## Outcome
+
+2026-12-19 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: bcb3b72362fa
+- Changed: see commits
+- Commits: dc87263 T-1163: feature: sdlc: onboard writes the talk block into the root AGENTS.md; 04782eb T-1163: onboard writes the talk block into the root AGENTS.md; f34b258 T-1163: skips.md matches the lane (drop a duplicate lane line); 652fcdd T-1163: record lane T-1163-t1163
+- Check: 1 `onboard.py setup` on a typed repo writes a template 5 root block with the talk block byte for by...: pass
+- Check: 2 A drifted copy fails a check, with a negative control: pass
+- Check: 3 `onboard.py selftest` covers a v4 root block refreshing to v5 and a hand-edited block left unchanged: pass
+- Check: 5 Same-change repairs: pass
+- Check: 6 `bash plugins/sdlc/scripts/check.sh --changed` passes in the lane: pass
+- Follow-up: note: AGENTS.md is now 67 lines, over onboard's 60-line target... -> notes.md
+- Follow-up: note: the one-source choice is an embedded copy checked by item 62, not a... -> notes.md
