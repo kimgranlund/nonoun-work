@@ -7,6 +7,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Fixed
 
 - `sdlc`: `check.py`'s empty-example control blanks only the example cell of a parsed anchor row, so rewording an example no longer fails the check; empty and whitespace-only cells are checked on every row of the shipped and a reworded table (T-1180, #380).
+- `sdlc`: `check.py` item 63 checks the anchor lookup routes themselves: the output style must load `sdlc:anchors` and hold no direct table path, and the skill must keep its name, stay model-invocable and Read the table; each broken route is flagged on its own. The `anchors` skill reports the table as unavailable instead of guessing, and `docs/references/visual-anchors.md` explains the two routes and the headless Read requirement (T-1179, #379).
 - `sdlc`: `tickets.py close` keeps a plan edited on GitHub after the claim: it keeps a per-checkout base of the published handoff, adopts an issue-only edit, and refuses before any write (close, `--dry-run`, `--preflight`) when both copies changed or no base exists, with steps to reconcile; the read-back now needs the brief and exactly one Outcome (T-1178, #378).
 
 ## [1.0.68] - 2026-12-20
