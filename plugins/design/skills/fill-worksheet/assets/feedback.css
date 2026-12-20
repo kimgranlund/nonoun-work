@@ -1,6 +1,8 @@
-/* Feedback capture, adapted from explore-variants/assets/feedback.css (the form, pills, actions and preview; Compare
-   and rounds are gone). Reads --fb-panel, --fb-fill, --fb-ink, --fb-muted, --fb-quiet and --fb-focus, each falling back
-   to the page's token of the same name without the prefix. */
+/* Feedback capture for a worksheet page. The form, pills, overall block, actions and preview come from the shared page
+   kit (plugins/design/shared/page-kit/feedback.css), copied in below by its sync script, so this skill ships alone. */
+/* page-kit:begin feedback.css: generated from plugins/design/shared/page-kit/feedback.css by plugins/design/shared/page-kit/sync.mjs. Do not edit here: edit the home and run the script. */
+/* Shared feedback form: the form, pills, overall block, actions and JSON preview. Reads --fb-panel, --fb-fill, --fb-ink,
+   --fb-muted, --fb-quiet and --fb-focus, each falling back to the page's token of the same name without the prefix. */
 .fb { display: grid; gap: 10px; padding: 14px 16px; background: var(--fb-panel, var(--panel)); border-radius: 14px; margin: 0; }
 .fb-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
 .fb-l { font: 500 12px/26px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fb-quiet, var(--quiet)); letter-spacing: 0.04em; text-transform: uppercase; }
@@ -25,3 +27,4 @@
 .fb-json summary { cursor: pointer; color: var(--fb-muted, var(--muted)); font-size: 14px; }
 .fb-json textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 @media (max-width: 520px) { .fb-row { grid-template-columns: minmax(0, 1fr); } .fb-l { line-height: 1.4; } }
+/* page-kit:end feedback.css */

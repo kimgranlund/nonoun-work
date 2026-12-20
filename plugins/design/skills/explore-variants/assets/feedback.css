@@ -1,4 +1,9 @@
-/* Feedback capture. Reads --fb-panel, --fb-fill, --fb-ink, --fb-muted, --fb-quiet, --fb-focus and --fb-bg, each falling back to the page's token of the same name without the prefix. */
+/* Feedback capture for an exploration page. The form, pills, overall block, actions and preview come from the shared page
+   kit (plugins/design/shared/page-kit/feedback.css), copied in below by its sync script, so this skill ships alone. The
+   rest is this skill's own: Notes, held answers, Compare and rounds. Reads the kit's --fb-* tokens and --fb-bg. */
+/* page-kit:begin feedback.css: generated from plugins/design/shared/page-kit/feedback.css by plugins/design/shared/page-kit/sync.mjs. Do not edit here: edit the home and run the script. */
+/* Shared feedback form: the form, pills, overall block, actions and JSON preview. Reads --fb-panel, --fb-fill, --fb-ink,
+   --fb-muted, --fb-quiet and --fb-focus, each falling back to the page's token of the same name without the prefix. */
 .fb { display: grid; gap: 10px; padding: 14px 16px; background: var(--fb-panel, var(--panel)); border-radius: 14px; margin: 0; }
 .fb-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
 .fb-l { font: 500 12px/26px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fb-quiet, var(--quiet)); letter-spacing: 0.04em; text-transform: uppercase; }
@@ -9,11 +14,9 @@
 .fb-pill:hover span { color: var(--fb-ink, var(--ink)); }
 .fb-pill input:checked + span { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
 .fb-pill input:focus-visible + span { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
-.fb textarea, .fb-notes textarea, .fb-json textarea { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 14px; line-height: 1.45; color: var(--fb-ink, var(--ink)); background: var(--fb-fill, var(--fill)); border: 0; border-radius: 8px; padding: 8px 10px; resize: vertical; }
-.fb textarea::placeholder, .fb-notes textarea::placeholder { color: var(--fb-quiet, var(--quiet)); }
-.fb textarea:focus-visible, .fb-notes textarea:focus-visible, .fb-json textarea:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
-.fb-notes { display: grid; gap: 4px; margin-top: 8px; }
-.fb .fb-notes { margin-top: 0; }
+.fb textarea, .fb-json textarea { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 14px; line-height: 1.45; color: var(--fb-ink, var(--ink)); background: var(--fb-fill, var(--fill)); border: 0; border-radius: 8px; padding: 8px 10px; resize: vertical; }
+.fb textarea::placeholder { color: var(--fb-quiet, var(--quiet)); }
+.fb textarea:focus-visible, .fb-json textarea:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
 .fb-overall { display: grid; gap: 14px; }
 .fb-overall h2 { margin: 0; }
 .fb-sum { color: var(--fb-muted, var(--muted)); margin: 0; }
@@ -21,15 +24,23 @@
 .fb-actions button { font-family: inherit; font-weight: 500; font-size: 14px; line-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
 .fb-actions .fb-copy { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
 .fb-actions button:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-status { color: var(--fb-muted, var(--muted)); font-size: 14px; }
+.fb-json summary { cursor: pointer; color: var(--fb-muted, var(--muted)); font-size: 14px; }
+.fb-json textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (max-width: 520px) { .fb-row { grid-template-columns: minmax(0, 1fr); } .fb-l { line-height: 1.4; } }
+/* page-kit:end feedback.css */
+
+/* Notes and held answers. */
+.fb-notes textarea { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 14px; line-height: 1.45; color: var(--fb-ink, var(--ink)); background: var(--fb-fill, var(--fill)); border: 0; border-radius: 8px; padding: 8px 10px; resize: vertical; }
+.fb-notes textarea::placeholder { color: var(--fb-quiet, var(--quiet)); }
+.fb-notes textarea:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-notes { display: grid; gap: 4px; margin-top: 8px; }
+.fb .fb-notes { margin-top: 0; }
 .fb-held { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); font-size: 13px; }
 .fb-held p { margin: 0; }
 .fb-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fb-held button { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--fb-panel, var(--panel)); color: var(--fb-ink, var(--ink)); }
 .fb-held button:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
-.fb-status { color: var(--fb-muted, var(--muted)); font-size: 14px; }
-.fb-json summary { cursor: pointer; color: var(--fb-muted, var(--muted)); font-size: 14px; }
-.fb-json textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-@media (max-width: 520px) { .fb-row { grid-template-columns: minmax(0, 1fr); } .fb-l { line-height: 1.4; } }
 
 /* Compare: every variant of one moment side by side, live, in a modal dialog. */
 .fb-cmp-open, .fb-cmp-all, .fb-cmp-head button { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }

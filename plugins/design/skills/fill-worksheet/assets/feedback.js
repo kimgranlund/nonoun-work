@@ -1,7 +1,7 @@
 // Feedback capture for a worksheet page. Vanilla, no dependencies.
-// Adapted from explore-variants/assets/feedback.js (its draft, overall block, copy with a clipboard fallback, clear
-// and preview); the variants, verdicts, aspects, rounds and Compare are gone, and the page's own entries take their
-// place. The two copies are separate on purpose, so each skill ships alone: change this one here.
+// The copy with a clipboard fallback and the two-press Clear come from the shared page kit
+// (plugins/design/shared/page-kit/feedback.js), generated into the block at the top of the function by its sync
+// script; the draft, the overall block, the payload and the preview are this skill's own.
 //
 // window.fwFeedback({ root, key, worksheet, round, entries, summary, onClear }) keeps one draft in localStorage under
 // `key` ({ fields: {}, held: {}, records: {}, overall: { next, note } }), appends "Send feedback" at the end of `root`,
@@ -11,6 +11,24 @@
 // draft, never in the JSON, and gone on Clear.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
+  // page-kit:begin feedback.js: generated from plugins/design/shared/page-kit/feedback.js by plugins/design/shared/page-kit/sync.mjs. Do not edit here: edit the home and run the script.
+  // Shared feedback helpers, declared inside the page module's function so they stay private to it.
+  // kitCopy(out, details, status): copies the preview textarea's JSON; where the clipboard is refused, it opens the
+  // preview, selects the JSON for copying by hand and says so in the status line.
+  function kitCopy(out, details, status) {
+    const done = () => { status.textContent = 'Copied. Paste it in the chat.'; };
+    const fallback = () => { details.open = true; out.focus(); out.select(); status.textContent = 'Copy was refused here. The JSON is selected: copy it by hand.'; };
+    try { navigator.clipboard.writeText(out.value).then(done, fallback); } catch (e) { fallback(); }
+  }
+  // kitClear(button, wipe): Clear in two presses. The first asks "Clear everything?" for 3 s; the second runs wipe().
+  function kitClear(button, wipe) {
+    let armed = false;
+    button.addEventListener('click', () => {
+      if (!armed) { armed = true; button.textContent = 'Clear everything?'; setTimeout(() => { armed = false; button.textContent = 'Clear'; }, 3000); return; }
+      armed = false; button.textContent = 'Clear'; wipe();
+    });
+  }
+  // page-kit:end feedback.js
   const NEXT = [
     ['apply', 'Apply what was approved'],
     ['draft', 'Draft more for the flagged fields'],
@@ -76,19 +94,12 @@
     function refresh() { const p = payload(); out.value = JSON.stringify(p, null, 2); sum.textContent = summary(p); }
     function save() { try { localStorage.setItem(key, JSON.stringify(draft)); } catch (e) { /* draft not kept */ } refresh(); }
 
-    copy.addEventListener('click', () => {
-      refresh();
-      const done = () => { status.textContent = 'Copied. Paste it in the chat.'; };
-      const fallback = () => { details.open = true; out.focus(); out.select(); status.textContent = 'Copy was refused here. The JSON is selected: copy it by hand.'; };
-      try { navigator.clipboard.writeText(out.value).then(done, fallback); } catch (e) { fallback(); }
-    });
-    let armed = false;
-    clear.addEventListener('click', () => {
-      if (!armed) { armed = true; clear.textContent = 'Clear everything?'; setTimeout(() => { armed = false; clear.textContent = 'Clear'; }, 3000); return; }
+    copy.addEventListener('click', () => { refresh(); kitCopy(out, details, status); });
+    kitClear(clear, () => {
       try { localStorage.removeItem(key); } catch (err) { /* nothing stored */ }
       const b = blank(); draft.fields = b.fields; draft.held = b.held; draft.records = b.records; draft.overall = b.overall;
       form.querySelectorAll('input').forEach((i) => { i.checked = false; }); note.value = '';
-      armed = false; clear.textContent = 'Clear'; status.textContent = 'Cleared.';
+      status.textContent = 'Cleared.';
       if (onClear) onClear();
       refresh();
     });
