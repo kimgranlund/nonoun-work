@@ -3,11 +3,12 @@ id: T-1177
 issue: 377
 title: "sdlc: roles prefer local, granular checks over CI for verification"
 type: feature        # feature | bug | chore | spike | idea
-status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
+claimed_by: nonoun-author 2026-12-20
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -32,3 +33,14 @@ Verifier: run the lint selftest and its control locally; no CI run is needed or 
 - [ ] One home states the local-first posture; the solo, builder, verifier, planner, factory and hybrid guidance each points to it or carries it (grep shows each), and generated variants match their sources (`codex_roles.py generate --check` and the repo's agent sync check pass).
 - [ ] `steps.py lint` warns on a criterion that requires a CI run; its selftest has a case that warns and a control criterion (a local `check.sh --changed`) that does not.
 - [ ] `check.sh --changed`, `check.py`, `docs_check.py` and `check-packaging.py` pass; CHANGELOG Unreleased names the change.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 204dff20d793
+- Changed: see commits
+- Commits: c2eecf6 T-1177: sdlc roles prefer local, granular checks over CI for verification; b289c31 T-1177: record lane T-1177-t1177
+- Check: 1 One home states the local-first posture; solo, builder, verifier, planner, factory and hybrid poi...: pass
+- Check: 2 `steps.py lint` warns on a CI-run criterion; selftest has a warning case and a local control: pass
+- Check: 3 `check.sh --changed`, `check.py`, `docs_check.py`, `check-packaging.py` pass; CHANGELOG Unrelease...: pass
+- Follow-up: note: redck.py deviations printed no process deviation lines, and the... -> notes.md
+- Follow-up: note: the lint regex \sv\d in plugins/sdlc/scripts/steps.py treats any... -> notes.md

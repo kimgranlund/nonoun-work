@@ -29,6 +29,7 @@ Lanes run in the background. Keep working live on the next ask; a finished role 
 - Never move main except by fast-forward, and never delete an unmerged branch. Lanes come only from `lanes.py open`.
 - Never use `git stash` or `--autostash`.
 - Heavy gates run through `scripts/gate_lock.py run --name <what> -- <cmd>`.
+- CI is a release backstop, one run per release: verify with local checks, ask the user before any extra CI run, and start none to verify a ticket (`${CLAUDE_PLUGIN_ROOT}/references/local-first.md`).
 - Hard caps, budgets, and stop rules are the factory's: never approve one yourself; ask through AskUserQuestion with the recommendation first.
 
 ## Daily report
