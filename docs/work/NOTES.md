@@ -1369,3 +1369,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `docs/work/1173-digest-real-run/handoff.md:21` still says 6 releases, 71 tickets, 6 green CI runs, $166.67 and 11 learnings; the comparison uses 8, 76, 8, $182.15 and 16 from the solo brief. Close the ticket with the handoff Context corrected.
 - note: the builder report says `tickets.py --root .sdlc new` opened GitHub issue #376 for T-1176 despite the brief; the issue is open and matches the T-1176 handoff, the factory decides whether to keep it.
 - note: the collector, rerun now, differs from the committed fixture only in learnings 120 and 129 (`status` open to fixed, `change` T-1174 and T-1175); the fixture is a snapshot and no check pins it to the live records.
+
+## T-1177: sdlc: roles prefer local, granular checks over CI for verification (2026-12-20)
+
+- note: `redck.py deviations` printed no process deviation lines, and the handoff has no `(red)` criterion.
+- note: the lint regex `\sv\d` in `plugins/sdlc/scripts/steps.py` treats any `git push ... v<digit>` token as a tag push. A branch named like `v2-fix` would warn falsely. The warning is advisory only.
