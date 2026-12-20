@@ -363,6 +363,22 @@ if not (route == 'repos/o/r' or route.startswith('repos/o/r/')):
 rest = route[len('repos/o/r'):]
 issues, refs = load('issues.json', []), load('refs.json', {})
 m = re.fullmatch(r'/issues/(\d+)', rest)
+arm = load('arm.json', None)  # T-1181: one remote event fired on the nth issue GET or new refs/sdlc/ids POST
+if arm and ((arm['on'] == 'issue-get' and method == 'GET' and m)
+            or (arm['on'] == 'ids-post' and method == 'POST' and rest == '/git/refs'
+                and (body or {}).get('ref', '').startswith('refs/sdlc/ids/') and body['ref'] not in refs)):
+    arm['seen'] = arm.get('seen', 0) + 1
+    if arm['seen'] < arm.get('nth', 1):
+        save('arm.json', arm)
+    else:
+        os.remove(os.path.join(d, 'arm.json'))
+        if arm['do'] == 'edit':
+            issues[0]['body'] += arm['text']
+            save('issues.json', issues)
+        else:
+            save('fail-issue-get', 1)
+if m and method == 'GET' and os.path.exists(os.path.join(d, 'fail-issue-get')):
+    die('gh: Bad Gateway (HTTP 502)')
 if rest == '' and method == 'GET':
     out({'full_name': 'o/r', 'default_branch': 'main', 'owner': {'login': 'o'}})
 elif rest == '/git/ref/heads/main' and method == 'GET':
@@ -431,6 +447,9 @@ MUTANTS = [
      "False:  # closed: .<slug> too"),
     ('hand-closed', 'tickets.py', "m['status'] = label if label in ('done', 'dropped') else (",
      "m['status'] = label if label else ("),
+    ('close-reservation-edit', 'tickets.py',
+     "if ti.normalize(now.get('body')) != ti.normalize(guarded.get('body')):  # final read (T-1181)",
+     'if False:  # final read disabled'),
     ('cloud-refuse', 'ticket_issues.py', "if method != 'GET' and os.path.exists(os.path.join(d, " + "'cloud')):",
      "if False:"),
 ]
@@ -438,7 +457,7 @@ MUTANTS = [
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
          'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
-         'close-remote-plan', 'close-plan-conflict', 'close-local-edit')
+         'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit')
 
 
 def run_cases(here, emit):
@@ -1102,6 +1121,70 @@ def run_cases(here, emit):
             need(it['state'] == 'closed' and 'Local context edit.' in it['body'], (it['state'], it['body']))
             need(not base.exists(), 'the publish base outlived the close')
         case('close-local-edit', c_close_local_edit)
+
+        def c_close_reservation_edit():  # T-1181: a parent edit or failed read during follow-up id reservation
+            P, tp, prows, pdir, h = plan_side('rv', follow='Split the plan loader in two')
+            slug, base = h.parent.name, P / 'runtime' / 'issue-base' / 'T-0001.md'
+            other = 'refs/sdlc/ids/T-0002'  # held by another worker: close collides on it and moves on to T-0003
+            held = json.loads((pdir / 'refs.json').read_text())
+            held[other] = 'another-worker'
+            (pdir / 'refs.json').write_text(json.dumps(held))
+
+            def run_close(arm=None):
+                rc, out, err = tp(P, 'close', slug, '--dry-run', '--reason', 'selftest work finished here')
+                need(rc == 0 and out.strip().splitlines()[-1].startswith('expect '), ('dry run', rc, out, err))
+                digest = out.strip().splitlines()[-1].split(' ', 1)[1]
+                (pdir / 'calls.log').write_text('')
+                if arm:
+                    (pdir / 'arm.json').write_text(json.dumps(arm))
+                try:
+                    return tp(P, 'close', slug, '--reason', 'selftest work finished here', '--ticket', '1',
+                              '--expect', digest)
+                finally:
+                    for f in ('arm.json', 'fail-issue-get'):
+                        (pdir / f).unlink(missing_ok=True)
+
+            def kept(rc, out, err, marks, why):
+                need(rc == 1 and why in err, (rc, out, err))
+                bad = [c for c in writes(pdir) if '/issues' in c[c.index('-X') + 2]]
+                need(not bad, ('a parent PATCH or child issue POST ran', bad))
+                rows, rmap = prows(), json.loads((pdir / 'refs.json').read_text())
+                need(len(rows) == 1 and rows[0]['state'] == 'open' and 'status:claimed' in label_names(rows[0])
+                     and all(k in rows[0]['body'] for k in marks) and '\n## Outcome' not in rows[0]['body'],
+                     ('the parent changed', rows))
+                need(rmap.get(other) == 'another-worker' and 'refs/sdlc/claims/T-0001' in rmap
+                     and 'refs/sdlc/ids/T-0003' not in rmap, ('refs', rmap))
+                got = subprocess.run(['git', 'for-each-ref', '--format=%(refname)', 'refs/sdlc/ids'],
+                                     cwd=str(P.parent), env=env, capture_output=True, text=True).stdout.split()
+                need(got == ['refs/sdlc/ids/T-0001'], ('local id refs', got))
+                need(h.read_text() == local and base.read_text() == based, 'the local handoff or base changed')
+                need(sorted(x.name for x in (P / 'tickets').iterdir()) == names,
+                     ('an archive or a follow-up folder was written', list((P / 'tickets').iterdir())))
+            local, based = h.read_text(), base.read_text()
+            names = sorted(x.name for x in (P / 'tickets').iterdir())
+            # control: an edit before reservation is the T-1178 refusal; nothing is reserved
+            rc, out, err = run_close({'on': 'issue-get', 'nth': 2, 'do': 'edit',
+                                      'text': '\n## Implementation plan\nEARLY-EDIT\n'})
+            kept(rc, out, err, ['EARLY-EDIT'], 'changed while close ran')
+            need(not [c for c in writes(pdir)], ('the early refusal wrote', writes(pdir)))
+            rc, out, err = run_close({'on': 'ids-post', 'do': 'edit', 'text': 'RESERVATION-EDIT\n'})
+            kept(rc, out, err, ['EARLY-EDIT', 'RESERVATION-EDIT'], 'changed while close reserved')
+            need('rerun' in err and 'T-0003' in err, err)
+            rc, out, err = run_close({'on': 'ids-post', 'do': 'fail'})
+            kept(rc, out, err, ['EARLY-EDIT', 'RESERVATION-EDIT'], 'could not read issue #1 again')
+            rc, out, err = run_close()  # a clean retry closes the newer plan once, with one follow-up
+            need(rc == 0, ('retry', rc, out, err))
+            rows = prows()
+            need(len(rows) == 2 and issue_id(rows[1]) == 'T-0003' and rows[1]['state'] == 'open', rows)
+            body = rows[0]['body']
+            need(rows[0]['state'] == 'closed' and 'EARLY-EDIT' in body and 'RESERVATION-EDIT' in body
+                 and body.count('\n## Outcome') == 1 and 'T-0003' in (outcome_of(body) or ''), body)
+            done = (P / 'tickets' / ('.' + slug) / 'handoff.md').read_text()
+            need('RESERVATION-EDIT' in done and done.count('\n## Outcome') == 1, done)
+            rmap = json.loads((pdir / 'refs.json').read_text())
+            need(rmap.get(other) == 'another-worker' and 'refs/sdlc/ids/T-0003' in rmap
+                 and 'refs/sdlc/claims/T-0001' not in rmap, rmap)
+        case('close-reservation-edit', c_close_reservation_edit)
     return fails
 
 
