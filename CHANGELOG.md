@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.70] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-70.md](docs/reports/2026-12-20-release-1-0-70.md)
+
+Marketplace release: `sdlc` 1.12.2; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. A close that reserves a follow-up id keeps a plan edited on GitHub meanwhile, and anchor rows without outer pipes pass the example check.
+
 ### Fixed
 
 - `sdlc`: `tickets.py close --ticket` reads the issue again after reserving the follow-up id, so a plan edited on GitHub during the reservation is no longer overwritten: an edit or a failed read refuses before any issue write, deletes only this attempt's id refs, keeps the claim, and asks for a rerun (T-1181, #381).
