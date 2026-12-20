@@ -1404,3 +1404,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/tickets.py (cmd_close, the `unreserve` failure path): no case or probe forces a ref-delete failure, so the "names the ref with the delete command" message (Do #3) was read, not run.
 - decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion.
+
+## T-1183: sdlc: onboard writes a root block that matches the session mode (2026-12-20)
+
+- decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory.
+- decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no settings file, `setup --init --mode live` writes a factory block, because Codex writes no settings and the block has no other mode source (documented in the builder report).

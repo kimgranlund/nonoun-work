@@ -3,7 +3,7 @@ id: T-1183
 issue: 395
 title: "sdlc: onboard writes a root block that matches the session mode"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -42,3 +42,14 @@ Wanted shape:
 
 ## Constraints
 Local checks only, in temporary repositories; never run setup with writes in this checkout. Keep the factory block byte-identical. Keep the talk block's byte-equality check (`check.py` item 62) passing.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 4a9a161b7f01
+- Changed: see commits
+- Commits: 374e67b T-1183: onboard renders the root block for the declared session mode; dfc477e T-1183: record lane T-1183-t1183
+- Check: 1 selftest with a case per mode, plain setup keeps the mode, factory byte-identical control, check ...: pass
+- Check: 2 `setup --dry-run` in this repository shows no root block change: pass
+- Check: 3 check.py, docs_check.py, check-packaging.py, `check.sh --changed`, CHANGELOG: pass
+- Follow-up: decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no... -> notes.md

@@ -5,11 +5,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1183 | [1183-mode-aware-root-block](https://github.com/kimgranlund/nonoun-work/issues/395) | sdlc: onboard writes a root block that matches the session mode | feature | L2 | P2 | none | 🟡 claimed |
 | T-1184 | [1184-protect-reacquired-local-id](https://github.com/kimgranlund/nonoun-work/issues/494) | bug: sdlc: preserve another worktree’s ID when close rolls back | bug | L2 | P2 | none | 🔵 ready |
 | T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🔵 ready |
 
-Closed: 1143 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1144 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -17,11 +16,10 @@ Closed: 1143 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1184 bug: sdlc: preserve another worktree’s ID when close rolls back (1184-protect-reacquired-local-id)
   - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup)
-- claimed: 1
-  - T-1183 sdlc: onboard writes a root block that matches the session mode (1183-mode-aware-root-block), claimed by nonoun-author 2026-12-20
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1143
+- done: 1144
 - dropped: 31
 
 ## Open follow-ups
@@ -29,3 +27,5 @@ Closed: 1143 done, 31 dropped (git log or .NNNN-* folders)
 - decide: the plugin rule goes past the plan's contract row (`second segment, else repo`): `plugins/sdlc/scripts/digest.py:199-207` also tries the first title segment, then the Contents row's leading `` `plugin`: ``. Each step reads a named source and is checked against the real plugin directory names, so it is sourced, not a guess. A plan edit would record it: the plan table still says second segment only. (from T-1170: sdlc: digest.py collects a period of releases as JSON (2026-12-19))
 - decide: plugins/sdlc/scripts/tickets.py (cmd_close, the `unreserve` failure path): no case or probe forces a ref-delete failure, so the "names the ref with the delete command" message (Do #3) was read, not run. (from T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20))
 - decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion. (from T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20))
+- decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory. (from T-1183: sdlc: onboard writes a root block that matches the session mode (2026-12-20))
+- decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no settings file, `setup --init --mode live` writes a factory block, because Codex writes no settings and the block has no other mode source (documented in the builder report). (from T-1183: sdlc: onboard writes a root block that matches the session mode (2026-12-20))
