@@ -75,6 +75,7 @@
 - [Release 1.0.63](reports/2026-12-19-release-1-0-63.md): T-1161 and T-1162, the Codex-planned issues #361 and #362; `code-projects` 0.4.4.
 - [Release 1.0.64](reports/2026-12-19-release-1-0-64.md): T-1163, T-1164 and T-1165; the talk block in onboarded repos' root `AGENTS.md`, anchor examples shipped; `sdlc` 1.8.4.
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
+- [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.62](reports/2026-12-19-release-1-0-62.md): T-1159 and T-1160, the Codex-planned issues #359 and #360; `sdlc` 1.8.3, `code-projects` 0.4.3.
 - [Release 1.0.61](reports/2026-12-19-release-1-0-61.md): T-1152 to T-1158, the Codex-planned issues #352 to #354, two docs-structure fixes and two follow-ups; `sdlc` 1.8.2, `code-projects` 0.4.2, `design` 0.15.1, `dev-tools` 0.6.2.
 - [Release 1.0.60](reports/2026-12-19-release-1-0-60.md): T-1144 to T-1151, the Codex-planned issues #345 to #349 and two verifier-note defects; `sdlc` 1.8.1, `dev-tools` 0.6.1, `code-projects` 0.4.1.
