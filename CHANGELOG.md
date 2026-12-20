@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `scripts/context_review.py selftest` passes again: `sdlc:anchors` and `code-projects:transfer` have their 2 positive and 1 near-miss probe, and `check.sh` runs the selftest as the fast job `context_review`, so a new model-invocable skill without probes fails the release fast job (T-1174).
+
 ## [1.0.66] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-66.md](docs/reports/2026-12-19-release-1-0-66.md)
