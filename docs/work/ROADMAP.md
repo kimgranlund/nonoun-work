@@ -6,18 +6,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1166 | [1166-verify-style-anchor-path](https://github.com/kimgranlund/nonoun-work/issues/366) | chore: sdlc: verify anchor access from the Claude output style | chore | L2 | P2 | none | 🟡 claimed |
-| T-1168 | [1168-validate-anchor-table-rows](https://github.com/kimgranlund/nonoun-work/issues/368) | bug: sdlc: catch extra anchor rows and empty examples | bug | L1 | P3 | none | 🟡 claimed |
 
-Closed: 1127 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1128 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1166 chore: sdlc: verify anchor access from the Claude output style (1166-verify-style-anchor-path), claimed by nonoun-author 2026-12-19
-  - T-1168 bug: sdlc: catch extra anchor rows and empty examples (1168-validate-anchor-table-rows), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1127
+- done: 1128
 - dropped: 31

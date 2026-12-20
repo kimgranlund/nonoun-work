@@ -3,7 +3,7 @@ id: T-1168
 issue: 368
 title: "bug: sdlc: catch extra anchor rows and empty examples"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -60,3 +60,12 @@ level: L1
 
 ## Constraints
 Keep the change in the SDLC checker and its tests. No runtime Markdown dependency, change to the canonical set, or redesign of the examples. The live host verification is separate.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 7b508c7d89e9
+- Changed: see commits
+- Commits: b08ad40 T-1168: item 63 counts every table row and rejects empty examples; b92c948 T-1168: record lane T-1168-t1168
+- Check: 1 Both mutations fail independently. The original 20-row table passes.: pass
+- Check: 2 The new regression fixtures detect the old behavior and preserve existing controls.: pass
+- Check: 3 The changed-file suite and whitespace check pass.: pass
