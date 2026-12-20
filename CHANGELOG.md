@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `dispatch.py record` keeps the fail of a verifier resumed to a pass: it reads the sub-agent transcript's turn-ending `verifier <status> <path>` lines, saves each earlier fail as `verifier-<level>-fail-<k>.md` beside the result, and names it in an `earlier_fails` field on the pass row, which `digest.py`'s verifier source reads as a fail before the pass; single-turn and fresh-second-attempt records are unchanged (T-1176).
+
 ## [1.0.67] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-67.md](docs/reports/2026-12-19-release-1-0-67.md)

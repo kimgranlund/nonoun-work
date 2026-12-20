@@ -363,14 +363,21 @@ def rel_to(path, tops):
 
 
 def from_verifiers(repo, main, tids, folders, tops, unknown):
-    """A verifier fail followed by a pass on one ticket: what the first attempt missed, from its result file."""
+    """A verifier fail followed by a pass on one ticket: what the first attempt missed, from its result file (a separate attempt,
+    or an earlier_fails entry on the pass row of a verifier resumed after the fail, T-1176)."""
     out = []
     for tid in tids:
         rec = records_for(repo, main, folders[tid]) if folders.get(tid) else None
         if not rec:
             unknown.append('learnings.verifier[%s]' % tid)
             continue
-        rows = sorted((r for r in jsonl(os.path.join(rec, 'runs.jsonl')) if r.get('role') == 'verifier'), key=lambda r: r.get('ts') or '')
+        rows = []
+        for r in sorted((r for r in jsonl(os.path.join(rec, 'runs.jsonl')) if r.get('role') == 'verifier'), key=lambda r: r.get('ts') or ''):
+            # T-1176: a verifier resumed from a fail to a pass keeps the fail beside its pass row (dispatch.py record, earlier_fails)
+            for ef in r.get('earlier_fails') or []:
+                if isinstance(ef, dict) and ef.get('file'):
+                    rows.append({'ts': ef.get('ts') or r.get('ts'), 'level': r.get('level'), 'file': ef['file']})
+            rows.append(r)
         seen = []
         for r in rows:
             text = read(os.path.join(rec, r['file'])) if r.get('file') else None
@@ -1143,6 +1150,28 @@ def selftest(fixture=None):
         check('(t10) public is false for evidence under a git-ignored path (.sdlc/runtime/), true for a tracked path or a URL',
               pub.get('.sdlc/runtime/tasks/0001-alpha/verifier-L1.md') is False and pub.get('docs/work/NOTES.md') is True
               and all(l['public'] for l in L if l['evidence'].startswith('http')), pub)
+        # T-1176: one verifier resumed from a fail to a pass keeps the fail beside its pass row (earlier_fails), not as a second attempt
+        rtop = os.path.join(tmp, 'resumed')
+        rdir = os.path.join(rtop, '.sdlc', 'runtime', 'tasks', '0007-gamma')
+        os.makedirs(rdir)
+        for nm, txt in (('verifier-L1-fail-1.md', '## Verdict\nfail\n\n## For the next attempt\nplan defect: the results were not posted yet. Post them.\n'),
+                        ('verifier-L1.md', '## Verdict\npass\n')):
+            with open(os.path.join(rdir, nm), 'w', encoding='utf-8') as f:
+                f.write(txt)
+
+        def resumed(row):
+            with open(os.path.join(rdir, 'runs.jsonl'), 'w', encoding='utf-8') as f:
+                f.write(json.dumps(row) + '\n')
+            return from_verifiers(rtop, None, ['T-0007'], {'T-0007': rdir}, [rtop], [])
+        got = resumed({'ts': '2026-01-05T09:00:00Z', 'role': 'verifier', 'level': 'L1', 'file': 'verifier-L1.md',
+                       'earlier_fails': [{'file': 'verifier-L1-fail-1.md', 'ts': '2026-01-05T08:50:00Z'}]})
+        check('(t1b) a verifier resumed from a fail to a pass: one learning from the kept fail, at its stamp, quoting what it missed',
+              [(l['evidence'], l['at'], l['mechanism']) for l in got]
+              == [('.sdlc/runtime/tasks/0007-gamma/verifier-L1-fail-1.md:5', '2026-01-05T08:50:00Z', 'plan defect')]
+              and 'results were not posted yet' in got[0]['observation'], got)
+        got = resumed({'ts': '2026-01-05T09:00:00Z', 'role': 'verifier', 'level': 'L1', 'file': 'verifier-L1.md'})
+        check('(t1c) negative control: the same pass row with no earlier_fails yields no learning', got == [], got)
+
         check('(t8) a downgraded fix: a closed issue with no ticket id is mitigated, not fixed',
               (iss.get('24') or {}).get('status') == 'mitigated', iss.get('24'))
         e = collect(top, datetime.date(2026, 1, 3), datetime.date(2026, 1, 3), gh=fake, tz=utc)
