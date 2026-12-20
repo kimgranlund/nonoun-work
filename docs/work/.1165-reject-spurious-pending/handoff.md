@@ -3,7 +3,7 @@ id: T-1165
 issue: 365
 title: "bug: design: reject exit 3 when no browser checks remain"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -109,3 +109,14 @@ fi
 
 ## Constraints
 Keep the fix in `scripts/test-design-browser.sh`. No production behavior changes, timeout increases or blanket retries.
+
+## Outcome
+
+2026-12-19 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: b9f3ff096cc3
+- Changed: see commits
+- Commits: 79a242b T-1165: recovery rejects exit 3 with nothing pending; fef58ad T-1165: record lane T-1165-t1165
+- Check: 1 The seven-case probe passes and the new fixture detects a missing guard: pass
+- Check: 2 The harness and changed-file checks pass with the production runner, deadline arithmetic, host ti...: pass
+- Check: 3 Plan gate: reproduction fails before and the probe passes after, genuine partial exit 3 then exit...: pass
+- Check: 4 Plan gate: suite detects the old behavior and the restored suite exits 0 with stall, deadline, in...: pass
+- Check: 5 Plan gate: check-design selects and passes @repo, shellcheck and git diff --check clean, tested r...: pass
