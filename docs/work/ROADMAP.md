@@ -5,11 +5,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1178 | [1178-protect-remote-plan-on-close](https://github.com/kimgranlund/nonoun-work/issues/378) | bug: sdlc: preserve newer GitHub plans when closing tickets | bug | L2 | P2 | none | 🟡 claimed |
 | T-1179 | [1179-enforce-anchor-lookup-routes](https://github.com/kimgranlund/nonoun-work/issues/379) | bug: sdlc: detect broken anchor routes and document fallback | bug | L2 | P2 | none | 🔵 ready |
 | T-1180 | [1180-decouple-anchor-example-fixture](https://github.com/kimgranlund/nonoun-work/issues/380) | bug: sdlc: allow valid edits to anchor example wording | bug | L1 | P3 | none | 🔵 ready |
 
-Closed: 1138 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1139 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -17,11 +16,10 @@ Closed: 1138 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1179 bug: sdlc: detect broken anchor routes and document fallback (1179-enforce-anchor-lookup-routes)
   - T-1180 bug: sdlc: allow valid edits to anchor example wording (1180-decouple-anchor-example-fixture)
-- claimed: 1
-  - T-1178 bug: sdlc: preserve newer GitHub plans when closing tickets (1178-protect-remote-plan-on-close), claimed by nonoun-author 2026-12-20
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1138
+- done: 1139
 - dropped: 31
 
 ## Open follow-ups

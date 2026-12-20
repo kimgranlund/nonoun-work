@@ -1379,3 +1379,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: redck.py deviations printed no process deviation lines; no (red) criteria in the handoff.
 - note: plugins/sdlc/scripts/dispatch.py:181 docs the earlier_fails field inside the record doc block; no separate factory doc line was added, which the handoff made optional ("if it needs a line").
+
+## T-1178: bug: sdlc: preserve newer GitHub plans when closing tickets (2026-12-20)
+
+- note: tickets claimed before this change have no publish base, so a close where handoff and issue differ refuses until `tickets.py push <id>`. This repo's in-flight tickets are affected, T-1178 included: the main checkout has no `.sdlc/runtime/issue-base/`. The refusal is by design and documented at `docs/specs/doc-standards/work-items.md:58`.
+- note: the "changed while close ran" recheck at `plugins/sdlc/scripts/tickets.py:4873` has no selftest case. The criteria do not require one.
+- note: the handoff asks to post the tested SHA and probe output to issue #378. The builder left this undone (outward-facing).

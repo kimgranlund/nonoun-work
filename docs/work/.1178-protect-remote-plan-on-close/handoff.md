@@ -3,7 +3,7 @@ id: T-1178
 issue: 378
 title: "bug: sdlc: preserve newer GitHub plans when closing tickets"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -94,3 +94,15 @@ level: L2
 
 ## Constraints
 Run tests only against disposable repositories and the fake GitHub service. Preserve local work and existing claim, status and archival semantics. Do not modify closed issues, historical records or live refs for the reproduction.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 010c023b14d9
+- Changed: see commits
+- Commits: df5be68 T-1178: tickets.py close keeps a newer GitHub plan or refuses before any write; a017c6e T-1178: record lane T-1178-t1178
+- Check: 1 A newer remote plan survives close or closure refuses safely: pass
+- Check: 2 Conflicting changes and preview modes produce no unintended writes; a reconciled retry closes once: pass
+- Check: 3 Issue-store and file-store tests pass with the regression included: pass
+- Follow-up: note: tickets claimed before this change have no publish base, so a close... -> notes.md
+- Follow-up: note: the "changed while close ran" recheck at... -> notes.md
+- Follow-up: note: the handoff asks to post the tested SHA and probe output to issue #378 -> notes.md
