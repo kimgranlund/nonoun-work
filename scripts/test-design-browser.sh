@@ -147,6 +147,7 @@ recover() {
     grep -vxFf "$T/$2.new" "$pend" >"$pend.next"; mv "$pend.next" "$pend"
     case $rc in
       0 | 3) [ "$new" -gt 0 ] || { echo "recover: stall: call $i exited $rc and passed no pending id" >>"$ev"; return 1; }
+        [ $rc != 3 ] || [ -s "$pend" ] || { echo "recover: call $i exited 3 with no ids pending" >>"$ev"; return 1; }
         [ $rc = 3 ] || [ ! -s "$pend" ] || { echo "recover: call $i exited 0 with ids still pending" >>"$ev"; return 1; } ;;
       *) echo "recover: call $i exited $rc (124: the host ended it; want 0 or 3)" >>"$ev"; return 1 ;;
     esac
@@ -209,6 +210,11 @@ check "summary after the window: exit 1, the killed check interrupted, the rest 
 printf '%s\n' '#!/usr/bin/env bash' 'echo "design browser gate: 0 checks, 0 failed, 0s"' 'echo "left: stalled"' 'exit 3' >"$T/stall-gate.sh"
 GATE="$T/stall-gate.sh"; recover "$T/r1" stall; rc=$?; GATE=$gate
 check "a stalled recovery (exit 3, nothing passed) fails at its first call with diagnostics" '[ $rc = 1 ] && grep -q "^recover: stall: call 1 exited 3" "$T/stall.calls" && [ "$(grep -c "^call " "$T/stall.calls")" = 1 ] && grep -q "^call 1: evidence: exit 3 .*first start: none" "$T/stall.calls" && cmp -s "$T/stall.pending" <(grep -vxFf "$T/stall.ok" "$T/ids")' "$T/stall.calls"
+# Negative control: a gate that passes every pending id and still exits 3 (more work, none left) fails the recovery at its
+# first call, with no second call.
+printf '%s\n' '#!/usr/bin/env bash' "while read -r id; do echo \"ok   stub (0s) [\$id]\"; done <\"$T/spurious.pending\"" 'exit 3' >"$T/spurious-gate.sh"
+( GATE="$T/spurious-gate.sh"; recover "$T/r1" spurious ); rc=$?
+check "a spurious exit 3 with no ids pending fails at its first call" '[ $rc = 1 ] && grep -q "^recover: call 1 exited 3 with no ids pending" "$T/spurious.calls" && [ "$(grep -c "^call " "$T/spurious.calls")" = 1 ] && [ ! -s "$T/spurious.pending" ]' "$T/spurious.calls"
 recover "$T/r1" w; rc=$?
 check "calls with --window finish the pending work, each passing a new id, within the pending budget" '[ $rc = 0 ]' "$T/w.calls"
 gate --results "$T/r1" --summary >"$T/s.out" 2>&1; rc=$?
