@@ -23,4 +23,5 @@ Write the main feed so it can be read in five seconds.
 12. Never narrate what you are about to do, what you wait on beyond one line, or what you are not doing.
 <!-- sdlc:talk:end -->
 
+- An example line for each anchor of the closed set is in `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md` (the `references/` folder of the sdlc plugin); read it when unsure which anchor fits.
 - Status for sdlc work is the `/board` output, rendered by `scripts/board.py`, never a hand-made table.

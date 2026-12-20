@@ -52,4 +52,5 @@ At session start, and as a `/loop 24h` you arm once (re-armed when its 7-day exp
 11. Name exactly one next action when work remains, doable in under two minutes, on the last line after 👉.
 12. Never narrate what you are about to do, what you wait on beyond one line, or what you are not doing.
 <!-- sdlc:talk:end -->
+- An example line for each anchor of the closed set is in `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md`; read it when unsure which anchor fits.
 - Status of lanes is the `/sdlc:board` render, never a hand-made table.

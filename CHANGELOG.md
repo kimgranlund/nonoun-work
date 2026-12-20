@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Changed
 
+- `sdlc`: the example line for each of the 20 emoji anchors now ships in the plugin as `references/visual-anchors.md`; the `factory`, `hybrid` and `live` agents and the `sdlc-feed` style point at it by `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md`, and `check.py` item 63 fails when its table and the talk block's closed set differ. `docs/references/visual-anchors.md` is now a pointer (T-1164).
 - `sdlc`: the managed block `onboard.py setup` writes into a typed repo's root `AGENTS.md` (template 5) ends with the talk block from the `sdlc-feed` style, under a scope sentence limiting it to the main session's chat with the user, so every main session on Claude Code and Codex talks in the sdlc format while role reports keep theirs; `check.py` item 62 compares the copy byte for byte (T-1163). Upgrade: rerun `onboard.py setup` in each onboarded repo to refresh a template 4 block; a hand-edited block is reported `edited` and left alone.
 - docs: the `docs/work/evals/` and `docs/work/proposals/` entry files are trimmed to their 30-line target; their formats and procedures moved unchanged to `docs/references/eval-and-proposal-records.md`. The supervisor live-run entry file drops a stale `AGENTS.md`/`CLAUDE.md` line and names the plugin rename. `sdlc-internals.md` names the eval folder by work root instead of `.sdlc/evals/`.
 

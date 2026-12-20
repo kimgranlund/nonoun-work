@@ -20,6 +20,8 @@ The talk block's rule 3 names the closed emoji set with one-word meanings. The e
 
 Outcome metric: sessions outside this repository that can read an example line per anchor, before: 0.
 
+Files: `.claude/agents/nonoun-author.md` (its pointer to the moved example table)
+
 ## Acceptance criteria
 - [ ] The example table has one home inside `plugins/sdlc/`, and `docs/references/visual-anchors.md` points to it or is removed with its links repaired.
 - [ ] A session agent and the `sdlc-feed` style in a consumer repo can reach it by a path that resolves on Claude; Codex reach is stated as verified or unverified.

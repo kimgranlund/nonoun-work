@@ -66,3 +66,4 @@ A live session records few runs, so its report holds mostly CI and machine findi
 11. Name exactly one next action when work remains, doable in under two minutes, on the last line after 👉.
 12. Never narrate what you are about to do, what you wait on beyond one line, or what you are not doing.
 <!-- sdlc:talk:end -->
+- An example line for each anchor of the closed set is in `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md`; read it when unsure which anchor fits.
