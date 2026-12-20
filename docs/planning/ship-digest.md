@@ -42,7 +42,7 @@ The reviewer's round 1 notes, verbatim, all five kept in part:
 | `/board` | The live task table | Finished, released work only |
 | `fleet-retro` | Waste and stalls across repos, ranked by cost, filed as tickets | One repo's shipped work and its learnings, for reading |
 
-Host (default, to confirm): the collector is an sdlc script, because the data is sdlc's (tickets, `runs.jsonl`, release reports, lanes); the page is a design skill, because it shares the page kit with `explore-variants` and `fill-worksheet`. The JSON below is the only seam: the design skill never reads `.sdlc/`.
+Host (maintainer, 2026-12-19): the collector is an sdlc script, because the data is sdlc's (tickets, `runs.jsonl`, release reports, lanes); the page is a design skill, because it shares the page kit with `explore-variants` and `fill-worksheet`. The JSON below is the only seam: the design skill never reads `.sdlc/`.
 
 ## The JSON contract
 
@@ -107,14 +107,14 @@ Rules:
 1. A row with no evidence pointer is deleted, not repaired by guessing (the retro's G1 gate).
 2. `fixed` names a commit or ticket; without one the status is `mitigated` or `open`.
 3. A cost or count in a learning comes from a record (the retro's G3 gate); an estimate says so.
-4. The digest only reads and links. Filing a learning as a ticket stays with `fleet-retro` and `review-traces`.
+4. The digest files nothing. Its per-learning form records "Ticket it" or "Not needed" and a note as JSON; filing from it stays with `fleet-retro` and `review-traces`.
 
 ## The shared page kit
 
 `fill-worksheet`'s `feedback.js` (97 lines) is adapted from `explore-variants`' (462 lines), and its SKILL.md says fixes are ported by hand. A third skill would make three copies. Plan:
 
 1. One home, `plugins/design/shared/page-kit/`: the theme tokens (`--fb-*` and their fallbacks), the draft store keyed by page id and round, the revision hold and apply, the overall block, copy with the clipboard fallback, clear and preview.
-2. Each skill keeps its own part: `explore-variants` the verdicts, aspects and Compare dialog; `fill-worksheet` its field widgets; the digest no form at first (an open point below).
+2. Each skill keeps its own part: `explore-variants` the verdicts, aspects and Compare dialog; `fill-worksheet` its field widgets; the digest one form per learning: "Ticket it" or "Not needed" plus a note, copied as JSON (maintainer, 2026-12-19). Filing from that JSON stays with `fleet-retro` and `review-traces`.
 3. A sync script writes generated copies into each skill's `assets/` with a generated-file header, so each skill still ships alone. A check in `check-design.sh` byte-compares each copy with the home and fails on drift, with a negative control.
 
 How much of the 97 lines is really common is unmeasured; the first ticket measures it before moving anything.
@@ -123,8 +123,6 @@ How much of the 97 lines is really common is unmeasured; the first ticket measur
 
 | Point | Default until decided |
 |---|---|
-| Host split (sdlc collector, design page) | as above |
-| A feedback form on the digest (for example "ticket it" or "not needed" per learning) | none; the page only reads |
 | A week period: round 1 said the clock needs a day-by-day zoom; no week layout was tried | the clock becomes one row per day; unconfirmed |
 | A day with one small release, or with no learnings | sections with nothing to show collapse to one line naming where the collector looked; unconfirmed |
 | Cost figures | shown with "estimated" while `cost_estimated` is true |
@@ -136,4 +134,4 @@ Not filed. Each fits a solo lane.
 1. design, L2: measure the common part of the two feedback modules, move it to `shared/page-kit/`, generate the copies, add the drift check with a negative control.
 2. sdlc, L2: `digest.py collect` prints the contract above for a window, with a selftest on a fixture repo and `unknown` for every unread field.
 3. sdlc, L2: the learning candidates from the six sources, with the record and its rules, in the same script.
-4. design, L2: a `ship-digest` skill that renders the version 1 page from the JSON with the page kit, and a check (no script errors, no sideways overflow at 390 px, every link present in the JSON).
+4. design, L2: a `ship-digest` skill that renders the version 1 page from the JSON with the page kit and the per-learning form, and a check (no script errors, no sideways overflow at 390 px, every link present in the JSON).
