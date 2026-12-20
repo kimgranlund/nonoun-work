@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- Release CI drops the `design-browser` job (about 80% of a run's job-seconds); the design browser suite runs locally before each tag, as a new step in `docs/references/release.md` (`scripts/check-design-browser.sh` in bounded calls) with a `design browser suite (local)` row in the release report. The `check` job stays (T-1175).
+
 ### Fixed
 
 - `sdlc`: `scripts/context_review.py selftest` passes again: `sdlc:anchors` and `code-projects:transfer` have their 2 positive and 1 near-miss probe, and `check.sh` runs the selftest as the fast job `context_review`, so a new model-invocable skill without probes fails the release fast job (T-1174).
