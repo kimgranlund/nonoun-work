@@ -6,7 +6,11 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+<<<<<<< HEAD
 - `sdlc`: `tickets.py close --ticket` reads the issue again after reserving the follow-up id, so a plan edited on GitHub during the reservation is no longer overwritten: an edit or a failed read refuses before any issue write, deletes only this attempt's id refs, keeps the claim, and asks for a rerun (T-1181, #381).
+=======
+- `sdlc`: `check.py` item 63's blank-example control gives a blanked last cell its closing pipe when the row has none, so a row written without outer pipes or with only a leading pipe keeps four cells and still triggers the empty-example diagnostic; all eight pipe layout and wording combinations are tested (T-1182, #382).
+>>>>>>> main
 
 ## [1.0.69] - 2026-12-20
 
