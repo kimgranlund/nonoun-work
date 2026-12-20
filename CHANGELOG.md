@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `tickets.py close` keeps a plan edited on GitHub after the claim: it keeps a per-checkout base of the published handoff, adopts an issue-only edit, and refuses before any write (close, `--dry-run`, `--preflight`) when both copies changed or no base exists, with steps to reconcile; the read-back now needs the brief and exactly one Outcome (T-1178, #378).
+
 ## [1.0.68] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-68.md](docs/reports/2026-12-20-release-1-0-68.md)
