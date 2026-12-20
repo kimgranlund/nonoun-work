@@ -5,19 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1179 | [1179-enforce-anchor-lookup-routes](https://github.com/kimgranlund/nonoun-work/issues/379) | bug: sdlc: detect broken anchor routes and document fallback | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1140 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1141 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1179 bug: sdlc: detect broken anchor routes and document fallback (1179-enforce-anchor-lookup-routes), claimed by nonoun-author 2026-12-20
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1140
+- done: 1141
 - dropped: 31
 
 ## Open follow-ups

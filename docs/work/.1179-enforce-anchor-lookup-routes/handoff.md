@@ -3,7 +3,7 @@ id: T-1179
 issue: 379
 title: "bug: sdlc: detect broken anchor routes and document fallback"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -57,3 +57,14 @@ level: L2
 
 ## Constraints
 No new runtime dependency, additional example table, consumer cache path or permission expansion. Keep the work local to route validation, tests and guidance. Existing live evidence applies only to the tested copy. No new paid calls are required for the local regression tests.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5e3bdff858ae
+- Changed: see commits
+- Commits: 0623960 T-1179: check.py item 63 checks the anchor lookup routes; 93351b6 T-1179: record lane T-1179-t1179
+- Check: 1 All three previously missed mutations fail independently in the SDLC checker: pass
+- Check: 2 The clean style and agent routes remain valid, with a single table and no change to the shared ta...: pass
+- Check: 3 The skill and reference explain failure handling and route differences, and local checks pass: pass
+- Follow-up: note: Candidate SHA 062396056, sdlc 1.12.0 per the solo report; the... -> notes.md
+- Follow-up: note: Live host retests style-only read, direct-agent read, missing-file... -> notes.md

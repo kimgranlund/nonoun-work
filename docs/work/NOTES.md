@@ -1389,3 +1389,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1180: bug: sdlc: allow valid edits to anchor example wording (2026-12-20)
 
 - note: process deviation: redck.py deviations was not run, so the time budget went to the factory-requested controls. #1's failing-first order was shown directly on the base tree.
+
+## T-1179: bug: sdlc: detect broken anchor routes and document fallback (2026-12-20)
+
+- note: Candidate SHA 062396056, sdlc 1.12.0 per the solo report; the builder report says "uncommitted" but the commit exists and the tree is clean.
+- note: Live host retests (style-only read, direct-agent read, missing-file control) not run, unverified.
