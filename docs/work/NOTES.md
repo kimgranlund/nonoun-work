@@ -1394,3 +1394,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: Candidate SHA 062396056, sdlc 1.12.0 per the solo report; the builder report says "uncommitted" but the commit exists and the tree is clean.
 - note: Live host retests (style-only read, direct-agent read, missing-file control) not run, unverified.
+
+## T-1182: bug: sdlc: accept anchor rows without a trailing pipe (2026-12-20)
+
+- note: markdown-it-py is not installed on this host, so the rendered-table equivalence part of the repro was skipped.
+- note: redck.py deviations printed no process deviation lines.

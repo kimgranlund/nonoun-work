@@ -3,7 +3,7 @@ id: T-1182
 issue: 382
 title: "bug: sdlc: accept anchor rows without a trailing pipe"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -84,3 +84,13 @@ level: L1
 
 ## Constraints
 Limit the fix to fixture construction and regression coverage. Keep the production parser, published examples and lookup routes unchanged. The renderer is for independent verification only. Add no runtime dependency. This can run in parallel with the ticket-closure fix.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: e8eea06d6327
+- Changed: see commits
+- Commits: b6c2641 T-1182: check.py's blank-example control keeps four cells for rows without outer pipes; f0c72f1 T-1182: record lane T-1182-t1182
+- Check: 1 All eight valid combinations pass without editing the published table: pass
+- Check: 2 Empty and whitespace-only controls target only the fourth cell with correct line and glyph; extra...: pass
+- Follow-up: note: markdown-it-py is not installed on this host, so the rendered-table... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation lines. -> notes.md
