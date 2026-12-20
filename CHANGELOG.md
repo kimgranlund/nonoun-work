@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- Release CI drops the `design-browser` job (about 80% of a run's job-seconds); the design browser suite runs locally before each tag, as a new step in `docs/references/release.md` (`scripts/check-design-browser.sh` in bounded calls) with a `design browser suite (local)` row in the release report. The `check` job stays (T-1175).
+
 ## [1.0.66] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-66.md](docs/reports/2026-12-19-release-1-0-66.md)
