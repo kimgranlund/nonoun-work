@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ship-digest/digest.schema.json",
+  "$comment": "The ship digest's input contract: the object `digest.py collect` prints (docs/planning/ship-digest.md, The JSON contract and The record). Home: plugins/design/skills/ship-digest/references/digest.schema.json. plugins/sdlc/scripts/fixtures/digest.schema.json, the copy for sdlc's collector selftest (not read by it yet), is a byte-for-byte copy written by plugins/design/skills/ship-digest/scripts/schema-copy.mjs; edit the home, never the copy. Null means the collector could not read the field, and unknown[] names it.",
+  "title": "Ship digest",
+  "type": "object",
+  "required": ["schema", "period", "repo", "releases", "tickets", "learnings", "links", "unknown"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "period": {
+      "type": "object",
+      "required": ["kind", "start", "end", "tz"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["day", "week"] },
+        "start": { "$ref": "#/$defs/date" },
+        "end": { "$ref": "#/$defs/date" },
+        "tz": { "type": "string", "pattern": "^[+-][0-9]{2}:[0-9]{2}$" }
+      }
+    },
+    "repo": {
+      "type": "object",
+      "required": ["name", "url"],
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string", "minLength": 1 }, "url": { "type": ["string", "null"] } }
+    },
+    "releases": { "type": "array", "items": { "$ref": "#/$defs/release" } },
+    "tickets": { "type": "array", "items": { "$ref": "#/$defs/ticket" } },
+    "learnings": { "type": "array", "items": { "$ref": "#/$defs/learning" } },
+    "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },
+    "unknown": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$" },
+    "timeOrNull": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] },
+    "release": {
+      "type": "object",
+      "required": ["version", "tag", "tagged_at", "commit", "report_url", "plugins", "tickets", "ci", "local_checks"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "tagged_at": { "$ref": "#/$defs/time" },
+        "commit": { "type": "string", "minLength": 1 },
+        "report_url": { "type": ["string", "null"] },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version"],
+            "additionalProperties": false,
+            "properties": { "name": { "type": "string", "minLength": 1 }, "version": { "type": "string" }, "changed": { "type": "boolean" } }
+          }
+        },
+        "tickets": { "type": "array", "items": { "$ref": "#/$defs/ticketId" } },
+        "ci": { "oneOf": [{ "$ref": "#/$defs/ci" }, { "type": "null" }] },
+        "local_checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "result", "seconds", "sha"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "result": { "type": "string" },
+              "seconds": { "type": ["number", "null"] },
+              "sha": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "required": ["run_id", "url", "conclusion", "started_at", "finished_at", "jobs"],
+      "additionalProperties": false,
+      "properties": {
+        "run_id": { "type": "integer" },
+        "url": { "type": "string", "minLength": 1 },
+        "conclusion": { "type": "string" },
+        "started_at": { "$ref": "#/$defs/time" },
+        "finished_at": { "$ref": "#/$defs/time" },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "seconds", "conclusion"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "seconds": { "type": ["integer", "null"] },
+              "conclusion": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "ticketId": { "type": "string", "pattern": "^T-[0-9]{3,5}$" },
+    "ticket": {
+      "type": "object",
+      "required": ["id", "title", "plugin", "issues", "merge_sha", "lane", "cost"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/ticketId" },
+        "title": { "type": ["string", "null"] },
+        "plugin": { "type": ["string", "null"] },
+        "issues": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "merge_sha": { "type": ["string", "null"] },
+        "lane": {
+          "type": "object",
+          "required": ["opened_at", "landed_at"],
+          "additionalProperties": false,
+          "properties": { "opened_at": { "$ref": "#/$defs/timeOrNull" }, "landed_at": { "$ref": "#/$defs/timeOrNull" } }
+        },
+        "cost": {
+          "type": "object",
+          "required": ["usd", "estimated", "runs"],
+          "additionalProperties": false,
+          "properties": {
+            "usd": { "type": ["number", "null"] },
+            "estimated": { "type": ["boolean", "null"] },
+            "runs": { "type": ["integer", "null"] }
+          }
+        }
+      }
+    },
+    "learning": {
+      "$comment": "The milestone-review record with the fleet retro's marks (docs/planning/ship-digest.md, The record). Keys beyond these are allowed, so the collector can carry its candidate's source.",
+      "type": "object",
+      "required": ["n", "at", "observation", "evidence", "mark", "mechanism", "kind", "status", "change"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "at": { "$ref": "#/$defs/time" },
+        "observation": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "string", "minLength": 1 },
+        "mark": { "enum": ["checked", "unverified"] },
+        "mechanism": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["plugin", "repo", "host", "process"] },
+        "status": { "enum": ["open", "mitigated", "fixed", "accepted"] },
+        "change": { "type": "string", "minLength": 1 }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": ["label", "url", "kind"],
+      "additionalProperties": false,
+      "properties": { "label": { "type": "string", "minLength": 1 }, "url": { "type": "string", "minLength": 1 }, "kind": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

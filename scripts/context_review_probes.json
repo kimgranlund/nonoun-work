@@ -1226,6 +1226,33 @@
    "request": "Explore a few different answers to how we should price this."
   },
   {
+   "id": "design.ship-digest.p1",
+   "set": "positive",
+   "skill": "design:ship-digest",
+   "expected": [
+    "design:ship-digest"
+   ],
+   "request": "Turn today's releases into one page of what shipped and what we learned."
+  },
+  {
+   "id": "design.ship-digest.p2",
+   "set": "positive",
+   "skill": "design:ship-digest",
+   "expected": [
+    "design:ship-digest"
+   ],
+   "request": "Render this digest JSON of last week's releases as a visual page with the learnings."
+  },
+  {
+   "id": "design.ship-digest.n1",
+   "set": "near-miss",
+   "skill": "design:ship-digest",
+   "expected": [
+    "sdlc:board"
+   ],
+   "request": "Show me the live table of tasks that are running right now."
+  },
+  {
    "id": "design.ui-colors.p1",
    "set": "positive",
    "skill": "design:ui-colors",

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The shared page kit (T-1169): the feedback code that explore-variants and fill-worksheet both use has its home in
+// The shared page kit (T-1169): the feedback code that explore-variants, fill-worksheet and ship-digest (T-1172) use has its home in
 // this folder (feedback.css, feedback.js). Each skill ships alone, so each holds a generated copy of the home inside its
 // own assets/feedback.css and assets/feedback.js, between a begin line that names this script and an end line. Edit the
 // home, never a copy, then run this script.
@@ -23,8 +23,10 @@ if (at >= 0 && !args[at + 1]) { console.error('--skills takes a directory'); pro
 const TARGETS = [
   ['feedback.css', 'explore-variants/assets/feedback.css'],
   ['feedback.css', 'fill-worksheet/assets/feedback.css'],
+  ['feedback.css', 'ship-digest/assets/feedback.css'],
   ['feedback.js', 'explore-variants/assets/feedback.js'],
   ['feedback.js', 'fill-worksheet/assets/feedback.js'],
+  ['feedback.js', 'ship-digest/assets/feedback.js'],
 ]
 const HEADER = (name) => `page-kit:begin ${name}: generated from plugins/design/shared/page-kit/${name} by plugins/design/shared/page-kit/sync.mjs. Do not edit here: edit the home and run the script.`
 const marks = (name) => name.endsWith('.css')
