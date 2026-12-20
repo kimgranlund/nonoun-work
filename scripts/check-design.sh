@@ -12,9 +12,12 @@
 #                      list: ui-materials' check.mjs joins ui-colors/scripts/system.mjs); a change to this script
 #                      runs every check; a change to scripts/test-design-browser.sh or scripts/check-design-browser.sh
 #                      runs the @repo check; a change under plugins/design/shared/page-kit/ or to a skill's
-#                      assets/feedback.css or feedback.js runs the @page-kit check
+#                      assets/feedback.css or feedback.js runs the @page-kit check; a change to the digest
+#                      schema's home (skills/ship-digest/references/digest.schema.json), its copy
+#                      (plugins/sdlc/scripts/fixtures/digest.schema.json) or schema-copy.mjs runs @digest-schema
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control;
-#                      @page-kit checks the copies in it against the home in the repository);
+#                      @page-kit checks the copies in it against the home in the repository, @digest-schema
+#                      the home in it against the sdlc copy in the repository);
 #                      the @repo check is not a skill and does not live in the copy, so without --changed it is left
 #                      out with a printed line, not run against the real repository
 #   --jobs N           checks at once (default 4)
@@ -65,8 +68,10 @@ wireframe-review|.|node scripts/check-corpus-graph.mjs
 wireframe-review|.|node scripts/check-implementation-ownership.mjs
 wireframe-review|.|node scripts/check-review-patterns.mjs
 component-variants|.|node scripts/check-build.mjs
+ship-digest|.|node scripts/check.mjs
 @repo|.|bash scripts/test-design-browser.sh
-@page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check'
+@page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check
+@digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.
 SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
@@ -130,6 +135,9 @@ if [ -n "$changed" ]; then
     if printf '%s\n' "$paths" | grep -qE '^plugins/design/(shared/page-kit/|skills/[^/]+/assets/feedback\.(css|js)$)'; then
       want=$(printf '%s\n@page-kit\n' "$want" | sed '/^$/d' | sort -u)
     fi
+    if printf '%s\n' "$paths" | grep -qxE 'plugins/design/skills/ship-digest/(references/digest\.schema\.json|scripts/schema-copy\.mjs)|plugins/sdlc/scripts/fixtures/digest\.schema\.json'; then
+      want=$(printf '%s\n@digest-schema\n' "$want" | sed '/^$/d' | sort -u)
+    fi
   fi
   echo "changed since $changed: ${want:-no design skill}" | tr '\n' ' '; echo
 else
@@ -150,7 +158,7 @@ while IFS='|' read -r skill dir cmd; do
   (
     t=$(date +%s)
     case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
-    [ "$skill" = @page-kit ] && cmd="$cmd --skills $skills"
+    case $skill in @page-kit | @digest-schema) cmd="$cmd --skills $skills" ;; esac
     # shellcheck disable=SC2086
     (cd "$here" && exec $cmd) >"$logs/$n.log" 2>&1
     rc=$?

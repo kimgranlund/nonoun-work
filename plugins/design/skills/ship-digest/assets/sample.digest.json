@@ -1,0 +1,526 @@
+{
+ "schema": 1,
+ "period": {
+  "kind": "day",
+  "start": "2026-12-19",
+  "end": "2026-12-19",
+  "tz": "-08:00"
+ },
+ "repo": {
+  "name": "nonoun-work",
+  "url": "https://github.com/kimgranlund/nonoun-work"
+ },
+ "releases": [
+  {
+   "version": "1.0.62",
+   "tag": "v1.0.62",
+   "tagged_at": "2026-12-19T12:40:46-08:00",
+   "commit": "91576158489a04af6f6efc3daad200f3859b0477",
+   "report_url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.62/docs/reports/2026-12-19-release-1-0-62.md",
+   "plugins": [
+    {
+     "name": "sdlc",
+     "version": "1.8.3",
+     "changed": true
+    },
+    {
+     "name": "code-projects",
+     "version": "0.4.3",
+     "changed": true
+    },
+    {
+     "name": "context",
+     "version": "0.11.0",
+     "changed": false
+    },
+    {
+     "name": "design",
+     "version": "0.15.1",
+     "changed": false
+    },
+    {
+     "name": "dev-tools",
+     "version": "0.6.2",
+     "changed": false
+    },
+    {
+     "name": "brand-design",
+     "version": "0.18.0",
+     "changed": false
+    },
+    {
+     "name": "rsi",
+     "version": "0.3.0",
+     "changed": false
+    }
+   ],
+   "tickets": [
+    "T-1159",
+    "T-1160"
+   ],
+   "local_checks": [
+    {
+     "name": "`python3 scripts/check-packaging.py`",
+     "result": "pass (catalog parity)",
+     "seconds": null,
+     "sha": null
+    },
+    {
+     "name": "`python3 plugins/sdlc/scripts/codex_roles.py generate --check`",
+     "result": "pass (Codex agent definitions verified)",
+     "seconds": null,
+     "sha": null
+    },
+    {
+     "name": "`bash plugins/sdlc/scripts/check.sh` (full)",
+     "result": "75 jobs ok in 520 s on `06bbe20ef`",
+     "seconds": 520.0,
+     "sha": "06bbe20ef"
+    },
+    {
+     "name": "`bash scripts/check-design.sh`",
+     "result": "27 checks, 0 failed, 261 s on `06bbe20ef`",
+     "seconds": 261.0,
+     "sha": "06bbe20ef"
+    },
+    {
+     "name": "Release CI on the tag",
+     "result": "run 50537199131 on `v1.0.62` (`915761584`): green; check job 59 jobs ok (fast tier) and design gate 27/27 in 291 s; design-browser 30/30 in 1444 s",
+     "seconds": null,
+     "sha": "915761584"
+    }
+   ],
+   "ci": {
+    "run_id": 50537199131,
+    "url": "https://github.com/kimgranlund/nonoun-work/actions/runs/50537199131",
+    "conclusion": "success",
+    "started_at": "2026-12-19T20:40:51Z",
+    "finished_at": "2026-12-19T21:05:53Z",
+    "jobs": [
+     {
+      "name": "design-browser",
+      "seconds": 1499,
+      "conclusion": "success"
+     },
+     {
+      "name": "check",
+      "seconds": 362,
+      "conclusion": "success"
+     }
+    ]
+   }
+  },
+  {
+   "version": "1.0.63",
+   "tag": "v1.0.63",
+   "tagged_at": "2026-12-19T14:04:25-08:00",
+   "commit": "3f7b26681f433e319eaafc644eb19f9dd07b9d7b",
+   "report_url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.63/docs/reports/2026-12-19-release-1-0-63.md",
+   "plugins": [
+    {
+     "name": "code-projects",
+     "version": "0.4.4",
+     "changed": true
+    },
+    {
+     "name": "sdlc",
+     "version": "1.8.3",
+     "changed": false
+    },
+    {
+     "name": "context",
+     "version": "0.11.0",
+     "changed": false
+    },
+    {
+     "name": "design",
+     "version": "0.15.1",
+     "changed": false
+    },
+    {
+     "name": "dev-tools",
+     "version": "0.6.2",
+     "changed": false
+    },
+    {
+     "name": "brand-design",
+     "version": "0.18.0",
+     "changed": false
+    },
+    {
+     "name": "rsi",
+     "version": "0.3.0",
+     "changed": false
+    }
+   ],
+   "tickets": [
+    "T-1161",
+    "T-1162"
+   ],
+   "local_checks": [
+    {
+     "name": "`python3 scripts/check-packaging.py`",
+     "result": "pass (catalog parity, identity)",
+     "seconds": null,
+     "sha": null
+    },
+    {
+     "name": "`python3 plugins/sdlc/scripts/codex_roles.py generate --check`",
+     "result": "pass (Codex agent definitions verified)",
+     "seconds": null,
+     "sha": null
+    },
+    {
+     "name": "`bash plugins/sdlc/scripts/check.sh` (full)",
+     "result": "75 jobs ok in 471 s on `e604645a2`",
+     "seconds": 471.0,
+     "sha": "e604645a2"
+    },
+    {
+     "name": "`bash scripts/check-design.sh`",
+     "result": "27 checks, 0 failed, 253 s on `e604645a2`",
+     "seconds": 253.0,
+     "sha": "e604645a2"
+    },
+    {
+     "name": "Release CI on the tag",
+     "result": "run 50545513387 on `v1.0.63` (`3f7b26681`): green; check job 59 jobs ok (fast tier) and design gate 27/27 in 225 s; design-browser 30/30 in 1445 s",
+     "seconds": null,
+     "sha": "3f7b26681"
+    }
+   ],
+   "ci": {
+    "run_id": 50545513387,
+    "url": "https://github.com/kimgranlund/nonoun-work/actions/runs/50545513387",
+    "conclusion": "success",
+    "started_at": "2026-12-19T22:04:30Z",
+    "finished_at": "2026-12-19T22:29:39Z",
+    "jobs": [
+     {
+      "name": "check",
+      "seconds": 291,
+      "conclusion": "success"
+     },
+     {
+      "name": "design-browser",
+      "seconds": 1507,
+      "conclusion": "success"
+     }
+    ]
+   }
+  },
+  {
+   "version": "1.0.64",
+   "tag": "v1.0.64",
+   "tagged_at": "2026-12-19T17:34:58-08:00",
+   "commit": "dce87822f362d3182cb65980fa5bf40d3bf75d16",
+   "report_url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.64/docs/reports/2026-12-19-release-1-0-64.md",
+   "plugins": [
+    {
+     "name": "sdlc",
+     "version": "1.8.4",
+     "changed": true
+    },
+    {
+     "name": "context",
+     "version": "0.11.0",
+     "changed": false
+    },
+    {
+     "name": "design",
+     "version": "0.15.1",
+     "changed": false
+    },
+    {
+     "name": "dev-tools",
+     "version": "0.6.2",
+     "changed": false
+    },
+    {
+     "name": "brand-design",
+     "version": "0.18.0",
+     "changed": false
+    },
+    {
+     "name": "code-projects",
+     "version": "0.4.4",
+     "changed": false
+    },
+    {
+     "name": "rsi",
+     "version": "0.3.0",
+     "changed": false
+    }
+   ],
+   "tickets": [
+    "T-1163",
+    "T-1164",
+    "T-1165"
+   ],
+   "local_checks": [
+    {
+     "name": "`python3 scripts/check-packaging.py`",
+     "result": "pass (catalog parity)",
+     "seconds": null,
+     "sha": null
+    },
+    {
+     "name": "`python3 plugins/sdlc/scripts/codex_roles.py generate --check`",
+     "result": "pass (Codex agent definitions verified)",
+     "seconds": null,
+     "sha": null
+    },
+    {
+     "name": "`bash plugins/sdlc/scripts/check.sh` (full)",
+     "result": "75 jobs ok in 471 s on `dce87822f`",
+     "seconds": 471.0,
+     "sha": "dce87822f"
+    },
+    {
+     "name": "`bash scripts/check-design.sh`",
+     "result": "27 checks, 0 failed, 255 s on `dce87822f`",
+     "seconds": 255.0,
+     "sha": "dce87822f"
+    },
+    {
+     "name": "Release CI on the tag",
+     "result": "run 50565661877 on `v1.0.64` (`dce87822f`): green; check job 59 jobs ok (fast tier) and design gate 27/27 in 394 s; design-browser 30/30 in 1031 s",
+     "seconds": null,
+     "sha": "dce87822f"
+    }
+   ],
+   "ci": {
+    "run_id": 50565661877,
+    "url": "https://github.com/kimgranlund/nonoun-work/actions/runs/50565661877",
+    "conclusion": "success",
+    "started_at": "2026-12-20T01:35:02Z",
+    "finished_at": "2026-12-20T01:53:25Z",
+    "jobs": [
+     {
+      "name": "check",
+      "seconds": 493,
+      "conclusion": "success"
+     },
+     {
+      "name": "design-browser",
+      "seconds": 1100,
+      "conclusion": "success"
+     }
+    ]
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "id": "T-1159",
+   "title": "bug: code-projects: preserve literal branch names in pickup",
+   "plugin": "code-projects",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/359"
+   ],
+   "merge_sha": "ecca8e6de22f771547749e0e8844f943f888b275",
+   "lane": {
+    "opened_at": "2026-12-19T12:15:07-08:00",
+    "landed_at": "2026-12-19T12:20:50-08:00"
+   },
+   "cost": {
+    "usd": 1.436315,
+    "estimated": true,
+    "runs": 2
+   }
+  },
+  {
+   "id": "T-1160",
+   "title": "bug: sdlc: count canonical verifier results in benchmarks",
+   "plugin": "sdlc",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/360"
+   ],
+   "merge_sha": "9a1a5ea726881cc8b79dda50ea1224064c825da6",
+   "lane": {
+    "opened_at": "2026-12-19T12:15:18-08:00",
+    "landed_at": "2026-12-19T12:26:38-08:00"
+   },
+   "cost": {
+    "usd": 0.996134,
+    "estimated": true,
+    "runs": 2
+   }
+  },
+  {
+   "id": "T-1161",
+   "title": "bug: code-projects: accept quoted SHAs in pickup tests",
+   "plugin": "code-projects",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/361"
+   ],
+   "merge_sha": "44dddd29bc92aedeb50aaea85f7bb62c1548b7fb",
+   "lane": {
+    "opened_at": "2026-12-19T13:06:44-08:00",
+    "landed_at": "2026-12-19T13:10:37-08:00"
+   },
+   "cost": {
+    "usd": 1.14175,
+    "estimated": true,
+    "runs": 2
+   }
+  },
+  {
+   "id": "T-1162",
+   "title": "bug: design: stabilize browser runner tests under load",
+   "plugin": "design",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/362"
+   ],
+   "merge_sha": "767cf412967a276d8bc7a892409c675bc07b07a5",
+   "lane": {
+    "opened_at": "2026-12-19T13:06:55-08:00",
+    "landed_at": "2026-12-19T13:51:06-08:00"
+   },
+   "cost": {
+    "usd": 2.984687,
+    "estimated": true,
+    "runs": 2
+   }
+  },
+  {
+   "id": "T-1163",
+   "title": "feature: sdlc: onboard writes the talk block into the root AGENTS.md",
+   "plugin": "sdlc",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/363"
+   ],
+   "merge_sha": "3f78c4b041ad8b87efdf8a67f8a1202a18531a0a",
+   "lane": {
+    "opened_at": "2026-12-19T16:15:56-08:00",
+    "landed_at": "2026-12-19T17:00:27-08:00"
+   },
+   "cost": {
+    "usd": 3.698355,
+    "estimated": true,
+    "runs": 2
+   }
+  },
+  {
+   "id": "T-1164",
+   "title": "feature: sdlc: ship the emoji anchor examples with the plugin",
+   "plugin": "sdlc",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/364"
+   ],
+   "merge_sha": "e82da5f56f24f0cd55eb6be2ebf882919f88405b",
+   "lane": {
+    "opened_at": "2026-12-19T17:01:26-08:00",
+    "landed_at": "2026-12-19T17:21:26-08:00"
+   },
+   "cost": {
+    "usd": 1.80474,
+    "estimated": true,
+    "runs": 2
+   }
+  },
+  {
+   "id": "T-1165",
+   "title": "bug: design: reject exit 3 when no browser checks remain",
+   "plugin": "design",
+   "issues": [
+    "https://github.com/kimgranlund/nonoun-work/issues/365"
+   ],
+   "merge_sha": "744897dd4b0c14261227c5208204fc934c3e7cf2",
+   "lane": {
+    "opened_at": "2026-12-19T16:41:41-08:00",
+    "landed_at": "2026-12-19T16:50:50-08:00"
+   },
+   "cost": {
+    "usd": 1.070595,
+    "estimated": true,
+    "runs": 2
+   }
+  }
+ ],
+ "learnings": [
+  {
+   "n": 1,
+   "at": "2026-12-19T21:05:53Z",
+   "observation": "The design-browser job took 1499 s of the 1.0.62 run, four times the check job.",
+   "evidence": "https://github.com/kimgranlund/nonoun-work/actions/runs/50537199131",
+   "mark": "checked",
+   "mechanism": "The browser suite runs three engines one after another.",
+   "kind": "repo",
+   "status": "open",
+   "change": "none"
+  },
+  {
+   "n": 2,
+   "at": "2026-12-19T12:20:50-08:00",
+   "observation": "A verifier failed the first attempt of T-1159 for a missing negative control, then passed.",
+   "evidence": "python3 plugins/sdlc/scripts/report.py --task T-1159",
+   "mark": "unverified",
+   "mechanism": "not diagnosed",
+   "kind": "process",
+   "status": "mitigated",
+   "change": "none"
+  },
+  {
+   "n": 3,
+   "at": "2026-12-19T13:10:37-08:00",
+   "observation": "A follow-up issue was opened against a shipped ticket the same day.",
+   "evidence": "https://github.com/kimgranlund/nonoun-work/issues/361",
+   "mark": "checked",
+   "mechanism": "The release report listed the change as done before its follow-up was filed.",
+   "kind": "plugin",
+   "status": "fixed",
+   "change": "T-1162"
+  },
+  {
+   "n": 4,
+   "at": "2026-12-19T17:34:58-08:00",
+   "observation": "Two release reports kept a Still UNVERIFIED line for a check that needs the network.",
+   "evidence": "docs/reports/2026-12-19-release-1-0-64.md:31",
+   "mark": "unverified",
+   "mechanism": "The check needs a network the agent host does not grant.",
+   "kind": "host",
+   "status": "accepted",
+   "change": "none"
+  }
+ ],
+ "links": [
+  {
+   "label": "Release 1.0.62 report",
+   "url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.62/docs/reports/2026-12-19-release-1-0-62.md",
+   "kind": "report"
+  },
+  {
+   "label": "Release 1.0.63 report",
+   "url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.63/docs/reports/2026-12-19-release-1-0-63.md",
+   "kind": "report"
+  },
+  {
+   "label": "Release 1.0.64 report",
+   "url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.64/docs/reports/2026-12-19-release-1-0-64.md",
+   "kind": "report"
+  },
+  {
+   "label": "Ship digest plan",
+   "url": "https://github.com/kimgranlund/nonoun-work/blob/main/docs/planning/ship-digest.md",
+   "kind": "link"
+  }
+ ],
+ "unknown": [
+  "releases[v1.0.62].local_checks[0].seconds",
+  "releases[v1.0.62].local_checks[0].sha",
+  "releases[v1.0.62].local_checks[1].seconds",
+  "releases[v1.0.62].local_checks[1].sha",
+  "releases[v1.0.62].local_checks[4].seconds",
+  "releases[v1.0.63].local_checks[0].seconds",
+  "releases[v1.0.63].local_checks[0].sha",
+  "releases[v1.0.63].local_checks[1].seconds",
+  "releases[v1.0.63].local_checks[1].sha",
+  "releases[v1.0.63].local_checks[4].seconds",
+  "releases[v1.0.64].local_checks[0].seconds",
+  "releases[v1.0.64].local_checks[0].sha",
+  "releases[v1.0.64].local_checks[1].seconds",
+  "releases[v1.0.64].local_checks[1].sha",
+  "releases[v1.0.64].local_checks[4].seconds"
+ ]
+}

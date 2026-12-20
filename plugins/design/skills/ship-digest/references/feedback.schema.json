@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ship-digest/feedback.schema.json",
+  "$comment": "The JSON a ship digest page copies: one entry per learning the reader answered. Filing from it stays with fleet-retro and review-traces.",
+  "title": "Ship digest answers",
+  "type": "object",
+  "required": ["skill", "schema", "page", "period", "entries", "capturedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "skill": { "const": "ship-digest" },
+    "schema": { "const": 1 },
+    "page": { "type": "string", "minLength": 1 },
+    "period": {
+      "type": "object",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "properties": { "start": { "type": "string" }, "end": { "type": "string" } }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "revision", "decision", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "n": { "type": "integer", "minimum": 1 },
+          "revision": { "type": "string", "minLength": 1 },
+          "decision": { "enum": ["ticket", "not-needed", null] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "capturedAt": { "type": "string", "minLength": 1 }
+  }
+}
