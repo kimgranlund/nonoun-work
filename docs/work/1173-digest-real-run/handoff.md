@@ -1,0 +1,23 @@
+---
+id: T-1173
+issue: 373
+title: "sdlc: generate the 2026-12-19 digest and compare"
+type: chore           # feature | bug | chore | spike | idea
+status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: [T-1171, T-1172]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-19
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+The collected and rendered digest of 2026-12-19 matches the hand-made release-day page on its figures, and every difference is explained or filed.
+
+## Context
+Wave 3 of the ship digest plan (`docs/planning/ship-digest.md`). The hand-made page carries 6 releases, 71 tickets, 6 green CI runs, an estimated $166.67 and 11 learnings; three learnings came from the factory log only. Compare release, ticket, CI and cost figures, and the learnings set.
+
+## Acceptance criteria
+- [ ] The digest of 2026-12-19 is generated end to end by `digest.py collect` and the `ship-digest` skill.
+- [ ] A comparison table lists each figure in both pages; every difference is explained (hand data wrong, collector wrong, or by design) or filed as a ticket.
+- [ ] The plan doc's status moves to built, its content moves to `docs/specs/`, and the plan goes to `docs/archive/`.

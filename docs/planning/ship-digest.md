@@ -127,9 +127,11 @@ How much of the 97 lines is really common is unmeasured; the first ticket measur
 | A day with one small release, or with no learnings | sections with nothing to show collapse to one line naming where the collector looked; unconfirmed |
 | Cost figures | shown with "estimated" while `cost_estimated` is true |
 
-## Proposed tickets
+## Tickets
 
-Not filed. Each fits a solo lane.
+Filed 2026-12-19 as T-1169 to T-1173, built in three waves (one release each): T-1169 and T-1170; then T-1171 and T-1172; then T-1173, the end-to-end run of 2026-12-19 compared with the hand-made page. Schema home (maintainer, 2026-12-19): the JSON Schema lives in the `ship-digest` skill as the page's input contract; sdlc's selftest uses a generated copy checked byte for byte.
+
+The original proposal, kept for reference:
 
 1. design, L2: measure the common part of the two feedback modules, move it to `shared/page-kit/`, generate the copies, add the drift check with a negative control.
 2. sdlc, L2: `digest.py collect` prints the contract above for a window, with a selftest on a fixture repo and `unknown` for every unread field.
