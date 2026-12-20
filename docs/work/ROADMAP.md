@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1176 | [1176-verifier-fail-record-kept](https://github.com/kimgranlund/nonoun-work/issues/376) | sdlc: a verifier resumed after a fail keeps no record of the fail | bug | L1 | P2 | none | 🔵 ready |
+| T-1176 | [1176-verifier-fail-record-kept](https://github.com/kimgranlund/nonoun-work/issues/376) | sdlc: a verifier resumed after a fail keeps no record of the fail | bug | L1 | P2 | none | 🟡 claimed |
 | T-1177 | [1177-local-first-verification](https://github.com/kimgranlund/nonoun-work/issues/377) | sdlc: roles prefer local, granular checks over CI for verification | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1136 done, 31 dropped (git log or .NNNN-* folders)
@@ -13,10 +13,10 @@ Closed: 1136 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 2
-  - T-1176 sdlc: a verifier resumed after a fail keeps no record of the fail (1176-verifier-fail-record-kept)
+- ready: 1
   - T-1177 sdlc: roles prefer local, granular checks over CI for verification (1177-local-first-verification)
-- claimed: 0
+- claimed: 1
+  - T-1176 sdlc: a verifier resumed after a fail keeps no record of the fail (1176-verifier-fail-record-kept), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1136
