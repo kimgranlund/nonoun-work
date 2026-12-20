@@ -1841,16 +1841,37 @@ if not anchors_bad(_at, _as):
             if not anchors_bad(_t, _s): errors.append(f'check.py: anchor examples negative control not flagged for {_name}')
         # Example-cell controls (T-1180): built from the parsed row, so they survive any valid rewording of an example.
         def _anch_set_example(text, k, fill):
-            """Copy of text with only row k's example cell replaced by fill; every other line and cell is kept byte for byte."""
+            """Copy of text with only row k's example cell replaced by fill (a blank fill on a row without a closing pipe gets one); every other line and cell is kept byte for byte."""
             n, line, _c = anchor_rows(text)[0][k]
             parts = re.split(r'(?<!\\)\|', line)
-            at = len(parts) - 2 if line.rstrip().endswith('|') and not line.rstrip().endswith('\\|') else len(parts) - 1
+            closed = line.rstrip().endswith('|') and not line.rstrip().endswith('\\|')
+            at = len(parts) - 2 if closed else len(parts) - 1
             parts[at] = ' ' + fill + ' '
+            if not closed and not fill.strip(): parts.append('')  # a blank last cell needs its closing pipe, or the parser reads the separator as the outer pipe
             ls = text.splitlines(keepends=True)
             ls[n - 1] = '|'.join(parts) + ls[n - 1][len(ls[n - 1].rstrip('\r\n')):]
             return ''.join(ls)
         _reword = _anch_set_example(_at, 0, '\U0001F7E2 T-0452 is complete')
         if anchors_bad(_reword, _as): errors.append('check.py: anchor examples: a reworded nonempty first example must pass')
+        # Outer-pipe layouts (T-1182): the first data row with and without each outer pipe, in the shipped and a reworded wording; a blank last cell still parses to four cells and keeps its own diagnostic.
+        def _anch_pipes(text, k, lead, trail):
+            n, line, c = anchor_rows(text)[0][k]
+            ls = text.splitlines(keepends=True)
+            ls[n - 1] = ('| ' if lead else '') + ' | '.join(c) + (' |' if trail else '') + ls[n - 1][len(ls[n - 1].rstrip('\r\n')):]
+            return ''.join(ls)
+        for _lead, _trail in ((True, True), (False, False), (True, False), (False, True)):
+            _pl = f'{"leading" if _lead else "no leading"} and {"trailing" if _trail else "no trailing"} pipe'
+            _pt = _anch_pipes(_at, 0, _lead, _trail)
+            for _wn, _wt in (('the original wording', _pt), ('the revised wording', _anch_set_example(_pt, 0, '\U0001F7E2 T-0452 is complete'))):
+                _wrows = anchor_rows(_wt)[0]
+                if anchors_bad(_wt, _as): errors.append(f'check.py: anchor examples: {_wn} with {_pl} must pass: {anchors_bad(_wt, _as)}')
+                elif [x[2] for x in _wrows[1:]] != [x[2] for x in anchor_rows(_at)[0][1:]] or len(_wrows[0][2]) != 4: errors.append(f'check.py: anchor examples: {_wn} with {_pl} changed more than the first row layout')
+                else:
+                    for _fn, _fill in (('an empty', ''), ('a whitespace-only', ' \t ')):
+                        _wb = _anch_set_example(_wt, 0, _fill)
+                        _wn0, _wc = _wrows[0][0], _wrows[0][2]
+                        if [x[2] for x in anchor_rows(_wb)[0]] != [_wc[:3] + ['']] + [x[2] for x in _wrows[1:]]: errors.append(f'check.py: anchor examples: {_fn} example control for {_wn} with {_pl} did not parse to four cells with a blank fourth')
+                        elif not any(f'line {_wn0} has an empty example for {_wc[1]}' in m for m in anchors_bad(_wb, _as)): errors.append(f'check.py: anchor examples negative control not flagged with line {_wn0} and {_wc[1]} for {_fn} example in {_wn} with {_pl}')
         for _tn, _tt in (('the shipped table', _at), ('a reworded table', _reword)):
             _trows = anchor_rows(_tt)[0]
             for _k, (_n, _l, _c) in enumerate(_trows):

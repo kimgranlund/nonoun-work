@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `check.py` item 63's blank-example control gives a blanked last cell its closing pipe when the row has none, so a row written without outer pipes or with only a leading pipe keeps four cells and still triggers the empty-example diagnostic; all eight pipe layout and wording combinations are tested (T-1182, #382).
+
 ## [1.0.69] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-69.md](docs/reports/2026-12-20-release-1-0-69.md)
