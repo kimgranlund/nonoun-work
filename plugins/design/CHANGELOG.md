@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ship-digest`: the learnings section stays readable on a real day: grouped by status and kind, 3 cards per group, with the count left out and the rest listed; evidence with `public: false` reads "not public"; a long unbroken token wraps at 390 px (`overflow-wrap: anywhere`); `scripts/check.mjs` checks the real 2026-12-19 fixture and a long-token input with every details open, each with a negative control (T-1173).
+
 ### Added
 
 - `ship-digest`: a new skill that renders a period of releases as one page from the digest JSON of sdlc's `digest.py collect` (numbers, clock, releases compared, flow, every release, what we learned, reports, runs and issues) with a Ticket it or Not needed form per learning on the shared page kit; `references/digest.schema.json` is the input contract's home, copied byte for byte to `plugins/sdlc/scripts/fixtures/digest.schema.json` and checked by the `@digest-schema` row of `scripts/check-design.sh`; `scripts/check.mjs` is its check (T-1172).

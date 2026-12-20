@@ -763,6 +763,105 @@
           }
         ]
       }
+    },
+    {
+      "version": "1.0.66",
+      "tag": "v1.0.66",
+      "tagged_at": "2026-12-19T21:37:55-08:00",
+      "commit": "d7205c94b104cfe23b93ce9a444e254c1859f636",
+      "report_url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.66/docs/reports/2026-12-19-release-1-0-66.md",
+      "plugins": [
+        {
+          "name": "sdlc",
+          "version": "1.10.0",
+          "changed": true
+        },
+        {
+          "name": "design",
+          "version": "0.15.2",
+          "changed": true
+        },
+        {
+          "name": "context",
+          "version": "0.11.0",
+          "changed": false
+        },
+        {
+          "name": "dev-tools",
+          "version": "0.6.2",
+          "changed": false
+        },
+        {
+          "name": "brand-design",
+          "version": "0.18.0",
+          "changed": false
+        },
+        {
+          "name": "code-projects",
+          "version": "0.4.4",
+          "changed": false
+        },
+        {
+          "name": "rsi",
+          "version": "0.3.0",
+          "changed": false
+        }
+      ],
+      "tickets": [
+        "T-1169",
+        "T-1170"
+      ],
+      "local_checks": [
+        {
+          "name": "`python3 scripts/check-packaging.py`",
+          "result": "pass (catalog parity)",
+          "seconds": null,
+          "sha": null
+        },
+        {
+          "name": "`python3 plugins/sdlc/scripts/codex_roles.py generate --check`",
+          "result": "pass (Codex agent definitions verified)",
+          "seconds": null,
+          "sha": null
+        },
+        {
+          "name": "`bash plugins/sdlc/scripts/check.sh` (full)",
+          "result": "76 jobs ok in 844 s on `d7205c94b`",
+          "seconds": 844.0,
+          "sha": "d7205c94b"
+        },
+        {
+          "name": "`bash scripts/check-design.sh`",
+          "result": "28 checks, 0 failed, 285 s on `d7205c94b`",
+          "seconds": 285.0,
+          "sha": "d7205c94b"
+        },
+        {
+          "name": "Release CI on the tag",
+          "result": "run 50586909459 on `v1.0.66` (`d7205c94b`): green; check job 60 jobs ok (fast tier) and design gate 28/28 in 233 s; design-browser 30/30 in 1227 s",
+          "seconds": null,
+          "sha": "d7205c94b"
+        }
+      ],
+      "ci": {
+        "run_id": 50586909459,
+        "url": "https://github.com/kimgranlund/nonoun-work/actions/runs/50586909459",
+        "conclusion": "success",
+        "started_at": "2026-12-20T05:38:00Z",
+        "finished_at": "2026-12-20T05:59:30Z",
+        "jobs": [
+          {
+            "name": "check",
+            "seconds": 305,
+            "conclusion": "success"
+          },
+          {
+            "name": "design-browser",
+            "seconds": 1288,
+            "conclusion": "success"
+          }
+        ]
+      }
     }
   ],
   "tickets": [
@@ -1612,7 +1711,7 @@
     {
       "id": "T-1141",
       "title": "system-atlas: capability-maturity example follows its diagram rules",
-      "plugin": "repo",
+      "plugin": "context",
       "issues": [
         "https://github.com/kimgranlund/nonoun-work/issues/341"
       ],
@@ -1648,7 +1747,7 @@
     {
       "id": "T-1143",
       "title": "browser-extension-verify: frame check waits too short under load",
-      "plugin": "repo",
+      "plugin": "dev-tools",
       "issues": [
         "https://github.com/kimgranlund/nonoun-work/issues/343"
       ],
@@ -1774,7 +1873,7 @@
     {
       "id": "T-1150",
       "title": "browser-extension-verify: resize and focus waits name their step",
-      "plugin": "repo",
+      "plugin": "dev-tools",
       "issues": [
         "https://github.com/kimgranlund/nonoun-work/issues/350"
       ],
@@ -2112,6 +2211,42 @@
         "estimated": true,
         "runs": 2
       }
+    },
+    {
+      "id": "T-1169",
+      "title": "design: one home for the shared page kit",
+      "plugin": "design",
+      "issues": [
+        "https://github.com/kimgranlund/nonoun-work/issues/369"
+      ],
+      "merge_sha": "6584b5da46a8a921a653f22603c71f18db13cb81",
+      "lane": {
+        "opened_at": "2026-12-19T20:03:10-08:00",
+        "landed_at": "2026-12-19T20:49:25-08:00"
+      },
+      "cost": {
+        "usd": 5.103228,
+        "estimated": true,
+        "runs": 2
+      }
+    },
+    {
+      "id": "T-1170",
+      "title": "sdlc: digest.py collects a period of releases as JSON",
+      "plugin": "sdlc",
+      "issues": [
+        "https://github.com/kimgranlund/nonoun-work/issues/370"
+      ],
+      "merge_sha": "473c15502c610a3c6ca9b6b318d7b84e0b6c70f4",
+      "lane": {
+        "opened_at": "2026-12-19T20:03:22-08:00",
+        "landed_at": "2026-12-19T20:23:43-08:00"
+      },
+      "cost": {
+        "usd": 3.425372,
+        "estimated": true,
+        "runs": 2
+      }
     }
   ],
   "learnings": [
@@ -2124,7 +2259,8 @@
       "mechanism": "plan defect",
       "kind": "process",
       "status": "fixed",
-      "change": "T-1114"
+      "change": "T-1114",
+      "public": false
     },
     {
       "n": 2,
@@ -2135,7 +2271,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 3,
@@ -2146,7 +2283,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 4,
@@ -2157,7 +2295,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 5,
@@ -2168,7 +2307,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 6,
@@ -2179,7 +2319,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 7,
@@ -2190,7 +2331,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 8,
@@ -2201,7 +2343,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 9,
@@ -2212,7 +2355,8 @@
       "mechanism": "not diagnosed",
       "kind": "process",
       "status": "fixed",
-      "change": "T-1136"
+      "change": "T-1136",
+      "public": false
     },
     {
       "n": 10,
@@ -2223,7 +2367,8 @@
       "mechanism": "plan defect",
       "kind": "process",
       "status": "fixed",
-      "change": "T-1138"
+      "change": "T-1138",
+      "public": false
     },
     {
       "n": 11,
@@ -2234,7 +2379,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 12,
@@ -2245,7 +2391,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 13,
@@ -2256,7 +2403,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 14,
@@ -2267,7 +2415,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 15,
@@ -2278,7 +2427,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 16,
@@ -2289,7 +2439,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 17,
@@ -2300,7 +2451,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 18,
@@ -2311,7 +2463,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 19,
@@ -2322,7 +2475,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 20,
@@ -2333,7 +2487,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "T-1140"
+      "change": "T-1140",
+      "public": true
     },
     {
       "n": 21,
@@ -2344,7 +2499,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 22,
@@ -2355,7 +2511,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 23,
@@ -2366,7 +2523,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 24,
@@ -2377,7 +2535,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 25,
@@ -2388,7 +2547,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "accepted",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 26,
@@ -2399,7 +2559,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 27,
@@ -2410,7 +2571,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 28,
@@ -2421,7 +2583,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 29,
@@ -2432,7 +2595,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 30,
@@ -2443,7 +2607,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 31,
@@ -2454,7 +2619,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 32,
@@ -2465,7 +2631,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 33,
@@ -2476,7 +2643,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 34,
@@ -2487,7 +2655,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 35,
@@ -2498,7 +2667,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 36,
@@ -2509,7 +2679,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 37,
@@ -2520,7 +2691,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 38,
@@ -2531,7 +2703,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 39,
@@ -2542,18 +2715,20 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 40,
       "at": "2026-12-19T17:20:24Z",
-      "observation": "CI job design-browser took over half the run in 7 of 7 runs (1100 to 1507 s), the long pole",
+      "observation": "CI job design-browser took over half the run in 8 of 8 runs (1100 to 1507 s), the long pole",
       "evidence": "https://github.com/kimgranlund/nonoun-work/actions/runs/50513937371/job/155864124361",
       "mark": "checked",
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 41,
@@ -2564,7 +2739,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "T-1139"
+      "change": "T-1139",
+      "public": true
     },
     {
       "n": 42,
@@ -2575,7 +2751,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "T-1139"
+      "change": "T-1139",
+      "public": true
     },
     {
       "n": 43,
@@ -2586,7 +2763,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1144"
+      "change": "T-1144",
+      "public": true
     },
     {
       "n": 44,
@@ -2597,7 +2775,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1145"
+      "change": "T-1145",
+      "public": true
     },
     {
       "n": 45,
@@ -2608,7 +2787,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1146"
+      "change": "T-1146",
+      "public": true
     },
     {
       "n": 46,
@@ -2619,7 +2799,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1147"
+      "change": "T-1147",
+      "public": true
     },
     {
       "n": 47,
@@ -2630,7 +2811,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1148"
+      "change": "T-1148",
+      "public": true
     },
     {
       "n": 48,
@@ -2641,7 +2823,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1149"
+      "change": "T-1149",
+      "public": true
     },
     {
       "n": 49,
@@ -2652,7 +2835,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 50,
@@ -2663,7 +2847,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "fixed",
-      "change": "T-1150"
+      "change": "T-1150",
+      "public": true
     },
     {
       "n": 51,
@@ -2674,7 +2859,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "fixed",
-      "change": "T-1151"
+      "change": "T-1151",
+      "public": true
     },
     {
       "n": 52,
@@ -2685,7 +2871,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 53,
@@ -2696,7 +2883,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "accepted",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 54,
@@ -2707,7 +2895,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 55,
@@ -2718,7 +2907,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 56,
@@ -2729,7 +2919,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 57,
@@ -2740,7 +2931,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 58,
@@ -2751,7 +2943,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 59,
@@ -2762,7 +2955,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 60,
@@ -2773,7 +2967,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 61,
@@ -2784,7 +2979,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 62,
@@ -2795,7 +2991,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 63,
@@ -2806,7 +3003,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1154"
+      "change": "T-1154",
+      "public": true
     },
     {
       "n": 64,
@@ -2817,7 +3015,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 65,
@@ -2828,7 +3027,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 66,
@@ -2839,7 +3039,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 67,
@@ -2850,7 +3051,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 68,
@@ -2861,7 +3063,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 69,
@@ -2872,7 +3075,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 70,
@@ -2883,7 +3087,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 71,
@@ -2894,7 +3099,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 72,
@@ -2905,7 +3111,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 73,
@@ -2916,7 +3123,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 74,
@@ -2927,7 +3135,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 75,
@@ -2938,7 +3147,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 76,
@@ -2949,7 +3159,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 77,
@@ -2960,7 +3171,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 78,
@@ -2971,7 +3183,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 79,
@@ -2982,7 +3195,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 80,
@@ -2993,7 +3207,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 81,
@@ -3004,7 +3219,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1159"
+      "change": "T-1159",
+      "public": true
     },
     {
       "n": 82,
@@ -3015,7 +3231,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1160"
+      "change": "T-1160",
+      "public": true
     },
     {
       "n": 83,
@@ -3026,7 +3243,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 84,
@@ -3037,7 +3255,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 85,
@@ -3048,7 +3267,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 86,
@@ -3059,7 +3279,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 87,
@@ -3070,7 +3291,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 88,
@@ -3081,7 +3303,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1161"
+      "change": "T-1161",
+      "public": true
     },
     {
       "n": 89,
@@ -3092,7 +3315,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1162"
+      "change": "T-1162",
+      "public": true
     },
     {
       "n": 90,
@@ -3103,7 +3327,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 91,
@@ -3114,7 +3339,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 92,
@@ -3125,7 +3351,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 93,
@@ -3136,7 +3363,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 94,
@@ -3147,7 +3375,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 95,
@@ -3158,7 +3387,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1165"
+      "change": "T-1165",
+      "public": true
     },
     {
       "n": 96,
@@ -3169,7 +3399,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 97,
@@ -3180,7 +3411,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 98,
@@ -3191,7 +3423,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 99,
@@ -3202,7 +3435,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 100,
@@ -3213,7 +3447,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 101,
@@ -3224,7 +3459,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 102,
@@ -3235,7 +3471,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1166"
+      "change": "T-1166",
+      "public": true
     },
     {
       "n": 103,
@@ -3246,7 +3483,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1167"
+      "change": "T-1167",
+      "public": true
     },
     {
       "n": 104,
@@ -3257,7 +3495,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1168"
+      "change": "T-1168",
+      "public": true
     },
     {
       "n": 105,
@@ -3268,7 +3507,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 106,
@@ -3279,7 +3519,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 107,
@@ -3290,7 +3531,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 108,
@@ -3301,7 +3543,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 109,
@@ -3312,7 +3555,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 110,
@@ -3323,7 +3567,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "fixed",
-      "change": "T-1170"
+      "change": "T-1170",
+      "public": true
     },
     {
       "n": 111,
@@ -3333,8 +3578,9 @@
       "mark": "checked",
       "mechanism": "not diagnosed",
       "kind": "plugin",
-      "status": "open",
-      "change": "none"
+      "status": "fixed",
+      "change": "T-1172",
+      "public": true
     },
     {
       "n": 112,
@@ -3345,7 +3591,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 113,
@@ -3356,7 +3603,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 114,
@@ -3367,7 +3615,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 115,
@@ -3378,7 +3627,8 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 116,
@@ -3389,7 +3639,8 @@
       "mechanism": "not diagnosed",
       "kind": "plugin",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
     },
     {
       "n": 117,
@@ -3400,7 +3651,152 @@
       "mechanism": "not diagnosed",
       "kind": "repo",
       "status": "open",
-      "change": "none"
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 118,
+      "at": "2026-12-19T21:37:55-08:00",
+      "observation": "`digest.py` on a repository other than this one, and on a window longer than one day.",
+      "evidence": "docs/reports/2026-12-19-release-1-0-66.md:19",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 119,
+      "at": "2026-12-19T21:37:55-08:00",
+      "observation": "The page kit's drift check does not cover the `.fb-notes textarea` rule that `explore-variants` repeats outside its generated block.",
+      "evidence": "docs/reports/2026-12-19-release-1-0-66.md:20",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 120,
+      "at": "2026-12-20T05:51:59Z",
+      "observation": "#374 T-1174: repo: context_review selftest fails and no gate runs it (follows T-1166, v1.0.65)",
+      "evidence": "https://github.com/kimgranlund/nonoun-work/issues/374",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 121,
+      "at": "2026-12-19T21:52:51-08:00",
+      "observation": "note: all 118 live candidates are `checked`, because each source quotes the text the collector just read (the CI long pole quotes only the job name from the JSON it fetched); `unverified` occurs only for stale pointers (selftest u3).",
+      "evidence": "docs/work/NOTES.md:1351",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 122,
+      "at": "2026-12-19T21:52:51-08:00",
+      "observation": "note: 75 of 118 live learnings are NOTES.md bullets, and reworded Still UNVERIFIED lines repeat across releases; the page will need grouping or a cap (T-1172 or T-1173).",
+      "evidence": "docs/work/NOTES.md:1352",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 123,
+      "at": "2026-12-19T21:52:51-08:00",
+      "observation": "note: `mark: checked` means the collector re-read the path:line, or held the gh-returned text for the URL, and the quoted claim occurs in it.",
+      "evidence": "docs/work/NOTES.md:1353",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 124,
+      "at": "2026-12-19T21:52:51-08:00",
+      "observation": "note: fixture learnings n1, n9 and n10 point at `.sdlc/runtime/tasks/.../verifier-L*.md`, which `.gitignore:12` excludes, so a public reader cannot open them; the page should say so or the source should carry a public pointer.",
+      "evidence": "docs/work/NOTES.md:1354",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 125,
+      "at": "2026-12-19T22:04:27-08:00",
+      "observation": "note: ship-digest's browser half is not in `scripts/check-design-browser.sh` or the release design-browser job (builder's own Open item), so CI covers only the Node half of this check.",
+      "evidence": "docs/work/NOTES.md:1358",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 126,
+      "at": "2026-12-19T22:04:27-08:00",
+      "observation": "note: `plugins/sdlc/AGENTS.md` does not mention the new fixture `plugins/sdlc/scripts/fixtures/digest.schema.json`.",
+      "evidence": "docs/work/NOTES.md:1359",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "plugin",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 127,
+      "at": "2026-12-19T22:04:27-08:00",
+      "observation": "fix-now: real fixture overflows sideways at 390 px.",
+      "evidence": "docs/work/NOTES.md:1360",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "plugin",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 128,
+      "at": "2026-12-19T22:04:27-08:00",
+      "observation": "note: own negative control on the page check: appending `body{min-width:600px}` to a scratch copy of digest.css and rebuilding the sample gives the check's overflow predicate (`documentElement.scrollWidth <= innerWidth && body.scrollWidth <= innerWidth`) false (scrollWidth 632); on the unmutated sample it is true (390).",
+      "evidence": "docs/work/NOTES.md:1361",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
+    },
+    {
+      "n": 129,
+      "at": "2026-12-20T06:33:56Z",
+      "observation": "#375 T-1175: repo: release CI drops the design browser job; it runs locally before each tag (follows v1.0.66)",
+      "evidence": "https://github.com/kimgranlund/nonoun-work/issues/375",
+      "mark": "checked",
+      "mechanism": "not diagnosed",
+      "kind": "repo",
+      "status": "open",
+      "change": "none",
+      "public": true
     }
   ],
   "links": [
@@ -3437,6 +3833,11 @@
     {
       "label": "Release 1.0.65 report",
       "url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.65/docs/reports/2026-12-19-release-1-0-65.md",
+      "kind": "report"
+    },
+    {
+      "label": "Release 1.0.66 report",
+      "url": "https://github.com/kimgranlund/nonoun-work/blob/v1.0.66/docs/reports/2026-12-19-release-1-0-66.md",
       "kind": "report"
     }
   ],
@@ -3478,6 +3879,11 @@
     "releases[v1.0.65].local_checks[1].seconds",
     "releases[v1.0.65].local_checks[1].sha",
     "releases[v1.0.65].local_checks[4].seconds",
+    "releases[v1.0.66].local_checks[0].seconds",
+    "releases[v1.0.66].local_checks[0].sha",
+    "releases[v1.0.66].local_checks[1].seconds",
+    "releases[v1.0.66].local_checks[1].sha",
+    "releases[v1.0.66].local_checks[4].seconds",
     "tickets[T-1142].merge_sha",
     "tickets[T-1142].lane.landed_at",
     "tickets[T-1167].merge_sha",

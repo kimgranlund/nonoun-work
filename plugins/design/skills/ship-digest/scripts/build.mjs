@@ -22,11 +22,20 @@ export const assets = () => ({
 })
 export const SCHEMA = () => JSON.parse(read('references', 'digest.schema.json'))
 
-// The seven sections of the version 1 layout, in order (docs/planning/ship-digest.md, Decisions).
+// The seven sections of the version 1 layout, in order (docs/specs/ship-digest.md, Decisions).
 export const SECTIONS = ['numbers', 'clock', 'compare', 'flow', 'releases', 'learned', 'links']
 // Where the collector looks for learnings, named on the collapsed line of a period with none.
 const LEARNING_SOURCES = 'verifier fails followed by a pass, report.py health signals (rework, retries, stall), issues naming a shipped ticket or release, release reports’ Still UNVERIFIED lines, failed, re-run or slow CI jobs, and dated docs/work/NOTES.md lines'
 const BREAK = 12 // tickets drawn to scale; a longer bar is cut with a hatched break and its count
+// Learnings: grouped by status, then kind, in these orders; each group shows its first PER_GROUP by number as cards
+// (with the form and a clock pin), and the rest are counted and listed one line each in a closed list.
+export const STATUSES = ['open', 'mitigated', 'fixed', 'accepted'], KINDS = ['plugin', 'process', 'host', 'repo']
+export const PER_GROUP = 3
+export function shownLearnings(ls) {
+  const by = (l) => STATUSES.indexOf(l.status) * KINDS.length + KINDS.indexOf(l.kind)
+  const sorted = [...ls].sort((x, y) => by(x) - by(y) || x.n - y.n), seen = new Map()
+  return sorted.filter((l) => { const k = by(l), c = seen.get(k) || 0; seen.set(k, c + 1); return c < PER_GROUP })
+}
 
 // Every problem with the digest, as readable lines; [] when it can be built.
 export function problems(d) {
@@ -94,6 +103,7 @@ export function render(d) {
   const estimated = known.some((t) => t.cost.estimated)
   const wall = withCi.reduce((s, r) => s + (ms(r.ci.finished_at) - ms(r.ci.started_at)) / 1000, 0)
   const open = d.learnings.filter((l) => l.status === 'open').length
+  const cards = shownLearnings(d.learnings), shownN = new Set(cards.map((l) => l.n))
   const tile = (label, value, note = '') => `<div class="sd-tile"><dt>${label}</dt><dd>${value}${note ? `<small>${note}</small>` : ''}</dd></div>`
   const numbers = `<dl class="sd-tiles">${[
     tile('Releases', rels.length),
@@ -112,14 +122,14 @@ export function render(d) {
       const opened = r.tickets.map((id) => ms(tk.get(id)?.lane.opened_at)).filter(Number.isFinite)
       return { r, b0: opened.length ? Math.min(...opened) : NaN, tag: ms(r.tagged_at), c0: r.ci ? ms(r.ci.started_at) : NaN, c1: r.ci ? ms(r.ci.finished_at) : NaN }
     })
-    const pts = rows.flatMap((x) => [x.b0, x.tag, x.c0, x.c1]).concat(d.learnings.map((l) => ms(l.at))).filter(Number.isFinite)
+    const pts = rows.flatMap((x) => [x.b0, x.tag, x.c0, x.c1]).concat(cards.map((l) => ms(l.at))).filter(Number.isFinite)
     const H = 3600e3
     let t0 = Math.max(p0, Math.floor((Math.min(...pts) - p0) / H) * H + p0), t1 = Math.min(p1, Math.ceil((Math.max(...pts) - p0) / H) * H + p0)
     if (t1 - t0 < 4 * H) t1 = Math.min(p1 + 24 * H, t0 + 4 * H)
     const W = 960, L = 84, R = 70, rowH = 34
     const x = (t) => L + ((Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0)) * (W - L - R)
     const lanes = []
-    const placed = [...d.learnings].sort((p, q) => ms(p.at) - ms(q.at)).map((l) => {
+    const placed = [...cards].sort((p, q) => ms(p.at) - ms(q.at)).map((l) => {
       const px = x(ms(l.at)); let lane = lanes.findIndex((end) => px - end >= 22); if (lane < 0) lane = lanes.length
       lanes[lane] = px; return { l, px, lane }
     })
@@ -139,7 +149,7 @@ export function render(d) {
         (ci ? `<g data-kind="ci" data-state="${esc(word)}"><title>CI ${C.hm(o.c0)} to ${C.hm(o.c1)}, ${esc(word)}</title><rect class="${cls}" x="${x(o.c0)}" y="${y + 3}" width="${Math.max(2, x(o.c1) - x(o.c0))}" height="16" rx="3"/><text class="sd-q" x="${x(o.c1) + 4}" y="${y + 15}">${esc(word)}</text></g>` : `<text class="sd-q" x="${x(o.tag) + 6}" y="${y + 15}">CI unknown</text>`)
     })
     const h = top + rows.length * rowH + 8
-    clock = `<p class="sd-sub">Times in ${esc(d.period.tz)}. Per release: a grey build bar from its first ticket lane to its tag, the tag line, then the CI run with its result.${d.learnings.length ? ' Numbered pins are the learnings, at the time of their evidence.' : ''}</p>` +
+    clock = `<p class="sd-sub">Times in ${esc(d.period.tz)}. Per release: a grey build bar from its first ticket lane to its tag, the tag line, then the CI run with its result.${cards.length ? ` Numbered pins are the learnings shown as cards${cards.length < d.learnings.length ? ` (${cards.length} of ${d.learnings.length})` : ''}, at the time of their evidence.` : ''}</p>` +
       `<div class="sd-scroll"><svg viewBox="0 0 ${W} ${h}" role="img" aria-label="The period on a clock: build, tag and CI per release">${ticks.join('')}${pins.join('')}${bars.join('')}</svg></div>`
   }
 
@@ -219,24 +229,35 @@ export function render(d) {
       (rest.length ? `<details class="sd-more"><summary>${plural(rest.length, 'more ticket')}</summary><ul class="sd-tickets">${rest.map(ticketLine).join('')}</ul></details>` : '') + '</li>'
   }).join('')}</ul>`
 
-  // 6. What we learned: each learning once, numbered, with its form; then the grid by kind and status.
+  // 6. What we learned: grouped by status and kind, PER_GROUP cards each with its form, the rest counted and listed; then the grid.
   let learned = ''
   if (d.learnings.length) {
-    const ls = [...d.learnings].sort((x, y) => x.n - y.n)
-    const card = (l) => `<li class="sd-learning" data-n="${l.n}" data-revision="${revision(l)}"><h3><span class="sd-num">${l.n}</span>${esc(l.observation)}</h3>` +
+    const evidence = (l) => `${isUrl(l.evidence) ? a(l.evidence, l.evidence) : `<code>${esc(l.evidence)}</code>`}` +
+      (l.public === false ? ' <span class="sd-private" title="a path git ignores: a reader of the repository cannot open it">not public</span>' : '')
+    const card = (l) => `<li class="sd-learning" data-n="${l.n}" data-revision="${revision(l)}"><h3><span class="sd-num">${l.n}</span><span class="sd-text">${esc(l.observation)}</span></h3>` +
       `<dl class="sd-facts"><dt>When</dt><dd>${C.hm(ms(l.at))}${C.day(ms(l.at)) !== d.period.start ? ` on ${C.day(ms(l.at))}` : ''}</dd>` +
-      `<dt>Evidence</dt><dd>${isUrl(l.evidence) ? a(l.evidence, l.evidence) : `<code>${esc(l.evidence)}</code>`} ${state(l.mark)}</dd>` +
+      `<dt>Evidence</dt><dd>${evidence(l)} ${state(l.mark)}</dd>` +
       `<dt>Why</dt><dd>${esc(l.mechanism)}</dd><dt>Kind</dt><dd>${esc(l.kind)}</dd><dt>Status</dt><dd>${state(l.status)}</dd>` +
       `<dt>Change</dt><dd>${isUrl(l.change) ? a(l.change, l.change) : esc(l.change)}</dd></dl>` +
       `<form class="fb" aria-label="Learning ${l.n}"><div class="fb-row"><span class="fb-l">Answer</span><div class="fb-set" role="radiogroup" aria-label="Learning ${l.n}: ticket it or not">` +
       `<label class="fb-pill"><input type="radio" name="sd-d-${l.n}" value="ticket"><span>Ticket it</span></label><label class="fb-pill"><input type="radio" name="sd-d-${l.n}" value="not-needed"><span>Not needed</span></label></div></div>` +
       `<div class="fb-row"><label class="fb-l" for="sd-note-${l.n}">Note</label><textarea id="sd-note-${l.n}" rows="2" placeholder="Why, or what the ticket should say"></textarea></div>` +
       `<div class="sd-held" hidden><span></span><div><button type="button" class="sd-recover">Recover it</button><button type="button" class="sd-discard">Discard it</button></div></div></form></li>`
-    const kinds = ['plugin', 'repo', 'host', 'process'], states = ['open', 'mitigated', 'fixed', 'accepted']
-    const grid = `<div class="sd-grid-wrap"><table class="sd-grid"><caption class="sd-sub">Learnings by kind and status, by number</caption><thead><tr><th scope="col">Kind</th>${states.map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>` +
-      kinds.map((k) => `<tr><th scope="row">${k}</th>${states.map((s) => `<td>${ls.filter((l) => l.kind === k && l.status === s).map((l) => l.n).join(', ')}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>'
-    learned = `<p class="sd-sub">Each learning once, numbered as on the clock. Answer each with Ticket it or Not needed and a note, then copy the JSON into the chat; filing stays with fleet-retro and review-traces.</p>` +
-      `<ol class="sd-learnings">${ls.map(card).join('')}</ol>${grid}` +
+    const groups = []
+    for (const st of STATUSES) for (const k of KINDS) {
+      const all = d.learnings.filter((l) => l.status === st && l.kind === k)
+      if (all.length) groups.push({ st, k, all, shown: cards.filter((l) => l.status === st && l.kind === k) })
+    }
+    const left = d.learnings.filter((l) => !shownN.has(l.n)).sort((x, y) => x.n - y.n)
+    const cell = (k, s) => { const all = d.learnings.filter((l) => l.kind === k && l.status === s), sh = all.filter((l) => shownN.has(l.n))
+      return all.length ? `${all.length}${sh.length ? ` <span class="sd-q">(cards ${sh.map((l) => l.n).join(', ')})</span>` : ''}` : '' }
+    const grid = `<div class="sd-grid-wrap"><table class="sd-grid"><caption class="sd-sub">Learnings by kind and status: the count, and the numbers shown as cards</caption><thead><tr><th scope="col">Kind</th>${STATUSES.map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>` +
+      KINDS.map((k) => `<tr><th scope="row">${k}</th>${STATUSES.map((s) => `<td>${cell(k, s)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>'
+    const rule = `Grouped by status (open first), then kind (plugin, process, host, repo); each group shows its first ${PER_GROUP} by number as cards.`
+    learned = `<p class="sd-sub">${left.length ? `${plural(d.learnings.length, 'learning')}, ${cards.length} shown as cards and <b class="sd-left">${left.length} left out</b>. ${rule} The rest are listed below the cards, without a form. ` : ''}Each learning once, numbered as on the clock. Answer each card with Ticket it or Not needed and a note, then copy the JSON into the chat; filing stays with fleet-retro and review-traces.</p>` +
+      groups.filter((g) => g.shown.length).map((g) => `<h3 class="sd-sub sd-group">${esc(g.st)}, ${esc(g.k)}: ${g.all.length}${g.all.length > g.shown.length ? `, ${g.shown.length} shown` : ''}</h3><ol class="sd-learnings">${g.shown.map(card).join('')}</ol>`).join('') +
+      (left.length ? `<details class="sd-more sd-left-out"><summary>${plural(left.length, 'more learning')}, not shown as cards</summary><ul class="sd-brief">${left.map((l) => `<li><span class="sd-id">${l.n}</span><span class="sd-text">${esc(l.observation)} <small>${esc(l.status)}, ${esc(l.kind)}, ${esc(l.mark)}: ${evidence(l)}</small></span></li>`).join('')}</ul></details>` : '') +
+      grid +
       `<section class="fb-overall" aria-labelledby="sd-fb-h"><h2 id="sd-fb-h">Send the answers</h2><p class="fb-sum" aria-live="polite"></p>` +
       `<div class="fb-actions"><button type="button" class="fb-copy">Copy JSON</button><button type="button" class="fb-clear">Clear</button><span class="fb-status" role="status"></span></div>` +
       `<details class="fb-json"><summary>Preview the JSON</summary><textarea readonly rows="10" aria-label="Answers JSON"></textarea></details></section>`
@@ -265,7 +286,7 @@ export function render(d) {
     section('links', 7, 'Reports, runs and issues', links, !rels.length && !d.links.length && noReleases),
   ].join('\n')
   const page = `${d.repo.name}/${d.period.start}..${d.period.end}`
-  return { title, body, data: { page, period: { start: d.period.start, end: d.period.end }, learnings: d.learnings.map((l) => ({ n: l.n, revision: revision(l) })) } }
+  return { title, body, data: { page, period: { start: d.period.start, end: d.period.end }, learnings: cards.map((l) => ({ n: l.n, revision: revision(l) })) } }
 }
 
 // The page for a digest. `as` is assets() or a copy with edits (scripts/check.mjs builds its negative controls this way).

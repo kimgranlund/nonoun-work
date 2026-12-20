@@ -6,7 +6,8 @@
 //
 // Inputs: assets/sample.digest.json (three releases, four learnings), assets/one-release.digest.json (one release, no
 // learnings) and, in a checkout of the repository, sdlc's committed sample plugins/sdlc/scripts/fixtures/
-// digest-2026-12-19.json (seven releases, no learnings until T-1171). Each check with a control runs twice: against
+// digest-2026-12-19.json (the real day: eight releases, 76 tickets, 129 learnings), and long-token, the sample with a
+// 200-character unbroken token in a learning, a ticket title and a link label, built in memory. Each check with a control runs twice: against
 // the skill as it is, where it must hold, and against a copy with one behaviour removed by a text edit, where it must
 // fail (the negative control). An edit whose text is no longer there is reported BAD, so a control never removes
 // nothing. The project path only supplies Playwright (or playwright-core) and its browsers.
@@ -26,14 +27,19 @@ const INPUTS = { sample: path.join(skill, 'assets/sample.digest.json'), 'one-rel
 const fixture = path.join(skill, '../../../sdlc/scripts/fixtures/digest-2026-12-19.json')
 if (existsSync(fixture)) INPUTS.fixture = fixture
 const DATA = Object.fromEntries(Object.entries(INPUTS).map(([k, f]) => [k, load(f)]))
+const TOKEN = 'plugins/sdlc/scripts/' + 'very-long-unbroken-path-segment_'.repeat(6) + '.py'
+DATA['long-token'] = (() => { const d = JSON.parse(JSON.stringify(DATA.sample))
+  d.learnings[0].observation = `A learning titled by ${TOKEN} overflowed.`; d.learnings[1].evidence = `.sdlc/runtime/tasks/${TOKEN}:3`
+  d.tickets[0].title = TOKEN; d.links.push({ label: TOKEN, url: 'https://example.com/' + TOKEN, kind: 'link' }); return d })()
 const FEEDBACK = load(path.join(skill, 'references/feedback.schema.json'))
-// The version 1 order (docs/planning/ship-digest.md, Decisions) and the collapsed sections the plan's defaults give.
+// The version 1 order (docs/specs/ship-digest.md, Decisions) and the collapsed sections the plan's defaults give.
 const ORDER = ['numbers', 'clock', 'compare', 'flow', 'releases', 'learned', 'links']
-const COLLAPSED = { sample: [], 'one-release': ['compare', 'learned'], fixture: ['learned'] }
+const COLLAPSED = { sample: [], 'one-release': ['compare', 'learned'], fixture: [], 'long-token': [] }
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'ship-digest-check-'))
 
 const edit = (text, from, to) => { if (!text.includes(from)) throw new Error(`negative control: the file no longer holds ${JSON.stringify(from)}`); return text.replace(from, to) }
 const clone = (x) => JSON.parse(JSON.stringify(x))
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
 let bad = 0
 const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${line}`) }
 
@@ -89,6 +95,25 @@ const NODE = [
     control: { 'scripts/build.mjs': (t) => edit(t, '">${esc(word)}</span>`', '"></span>`') },
     fn: async (dir) => { const { page } = await builder(dir)
       return Object.values(DATA).every((d) => { const s = statesOf(page(d)); return s.all > 0 && s.matched === s.all && s.wordless === 0 }) } },
+  { name: 'learnings are capped: at most PER_GROUP cards per status and kind, pins and form data match the cards, and the page says how many it left out',
+    control: { 'scripts/build.mjs': (t) => edit(t, 'return c < PER_GROUP', 'return true') },
+    fn: async (dir) => { const { page, render, PER_GROUP } = await builder(dir)
+      const many = clone(DATA.sample)
+      for (let i = 0; i < 40; i++) many.learnings.push({ ...clone(DATA.sample.learnings[0]), n: 5 + i, observation: `repeat ${i}` })
+      return [many, ...(DATA.fixture ? [DATA.fixture] : [])].every((d) => {
+        const html = page(d), cards = [...html.matchAll(/<li class="sd-learning" data-n="(\d+)"/g)].map((m) => Number(m[1]))
+        const pins = [...html.matchAll(/<g class="sd-pin" data-n="(\d+)"/g)].map((m) => Number(m[1]))
+        const groups = new Map(); for (const n of cards) { const l = d.learnings.find((x) => x.n === n), k = l.status + l.kind; groups.set(k, (groups.get(k) || 0) + 1) }
+        const left = d.learnings.length - cards.length, data = render(d).data.learnings.map((l) => l.n)
+        return left > 0 && [...groups.values()].every((c) => c <= PER_GROUP) && html.includes(`${left} left out`) &&
+          html.includes(`${left} more learning${left === 1 ? '' : 's'}, not shown as cards`) && same(pins.sort(), [...cards].sort()) && same(data.sort(), [...cards].sort())
+      }) } },
+  { name: 'a learning whose evidence is a git-ignored path (public false) is marked not public',
+    control: { 'scripts/build.mjs': (t) => edit(t, ">not public</span>'", ">'") },
+    fn: async (dir) => { const { page } = await builder(dir)
+      const d = clone(DATA.sample); d.learnings[1].public = false
+      const html = page(d), cardOf = (n) => { const i = html.indexOf(`<li class="sd-learning" data-n="${n}"`); return i < 0 ? '' : html.slice(i, html.indexOf('</li>', i)) }
+      return /not public/.test(cardOf(2)) && !/not public/.test(cardOf(1)) } },
   { name: 'the CLI writes the page equal to page(), and writes nothing for an input that does not validate',
     fn: async (dir) => { const { page } = await builder(dir)
       const out = path.join(tmp, 'cli.html'), badIn = path.join(tmp, 'bad.json'), badOut = path.join(tmp, 'bad.html')
@@ -125,7 +150,6 @@ if (!args[0]) {
   const answer = async (p, k, decision, note) => { if (decision) await p.locator(`${card(k)} input[value="${decision}"]`).check(); if (note != null) await p.locator(`${card(k)} textarea`).fill(note) }
   const shown = (p, k) => p.evaluate((sel) => { const c = document.querySelector(sel); return { d: (c.querySelector('input:checked') || {}).value || null, note: c.querySelector('textarea').value, held: !c.querySelector('.sd-held').hidden } }, card(k))
   const short = (j) => j.entries.map((e) => [e.n, e.decision, e.note])
-  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
   const inputs = Object.keys(DATA)
 
   // name, the inputs, viewport widths, colour schemes, the control's edits, fn(page, ctx, input) -> true when it holds
@@ -133,9 +157,14 @@ if (!args[0]) {
     { name: 'no script error and no request beyond the page, light and dark', widths: [1100], schemes: ['light', 'dark'],
       control: { 'assets/feedback.js': (t) => edit(t, ';(function () {', ';(function () { null.x;') },
       fn: async (p, cx) => (await p.locator('section.sd-section').count()) === 7 && cx.errors.length === 0 && cx.requests.length === 0 },
-    { name: 'no sideways overflow at 390 px, light and dark (the wide diagrams scroll inside their box)', widths: [390], schemes: ['light', 'dark'],
+    { name: 'no sideways overflow at 390 px, light and dark, every details open (the wide diagrams scroll inside their box)', widths: [390], schemes: ['light', 'dark'],
       control: { 'assets/digest.css': (t) => edit(t, '.sd-scroll { overflow-x: auto;', '.sd-scroll { overflow-x: visible;') },
-      fn: async (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth) },
+      fn: async (p) => p.evaluate(() => { document.querySelectorAll('details').forEach((x) => { x.open = true })
+        return document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth }) },
+    { name: 'a long unbroken token (a learning title, a ticket title, a link label) wraps at 390 px instead of widening the page', only: ['long-token', ...(DATA.fixture ? ['fixture'] : [])], widths: [390], schemes: ['light', 'dark'],
+      control: { 'assets/digest.css': (t) => edit(t, 'min-width: 0; overflow-wrap: anywhere; }', 'min-width: 0; }') },
+      fn: async (p) => p.evaluate(() => { document.querySelectorAll('details').forEach((x) => { x.open = true })
+        return document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth }) },
     { name: 'every link on the page is in the input JSON', widths: [1100], schemes: ['light'],
       control: { 'assets/template.html': (t) => edit(t, '<main class="sd-page">', '<main class="sd-page"><a href="https://example.invalid/">x</a>') },
       fn: async (p, cx, input) => { const ok = strings(DATA[input]), hs = await p.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))

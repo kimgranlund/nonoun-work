@@ -25,7 +25,8 @@ body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans)
 a { color: var(--ink); text-underline-offset: 3px; }
 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 code { font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
-.sd-page { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; min-width: 0; }
+/* a long unbroken token (a path, a URL, a hash) breaks anywhere rather than widening the page at 390 px */
+.sd-page { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; min-width: 0; overflow-wrap: anywhere; }
 .sd-head h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
 .sd-head p { margin: 0; color: var(--muted); }
 .sd-section { background: var(--panel); border-radius: 16px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
@@ -82,6 +83,14 @@ svg .sd-band { opacity: 0.42; }
 .sd-learnings { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .sd-learning { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
 .sd-learning h3 { margin: 0; font-size: 16px; display: flex; gap: 10px; align-items: baseline; }
+.sd-learning h3 .sd-text, .sd-brief .sd-text { min-width: 0; }
+.sd-private { font-size: 12px; color: var(--muted); border: 1px dashed currentColor; border-radius: 6px; padding: 0 6px; }
+.sd-left { font-weight: 600; color: var(--ink); }
+.sd-group { margin-top: 8px; }
+.sd-brief { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.sd-brief li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; }
+.sd-brief .sd-id { font: 12px/22px var(--mono); color: var(--quiet); }
+.sd-brief small { display: block; color: var(--muted); font-size: 12px; }
 .sd-num { font: 600 12px/22px var(--mono); min-width: 22px; height: 22px; border-radius: 11px; background: var(--ink); color: var(--panel); text-align: center; flex: none; }
 .sd-facts { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
 .sd-facts dt { color: var(--quiet); }
@@ -92,6 +101,8 @@ svg .sd-band { opacity: 0.42; }
 .sd-state[data-state="mitigated"], .sd-state[data-state="accepted"] { color: var(--muted); }
 .sd-state[data-state="failure"], .sd-state[data-state="cancelled"] { color: var(--fail); }
 .sd-grid-wrap { overflow-x: auto; }
+/* short words never break mid-word: the grid scrolls in its box, and pills, chips and tiles hold one word or number */
+.sd-grid th, .sd-grid td, .sd-state, .sd-chip, .sd-tile, .sd-private { overflow-wrap: normal; }
 .sd-grid { border-collapse: collapse; font-size: 13px; min-width: 100%; }
 .sd-grid th, .sd-grid td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
 .sd-grid th { color: var(--muted); font-weight: 500; }

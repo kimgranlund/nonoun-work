@@ -4,11 +4,20 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `sdlc`: `digest.py selftest` validates the collector's output and the committed fixture against `scripts/fixtures/digest.schema.json` with a standard-library checker (types, required keys, enums, `$ref`, `oneOf`; an unknown keyword raises), with negative controls; each learning carries `public: false` when its evidence is a path git ignores (T-1173).
+
+### Fixed
+
+- `sdlc`: `digest.py` maps a ticket title led by a skill name (`system-atlas: ...`) to the plugin that holds the skill, not `repo`; the 2026-12-19 fixture is regenerated from the real day (8 releases, 76 tickets, 129 learnings) (T-1173).
+- docs: the ship digest plan is built: its content is in `docs/specs/ship-digest.md`, the plan is in `docs/archive/`, and `docs/reports/2026-12-19-ship-digest-comparison.md` compares the collected page with the hand-made one (T-1173).
+
 ## [1.0.66] - 2026-12-19
 
 Report: [docs/reports/2026-12-19-release-1-0-66.md](docs/reports/2026-12-19-release-1-0-66.md)
 
-Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 1 of the ship digest plan ([docs/planning/ship-digest.md](docs/planning/ship-digest.md)); the design change is recorded in [plugins/design/CHANGELOG.md](plugins/design/CHANGELOG.md).
+Marketplace release: `sdlc` 1.10.0, `design` 0.15.2; `context` 0.11.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 1 of the ship digest plan ([docs/archive/ship-digest.md](docs/archive/ship-digest.md)); the design change is recorded in [plugins/design/CHANGELOG.md](plugins/design/CHANGELOG.md).
 
 ### Added
 
