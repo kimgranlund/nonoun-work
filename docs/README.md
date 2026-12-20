@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.69](reports/2026-12-20-release-1-0-69.md): a plan edited on GitHub survives close; anchor checks catch broken routes and allow reworded examples; `sdlc` 1.12.1.
 - [Release 1.0.68](reports/2026-12-20-release-1-0-68.md): roles verify locally, not through CI; a resumed verifier's fail is kept; `sdlc` 1.12.0.
 - [Release 1.0.62](reports/2026-12-19-release-1-0-62.md): T-1159 and T-1160, the Codex-planned issues #359 and #360; `sdlc` 1.8.3, `code-projects` 0.4.3.
 - [Release 1.0.61](reports/2026-12-19-release-1-0-61.md): T-1152 to T-1158, the Codex-planned issues #352 to #354, two docs-structure fixes and two follow-ups; `sdlc` 1.8.2, `code-projects` 0.4.2, `design` 0.15.1, `dev-tools` 0.6.2.

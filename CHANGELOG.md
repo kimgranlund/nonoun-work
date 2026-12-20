@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.69] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-69.md](docs/reports/2026-12-20-release-1-0-69.md)
+
+Marketplace release: `sdlc` 1.12.1; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. A plan edited on GitHub survives `tickets.py close`, and the anchor checks catch broken lookup routes without rejecting reworded examples.
+
 ### Fixed
 
 - `sdlc`: `check.py`'s empty-example control blanks only the example cell of a parsed anchor row, so rewording an example no longer fails the check; empty and whitespace-only cells are checked on every row of the shipped and a reworded table (T-1180, #380).
