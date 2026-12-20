@@ -7,6 +7,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Fixed
 
 - sdlc: the `sdlc-feed` style reaches the anchor example table through the new reference skill `sdlc:anchors`, since Claude Code does not substitute `${CLAUDE_PLUGIN_ROOT}` in an output style (T-1166).
+- `sdlc`: `check.py` item 63 parses the anchor examples table once, counts every nonblank row with or without outer pipes, and rejects an empty example cell, reporting the file line and anchor (T-1168).
 
 ## [1.0.64] - 2026-12-19
 
