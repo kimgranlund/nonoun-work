@@ -19,8 +19,28 @@
 // variant's revision is its data-revision, else a hash of its name and markup as the page loads; a saved answer whose
 // revision differs, or one from a draft saved before this rule (keyed by title and round only), is held, never applied:
 // the variant shows it with "Apply it here" and "Discard it". The JSON carries explorationId and each variant's revision.
+// The copy and two-press Clear helpers come from the shared page kit (plugins/design/shared/page-kit/feedback.js),
+// generated into the block at the top of the function by its sync script.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
+  // page-kit:begin feedback.js: generated from plugins/design/shared/page-kit/feedback.js by plugins/design/shared/page-kit/sync.mjs. Do not edit here: edit the home and run the script.
+  // Shared feedback helpers, declared inside the page module's function so they stay private to it.
+  // kitCopy(out, details, status): copies the preview textarea's JSON; where the clipboard is refused, it opens the
+  // preview, selects the JSON for copying by hand and says so in the status line.
+  function kitCopy(out, details, status) {
+    const done = () => { status.textContent = 'Copied. Paste it in the chat.'; };
+    const fallback = () => { details.open = true; out.focus(); out.select(); status.textContent = 'Copy was refused here. The JSON is selected: copy it by hand.'; };
+    try { navigator.clipboard.writeText(out.value).then(done, fallback); } catch (e) { fallback(); }
+  }
+  // kitClear(button, wipe): Clear in two presses. The first asks "Clear everything?" for 3 s; the second runs wipe().
+  function kitClear(button, wipe) {
+    let armed = false;
+    button.addEventListener('click', () => {
+      if (!armed) { armed = true; button.textContent = 'Clear everything?'; setTimeout(() => { armed = false; button.textContent = 'Clear'; }, 3000); return; }
+      armed = false; button.textContent = 'Clear'; wipe();
+    });
+  }
+  // page-kit:end feedback.js
   const root = document.querySelector('[data-explore]');
   if (!root) return;
   const sections = [...root.querySelectorAll('section[data-variant]')];
@@ -241,21 +261,14 @@
       : `Give each variant a verdict above, then copy the JSON and paste it in the chat.`;
     sum.textContent += roundsNote;
   }
-  box.querySelector('.fb-copy').addEventListener('click', () => {
-    refresh();
-    const done = () => { status.textContent = 'Copied. Paste it in the chat.'; };
-    const fallback = () => { box.querySelector('.fb-json').open = true; out.focus(); out.select(); status.textContent = 'Copy was refused here. The JSON is selected: copy it by hand.'; };
-    try { navigator.clipboard.writeText(out.value).then(done, fallback); } catch (e) { fallback(); }
-  });
-  let armed = false;
-  box.querySelector('.fb-clear').addEventListener('click', (e) => {
-    if (!armed) { armed = true; e.target.textContent = 'Clear everything?'; setTimeout(() => { armed = false; e.target.textContent = 'Clear'; }, 3000); return; }
+  box.querySelector('.fb-copy').addEventListener('click', () => { refresh(); kitCopy(out, box.querySelector('.fb-json'), status); });
+  kitClear(box.querySelector('.fb-clear'), () => {
     try { localStorage.setItem(KEY, '{}'); } catch (err) { /* nothing stored */ }
     root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); document.querySelectorAll('.fb textarea, .fb-notes textarea').forEach((t) => { t.value = ''; });
     // in place: each form's handlers hold their variant's object. Held answers go too; a pre-#307 draft is left alone.
     for (const k of Object.keys(state.variants)) Object.assign(state.variants[k], { verdict: null, works: [], doesnt: [], note: '' });
     state.held = {}; root.querySelectorAll('.fb-held').forEach((x) => x.remove());
-    o.next = null; o.note = ''; armed = false; e.target.textContent = 'Clear'; status.textContent = 'Cleared.'; refresh();
+    o.next = null; o.note = ''; status.textContent = 'Cleared.'; refresh();
   });
   document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-fb-control]')) refresh(); });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-fb-control-group]')) setTimeout(refresh, 0); });

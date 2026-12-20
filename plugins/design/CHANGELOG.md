@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Changed
+
+- `explore-variants` and `fill-worksheet`: the feedback code they share (the form styles, copy with a clipboard fallback, the two-press Clear) has one home in `shared/page-kit/`, generated into each skill's `assets/feedback.css` and `feedback.js` by `shared/page-kit/sync.mjs`, with a drift check as the `@page-kit` row of `scripts/check-design.sh` (T-1169).
+
 ## [0.14.0] - 2026-12-18
 
 ### Added
