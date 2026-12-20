@@ -1339,3 +1339,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: the plugin rule goes past the plan's contract row (`second segment, else repo`): `plugins/sdlc/scripts/digest.py:199-207` also tries the first title segment, then the Contents row's leading `` `plugin`: ``. Each step reads a named source and is checked against the real plugin directory names, so it is sourced, not a guess. A plan edit would record it: the plan table still says second segment only.
 - note: the output lists 41 `unknown` paths, mostly `local_checks[n].seconds` or `.sha` where the Result cell holds no single value; listed, not guessed, as the contract requires.
 - note: the builder's 76-job `check.sh --changed` run was not repeated by me; I ran only the criteria's commands.
+
+## T-1169: design: one home for the shared page kit (2026-12-19)
+
+- note: criterion #4's bare `node scripts/check.mjs` exits 2 with a usage line; it needs a Playwright project path argument. Run with one, as above, it passes.
+- note: `plugins/design/skills/explore-variants/assets/feedback.css` keeps `.fb-notes textarea` rules that repeat the kit's textarea declarations outside the generated block, so the drift check does not cover them (the builder reported the same).
+- note: the release-check workflow comment citing "25 node checks" was already stale before this change (28 rows now); left for another ticket.
