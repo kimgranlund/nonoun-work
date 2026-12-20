@@ -7,18 +7,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1166 | [1166-verify-style-anchor-path](https://github.com/kimgranlund/nonoun-work/issues/366) | chore: sdlc: verify anchor access from the Claude output style | chore | L2 | P2 | none | 🔵 ready |
 | T-1167 | [1167-verify-role-reply-v5](https://github.com/kimgranlund/nonoun-work/issues/367) | chore: sdlc: verify role reports and replies under template 5 | chore | L2 | P2 | none | 🟡 claimed |
-| T-1168 | [1168-validate-anchor-table-rows](https://github.com/kimgranlund/nonoun-work/issues/368) | bug: sdlc: catch extra anchor rows and empty examples | bug | L1 | P3 | none | 🔵 ready |
+| T-1168 | [1168-validate-anchor-table-rows](https://github.com/kimgranlund/nonoun-work/issues/368) | bug: sdlc: catch extra anchor rows and empty examples | bug | L1 | P3 | none | 🟡 claimed |
 
 Closed: 1126 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 2
+- ready: 1
   - T-1166 chore: sdlc: verify anchor access from the Claude output style (1166-verify-style-anchor-path)
-  - T-1168 bug: sdlc: catch extra anchor rows and empty examples (1168-validate-anchor-table-rows)
-- claimed: 1
+- claimed: 2
   - T-1167 chore: sdlc: verify role reports and replies under template 5 (1167-verify-role-reply-v5), claimed by nonoun-author 2026-12-19
+  - T-1168 bug: sdlc: catch extra anchor rows and empty examples (1168-validate-anchor-table-rows), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1126
