@@ -6,12 +6,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1169 | [1169-page-kit-single-source](https://github.com/kimgranlund/nonoun-work/issues/369) | design: one home for the shared page kit | chore | L2 | P2 | none | 🟡 claimed |
-| T-1170 | [1170-digest-collect](https://github.com/kimgranlund/nonoun-work/issues/370) | sdlc: digest.py collects a period of releases as JSON | feature | L2 | P2 | none | 🟡 claimed |
 | T-1171 | [1171-digest-learnings](https://github.com/kimgranlund/nonoun-work/issues/371) | sdlc: digest.py proposes learnings from records | feature | L2 | P2 | T-1170 | 🔵 ready |
 | T-1172 | [1172-ship-digest-skill](https://github.com/kimgranlund/nonoun-work/issues/372) | design: ship-digest skill renders the digest page | feature | L2 | P2 | T-1169, T-1170 | 🔵 ready |
 | T-1173 | [1173-digest-real-run](https://github.com/kimgranlund/nonoun-work/issues/373) | sdlc: generate the 2026-12-19 digest and compare | chore | L1 | P2 | T-1171, T-1172 | 🔵 ready |
 
-Closed: 1129 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1130 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -20,10 +19,13 @@ Closed: 1129 done, 31 dropped (git log or .NNNN-* folders)
   - T-1171 sdlc: digest.py proposes learnings from records (1171-digest-learnings)
   - T-1172 design: ship-digest skill renders the digest page (1172-ship-digest-skill)
   - T-1173 sdlc: generate the 2026-12-19 digest and compare (1173-digest-real-run)
-- claimed: 2
+- claimed: 1
   - T-1169 design: one home for the shared page kit (1169-page-kit-single-source), claimed by nonoun-author 2026-12-19
-  - T-1170 sdlc: digest.py collects a period of releases as JSON (1170-digest-collect), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
-- done: 1129
+- done: 1130
 - dropped: 31
+
+## Open follow-ups
+
+- decide: the plugin rule goes past the plan's contract row (`second segment, else repo`): `plugins/sdlc/scripts/digest.py:199-207` also tries the first title segment, then the Contents row's leading `` `plugin`: ``. Each step reads a named source and is checked against the real plugin directory names, so it is sourced, not a guess. A plan edit would record it: the plan table still says second segment only. (from T-1170: sdlc: digest.py collects a period of releases as JSON (2026-12-19))

@@ -1333,3 +1333,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1166: chore: sdlc: verify anchor access from the Claude output style (2026-12-19)
 
 - note: a headless `-p` consumer needs a Read grant for plugin-cache files (also in the builder report); the Skill tool ran without a grant in these runs.
+
+## T-1170: sdlc: digest.py collects a period of releases as JSON (2026-12-19)
+
+- decide: the plugin rule goes past the plan's contract row (`second segment, else repo`): `plugins/sdlc/scripts/digest.py:199-207` also tries the first title segment, then the Contents row's leading `` `plugin`: ``. Each step reads a named source and is checked against the real plugin directory names, so it is sourced, not a guess. A plan edit would record it: the plan table still says second segment only.
+- note: the output lists 41 `unknown` paths, mostly `local_checks[n].seconds` or `.sha` where the Result cell holds no single value; listed, not guessed, as the contract requires.
+- note: the builder's 76-job `check.sh --changed` run was not repeated by me; I ran only the criteria's commands.
