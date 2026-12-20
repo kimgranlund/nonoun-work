@@ -268,6 +268,11 @@
    `## How the main session talks` section of TALK_SECTION, the typed root block template (T-1163), and the generated sdlc-factory-l1, sdlc-hybrid-l1 and
    sdlc-live-l1 Codex agents carry it in developer_instructions. Negative controls: one changed character in each copy, the source's start marker
    removed, an empty source block, a second block in a copy, the block moved out of its section, and the block removed from one Codex agent must each be flagged.
+63. Anchor examples table (T-1164): references/visual-anchors.md ships the example line per anchor; the anchors in its table's Anchor column, in order, must equal the closed
+   set of rule 3 of the talk block in output-styles/sdlc-feed.md (the glyphs after `The closed set:`), compared without the U+FE0F selector, with 20 anchors and no duplicate.
+   The agents factory, hybrid and live and the style point at it by `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md` outside the talk block, and that path must exist.
+   Negative controls: an anchor dropped from the table, an extra anchor added, an anchor swapped for another glyph, a duplicated anchor, a table with no rows and
+   a block with no closed set must each be flagged.
 """
 import os, re, sys, json, pathlib, subprocess, tempfile, shutil
 
@@ -1730,6 +1735,39 @@ if _tb and not talk_bad(_tk):
     _fm = _tk['agents/factory.md'].replace(_tb, '')
     if not talk_bad(dict(_tk, **{'agents/factory.md': _fm.replace('\n## ', '\n' + _tb + '\n## ', 1)})): errors.append('check.py: session talk block negative control not flagged for the block outside its section')
     if not talk_bad(dict(_tk, **{TALK_CODEX[2]: _tk[TALK_CODEX[2]].replace(json.dumps(_tb.rstrip('\n'), ensure_ascii=False)[1:-1], '')})): errors.append('check.py: session talk block negative control not flagged for a Codex agent without the block')
+# Anchor examples table (docstring item 63, T-1164): the shipped table's anchors must equal the talk block's closed set.
+ANCH_REF, ANCH_PTR = 'references/visual-anchors.md', '${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md'
+def _anch_norm(g): return g.replace('\ufe0f', '').strip()
+def anchors_bad(table_text, style_text):
+    block = talk_block(style_text) or ''
+    m = re.search(r'The closed set: (.*?)\.\n', block)
+    if not m: return [f'{TALK_SRC}: rule 3 holds no "The closed set:" list']
+    want = [_anch_norm(x.split(' ', 1)[0]) for x in m.group(1).split(', ')]
+    got = [_anch_norm(r.group(1)) for r in re.finditer(r'(?m)^\|[^|\n]*\|\s*([^|\s][^|\n]*?)\s*\|[^|\n]*\|[^|\n]*\|\s*$', table_text) if r.group(1) not in ('Anchor', '---')]
+    out = []
+    if len(want) != 20 or len(set(want)) != 20: out.append(f'{TALK_SRC}: the closed set holds {len(want)} anchors ({len(set(want))} distinct), expected 20')
+    if len(got) != len(set(got)): out.append(f'{ANCH_REF}: an anchor appears twice in the table')
+    if got != want:
+        out.append(f'{ANCH_REF}: table anchors differ from the closed set in {TALK_SRC}; missing {[a for a in want if a not in got]}, extra {[a for a in got if a not in want]}'
+                   if set(got) != set(want) else f'{ANCH_REF}: table anchors are in a different order than the closed set in {TALK_SRC}')
+    return out
+_at, _as = _rd(root/ANCH_REF), _rd(root/TALK_SRC)
+errors.extend(f'check.py: anchor examples: {m}' for m in anchors_bad(_at, _as))
+for _rel in ('agents/factory.md', 'agents/hybrid.md', 'agents/live.md', TALK_SRC):
+    if ANCH_PTR not in _rd(root/_rel): errors.append(f'check.py: anchor examples: {_rel} lacks the pointer {ANCH_PTR}')
+if not anchors_bad(_at, _as):
+    _rows = [l for l in _at.splitlines(keepends=True) if re.match(r'\| (State|Direction|Event|Guard|Measure) \|', l)]
+    if len(_rows) != 20: errors.append(f'check.py: anchor examples: expected 20 table rows, parsed {len(_rows)}')
+    else:
+        _drop = _at.replace(_rows[7], '')
+        _extra = _at.replace(_rows[7], _rows[7] + '| Event | \U0001F389 | party | \U0001F389 party started |\n')
+        _swap = _at.replace(_rows[3], _rows[3].replace('\u23f3', '\u231b'))
+        _dup = _at.replace(_rows[7], _rows[7] + _rows[7])
+        _warn = _at.replace(_rows[12], _rows[12].replace('\u26a0\ufe0f', '\u26a0'))
+        if anchors_bad(_warn, _as): errors.append('check.py: anchor examples: a bare U+26A0 must equal U+26A0 U+FE0F (selector ignored)')
+        for _name, _t, _s in (('a dropped anchor', _drop, _as), ('an extra anchor', _extra, _as), ('a swapped anchor', _swap, _as), ('a duplicated anchor', _dup, _as),
+                              ('an empty table', 'no table here\n', _as), ('a block with no closed set', _at, _as.replace('The closed set:', 'The set:'))):
+            if not anchors_bad(_t, _s): errors.append(f'check.py: anchor examples negative control not flagged for {_name}')
 for e in errors: print('FAIL', e)
 print(f'{"FAIL" if errors else "ok"}: {len(run)} role levels, {len(agents)} agents, {len(GENERATED)} generated definitions checked')
 sys.exit(1 if errors else 0)
