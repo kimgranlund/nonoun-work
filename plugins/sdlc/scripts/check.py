@@ -271,12 +271,16 @@
 63. Anchor examples table (T-1164): references/visual-anchors.md ships the example line per anchor; the anchors in its table's Anchor column, in order, must equal the closed
    set of rule 3 of the talk block in output-styles/sdlc-feed.md (the glyphs after `The closed set:`), compared without the U+FE0F selector, with 20 anchors and no duplicate.
    The agents factory, hybrid and live and skills/anchors/SKILL.md point at it by `${CLAUDE_PLUGIN_ROOT}/references/visual-anchors.md`, and that path must exist; the style,
-   where Claude Code does not substitute the variable (T-1166), names the `sdlc:anchors` skill outside the talk block instead.
+   where Claude Code does not substitute the variable (T-1166), names the `sdlc:anchors` skill outside the talk block instead and holds no direct path to the table.
+   The skill route (T-1179): skills/anchors/SKILL.md must exist, keep `name: anchors`, leave model invocation on (`disable-model-invocation` false or absent;
+   `user-invocable: false` is intended) and tell the model to Read the table by that path. Each diagnostic names its route (table, agent, style or skill).
    The table body is parsed once (T-1168): every nonblank line after the delimiter row until the first blank line is a row with 4 cells, with or without outer pipes, and an
    empty or whitespace-only example cell is flagged with its file line and anchor.
    Negative controls: an anchor dropped from the table, an extra anchor added, an anchor swapped for another glyph, a duplicated anchor, a table with no rows,
    a block with no closed set, an extra row without outer pipes and an emptied first example must each be flagged, and so must a style whose `sdlc:anchors`
-   pointer sits only inside the talk block.
+   pointer sits only inside the talk block. Route controls (T-1179), each flagged alone under its route: a missing table, a stale direct pointer in the style, a missing
+   skill, a renamed skill, model invocation disabled, a misdirected skill read and a broken direct path in each of the three agents; a skill without the
+   disable-model-invocation line must pass.
 """
 import os, re, sys, json, pathlib, subprocess, tempfile, shutil
 
@@ -1780,12 +1784,46 @@ def anchors_bad(table_text, style_text):
     return out
 _at, _as = _rd(root/ANCH_REF), _rd(root/TALK_SRC)
 errors.extend(f'check.py: anchor examples: {m}' for m in anchors_bad(_at, _as))
-for _rel in ('agents/factory.md', 'agents/hybrid.md', 'agents/live.md', 'skills/anchors/SKILL.md'):
-    if ANCH_PTR not in _rd(root/_rel): errors.append(f'check.py: anchor examples: {_rel} lacks the pointer {ANCH_PTR}')
-if not (root/ANCH_REF).is_file(): errors.append(f'check.py: anchor examples: {ANCH_REF} is missing')
-def anch_skill_ptr_bad(style_text): return '`sdlc:anchors`' not in style_text.replace(talk_block(style_text) or '', '')
-if anch_skill_ptr_bad(_as): errors.append(f'check.py: anchor examples: {TALK_SRC} lacks the `sdlc:anchors` skill pointer outside the talk block')
-elif not anch_skill_ptr_bad(_as.replace('`sdlc:anchors`', '`sdlc:x`').replace(TALK_END, '`sdlc:anchors`\n' + TALK_END, 1)): errors.append('check.py: anchor examples negative control not flagged for the skill pointer only inside the talk block')
+# The two lookup routes (T-1179): the three session agents read the table by the direct path; the style, where Claude Code leaves the
+# variable literal (T-1166), routes through the sdlc:anchors skill, which must exist, keep that name, stay model-invocable and read the table.
+ANCH_AGENTS, ANCH_SKILL = ('agents/factory.md', 'agents/hybrid.md', 'agents/live.md'), 'skills/anchors/SKILL.md'
+def _anch_fm(text):
+    m = re.match(r'---\n(.*?)\n---\n', text, re.S)
+    return dict(re.findall(r'(?m)^([\w-]+):[ \t]*(.*?)[ \t]*$', m.group(1))) if m else None
+def anch_routes_bad(files, ref_exists):
+    """Route diagnostics for the anchor table; files maps each ANCH_AGENTS entry, ANCH_SKILL and TALK_SRC to its text ('' when missing)."""
+    out = []
+    if not ref_exists: out.append(f'table route: {ANCH_REF} is missing')
+    for rel in ANCH_AGENTS:
+        if ANCH_PTR not in files[rel]: out.append(f'agent route: {rel} lacks the direct pointer {ANCH_PTR}')
+    style = files[TALK_SRC]
+    if '`sdlc:anchors`' not in style.replace(talk_block(style) or '', ''): out.append(f'style route: {TALK_SRC} lacks the `sdlc:anchors` skill pointer outside the talk block')
+    if 'references/visual-anchors.md' in style: out.append(f'style route: {TALK_SRC} holds a direct path to {ANCH_REF}, which Claude Code leaves unexpanded in an output style')
+    skill = files[ANCH_SKILL]
+    if not skill: return out + [f'skill route: {ANCH_SKILL} is missing, so `sdlc:anchors` resolves to nothing']
+    fm = _anch_fm(skill)
+    if fm is None: return out + [f'skill route: {ANCH_SKILL} has no front matter']
+    if fm.get('name') != 'anchors': out.append(f'skill route: {ANCH_SKILL} is named {fm.get("name")!r}, so `sdlc:anchors` does not resolve to it')
+    if fm.get('disable-model-invocation', 'false').lower() != 'false': out.append(f'skill route: {ANCH_SKILL} sets disable-model-invocation: {fm["disable-model-invocation"]}, so the model cannot load it')
+    if f'Read `{ANCH_PTR}`' not in skill: out.append(f'skill route: {ANCH_SKILL} lacks the instruction to Read `{ANCH_PTR}`')
+    return out
+_ar_files = {r: _rd(root/r) for r in (*ANCH_AGENTS, ANCH_SKILL, TALK_SRC)}
+_ar_bad = anch_routes_bad(_ar_files, (root/ANCH_REF).is_file())
+errors.extend(f'check.py: anchor examples: {m}' for m in _ar_bad)
+if not _ar_bad:
+    _sk, _st = _ar_files[ANCH_SKILL], _ar_files[TALK_SRC]
+    _ar_ctl = [('a missing table', 'table route:', {}, False),
+               ('the skill pointer only inside the talk block', 'style route:', {TALK_SRC: _st.replace('`sdlc:anchors`', '`sdlc:x`').replace(TALK_END, '`sdlc:anchors`\n' + TALK_END, 1)}, True),
+               ('a stale direct pointer in the style', 'style route:', {TALK_SRC: _st + '\nRead `' + ANCH_PTR + '`.\n'}, True),
+               ('a missing skill', 'skill route:', {ANCH_SKILL: ''}, True),
+               ('a renamed skill', 'skill route:', {ANCH_SKILL: _sk.replace('name: anchors\n', 'name: renamed-anchors\n', 1)}, True),
+               ('model invocation disabled', 'skill route:', {ANCH_SKILL: _sk.replace('disable-model-invocation: false', 'disable-model-invocation: true', 1)}, True),
+               ('a misdirected skill read', 'skill route:', {ANCH_SKILL: _sk.replace(ANCH_PTR, ANCH_PTR.replace('visual-anchors', 'visual-anchor'))}, True)]
+    _ar_ctl += [(f'a broken direct path in {r}', 'agent route:', {r: _ar_files[r].replace(ANCH_PTR, ANCH_PTR.replace('references/', 'reference/'))}, True) for r in ANCH_AGENTS]
+    for _name, _tag, _mut, _ref in _ar_ctl:
+        _got = anch_routes_bad(dict(_ar_files, **_mut), _ref)
+        if len(_got) != 1 or not _got[0].startswith(_tag): errors.append(f'check.py: anchor examples negative control not flagged alone ({_tag}) for {_name}: {_got}')
+    if anch_routes_bad(dict(_ar_files, **{ANCH_SKILL: _sk.replace('disable-model-invocation: false\n', '', 1)}), True): errors.append('check.py: anchor examples: a skill without disable-model-invocation (default false) must pass')
 if not anchors_bad(_at, _as):
     _rows = [l + '\n' for _n, l, _c in anchor_rows(_at)[0]]
     if len(_rows) != 20: errors.append(f'check.py: anchor examples: expected 20 table rows, parsed {len(_rows)}')
