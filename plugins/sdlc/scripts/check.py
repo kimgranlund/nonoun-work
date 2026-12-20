@@ -1795,13 +1795,32 @@ if not anchors_bad(_at, _as):
         _swap = _at.replace(_rows[3], _rows[3].replace('\u23f3', '\u231b'))
         _dup = _at.replace(_rows[7], _rows[7] + _rows[7])
         _nopipe = _at.replace(_rows[-1], _rows[-1] + 'Event | \U0001F389 | party | \U0001F389 celebration\n')
-        _blank = _at.replace(_rows[0], _rows[0].replace('\U0001F7E2 T-0452 merged and closed', '  '))
         _warn = _at.replace(_rows[12], _rows[12].replace('\u26a0\ufe0f', '\u26a0'))
         if anchors_bad(_warn, _as): errors.append('check.py: anchor examples: a bare U+26A0 must equal U+26A0 U+FE0F (selector ignored)')
         for _name, _t, _s in (('a dropped anchor', _drop, _as), ('an extra anchor', _extra, _as), ('a swapped anchor', _swap, _as), ('a duplicated anchor', _dup, _as),
-                              ('an extra row without outer pipes', _nopipe, _as), ('an empty first example', _blank, _as),
+                              ('an extra row without outer pipes', _nopipe, _as),
                               ('an empty table', 'no table here\n', _as), ('a block with no closed set', _at, _as.replace('The closed set:', 'The set:'))):
             if not anchors_bad(_t, _s): errors.append(f'check.py: anchor examples negative control not flagged for {_name}')
+        # Example-cell controls (T-1180): built from the parsed row, so they survive any valid rewording of an example.
+        def _anch_set_example(text, k, fill):
+            """Copy of text with only row k's example cell replaced by fill; every other line and cell is kept byte for byte."""
+            n, line, _c = anchor_rows(text)[0][k]
+            parts = re.split(r'(?<!\\)\|', line)
+            at = len(parts) - 2 if line.rstrip().endswith('|') and not line.rstrip().endswith('\\|') else len(parts) - 1
+            parts[at] = ' ' + fill + ' '
+            ls = text.splitlines(keepends=True)
+            ls[n - 1] = '|'.join(parts) + ls[n - 1][len(ls[n - 1].rstrip('\r\n')):]
+            return ''.join(ls)
+        _reword = _anch_set_example(_at, 0, '\U0001F7E2 T-0452 is complete')
+        if anchors_bad(_reword, _as): errors.append('check.py: anchor examples: a reworded nonempty first example must pass')
+        for _tn, _tt in (('the shipped table', _at), ('a reworded table', _reword)):
+            _trows = anchor_rows(_tt)[0]
+            for _k, (_n, _l, _c) in enumerate(_trows):
+                for _fn, _fill in (('an empty', ''), ('a whitespace-only', ' \t ')):
+                    _bt = _anch_set_example(_tt, _k, _fill)
+                    _want = [x[2] if i != _k else x[2][:3] + [''] for i, x in enumerate(_trows)]
+                    if [x[2] for x in anchor_rows(_bt)[0]] != _want: errors.append(f'check.py: anchor examples: {_fn} example control for line {_n} of {_tn} changed more than the example cell')
+                    elif not any(f'line {_n} has an empty example for {_c[1]}' in m for m in anchors_bad(_bt, _as)): errors.append(f'check.py: anchor examples negative control not flagged with line {_n} and {_c[1]} for {_fn} example in {_tn}')
 for e in errors: print('FAIL', e)
 print(f'{"FAIL" if errors else "ok"}: {len(run)} role levels, {len(agents)} agents, {len(GENERATED)} generated definitions checked')
 sys.exit(1 if errors else 0)
