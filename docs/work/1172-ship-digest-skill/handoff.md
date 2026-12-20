@@ -23,6 +23,6 @@ Wave 2 of the ship digest plan (`docs/planning/ship-digest.md`, "Decisions" for 
 ## Acceptance criteria
 - [ ] `ship-digest` builds a self-contained page from the sample JSON with the seven sections in the version 1 order.
 - [ ] Its check passes on the sample: no script errors in light and dark, no sideways overflow at 390 px, every link on the page present in the JSON, and every state readable without colour.
-- [ ] `references/digest.schema.json` in the skill is the schema home and the sample validates against it; sdlc's selftest uses a generated copy, and a check fails when the copy differs, with a negative control.
+- [ ] `references/digest.schema.json` in the skill is the schema home and the sample validates against it; a generated copy sits at `plugins/sdlc/scripts/fixtures/digest.schema.json`, and a check fails when the copy differs, with a negative control. (Replan 2026-12-19: `digest.py selftest` reading the copy moved to T-1173, since this ticket could not edit `digest.py` while T-1171 did.)
 - [ ] The per-learning form round-trips through the page kit's draft store and copy, shown by the check.
 - [ ] A page with no learnings and a page with one release render with the plan's collapsed-section defaults.
