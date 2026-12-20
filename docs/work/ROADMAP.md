@@ -5,18 +5,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1173 | [1173-digest-real-run](https://github.com/kimgranlund/nonoun-work/issues/373) | sdlc: generate the 2026-12-19 digest and compare | chore | L1 | P2 | T-1171, T-1172 | 🔵 ready |
-| T-1174 | [1174-context-review-probes](https://github.com/kimgranlund/nonoun-work/issues/374) | repo: context_review selftest fails and no gate runs it | bug | L1 | P2 | none | 🔵 ready |
+| T-1173 | [1173-digest-real-run](https://github.com/kimgranlund/nonoun-work/issues/373) | sdlc: generate the 2026-12-19 digest and compare | chore | L2 | P2 | T-1171, T-1172 | 🟡 claimed |
+| T-1174 | [1174-context-review-probes](https://github.com/kimgranlund/nonoun-work/issues/374) | repo: context_review selftest fails and no gate runs it | bug | L1 | P2 | none | 🟡 claimed |
 
 Closed: 1133 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 2
-  - T-1173 sdlc: generate the 2026-12-19 digest and compare (1173-digest-real-run)
-  - T-1174 repo: context_review selftest fails and no gate runs it (1174-context-review-probes)
-- claimed: 0
+- ready: 0
+- claimed: 2
+  - T-1173 sdlc: generate the 2026-12-19 digest and compare (1173-digest-real-run), claimed by nonoun-author 2026-12-19
+  - T-1174 repo: context_review selftest fails and no gate runs it (1174-context-review-probes), claimed by nonoun-author 2026-12-19
 - paused: 0
 - blocked: 0
 - done: 1133

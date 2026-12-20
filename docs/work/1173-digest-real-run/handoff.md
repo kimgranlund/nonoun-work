@@ -3,11 +3,12 @@ id: T-1173
 issue: 373
 title: "sdlc: generate the 2026-12-19 digest and compare"
 type: chore           # feature | bug | chore | spike | idea
-status: ready       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
-size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
+status: claimed       # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1171, T-1172]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-19
+claimed_by: nonoun-author 2026-12-19
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -15,7 +16,9 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 The collected and rendered digest of 2026-12-19 matches the hand-made release-day page on its figures, and every difference is explained or filed.
 
 ## Context
-Wave 3 of the ship digest plan (`docs/planning/ship-digest.md`). The hand-made page carries 6 releases, 71 tickets, 6 green CI runs, an estimated $166.67 and 11 learnings; three learnings came from the factory log only. Compare release, ticket, CI and cost figures, and the learnings set.
+Wave 3 of the ship digest plan (`docs/planning/ship-digest.md`). The hand-made page carries 6 releases, 71 tickets, 6 green CI runs, an estimated $166.67 and 11 learnings; three learnings came from the factory log only. Compare release, ticket, CI and cost figures, and the learnings set. The hand-made page's data is in the maintainer's published artifact, not the repo: its figures are the ones above, plus learnings 1 to 16 as listed in the 1.0.66 release-day page (the solo brief carries the list).
+
+Verifier: before writing a verdict, rebuild the page from the real fixture yourself and open it at 390 px and 1280 px in light and dark; run your own negative control on the schema selftest (one field of the wrong type) and on the overflow check (a long unbroken token in a scratch copy); no paid model calls and no CI runs.
 
 ## Acceptance criteria
 - [ ] The digest of 2026-12-19 is generated end to end by `digest.py collect` and the `ship-digest` skill.
