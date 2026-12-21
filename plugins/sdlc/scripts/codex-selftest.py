@@ -586,7 +586,7 @@ message = "<!-- SDLC Codex project factory: example -->"
             (step/'runs.jsonl').write_text(json.dumps({'role':'builder','cost_usd':0.5})+'\n')
             f=step/'verifier-L1.md'
             f.write_text('<!-- role=verifier level=L1 model=fixture effort=low -->\n## Verdict\n'+value+
-                         '\n\n## Criteria\n1. ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n'+extra+'\n')
+                         '\n\n## Criteria\n- #1 ok: pass. Evidence: ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n'+extra+'\n')
             self.assertIsNone(results.validate(f),name)
         p=subprocess.run(['bash',str(ROOT/'scripts/bench-summary.sh'),'--bench-dir',str(bench)],
                          cwd=self.repo,env=self.env,capture_output=True,text=True,timeout=DEADLINE)
@@ -886,6 +886,226 @@ message = "<!-- SDLC Codex project factory: example -->"
         self.assertEqual(first.read_text(),before)
         self.assertEqual(len(self.solo_records(ticket)),2)
 
+
+VHEAD='<!-- role=verifier level=L2 model=opus effort=high -->\n'
+BHEAD='<!-- role=builder level=L2 model=sonnet effort=high -->\n'
+UIHEAD='<!-- role=ui-designer level=L1 model=opus effort=high -->\n## Mode\nreview\n'
+HELD=(VHEAD+'## Verdict\nfail\n## Criteria\n- #2 the ui-designer review passes: deferred factory. Evidence: owner stage\n'
+      '## For the next attempt\ndeferred: factory\n- #2 deferred\n')
+
+
+def verifier_text(verdict,*criteria,head=VHEAD,extra=''):
+    return (head+'## Verdict\n'+verdict+'\n\n## Criteria\n'+''.join(f'- {c}\n' for c in criteria)
+            +'\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n'+extra)
+
+
+class VerifierEvidenceTests(unittest.TestCase):
+    """T-1187 (#496 to #500): a pass counts only when it agrees with its criteria and postdates the newest build,
+    and review evidence settles a deferred hold only when it is valid and passing. Each test runs its source
+    issue's fixture through the decision it names, in temp dirs with mocked Git; no model, CI or remote call."""
+
+    BAD=('#1 export: fail. Evidence: exit 1','#1 export: fail: exit 1')
+    GOOD='#1 export: pass. Evidence: exit 0'
+
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory(prefix='verifier-evidence-');self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+
+    def cases(self):
+        return [(self.GOOD,True)]+[(b,False) for b in self.BAD]
+
+    def test_criteria(self):
+        # #497: a pass headline above a failed or malformed criterion advances nothing
+        import types
+        from unittest.mock import patch
+        import fanout, results, steps
+        with patch.object(steps,'git_toplevel',return_value=None):
+            d=self.root/'step-1';d.mkdir()
+            (d/'builder-L2.md').write_text(BHEAD+'## Status\ndone\n')
+            v=d/'verifier-L2.md'
+            solo=self.root/'solo';solo.mkdir()
+            (solo/'handoff.md').write_text('---\nid: T-0001\ntitle: "solo"\ntype: bug\nstatus: claimed\nsize: L2\n'
+                                           'priority: P2\ndepends: []\ncreated: 2026-01-01\n---\n\n## Goal\nx\n')
+            (solo/'solo-L2.md').write_text('## Output\ndone\nverify: needed\n')
+            task=self.root/'batch'
+            for n in (1,2):
+                (task/f'step-{n}').mkdir(parents=True)
+                (task/f'step-{n}/handoff.md').write_text(f'## Step {n}: part {n}\nlevel: L2\n')
+            (task/'step-1/builder-L2.md').write_text(BHEAD+'## Status\ndone\n')
+            branch=self.root/'branch';branch.mkdir()
+            ctx={'integ_dir':self.root,'trel':Path('.'),'cwd':self.root,'integration':'main'}
+            lane=types.SimpleNamespace(slug='branch')
+            fall=AssertionError('an invalid current report fell back to the branch source')
+            for line,ok in self.cases():
+                with self.subTest(line=line):
+                    v.write_text(verifier_text('pass',line))
+                    self.assertEqual(results.validate(str(v),'verifier') is None,ok)
+                    self.assertEqual(steps.next_action(d)[0]=='done',ok,steps.next_action(d))
+                    self.assertEqual(fanout.solo_verdict(d,set())=='pass',ok)
+                    (solo/'verifier-L2.md').write_text(verifier_text('pass',line))
+                    self.assertEqual(steps.next_action(solo)[0]=='close',ok,steps.next_action(solo))
+                    (task/'verifier-L2.md').write_text(verifier_text('pass',line,extra='\n## Verified\n- step-1/builder-L2.md\n'))
+                    self.assertEqual(steps.batch_verified(task/'step-1') is not None,ok)
+                    (branch/'verifier-L2.md').write_text(verifier_text('pass',line))
+                    with patch.object(fanout,'runtime_records',return_value=branch),\
+                         patch.object(fanout,'branch_names',side_effect=fall):
+                        got=fanout.branch_verdict(ctx,'lane',lane)
+                    self.assertEqual(got=='pass',ok,got)
+                    self.assertIsNotNone(got)
+            v.write_text(verifier_text('',self.GOOD))
+            self.assertEqual(steps.next_action(d)[0],'reverify')
+            self.assertIsNone(fanout.solo_verdict(d,set()))
+            settled=HELD.replace('- #2','- #1 `true`: pass. Evidence: ok\n- #2',1)+'\n## Settled by owner\n- ticket#2 factory: docs/review.md at abcdef0\n'
+            (branch/'verifier-L2.md').write_text(settled)
+            with patch.object(fanout,'runtime_records',return_value=branch):
+                self.assertEqual(fanout.branch_verdict(ctx,'lane',lane),'pass')
+
+    def test_review(self):
+        # #498: role-identified review evidence settles a deferred hold only when valid and passing
+        from types import SimpleNamespace as NS
+        from unittest.mock import patch
+        import dispatch, steps
+        d=self.root/'.sdlc/t';d.mkdir(parents=True)
+        v=d/'verifier-L2.md'
+        block='## Findings\n- a.css:3: blocking: no focus ring: add :focus-visible. Rule: ui#states\n'
+        refuse={'missing verdict':UIHEAD+block,'blocking pass':UIHEAD+'## Verdict\npass\n'+block,
+                'blocking pass-with-notes':UIHEAD+'## Verdict\npass-with-notes\n'+block,
+                'changes-required':UIHEAD+'## Verdict\nchanges-required\n'+block}
+        accept={'valid pass':UIHEAD+'## Verdict\npass\n## Findings\n- a.css:9: note: spacing. Rule: ui#space\n',
+                'non-review evidence':'# Smoke log\nall checks green\n'}
+
+        def settle():
+            with patch.object(dispatch,'git',side_effect=[NS(stdout=str(self.root)),NS(stdout='abcdef0')]):
+                return dispatch.settle_held(str(v),'factory','review.md')
+        for name,text in refuse.items():
+            with self.subTest(refuse=name):
+                v.write_text(HELD);(self.root/'review.md').write_text(text)
+                with self.assertRaises(dispatch.Refuse) as cm:
+                    settle()
+                self.assertEqual(cm.exception.rc,2)
+                self.assertEqual(v.read_bytes(),HELD.encode())
+                self.assertFalse(steps.owner_settled_hold(str(v)))
+        for name,text in accept.items():
+            with self.subTest(accept=name):
+                v.write_text(HELD);(self.root/'review.md').write_text(text)
+                self.assertEqual(len(settle()),1)
+                self.assertEqual(settle(),[])
+                self.assertEqual(v.read_text().count('- ticket#2 factory: review.md at abcdef0'),1)
+                self.assertTrue(steps.owner_settled_hold(str(v)))
+
+    def board(self,*verdicts):
+        root=self.root/f'board-{len(list(self.root.iterdir()))}'
+        step=self.step=root/'demo/step-1';step.mkdir(parents=True)
+        (root/'demo/handoff.md').write_text('Task\n')
+        (step/'handoff.md').write_text('## Step 1: launch\n')
+        (step/'builder-L2.md').write_text('## Status\ndone\n')
+        for k,value in enumerate(verdicts,1):
+            (step/('verifier-L2.md' if k==1 else f'verifier-L2-{k}.md')).write_text('## Verdict\n'+value+'\n')
+        p=subprocess.run(['python3',str(ROOT/'scripts/board.py'),'--root',str(root)],capture_output=True,text=True,
+                         env=dict(os.environ,SDLC_BOARD_STATE_DIR=str(root/'state')),timeout=DEADLINE)
+        self.assertEqual(p.returncode,0,p.stderr)
+        row=next(l for l in p.stdout.splitlines() if l.startswith('| demo |'))
+        return row.split(' | ')[2],row.split(' | ')[3].strip(' |')
+
+    def test_board(self):
+        # #499: only an exact, valid pass completes a step; unknown verdicts rerun, then escalate
+        import steps
+        for value in ('pass pending review','pass/fail'):
+            with self.subTest(value=value):
+                status,pct=self.board(value)
+                self.assertEqual(pct,'50',status)
+                self.assertTrue(status.startswith('🟡 no verdict') and 'rerun verify' in status,status)
+                self.assertIsNone(steps.verdict_or_none(self.step/'verifier-L2.md'))
+        status,pct=self.board('pass pending review','pass/fail')
+        self.assertEqual(pct,'50',status);self.assertTrue(status.startswith('🟡 stop · no verdict x2'),status)
+        status,pct=self.board('pass')
+        self.assertEqual((status.split(' ·')[0],pct),('🟢 pass','100'))
+        status,pct=self.board('fail')
+        self.assertEqual((status.split(' ·')[0],pct),('🔴 fail','50'))
+        status,pct=self.board('pass\n\n## Criteria\n- #1 export: fail: exit 1')
+        self.assertNotEqual(pct,'100',status)
+
+    def run_close(self,layout,case):
+        # #496's fixture: builder, pass, builder, then (fresh) nothing, a fail, or a pass
+        root=self.root/f'{layout}-{case}';root.mkdir()
+        env=dict(os.environ,HOME=str(root),SDLC_BOARD_STATE_DIR=str(root/'state'),SDLC_BACKEND='codex')
+        tool=ROOT/'scripts/tickets.py'
+
+        def run(*args):
+            return subprocess.run(['python3','-B',str(tool),'--root','.sdlc',*args],cwd=root,env=env,
+                                  capture_output=True,text=True,timeout=DEADLINE)
+        self.assertEqual(run('new','feature','tk','Tk').returncode,0)
+        t=root/'.sdlc/tickets/tk'
+        s=t/'step-1' if layout=='ticket' else root/'.sdlc/runtime/tasks/tk/step-1'
+        s.mkdir(parents=True)
+        h=t/'handoff.md'
+        h.write_text(h.read_text().split('## Goal')[0]+'## Goal\nAdd a launch target.\n\n## Intent\n- Do: implement target\n'
+                     '- Non-goals: deployment\n- Done when: make test passes\n\n## Context\nUse local shell.\n\n## Constraints\nNone.\n')
+        (t/'skips.md').write_text('# Skips\n\n## Lane\n- lane: full; point: p; reasons: r\n\n## Skipped\n'
+                                  '- skip: planner; step: all; reason: no plan; decided: lane\n')
+        (s/'handoff.md').write_text('## Step 1: launch\nlevel: L3\n')
+        files=['builder-L3.md','verifier-L2.md','builder-L3-2.md']+({'fail':['verifier-L2-2.md'],'pass':['verifier-L2-2.md']}.get(case,[]))
+        for name in files:
+            if name.startswith('builder'):
+                (s/name).write_text('## Status\ndone\n')
+            else:
+                (s/name).write_text(verifier_text('fail' if case=='fail' and name.endswith('-2.md') else 'pass',
+                                                  '#1 `make test` passes: '+('fail' if case=='fail' and name.endswith('-2.md') else 'pass')+'. Evidence: ran it.',
+                                                  head='<!-- role=verifier level=L2 model=sonnet effort=high -->\n'))
+        (s/'runs.jsonl').write_text(''.join(json.dumps(dict(role=n.split('-')[0],level=n.split('-')[1][:2],file=n))+'\n' for n in files))
+        # status, Outcome and notes live outside runtime/; close's lock and runtime/.gitignore are bookkeeping
+        snap=lambda:{str(p):p.read_bytes() for p in sorted((root/'.sdlc').rglob('*'))
+                     if p.is_file() and p.name!='close.lock' and p!=root/'.sdlc/runtime/.gitignore'}
+        before=snap()
+        pre,close=run('close','tk','--preflight'),run('close','tk')
+        return pre,close,before,snap(),h
+
+    def test_close(self):
+        # #496: preflight and close credit only a verifier result newer than the newest builder, in both layouts
+        for layout in ('ticket','runtime'):
+            for case in ('stale','fail'):
+                with self.subTest(layout=layout,case=case):
+                    pre,close,before,after,_=self.run_close(layout,case)
+                    self.assertNotEqual(pre.returncode,0,pre.stdout+pre.stderr)
+                    self.assertNotEqual(close.returncode,0,close.stdout+close.stderr)
+                    self.assertEqual(before,after,'a refused close changed status, Outcome or notes')
+            with self.subTest(layout=layout,case='pass'):
+                pre,close,_,_,h=self.run_close(layout,'pass')
+                self.assertEqual(pre.returncode,0,pre.stdout+pre.stderr);self.assertIn('ready',pre.stdout)
+                self.assertEqual(close.returncode,0,close.stdout+close.stderr)
+                text=next((p for p in (h,h.parent.parent/f'.{h.parent.name}/handoff.md') if p.is_file())).read_text()
+                self.assertIn('status: done',text);self.assertIn('verdict: pass',text)
+
+    def test_bench(self):
+        # #500: a pass counts only when valid and newer than the newest build; hidden, attempts and cost unchanged
+        bench=self.root/'bench'
+        check='#1 check: pass. Evidence: test'
+        runs={'2026-01-01-a-first':['builder-L1.md','verifier-L1.md'],
+              '2026-01-01-b-stale':['builder-L1.md','verifier-L1.md','builder-L1-2.md'],
+              '2026-01-01-c-fresh':['builder-L1.md','verifier-L1.md','builder-L1-2.md','verifier-L1-2.md'],
+              '2026-01-01-d-contra':['builder-L1.md','verifier-L1.md']}
+        for run,files in runs.items():
+            res=bench/'results'/run;res.mkdir(parents=True)
+            (res/'grade.md').write_text('hidden_check: fail\n')
+            s=bench/'results/runtime/tasks'/run/'step-1';s.mkdir(parents=True)
+            for name in files:
+                role=name.split('-')[0]
+                head=f'<!-- role={role} level=L1 model=opus effort=high -->\n'
+                (s/name).write_text(head+'## Status\ndone\n' if role=='builder' else
+                                    verifier_text('pass','#1 check: fail. Evidence: test' if run.endswith('contra') else check,head=head))
+            (s/'runs.jsonl').write_text(''.join(json.dumps({'role':n.split('-')[0],'level':'L1','file':n,'cost_usd':1})+'\n' for n in files))
+        p=subprocess.run(['bash',str(ROOT/'scripts/bench-summary.sh'),'--bench-dir',str(bench)],
+                         capture_output=True,text=True,timeout=DEADLINE)
+        self.assertEqual(p.returncode,0,p.stderr)
+        rows={l.split()[0]:l.split()[1:] for l in p.stdout.splitlines()[1:]}
+        want={'2026-01-01-a-first':['fail','1','1','1','2'],'2026-01-01-b-stale':['fail','1','0','2','3'],
+              '2026-01-01-c-fresh':['fail','1','1','2','4'],'2026-01-01-d-contra':['fail','1','0','1','2']}
+        self.assertEqual(rows,want,p.stdout)
+        err=p.stderr.splitlines()
+        stale=[l for l in err if 'b-stale' in l];invalid=[l for l in err if 'd-contra' in l]
+        self.assertTrue(len(stale)==1 and 'stale' in stale[0],p.stderr)
+        self.assertTrue(len(invalid)==1 and 'invalid' in invalid[0] and 'stale' not in invalid[0],p.stderr)
+        self.assertFalse([l for l in err if 'a-first' in l or 'c-fresh' in l],p.stderr)
 
 if __name__=='__main__':
     unittest.main()

@@ -75,6 +75,7 @@ import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfi
 
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: recorded run order for result files
+import results  # same scripts/ dir: checked_verdict, the verdict steps.py acts on (T-1187)
 import steps  # same scripts/ dir: the batch verification rule (steps.batch_verified)
 import budget  # same scripts/ dir: per-ticket spend and ceiling (budget.report)
 
@@ -132,6 +133,9 @@ def level_of(p: pathlib.Path) -> str:
     return m.group(1) if m else p.stem.split('-')[-1]
 
 
+KNOWN = ('pass', 'fail', 'inherited', 'invalid')  # results.checked_verdict values that end the no-verdict retry run
+
+
 def step_row(step: pathlib.Path, title: str, planned_level: str):
     builds, verifies = by_level(step, 'builder', 'md'), by_level(step, 'verifier', 'md')
     attempts = len(json_lines(step / 'runs.jsonl', 'builder'))
@@ -148,22 +152,25 @@ def step_row(step: pathlib.Path, title: str, planned_level: str):
     if section(last_build, 'Status').startswith('blocked'):
         return '🔴', f'blocked · builder {level_of(last_build)}{tries}', LADDER['building']
     after = bool(verifies) and order.counts_after(verifies[-1], last_build)
-    verdict = section(verifies[-1], 'Verdict') if after else ''
-    if (section(last_build, 'Status').startswith('inherited red')
-            and not verdict.startswith(('pass', 'fail', 'inherited red:'))):
+    # T-1187 (#499): the canonical verdict steps.py reads (results.checked_verdict), never a prefix: `pass pending
+    # review` or `pass/fail` is no verdict, and a pass its own Criteria contradict is 'invalid', not complete
+    verdict = results.checked_verdict(verifies[-1]) if after else None
+    if section(last_build, 'Status').startswith('inherited red') and verdict not in KNOWN:
         return '🔴', f'inherited red · builder {level_of(last_build)}, ask the user{tries}', LADDER['building']
     if after:
-        if verdict.startswith('pass'):
+        if verdict == 'pass':
             return '🟢', f'pass · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}{tries}', LADDER['verified']
-        if verdict.startswith('fail'):
+        if verdict == 'fail':
             return '🔴', f'fail · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}{tries}', LADDER['built']
-        if verdict.startswith('inherited red:'):
+        if verdict == 'inherited':
             return '🔴', f'inherited red · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}, ask the user{tries}', LADDER['built']
+        if verdict == results.INVALID:
+            return '🔴', f'invalid pass · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}, rerun verify{tries}', LADDER['built']
         n = 0
         for w in map(pathlib.Path, reversed(order.ordered(step, 'verifier'))):
             if not order.counts_after(w, last_build):
                 continue
-            if section(w, 'Verdict').startswith(('pass', 'fail', 'inherited red:')):
+            if results.checked_verdict(w) in KNOWN:
                 break
             n += 1
         if n >= 2:

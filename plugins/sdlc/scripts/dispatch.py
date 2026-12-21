@@ -2216,8 +2216,10 @@ def settle_held(result, by, evidence, refs=()):
     """Append `## Settled by owner` to a held verifier result (T-0684): one `- <ref> <owner>: <evidence> at <sha7>` line
     per `deferred <by>` criterion (or the --ref subset), so steps.held_items and fanout.py land read them as pass with no
     second verifier. Refuses (Refuse rc 2, file unchanged) a result that is not a `fail` whose ## For the next attempt
-    first line is `deferred:` naming --by, a missing or absolute evidence path, and an evidence file with a ## Verdict
-    (a review record) that is not pass or pass-with-notes. Returns the lines it added."""
+    first line is `deferred:` naming --by, a missing or absolute evidence path, an evidence file with a ## Verdict
+    (a review record) that is not pass or pass-with-notes, and evidence whose first line is a role header that
+    results.validate refuses or, for a ui-designer record, that holds no ## Verdict (T-1187: a pass beside a blocking
+    finding settles nothing). Headerless evidence keeps the Verdict rule alone. Returns the lines it added."""
     result = Path(result)
     if not result.is_file():
         raise Refuse(2, 'settle-held: no such verifier result: %s' % result)
@@ -2248,7 +2250,16 @@ def settle_held(result, by, evidence, refs=()):
     ev = top / evidence
     if not ev.is_file():
         raise Refuse(2, 'settle-held: no evidence file %s under %s; nothing written' % (evidence, top))
-    has_verdict, verdict = results._key_body_value(results._lines(str(ev)), 'Verdict')
+    ev_lines = results._lines(str(ev))
+    head = results.HEADER.match(ev_lines[0].rstrip()) if ev_lines else None
+    if head is not None:  # T-1187: role-identified evidence meets its role's contract, and a ui-designer review passes
+        err = results.validate(str(ev))
+        if err is not None:
+            raise Refuse(2, 'settle-held: the %s record %s is not valid (%s); nothing written' % (head.group(1), evidence, err))
+    has_verdict, verdict = results._key_body_value(ev_lines, 'Verdict')
+    if head is not None and head.group(1) == 'ui-designer' and not has_verdict:
+        raise Refuse(2, 'settle-held: the ui-designer record %s has no ## Verdict, so it is no passing review; nothing written'
+                     % evidence)
     if has_verdict and verdict.lower() not in ('pass', 'pass-with-notes'):
         raise Refuse(2, 'settle-held: the review record %s has Verdict %r, not pass or pass-with-notes; nothing written'
                      % (evidence, verdict or 'none'))
@@ -5973,7 +5984,7 @@ def selftest(spec=None, listing=False):
         # T-0684: settle-held records an owner's settle of a `deferred: <owner>` hold; every refusal leaves the file unchanged
         sr = tmp / 'settle'
         init_repo(sr)
-        put(sr / 'docs' / 'review.md', '<!-- role=ui-designer level=L1 model=opus effort=high -->\n## Verdict\npass\n')
+        put(sr / 'docs' / 'review.md', '<!-- role=ui-designer level=L1 model=opus effort=high -->\n## Mode\nreview\n## Verdict\npass\n')
         put(sr / 'docs' / 'review-bad.md', '## Verdict\nchanges-required\n')
         held = ('<!-- role=verifier level=L2 model=opus effort=medium -->\n## Verdict\nfail\n\n## Criteria\n'
                 '- #1 `true`: pass. Evidence: ok\n- #2 the ui-designer review passes: deferred factory. Evidence: owner stage\n\n'
@@ -6063,7 +6074,7 @@ def selftest(spec=None, listing=False):
         (stub / 'claude').write_text('#!/usr/bin/env bash\ncat "$STUB_RESULT"\n')
         (stub / 'claude').chmod(0o755)
         BODY = {'builder': '## Status\ndone\n\n## Changes\nx\n\n## Checks\nx\n',
-                'verifier': '## Verdict\npass\n\n## Criteria\n- x\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n',
+                'verifier': '## Verdict\npass\n\n## Criteria\n- #1 x: pass. Evidence: ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n',
                 'planner': '## Goal\nx\n\n## Assumptions\nNone\n\n## Risks\nNone\n',
                 'plan-reviewer': '## Verdict\npass\n\n## Findings\nNone\n'}
         live_pid = str(os.getpid())

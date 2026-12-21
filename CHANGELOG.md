@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: a verifier pass counts only when its own Criteria agree with it and it ran after the newest build: `results.checked_verdict` reads a pass beside a failed or unparsed criterion as `invalid` in step, solo, batch, fanout and board decisions; `tickets.py close` and its preflight refuse a stale result and keep it out of the Outcome; `bench-summary.sh` counts neither and names each on stderr; `board.py` reads `pass pending review` as no verdict; `dispatch.py settle-held` refuses role-identified review evidence that fails its contract (T-1187, #496, #497, #498, #499, #500)
+
 ## [1.0.71] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-71.md](docs/reports/2026-12-20-release-1-0-71.md)

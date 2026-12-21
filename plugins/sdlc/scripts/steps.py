@@ -660,7 +660,7 @@ def passed_steps(task_dir):
     for n, d in step_dirs(task_dir).items():
         rec = records_of(d)
         ordered = order.ordered(rec, 'verifier') if rec.is_dir() else []
-        if ordered and verdict_or_none(ordered[-1]) == 'pass':
+        if ordered and results.checked_verdict(ordered[-1]) == 'pass':
             out.add(n)
     return out
 
@@ -3176,8 +3176,7 @@ def owner_settled_hold(path):
     m = HELD_NOTE_RE.match(next_note(path))
     if results.key_value(path, 'verifier') != 'fail' or not m or m.group(1) != 'deferred':
         return False
-    if any(re.match(r'\s*(?:[-*]|\d+\.)\s+\S', line) and not results.CRITERION_RE.match(line)
-           for line in section(path, 'Criteria') or []):
+    if results.unparsed_criteria(pathlib.Path(path).read_text(encoding='utf-8').splitlines()):
         return False
     states = results.criteria_states(path)
     held = [c for c in states if c['state'] == 'deferred']
@@ -3466,10 +3465,13 @@ def solo_ticket_action(d, given):
     err = results.structure_error(v, 'verifier')
     if err is not None:
         return 'invalid result', None, f'{v}: {err}', read
-    word = verdict_or_none(v)
+    word = results.checked_verdict(v)
     vname = os.path.basename(v)
     if word == 'pass':
         return 'close', None, f'newest verifier {vname} passed; close the ticket', read
+    if word == results.INVALID:  # T-1187: a pass its own Criteria contradict is no pass
+        return ('reverify', result_level(v), f'{vname} has Verdict pass but {results.validate(v, "verifier")}; '
+                'read as fail, rerun the verifier at the same level', read)
     if word == 'fail':
         return ('stop', None, f'{vname} failed; send its ## For the next attempt to the solo by name, then advance the '
                 'solo\'s dispatch again', read)
@@ -3522,7 +3524,7 @@ def batch_verified(step_dir):
         listed = {p for line in (section(w, 'Verified') or []) for p in BATCH_PATH_RE.findall(line)}
         if want not in listed:
             continue
-        if (results.structure_error(w, 'verifier') is None and verdict_or_none(w) == 'pass'
+        if (results.structure_error(w, 'verifier') is None and results.checked_verdict(w) == 'pass'
                 and all(c['state'] == 'pass' for c in results.criteria_states(w))):
             return w
         return None
@@ -3690,6 +3692,9 @@ def next_action(step_dir):
             ref = f"#{beside['scope'] + '#' if beside['scope'] else ''}{beside['k']}" if beside['k'] is not None else 'a criterion'
             return ('reverify', result_level(v),
                     f'{os.path.basename(v)} has Verdict pass but {ref} is {beside["state"]} {beside["who"]}; '
+                    'read as fail, rerun the verifier at the same level', read)
+        if results.checked_verdict(v) == results.INVALID:  # T-1187: a failed or unparsed criterion beside the pass
+            return ('reverify', result_level(v), f'{os.path.basename(v)} has {results.validate(v, "verifier")}; '
                     'read as fail, rerun the verifier at the same level', read)
         return 'done', None, f'newest verifier {os.path.basename(v)} passed', read
     ignored = ''
@@ -8712,13 +8717,17 @@ def selftest():
               nxt(t / 'step-1', 'deferred'))
         t = held_task([B, ('verifier-L1.md', H_PASSHELD)])
         check('held: Verdict pass beside a deferred line is never done -> reverify', nxt(t / 'step-1', 'reverify L1'))
-        saved_states = results.criteria_states
+        saved_states, saved_checked = results.criteria_states, results.checked_verdict
         results.criteria_states = lambda path: []
         try:
+            alone = next_action(t / 'step-1')[0]
+            results.checked_verdict = lambda path: results.key_value(path, 'verifier')
             got = next_action(t / 'step-1')[0]
         finally:
-            results.criteria_states = saved_states
-        check(f'held: control, with the criteria reader stubbed empty the same result is done ({got})', got == 'done')
+            results.criteria_states, results.checked_verdict = saved_states, saved_checked
+        check(f'held: control, with the criteria reader stubbed empty the checked verdict still refuses the pass ({alone})',
+              alone == 'reverify')
+        check(f'held: control, with both criteria checks stubbed out the same result is done ({got})', got == 'done')
         t = held_task([B, ('verifier-L1.md', H_DEFER)])
         rc, out, err = run_main(['open', str(t)])
         check('held: open lists the deferred criterion', rc == 0 and out == 'step-1#2\tdeferred\tintegration\n' and err == '')

@@ -28,16 +28,18 @@ body that follows is validated by the same rules, so a valid envelope never excu
 
 A verifier criterion has four states (T-0408, docs/specs/sdlc/verifier-held-criteria.md): pass, fail,
 `unmet-dependency <subject>` and `deferred <owner>`. The Verdict keeps its three values; validate (not
-structure_error) refuses Verdict pass beside any criterion line that is not pass, and a held line with no #ref
-or no Evidence text. criteria_states and settled_refs read those lines for steps.py.
+structure_error) refuses Verdict pass beside any criterion line that is not pass or beside a ## Criteria bullet
+CRITERION_RE cannot parse (T-1187), and a held line with no #ref or no Evidence text. criteria_states and settled_refs read those
+lines for steps.py. checked_verdict is the verdict a decision acts on: a pass that validate's criteria rules refuse
+reads `invalid`, never absent, so no reader falls back to an older pass.
 
 The ui-designer key section `Mode` names the mode the run took (T-0520): plan, review, or generate, or
 `blocked: <question>` when the handoff's `mode:` line is missing or unknown (the same shape as `inherited red: <tests>`).
 A review-mode result also needs `## Verdict` pass, pass-with-notes or changes-required (T-0649); validate refuses pass or
 pass-with-notes beside a `## Findings` line marked `blocking`. Plan and generate results need no Verdict.
 
-Importable from the same scripts/ dir: SCHEMA, ROLES, validate, structure_error, key_value, attempt_reported,
-criteria_states, settled_refs.
+Importable from the same scripts/ dir: SCHEMA, ROLES, validate, structure_error, key_value, checked_verdict,
+attempt_reported, criteria_states, settled_refs, unparsed_criteria.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
 
@@ -246,7 +248,8 @@ def criteria_states(path):
     """[{scope, k, state, who, evidence}] for each line under ## Criteria that ends `: <state>. Evidence: ...`;
     state is pass, fail, unmet-dependency or deferred, who the subject or owner token ('' for pass and fail),
     scope the `step-<n>` or `ticket` of a qualified `#step-1#4` ref (None when the line has `#<k>` or no ref),
-    k its ordinal (None when the line has no ref). A line that does not match is ignored. Never raises."""
+    k its ordinal (None when the line has no ref). A line that does not match is ignored here; validate and
+    checked_verdict refuse a pass beside one (unparsed_criteria). Never raises."""
     try:
         lines = _lines(path)
     except OSError:
@@ -288,9 +291,19 @@ def _ref_text(c):
     return '#' + (f"{c['scope']}#" if c['scope'] else '') + str(c['k'])
 
 
+CRITERION_BULLET_RE = re.compile(r'\s*(?:[-*]|\d+\.)\s+\S')
+
+
+def unparsed_criteria(lines):
+    """The ## Criteria bullet lines (`- `, `* ` or `1. `) of a result's lines that CRITERION_RE cannot parse (T-0696,
+    T-1187): such a line hides a criterion's state, so no pass or settled hold may stand beside it."""
+    return [l.strip() for l in _section_lines(lines, 'Criteria') if CRITERION_BULLET_RE.match(l) and not CRITERION_RE.match(l)]
+
+
 def _criteria_error(lines):
     """The reason a verifier result breaks the held-criteria rules, else None: a held line needs its #<ref> and
-    Evidence text, and Verdict pass cannot sit beside a criterion line that is not pass."""
+    Evidence text, and Verdict pass cannot sit beside a criterion line that is not pass, nor beside a ## Criteria
+    bullet CRITERION_RE cannot parse (T-1187: it hides that criterion's state). A fail may keep such a line."""
     states = []
     for line in _section_lines(lines, 'Criteria'):
         m = CRITERION_RE.match(line)
@@ -307,6 +320,9 @@ def _criteria_error(lines):
                 return f'held criterion {_ref_text(c)} needs Evidence text'
     present, value = _key_body_value(lines, SCHEMA['verifier']['key'])
     if present and value.lower() == 'pass':
+        bad = unparsed_criteria(lines)
+        if bad:
+            return f'## Verdict pass beside the unparsed ## Criteria line "{bad[0][:80]}" (want `<criterion>: <state>. Evidence: <text>`)'
         for c in states:
             if c['state'] != 'pass':
                 return f"## Verdict pass but {_ref_text(c)} is {c['state']}" + (f" {c['who']}" if c['who'] else '')
@@ -326,6 +342,23 @@ def _ui_review_error(lines):
     if value.lower() != 'changes-required' and any(BLOCKING_RE.match(l) for l in _section_lines(lines, 'Findings')):
         return f'## Verdict {value} beside a blocking finding (want changes-required)'
     return None
+
+
+INVALID = 'invalid'
+
+
+def checked_verdict(path):
+    """The verifier verdict a pipeline decision may act on (T-1187): key_value's token ('pass', 'fail', 'inherited',
+    or None when ## Verdict is absent or unknown), except INVALID for a pass the result's own ## Criteria contradict or
+    leave unparsed (_criteria_error). INVALID is not None on purpose: an invalid current report is present evidence that
+    fails, so a reader never falls back to an older pass. Needs no header (board.py reads headerless results); never raises."""
+    tok = key_value(path, 'verifier')
+    if tok != 'pass':
+        return tok
+    try:
+        return INVALID if _criteria_error(_lines(path)) else tok
+    except Exception:
+        return INVALID
 
 
 def criterion_spans(handoff_text):
@@ -437,7 +470,7 @@ def selftest():
 
     bodies = {
         'builder': '## Status\ndone\n\n## Changes\na.py\n\n## Checks\nx: ok\n\n## Notes\nNone\n',
-        'verifier': '## Verdict\npass\n\n## Criteria\n1. ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n',
+        'verifier': '## Verdict\npass\n\n## Criteria\n- #1 ok: pass. Evidence: ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n',
         'plan-reviewer': '## Verdict\nreplan\n\n## Findings\n- x\n\n## Missing decisions\nNone\n',
         'planner': '## Goal\ng\n\n## Step 1: a\ndo\n\n## Step 2: b\ndo\n\n## Assumptions\n- a\n\n## Risks\n- r\n',
         'researcher': '## Answer\na\n\n## Findings\nf\n\n## Conflicts and gaps\nNone\n\n## Carry forward\n- x\n',
@@ -598,6 +631,17 @@ def selftest():
                         'Evidence:\n')), 'held criterion #3 needs Evidence text')
     case('deferred with no owner token is an ordinary line, not held',
          validate(write('def-noowner.md', vhead + '## Verdict\nfail\n\n## Criteria\n- #3 `t`: deferred. Evidence: e\n')), None)
+    case('T-1187: Verdict pass beside an unparsed `fail: exit 1` criterion bullet fails',
+         validate(write('pass-unparsed.md', vhead + '## Verdict\npass\n\n## Criteria\n- #1 export: fail: exit 1\n')),
+         '## Verdict pass beside the unparsed ## Criteria line "- #1 export: fail: exit 1" (want `<criterion>: <state>. Evidence: <text>`)')
+    case('T-1187: Verdict pass beside a numbered placeholder bullet `1. ok` fails',
+         validate(write('pass-placeholder.md', vhead + '## Verdict\npass\n\n## Criteria\n1. ok\n')) is not None, True)
+    case('T-1187: checked_verdict reads a contradicted pass as invalid, a valid pass as pass, a missing verdict as None',
+         [checked_verdict(write('cv-bad.md', vhead + '## Verdict\npass\n\n## Criteria\n- #1 e: fail. Evidence: x\n')),
+          checked_verdict(write('cv-ok.md', vhead + '## Verdict\npass\n\n## Criteria\n- #1 e: pass. Evidence: x\n')),
+          checked_verdict(write('cv-none.md', vhead + '## Verdict\n\n## Criteria\n- #1 e: pass. Evidence: x\n')),
+          checked_verdict(write('cv-fail.md', vhead + '## Verdict\nfail\n\n## Criteria\n- #1 e: fail: x\n'))],
+         [INVALID, 'pass', None, 'fail'])
     case('an old result with only pass lines validates',
          validate(write('old-pass.md', vhead + '## Verdict\npass\n\n## Criteria\n- `a`: pass. Evidence: e\n- `b`: pass. '
                         'Evidence: e\n\n## Out of scope changes\nNone\n')), None)
