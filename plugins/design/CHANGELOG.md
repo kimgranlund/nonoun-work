@@ -4,6 +4,14 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Added
+
+- `fill-worksheet`: a field's `input` (`short` or `long`) sets the size of its editor apart from its kind, and `placeholder` puts a hint in it. A long answer grows to show all its text, and a text with line breaks keeps them in a one-line field; without the options the editors stay as they were (T-1243, #578).
+
+### Changed
+
+- `fill-worksheet`: the legend shows the field's label and the smallest length limit that applies ("≤ 80"), its own or a rule's. Fact or Copy shows only when the spec sets `showKind` (T-1243, #579).
+
 ## [0.18.0] - 2026-12-20
 
 ### Fixed

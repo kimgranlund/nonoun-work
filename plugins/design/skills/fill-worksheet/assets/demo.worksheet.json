@@ -35,6 +35,7 @@
       "fields": [
         {
           "id": "years", "label": "Years", "kind": "fact", "help": "The years the studio worked on it, as 2019–22.",
+          "input": "short", "placeholder": "2019–22",
           "constraints": { "pattern": "\\d{4}(–\\d{2})?" },
           "candidates": [
             { "id": "contract", "value": "2019–22", "source": "Contract, page 2", "state": "found" },
@@ -62,7 +63,7 @@
           ]
         },
         {
-          "id": "heading", "label": "Page heading", "kind": "copy", "rules": ["no-hype", "no-exclaim", "heading-length"],
+          "id": "heading", "label": "Page heading", "kind": "copy", "input": "short", "placeholder": "A few words", "rules": ["no-hype", "no-exclaim", "heading-length"],
           "noSeeds": "The sources hold no wording for a heading yet: write one, or ask for drafts next round."
         }
       ]
@@ -78,8 +79,8 @@
           "candidates": [ { "id": "profile", "value": "Design lead", "source": "Team profile page", "state": "found", "refs": [{ "dictionary": "roles", "id": "r-design-lead" }] } ]
         },
         {
-          "id": "descriptor", "label": "One-line descriptor", "kind": "copy", "dictionaries": ["organisations", "people"],
-          "rules": ["no-hype", "no-exclaim", "line-length"],
+          "id": "descriptor", "label": "Description", "kind": "copy", "input": "long", "help": "Two or three sentences.",
+          "dictionaries": ["organisations", "people"], "rules": ["no-hype", "no-exclaim"], "constraints": { "maxLength": 300 },
           "seeds": [
             { "id": "what", "angle": "What it is", "value": "A catalogue and reading room for the Fjord Heritage Trust", "basis": ["fjord-archive/about"], "refs": [{ "dictionary": "organisations", "id": "org-fjord-trust" }] },
             { "id": "changed", "angle": "What it changed", "value": "Put forty years of boxed letters online in one season", "basis": ["Trust newsletter, spring issue"] }

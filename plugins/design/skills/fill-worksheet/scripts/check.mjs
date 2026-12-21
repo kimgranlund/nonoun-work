@@ -37,6 +37,15 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 let bad = 0
 const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${line}`) }
 
+// issues #578 and #579: an interview, two records of two facts and six copy fields; more(spec) edits it
+const fieldOf = (s, rec, f) => s.records.find((r) => r.id === rec).fields.find((x) => x.id === f)
+const QUESTIONS = ['Year', 'Status', 'Project name', 'Your role', 'Why did you start it?', 'Where did it get stuck?', 'What changed?', 'What would you try next?']
+const interview = (more = () => {}) => () => {
+  const s = { schema: 1, worksheet: 'interview-probe', round: 1, title: 'Project interviews', dictionaries: clone(DEMO.dictionaries),
+    records: ['Harbor', 'Summit'].map((label, i) => ({ id: 'p' + i, label, fields: QUESTIONS.map((q, j) => ({ id: 'q' + j, label: q, kind: j < 2 ? 'fact' : 'copy', ...(j < 2 ? {} : { noSeeds: 'Use your own words.' }) })) })) }
+  more(s); return s
+}
+
 // ---- Build checks, in Node. A control edits a copy of the skill's scripts; the check imports that copy.
 let copies = 0
 const skillCopy = (edits = {}) => {
@@ -71,14 +80,35 @@ const BUILD = [
       writeFileSync(badSpec, JSON.stringify(withSeedOnFact(clone(DEMO))))
       let refused = false; try { execFileSync('node', [path.join(dir, 'scripts/build.mjs'), badSpec, badOut], { stdio: 'ignore' }) } catch (e) { refused = e.status === 1 }
       return readFileSync(out, 'utf8') === page(DEMO) && refused && !existsSync(badOut) } },
+  { name: 'the schema takes a short copy field with a hint and a long fact without seeds, and refuses another size or a hint that is not text',
+    expect: 'took a bad size',
+    control: { 'schemas/worksheet.schema.json': (t) => edit(t, '"input": { "enum": ["short", "long"],', '"input": { "type": "string",') },
+    fn: async (dir) => { const { problems } = await import(pathToFileURL(path.join(dir, 'scripts/build.mjs')))
+      const tried = (f, more) => problems(interview((s) => Object.assign(fieldOf(s, 'p0', f), more))())
+      if (tried('q2', { input: 'short', placeholder: 'A few words' }).length || tried('q0', { input: 'long' }).length) return 'refused a good field'
+      if (!tried('q2', { input: 'tall' }).some((x) => /\.input: must be one of "short", "long"/.test(x))) return 'took a bad size'
+      return tried('q0', { placeholder: 2024 }).some((x) => /\.placeholder: expected string/.test(x)) } },
+  { name: 'the schema refuses a hint that is not text',
+    expect: 'took a number as a hint',
+    control: { 'schemas/worksheet.schema.json': (t) => edit(t, '"placeholder": { "type": "string",', '"placeholder": {') },
+    fn: async (dir) => { const { problems } = await import(pathToFileURL(path.join(dir, 'scripts/build.mjs')))
+      const out = problems(interview((s) => { fieldOf(s, 'p0', 'q0').placeholder = 2024 })())
+      return out.length ? out.length === 1 && /\.placeholder: expected string, got number/.test(out[0]) : 'took a number as a hint' } },
+  { name: 'the schema takes showKind true or false and refuses it as text',
+    expect: 'took text as a boolean',
+    control: { 'schemas/worksheet.schema.json': (t) => edit(t, '"showKind": { "type": "boolean",', '"showKind": {') },
+    fn: async (dir) => { const { problems } = await import(pathToFileURL(path.join(dir, 'scripts/build.mjs')))
+      const tried = (showKind) => problems({ ...interview()(), showKind })
+      if (tried(true).length || tried(false).length) return 'refused a boolean'
+      return ['true', 'false'].every((v) => tried(v).some((x) => /\$\.showKind: expected boolean, got string/.test(x))) || 'took text as a boolean' } },
 ]
 for (const c of BUILD) for (const run of c.control ? ['module', 'control'] : ['module']) {
   let dir
   try { dir = skillCopy(run === 'control' ? c.control : {}) } catch (e) { say(false, `node     control       ${c.name} (${e.message.slice(0, 80)})`); continue }
   let got = false, note = ''
   try { got = await c.fn(dir) } catch (e) { note = ' (' + String(e.message).split('\n')[0].slice(0, 80) + ')' }
-  const want = run === 'module'
-  say(got === want, `node     ${want ? 'holds        ' : 'control fails'}  ${c.name}${got === want ? '' : note}`)
+  const holds = run === 'module', want = holds || (c.expect || false)
+  say(got === want, `node     ${holds ? 'holds        ' : 'control fails'}  ${c.name}${got === want && (holds || !c.expect) ? '' : ` (saw: ${got})` + note}`)
 }
 
 // ---- Page checks, in each engine.
@@ -104,7 +134,6 @@ const seen = async (p, rec, f) => { const fs = p.locator(field(rec, f))
     text: await fs.locator('.fw-input').inputValue(), held: await fs.locator('.fw-held').count(),
     told: (await fs.locator('.fw-held').allTextContents()).join(' '), revision: await fs.getAttribute('data-revision'),
     label: await fs.locator('.fw-label').textContent() } }
-const fieldOf = (s, rec, f) => s.records.find((r) => r.id === rec).fields.find((x) => x.id === f)
 const relabel = (rec, f, label, more = {}) => (s) => { Object.assign(fieldOf(s, rec, f), { label }, more); return s }
 const preview = (p) => p.locator('.fb-json textarea').inputValue()
 const clearAll = async (p) => { await p.locator('.fb-clear').click(); await p.locator('.fb-clear').click() }
@@ -151,6 +180,19 @@ async function blankAnswer(p, broken) {
     eq(note.e, { record: at[0], field: at[1], decision: null, value: null, from: null, refs: [], breaks: [], note: 'not in the contract' }) && note.live === '' && note.answered === 'false' && /^0 of 7 open fields answered\.$/.test(note.sum) &&
     unknown.e.decision === 'unknown' && unknown.e.value === null && drop.e.decision === 'drop' && drop.e.value === null
 }
+
+// issue #578: six lines for an answer, and what a field's editor is
+const SIX = ['It began on the quay.', 'Nobody could read the signs.', '', 'We drew three of them again.', 'The night shift tried them.', 'Then the port asked for more.'].join('\n')
+const editor = (p, rec, f) => p.locator(`${field(rec, f)} .fw-input`)
+const shape = (p, rec, f) => editor(p, rec, f).evaluate((e) => ({ tag: e.tagName, rows: e.rows || 0, hint: e.placeholder, spell: e.spellcheck, name: e.getAttribute('aria-label'), height: e.clientHeight, need: e.scrollHeight }))
+const sized = (f, more) => (s) => Object.assign(fieldOf(s, 'p0', f), more)
+// the whole text in the editor, the draft's preview and the clipboard: true, or what went wrong
+const whole = async (p, rec, f, text, decision) => {
+  if (await editor(p, rec, f).inputValue() !== text) return 'line breaks lost'
+  const e = await both(p, rec, f)
+  return !!e && e.value === text && e.decision === decision
+}
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
 
 // name, the spec or asset edits the check needs, what the control removes, and fn(page, ctx) -> true when it holds
 const CHECKS = [
@@ -419,6 +461,140 @@ const CHECKS = [
       await choose(p, 'harbour-lights', 'years', 'opt:contract')
       const one = await sumOf(p)
       return extra === want + ' 1 record flagged.' && one === want.replace('0 of 7 open fields answered.', '1 of 7 open fields answered: 1 approved.') + ' 1 record flagged.' } }))),
+  { name: 'input sets the editor apart from the kind: short copy and long fact, and the two defaults as before',
+    strict: true, expect: 'wrong editor',
+    spec: interview((s) => { sized('q2', { input: 'short', placeholder: 'A few words' })(s); sized('q0', { input: 'long' })(s) }),
+    control: { js: (t) => edit(t, 'const size = f.input || (', 'const size = (') },
+    fn: async (p) => {
+      for (const f of ['q0', 'q1', 'q2', 'q3']) await choose(p, 'p0', f, 'own')
+      const [fact, fact0, copy, copy0] = [await shape(p, 'p0', 'q0'), await shape(p, 'p0', 'q1'), await shape(p, 'p0', 'q2'), await shape(p, 'p0', 'q3')]
+      if (copy.tag !== 'INPUT' || fact.tag !== 'TEXTAREA' || fact.rows !== 4) return 'wrong editor'
+      const values = await p.locator(`${field('p0', 'q0')} input[type=radio]`).evaluateAll((xs) => xs.map((x) => x.value))
+      return copy.hint === 'A few words' && copy.spell && !fact.spell && fact.hint === '' && copy.height < 40 &&
+        eq(values, ['own', 'unknown', 'drop']) && fact0.tag === 'INPUT' && !fact0.spell && copy0.tag === 'TEXTAREA' && copy0.rows === 2 && copy0.spell &&
+        copy.name === 'Project name: your text' && await p.locator(`${field('p0', 'q2')} .fw-label`).isVisible() } },
+  ...[['q4', 'long', 'own copy'], ['q0', undefined, 'a default fact']].map(([f, after, what]) => (
+  { name: `six lines in a long field survive a reload, then a rebuild as ${after ? 'short' : 'the default'} (${what}), whole in the editor, preview and clipboard`,
+    strict: true, expect: 'line breaks lost',
+    spec: interview(sized(f, { input: 'long' })),
+    control: { js: (t) => edit(t, "const area = size !== 'short' || /[\\r\\n]/.test(text);", "const area = size !== 'short';") },
+    fn: async (p, cx) => {
+      await choose(p, 'p0', f, 'own'); await editor(p, 'p0', f).fill(SIX)
+      const typed = await whole(p, 'p0', f, SIX, 'own'); await p.reload()
+      const back = await whole(p, 'p0', f, SIX, 'own')
+      if (typed !== true || back !== true) return 'long field lost the text'
+      await cx.rebuild(interview(after ? sized(f, { input: 'short' }) : () => {}))
+      const kept = await whole(p, 'p0', f, SIX, 'own'), e = await shape(p, 'p0', f)
+      if (kept !== true) return kept
+      await editor(p, 'p0', f).press('End'); await editor(p, 'p0', f).press('ControlOrMeta+End'); await p.keyboard.type(' More.')
+      const more = await whole(p, 'p0', f, SIX + ' More.', 'own')
+      await editor(p, 'p0', f).fill('One line'); await p.reload()
+      return more === true && e.tag === 'TEXTAREA' && e.need <= e.height && (await shape(p, 'p0', f)).tag === 'INPUT' && await whole(p, 'p0', f, 'One line', 'own') === true } })),
+  { name: 'Edit on an option with line breaks keeps them in a short field, and the next one-line Edit takes one line again',
+    strict: true, expect: 'line breaks lost',
+    spec: interview(sized('q2', { input: 'short', candidates: [{ id: 'many', value: SIX, source: 'Interview notes' }, { id: 'one', value: 'Harbour signs', source: 'Contract' }] })),
+    control: { js: (t) => edit(t, "const area = size !== 'short' || /[\\r\\n]/.test(text);", "const area = size !== 'short';") },
+    fn: async (p) => {
+      const start = (o) => p.locator(`${field('p0', 'q2')} [data-opt="${o}"] .fw-edit`).click()
+      await start('many')
+      const many = await whole(p, 'p0', 'q2', SIX, 'edit'); if (many !== true) return many
+      await editor(p, 'p0', 'q2').focus(); await p.keyboard.type(' More.') // copying took the focus
+      const typed = await whole(p, 'p0', 'q2', SIX + ' More.', 'edit'), e = await shape(p, 'p0', 'q2')
+      await start('one'); await p.keyboard.type(' again')
+      return typed === true && e.need <= e.height && (await shape(p, 'p0', 'q2')).tag === 'INPUT' && await whole(p, 'p0', 'q2', 'Harbour signs again', 'edit') === true } },
+  { name: 'a held answer with line breaks is recovered whole into a field that is short now',
+    strict: true, expect: 'line breaks lost',
+    spec: interview(sized('q4', { input: 'long' })),
+    control: { js: (t) => edit(t, "const area = size !== 'short' || /[\\r\\n]/.test(text);", "const area = size !== 'short';") },
+    fn: async (p, cx) => {
+      await choose(p, 'p0', 'q4', 'own'); await editor(p, 'p0', 'q4').fill(SIX)
+      await cx.rebuild(interview(sized('q4', { input: 'short', label: 'What made you start?' })))
+      if ((await seen(p, 'p0', 'q4')).held !== 1 || await both(p, 'p0', 'q4') !== null) return 'not held'
+      await p.locator(`${field('p0', 'q4')} .fw-held-recover`).click()
+      const got = await whole(p, 'p0', 'q4', SIX, 'own'); if (got !== true) return got
+      const e = await shape(p, 'p0', 'q4'); await p.reload()
+      return e.need <= e.height && await whole(p, 'p0', 'q4', SIX, 'own') === true } },
+  { name: 'a long answer is as tall as its text: typed, reloaded, shown again, in a narrow window, edited, completed, recovered and in a decided field; the default stays two rows',
+    strict: true, expect: 'clipped',
+    spec: interview((s) => { sized('q4', { input: 'long', dictionaries: ['organisations'], candidates: [{ id: 'many', value: SIX, source: 'Interview notes' }] })(s)
+      sized('q5', { input: 'long', status: 'decided', value: 'At the gate' })(s) }),
+    control: { js: (t) => edit(t, "i.style.height = i.scrollHeight + 'px';", '') },
+    fn: async (p, cx) => {
+      const at = ['p0', 'q4'], fits = async (f = 'q4') => { await frames(p); const e = await shape(p, 'p0', f); return e.height > 0 && e.need <= e.height }
+      await choose(p, ...at, 'own'); const empty = (await shape(p, ...at)).height
+      await editor(p, ...at).fill(SIX)
+      if (!await fits()) return 'clipped'
+      const tall = (await shape(p, ...at)).height, wrong = []
+      const step = async (what, f) => { if (!await fits(f)) wrong.push(what) }
+      await p.reload(); await step('reloaded')
+      await choose(p, ...at, 'unknown'); await choose(p, ...at, 'own'); await step('shown again')
+      await editor(p, ...at).fill(SIX + '\n' + SIX.replaceAll('\n', ' ')); await p.setViewportSize({ width: 340, height: 700 }); await step('narrow')
+      const narrow = (await shape(p, ...at)).height; await p.setViewportSize({ width: 1280, height: 720 }); await step('wide')
+      if ((await shape(p, ...at)).height >= narrow) wrong.push('did not shrink with the window')
+      await p.locator(`${field(...at)} .fw-edit`).click(); await step('edited')
+      if ((await shape(p, ...at)).height !== tall) wrong.push('edited height')
+      await editor(p, ...at).fill(''); if ((await shape(p, ...at)).height !== empty) wrong.push('did not shrink')
+      await editor(p, ...at).fill('a\nb\nc\nd\n' + 'word '.repeat(16)); await editor(p, ...at).pressSequentially('Tide'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await step('completed')
+      await p.getByLabel('Show decided fields (1)').check(); await choose(p, 'p0', 'q5', 'own'); await editor(p, 'p0', 'q5').fill(SIX); await step('decided', 'q5')
+      await p.reload(); await p.getByLabel('Show decided fields (1)').check(); await step('decided, shown after a reload', 'q5')
+      await editor(p, ...at).fill(SIX)
+      await cx.rebuild(interview(sized('q4', { input: 'long', label: 'What made you start?' }))); await p.locator(`${field(...at)} .fw-held-recover`).click(); await step('recovered')
+      await choose(p, 'p0', 'q6', 'own'); await editor(p, 'p0', 'q6').fill(SIX); const plain = await shape(p, 'p0', 'q6')
+      if (plain.rows !== 2 || plain.need <= plain.height) wrong.push('the default grew')
+      return wrong.length ? wrong.join(', ') : true } },
+  { name: 'in a long field Enter starts a line, picks only an active suggestion, and a blank answer stays pending',
+    strict: true, expect: 'Enter swallowed',
+    spec: interview(sized('q4', { input: 'long', dictionaries: ['organisations'] })),
+    control: { js: (t) => edit(t, "else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(active); }", "else if (e.key === 'Enter') { e.preventDefault(); if (active >= 0) pick(active); }") },
+    fn: async (p) => {
+      const at = ['p0', 'q4'], i = editor(p, ...at), list = p.locator(`${field(...at)} [role=listbox]`)
+      await own(p, ...at, 'For Tide'); if (!await list.isVisible()) return 'no suggestion'
+      await p.keyboard.press('Enter'); const plain = await i.inputValue()
+      if (plain !== 'For Tide\n') return plain === 'For Tide' ? 'Enter swallowed' : 'Enter picked'
+      const closed = await list.isHidden()
+      await i.pressSequentially('Tide'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter')
+      const e = await both(p, ...at)
+      await i.fill(''); await p.keyboard.press('Enter'); await p.keyboard.press('Enter')
+      const blank = await both(p, ...at), text = await i.inputValue(), answered = await p.locator(field(...at)).getAttribute('data-answered')
+      return closed && e.value === 'For Tide\nTidewater Port Authority' && eq(e.refs, TIDE) && text === '\n\n' && blank === null && answered === 'false' && /^Answer the fields above/.test(await sumOf(p)) } },
+  { name: 'a legend shows no kind by default or with showKind false, and Fact or Copy with it true',
+    strict: true, expect: 'unexpected label text', spec: interview(),
+    control: { js: (t) => edit(t, "if (spec.showKind) lg.append(", 'lg.append(') },
+    fn: async (p, cx) => {
+      const said = () => p.locator('section[data-record="p0"] fieldset').evaluateAll((xs) => xs.slice(1, 3).map((x) => [x.dataset.kind, x.querySelector('legend').textContent]))
+      const plain = [['fact', 'Status'], ['copy', 'Project name']]
+      if (!eq(await said(), plain)) return 'unexpected label text'
+      await cx.rebuild(interview((s) => { s.showKind = false })); const off = await said()
+      await cx.rebuild(interview((s) => { s.showKind = true })); const on = await said()
+      return eq(off, plain) && eq(on, [['fact', 'StatusFact'], ['copy', 'Project nameCopy']]) && await p.locator('.fw-kind').first().isVisible() } },
+  { name: 'a legend shows the smallest length limit that applies, a field’s or a rule’s, once, and none without a maximum; a longer answer still says what it breaks',
+    strict: true, expect: '≤ 160 instead of ≤ 80',
+    spec: interview((s) => { s.rules = [{ id: 'line', kind: 'length', max: 80, message: 'Keep it short' }, { id: 'some', kind: 'length', min: 3, message: 'Say more' }, { id: 'page', kind: 'length', max: 400, message: 'Too long' }]
+      sized('q2', { constraints: { maxLength: 160 } })(s); sized('q3', { rules: ['line'] })(s); sized('q4', { constraints: { maxLength: 160 }, rules: ['page', 'line'] })(s)
+      sized('q5', { constraints: { minLength: 2 }, rules: ['some'] })(s); sized('q0', { constraints: { maxLength: 160 }, rules: ['page'] })(s) }),
+    control: { js: (t) => edit(t, "if (r && r.kind === 'length') max.push(r.max);", '') },
+    fn: async (p) => {
+      const limit = async (f) => (await p.locator(`${field('p0', f)} legend .fw-limit`).allTextContents()).join('|')
+      const two = await limit('q4'); if (two !== '≤ 80') return `${two} instead of ≤ 80`
+      const rest = [await limit('q2'), await limit('q3'), await limit('q5'), await limit('q6'), await limit('q0')]
+      await choose(p, 'p0', 'q4', 'own'); await editor(p, 'p0', 'q4').fill('x'.repeat(161))
+      const e = await both(p, 'p0', 'q4')
+      return eq(rest, ['≤ 160', '≤ 80', '', '', '≤ 160']) && await p.locator(`${field('p0', 'q4')} .fw-limit`).isVisible() &&
+        e.value.length === 161 && eq(e.breaks, ['line', 'constraint:maxLength']) } },
+  { name: 'showKind, input and placeholder change no revision, draft or copied answer',
+    strict: true, expect: 'held', spec: interview(),
+    control: { js: (t) => edit(t, 'JSON.stringify([f.kind, f.label, ', 'JSON.stringify([f.kind, f.label, f.input, spec.showKind, ') },
+    fn: async (p, cx) => {
+      await choose(p, 'p0', 'q0', 'own'); await editor(p, 'p0', 'q0').fill('2024'); await choose(p, 'p0', 'q1', 'unknown')
+      await choose(p, 'p0', 'q4', 'own'); await editor(p, 'p0', 'q4').fill(SIX); await noted(p, 'p1', 'q2', 'ask')
+      const all = async () => { const j = await copied(p); delete j.capturedAt; return { j, revs: await p.locator('fieldset').evaluateAll((xs) => xs.map((x) => x.dataset.revision)), draft: await p.evaluate(() => localStorage.getItem('fill-worksheet:interview-probe:1')) } }
+      const before = await all()
+      for (const showKind of [true, false]) {
+        await cx.rebuild(interview((s) => { s.showKind = showKind; sized('q0', { input: 'short', placeholder: 'YYYY' })(s); sized('q4', { input: showKind ? 'long' : 'short' })(s) }))
+        if (await p.locator('.fw-held').count()) return 'held'
+        if (!eq(await all(), before)) return 'changed'
+      }
+      return before.j.entries.length === 4 && validate(FEEDBACK, { ...before.j, capturedAt: '2026-12-10T10:00:00.000Z' }).length === 0 } },
 ]
 
 for (const name of engines) {
