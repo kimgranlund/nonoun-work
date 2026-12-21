@@ -43,12 +43,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1232 | [1232-loop-lint-bare-role-words](https://github.com/kimgranlund/nonoun-work/issues/567) | bug: sdlc: the loop lint flags a prompt for naming a role | bug | L1 | P3 | none | ⏳ proposed |
 | T-1233 | [1233-check-jobs-for-orphan-suites](https://github.com/kimgranlund/nonoun-work/issues/568) | chore: sdlc: run the packaging check and two orphan selftests in check.sh | chore | L1 | P2 | none | ⏳ proposed |
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
+| T-1235 | [1235-digest-running-ci-seconds](1235-digest-running-ci-seconds/handoff.md) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
 Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 7
+- proposed: 8
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers)
   - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence)
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors)
@@ -56,6 +57,7 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1232 bug: sdlc: the loop lint flags a prompt for naming a role (1232-loop-lint-bare-role-words)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
+  - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
 - ready: 31
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest)
   - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet)
