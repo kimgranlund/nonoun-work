@@ -107,6 +107,9 @@ test('reject a symlink leaving the source root', (t) => {
   assert.ok(!existsSync(out));
 });
 for (const [name, edit, why] of [
+  ['oversize resource ID', (c) => (c[3].id = 'a'.repeat(81)), /80 characters/],
+  ['oversize delivery', (c) => (c[0].delivery = 'a'.repeat(513)), /delivery exceeds 512/],
+  ['oversize reference', (c) => (c[0].geometry = 'ø'.repeat(524288)), /component-repair.json exceeds 1 MiB/],
   ['unknown type', (c) => (c[0].type = 'unknown'), /unknown type/],
   ['unknown template', (c) => (c[0].template = 'constructor'), /Unknown template/],
   ['duplicate ID', (c) => (c[1].id = c[0].id), /Duplicate component/],
@@ -146,4 +149,50 @@ test('CLI follows symlinks to the skill and resolves sibling links from the real
   const page = join(dir, 'guide/component-repair.html');
   const href = read(page).match(/href="([^"]+example\/index.html)"/)[1];
   assert.equal(read(join(dir, 'guide', decodeURIComponent(href))), read(join(source, 'index.html')));
+});
+
+test('the resource projection and guide use the same IDs, terms, status and relationships', (t) => {
+  const { out, data } = setup(t);
+  data.components[1].status = 'deprecated';
+  const manifest = generate(data, source, out);
+  const catalog = json(join(out, manifest.contracts));
+  assert.equal(catalog.profile, 'resource-catalog');
+  assert.equal(catalog.model.revision, manifest.revision);
+  assert.deepEqual(
+    catalog.evidence.map((f) => f.file),
+    ['manifest.json', 'coverage.json', 'sources.json'],
+  );
+  const categories = new Map(catalog.model.categories.map((c) => [c.id, c]));
+  assert.equal(categories.size, 148);
+  assert.equal(catalog.records.length, data.components.length);
+  for (const item of catalog.records) {
+    assert.equal(item.kind, 'resource');
+    assert.ok(!('operation' in item));
+    const metadata = manifest.registry[item.id];
+    assert.equal(item.reference.file, metadata.record);
+    assert.equal(item.reference.stage, metadata.status);
+    assert.equal(item.category, 'type.' + metadata.type);
+    assert.equal(categories.get(item.category).parent, 'family.' + metadata.family);
+    const page = json(join(out, metadata.record));
+    assert.deepEqual(
+      item.links.filter((l) => l.rel === 'composes').map((l) => l.to),
+      page.children,
+    );
+    assert.deepEqual(
+      item.links.filter((l) => l.rel === 'used-by').map((l) => l.to),
+      page.usedBy,
+    );
+    const term = catalog.lexicon.terms.find((e) => e.id === item.id);
+    assert.deepEqual(term.aliases, page.aliases);
+    assert.equal(term.label, page.name);
+    assert.equal(item.status, metadata.status === 'deprecated' ? 'deprecated' : 'active');
+  }
+});
+test('preserve canonical equivalence and reject the reserved ID prefix', (t) => {
+  const { data, out } = setup(t);
+  data.components[0].aliases = ['café'];
+  data.components[1].aliases = ['cafe\u0301'];
+  assert.throws(() => generate(data, source, out), /Ambiguous term/);
+  data.components[1].aliases = ['ID:repair'];
+  assert.throws(() => generate(data, source, out), /Reserved term/);
 });

@@ -2,7 +2,7 @@
 
 ## Identify the job
 
-Open [the taxonomy](../assets/taxonomy.json) by family. Each type has a purpose, inherits its family's sheet template and can override it. Search by intent before choosing a visual match. The optional APG link is a behaviour review route. A native element may already provide the entire interaction. A similar shape alone does not justify an ARIA role.
+Use [the shared contract guidance](contracts.md) for identity, aliases, relation direction and release checks. Open [the taxonomy](../assets/taxonomy.json) by family. Each type has a purpose, inherits its family's sheet template and can override it. Search by intent before choosing a visual match. The optional APG link is a behaviour review route. A native element may already provide the entire interaction. A similar shape alone does not justify an ARIA role.
 
 | Family | Choose by | Boundary case |
 |---|---|---|
@@ -71,9 +71,11 @@ Replace the example path with a real file. [Inventory](../assets/inventory.d.ts)
 
 ## Retrieve and reconcile
 
-1. Read `manifest.json`. Resolve an ID, label or alias through `lexicon` (trim, lowercase, collapse whitespace). Read only that ID's `registry` entry and its `record` or `sheet`. For example, “Fix selection” leads to `repair-selection`.
+1. Read `manifest.json`. Resolve an ID, label or alias through `lexicon` (normalize to NFC, trim, lowercase, collapse whitespace). Read only that ID's `registry` entry and its `record` or `sheet`. For example, “Fix selection” leads to `repair-selection`.
 2. Each record belongs to one type in one family. Follow ordered `children` for composition and generated `usedBy` for consumers. Cycles and ambiguous aliases block generation. `sources.json` maps paths to SHA-256 file digests. The inventory digest covers the parsed input serialized as two-space JSON with a trailing newline.
 3. Check `coverage.json` for open questions. Pass an optional independent array of IDs as `discovered` to compare implementations with declarations. A null comparison means no discovery. An empty array means discovery found nothing. Compare like scopes. A guide-only workflow can legitimately have no separate anatomy entry. Investigate case, aliases, grouping and host boundaries before treating differences as defects.
 4. Regenerate in a clean directory and diff. Review differences in source hashes, names, types, children, prompts and behaviour. Keep generated files read-only. Restrict internal paths and notes to trusted reviewers. Publish a separately reviewed projection.
+
+For an agent consumer, follow `manifest.json` → `contracts` and [validate the projection](contracts.md#check-a-release) with `context:agent-contracts`. The example profile reserves the ID `registry` and the term prefix `id:`. Use lowercase kebab-case IDs up to 80 characters and at most 512 Unicode code points per projected text field, including aliases, revision, design, surface and delivery. Keep longer details in the sheet. Split large releases by audience or domain if an individual JSON file exceeds the reader’s 1 MiB limit.
 
 The generated manifest is the component inventory. The [agent contract fixture](contracts.md) demonstrates a separate action and token graph with context checks. Keep their purposes distinct. The adapter projects shared facts from that graph into the sheets. Production systems should read their own authoritative records.

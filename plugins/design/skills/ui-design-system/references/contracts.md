@@ -1,22 +1,44 @@
 # Agent-readable design contracts
 
-## Decide what owns each fact
+## Use the shared runtime contract
 
-Start from existing CSS, components, typed definitions, design decisions, writing guidance, asset masters and release evidence. Keep one editing location per fact. Different sources can own the intended and observed values. If they disagree, report a discrepancy with both sources and the affected scope. Do not let an extraction silently approve the current product.
+For any agent-facing manifest, registry, taxonomy, ontology, lexicon, capability, schema or handoff, use `context:agent-contracts` (local skill `agent-contracts`). Start with the consumer's decision. Load only the relevant route. Keep brand, visual and behavioural rules in the design system and derive the runtime view from its sources.
 
-For each surface expose the route from an agent entry file to a small manifest. Include public pages, documentation, plugins, embeds and exports. A useful request is “What can I show when a selection is missing?” The agent should find the decision, the relevant component, accepted vocabulary, valid actions, implementation and test without reading an entire site.
-
-| Structure | Question | Minimum useful information |
+| Decision | Route in agent-contracts | UI responsibility |
 |---|---|---|
-| Manifest | Where do I start? | Format version, product, revision, audiences, supported contexts, record and schema locations, regeneration and checks |
-| Registry | Which record is authoritative? | Stable IDs independent of filenames or display text, owner, source locator, example, dependencies and lifecycle |
-| Taxonomy | How do I browse it? | Functional families, parent categories and independent facets such as platform, tier and density. Detect cycles |
-| Ontology | How are records connected? | Allowed entity kinds, typed relationships, direction and cardinality. Examples include a component using a token, a pattern composing controls and an action requiring a condition |
-| Lexicon | Which words identify this concept? | Preferred label, locale, meaning, aliases, discouraged terms, context and examples. Flag ambiguous lookups rather than guessing |
-| Decision and evidence | May I rely on it? | Rationale, decision authority, applicability, known exceptions, superseded IDs, consumer, implementation revision, verification method, environment and result |
-| Coverage report | What needs work? | Declared, discovered and exercised sets, missing items in either direction, unresolved conflicts, intentional omissions and review dates |
+| Which record owns the fact? | `references/documents.md` | Identify the component, token, asset or interaction owner. Separate design decisions from observations and delivery. |
+| What does a label denote? Which edge may be followed? | `references/meaning.md` | Classify by user intent. Scope host-specific senses, distinguish aliases from similar controls and derive reverse composition. |
+| What can a reader validate? | `references/interfaces.md` | Use the typed inventory, token checks and actual component API. Preserve units, states and host constraints. |
+| Which UI record should an agent load? | `references/catalog.md` | Generate the resource projection below and resolve the smallest relevant record. |
+| Can someone actually perform a command? | `references/runtime.md` | Look up the real operation separately. Require live host facts, validated arguments and applicable authority. A label, enabled example or diagram is insufficient. |
+| What changed and what shipped? | `references/delivery.md` | Compare guide, app, generated files, deployed versions and supported hosts. Keep evidence scoped to the release. |
 
-These are logical roles. One small file can cover several. At scale, index by ID and task and load the smallest relevant records. Generate reverse dependency lists, avoid maintaining both directions manually.
+If the companion is absent, generate the guide and its projection locally. Report runtime validation as unverified until the consuming commands pass. Never create a second hand-edited catalogue or load an executable path from the inventory.
+
+## Publish the projection
+
+[Generate the guide](sheets.md#generate-a-local-reference) from a reviewed inventory. The generator emits `agent-contracts.json` alongside the sheets. The guide's `manifest.json` names this file in `contracts`. Treat the guide as a trusted, immutable release and regenerate on any input change.
+
+- The `resource-catalog` v1 projection uses the source revision. Each original component ID becomes a **resource**. It retains the owner, purpose and typed links. Availability for lookup is separate from design approval, implementation, verification or shipment. Read the original status in `reference.stage`.
+- The [taxonomy](../assets/taxonomy.json) supplies `family.*` parents and `type.*` leaves. The lexicon carries labels and aliases. This producer rejects ambiguous terms at publication. Give conflicting host-specific senses distinct names. The runtime can also handle ambiguity in other producers.
+- `composes` and `used-by` are the two directions of one declared relationship. They never imply authorization. A digest pins each detailed component JSON and the guide manifest, source inventory and coverage report. Check HTML and live sources separately.
+- Resolve the referenced file relative to the guide directory. Follow `details.tokens` to the project token authority. Free-form notes are evidence to inspect. Never infer typed dependencies or actions by parsing prose. The [action fixture](#small-working-example) demonstrates conditions in simulation.
+
+## Check a release
+
+In the skill directory, use a trusted local or disposable copy of `agent-contracts` with its locked dependencies installed. Set `AC` to that directory. The commands below continue the sample in [the sheet walkthrough](sheets.md#generate-a-local-reference).
+
+```sh
+cli="$AC/scripts/cli.mjs"
+catalog="$work/guide/agent-contracts.json"
+bundle="$work/runtime"
+node "$cli" build "$catalog" "$bundle"
+node "$cli" check "$catalog" "$bundle"
+node "$cli" resolve "$bundle" "fix selection"
+node scripts/exercise-contracts.mjs "$AC"
+```
+
+Expect `repair-selection` under workflows → form, a proposed simulation, and three children. The paired check also proves that an attempted plan stops as `non-action`, an unknown label remains unknown and a changed sheet record fails verification. For a real system use its own labels and paths. Only publish the separately reviewed, audience-appropriate fields.
 
 ## Author and publish
 

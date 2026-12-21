@@ -7,6 +7,8 @@ description: Create, document, extend or audit a UI design system across brand, 
 
 Help someone make a concrete design decision, find the implementation that owns it and check the result in a real product. Leave the next agent a short route to do the same.
 
+For every machine-readable deliverable use `context:agent-contracts` (local `agent-contracts`) for contract design, identity, relationships, validation and runtime lookup. Follow the [UI mapping and paired checks](references/contracts.md) for manifests, registries, taxonomies and lexicons. Keep the component definitions and token values in their owning project.
+
 ## Choose the job
 
 - **Create** — Find representative product tasks, audiences, hosts and one brand application. Establish a small coherent example before expanding. Ask only about decisions with material consequences. Mark unresolved directions as proposals.
@@ -24,7 +26,7 @@ Help someone make a concrete design decision, find the implementation that owns 
 | Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |
 | Source, graph and release enforcement | [Lint strategy](references/lint.md) |
 | Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
-| TS or JSON, ownership, naming, lookup and publication | [Agent contracts](references/contracts.md) |
+| TS or JSON, ownership, naming, lookup and publication | [Apply agent-contracts](references/contracts.md) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
 
 Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
@@ -41,7 +43,7 @@ A product-specific rule stays with its product. Import the method, then derive v
 
 ## Generate and check
 
-Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalogue, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages.
+Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalogue, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages. It emits a read-only resource catalogue. [Build and check it](references/contracts.md#check-a-release) with the companion skill before claiming runtime compatibility.
 
 ### Optional token and action fixture
 

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { resources } from './resources.mjs';
 import { render } from './sheets.mjs';
 
 const asset = (name) => readFileSync(new URL('../assets/' + name, import.meta.url), 'utf8');
@@ -43,7 +44,7 @@ function list(data, label, valid = text) {
   );
 }
 const digest = (data) => createHash('sha256').update(data).digest('hex');
-const terms = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+const terms = (s) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 const sorted = (o) =>
   Object.fromEntries(
     Object.keys(o)
@@ -89,6 +90,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
     registry = Object.create(null);
   const ids = new Set(components.map((c) => c.id));
   requireThat(ids.size === components.length, 'Duplicate component id');
+  requireThat(!ids.has('registry'), 'Reserved component id registry');
   const pages = [],
     parents = new Map(),
     gaps = {};
@@ -142,6 +144,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
     }
     if ('aliases' in c) list(c.aliases, id + '.aliases');
     for (const term of [id, name, ...(c.aliases ?? [])].map(terms)) {
+      requireThat(!term.startsWith('id:'), 'Reserved term ' + term);
       requireThat(!lexicon[term] || lexicon[term] === id, 'Ambiguous term ' + term);
       lexicon[term] = id;
     }
@@ -228,6 +231,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
     coverage: 'coverage.json',
     sources: 'sources.json',
     guide: 'index.html',
+    contracts: 'agent-contracts.json',
   };
   const files = {
     'manifest.json': encode(manifest),
@@ -235,6 +239,9 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
     'sources.json': encode(sorted(hashes)),
   };
   for (const p of pages) files[registry[p.id].record] = encode(p);
+  files[manifest.contracts] = encode(resources(manifest, pages, taxonomy, files));
+  for (const [file, bytes] of Object.entries(files))
+    requireThat(Buffer.byteLength(bytes) <= 1024 * 1024, file + ' exceeds 1 MiB');
   const exampleUrl = linkExamples
     ? (example) => {
         const [path, anchor] = example.split('#');

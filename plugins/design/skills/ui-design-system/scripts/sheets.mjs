@@ -29,7 +29,7 @@ export function render(manifest, pages, coverage, asset, exampleUrl) {
     ? `${comparison.onlyDiscovered.length} only in discovery · ${comparison.onlyDeclared.length} only declared`
     : 'No independent inventory supplied';
   const index = `<h1>Component sheets</h1><p class="lead">${pages.length} components across ${families.length} families</p>
- <p>${summary}. ${link('coverage.json', 'Review gaps')} · ${link('manifest.json', 'Manifest')}</p>
+ <p>${summary}. ${link('coverage.json', 'Review gaps')} · ${link('manifest.json', 'Manifest')} · ${link(manifest.contracts, 'Agent contracts')}</p>
  <nav aria-label="Families">${families.map((f) => link('#' + f, f)).join('')}</nav>`;
   files['index.html'] = frame(
     'Component sheets',
