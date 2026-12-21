@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1248 | [1248-brand-stamp-file-ownership](https://github.com/kimgranlund/nonoun-work/issues/588) | brand-design: the project stamp replaces three kinds of file without checking who wrote them | bug | L2 | P2 | none | 🟡 claimed |
 | T-1249 | [1249-materials-paint-check-field-edge](https://github.com/kimgranlund/nonoun-work/issues/589) | ui-materials: the paint check passes when the high-contrast rule of a field edge is removed | bug | L1 | P2 | none | 🟡 claimed |
 | T-1250 | [1250-role-rm-hook-newline](https://github.com/kimgranlund/nonoun-work/issues/590) | sdlc: the role delete guard misses an rm that is not on the first line of a command | bug | L1 | P2 | none | 🟡 claimed |
-| T-1251 | [1251-routing-prompt-check-in-packaging](https://github.com/kimgranlund/nonoun-work/issues/591) | repo: a new skill without routing prompts passes the pull request checks and fails the release | bug | L1 | P2 | none | 🟡 claimed |
 | T-1252 | [1252-run-records-and-digest-truth](https://github.com/kimgranlund/nonoun-work/issues/592) | sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case | bug | L2 | P2 | none | 🟡 claimed |
 | T-1253 | [1253-worksheet-edge-cases](https://github.com/kimgranlund/nonoun-work/issues/593) | fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels | bug | L2 | P2 | none | 🟡 claimed |
 | T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed |
@@ -16,17 +15,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1256 | [1256-codex-mcp-active-project](https://github.com/kimgranlund/nonoun-work/issues/607) | brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project | bug | L2 | P2 | none | 🟡 claimed |
 | T-1257 | [1257-deliberation-scorer-and-fixture](https://github.com/kimgranlund/nonoun-work/issues/608) | brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1209 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 10
+- claimed: 9
   - T-1248 brand-design: the project stamp replaces three kinds of file without checking who wrote them (1248-brand-stamp-file-ownership), claimed by nonoun-author 2026-12-21
   - T-1249 ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (1249-materials-paint-check-field-edge), claimed by nonoun-author 2026-12-21
   - T-1250 sdlc: the role delete guard misses an rm that is not on the first line of a command (1250-role-rm-hook-newline), claimed by nonoun-author 2026-12-21
-  - T-1251 repo: a new skill without routing prompts passes the pull request checks and fails the release (1251-routing-prompt-check-in-packaging), claimed by nonoun-author 2026-12-21
   - T-1252 sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (1252-run-records-and-digest-truth), claimed by nonoun-author 2026-12-21
   - T-1253 fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels (1253-worksheet-edge-cases), claimed by nonoun-author 2026-12-21
   - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21
@@ -35,7 +33,7 @@ Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
   - T-1257 brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (1257-deliberation-scorer-and-fixture), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1208
+- done: 1209
 - dropped: 31
 
 ## Open follow-ups
