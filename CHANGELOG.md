@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: a verifier pass with evidence bullets indented under a parsed criterion is no longer refused as unparsed; a column-0 unparsed bullet, an orphan indented bullet and an indented bullet that states a fail still make the pass `invalid` (T-1229, #564).
 - `sdlc`: `check.sh` runs the repository packaging check (this checkout only, skipped with a notice elsewhere), the `fleet_doctor.py` selftest and the release fixture `archive` selftest as fast jobs, and `check_select.py` picks packaging for any skill or hook edit, so an oversize `SKILL.md` turns `check.sh --changed` red (T-1233, #568).
 - `sdlc`: `close-role-stdin.sh` tests for a blank command with a regex, not `${cmd//[[:space:]]/}`, which bash 3.2 on macOS ran in quadratic time (48 s at 5.5 KB, the 600 s hook limit at 20 KB); the hook speed test in `hook-selftest.sh` now covers every hook `hooks.json` runs on Bash and fails naming one that is missing (T-1242, #577).
 - `sdlc`: `plan_check.py loop` no longer flags a role or lane word that only describes another noun (`landing page`, `hero` or `copy`, `<role> job listings`, `postings`, `openings` or `ads`, and `job listings for <role>`), so `Review the landing page copy` and `Summarize new builder job listings` pass; every other fixed-interval prompt naming a lane, role or driver action still fails (T-1232, #567).
