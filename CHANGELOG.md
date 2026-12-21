@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: with `ticket_store: github`, a refused or lost request on the remote claim ref no longer ends in a bare `gh` error. `claim`, `release` and `close` name `refs/sdlc/claims/<id>`, the state already written and the recovery command; a rerun of `release` deletes a leftover ref; `close` finishes its local writes and warns instead of stopping half done; and only GitHub's `Reference already exists` 422 reads as held, for claims and for ticket ids (T-1230, #565).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
