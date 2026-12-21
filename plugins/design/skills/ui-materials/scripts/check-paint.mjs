@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // Browser check for paint that vanishes or bleeds after compositing. It renders the worked examples of the references
-// (the css block itself, read from the file) in Chromium at device scale 1 and reads the screenshot's pixels.
+// (the css block itself, read from the file) in Chromium (edges in Firefox too) at device scale 1 and reads the screenshot's pixels.
 //
 //   node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]      default: every case
 //
 //   layers  references/lighting.md › Layer slots: each shadow layer toggles alone; then a pair report of functional and
 //           relief pairs on the page and in a panel (light, dark, every state), with actual-size crops
 //   edges   references/line-and-mono.md › Edges in forced colours: a field and an overlay keep an edge in normal,
-//           increased contrast and forced colours, their boxes stay fixed, and Tab shows a separate focus ring
+//           increased contrast and forced colours, their boxes stay fixed, and Tab shows a separate focus ring; in
+//           forced colours the field's edge is CanvasText and the ring Highlight, so each line of the recipe is held
 //   mono    references/line-and-mono.md › Inspected artwork: decorative media turns grey, the inspected copy does not
 //
 // Each case also renders broken variants (the paint the guidance used to allow), which must fail the same assertions, by
-// name. The project path only supplies Playwright and its Chromium. Functional pairs are held to ui-colors' `apca.ui`,
+// name. The project path only supplies Playwright, its Chromium and, for edges, its Firefox. Functional pairs are held to ui-colors' `apca.ui`,
 // read from the sibling skill. Crops and pairs.json go to a fresh temporary folder, printed at the end and kept.
 // Exit 0 when every case passes and every broken variant fails, 1 otherwise, 2 for a usage or setup error.
 import { createRequire } from 'node:module';
@@ -45,8 +46,8 @@ function recipe(doc, marker) {
   return css;
 }
 const edit = (css, from, to) => { const out = css.replace(from, to); if (out === css) throw new Error(`broken variant: the example no longer holds ${from}`); return out; };
-async function open(css, body, media = {}) {
-  const page = await browser.newPage({ viewport: { width: 640, height: 320 }, deviceScaleFactor: 1 });
+async function open(css, body, media = {}, engine = browser) {
+  const page = await engine.newPage({ viewport: { width: 640, height: 320 }, deviceScaleFactor: 1 });
   await page.emulateMedia({ colorScheme: 'light', ...media });
   await page.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0}${css}</style>${body}`);
   return page;
@@ -176,13 +177,19 @@ const LEGS = { normal: {}, 'increased contrast': { contrast: 'more' }, 'forced c
 const EDGE_PAINT = `:root{--line-strong:#767676;--recessed-face:#fff;--overlay-face:#fff;--overlay-shadow:inset 0 0 0 1px var(--line-strong);--colors-focus-ring:#0b57d0;background:#fff}
 @media (prefers-contrast:more){:root{--line-strong:#000}}
 .edge-field,.edge-menu{position:absolute!important;left:24px;width:160px;margin:0;padding:0 8px} .edge-field{top:24px;height:32px} .edge-menu{top:80px;height:64px;padding:16px}
-.edge-menu button{display:block;width:96px;height:24px;border:0;background:none}`;
+.edge-menu button{display:block;width:96px;height:24px;border:0;background:none}
+.sys{position:absolute;left:300px;top:24px;width:8px;height:8px} .sys+.sys{left:320px}`;
+// Each line of the forced-colours recipe shows in one engine only: Chromium repaints a focused field's border without the
+// first and draws the ring in Highlight without the last; Firefox draws that ring in CanvasText without it.
+let firefox;
 async function edgeFindings(css, name) {
   const found = [], boxes = {};
-  for (const [leg, media] of Object.entries(LEGS)) {
-    const page = await open(EDGE_PAINT + css, '<input class="edge-field" aria-label="Name"><div class="edge-menu"><button>Item</button></div>', media);
+  const runs = [...Object.entries(LEGS).map(([leg, media]) => [leg, media, browser]), ['forced colours (Firefox)', LEGS['forced colours'], firefox]];
+  for (const [leg, media, engine] of runs) {
+    const forced = leg.startsWith('forced colours'), file = `edges-${name}-${leg.replace(/[()]/g, '').replace(/ /g, '-')}`;
+    const page = await open(EDGE_PAINT + css, '<input class="edge-field" aria-label="Name"><div class="edge-menu"><button>Item</button></div><i class="sys" style="background:CanvasText"></i><i class="sys" style="background:Highlight"></i>', media, engine);
     const on = await page.evaluate(() => ({ contrast: matchMedia('(prefers-contrast: more)').matches, forced: matchMedia('(forced-colors: active)').matches }));
-    if (on.forced !== (leg === 'forced colours') || (leg === 'increased contrast' && !on.contrast)) throw new Error(`Chromium did not emulate ${leg}`);
+    if (on.forced !== forced || (leg === 'increased contrast' && !on.contrast)) throw new Error(`the browser did not emulate ${leg}`);
     const B = { field: await box(page, '.edge-field'), overlay: await box(page, '.edge-menu') }, item = await box(page, '.edge-menu button');
     boxes[leg] = [B, item];
     const sides = (b) => { const mx = b.x + 40, my = b.y + 8, r = b.x + b.width - 1, d = b.y + b.height - 1; return { left: [[b.x, my], [-1, 0]], right: [[r, my], [1, 0]], top: [[mx, b.y], [0, -1]], bottom: [[mx, d], [0, 1]] }; };
@@ -190,14 +197,17 @@ async function edgeFindings(css, name) {
       const e = px.at(x, y), inn = px.at(x - 3 * dx, y - 3 * dy), out = px.at(x + dx, y + dy);
       if (lc(e, inn) < UI || lc(e, out) < UI) found.push(`${leg}: the ${part} has no ${side} edge${when} (${rgb(e)} between ${rgb(out)} and ${rgb(inn)})`);
     } };
-    const rest = await shoot(page, null, `edges-${name}-${leg.replace(' ', '-')}.png`);
-    edge(rest, 'field', ''); edge(rest, 'overlay', '');
+    const rest = await shoot(page, null, `${file}.png`), text = rest.at(304, 28), highlight = rest.at(324, 28);
+    // In forced colours the field's edge is CanvasText and the focus ring Highlight, so focus stays apart from the edge.
+    const fieldEdge = (px, when) => { const c = px.at(B.field.x, B.field.y + 8); if (forced && !same(c, text)) found.push(`${leg}: the field's edge${when} is not CanvasText (${rgb(c)}, not ${rgb(text)})`); };
+    edge(rest, 'field', ''); edge(rest, 'overlay', ''); fieldEdge(rest, '');
     for (const [part, b] of [['field', B.field], ['overlay', item]]) {   // the first Tab reaches the field, the second the overlay's item
       await page.keyboard.press('Tab');
-      const px = await shoot(page, null, `edges-${name}-${leg.replace(' ', '-')}-focus-${part}.png`), y = b.y + 8;
+      const px = await shoot(page, null, `${file}-focus-${part}.png`), y = b.y + 8;
       const ring = px.at(b.x - 3, y), before = rest.at(b.x - 3, y), gap = px.at(b.x - 1, y);
       if (lc(ring, before) < UI || !same(gap, before)) found.push(`${leg}: Tab shows no focus ring outside the ${part === 'field' ? 'field' : 'overlay item'} (${rgb(ring)} on ${rgb(before)})`);
-      edge(px, 'field', ` while the ${part} has focus`); edge(px, 'overlay', ` while the ${part} has focus`);
+      if (forced && !same(ring, highlight)) found.push(`${leg}: the focus ring of the ${part === 'field' ? 'field' : 'overlay item'} is not Highlight (${rgb(ring)}, not ${rgb(highlight)})`);
+      edge(px, 'field', ` while the ${part} has focus`); edge(px, 'overlay', ` while the ${part} has focus`); fieldEdge(px, ` while the ${part} has focus`);
       if (!eq([await box(page, '.edge-field'), await box(page, '.edge-menu')], [B.field, B.overlay])) found.push(`${leg}: focus moved a box`);
     }
     await page.close();
@@ -206,6 +216,7 @@ async function edgeFindings(css, name) {
   return { found, boxes };
 }
 async function edges() {
+  firefox = await req('playwright').firefox.launch().catch((e) => stop(`edges needs Playwright's Firefox as well as Chromium: ${e.message.split('\n')[0]}`));
   const css = recipe('line-and-mono.md', '.edge-field'), FORCED = /@media \(forced-colors: active\) \{[\s\S]*?\n\}/;
   const good = await edgeFindings(css, 'example');
   passes('field and overlay keep all four edges, a fixed box and a separate focus ring in normal, increased contrast and forced colours', good.found);
@@ -213,6 +224,11 @@ async function edges() {
   fails('both edges drawn only as inset shadows', shadowOnly.found, /^forced colours: the field has no left edge \(/, /^forced colours: the overlay has no left edge \(/);
   line(shadowOnly.found.every((f) => f.startsWith('forced colours')), 'the shadow-only edges pass in normal and increased contrast: only the forced-colours sample shows the loss');
   line(eq(Object.values(shadowOnly.boxes).map((b) => b[0]), Object.values(good.boxes).map((b) => b[0])), 'the boxes are the same with and without the fallback');
+  for (const [what, part, want] of [
+    ["the field's forced border line removed", /\n *\.edge-field \{ border-color: CanvasText; \}/, /^forced colours: the field's edge while the field has focus is not CanvasText/],
+    ["the overlay's forced edge line removed", /\n *\.edge-menu::after \{[^}]*\}/, /^forced colours: the overlay has no left edge \(/],
+    ['the forced focus outline line removed', /\n *\.edge-field:focus-visible, \.edge-menu :focus-visible \{ outline-color: Highlight; \}/, /^forced colours \(Firefox\): the focus ring of the field is not Highlight/],
+  ]) fails(what, (await edgeFindings(edit(css, part, ''), what.replace(/\W+/g, '-'))).found, want);
   fails('the forced-colours block removed', (await edgeFindings(edit(css, FORCED, ''), 'no-block')).found, /^forced colours: the overlay has no left edge \(/);
   const outline = `${edit(edit(css, FORCED, ''), /border: 1px solid var\(--line-strong\);/, 'border: 0; box-shadow: inset 0 0 0 1px var(--line-strong);').replace('.edge-field:focus-visible', '.edge-field:focus-visible:focus-visible')}\n@media (forced-colors: active) { .edge-field, .edge-menu { outline: 1px solid CanvasText; outline-offset: -1px; } }`;
   fails('an outline used as the edge', (await edgeFindings(outline, 'outline')).found, /^forced colours: the field has no left edge while the field has focus/);
@@ -271,5 +287,6 @@ for (const name of only ? [only] : NAMES) {
   try { await CASES[name](); } catch (e) { line(false, `${name}: ${e.message}`); }
 }
 await browser.close();
+await firefox?.close();
 console.log(`\ncheck-paint ${failures ? `FAILED (${failures})` : 'passed'}; crops${!only || only === 'layers' ? ' and pairs.json' : ''} in ${OUT}`);
 process.exit(failures ? 1 : 0);

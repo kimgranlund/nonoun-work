@@ -203,7 +203,7 @@ Run from this skill's folder:
 
 ```sh
 node scripts/check.mjs     # every check above, then its negative controls; exits 1 on any failure
-node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]   # rendered layers, edges, artwork (Chromium)
+node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]   # rendered layers, edges, artwork (Chromium; edges also Firefox)
 node scripts/request.mjs   # the ui-colors request fragment for the paint roles; its header lists the options
 ```
 
