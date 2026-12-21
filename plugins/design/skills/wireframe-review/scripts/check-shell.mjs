@@ -124,4 +124,42 @@ try{
  await page.locator('#open-feedback').click();const downloadReady=page.waitForEvent('download');await page.locator('#download').click();const downloaded=await downloadReady;const exported=JSON.parse(readFileSync(await downloaded.path(),'utf8'));assert.equal(exported.comments.at(-1).target.scope,'decision');assert.equal(exported.comments.at(-1).target.variantId,null);assert.equal(JSON.stringify(exported.choices),beforeChoices);assert.deepEqual(exported.context.intent,manifest.intent);
  await page.reload();await page.locator('.page-map .page-title').first().click();assert.match(await page.locator('#comments').innerText(),/None supports resuming/);
  console.log('PASS intent disclosure, choice-free decision feedback, contextual export and persistence.');
+ // Draft identity (#439): Add always appends, Edit alone resumes and updates its saved comment, and only a confirmed import clears drafts.
+ const minimal=JSON.parse(readFileSync(join(root,'assets/minimal.manifest.json'),'utf8')),draftFile=join(tmp,'drafts.html');
+ execFileSync(process.execPath,[join(root,'scripts/build.mjs'),join(root,'assets/minimal.manifest.json'),draftFile]);
+ for(const way of ['Escape','Cancel']){
+  const context=await browser.newContext(),p=await context.newPage(),problems=[];p.on('pageerror',e=>problems.push(e.message));await p.goto(pathToFileURL(draftFile).href);
+  const text=p.locator('#comment-text'),dialog=p.locator('#comment-dialog'),heading=p.locator('#comment-heading');
+  const add=async()=>{await p.getByRole('button',{name:'Comment on proposal',exact:true}).first().click();assert.equal(await heading.innerText(),'Add feedback');};
+  const edit=async index=>{await p.locator('.comment').nth(index).getByRole('button',{name:'Edit',exact:true}).click();assert.equal(await heading.innerText(),'Edit feedback');};
+  const dismiss=async()=>{if(way==='Escape')await p.keyboard.press('Escape');else await p.locator('#cancel-comment').click();await dialog.waitFor({state:'hidden'});};
+  const submit=async value=>{await text.fill(value);await p.getByRole('button',{name:'Save feedback',exact:true}).click();await dialog.waitFor({state:'hidden'});};
+  const resumes=async(open,value,label)=>{await open();assert.equal(await text.inputValue(),value,`${way}: ${label}`);await dismiss();};
+  const exported=async()=>{await p.locator('#open-feedback').click();const ready=p.waitForEvent('download');await p.locator('#download').click();return JSON.parse(readFileSync(await (await ready).path(),'utf8'));};
+  const texts=review=>review.comments.map(c=>c.text),count=()=>p.locator('#comment-count').innerText();
+  const importing=async(review,answer)=>{const file=join(tmp,'import.json'),asked=[];writeFileSync(file,JSON.stringify(review));const reply=d=>{asked.push(d.message());return answer?d.accept():d.dismiss();};p.on('dialog',reply);await p.locator('#notice').evaluate(e=>{e.textContent='';});await p.locator('#import-file').setInputFiles(file);if(answer===false)await p.waitForTimeout(200);else await p.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Import'));p.off('dialog',reply);return asked.length;};
+  await add();await submit('Radio should match checkbox');const first=await exported();assert.equal(first.comments.length,1);
+  await edit(0);await text.fill('Pending edit of the first');await dismiss();
+  await resumes(add,'','Add after a dismissed edit starts empty');
+  await add();await submit('Check disabled radio state');
+  const both=await exported(),[one,two]=both.comments.map(c=>c.id);
+  assert.deepEqual(texts(both),['Radio should match checkbox','Check disabled radio state'],way);assert.equal(one,first.comments[0].id);assert.notEqual(one,two);assert.equal(await count(),'2 / 2');assert.equal(await p.locator('.comment').count(),2);
+  await edit(1);await text.fill('Pending edit of the second');await dismiss();
+  await add();await text.fill('A third, unsaved note');await dismiss();
+  const pending=async when=>{await resumes(()=>edit(0),'Pending edit of the first',`first edit ${when}`);await resumes(()=>edit(1),'Pending edit of the second',`second edit ${when}`);await resumes(add,'A third, unsaved note',`new draft ${when}`);};
+  await pending('beside the others');
+  assert.equal(await importing({...both,projectId:'another-project'},null),0);await pending('after a rejected import');
+  assert.equal(await importing(first,false),1);assert.equal(await count(),'2 / 2');await pending('after a cancelled import');
+  await edit(0);await submit('First, edited');const edited=await exported();
+  assert.deepEqual(texts(edited),['First, edited','Check disabled radio state']);assert.deepEqual(edited.comments.map(c=>c.id),[one,two]);
+  await resumes(()=>edit(1),'Pending edit of the second','second edit after saving the first');await resumes(add,'A third, unsaved note','new draft after saving an edit');
+  assert.equal(await importing(both,true),1);
+  await resumes(()=>edit(0),'Radio should match checkbox','first comment after a confirmed import');await resumes(()=>edit(1),'Check disabled radio state','second comment after a confirmed import');await resumes(add,'','Add after a confirmed import');
+  await edit(1);await text.fill('Edit of a comment about to go');await dismiss();
+  await edit(1);p.once('dialog',d=>d.accept());await p.locator('#delete-comment').click();await dialog.waitFor({state:'hidden'});
+  assert.deepEqual((await exported()).comments.map(c=>c.id),[one]);assert.equal(await count(),'1 / 1');await resumes(add,'','Add after deletion');
+  await add();await submit('After deletion');const last=await exported();assert.equal(last.comments.length,2);assert(![one,two].includes(last.comments[1].id));
+  assert.deepEqual(problems,[]);await context.close();
+ }
+ console.log(`PASS ${minimal.projectId}: Add appends and Edit resumes its own comment after Escape and Cancel; deletion and confirmed import clear drafts, cancelled and rejected imports keep them.`);
 }finally{await browser.close();rmSync(tmp,{recursive:true,force:true});}

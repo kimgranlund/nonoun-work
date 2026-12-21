@@ -1,14 +1,14 @@
 // In-page checker for a bento showcase. scaffold.mjs inlines it; or evaluate this file in any page built to the contract.
 //   uiBentoCheck()               every check, across every axis combination
-//   uiBentoCheck({ final: true }) also fails on unfilled placeholders
+//   uiBentoCheck({ final: true }) also fails on unfilled slots
 //   uiBentoRects()               the box of every group, specimen and part, for diffing two renders
-// Contract: [data-bento] canvas; [data-group] tiles; [data-specimen] entries; [data-label] for each name;
+// Contract: [data-bento] canvas; [data-group] tiles; [data-specimen] entries, each with one [data-slot]; [data-label] for each name;
 // optional parts: [data-part], or ui-materials' [data-layer]/[data-relief]/[data-face]; [data-inset] marks content deliberately off the content edge.
 // The spec is read from <script type="application/json" id="bento-spec">, or passed as opts.spec.
 ;(function () {
   const r1 = (v) => Math.round(v * 100) / 100
   const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r1(r.x), y: r1(r.y), w: r1(r.width), h: r1(r.height) } }
-  const PARTS = '[data-group],[data-specimen],[data-part],[data-plane],[data-relief],[data-layer]'
+  const PARTS = '[data-group],[data-specimen],[data-part],[data-plane],[data-relief],[data-layer],[data-face]'
   const keyOf = (el) => {
     if (el.dataset.group) return 'group:' + el.dataset.group
     if (el.dataset.specimen) return 'specimen:' + el.dataset.specimen
@@ -23,11 +23,62 @@
     })
   }
   const visible = (el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity !== 0 }
-  const scaleOf = (cs) => {
-    if (cs.zoom && +cs.zoom !== 1) return +cs.zoom
-    if (cs.scale && cs.scale !== 'none') return parseFloat(cs.scale)
-    const m = cs.transform.match(/matrix\(([^)]+)\)/); if (!m) return 1
-    const [a, b] = m[1].split(',').map(Number); return Math.hypot(a, b)
+  // Every scale an element is drawn with, as [across, down] pairs: zoom, the scale property and the transform each count
+  // on their own, so one never hides another. A transform's scale is the length of its x and y basis vectors, which a rotation leaves at 1.
+  function scalesOf(cs) {
+    const out = []
+    if (cs.zoom && +cs.zoom !== 1) out.push([+cs.zoom, +cs.zoom])
+    if (cs.scale && cs.scale !== 'none') { const [x, y = x] = cs.scale.split(/\s+/).map(parseFloat); out.push([x, y]) }
+    const m = cs.transform.match(/^matrix(3d)?\(([^)]+)\)/)
+    if (m) { const v = m[2].split(',').map(Number); out.push(m[1] ? [Math.hypot(v[0], v[1], v[2]), Math.hypot(v[4], v[5], v[6])] : [Math.hypot(v[0], v[1]), Math.hypot(v[2], v[3])]) }
+    return out
+  }
+  // What a specimen owns: its nearest [data-specimen] is that specimen, so a neighbour's or a nested specimen's parts are not its own.
+  const owned = (sp, sel) => [...sp.querySelectorAll(sel)].filter((el) => el.closest('[data-specimen]') === sp)
+  // A [data-slot] inside an owned slot belongs to the example (component kits name their own parts that way).
+  const slotsOf = (sp) => { const all = owned(sp, '[data-slot]').filter((el) => !el.closest('[data-label]')); return all.filter((el) => !all.some((o) => o !== el && o.contains(el))) }
+  const INERT = /^(script|style|template|link|meta|title|noscript)$/
+  const GRAPHIC = /^(img|canvas|video|audio|iframe|object|embed|input|select|textarea|button|progress|meter)$/
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon,text,use,image,foreignObject'
+  const isBlank = (t) => !t.replace(/[\u200b\u2060\ufeff]/g, '').trim()
+  const painted = (cs) => cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none'
+    || ['Top', 'Right', 'Bottom', 'Left'].some((d) => parseFloat(cs[`border${d}Width`]) > 0) || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0)
+  // True when el draws something a reader can see: text, a graphic or control, a painted box or a mounted custom element.
+  // Comments, blank text, scripts, styles, captions and nested specimens are not content; neither is anything hidden.
+  function draws(el, isSlot = false) {
+    if (INERT.test(el.localName) || el.matches('[data-label],[data-specimen]')) return false
+    const cs = getComputedStyle(el)
+    if (cs.display === 'none' || +cs.opacity === 0) return false
+    const shown = cs.visibility === 'visible', r = el.getBoundingClientRect(), box = shown && r.width > 0 && r.height > 0
+    if (el.localName === 'svg') return box && [...el.querySelectorAll(SHAPES)].some((s) => !s.closest('defs,symbol,clipPath,mask,pattern,marker'))
+    if (!isSlot && box) {
+      if (GRAPHIC.test(el.localName) || painted(cs)) return true
+      if (el.localName.includes('-') && !el.shadowRoot && el.matches(':defined')) return true   // a closed root cannot be read; its box can
+    }
+    if (!isSlot && shown) for (const side of ['::before', '::after']) {
+      const p = getComputedStyle(el, side)
+      if (p.content !== 'none' && p.content !== 'normal' && p.display !== 'none' && (!/^"\s*"$/.test(p.content) || painted(p))) return true
+    }
+    for (const n of [...(el.shadowRoot?.childNodes ?? []), ...el.childNodes]) {
+      if (n.nodeType === 1 && draws(n)) return true
+      if (n.nodeType === 3 && shown && !isBlank(n.data)) {
+        const range = document.createRange(); range.selectNodeContents(n)
+        if ([...range.getClientRects()].some((q) => q.width > 0 && q.height > 0)) return true
+      }
+    }
+    return false
+  }
+  // Every specimen owns one slot, and that slot shows its example or an explained empty state.
+  function slotChecks(canvas, out) {
+    for (const sp of canvas.querySelectorAll('[data-specimen]')) {
+      const id = sp.dataset.specimen, slots = slotsOf(sp)
+      if (!slots.length) { out.push(`slot: ${id} has no [data-slot] of its own`); continue }
+      if (slots.length > 1) out.push(`slot: ${id} has ${slots.length} [data-slot] elements; keep one`)
+      // a placeholder and an unexplained empty state are already reported by their own checks
+      const told = (el) => el.matches('[data-placeholder]') || (el.matches('[data-empty]') && !el.textContent.trim())
+      if (!slots.some((el) => draws(el, true) || told(el) || owned(sp, '[data-placeholder],[data-empty]').some((x) => el.contains(x) && told(x))))
+        out.push(`slot: ${id} is unfilled; draw its example or an explained [data-empty]`)
+    }
   }
   function layoutChecks(canvas, spec, errors, warnings, opts, tag = '') {
     const at = tag ? ` [${tag}]` : ''
@@ -57,6 +108,15 @@
       const a = tiles[i].getBoundingClientRect(), b = tiles[j].getBoundingClientRect()
       const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
       if (ox > 0.5 && oy > 0.5) errors.push(`overlap${at}: ${tiles[i].dataset.group} and ${tiles[j].dataset.group}`)
+    }
+    // never scaled, on either axis: one report per specimen
+    const scaled = new Set()
+    for (const el of canvas.querySelectorAll('*')) {
+      const who = el.closest('[data-specimen]')?.dataset.specimen ?? el.tagName.toLowerCase()
+      if (scaled.has(who)) continue
+      const bad = scalesOf(getComputedStyle(el)).find((xy) => xy.some((s) => Math.abs(s - 1) > 1e-3)); if (!bad) continue
+      const [x, y] = bad.map(r1); scaled.add(who)
+      errors.push(`scaled${at}: ${who} is drawn at ${x === y ? `${x}×` : `${x}× across and ${y}× down`}; give it room instead`)
     }
     const cr = canvas.getBoundingClientRect()
     if (canvas.scrollWidth > canvas.clientWidth + 1 || canvas.scrollHeight > canvas.clientHeight + 1) errors.push(`canvas${at}: content scrolls`)
@@ -92,15 +152,10 @@
       for (const el of canvas.querySelectorAll('[data-specimen]')) if (!known.has(el.dataset.specimen)) errors.push(`count: specimen ${el.dataset.specimen} is not in the spec`)
     }
 
-    // never scaled
-    for (const el of canvas.querySelectorAll('*')) {
-      const s = scaleOf(getComputedStyle(el))
-      if (Math.abs(s - 1) > 1e-3) { errors.push(`scaled: ${el.closest('[data-specimen]')?.dataset.specimen ?? el.tagName.toLowerCase()} is drawn at ${r1(s)}×; give it room instead`); break }
-    }
-
     // placeholders, empty states, truncation
     const ph = canvas.querySelectorAll('[data-placeholder]')
-    if (ph.length) (opts.final ? errors : warnings).push(`placeholder: ${ph.length} specimen slots are unfilled (${[...ph].slice(0, 4).map((p) => p.closest('[data-specimen]')?.dataset.specimen).join(', ')}${ph.length > 4 ? ', …' : ''})`)
+    if (ph.length) (opts.final ? errors : warnings).push(`placeholder: ${ph.length} specimen slots are unfilled (${[...ph].map((p) => p.closest('[data-specimen]')?.dataset.specimen).join(', ')})`)
+    slotChecks(canvas, opts.final ? errors : warnings)
     for (const el of canvas.querySelectorAll('[data-empty]')) if (!el.textContent.trim()) errors.push(`empty state: ${el.closest('[data-specimen]')?.dataset.specimen} says nothing; name what turns it on`)
     for (const el of canvas.querySelectorAll('*')) {
       const cs = getComputedStyle(el)
@@ -112,7 +167,8 @@
       const cap = [...sp.querySelectorAll('[data-label]')].find((l) => l.closest('[data-specimen]') === sp)
       if (!cap) continue
       const edge = cap.getBoundingClientRect().left
-      const slot = sp.querySelector('[data-slot]') ?? sp
+      const slot = slotsOf(sp)[0]
+      if (!slot) continue   // reported above
       let lineBottom = -Infinity
       for (const el of slot.children) {
         if (el === cap || !visible(el)) continue

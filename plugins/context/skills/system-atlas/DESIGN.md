@@ -2,7 +2,8 @@
 
 Thirteen rulings. All binding. `assets/page-template.html` already satisfies them, so the cheapest
 way to stay inside the contract is to copy the template and change nothing structural.
-`scripts/atlas_check.py` enforces the mechanical half of this file.
+`scripts/atlas_check.py` enforces the mechanical half of this file, and reads the required token
+names from the `:root` block below.
 
 | # | Ruling |
 |---|---|
@@ -18,7 +19,7 @@ way to stay inside the contract is to copy the template and change nothing struc
 | D10 | Two token tiers. Page: `--ground --sheet --ink --muted --rule --accent --accent-soft`, plus state `--green --amber --red`. Diagram: the `--dg-*` set. Decisions are the only accent-colored shape; notes are the only warm hue. |
 | D11 | Mermaid is themed by overriding its SVG classes onto the `--dg-*` tier with `!important`, scoped `:is(pre.mermaid,.vstage) svg`. Mermaid's own theme variables cannot take `oklch()` or `light-dark()`, which is why the class map exists. See `references/mermaid-class-map.md`. |
 | D12 | Fonts are tokens: `--font-sans`, `--font-mono`, `--dg-font`. Mermaid gets its font by CSS only, `font-family: var(--dg-font) !important` on the SVG's text and label elements. Never put an `%%{init}%%` directive in a diagram. Because the font arrives after layout, `--dg-font` must stay metrically close to mermaid's default (system-ui is), and font size is not changed at all. |
-| D13 | Tables carry outputs 1, 4 and 5. `.tablewrap{overflow-x:auto}` wraps every `<table>`; cells are token-only, separated by a `1px solid var(--rule)` bottom border, never by a fill; `<th>` is `var(--font-mono)`, uppercase, `var(--muted)`. No border-radius on a table, so no corner-shape is owed. The three header rows are fixed in `assets/table-section.html`. |
+| D13 | Tables carry outputs 1, 4 and 5. `.tablewrap{overflow-x:auto}` wraps every `<table>`; cells are token-only, separated by a `1px solid var(--rule)` bottom border, never by a fill; `<th>` is `var(--font-mono)`, uppercase, `var(--muted)`. No border-radius on a table, so no corner-shape is owed. The three header rows are fixed in `assets/table-section.html`; the inventory section may also carry the capability table and the tag key (`references/capability-maturity.md`). |
 
 ## Viewer rulings
 
@@ -72,6 +73,11 @@ cannot load a local script. Keep the two copies identical.
   --none:light-dark(oklch(100% 0 0 / 0),oklch(0% 0 0 / 0));
 }
 ```
+
+Every name in this block must be declared in a plain `:root` rule of the page: a declaration inside
+`@media` or `@supports` does not count. `--hue`, `--r-control`, `--r-container` and `--corner` must
+also hold exactly the value shown. Every `var()` in the page CSS and in inline styles must name a
+token the page declares, before or after the use; a fallback value does not excuse an unknown name.
 
 ## Theme switching, the whole pattern
 

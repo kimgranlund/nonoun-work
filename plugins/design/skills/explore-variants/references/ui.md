@@ -31,6 +31,11 @@ navigation or headline about it. A landing page is a fixture only when the subje
 - Prototype CSS for a variant is scoped to that variant (`[data-variant="x"] .icon`, or wrapped in `:where()` so the
   system's real classes win). Never write a bare class selector in the system's own layer: a later helper there beats
   the system's class on every specimen that uses it.
+- Write that scope as the bare attribute. Compare moves the live `.stage` into a card, inside a wrapper that carries the
+  same `data-variant` and the custom properties, text colour and type the section inherits at that moment, so
+  `[data-variant="x"] .icon` and `var(--token)` give the same result there. A selector that names the `section`, its id
+  or class, or a class on an ancestor (`.dark .icon`) stops matching in Compare: have the theme or size control set a
+  token, or a class on the stage itself.
 - Keep the system's bundle in its own `<style>` or `<link>` marked `data-fb-system`, apart from the page's own CSS, and
   mark each as-built specimen (one drawn only by the system's classes) with `data-fb-built` on its wrapper. After load
   the feedback module measures each element inside it with every other stylesheet disabled; a size that changes is

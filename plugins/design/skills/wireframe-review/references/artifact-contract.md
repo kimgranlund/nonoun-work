@@ -54,7 +54,7 @@ Optional `interactions` describe promises, not proof. Each entry has a unique `i
 
 `verify-artifact.mjs MANIFEST HTML NEW_REPORT` writes a schema-validated static report with byte hashes and explicit untested interactions. A browser evaluator must add coverage and evidence for actual behavior; never promote declarations to passes. Existing reports are not overwritten.
 
-Proposal-count verification: `scripts/check-proposal-count.mjs PLAYWRIGHT OUTPUT` covers one/two/three-proposal rendering and feedback round trips. Each unit state record contains only its actual proposal IDs; selections, overrides and compositions cannot reference an absent proposal. Existing three-proposal manifests and reviews retain their behavior.
+Proposal-count verification: `scripts/check-proposal-count.mjs PLAYWRIGHT OUTPUT` covers one/two/three-proposal rendering, the project and revision header, feedback round trips and refusal of notes on absent proposals. Each unit state record contains only its actual proposal IDs; selections, overrides and compositions cannot reference an absent proposal. Existing three-proposal manifests and reviews retain their behavior.
 
 ## Reuse and evidence boundaries
 

@@ -29,6 +29,8 @@ What to read in `jig.html`:
 - The host's two rules report under `contract`, and the jig's own checks under `proposed`, in separate groups.
 - One actions menu holds Copy JSON, Copy as prompt, Import and Reset all.
 
+- `window.jig.probes` declares that both buttons go from 32 to 40 px when the unit steps from 4 to 5, and the `effects` check measures them on the canvas.
+
 It builds the core loop only. Pick, before and after, undo and redo, and presets are taught in [../references/patterns.md](../references/patterns.md).
 
 Check it from a project that has Playwright installed, with paths relative to the skill folder:
@@ -37,6 +39,8 @@ Check it from a project that has Playwright installed, with paths relative to th
 node scripts/check-jig.mjs examples/minimal-system-jig/jig.html
 node scripts/validate-changeset.mjs examples/minimal-system-jig/changeset.json
 ```
+
+`node scripts/check-jig.mjs --fixtures <group>` runs edited copies of this jig from [../scripts/fixtures/jig.json](../scripts/fixtures/jig.json): `round-trip` (imports that lose the edit or the note), `view` (a proof selector that drops the edit at one option or on the way back) and `effects` (buttons that stay put, a clamp, a missing target).
 
 Two things in it are specific to a page opened from disk. It holds the hash of `host/tokens.css` as a constant, because a page opened as a file cannot read another file to hash it. If you change `tokens.css`, update that constant. And it writes edits on the root element, because that is where the host declares its derived values.
 
@@ -50,7 +54,7 @@ Read [inspector-panel/README.md](inspector-panel/README.md). It was the `inspect
 
 ## token-reference
 
-`tokens.css` is the source, `components.css` the chip that reads it, `index.html` the reference. Each row carries its group, the value it shows per theme and a copy control; the "In use" samples repeat a token on purpose. Check it, and the six defect cases built from it, from a project that has Playwright installed:
+`tokens.css` is the source, `components.css` the chip that reads it, `index.html` the reference. Each row carries its group, the value it shows per theme and a copy control; the "In use" samples repeat a token on purpose. Check it, and the cases built from it (defects, and chips whose padding is fixed, direct or calculated from its token), from a project that has Playwright installed:
 
 ```
 node scripts/check-token-inventory.mjs examples/token-reference/index.html

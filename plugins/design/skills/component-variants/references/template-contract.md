@@ -45,7 +45,7 @@ registerPreview({
 </script>
 ```
 
-The shell accepts an API already exposed at frame load, or waits up to 10 seconds for `registerPreview`. A timeout reports failed startup; it never invents state. `element` must already exist and `readState` must be synchronous. Static local imports and HTML asset paths are checked at build time; computed URLs still require a browser check.
+The shell accepts an API already exposed at frame load, or waits up to 10 seconds for `registerPreview`. A timeout reports failed startup; it never invents state. The whole saved draft is on the page before the first preview loads. A variant's notes stay read-only until that preview registers, and the shared direction until all have. After a failure the other variants still work, the draft is kept, and a reload retries. `element` must already exist and `readState` must be synchronous. Static local imports and HTML asset paths are checked at build time; computed URLs still require a browser check.
 
 The helper sets the preview root's `color-scheme` and calls optional `setTheme` with resolved `light` or `dark`. System follows OS changes; manual choices override both shell and frames. A CSS `prefers-color-scheme` query still describes the OS: use scheme-aware tokens or the callback for explicit overrides. Open standalone starts a separate instance using the preview's own defaults; it does not transfer live state or feedback.
 
@@ -55,15 +55,34 @@ Previews fit body content automatically; avoid viewport-relative body heights. A
 
 One review per shell, initialized once. `initReview` retains legacy `mount(container)` support for same-document hosts; the standalone route uses `src` for isolation. Do not replace generated preference or note controls. Required shell IDs remain `theme`, `variants`, `combine`, `clear`, `copy`, `show`, `status`, `export`.
 
-The component owns selection, keyboard behavior, focus and reset. `element` is the actual measurable component or open overlay, never the iframe. Width is the border box, including padding and borders, clamped to its viewport. `readState()` is synchronous and returns current structured-cloneable facts. For asynchronous state changes that do not emit a user event, dispatch `reviewstatechange` on the preview document so an open export refreshes. Live facts are always reread when exporting or editing notes.
+The component owns selection, keyboard behavior, focus and reset. `element` is the actual measurable component or open overlay, never the iframe. Width is the border box, including padding and borders, clamped to its viewport. `readState()` is synchronous and returns current facts in the [portable representation](#portable-facts). An open export rereads them in the animation frame after a user event. For state that changes later than that, or without a user event, dispatch `reviewstatechange` on the preview document so an open export refreshes. Live facts are always reread when exporting or editing notes.
 
 The helper owns preferences, feedback persistence and snapshots. Notes retain their edit-time context; export separately includes current context. A dismissed overlay is closed by the time a note is typed. Use Part or state to describe an earlier view; do not substitute historical facts for live state. Component state is not persisted by the shell.
+
+## Portable facts
+
+The helper converts what `context()` and `readState()` return once, before it stores or exports it, so a note's context, the draft and the exported text hold the same data. Strings, booleans, finite numbers, null, arrays and plain objects stay as they are, at any depth.
+
+| Returned value | Exported as |
+|---|---|
+| `Set` | array of its items |
+| `Map` | array of `[key, value]` pairs |
+| valid `Date` | ISO 8601 text |
+| function, `undefined`, symbol, `BigInt`, `NaN`, infinity, DOM node, other object type, circular reference | `{"unsupported": reason, "at": "B: state.tree.parent"}` |
+| `readState()` or `context()` that throws | the same shape, with the error as the reason |
+
+`at` names the variant and the field (`review: context` for shared facts). Nothing is dropped silently and the reviewer's text is saved either way; fix the preview when a diagnostic appears. A `Set` and an array export alike, so when the difference matters, name the field for it. Returning an array of IDs yourself keeps the export plain:
+
+```js
+const sends = new Set(['noise/1']);
+registerPreview({element, readState: () => ({sends: [...sends]})}); // "state":{"sends":["noise/1"]}
+```
 
 ## Kit and geometry
 
 The shell's kit ships inside this skill. `scripts/kit.mjs` embeds `assets/kit/` (colour and type tokens, one hash-checked IBM Plex Mono face) and compiles `review.html` (class normalization and the native select wrapper). `scripts/geometry.mjs` generates the shell's geometry custom properties at build time from the sibling `ui-geometry/scripts/derive.mjs --json` with pinned dials; run it alone to print them. Lengths are never hand-typed. `build.mjs` rejects any `var(--name)` in `shell.css` that the kit does not declare. Review feedback semantics and shell-specific styling remain owned here.
 
-Run `node scripts/check-build.mjs` for build/dependency/preservation guards; it also fails the build with `ui-geometry` or the vendored kit removed. Rendered checks remain separate. Generation never installs packages or copies compatibility files.
+Run `node scripts/check-build.mjs` for build/dependency/preservation guards; it also fails the build with `ui-geometry` or the vendored kit removed. With a local Playwright project that has Chromium, `node scripts/check-build.mjs <project> [419|420|421|437]...` also runs the helper's browser cases offline (all of them by default): draft restoration, open export freshness, popup visibility and portable facts, each with a negative control. They test the helper, not your review; its rendered checks remain separate. Generation never installs packages or copies compatibility files.
 
 ## Integration proof
 
@@ -73,6 +92,6 @@ For native modal focus order or ambiguous native-select keyboard results, use th
 
 ## Popup visibility smoke
 
-Execute `checkPopupVisibility` from the supplied helper against the actual generated popup during browser verification, and save its results for the exercised actions. Importing it, testing a separate fixture, or inspecting state flags is not evidence that the component passed. A verification-only observer may record results after real events without changing component state. After real pointer activation and a rendering frame, call `checkPopupVisibility({trigger, popup, open: true})`. After Escape, call it with `open: false` and verify focus returned to the trigger. Repeat with a no-results query, then reopen. It throws if expanded state disagrees with DOM visibility or an open surface is entirely outside the viewport. Also inspect clipping and usable controls; this small assertion does not prove accessibility or unobscured hit targets. Do not call component show/hide functions to simulate activation.
+Execute `checkPopupVisibility` from the supplied helper against the actual generated popup during browser verification, and save its results for the exercised actions. Importing it, testing a separate fixture, or inspecting state flags is not evidence that the component passed. A verification-only observer may record results after real events without changing component state. After real pointer activation and a rendering frame, call `checkPopupVisibility({trigger, popup, open: true})`. After Escape, call it with `open: false` and verify focus returned to the trigger. Repeat with a no-results query, then reopen. It measures rendering (geometry and the CSS of the popup and its ancestors), not the `hidden` flag, so a menu that a stronger `display` rule still paints after Escape fails. It throws if the expected state, `aria-expanded` and rendering disagree, or an open surface is entirely outside the viewport. Also inspect clipping and usable controls; this small assertion does not prove accessibility or unobscured hit targets. Do not call component show/hide functions to simulate activation.
 
 `previewHeight` is a minimum. The shared shell grows to fit document content and the registered component surface, avoiding a fixed-height iframe scrollbar. Keep preview body height content-driven (no `100vh` or percentage-height dependency on the growing frame). For ordinary pickers, only the results list should have a bounded scrolling region; chips and preview cards grow naturally. Explicit viewport-dependent modal behavior should be tested through Open standalone.
