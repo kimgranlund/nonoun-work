@@ -3,7 +3,7 @@ id: T-1216
 issue: 551
 title: "context: C6 Align context guidance with source evidence and reader visibility"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,17 @@ Run `rg -n -i 'visibility|surrogate|redact|K5\.' plugins/context/skills/corpus-k
 Guidance only under `plugins/context/skills`. Preserve historical attribution, project records and host limits. Keep the examples synthetic. Leave council quorum rules (#460), reader implementation (#446) and live publishing outside scope.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a6c2a5d0ea7f
+- Changed: see commits
+- Commits: 782820e T-1216: align context guidance with source evidence and reader visibility; 7270a9e T-1216: record lane T-1216-t1216
+- Check: 1 #476: pass
+- Check: 2 #477: pass
+- Check: 3 #478: pass
+- Check: 4 #479: pass
+- Follow-up: note: redck.py deviations printed no process deviation lines; the handoff... -> notes.md
+- Follow-up: note: other checks run by me: python3 scripts/check-packaging.py PASS... -> notes.md
+- Follow-up: note: plugins/context/skills/council-system/references/protocol.md... -> notes.md
+- Follow-up: note: not verified: whether a model follows the new guidance, and real... -> notes.md

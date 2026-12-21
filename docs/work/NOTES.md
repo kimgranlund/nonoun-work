@@ -1533,3 +1533,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `.sdlc/runtime/tasks/1215-sweep-c5-system-atlas/1215-solo-L2.md` says builder changes are uncommitted but HEAD 87f39a471 holds them; no effect on the verdict.
 - note: the builder's extra rules (repeated ids, tags outside the legend) go beyond the plan and are tested; accepted.
+
+## T-1216: context: C6 Align context guidance with source evidence and reader visibility (2026-12-20)
+
+- note: `redck.py deviations` printed no process deviation lines; the handoff has no `(red)` criteria.
+- note: other checks run by me: `python3 scripts/check-packaging.py` PASS, `git diff --check` clean, 0 added lines containing an em dash.
+- note: `plugins/context/skills/council-system/references/protocol.md` isolated-retry last bullet, "do not count it as a problem named on its own under convergent failures", is hard to parse; consider rewording.
+- note: not verified: whether a model follows the new guidance, and real host isolation on a retry; the replay is a local text-reading stub.
