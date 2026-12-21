@@ -116,11 +116,13 @@ Run the commands from the plugin root.
    and nothing else. The Chair dispatches the critics itself. The judge-<handle>.md files show what each
    critic may be told; do not dispatch them as well.
 3. Save the Chair's whole return to a file, unedited: the roll-up and every critic's response. Do not
-   put it in block quotes or quotation marks, because quoted text earns nothing.
+   put it in block quotes or quotation marks, because quoted text earns nothing. Only a critic's own
+   words count: a quotation alone, the finding repeated, or a row that declines is not an answer.
 4. Score it:
      python3 scripts/calibration_check_deliberation.py <transcript>
    It prints SHOWN or FAILED for each of the five behaviors, and exits 0 only when all five are shown.
 5. Read each FAILED behavior in the transcript. Wording the matcher does not know also prints FAILED.
+   Read the line printed under each SHOWN one too: a new way of declining can still look like an answer.
 6. Record the run under runs/ (date, the five results, and what step 5 found).
 ```
 
