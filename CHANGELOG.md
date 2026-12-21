@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `close-role-stdin.sh` tests for a blank command with a regex, not `${cmd//[[:space:]]/}`, which bash 3.2 on macOS ran in quadratic time (48 s at 5.5 KB, the 600 s hook limit at 20 KB); the hook speed test in `hook-selftest.sh` now covers every hook `hooks.json` runs on Bash and fails naming one that is missing (T-1242, #577).
 - `sdlc`: `board.py` cost counts a repeated `attempt_id` once, so it matches `report.py` and `budget.py status`; rows without an id and superseded step folders still count (T-1231, #566).
 - `sdlc`: `/open-questions` finds builder, verifier and filer results in the records dir in every layout. Its collect step now runs `task_paths.py sweep --scope <task dir>` instead of scanning the task dir, and a selftest control fails the skill without that command (T-1234, #569).
 - `sdlc`: `digest.py collect` reports a CI job that gh gives a zero `completedAt` (a run still in progress) as unknown: its `seconds` and the run's `finished_at` are null and named in `unknown[]`, not a negative number (T-1235, #570).

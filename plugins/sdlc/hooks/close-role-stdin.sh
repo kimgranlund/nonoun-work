@@ -20,7 +20,8 @@ role=$(sdlc_role "$input")
 [[ -n "$role" || "${SDLC_HEADLESS:-}" == "1" ]] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input" 2>/dev/null) || exit 0
-[[ -n "${cmd//[[:space:]]/}" ]] || exit 0
+# T-1242: a regex, not a pattern replace over the command: bash 3.2 runs that in quadratic time (48 s at 5.5 KB).
+[[ $cmd =~ [^[:space:]] ]] || exit 0
 jq -c '{hookSpecificOutput: {hookEventName: "PreToolUse",
          updatedInput: (.tool_input + {command: ("{\n" + .tool_input.command + "\n} </dev/null")})}}' \
   <<<"$input" 2>/dev/null || true
