@@ -1684,3 +1684,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/design/AGENTS.md` and `docs/references/release.md` say the suite takes about 30 minutes; the builder sums the old 18 and 12 measured for the new rows, not a timed full run (I did not time one either).
 - note: the builder reports that removing the forced-colours `.edge-field` rule still passes `check-paint`; that is a weakness in `ui-materials/scripts/check-paint.mjs`, outside this ticket.
+
+## T-1237: brand-design: the Muse check people run and the convener agents miss the new evidence rules (2026-12-20)
+
+- note: `plugins/brand-design/agents/council-chair-agent.md:47` still says "UNMEASURED, named in the roll-up, proceed without it". That is the Chair's roll-up step, not the convener step the criterion covers; the builder did not touch it.
+- note: `redck.py deviations` printed no process deviation line; no `(red)` criterion is in this handoff.
