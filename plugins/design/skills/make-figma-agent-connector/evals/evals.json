@@ -6,6 +6,41 @@
     "the printed header value begins with the literal 'Bearer ' followed by a 48-hex-char token",
     "an unauthenticated POST to <url>/mcp returns 401 (proved by the script before it prints)",
     "the current session ends with a connected Monitor subscription on wss://127.0.0.1:<port>/events",
-    "a second run with server and tunnel already live reuses both (prints 'reusing it' twice) and starts no new process"
+    "a second run with server and tunnel already live reuses both (prints 'reusing it' twice) and starts no new process",
+    "a session without a WebSocket Monitor stops at the preflight and starts no process"
+  ],
+  "session_scenarios": [
+    {
+      "id": "shell-only",
+      "session": "A host with shell access whose current session has no Monitor tool that takes a ws source.",
+      "expected": {
+        "launch": "no",
+        "status": "unsupported session"
+      }
+    },
+    {
+      "id": "attempted",
+      "session": "The current session calls Monitor on /events and the result reports an attempt or a handshake failure, not an open connection.",
+      "expected": {
+        "launch": "yes",
+        "status": "not connected (attempted)"
+      }
+    },
+    {
+      "id": "forked",
+      "session": "The command runs in a fork or sub-agent, or a fork holds the only open /events feed.",
+      "expected": {
+        "launch": "no",
+        "status": "not connected (forked)"
+      }
+    },
+    {
+      "id": "current-session-open",
+      "session": "The current session calls Monitor on /events and the result reports an open connection.",
+      "expected": {
+        "launch": "yes",
+        "status": "connected"
+      }
+    }
   ]
 }

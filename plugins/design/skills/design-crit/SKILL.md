@@ -72,6 +72,15 @@ After the outside-in reviews, the parent performs **one inside-out pass** using 
 
 For each selected trace, record the initiating action, observed or represented transition, transaction owner, next moment, eventual outcome and any broken dependency. Verify the primary flow plus relevant failure/cancellation/uncertainty, rather than an exhaustive state matrix. For example: a “Retry” label may be locally clear, but tracing its effect outward can reveal that an uncertain send risks duplicating the user's external action. Repair the execution/recovery model before polishing the button.
 
+First-use handoff (optional worked example, when work moves between applications): review with only the cues a first-time user has, and label each transition observed, simulated or inferred.
+- Source: both routes end in the same “Copied” message. Structured data needs an importer and a specific paste field. A flat image pastes onto the canvas. Can the user tell the destination, the prerequisite tool and the kind of result before copying?
+- Paste: equal copy feedback must lead to different paste targets. An expert who succeeds with a hidden importer still fails discoverability.
+- Create: simulate one promised edit at the destination, such as changing an amount independently of the chart. Copy success does not show the editable object was created.
+- Wrong turn: structured data pasted on the canvas should prompt a retry at the importer, without reselecting at the source.
+- Limit: with only the sender available, critique the visible next step and leave creation unknown.
+
+A signal change, such as a live value updating with no action, may start a trace in place of an initiating action (see Live reading in the clarity reference).
+
 If this pass changes an upstream decision, recheck only its affected downstream dependents and trace the repaired path outward once. Apply the bounded re-review rule below. Report any unresolved contradiction; do not claim the onion is coherent because every specialist individually approved a layer.
 
 ## Common rubric and finding format

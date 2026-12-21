@@ -28,16 +28,15 @@ two-phase model are `council-rules`' machinery, cited throughout rather than res
 **Phase 1 (blind) IS the orchestrator, host-side — no separate agent.** The fan-out below runs
 directly as this skill's own steps, never through an intermediate coordinating agent
 (`council-rules`' `references/blind-fanout-mechanics.md` states why: a further-nested dispatch
-completes to the ROOT session, not the dispatching agent, and can silently stall — the exact pattern this
-estate retired at #266 and re-broke at #778). Every phase-1 dispatch below is an **unnamed,
-synchronous** `Agent`-tool call to `brand-judge`. **Phase 2 (deliberation)**, when run, is
-delegated to `council-chair-agent` via ONE unnamed dispatch — the Chair, not a second orchestrator,
+completes to the ROOT session, not the dispatching agent, and can silently stall). Every phase-1
+dispatch below is an **unnamed, synchronous** `Agent`-tool call to `brand-judge`. **Phase 2
+(deliberation)**, when run, is delegated to `council-chair-agent` via ONE unnamed dispatch — the Chair, not a second orchestrator,
 per `council-rules`' `references/two-phase-model.md`.
 
 ## Parse the request
 
-Parse `$ARGUMENTS` as `[sub-council|group|critic] [artifact] [--deliberate]`, exactly as the legacy
-`/brand-council` command did, plus the new deliberation flag and group resolution:
+Parse `$ARGUMENTS` as `[sub-council|group|critic] [artifact] [--deliberate]`, resolving
+the first token before anything else:
 
 - **Resolve the first token against `references/roster.md`** — read it before matching: a
   sub-council name (`strategy` · `design` · `voice` · `full` · `advisory`), or a named `## Groups`
@@ -55,8 +54,7 @@ Parse `$ARGUMENTS` as `[sub-council|group|critic] [artifact] [--deliberate]`, ex
   → report "convene `creative` via `creative-convener`, not `/check-brand-council`" and stop; never
   silently fan out over it.
 - `--deliberate` (or an equivalent live phrasing — "have them deliberate", "get them cross-
-  examining each other") runs phase 2 after phase 1 completes. Absent → phase 1 only, exactly
-  today's behavior, unchanged.
+  examining each other") runs phase 2 after phase 1 completes. Absent → phase 1 only.
 - **One critic** (T-0910), after sub-council and group tokens: the first token, or a critic the
   request names, matched to a `roster.md` handle (`luke-s`) or the display name in that persona
   file's first heading (`Luke S.`), case-insensitive, trailing period optional. Never taken from
@@ -79,12 +77,11 @@ delegated to the documents under review.
 
 ## Corpus context — required before convening
 
-**Corpus context** — the brand's foundation/strategy — is required, exactly as the source states:
-a council run without it produces methodologically-correct critique that is generic, not
+**Corpus context** — the brand's foundation/strategy — is required: a council run without it produces methodologically-correct critique that is generic, not
 specifically useful. **If it's missing, ask for it before convening** — do not run the fan-out on
 an artifact alone and hope the critics infer the foundation.
 
-## Roster — the critic personas you fan out to (this instance's own configuration)
+## Roster
 
 The roster — sub-council membership, lead seats, and the `leads` group — is data, not prose: read
 `references/roster.md` (schema: `council-rules`' `references/roster-file-contract.md`) before
@@ -98,10 +95,10 @@ seat; `roster.md`'s `leads` group is the live source for who currently holds it,
 
 `advisory` is this roster's second reserved sub-council name — `roster-file-contract.md` owns the
 full `advisor` role semantics (ride-along, ADVISORY tagging, voting/push exclusion), cited rather
-than restated here. Application points: phase 1 step 4 (ADVISORY tagging), step 5 (vote
-exclusion), and "Severity classes" (push exclusion), below.
+than restated here. Application points: phase 1 step 4 (ADVISORY tagging), steps 5 and 6
+(count and vote exclusion), and "Severity classes" (push exclusion), below.
 
-## Phase 1 — blind fan-out (unchanged)
+## Phase 1 — blind fan-out
 
 1. **Confirm a cold read.** Each critic reviews the actual artifact + corpus, not a summary. No
    author rationale that isn't in the material.
@@ -120,22 +117,30 @@ exclusion), and "Severity classes" (push exclusion), below.
 4. **Collect** every critic's findings **verbatim** — never lossily paraphrased. Any critic seated
    with role `advisor` has its findings tagged **ADVISORY** at this step, carried through every
    later step's output.
-5. **Contested-verdict resolution — 2-of-3**
-   (`council-rules`' `references/severity-and-voting.md`, cited not restated): when two critics
-   in the SAME sub-council return
-   genuinely conflicting severity for the SAME cited finding, dispatch ONE more unnamed
-   `brand-judge` call — inlining a third critic persona from the same sub-council — scoped to just
-   that one contested finding. Majority (2-of-3) becomes the recorded severity; all three differ →
-   log **hung**, never resolved by fiat. This resolves SEVERITY only — a genuine stance-level
-   disagreement is still reported verbatim as productive tension (B-S3 below). **ADVISORY findings
-   are excluded from this vote entirely** — never the contested finding being resolved, never one
-   of the three verdicts cast to resolve a peer's — `roster-file-contract.md`'s `advisor` role
-   never carries adversarial vote weight.
-6. **Synthesize** with the cross-critic prompts (B-S1–B-S5 below) — this is `council-rules`' five
-   synthesis shapes, brand-lettered for this instance's own citation convention.
-7. **Verdict + revisions.**
+5. **Count the valid independent reports** before any vote, synthesis or Chair dispatch. Valid = one
+   seat's own contract-conforming phase-1 report; an ADVISORY one counts only when `advisory` itself
+   was convened. Name every UNMEASURED seat in every output. Worked case: `leads --deliberate`
+   (`luke-s`, `paula-s`, `david-a`), failed seats already retried once:
 
-`--deliberate` not given → stop here; steps 8–9 below never run.
+   | Valid | Do | Worked case |
+   |---|---|---|
+   | 0 | Output "UNMEASURED: no valid report"; stop | All three named missing |
+   | 1 | Output that report verbatim under the One-critic label (Output); stop | Luke S.'s report; `paula-s`, `david-a` missing |
+   | 2+ | Steps 6 on, valid reports only | `luke-s`, `paula-s` proceed, Chair included; `david-a` missing |
+
+   At 0 or 1: no vote, no B-S1 to B-S5, no convergence claim, no verdict, no Chair, even with
+   `--deliberate`; relay any uncounted ADVISORY report verbatim.
+6. **Contested-verdict resolution — 2-of-3**, by `council-rules`'
+   `references/severity-and-voting.md`, the same in `full` as in one sub-council. Two critics of the
+   SAME sub-council rate the SAME cited finding at conflicting severity → ONE more unnamed
+   `brand-judge` call scoped to that finding, with an eligible third critic of that sub-council. No
+   majority, or no eligible third → **hung**, every reading preserved, never borrowed from another
+   sub-council. SEVERITY only: a stance-level disagreement is reported verbatim as productive
+   tension (B-S3 below). **ADVISORY findings are excluded entirely.**
+7. **Synthesize** with the cross-critic prompts (B-S1–B-S5 below).
+8. **Verdict + revisions.**
+
+`--deliberate` not given → stop here; steps 9–11 below never run.
 
 ## One-critic mode (T-0910)
 
@@ -147,7 +152,7 @@ least two critics; name a sub-council or group") and stop before dispatching.
 
 ## Phase 2 — chair-moderated deliberation (`--deliberate` only)
 
-8. **Anonymize the phase-1 finding set, but keep the per-critic self-attributed map alongside
+9. **Anonymize the phase-1 finding set, but keep the per-critic self-attributed map alongside
    it.** Strip critic names from the collected findings for the shared set — claims only, so
    deliberation is about substance, never about a critic defending their reputation against a
    named peer (`council-rules`' `references/two-phase-model.md`) — AND separately retain, per
@@ -155,15 +160,15 @@ least two critics; name a sub-council or group") and stop before dispatching.
    its own severity (`agents/brand-judge.md`'s deliberation contract) cannot do so from the
    anonymized set alone; self-attribution to one's own prior output is the one exception to
    anonymization, never extended to a peer's.
-9. **Dispatch `council-chair-agent` ONCE, unnamed**, sealing its full input contract: the
-   anonymized finding set, artifact/corpus context, every participating critic's persona file
-   inlined, each critic's step-8 self-attributed finding(s), and the critic-shell agent's name
-   (`brand-judge`) plus its deliberation-round output contract — an incomplete seal trips the
-   Chair's missing-field stop branch (`agents/council-chair-agent.md`), so nothing on this list
-   trims. The Chair internally fans `brand-judge` back out (unnamed, same-turn) per critic, collects
-   through a channel that returns to it — never a named dispatch (`council-rules`'
-   `references/two-phase-model.md`) — and returns ONE roll-up.
-10. **Fold the roll-up into synthesis.** The Chair's roll-up (revisions with stated cause, joint
+10. **Dispatch `council-chair-agent` ONCE, unnamed**, sealing its full input contract: the
+    anonymized finding set, artifact/corpus context, every participating critic's persona file
+    inlined, each critic's step-9 self-attributed finding(s), and the critic-shell agent's name
+    (`brand-judge`) plus its deliberation-round output contract — an incomplete seal trips the
+    Chair's missing-field stop branch (`agents/council-chair-agent.md`), so nothing on this list
+    trims. The Chair internally fans `brand-judge` back out (unnamed, same-turn) per critic, collects
+    through a channel that returns to it — never a named dispatch (`council-rules`'
+    `references/two-phase-model.md`) — and returns ONE roll-up.
+11. **Fold the roll-up into synthesis.** The Chair's roll-up (revisions with stated cause, joint
     findings, unresolved cross-examinations, any UNMEASURED slots) is additional synthesis input —
     re-run B-S1–B-S5 (below) against the COMBINED phase-1 + phase-2 material, never phase-1 alone
     once deliberation ran. A joint finding the Chair's roll-up reports becomes its own row in the
@@ -190,10 +195,9 @@ least two critics; name a sub-council or group") and stop before dispatching.
 
 ## Severity classes
 
-Canonical table: `council-rules`' taxonomy, realized in the `brand-judge` agent body (cited here,
-not restated — the same Critical / Major / Minor / Noise convention every critic persona file now
-cites instead of carrying its own copy). A panel that surfaces only Minor/Noise is reviewing
-excellent work **or** is not being adversarial enough — push for ≥1 Critical + 2 Major across the
+Canonical table: `council-rules`' taxonomy, realized in the `brand-judge` agent body (cited, not
+restated). A panel that surfaces only Minor/Noise is reviewing excellent work **or** is not being
+adversarial enough — push for ≥1 Critical + 2 Major across the
 **non-advisory** council (ADVISORY findings never count toward, and are never required to satisfy,
 this push — advisory informs, it does not adversarially gate), or state explicitly why the work
 earns a clean pass (citing the standard it meets).
@@ -226,15 +230,15 @@ single-context rung; no vote, synthesis or Chair.
    revisions.
 
 One-critic mode: the label line "One critic's read (<display name>, `<handle>`), not a council
-verdict", then that critic's report verbatim. No Synthesis, no Verdict.
+verdict", then that critic's report verbatim. No Synthesis, no Verdict. A panel left with 0 or 1
+valid reports outputs only what phase 1 step 5 states.
 
 ## Failure branches (not already covered above)
 
 - No artifact named at all → ask what to review; stop. Never convene on an implied or guessed
   target.
-- A critic dispatch fails outright (not just contract-violating — no return at all) → treat as the
-  bounded-rejection case (phase 1 step 3): one re-dispatch, then UNMEASURED, named, and the
-  synthesis proceeds with the remaining critics.
+- A critic dispatch returns nothing at all → phase 1 step 3, as for a malformed return; step 5's
+  count then decides whether synthesis runs.
 - `council-chair-agent`'s roll-up returns malformed (missing the typed roll-up shape) → one
   re-dispatch of the Chair under the same sealed prompt; a second miss → proceed to synthesis on
   phase-1 findings alone, naming phase 2 as UNMEASURED in full, never silently dropped.
@@ -242,10 +246,11 @@ verdict", then that critic's report verbatim. No Synthesis, no Verdict.
   the degraded in-context substitute → state the gap and run phase 1 only, disclosed, never a
   silent downgrade.
 
-One-critic mode is done when its one report is relayed verbatim (or UNMEASURED) under the label.
-Otherwise, done when every selected critic's typed verdict was collected (or UNMEASURED), every contested
-severity finding was resolved 2-of-3 or logged hung, and B-S1–B-S5 ran against the actual
-collected findings (including phase-2 material when `--deliberate` ran). Never: a critic
-dispatched named instead of unnamed, a malformed return hand-patched instead of re-dispatched or
-flagged UNMEASURED, a contested finding resolved by guess instead of a third verdict, or the
+One-critic mode is done when its one report is relayed verbatim (or UNMEASURED) under the label; a
+panel with 0 or 1 valid reports, when step 5's terminal output is given. Otherwise, done when every
+selected critic's typed verdict was collected (or UNMEASURED), every contested severity finding was
+resolved 2-of-3 or logged hung, and B-S1–B-S5 ran against the actual collected findings (including
+phase-2 material when `--deliberate` ran). Never: a critic dispatched named instead of unnamed, a
+malformed return hand-patched instead of re-dispatched or flagged UNMEASURED, a contested finding
+resolved by guess instead of a third verdict, a verdict on fewer than two valid reports, or the
 council run without corpus context.

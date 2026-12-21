@@ -33,8 +33,9 @@ A critic's return that doesn't match the critic-shell's own output contract (a m
 table, a missing severity tag, no verdict line) gets exactly **one** re-dispatch of that same
 critic under the same sealed contract. A second miss is not a second re-dispatch — record that
 critic's slot **UNMEASURED**, name it explicitly wherever the synthesis is reported, and proceed
-without it (`harness:agent-writing-rules`' fan-out contract, A2-R6). The same rule covers an
-outright dispatch failure (no return at all), not only a malformed one.
+without it (`harness:agent-writing-rules`' fan-out contract, A2-R6), unless too few valid reports
+remain: the convening instance states its minimum (`check-brand-council` phase 1 step 5: two).
+The same rule covers an outright dispatch failure (no return at all), not only a malformed one.
 
 ## Verbatim collection
 

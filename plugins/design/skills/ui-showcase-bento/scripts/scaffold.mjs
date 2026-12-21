@@ -2,7 +2,7 @@
 // Build the bento page: node scaffold.mjs <spec|source> [more…] --out page.html
 //   [--content id] [--specimens dir] [--style file.css] [--mins needs.json] [--areas file.json] [--work dir] [--standalone]
 // The page is an Artifact body (no doctype); --standalone adds the doctype and metas for a local file.
-// dir/<specimen-id>.html fills a slot; a slot without a file shows its depiction as a placeholder.
+// dir/<specimen-id>.html fills a slot; a slot whose file is missing or blank (whitespace and comments only) shows its depiction as a placeholder.
 // Re-run after every repack: specimens live in their own files, so nothing is lost.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -12,6 +12,15 @@ import { cli } from './pack.mjs'
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const HERE = dirname(fileURLToPath(import.meta.url))
+
+// A specimen's fragment, or null when its file is missing or holds only whitespace and comments: the slot is then unfilled.
+export const isBlank = (html) => !html.replace(/<!--[\s\S]*?(?:-->|$)/g, '').trim()
+export function fragment(dir, id) {
+  const f = dir && join(dir, id + '.html')
+  if (!f || !existsSync(f)) return null
+  const html = readFileSync(f, 'utf8')
+  return isBlank(html) ? null : html
+}
 
 // Selectors for the dark themes, whatever the theme axis sets: a class (ui-colors' .dark) or an attribute.
 // When a source's theme axis is not data-theme, the OS preference must not dim the grid on a light theme.
@@ -37,8 +46,8 @@ export function render(spec, p, { specimens, style } = {}) {
   }).join('\n')
   const colorMap = Object.entries(ch.colors ?? {}).map(([k, v]) => `--b-${k}: ${v};`).join(' ')
   const slot = (s) => {
-    const f = specimens && join(specimens, s.id + '.html')
-    if (f && existsSync(f)) return `<div class="b-slot" data-slot>${readFileSync(f, 'utf8')}</div>`
+    const html = fragment(specimens, s.id)
+    if (html !== null) return `<div class="b-slot" data-slot>${html}</div>`
     return `<div class="b-slot" data-slot data-placeholder>${esc(s.depiction ?? 'specimen')}</div>`
   }
   const tiles = spec.groups.map((g) => `
@@ -144,7 +153,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const head = o.standalone ? '<!doctype html>\n<html lang="en"><meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<style>body{margin:0}</style>\n' : ''
     writeFileSync(o.out, head + render(spec, p, { specimens: o.specimens, style: o.style }))
     const n = spec.groups.reduce((s, g) => s + (g.specimens?.length ?? 0), 0)
-    const filled = o.specimens ? spec.groups.flatMap((g) => g.specimens ?? []).filter((s) => existsSync(join(o.specimens, s.id + '.html'))).length : 0
+    const filled = spec.groups.flatMap((g) => g.specimens ?? []).filter((s) => fragment(o.specimens, s.id) !== null).length
     console.log(`wrote ${o.out}: ${spec.groups.length} groups, ${n} specimens (${filled} filled), columns ${p.columns.join('/')}, rows ${p.rows.join('/')}; axes ${spec.axes.map((a) => a.name).join(', ')}`)
   } catch (e) { console.error(e.message); process.exit(e.code === 'NOFIT' ? 1 : 2) }
 }

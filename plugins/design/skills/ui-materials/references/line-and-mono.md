@@ -5,7 +5,7 @@ Two independent settings. The Outline preset uses both (with no lighting and opa
 ## `delineation: line`
 
 Every face loses its fill and every part draws an even 1px line **inside** its box, as `box-shadow: inset 0 0 0 1px …`,
-so the box doesn't change. No part keeps a fill, and no line implies depth: never a cast, a heavier or doubled lower edge,
+so the box doesn't change; a part with a reserved border width paints the line on that border instead. No part keeps a fill, and no line implies depth: never a cast, a heavier or doubled lower edge,
 a one-sided line or an offset. Parts and states differ only by the ring's weight, its ink, dots, text weight and marks.
 
 | Part | Face | Shadow |
@@ -42,8 +42,9 @@ a one-sided line or an offset. Parts and states differ only by the ring's weight
   example "Outline with state fills"). Outline itself keeps no fill.
 - **With lighting** (an off-preset mix), `line` keeps the cast and replaces only the bevel, giving a lit line drawing. The
   Outline preset has no lighting, so it has no cast.
-- Use `line` for `prefers-contrast: more` and as the base for `forced-colors: active` (map the lines to `CanvasText`, faces
-  to `Canvas`, selected and highlighted parts to `Highlight` with `HighlightText`). A part that shows only as a fill in
+- Use `line` for `prefers-contrast: more` and as the base for `forced-colors: active` (map faces
+  to `Canvas`, selected and highlighted parts to `Highlight` with `HighlightText`, and draw
+  the lines again as below, because forced colours drop every shadow). A part that shows only as a fill in
   other materials (a hover or selection highlight) must be given this paint, or it paints nothing. ui-colors serves its
   contrast modes under the same query; both apply.
 - **Marks drawn as paint.** Forced colours replace every ground with `Canvas` and drop `background-image`, so a part
@@ -61,6 +62,38 @@ a one-sided line or an offset. Parts and states differ only by the ring's weight
 }
 ```
 
+### Edges in forced colours
+
+Forced colours set every `box-shadow` to `none`, so a ring drawn as a shadow is gone whatever its colour is: mapping it to
+`CanvasText` keeps nothing. A part whose edge carries meaning (a field, a trigger, an overlay body) draws it a second way
+that takes no room:
+
+- **A reserved border**, for a field, an `input` included: the border width is there in every material and only its colour
+  changes, and it carries the line in place of `--field-shadow` (an inset ring inside a border is a second contour).
+- **An inset pseudo-element**, for a part with no border: `::after` over the box, under forced colours only. A replaced
+  element such as `input` has no `::after`. On a body that scrolls, put it on the frame around the scrolling part.
+
+```css
+.edge-field {
+  border: 1px solid var(--line-strong);   /* reserved in every material: only its colour changes */
+  background: var(--recessed-face);
+}
+.edge-menu {
+  position: relative;   /* or the absolute or fixed position it already has: the pseudo-element needs one */
+  background: var(--overlay-face); box-shadow: var(--overlay-shadow);
+}
+.edge-field:focus-visible, .edge-menu :focus-visible { outline: 2px solid var(--colors-focus-ring); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .edge-field { border-color: CanvasText; }
+  .edge-menu::after { content: ""; position: absolute; inset: 0; border: 1px solid CanvasText; border-radius: inherit; pointer-events: none; }
+  .edge-field:focus-visible, .edge-menu :focus-visible { outline-color: Highlight; }
+}
+```
+
+The outline belongs to focus. An edge drawn as an outline moves out to the focus ring when the part takes focus, and the
+edge is gone. Use system colours and leave `forced-color-adjust` alone, so the reader's own palette holds. Increased
+contrast alone keeps shadows, so check it apart from forced colours (`scripts/check-paint.mjs` › `edges`).
+
 ## `chroma: mono`
 
 Every colour that isn't a neutral maps to one ink:
@@ -71,7 +104,32 @@ Every colour that isn't a neutral maps to one ink:
 | emissive | `--ink`; its glow drops, so a lamp on is a filled dot and a lamp off is an empty ring (or a hole when lit) |
 | data series | `--on-display` or `--ink`. Series then need direct labels or patterns, never colour alone. |
 | danger and status text | `--ink`, with the meaning carried by the words or an icon; a status mark carries its meaning in its shape (hollow, filled, bar, halo), never strike-through, which reads as cancelled |
-| media | `--media-filter: grayscale(1)`, applied to the media element itself, never an ancestor of an overlay |
+| ordinary media | `--media-filter: grayscale(1)`, applied to the media element itself, never an ancestor of an overlay or of inspected artwork |
+| artwork under colour inspection | no filter on it or on any ancestor (Inspected artwork, below) |
 
 Neutral greys, ink and lines stay as they are. Contrast never drops below the colour version's, because solid and emissive
 faces become the strongest ink there is.
+
+### Inspected artwork
+
+Where judging colour is the task (a capture, an image or a design preview under inspection), the artwork keeps its source
+colours while the controls and the ordinary media around it turn grey. This is an exception for that content only, never
+the default for media.
+
+```css
+.media { filter: var(--media-filter); }
+.inspector { display: grid; isolation: isolate; }   /* no filter here or on any ancestor */
+.inspector > * { grid-area: 1 / 1; }
+.inspector > .ground { background: var(--bg); }     /* the reader picks the comparison ground */
+.inspector > .artwork { filter: none; }
+.inspector > .guides { border: 1px solid var(--line-strong); pointer-events: none; }
+```
+
+- **Clear the ancestors too.** A filter on a parent acts on the finished picture of everything inside it, so `filter: none`
+  on the child undoes nothing: red still shows as grey.
+- **Ground, artwork and guides are three siblings.** Changing the ground or hiding the bounds then repaints neither of the
+  others, and a transparent pixel shows the chosen ground.
+- **Export the source**, not the composed preview: the file holds no ground and no guides, and is the same bytes whatever
+  is shown. An unchanged file does not prove the preview: read a pixel of the screen (`scripts/check-paint.mjs` › `mono`).
+- **System settings win.** Under forced colours the ground becomes the reader's `Canvas` and images keep their colours; add
+  no `forced-color-adjust` to hold the ground.

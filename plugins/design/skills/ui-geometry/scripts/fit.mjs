@@ -16,7 +16,7 @@ import { PRESETS, STRATA, system, stratumUnit, crisp, pageLevel } from './derive
 export const ROLES = {
   height: { stratum: 'controls', symbol: 'h', says: 'control height', compare: 'h = S + 2I' },
   'label-inset': { stratum: 'controls', symbol: 'T = 2I', says: 'inline padding to the label (border included)', compare: 'T = 2I' },
-  inset: { stratum: 'controls', symbol: 'I', says: 'block padding of a control', compare: 'I', collect: false },
+  inset: { stratum: 'controls', symbol: 'I', says: 'block padding of a control, or its inline padding to an icon (border included)', compare: 'I (collected only with an icon-edge hint)' },
   icon: { stratum: 'controls', symbol: 'a', says: 'icon size in a control', compare: 'the nearest icon size' },
   radius: { stratum: 'controls', symbol: 'r', says: 'control corner radius', compare: 'r(κ_control)' },
   'control-gap': { stratum: 'controls', symbol: 'gap', says: 'gap between sibling controls', compare: 'the nearest of 0, g_c, m_c, min(cap, I)' },
@@ -132,6 +132,38 @@ export function kappaFor(r, h, soft, ks = 0.75) {
   return ks + ((1 - ks) * (r - s)) / (half - s)
 }
 
+/** K of a corner shape as a browser or a person writes it: 1 for round, undefined when none was recorded, NaN when it cannot be read. */
+export function cornerK(shape) {
+  if (shape === undefined || shape === null || typeof shape === 'number') return shape ?? undefined
+  const word = { round: 1, squircle: 2, bevel: 0, scoop: -1, square: Infinity, notch: -Infinity }[shape]
+  const m = String(shape).match(/^superellipse\(\s*(-?infinity|-?[\d.]+)\s*\)$/i)
+  return word ?? (m ? Number(m[1].replace(/infinity/i, 'Infinity')) : NaN)
+}
+/** The K whose diagonal clearance was measured in a browser (equations.md › 5). */
+const MEASURED_K = [1.75]
+/** c(K): how much further than a circle's the inner edge of a superellipse has to step for one clear gap at 45° (1 at K = 1). */
+const diagonalStep = (K) => (Math.SQRT2 - 1) / (Math.SQRT2 * (1 - 2 ** -(2 ** -K)))
+
+/**
+ * What a child's corner should be inside its parent's, from the measured shapes (equations.md › 5).
+ *   round pair                r′ = R − e
+ *   the same measured K       r′ = R − b − c(K)·p, p = e − b, b the visible border (0 when it is painted as one with the track)
+ * Returns { want(R, e), says, assumed } or { review } when the evidence cannot settle it.
+ */
+export function cornerRule({ R, e, border, paint, shape, childShape, axes }) {
+  if (axes) return { review: 'the corner has unequal axes, so one radius does not describe it' }
+  const K = cornerK(shape), k = cornerK(childShape), round = (x) => x === undefined || x === 1
+  if (R === 0 || (round(K) && round(k))) return { want: (R, e) => Math.max(0, R - e), says: 'R − e', assumed: K === undefined || k === undefined }
+  if (K !== k) return { review: `the corner shapes differ or one was not recorded (parent ${shape ?? 'unknown'}, child ${childShape ?? 'unknown'})` }
+  if (!MEASURED_K.includes(K)) return { review: `K = ${K} is not a measured corner shape (${MEASURED_K.join(', ')} is)` }
+  if (border === undefined) return { review: 'the border was not recorded, so the visible track edge is unknown' }
+  if (border > 0 && paint !== 'separate' && paint !== 'continuous') return { review: 'the border paint is unknown: separate from the track, or one with it' }
+  const b = border > 0 && paint === 'separate' ? border : 0, c = diagonalStep(K)
+  const free = (R, e) => R - b - c * (e - b), low = (R, e) => Math.max(R / 2, e)
+  if (free(R, e) < low(R, e) - 1e-9) return { review: `the floor binds (${r2(free(R, e))}px is under ${r2(low(R, e))}px), so the diagonal gap opens` }
+  return { want: (R, e) => Math.min(R, Math.max(low(R, e), free(R, e))), says: `R − b − c(${K})·p with b ${b}, c ${r2(c)}` }
+}
+
 /** Fit a measured project. Returns the unit, each stratum's constants, a fitted preset, identity checks and targets. */
 export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   const P = preset, X = system(P)
@@ -234,6 +266,23 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   // 4. Stratum 2, collections.
   const dc = unborderL(pickL('frame-depth'), q2, 'The frame depth'), rf = mode(of('frame-radius')), rr = mode(of('row-radius')), row = mode(of('row'))
   const host = { hh: mode(of('host-height')), hd: unborderL(pickL('host-depth'), q2, 'The host depth'), hr: mode(of('host-radius')), seg: mode(of('segment')), segR: mode(of('segment-radius')) }
+  // The physical checks read each host's own lengths, from its outer edge; `host` above is the nominal reading for the grid.
+  const nest = (list, roles) => {
+    const by = new Map(), key = (l) => `${compOf(l)}@${l.n ?? n}`
+    for (const l of list) if (roles.includes(l.role)) { const g = by.get(key(l)) ?? { comp: compOf(l) }; g[l.role] ??= l; by.set(key(l), g) }
+    // A child listed under its own name (tokens written by hand) belongs to the only parent there is.
+    const [P0, C0] = [roles.slice(0, -2), roles.slice(-2)], full = [...by.values()].filter((g) => P0.some((x) => g[x])), loose = [...by.values()].filter((g) => !full.includes(g))
+    if (full.length === 1) for (const g of loose) for (const x of C0) full[0][x] ??= g[x]
+    return full
+  }
+  const hosts = nest(lengths, ['host-height', 'host-depth', 'host-radius', 'segment', 'segment-radius'])
+  const frames = nest(lengths, ['frame-depth', 'frame-radius', 'row', 'row-radius'])
+  const rules = new Map()
+  for (const [groups, D, O, C] of [[hosts, 'host-depth', 'host-radius', 'segment-radius'], [frames, 'frame-depth', 'frame-radius', 'row-radius']])
+    for (const g of groups) if (g[D] && g[O] && g[C]) rules.set(g[C], { ...cornerRule({ R: g[O].px, e: g[D].px, border: g[D].border, paint: g[D].paint, shape: g[O].shape, childShape: g[C].shape, axes: g[O].axes ?? g[C].axes }), g, R: g[O], e: g[D] })
+  if (hosts.length) host.depth = (hosts.find((g) => g['host-depth']) ?? {})['host-depth']?.px
+  for (const l of lengths) if (l.axes && !(data.limits ?? []).some((x) => x.id === l.id)) notes.push(`${l.id} has unequal corner axes (${l.axes.join(' × ')}px): it is read as ${l.px}px, the smaller, which cannot describe the shape.`)
+  for (const l of data.limits ?? []) notes.push(`${l.id}: ${l.why}.`)
   const collections = { row, dc, rf, rr, host, kappa: rf === undefined ? controls.kappa : kappaFor(rf, h, soft, P.softAnchor), gaps: [...new Set(of('row-gap'))] }
 
   // 5. Stratum 3, containers.
@@ -274,6 +323,7 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
   }
   const rounded = new Set(lengths.filter((l) => l.role === 'frame-radius' && l.px > 0).map(compOf))
   const rowsOut = lengths.map((l0) => {
+    const rule = rules.get(l0)
     const l = l0.role === 'row-radius' && !rounded.has(compOf(l0)) ? { ...l0, squareFrame: true } : l0
     // A length from another scope is compared at its own n.
     const nn = l.n ?? n, U = units[l.stratum] ?? unit, qt = U.a * nn + U.b
@@ -281,20 +331,39 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
     // A control is compared at its own size's density.
     const c = compOf(l), inMain = (l.n ?? n) === n
     const dF = (inMain && compDensity[c]) || 'default', dP = (inMain && compRef[c]) || refDensity
-    const fitted = targetPx(l, { ...targets.fitted, n: nn, density: dF }), ref = targetPx(l, { ...targets.preset, n: nn, density: dP })
+    const at = (T, dn) => {
+      const one = (x) => targetPx(x, { ...T, n: nn, density: dn })
+      // An opted-in corner keeps its own rule at the target's radius and depth; one that needs a look gets no correction.
+      if (rule?.review) return l.px
+      return rule?.says?.startsWith('R − b') ? rule.want(one(rule.R), one(rule.e)) : one(l)
+    }
+    const fitted = at(targets.fitted, dF), ref = at(targets.preset, dP)
     const borderOnly = !onGrid && PADS.includes(l.role) && l.border > 0 && onG(l.px - bOf(l), qt)
-    return { ...l, density: compDensity[c], inQ: r2(l.px / qt), onGrid, borderOnly, fitted: r2(fitted), dFitted: r2(fitted - l.px), preset: r2(ref), dPreset: r2(ref - l.px) }
+    return { ...l, density: compDensity[c], inQ: r2(l.px / qt), onGrid, borderOnly, fitted: r2(fitted), dFitted: r2(fitted - l.px), preset: r2(ref), dPreset: r2(ref - l.px), ...(rule?.review ? { review: rule.review } : {}) }
   })
 
   // 9. Identities.
   const checks = []
   const chk = (stratum, name, ok, detail) => checks.push({ stratum, name, ok, detail })
+  /** A nested corner: checked by its shape's rule, or left open (ok null) with the reason when only a render can settle it. */
+  const corner = (name, child, R, e) => {
+    const rule = rules.get(child)
+    if (rule.review) return checks.push({ stratum: 'collections', name, ok: null, review: rule.review, detail: `${child.px}px in ${R.px}px at depth ${e.px}px needs visual review: ${rule.review}. Measure the gap at 45° against the straight edge in a render.` })
+    const want = rule.want(R.px, e.px)
+    chk('collections', name, Math.abs(child.px - want) <= tol, `${child.px} vs ${rule.says.startsWith('R − b') ? rule.says : `${R.px} − ${e.px}`} = ${r2(want)}px${rule.assumed ? ' (round corners assumed: a shape was not recorded; measure a render if they are continuous)' : ''}`)
+  }
   if (h !== undefined) chk('controls', 'h = S + 2I gives a slot at least the icon', icons.every((a) => a <= S + tol), `S = h − 2I = ${r2(S)}px; icons ${icons.join(', ') || '—'}px`)
   if (h !== undefined) chk('controls', `h meets the pointer target (${P.targets?.pointer ?? 24}px)`, h >= (P.targets?.pointer ?? 24), `h = ${h}px`)
-  if (rf !== undefined && rr !== undefined && dc !== undefined) chk('collections', 'concentric rows: r_row = r_frame − d_c', Math.abs(rr - Math.max(0, rf - dc)) <= tol, `${rr} vs ${rf} − ${dc} = ${Math.max(0, rf - dc)}px`)
+  // A frame keeps its nominal depth here; only a frame with an opted-in or unreadable corner takes the shape rule.
+  const odd = frames.filter((g) => g['row-radius'] && rules.has(g['row-radius']) && !rules.get(g['row-radius']).says?.startsWith('R − e'))
+  for (const g of odd) corner(`concentric rows: r_row inside r_frame${frames.length > 1 ? ` (${g.comp})` : ''}`, g['row-radius'], g['frame-radius'], g['frame-depth'])
+  if (rf !== undefined && rr !== undefined && dc !== undefined && !odd.some((g) => g['frame-radius'].px === rf)) chk('collections', 'concentric rows: r_row = r_frame − d_c', Math.abs(rr - Math.max(0, rf - dc)) <= tol, `${rr} vs ${rf} − ${dc} = ${Math.max(0, rf - dc)}px`)
   if (sizes.length > 1) chk('controls', 'every control size keeps the slot: S = h − 2I', sizes.every((x) => Math.abs(x.S - S) <= tol), sizes.map((x) => `${x.c} ${x.h} = ${r2(x.S)} + 2·${r2(x.I)}`).join('; '))
-  if (host.hh !== undefined && host.hd !== undefined && host.seg !== undefined) chk('collections', 'segments fill the host: item = h_host − 2·host padding', Math.abs(host.seg - (host.hh - 2 * host.hd)) <= 1, `${host.seg} vs ${host.hh} − 2·${host.hd} = ${host.hh - 2 * host.hd}px`)
-  if (host.hr !== undefined && host.hd !== undefined && host.segR !== undefined) chk('collections', 'concentric segments: r_seg = r_host − host padding', Math.abs(host.segR - Math.max(0, host.hr - host.hd)) <= tol, `${host.segR} vs ${host.hr} − ${host.hd} = ${Math.max(0, host.hr - host.hd)}px`)
+  for (const g of hosts) {
+    const [H, D, O, s, c] = ['host-height', 'host-depth', 'host-radius', 'segment', 'segment-radius'].map((x) => g[x]), who = hosts.length > 1 ? ` (${g.comp})` : ''
+    if (H && D && s) chk('collections', `segments fill the host: item = h_host − 2·outer depth${who}`, Math.abs(s.px - (H.px - 2 * D.px)) <= 1, `${s.px} vs ${H.px} − 2·${D.px} = ${r2(H.px - 2 * D.px)}px${D.border === undefined ? ' (border not recorded: the depth is taken as measured from the outer edge)' : ''}`)
+    if (O && D && c) corner(`concentric segments: r_seg inside r_host at the outer depth${who}`, c, O, D)
+  }
   for (const v of [...new Set(of('row'))]) chk('collections', `row ${v}px is a control height (h at some density, an item h − 2d_c or S + 2m_c, or h_o)`, sizes.some((x) => Math.abs(x.h - v) <= tol) || Math.abs(v - h) <= tol || Math.abs(v - (S + 2 * P.gutter * qC)) <= tol || Math.abs(v - (S + 2 * (I - P.gutter * qC))) <= tol || (dc !== undefined && Math.abs(v - (h - 2 * dc)) <= tol), `control heights ${[...new Set([h, ...sizes.map((x) => x.h)])].join(', ')}px`)
   if (inner !== undefined) chk('containers', 'concentric card: R − d = min(r, soft)', r !== undefined && Math.abs(inner - Math.min(r, soft)) <= tol, `R − d = ${r2(inner)}px, min(r, soft) = ${r === undefined ? '—' : r2(Math.min(r, soft))}px`)
   if (inner !== undefined && inner < 0) chk('containers', 'no negative inner radius', false, `R ${R} < d ${d}`)
@@ -304,8 +373,8 @@ export function fit(data, { preset = PRESETS.standard, tol = 0.26 } = {}) {
 
   // 10. Conformance per stratum: the share of lengths already at the target.
   const conformance = Object.fromEntries(STRATA.map((t) => {
-    const ls = rowsOut.filter((x) => x.stratum === t)
-    const at = (k) => (ls.length ? ls.filter((x) => Math.abs(x[k]) <= tol).length / ls.length : null)
+    const ls = rowsOut.filter((x) => x.stratum === t), sure = ls.filter((x) => !x.review)
+    const at = (k) => (sure.length ? sure.filter((x) => Math.abs(x[k]) <= tol).length / sure.length : null)
     return [t, { count: ls.length, onGrid: ls.length ? ls.filter((x) => x.onGrid).length / ls.length : null, fitted: at('dFitted'), preset: at('dPreset') }]
   }))
 
@@ -389,7 +458,7 @@ export function report(R, presetName = 'standard') {
   out.push(`- row = ${f(T.collections.row)}px = ${qI(T.collections.row, q2)} · d_c = ${f(T.collections.dc)}px = ${qI(T.collections.dc, q2)}`)
   out.push(`- r_frame = ${f(T.collections.rf)}px → κ_frame = ${f(T.collections.kappa)} · r_row = ${f(T.collections.rr)}px (concentric: r_frame − d_c = ${f(T.collections.rf === undefined || T.collections.dc === undefined ? undefined : Math.max(0, T.collections.rf - T.collections.dc))}px)`)
   const H = T.collections.host
-  if (H.hh !== undefined) out.push(`- host: h ${f(H.hh)}px, padding ${f(H.hd)}px, r ${f(H.hr)}px · segment ${f(H.seg)}px, r ${f(H.segR)}px`)
+  if (H.hh !== undefined) out.push(`- host: h ${f(H.hh)}px, outer depth ${f(H.depth)}px${H.depth !== H.hd ? ` (${f(H.hd)}px on the grid, without its border)` : ''}, r ${f(H.hr)}px · segment ${f(H.seg)}px, r ${f(H.segR)}px`)
   const q3 = R.units.containers ? R.units.containers.a * R.n + R.units.containers.b : q
   out.push(`\n**Containers** (own: d, κ_card; reads r)\n`)
   out.push(`- d = ${f(T.containers.d)}px = ${qI(T.containers.d, q3)} · R = ${f(T.containers.R)}px = ${qI(T.containers.R, q3)} · R − d = ${f(T.containers.inner)}px → κ_card = ${f(T.containers.kappa)}`)
@@ -406,7 +475,7 @@ export function report(R, presetName = 'standard') {
     out.push(`\n## Archetype\n\nh/F = ${f(hh / R.n)}. Nearest by n, h/F and control curvature: ${ranked.slice(0, 3).map((x) => `${x.name} (${f(x.distance)})`).join(', ')}. A distance of 0 is inside every band; text and image coverage, which a fit does not measure, decide between near ones (references/archetypes.json).`)
   }
   out.push('\n## Identities\n')
-  for (const c of R.checks) out.push(`- ${c.ok ? '✓' : '✗'} ${c.stratum}: ${c.name}. ${c.detail}`)
+  for (const c of R.checks) out.push(`- ${c.ok ? '✓' : c.review ? '?' : '✗'} ${c.stratum}: ${c.name}. ${c.detail}`)
 
   out.push(`\n## Lengths\n\n| id | stratum | role | px | q | grid | fitted | Δ | ${presetName} | Δ |\n|---|---|---|---|---|---|---|---|---|---|`)
   for (const t of STRATA) for (const l of R.lengths.filter((x) => x.stratum === t)) out.push(`| ${l.id} | ${l.stratum} | ${l.role} | ${f(l.px)} | ${f(l.inQ)} | ${l.onGrid ? '✓' : '✗'} | ${f(l.fitted)} | ${sign(l.dFitted)} | ${f(l.preset)} | ${sign(l.dPreset)} |`)
@@ -484,7 +553,7 @@ figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}figcaptio
 .card{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--bg);max-width:280px}.card b{display:flex;align-items:center;padding:0 12px}.bar{height:12px;border-radius:6px;background:var(--fill)}.bar.short{width:60%}
 .page{display:grid;grid-template-columns:repeat(3,1fr);height:64px;background:var(--fill);border-radius:8px}.page span{background:var(--panel);border:1px dashed var(--line)}
 .sq{display:inline-block;background:var(--fill);border:1px solid var(--line);margin-right:8px}
-</style></head><body><header><h1>Geometry fit${R.source ? `: ${esc(R.source)}` : ''}</h1><p>n ${R.n}px · q ${f(R.q)}px · κ control ${f(R.kappa.control)}, frame ${f(R.kappa.frame)}, card ${f(R.kappa.card)}. Each specimen is drawn with the measured lengths, the project's own system made consistent, and ${esc(presetName)}.</p><ul class="findings">${R.notes.map((x) => `<li class="bad"><b>!</b><span>${esc(x)}</span></li>`).join('')}${R.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><b>${c.ok ? '✓' : '✗'}</b><span>${esc(c.stratum)}: ${esc(c.name)}. ${esc(c.detail)}</span></li>`).join('')}</ul></header>${sections}</body></html>`
+</style></head><body><header><h1>Geometry fit${R.source ? `: ${esc(R.source)}` : ''}</h1><p>n ${R.n}px · q ${f(R.q)}px · κ control ${f(R.kappa.control)}, frame ${f(R.kappa.frame)}, card ${f(R.kappa.card)}. Each specimen is drawn with the measured lengths, the project's own system made consistent, and ${esc(presetName)}.</p><ul class="findings">${R.notes.map((x) => `<li class="bad"><b>!</b><span>${esc(x)}</span></li>`).join('')}${R.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><b>${c.ok ? '✓' : c.review ? '?' : '✗'}</b><span>${esc(c.stratum)}: ${esc(c.name)}. ${esc(c.detail)}</span></li>`).join('')}</ul></header>${sections}</body></html>`
 }
 
 const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }

@@ -106,6 +106,69 @@ class DeliveryDiagnostics(unittest.TestCase):
         found=detectors(data)
         self.assertIn('incomplete-source-delivery',found);self.assertNotIn('truncation',found)
 
+    def source_read(self, command, output=BODY, repo=None, state='read'):
+        data = report(); data['deliveryContract']['requiredSources'][0].pop('contentHash')
+        if repo: data['session'] = {'repo': repo}
+        returned(data, 'read', command, output, [{'sourceId': 'api', 'state': state}]); write(data)
+        result = checked(data)['diagnostics']
+        return (result['delivery']['sources'][0]['state'], {f['detector']: f for f in result['findings']},
+                {row['detector']: row['explanation']['gaps'] for row in result['coverage']})
+
+    def test_source_bounds(self):
+        api = 'docs/api.md'; both = {'required-source-before-write', 'incomplete-source-delivery'}
+        bounded = [(tool+' '+option+' '+api, tool+' '+option) for tool in ('head', 'tail') for option in ('-n 1', '-c 1', '-n1', '-1', '--lines=1')]
+        bounded += [
+            ('head '+api, 'head'), ('tail '+api, 'tail'), ('head -- '+api, 'head'), ('head '+api+' -n 1', 'head -n 1'),
+            ('head -n 1 "docs/api.md"', 'head -n 1'), ('head -n 1 ./docs/../docs/api.md', 'head -n 1'),
+            ('head -n 1 docs/other.md docs/api.md', 'head -n 1'), ('head -n 1 < '+api, 'head -n 1'),
+            ('cat '+api+' | head -n 1', 'head -n 1'), ('cat '+api+' | grep alpha | tail -n 1', 'tail -n 1'),
+            ('cat '+api+' 2>/dev/null | head -n 1', 'head -n 1'),
+            ('cd docs && head -n 1 api.md', 'head -n 1'), ('cat docs/other.md; tail -n 1 '+api, 'tail -n 1'),
+            ("bash -lc 'head -n 1 docs/api.md'", 'head -n 1'),
+            ('cut -c 1-4 '+api, 'cut -c 1-4'), ("sed -n '1,5p' "+api, "sed -n '1,5p'"),
+            ('# whole file\nhead -n 1 '+api, 'head -n 1')]
+        for command, label in bounded:
+            with self.subTest(bounded=command):
+                state, found, _ = self.source_read(command, 'one line')
+                self.assertEqual(state, 'incomplete-return-observed')
+                self.assertEqual(set(found), both)
+                self.assertEqual(found['incomplete-source-delivery']['metrics']['intentionalBounds'], [label])
+                self.assertEqual(found['incomplete-source-delivery']['metrics']['limitations'], ['intentional command bounds'])
+        for command in ('cat '+api, 'cat '+api+' # head', 'cat '+api+' # head -n 1 '+api,
+                        'head -n 1 docs/other.md && cat '+api, 'cat '+api+' && tail -n 1 docs/other.md',
+                        'head -n 1 docs/other.md # note\ncat '+api, "echo 'head -n 1 docs/api.md'; cat "+api,
+                        "grep -n '; head -n 1 docs/api.md' docs/other.md; cat "+api, 'cat docs/other.md | head -n 1; cat '+api,
+                        'head -n 1 docs/other.md', 'head -n 1 '+api+'; cat '+api, 'tail -n 1 "$file"; cat '+api,
+                        'tail -n +1 '+api, "sed -n '1,$p' "+api):
+            with self.subTest(complete=command):
+                state, found, gaps = self.source_read(command)
+                self.assertEqual((state, found), ('complete-return-observed', {}))
+                self.assertEqual((gaps['required-source-before-write'], gaps['incomplete-source-delivery']), ([], []))
+        for command in ('tail -n 1 "$file"', 'head -n 1 docs/*.md', 'cd "$DIR" && head -n 1 api.md', 'head -n 1 api.md',
+                        'head -n 1 /elsewhere/docs/api.md', 'node render.mjs | head -n 1', 'ls docs | xargs head -n 1',
+                        'for f in docs/api.md; do head -n 1 "$f"; done', 'echo "$(head -n 1 docs/api.md)"',
+                        '(cat docs/api.md) | head -n 1', 'head -n 1 '+api+' || cat '+api, "head -n 1 'docs/api.md",
+                        'text(await tools.exec_command({cmd:"head -n 1 docs/api.md"}))'):
+            with self.subTest(unattributed=command):
+                state, found, gaps = self.source_read(command, 'one line')
+                self.assertEqual((state, found), ('unknown', {}))
+                for detector in both:
+                    self.assertTrue(any('attributed' in g['reason'] for g in gaps[detector]), detector)
+        with self.subTest('recorded repository root resolves an absolute operand'):
+            _, found, _ = self.source_read('head -n 1 /repo/docs/api.md', 'one line', '/repo')
+            self.assertEqual(set(found), both)
+        with self.subTest('an observed partial return settles an unattributed bound'):
+            state, found, _ = self.source_read('tail -n 1 "$file"', 'one line', state='partial')
+            self.assertEqual((state, set(found)), ('incomplete-return-observed', both))
+            self.assertEqual(found['incomplete-source-delivery']['metrics']['intentionalBounds'], [])
+        clipped = 'Warning: truncated output\nalpha'
+        for command, limits in (('cat '+api, []), ('head -n 1 docs/other.md && cat '+api, []),
+                                ('tail -n 1 "$file"', []), ('head -n 1 '+api, ['head -n 1'])):
+            with self.subTest(clipped=command):
+                _, found, _ = self.source_read(command, clipped)
+                self.assertEqual(set(found), both | {'truncation'})
+                self.assertEqual(found['incomplete-source-delivery']['metrics']['intentionalBounds'], limits)
+
     def test_packet_source_base_is_explicit(self):
         data=report();data['deliveryContract']['sourceBase']='kit'
         data['deliveryContract']['requiredSources'][0]['path']='kit/docs/api.md'

@@ -9,8 +9,10 @@
 // round, its own data-round. A corner button, the key C and a "Compare all" button in each variant open a modal dialog
 // that holds every variant of one moment side by side, live: the variant's `.stage` is moved into its card and put back
 // on close, with a placeholder of the same height left in the page. While a copied control drives the page's own, every
-// stage goes back into its section, so a handler that redraws through the section finds it. Each card has a Notes
-// field written through the page's. Compare is a view; the JSON gains nothing.
+// stage goes back into its section, so a handler that redraws through the section finds it. In its card a stage stands
+// in a wrapper that carries the variant's data-variant and the tokens and type its section inherits, so CSS scoped to
+// `[data-variant="x"]` still applies (issue #410). Each card has a Notes field written through the page's. Compare is a
+// view; the JSON gains nothing.
 // Rounds: when the page holds anything marked with a data-round lower than the container's (a variant kept from an
 // earlier round, or that round's table or reading), a control above the first variant shows the current round only,
 // or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
@@ -18,7 +20,8 @@
 // page's path, title and question together, so two pages with one title on one origin never share a draft. Each
 // variant's revision is its data-revision, else a hash of its name and markup as the page loads; a saved answer whose
 // revision differs, or one from a draft saved before this rule (keyed by title and round only), is held, never applied:
-// the variant shows it with "Apply it here" and "Discard it". The JSON carries explorationId and each variant's revision.
+// the variant shows it with "Apply it here" and "Discard it", and applying gives its verdict by the same rule as a click
+// (issue #418). The JSON carries explorationId and each variant's revision.
 // The copy and two-press Clear helpers come from the shared page kit (plugins/design/shared/page-kit/feedback.js),
 // generated into the block at the top of the function by its sync script.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
@@ -84,6 +87,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
   const paint = {}; // variant id -> redraw its form from the draft
   const noteOut = {}; // variant id -> its Compare card's Notes field, once Compare has built it
+  const cardVerdict = {}; // variant id -> shows a verdict on its Compare card, once Compare has built it
 
   const pill = (type, name, value, label, checked) =>
     `<label class="fb-pill"><input type="${type}" name="${name}" value="${value}" id="${name}-${slug(value)}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
@@ -93,6 +97,16 @@
   // held it, to the last verdict; a middle verdict is left alone.
   const pickOne = (s) => { const h = s.closest('[data-pick]'); return !!h && root.contains(h) && h.dataset.pick === 'one'; };
   const FIRST = VERDICTS[0][0], LAST = VERDICTS[VERDICTS.length - 1][0];
+  // Every route that gives a verdict (the page's form, a Compare card through it, Apply on a held answer) ends here.
+  const judge = (s, to) => {
+    const id = s.dataset.variant, won = to === FIRST && pickOne(s);
+    state.variants[id].verdict = to;
+    for (const other of sections) {
+      const oid = other.dataset.variant, ov = state.variants[oid];
+      if (won && other !== s && ov && (other.dataset.moment || '') === (s.dataset.moment || '') && pickOne(other) && (!ov.verdict || ov.verdict === FIRST)) { ov.verdict = LAST; paint[oid](); }
+    }
+    paint[id]();
+  };
 
   for (const s of sections) {
     const id = s.dataset.variant, v = (state.variants[id] = state.variants[id] || { verdict: null, works: [], doesnt: [], note: '' });
@@ -106,15 +120,7 @@
       `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>`;
     f.addEventListener('submit', (e) => e.preventDefault());
     f.addEventListener('input', (e) => {
-      v.verdict = (f.querySelector(`[name="fb-${id}-verdict"]:checked`) || {}).value || null;
-      if (e.target.name === `fb-${id}-verdict` && v.verdict === FIRST && pickOne(s)) {
-        for (const other of sections) {
-          const oid = other.dataset.variant, ov = state.variants[oid];
-          if (other === s || (other.dataset.moment || '') !== (s.dataset.moment || '') || !pickOne(other) || !ov || (ov.verdict && ov.verdict !== FIRST)) continue;
-          ov.verdict = LAST;
-          other.querySelectorAll(`.fb [name="fb-${oid}-verdict"]`).forEach((r) => { r.checked = r.value === LAST; });
-        }
-      }
+      if (e.target.name === `fb-${id}-verdict`) judge(s, (f.querySelector(`[name="fb-${id}-verdict"]:checked`) || {}).value || null);
       v.works = [...f.querySelectorAll(`[name="fb-${id}-works"]:checked`)].map((i) => i.value);
       v.doesnt = [...f.querySelectorAll(`[name="fb-${id}-doesnt"]:checked`)].map((i) => i.value);
       save();
@@ -134,6 +140,7 @@
     paint[id] = () => {
       f.querySelectorAll('input').forEach((i) => { i.checked = i.name.endsWith('-verdict') ? i.value === v.verdict : (i.name.endsWith('-works') ? v.works : v.doesnt).includes(i.value); });
       ta.value = v.note || '';
+      if (cardVerdict[id]) cardVerdict[id](v.verdict);
     };
     if (state.held[id]) hold(id, f, s);
   }
@@ -152,8 +159,9 @@
     const done = () => { delete state.held[id]; n.remove(); save(); };
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
       const v = state.variants[id];
-      v.verdict = e.verdict || null; v.works = (e.works || []).slice(); v.doesnt = (e.doesnt || []).slice(); v.note = e.note || '';
-      paint[id](); done();
+      v.works = (e.works || []).slice(); v.doesnt = (e.doesnt || []).slice(); v.note = e.note || '';
+      judge(s, e.verdict || null); // Apply
+      done();
     });
     n.querySelector('.fb-held-discard').addEventListener('click', done);
     f.prepend(n);
@@ -350,21 +358,49 @@
       const i = [...s.querySelectorAll('.fb [type=radio]')].find((r) => r.name === `fb-${id}-verdict` && r.value === e.target.value);
       if (i) { i.checked = true; i.dispatchEvent(new Event('input', { bubbles: true })); }
     });
+    cardVerdict[id] = (to) => el.querySelectorAll('header [type=radio]').forEach((i) => { i.checked = i.value === to; });
     track.appendChild(el);
-    return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), stage: s.querySelector('.stage'), hold: null };
+    return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), stage: s.querySelector('.stage'), hold: null, scope: null };
   });
+  // What a stage inherits in its section and would lose in the dialog. A section's tokens or type can change between two
+  // mounts (a control's handler), so the wrapper is made anew at each and removed with the stage's return. It draws no
+  // box of its own (display: contents): the variant's rules for its section's padding or ground stay with the section.
+  const INHERIT = ['color', 'color-scheme', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-variant',
+    'font-feature-settings', 'font-variation-settings', 'font-kerning', 'letter-spacing', 'word-spacing', 'text-align', 'text-indent',
+    'text-transform', 'text-wrap', 'white-space', 'overflow-wrap', 'word-break', 'hyphens', 'direction', 'tab-size'];
+  // a computed line-height is in px even when it was set as a ratio, which a child of another size must inherit as one
+  const leading = (el) => {
+    const old = el.style.fontSize, a = getComputedStyle(el).lineHeight; el.style.fontSize = '1000px';
+    const b = getComputedStyle(el).lineHeight; el.style.fontSize = old;
+    return a === b ? a : String(parseFloat(b) / 1000);
+  };
+  const scopeFor = (c) => {
+    const from = getComputedStyle(c.hold.parentNode), w = c.scope = document.createElement('div');
+    c.scope.dataset.variant = c.id;
+    w.style.display = 'contents'; c.body.appendChild(w);
+    const now = getComputedStyle(w), names = [...new Set([...from, ...now].filter((p) => p.startsWith('--')))].concat(INHERIT);
+    const diff = names.map((p) => [p, from.getPropertyValue(p), now.getPropertyValue(p)]).filter(([, a, b]) => a !== b);
+    for (const [p, a] of diff) w.style.setProperty(p, a || 'initial');
+    w.style.lineHeight = leading(c.hold);
+    // text in the section's colour needs the ground it was read on
+    if (diff.some(([p]) => p === 'color')) for (let e = c.hold.parentNode; e; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (bg !== 'rgba(0, 0, 0, 0)') { c.body.style.backgroundColor = bg; break; }
+    }
+  };
   const mount = (c) => {
     if (c.hold) return;
     c.stage = c.s.querySelector('.stage') || c.stage; // follow a page that replaced its stage
     if (!c.stage) return;
     c.hold = document.createElement('div'); c.hold.className = 'fb-cmp-hold'; c.hold.setAttribute('aria-hidden', 'true');
     c.hold.style.height = c.stage.getBoundingClientRect().height + 'px';
-    c.stage.replaceWith(c.hold); c.body.style.minWidth = c.body.style.minHeight = ''; c.body.appendChild(c.stage);
+    c.stage.replaceWith(c.hold); c.body.style.minWidth = c.body.style.minHeight = '';
+    scopeFor(c); c.scope.appendChild(c.stage);
   };
   const unmount = (c) => {
     if (!c.hold) return;
     const r = c.body.getBoundingClientRect(); c.body.style.minWidth = r.width + 'px'; c.body.style.minHeight = r.height + 'px';
-    c.body.style.zoom = ''; c.hold.replaceWith(c.stage); c.hold = null;
+    c.body.style.zoom = ''; c.body.style.backgroundColor = ''; c.hold.replaceWith(c.stage); c.hold = null; c.scope.remove(); c.scope = null;
   };
   const fitOn = () => fitBtn.getAttribute('aria-pressed') === 'true';
   function fit() {
@@ -384,7 +420,7 @@
     for (const c of cards) {
       const verdict = (state.variants[c.id] || {}).verdict || null;
       c.el.hidden = !(momentOf(c.s) === m && (!r || roundOf(c.s) === r) && (!v || (v === 'none' ? !verdict : verdict === v)));
-      c.el.querySelectorAll('header [type=radio]').forEach((i) => { i.checked = i.value === verdict; });
+      cardVerdict[c.id](verdict);
       noteOut[c.id].value = (state.variants[c.id] || {}).note || '';
       c.meta.textContent = `Round ${roundOf(c.s)}`;
       if (c.el.hidden) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }

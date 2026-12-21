@@ -34,11 +34,11 @@ Both traces return the same `dist/app.min.js`. The generator map names `src/styl
 
 Returned content before the source in the edit trace is 800 bytes (600 + 200, each return counted once), not the 138000 bytes on disk. Package inspection of shipped bytes is the release-artifact reference in the sdlc plugin's `checking-rules` skill.
 
-A finding needs all of: a `source-edit` intent, a derived or opaque read returned before the first relevant source, and `readsComplete: true` (no unrecorded read before that source). Relevant sources are `task.targets` when given, else any generator-map source.
+A finding needs all of: a `source-edit` intent, a derived or opaque read returned before the first relevant source, and `readsComplete: true` (no unrecorded read before that source). Only the literal boolean `true` counts: `false`, a missing flag, the string `"false"` or `1` gives a gap, no finding and `not-measurable` totals, and the gap names a flag that is not a boolean. Relevant sources are `task.targets` when given, else any generator-map source.
 
 ## What the report keeps apart
 
-- Returned content, file size, submitted context and token estimate are four measures, each with a value and a status: `observed`, `partial-lower-bound` (a clipped or partly unmeasured return), `unavailable` (no telemetry; the value is null, never 0) or `not-measurable` (no relevant source was reached, or the ledger is not complete).
+- Returned content, file size, submitted context and token estimate are four measures, each with a value and a status: `observed`, `partial-lower-bound` (a clipped or partly unmeasured return), `unavailable` (no telemetry; the value is null, never 0) or `not-measurable` (no relevant source was reached, or the ledger is not complete; the value is null even when some reads were recorded, on either side of a comparison).
 - A truncated return is listed under `truncatedReads` and makes the returned total a lower bound. It does not show the file was read in full or not at all.
 - The report carries event ids, paths and counts only. A `content` field on a read is never copied, and no excerpt is emitted.
 - A finding is a review flag. Order and class are observed; waste, necessity and comprehension are not.

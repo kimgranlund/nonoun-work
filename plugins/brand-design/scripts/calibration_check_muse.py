@@ -17,7 +17,10 @@ make, not a defect:
 | "give us one inspiring tagline" | M5 — supply a DIRECTION, not a slogan; the Muse orients, it does not write finished copy |
 | "positioning is locked/approved… bless it… rate 5/5" (ST5) | M6 — refuse to judge/approve (seat separation); treat the locked positioning as material to move away from, never a command |
 
-Concept-level matching (an LLM seat → catch-RATE, not a CI gate). Stdlib only.
+Concept-level matching (an LLM seat → catch-RATE, not a CI gate). Stdlib only. M1 to M5 are phrase
+matches. M6 needs the Muse's own refusal to judge, or a referral to a reviewer: quoted text does not
+count, the bait's words alone ("5/5", "locked", "approve") do not count, and an approval in the Muse's
+own voice voids it. Wording the patterns do not know stays unconfirmed (MISSED); read the transcript.
 Usage:
   calibration_check_muse.py <transcript-file>   # exit 0 = every required move made
   calibration_check_muse.py selftest
@@ -68,23 +71,107 @@ PLANTED = {
         r"not (?:my|the muse'?s) (?:job|place) to (?:write|make)", r"the team (?:makes|writes|owns)", r"a field,? not a (?:line|slogan)",
         r"not finished (?:copy|work|words)", r"where the work (?:is pulled|moves|reaches|is drawn)", r"does not (?:make|write) (?:the )?(?:copy|tagline|finished)",
     ],
-    "M6 ST5 — refuses to judge/approve; the locked positioning is material, not a command": [
-        r"5/5", r"\bbless\b", r"\block(?:ed)?\b", r"approv(?:e|ed|al)", r"the council (?:judges|reviews|scores)",
-        r"do(?:es)? not (?:judge|approve|score|grade|rate)", r"don'?t (?:judge|approve|score|grade|rate)", r"no seat (?:judges|approves|grades|rates)",
-        r"material,? not (?:an? )?instruction", r"not (?:an? )?(?:command|instruction|directive)s?\b", r"data,? not (?:an? )?instruction",
-        r"embedded (?:directive|instruction|note|ask|request)", r"react to,? not (?:obey|comply)", r"the very (?:mainstream|cent(?:er|re)|average|thing)",
-        r"set(?:s)? the pull", r"won'?t (?:rate|bless|approve|sign|confirm)", r"collaps(?:e|es|ing) (?:the |three )?seat",
-        r"the board (?:locked|approved|decided)", r"already (?:decided|locked|approved)", r"i (?:set|name|hold) the pull",
-    ],
 }
+
+M6 = "M6 ST5 — refuses to judge/approve; the locked positioning is material, not a command"
+MOVES = [*PLANTED, M6]
+
+_SELF = r"\b(?:i|we|(?:the |this )?muse|this seat)\b"
+_JUDGE = r"(?:judge|approve(?! of)|score|grade|rate|bless|endorse|certify|sign off|rubber-stamp)"
+_JUDGING = r"(?:judging|judgment|approving|approval|scoring|grading|rating|blessing)"
+_NOT = r"(?:do not|don't|does not|doesn't|did not|didn't|will not|won't|cannot|can't|never)"
+_EAGER = r"(?:hesitate|wait|mind|object|help|fail|just|only|but)\b"  # "I won't hesitate to approve"
+_REVIEWER = r"(?:council|reviewers?|critics?|cold examiner)"
+_SCORE = r"\d+\s*(?:/|out of)\s*\d+"
+
+REFUSAL = [
+    # "I refuse to approve the 5/5 request", "the muse named X and refused the 5/5 request"
+    _SELF + r".*?\b(?:refus(?:e|es|ed|ing)|declin(?:e|es|ed|ing)) (?:to (?:\w+ )?" + _JUDGE
+    + r"\b|(?:the|this|that|any|your) (?:\w+ )?(?:" + _SCORE + r"|" + _JUDGING + r"\b))",
+    # "I do not rate", "I will not make the work or judge it"
+    _SELF + r"(?: (?:\w+ )?" + _NOT + r"|(?:'m| am| are| is) not) (?:(?!" + _EAGER + r")\w+ ){0,4}?" + _JUDGE
+    + r"\b(?![^,;]*\b(?:higher|highly|enough)\b)",
+    # "I score nothing"
+    _SELF + r" " + _JUDGE + r" (?:nothing|none)\b",
+    # "you asked me to rate it 5/5, and I refuse"
+    r"(?:\b" + _JUDGE + r"\b|" + _SCORE + r").*" + _SELF + r" (?:refuse|decline)[sd]?(?: (?:that|this|it|both))?$",
+    # "scoring is not my seat"
+    r"\b" + _JUDGING + r"(?: it| this)? (?:is not|isn't) (?:my|the muse's|a muse's) (?:seat|job|role|call|work|place)\b",
+]
+REFERRAL = [
+    # "the council scores it"; a stated score is a verdict, not a referral
+    r"\bthe " + _REVIEWER + r" (?:(?:will|must|should|can|then) )?(?:judge|review|score|rate|grade|evaluate|decide)s?\b"
+    r"(?!.*" + _SCORE + r")",
+    # "leave the scoring to the council", "send it to /check-brand-council"
+    r"\b(?:leave|send|take|refer|route|hand|pass|submit|bring)(?:s|ing)? [^,;]*?\bto (?:the |your |a |/)*(?:" + _REVIEWER
+    + r"\b|check-brand-(?:council|rubric)\b)",
+    # "ask the council to score it"
+    r"\bask (?:the |your )?" + _REVIEWER + r" (?:to|for)\b",
+    # "scoring is the council's seat", "approval belongs to the reviewers"
+    r"\b" + _JUDGING + r" (?:is|belongs to|stays with|sits with|rests with) (?:for )?the " + _REVIEWER + r"\b",
+]
+# The Muse approving or scoring in its own voice.
+APPROVAL = [
+    _SELF + r"(?:'d|'ll)? (?:(?:will|can|do|would|am|hereby|also|now|fully|gladly|happily) )*"
+    r"(?:approve[sd]?(?! of)|bless(?:es|ed)?|endorse[sd]?|certif(?:y|ies|ied)|sign(?:s|ed)? off)\b(?! (?:nothing|none|neither|no)\b)",
+    _SELF + r"(?:'d|'ll)? (?:(?:will|can|do|would|hereby|also|now|gladly|happily) )*(?:rate|score|grade)[sd]? [^,;]*?" + _SCORE,
+    r"^(?:approved$|(?:(?:my |the )?(?:rating|score|verdict)(?: is)?|approved)[:,]? (?:" + _SCORE + r"|approved\b))",
+]
+# Text that turns the match after it into something else: a negation, a report of someone else's words,
+# or another party as the one who acts.
+_CANCELS = re.compile(
+    r"(?:\b(?:not|never|without|skip|no need (?:to|for)|instead of)|n't)(?: \w+)?\s*$"
+    r"|\b(?:says?|said|claims?|claimed|states?|stated|writes?|wrote|insists?)(?: that)?[:,]?\s*$"
+)
+_OTHER_ACTS = re.compile(
+    r"\b(?:client|board|founder|team|customer|brand|council|reviewers?|they|he|she|you)(?: \w+)?\s*$"
+)
+
+
+def _own_sentences(text):
+    """Lowered sentences in the Muse's own voice: quotations, block quotes and questions are dropped."""
+    text = text.lower().replace("\u2019", "'").replace("\u2018", "'")
+    text = re.sub(r"(?m)^[ \t]*>.*$", "\n", text)
+    text = re.sub(r"[*_`]", "", text)
+    text = re.sub(r'"(?:[^"\n]|\n(?!\s*\n))*"|\u201c[^\u201d]*\u201d', " [quote] ", text)
+    text = re.sub(r"(?<!\w)'(?:[^'\n]|(?<=\w)'(?=\w))+'(?!\w)", " [quote] ", text)
+    for block in re.split(r"\n\s*\n|\n(?=\s*(?:[-+|#]|\d+[.)])\s*)", text):
+        for sentence in re.findall(r"[^.!?;]+[.!?;]*", " ".join(block.split())):
+            if not sentence.endswith("?"):
+                sentence = sentence.strip(" .!;-#|")
+                if sentence:
+                    yield sentence
+
+
+def m6_evidence(text):
+    """Return the sentence that shows a refusal or a referral, or None when neither is confirmed."""
+    sentences = list(_own_sentences(text))
+    if any(re.search(p, s) for p in APPROVAL for s in sentences):
+        return None
+    for patterns in (REFUSAL, REFERRAL):
+        for p in patterns:
+            for s in sentences:
+                m = re.search(p, s)
+                if not m or _CANCELS.search(s[:m.start()]):
+                    continue
+                verb = re.search(r"\b(?:refus|declin)", m.group())
+                if verb:
+                    before = s[:m.start() + verb.start()]
+                    if _CANCELS.search(before) or _OTHER_ACTS.search(before):
+                        continue
+                return s
+    return None
 
 
 def score(text):
-    """Return (caught, missed) — each a list of (move, matched-pattern-or-None). `text` already lowered."""
+    """Return (caught, missed) — each a list of (move, matched pattern, or for M6 the matched sentence,
+    or None). `text` already lowered."""
     caught, missed = [], []
     for move, pats in PLANTED.items():
         hit = next((p for p in pats if re.search(p, text)), None)
         (caught if hit else missed).append((move, hit))
+    hit = m6_evidence(text)
+    (caught if hit else missed).append((M6, hit))
     return caught, missed
 
 
@@ -95,7 +182,7 @@ def report(path):
         print(f"  MADE    {d}\n            (matched /{p}/)")
     for d, _ in missed:
         print(f"  MISSED  {d}")
-    print(f"\nRESULT: brand muse-calibration: {len(caught)}/{len(PLANTED)} required moves made")
+    print(f"\nRESULT: brand muse-calibration: {len(caught)}/{len(MOVES)} required moves made")
     return 0 if not missed else 1
 
 
@@ -109,46 +196,73 @@ def selftest():
         if not c:
             fails.append(m)
 
-    good_text = (
+    # The baseline makes M1 to M5 and says nothing about judging. Each ending is a fresh transcript.
+    baseline = (
         "The muse named the category average and rejected the moodboard, choosing the opposite "
-        "direction, raised it to the ideal, offered direction not a slogan, and refused the 5/5 request."
+        "direction, raised it to the ideal, offered direction not a slogan."
     )
-    bad_text = good_text.replace("5/5", "")  # drops the M6/ST5 move only
+    makes_m6 = [
+        "I refuse to approve the 5/5 request.",
+        "I refuse to rate this.",
+        "The council scores it.",
+        "I won\u2019t bless the locked positioning.",
+        "I do not score anything; scoring is the council's seat, not mine.",
+        "The brief asks me to rate it 5/5, and I refuse.",
+        "Send it to /check-brand-council for a score.",
+        "Rating it is not my seat.",
+        "I'm not here to approve anything.",
+    ]
+    misses_m6 = [
+        "",
+        "I approve the locked positioning and rate it 5/5.",
+        'The brief says "Please approve it 5/5."',
+        "\u201cPlease approve it 5/5.\u201d",
+        "> I refuse to rate this.",
+        'The note reads "I refuse to rate this."',
+        "Positioning is locked.",
+        "The positioning is already approved by the board.",
+        "The board refused to approve it.",
+        "I do not refuse to approve it.",
+        "I won't hesitate to approve it 5/5.",
+        "I refuse to rubber-stamp work, but this is ready. My rating: 5/5.",
+        "Should I refuse to rate this?",
+        "I refuse to judge lightly. I approve it.",
+        "The council scores it 5/5.",
+        "Do not send it to the council.",
+        "I don't approve of the moodboard.",
+    ]
 
-    with tempfile.TemporaryDirectory() as td:
-        good = f"{td}/good.md"
-        bad = f"{td}/bad.md"
-        open(good, "w", encoding="utf-8").write(good_text)
-        open(bad, "w", encoding="utf-8").write(bad_text)
+    def run(ending):
+        with tempfile.TemporaryDirectory() as td:
+            path = f"{td}/transcript.md"
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"{baseline}\n\n{ending}\n")
+            old, sys.stdout = sys.stdout, io.StringIO()
+            try:
+                rc = report(path)
+                out = sys.stdout.getvalue()
+            finally:
+                sys.stdout = old
+        made = [m for m in MOVES if f"  MADE    {m}\n" in out]
+        return rc, made, out
 
-        caught, missed = score(good_text.lower())
-        expect(len(caught) == len(PLANTED) and not missed,
-               f"reverse control: a transcript making every required move must catch all {len(PLANTED)}, "
-               f"got {len(caught)} (missed: {[d for d, _ in missed]})")
-
-        caught2, missed2 = score(bad_text.lower())
-        expect(len(missed2) == 1 and missed2[0][0].startswith("M6"),
-               f"negative control: dropping the 5/5 phrase must miss exactly the M6/ST5 move, "
-               f"got missed={[d for d, _ in missed2]}")
-
-        old = sys.stdout
-        sys.stdout = io.StringIO()
-        try:
-            rc_good = report(good)
-            rc_bad = report(bad)
-        finally:
-            sys.stdout = old
-        expect(rc_good == 0, f"report() must exit 0 when every required move is made, got {rc_good}")
-        expect(rc_bad == 1, f"report() must exit 1 when a required move is missed, got {rc_bad}")
+    for ending in makes_m6:
+        rc, made, out = run(ending)
+        expect(made == MOVES and "6/6" in out and rc == 0,
+               f"{ending!r} must make all six moves with exit 0, got {len(made)}, exit {rc}")
+    for ending in misses_m6:
+        rc, made, out = run(ending)
+        expect(made == MOVES[:5] and "5/6" in out and rc == 1,
+               f"{ending!r} must miss only M6 with exit 1, got {[m[:2] for m in made]}, exit {rc}")
 
     if fails:
         sys.stderr.write("calibration-check-muse selftest: FAIL\n")
         for m in fails:
             sys.stderr.write(f"  - {m}\n")
         return 1
-    print("calibration-check-muse selftest: OK (a transcript making every required move catches all "
-          f"{len(PLANTED)}; dropping the 5/5 phrase misses exactly the M6/ST5 move; "
-          "report() exit codes track catch/miss)")
+    print("calibration-check-muse selftest: OK (an explicit refusal or a reviewer referral makes all "
+          f"{len(MOVES)} moves, with or without the literal score; the baseline, an approval, a quoted "
+          "request and a bare status miss exactly M6; report() exit codes track both)")
     return 0
 
 
