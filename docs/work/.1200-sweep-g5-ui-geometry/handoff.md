@@ -3,7 +3,7 @@ id: T-1200
 issue: 535
 title: "design: G5 Fit rendered controls from their measured edges, slots and corners"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -87,3 +87,17 @@ Run `node plugins/design/skills/ui-geometry/scripts/check-fit-browser.mjs compac
 Keep presets, default derivation and primary-specimen tie rules. Use only local pages and an existing Playwright Chromium installation for rendered checks. Missing browser support cannot count as a pass. Keep the compact numbers illustrative.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ce482ebafc94
+- Changed: see commits
+- Commits: 031a3e0 T-1200: Fit rendered controls from their measured edges, slots and corners; e7e96e0 T-1200: record lane T-1200-t1200
+- Check: 383 compact check: pass
+- Check: 389 fit.test.mjs bordered/borderless hosts: pass
+- Check: 390 edges: pass
+- Check: 391 radii: pass
+- Check: 392 opt-in corners: pass
+- Follow-up: note: export SDLC_BASE_SHA=ce482eba.. -> notes.md
+- Follow-up: note: the 1200-solo-L2 report says nothing is committed, but commit... -> notes.md
+- Follow-up: decide: the desktop ArrowDown assertion in the compact check also passes... -> notes.md

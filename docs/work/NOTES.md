@@ -1577,3 +1577,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/design/skills/ui-content/scripts/check-examples-browser.mjs` is not run by `scripts/check-design-browser.sh`, so the browser checks are not gated. The builder says this in AGENTS.md and the plan did not ask for it.
 - note: Chromium here is 153.0.8010.12, not the 161 the ticket names. The failure and the checks behave the same.
 - note: no em dashes were added in the diff (grep count 0). `bash scripts/check-design.sh --changed 2f6f060ad...` exit 0, 30 checks 0 failed. `python3 scripts/check-packaging.py` PASS.
+
+## T-1200: design: G5 Fit rendered controls from their measured edges, slots and corners (2026-12-20)
+
+- note: `export SDLC_BASE_SHA=ce482eba... && bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exited 0 (30 checks, 0 failed), as a neighbor check.
+- note: the 1200-solo-L2 report says nothing is committed, but commit 031a3e0cd holds the work.
+- decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line.
