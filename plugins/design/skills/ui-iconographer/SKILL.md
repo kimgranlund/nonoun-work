@@ -17,7 +17,7 @@ Choose the narrowest match. Follow another link only for a missing decision. Sto
 | Define a kit, style, projection, angles, motion or axes | [Family and taxonomy](references/family.md) | [Blank record](references/family.template.json) · [Worked record](references/noise-icons/family.example.json) |
 | Fit type, curves, joins, counters, weight or pixels | [Drawing](references/drawing.md) | [Size a master](references/drawing.md#size-a-master-for-a-real-slot) |
 | Choose detail, grid, keylines or size boundaries | [Grid and optical size](references/grid-and-size.md) | [Eight radio drawings](references/radio.svg) · run `node scripts/grid-study.mjs > /tmp/radio.html` |
-| Draw an Apple app icon | [Platform canvas, masks, layers and delivery](references/apple-app-icons.md) | Use the product’s identity source and current Apple templates |
+| Draw an Apple app icon | [Platform canvas, masks, layers and delivery](references/apple-app-icons.md) | [Native Icon Composer exports](references/apple-app-icons.md#native-exports-from-icon-composer) |
 | Compare variants, overlays or reused sizes | [Proof commands and input format](references/proof.md) | [Teaching drawings](references/noise-icons/catalogue.json) |
 | Trace sources, check accessibility or ship | [Registry and release](references/registry.md) | Confirm adoption in each consumer |
 | Study NOISE Markings | [Decisions and proofs](references/noise-icons/study.md) | Rotor belongs to the identity system. Look up its application manifest separately. |

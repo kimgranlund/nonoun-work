@@ -1,6 +1,6 @@
 # Drawing Apple app icons
 
-An app icon identifies a product across the Home Screen, search results, notifications and the store. Start with its most memorable shape. The [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons) are the authority for the platform requirements below. Check the current [production templates](https://developer.apple.com/design/resources/) and the target Xcode version before delivery.
+An app icon identifies a product across the Home Screen, search results, notifications and the store. Start with the product’s approved identity and its most memorable shape. The [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons) are the authority for the platform requirements below. Check the current [production templates](https://developer.apple.com/design/resources/) and the target Xcode version before delivery.
 
 ## Pick the canvas and authoring path
 
@@ -39,3 +39,22 @@ Open the [grid study](grid-and-size.md#inspect-the-examples) and jump to **App i
 - Compare the circular crop and the wide composition. The drawing is centred again in the TV field. Watch and Vision Pro share a silhouette preview but use different master sizes and authoring paths. Grey behind an isolated layer indicates transparent space.
 
 The HTML demonstrates composition only. It supplies neither production masks nor simulated system effects.
+
+## Native exports from Icon Composer
+
+For a layered `.icon` document on macOS, prefer real renditions over CSS simulations. Use the [Icon Composer](https://developer.apple.com/icon-composer/) export controls, or check the local renderer’s help first. The following example was tested with Icon Composer 27.3 bundled with Xcode. The available executables and options can vary. In that installation, `xcrun ictool` resolved to a different executable that rejected the export flag.
+
+```sh
+renderer="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+"$renderer" --help
+# After confirming the flags, substitute the actual document path.
+out=$(mktemp -d)
+"$renderer" ./Example.icon --export-image --output-file "$out/default.png" \
+  --platform iOS --rendition Default --width 64 --height 64 --scale 2
+sips -g pixelWidth -g pixelHeight "$out/default.png"
+```
+
+- This command produces 128 × 128 pixels for a 64-point sample. Show it in a 64 CSS px square at 100% browser zoom as a comparison, then show a separate large export. Leave the exported alpha and mask intact. Confirm file dimensions and inspect visible content before labelling the preview.
+- Compare `Default`, `Dark`, `ClearLight`, `ClearDark`, `TintedLight` and `TintedDark` at each size. For a repeatable tint, record the renderer parameters, for example `--tint-color 0.62 --tint-strength 0.65`. Use `--platform watchOS --rendition Default` to inspect circular framing for a supported document. Keep platform master dimensions separate from sample dimensions.
+- If a dark foreground disappears in clear or tinted views, adjust Mono layer fills in Composer. Retain a light silhouette and separate secondary tones. Inspect the new renders, especially where one layer crosses another or a hole exposes the backing. Verify front-to-back order on the composite. Check circular crops independently.
+- Keep the original artwork beside the renders and record the renderer version. Confirm the selected design on target hardware before release. Where native rendering is unavailable, state which crops or effects were approximated.
