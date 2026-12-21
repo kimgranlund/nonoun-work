@@ -46,12 +46,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🔵 ready |
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
 | T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
+| T-1227 | [1227-parallel-issue-mutants](1227-parallel-issue-mutants/handoff.md) | chore: sdlc: run the ticket_issues.py selftest mutants in parallel | chore | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1146 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 1
+  - T-1227 chore: sdlc: run the ticket_issues.py selftest mutants in parallel (1227-parallel-issue-mutants)
 - ready: 33
   - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links)
   - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate)
