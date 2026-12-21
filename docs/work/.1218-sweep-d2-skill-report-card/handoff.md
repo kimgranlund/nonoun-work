@@ -3,7 +3,7 @@ id: T-1218
 issue: 553
 title: "dev-tools: D2 Fix report-card output examples and summarize every semantic review"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -66,3 +66,13 @@ Run `python3 -B plugins/dev-tools/skills/skill-report-card/scripts/test_semantic
 Use synthetic local inputs and the existing output guards. Preserve case deduplication, distinct cohorts and evidence files. Do not scan default roots or require historical batches or browser downloads.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b58545c18847
+- Changed: see commits
+- Commits: e12a4d6 T-1218: skill-report-card examples match real output and every semantic review is summarized; d1d311d T-1218: record lane T-1218-t1218
+- Check: 1 (#490) `python3 -B plugins/dev-tools/skills/skill-report-card/scripts/test_output_examples.py`: pass
+- Check: 2 (#491) `python3 -B plugins/dev-tools/skills/skill-report-card/scripts/test_semantic_results.py`: pass
+- Follow-up: note: The builder report says check.sh --changed printed nothing to... -> notes.md
+- Follow-up: note: The rendered page was verified with a strict Node DOM stub, not a... -> notes.md

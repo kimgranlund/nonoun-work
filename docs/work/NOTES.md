@@ -1497,3 +1497,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale.
 - decide: Real browser: `node plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs ../native-dom-charts` ran headless in Playwright 1.63 Chromium 153 in 3.8s and printed `result: pass`. A real valid export is still accepted by the stricter edge check: measuredCrop and download were `ok` at 1x (120x60) and 2x (240x120), clipboardPregranted was `ok` with bitmap and scale matching, the DPR control still showed the devicePixelRatio crop wrong at 1x bitmap, and the denial sentinel passed. The native permission prompt and the toolbar click remain unverified, as the script itself states.
 - decide: The `redck.py deviations` run printed no process deviation line.
+
+## T-1218: dev-tools: D2 Fix report-card output examples and summarize every semantic review (2026-12-20)
+
+- note: The builder report says `check.sh --changed` printed `nothing to check`, so no repo-wide gate covered this change. I did not run one, because the criteria name only the two focused tests.
+- note: The rendered page was verified with a strict Node DOM stub, not a browser. This matches the handoff's wording.

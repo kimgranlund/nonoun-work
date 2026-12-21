@@ -26,7 +26,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1214 | [1214-sweep-c4-evaluation-system](https://github.com/kimgranlund/nonoun-work/issues/549) | context: C4 Require answers in each represented direction and calibration for coverage | bug | L2 | P2 | none | 🟡 claimed |
 | T-1215 | [1215-sweep-c5-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/550) | context: C5 Preserve capability evidence and enforce required tokens in atlas pages | bug | L2 | P2 | none | 🟡 claimed |
 | T-1216 | [1216-sweep-c6-context-workflows](https://github.com/kimgranlund/nonoun-work/issues/551) | context: C6 Align context guidance with source evidence and reader visibility | bug | L2 | P2 | none | 🟡 claimed |
-| T-1218 | [1218-sweep-d2-skill-report-card](https://github.com/kimgranlund/nonoun-work/issues/553) | dev-tools: D2 Fix report-card output examples and summarize every semantic review | bug | L2 | P2 | none | 🟡 claimed |
 | T-1222 | [1222-sweep-d6-local-tooling](https://github.com/kimgranlund/nonoun-work/issues/557) | dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks | bug | L2 | P2 | none | 🟡 claimed |
 | T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🟡 claimed |
 | T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🟡 claimed |
@@ -41,7 +40,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1161 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1162 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -66,7 +65,7 @@ Closed: 1161 done, 31 dropped (git log or .NNNN-* folders)
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 16
+- claimed: 15
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest), claimed by nonoun-author 2026-12-20
   - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet), claimed by nonoun-author 2026-12-20
   - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review), claimed by nonoun-author 2026-12-20
@@ -79,13 +78,12 @@ Closed: 1161 done, 31 dropped (git log or .NNNN-* folders)
   - T-1214 context: C4 Require answers in each represented direction and calibration for coverage (1214-sweep-c4-evaluation-system), claimed by nonoun-author 2026-12-20
   - T-1215 context: C5 Preserve capability evidence and enforce required tokens in atlas pages (1215-sweep-c5-system-atlas), claimed by nonoun-author 2026-12-20
   - T-1216 context: C6 Align context guidance with source evidence and reader visibility (1216-sweep-c6-context-workflows), claimed by nonoun-author 2026-12-20
-  - T-1218 dev-tools: D2 Fix report-card output examples and summarize every semantic review (1218-sweep-d2-skill-report-card), claimed by nonoun-author 2026-12-20
   - T-1222 dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (1222-sweep-d6-local-tooling), claimed by nonoun-author 2026-12-20
   - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts), claimed by nonoun-author 2026-12-20
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1161
+- done: 1162
 - dropped: 31
 
 ## Open follow-ups
