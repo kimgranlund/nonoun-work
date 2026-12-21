@@ -4,6 +4,18 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.81] - 2026-12-21
+
+Report: [docs/reports/2026-12-21-release-1-0-81.md](docs/reports/2026-12-21-release-1-0-81.md)
+
+Marketplace release: `context` 0.13.0; `sdlc` 1.15.0, `design` 0.18.0, `dev-tools` 0.7.0, `brand-design` 0.20.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. One follow-up from the issue sweep: the `decision-questions` growth guide asked for a promotion run the evaluator always refused, and now names the two runs that work (T-1241).
+
+## [1.0.80] - 2026-12-21
+
+Report: [docs/reports/2026-12-21-release-1-0-80.md](docs/reports/2026-12-21-release-1-0-80.md)
+
+Marketplace release: `brand-design` 0.20.0; `sdlc` 1.15.0, `context` 0.12.0, `design` 0.18.0, `dev-tools` 0.7.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Two follow-ups from the issue sweep: every copy of the council evidence rules gives the same answer, and filing a brand into a project no longer replaces a handwritten skill or agent (T-1237, T-1238).
+
 
 ### Fixed
 
