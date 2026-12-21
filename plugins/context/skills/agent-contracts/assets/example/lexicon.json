@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "locale": "en",
+  "terms": [
+    {
+      "id": "asset",
+      "label": "Selected asset",
+      "aliases": [
+        "artwork"
+      ],
+      "retired": []
+    },
+    {
+      "id": "channel",
+      "label": "Publication channel",
+      "aliases": [
+        "destination"
+      ],
+      "retired": []
+    },
+    {
+      "id": "preview",
+      "label": "Preview export",
+      "aliases": [
+        "export",
+        "proof"
+      ],
+      "retired": [
+        "mock export"
+      ]
+    },
+    {
+      "id": "publish",
+      "label": "Publish asset",
+      "aliases": [
+        "export",
+        "release"
+      ],
+      "retired": [
+        "ship now"
+      ]
+    }
+  ]
+}

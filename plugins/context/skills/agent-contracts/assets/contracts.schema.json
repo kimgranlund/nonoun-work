@@ -1,0 +1,523 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/agent-contracts/1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/model"
+    },
+    {
+      "$ref": "#/$defs/lexicon"
+    },
+    {
+      "$ref": "#/$defs/manifest"
+    },
+    {
+      "$ref": "#/$defs/host"
+    },
+    {
+      "$ref": "#/$defs/registry"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 512
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "revision": {
+          "$ref": "#/$defs/id"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              },
+              "parent": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "enum": [
+                  "action",
+                  "resource"
+                ]
+              },
+              "to": {
+                "enum": [
+                  "action",
+                  "resource"
+                ]
+              },
+              "meaning": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "required": [
+              "id",
+              "from",
+              "to",
+              "meaning"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "format",
+        "revision",
+        "categories",
+        "relations"
+      ],
+      "additionalProperties": false
+    },
+    "lexicon": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "locale": {
+          "const": "en"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "uniqueItems": true,
+                "minItems": 0
+              },
+              "retired": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "uniqueItems": true,
+                "minItems": 0
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "aliases",
+              "retired"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "format",
+        "locale",
+        "terms"
+      ],
+      "additionalProperties": false
+    },
+    "args": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-zA-Z0-9]*$",
+            "maxLength": 60
+          },
+          "maxProperties": 30,
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "string"
+                  },
+                  "minLength": {
+                    "const": 1
+                  },
+                  "maxLength": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 512
+                  }
+                },
+                "required": [
+                  "type",
+                  "minLength",
+                  "maxLength"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "string"
+                  },
+                  "enum": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "type",
+                  "enum"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "integer"
+                  },
+                  "minimum": {
+                    "type": "integer",
+                    "minimum": -100000000,
+                    "maximum": 100000000
+                  },
+                  "maximum": {
+                    "type": "integer",
+                    "minimum": -100000000,
+                    "maximum": 100000000
+                  }
+                },
+                "required": [
+                  "type",
+                  "minimum",
+                  "maximum"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "boolean"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "additionalProperties": {
+          "const": false
+        }
+      },
+      "required": [
+        "type",
+        "properties",
+        "required",
+        "additionalProperties"
+      ],
+      "additionalProperties": false
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "enum": [
+            "read",
+            "external-write"
+          ]
+        },
+        "inputs": {
+          "$ref": "#/$defs/args"
+        },
+        "output": {
+          "$ref": "#/$defs/text"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "recovery": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "effect",
+        "inputs",
+        "output",
+        "requires",
+        "recovery"
+      ],
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "action",
+            "resource"
+          ]
+        },
+        "category": {
+          "$ref": "#/$defs/id"
+        },
+        "owner": {
+          "$ref": "#/$defs/text"
+        },
+        "purpose": {
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "deprecated"
+          ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rel": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "rel",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "operation": {
+          "$ref": "#/$defs/operation"
+        }
+      },
+      "required": [
+        "format",
+        "id",
+        "kind",
+        "category",
+        "owner",
+        "purpose",
+        "status",
+        "links"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "action"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "operation"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "operation"
+          ]
+        }
+      }
+    },
+    "host": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "revision": {
+          "$ref": "#/$defs/id"
+        },
+        "available": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "format",
+        "revision",
+        "available",
+        "facts"
+      ],
+      "additionalProperties": false
+    },
+    "registry": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "revision": {
+          "$ref": "#/$defs/id"
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": [
+                  "action",
+                  "resource"
+                ]
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              },
+              "category": {
+                "$ref": "#/$defs/id"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "deprecated"
+                ]
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "uniqueItems": true,
+                "minItems": 0
+              },
+              "retired": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                },
+                "uniqueItems": true,
+                "minItems": 0
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "category",
+              "status",
+              "aliases",
+              "retired",
+              "digest"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "format",
+        "revision",
+        "sourceDigest",
+        "entries"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
