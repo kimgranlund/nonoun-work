@@ -307,17 +307,36 @@ def write_factory_config(path, updated):
     return True
 
 
-def install(project, check=False, factory=False):
+class PackageDrift(ValueError):
+    """The plugin's own packaged agent files are not the set definitions() produces (T-1192)."""
+
+
+def check_package():
+    """Raise PackageDrift on the first packaged definition that is missing, stale, or produced by no definition."""
+    names = set()
+    for name, data in definitions():
+        names.add(name)
+        target = ADAPTER / 'agents' / (name + '.toml')
+        if not target.exists() or target.read_text() != dumps(data):
+            raise PackageDrift('generated agent drift: ' + str(target))
+    for orphan in sorted((ADAPTER / 'agents').glob('*.toml')):
+        if orphan.stem not in names:
+            raise PackageDrift('generated agent drift: orphan ' + str(orphan))
+
+
+PACKAGE_REPAIR = 'the plugin package is incomplete or altered: reinstall or update the plugin (in a source checkout, run codex_roles.py generate)'
+
+
+def project_agents(project):
+    """(agents folder, receipt path, {file name: text}) install writes; refuses symlinks and edited or unmanaged files."""
     dest = project.resolve() / '.codex/agents'
     receipt = dest / '.sdlc-managed.json'
     if dest.is_symlink() or dest.parent.is_symlink() or receipt.is_symlink():
         raise ValueError('refusing symlinked project agent destination or receipt')
     previous = json.loads(receipt.read_text()) if receipt.exists() else {}
     generated = {}
-    for source in sorted((ADAPTER / 'agents').glob('*.toml')):
-        data = loads(source)
-        data['developer_instructions'] = data['developer_instructions'].replace(TOKEN, str(ROOT))
-        generated[source.name] = dumps(data)
+    for name, data in sorted(definitions(), key=lambda item: item[0] + '.toml'):
+        generated[name + '.toml'] = dumps(dict(data, developer_instructions=data['developer_instructions'].replace(TOKEN, str(ROOT))))
     generated['.gitignore'] = '# Generated SDLC agents are project-local runtime configuration.\n' + ''.join('/'+name+'\n' for name in generated) + '/.sdlc-managed.json\n/.gitignore\n'
     # Preflight every target before any write. Never overwrite user edits or unrelated agents.
     for name, text in generated.items():
@@ -328,11 +347,24 @@ def install(project, check=False, factory=False):
             digest = hashlib.sha256(target.read_bytes()).hexdigest()
             if previous.get(name) != digest:
                 raise ValueError('refusing to overwrite edited/unmanaged agent: ' + str(target))
+    return dest, receipt, generated
+
+
+def require_current(dest, generated):
+    missing = [name for name, text in generated.items() if not (dest / name).exists() or (dest / name).read_text() != text]
+    if missing:
+        raise ValueError('agents missing or stale: ' + ', '.join(missing))
+
+
+def install(project, check=False, factory=False):
+    try:
+        check_package()
+    except PackageDrift as exc:
+        raise PackageDrift(f'{exc}; {PACKAGE_REPAIR}') from None
+    dest, receipt, generated = project_agents(project)
     config_path, config_text = factory_config(project, True, check) if factory else (None, None)
     if check:
-        missing = [name for name, text in generated.items() if not (dest / name).exists() or (dest / name).read_text() != text]
-        if missing:
-            raise ValueError('agents missing or stale: ' + ', '.join(missing))
+        require_current(dest, generated)
         print('Codex agents and project factory are current: ' + str(dest) if factory else 'Codex agents are current: ' + str(dest))
         return
     dest.mkdir(parents=True, exist_ok=True)
@@ -356,19 +388,24 @@ def parse_catalog(text):
 def preflight(project, roles, catalog):
     """Return the problems that keep roles from being callable in this session; empty means ready.
 
-    Three facts stay separate: the plugin defines the role, the project's generated definitions are
-    current (the install --check verdict, unchanged), and the role is in the callable agent catalog
-    the parent read from its host. A shell script cannot inspect that catalog, so the parent supplies
+    Four facts stay separate: the plugin's packaged definitions are complete (check_package), the plugin
+    defines the role, the project's generated definitions are current, and the role is in the callable
+    agent catalog the parent read from its host. A shell script cannot inspect that catalog, so the parent supplies
     it; installed never implies loaded."""
     defined = {name for name, _ in definitions()}
     problems = []
+    try:
+        check_package()
+    except PackageDrift as exc:
+        problems.append(f'package: {exc}. Launcher repair: {PACKAGE_REPAIR}; install refuses until then.')
     unknown = [role for role in roles if role not in defined]
     for role in unknown:
         problems.append(f'{role}: not defined by this plugin version. Launcher repair: update the plugin or fix the lane role name; generation and a fresh session cannot add it.')
     known = [role for role in roles if role in defined]
     drift = None
     try:
-        install(project, check=True)
+        dest, _, generated = project_agents(project)
+        require_current(dest, generated)
     except ValueError as exc:
         drift = str(exc)
     if drift is not None and known:
@@ -436,22 +473,17 @@ def command():
         changed = write_factory_config(path, updated)
         print(('Removed' if changed else 'No') + ' SDLC project factory instructions in ' + str(path) + '; start a fresh Codex session.')
     else:
-        names = set()
-        for name, data in definitions():
-            names.add(name)
-            target = ADAPTER / 'agents' / (name + '.toml')
-            text = dumps(data)
-            if args.check:
-                if not target.exists() or target.read_text() != text:
-                    raise ValueError('generated agent drift: ' + str(target))
-            else:
-                target.write_text(text)
-        # install copies every *.toml, so a profile no definition produces must not linger.
-        for orphan in sorted((ADAPTER / 'agents').glob('sdlc-*.toml')):
-            if orphan.stem not in names:
-                if args.check:
-                    raise ValueError('generated agent drift: orphan ' + str(orphan))
-                orphan.unlink()
+        if args.check:
+            check_package()
+        else:
+            names = set()
+            for name, data in definitions():
+                names.add(name)
+                (ADAPTER / 'agents' / (name + '.toml')).write_text(dumps(data))
+            # check_package refuses a profile no definition produces, so one must not linger.
+            for orphan in sorted((ADAPTER / 'agents').glob('sdlc-*.toml')):
+                if orphan.stem not in names:
+                    orphan.unlink()
         print('Codex agent definitions verified' if args.check else 'Codex agent definitions generated')
 
 
