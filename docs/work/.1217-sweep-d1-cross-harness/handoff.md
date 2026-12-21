@@ -3,7 +3,7 @@ id: T-1217
 issue: 552
 title: "dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -57,3 +57,13 @@ Run `python3 -B plugins/dev-tools/skills/author-cross-harness-plugins/scripts/va
 Keep the checks local and structural. Preserve the Codex manifest rules, supported path checks and existing dead-agent-tree rejection. Make no claims about live host behavior or other Claude versions.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: e2c9bcf5d38e
+- Changed: see commits
+- Commits: 65a7d42 T-1217: check Codex invocation policy and Claude agent discovery at the source; 636ebe2 T-1217: record lane T-1217-t1217
+- Check: 1 #492 selftest passes policy cases in both layouts: pass
+- Check: 2 #493 selftest accepts a framed root reviewer and rejects agents overrides with the pinned-target ...: pass
+- Follow-up: note: validate_cross_harness.py parse_frontmatter keeps an inline comment... -> notes.md
+- Follow-up: note: running the validator on the other plugins still prints errors the... -> notes.md

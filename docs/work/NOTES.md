@@ -1480,3 +1480,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1220: dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs (2026-12-20)
 
 - note: `references/` and `plugins/dev-tools/AGENTS.md` edits exceed the ticket Constraints wording; the builder flagged it as following the sweep brief.
+
+## T-1217: dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source (2026-12-20)
+
+- note: validate_cross_harness.py `parse_frontmatter` keeps an inline comment on `disable-model-invocation: true # note`, so the Claude side can misread it. The builder reported this and left it out of scope.
+- note: running the validator on the other plugins still prints errors (the Claude-only token in brand-design, design and sdlc, and the sdlc hooks parity error). None concerns policy or agents, so I judged them pre-existing and did not re-diff them against the base.
