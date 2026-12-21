@@ -1607,3 +1607,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: redck.py deviations printed no `process deviation:` line. No (red) criteria are tagged, so no red-checkpoint applies.
 - note: check-jig.mjs `--fixtures` is not wired into check-design-browser.sh (builder disclosed); radio view groups are not returned to their original choice (plan covers selects only).
+
+## T-1201: design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (2026-12-20)
+
+- note: `python3 scripts/check-packaging.py` passes on the built tree (skill size and links); no em dashes in the added lines.
+- note: the missing-token wording is matched against the stub's text only. No real ngrok ran, as the builder reported; unmatched wording fails safe to exit 3.
+- note: no red-checkpoint deviation was printed by `redck.py deviations`, and no criterion is marked `(red)`.

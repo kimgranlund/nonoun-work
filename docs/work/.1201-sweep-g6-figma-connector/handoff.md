@@ -3,7 +3,7 @@ id: T-1201
 issue: 536
 title: "design: G6 Validate Figma connector prerequisites, tunnel ownership and live status"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,16 @@ For #445, align SKILL.md with the Claude Code scope in plugins/design/AGENTS.md.
 Preserve explicit invocation, plugin-relative paths, the Codex placeholder explanation, successful reuse and the 401 probe. Use dummy tokens and local fixtures only. Never start real services, configure accounts or copy credentials into tests or logs. G4, G6 and G15 each touch `scripts/check-design.sh`. Limit the change to this skill’s entries and keep the other registrations when integrating.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 46e0d3cbc912
+- Changed: see commits
+- Commits: a132351 T-1201: Validate Figma connector prerequisites, tunnel ownership and live status; c878254 T-1201: record lane T-1201-t1201
+- Check: 1 (#442) bridge.test.mjs selects preferred.invalid in both orders and on the changing list with one...: pass
+- Check: 2 (#443) exit 2 and signup only for explicit missing-token evidence; syntax, permission, unknown fa...: pass
+- Check: 3 (#444) exit 3 for missing npm, exit 5 for either silent setup failure, stage and recovery named, ...: pass
+- Check: 4 (#445) the workflow check uses shell-only, attempted, forked and current-session-open fixtures, o...: pass
+- Follow-up: note: python3 scripts/check-packaging.py passes on the built tree skill... -> notes.md
+- Follow-up: note: the missing-token wording is matched against the stub's text only -> notes.md
+- Follow-up: note: no red-checkpoint deviation was printed by redck.py deviations, and... -> notes.md
