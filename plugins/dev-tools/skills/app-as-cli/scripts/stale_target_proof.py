@@ -12,7 +12,7 @@ Rules under test (references/language.md, targets outside the model):
 - dispatch: session, document incarnation and node identity must match; a read pins the
   target's current revision; a write also needs the handle's expected revision
 - completion: the same identity checks run again; a read whose pinned revision moved is
-  dropped; a write applies only if the revision is still the one it expected
+  dropped; a write applies only if the revision is still the one captured at its dispatch
 - a write's own revision bump advances its handle; an unrelated change does not, so a later
   write on that handle is stale while a later read is allowed
 - a rejection applies nothing: no state change, no undo step, no rebound handle
@@ -187,7 +187,7 @@ class Host:
 
         def complete():
             b2, node2 = self.resolve(handle)
-            if node2["rev"] != b2["rev"]:
+            if node2["rev"] != expected:  # not b2["rev"]: a sibling write advances the handle
                 raise Stale("revision")
             node2["text"] = text
             node2["rev"] += 1
@@ -328,6 +328,25 @@ def out_of_order(flags):
     return c
 
 
+def reverse_write_completion(flags):
+    c, h = Case("reverse write completion"), Host("s1", **flags)
+    frame = h.load_frame(h.add_tab(), "page", "MARKER-W0")
+    handle = h.select(URL, SELECTOR)
+    older = h.write(handle, "older")         # both writes expect revision 1
+    newer = h.write(handle, "newer")
+    c.check("the write that completes first lands", newer.release() == ("ok", "newer"))
+    before = h.snapshot()
+    c.check("the older write is stale_target (revision)",
+            older.release() == ("stale_target", "revision"))
+    unchanged(c, before, h.snapshot(), "rejected write")
+    c.check("the document keeps newer", h.text_in(frame) == ["newer"])
+    c.check("the undo stack holds one entry", len(h.undo) == 1)
+    c.check("a fresh write on the same handle lands",
+            h.write(handle, "fresh").release() == ("ok", "fresh"))
+    c.check("the document holds the fresh write", h.text_in(frame) == ["fresh"])
+    return c
+
+
 def own_versus_outside_change(flags):
     c, h = Case("own versus outside revision change"), Host("s1", **flags)
     frame = h.load_frame(h.add_tab(), "page", "MARKER-R1")
@@ -386,7 +405,7 @@ def fresh_session_replay(flags):
 
 
 CASES = [two_docs_same_url, deletion, navigation, same_selector_replacement, tab_switch,
-         out_of_order, own_versus_outside_change, fresh_session_replay]
+         out_of_order, reverse_write_completion, own_versus_outside_change, fresh_session_replay]
 
 HOSTS = {
     "correct": ({}, set()),

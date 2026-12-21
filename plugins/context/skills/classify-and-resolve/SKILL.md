@@ -46,7 +46,7 @@ These field names are a stable contract. Start from `templates/pipeline.yaml` an
 
 - Every new resolver starts at `manual`.
 - `suggest` is free unless side effects are `irreversible`; `auto` always needs a passed `promotion_gate`; `irreversible` + `auto` also needs `review_sample_rate` above 0. The full autonomy matrix and escalation design are in [references/resolvers.md](references/resolvers.md).
-- Promotion is per resolver: one class moving to `auto` changes nothing for the others.
+- Promotion is per resolver and class: a gate covers the one class its `slice` names, and one class moving to `auto` changes nothing for the others.
 - Judge `side_effects` by the worst thing the resolver can do.
 
 ## Stages
@@ -70,7 +70,7 @@ What each stage leaves behind, the taxonomy feedback loop and the anti-patterns 
 4. **Pick the stage** whose entry criterion the evidence meets. Make only the change that stage allows.
 5. **Seed (Stage 0).** Copy `templates/scheme.yaml` (or reuse the project's vocabulary through `context-system`'s vocabulary layer) with 3 to 5 classes defined by meaning, not by who handles them. Copy `templates/pipeline.yaml`: one `human` step, a `manual` resolver per class, the `unclassified_route` to a human queue. Log every Classification and Resolution from the first item, with `#tag` rationale tags on unclassified items.
 6. **Grow.** Each window, run `validate_pipeline.py --log`, then `unclassified_report.py`, and take any candidate class to `context-system`'s vocabulary layer. Route the new class, bump `version`, and correct the backlog in the same change. Add a rule step (Stage 1) only for a signal the logs show, and check it with the suite from `logs_to_cases.py` before it ships.
-7. **Promote.** A resolver moves along the matrix only when `evaluation-system` records its gate as passed. Demote without a gate when a gate fails or a sample review finds harm.
+7. **Promote.** A resolver moves along the matrix only when `evaluation-system` records its gate as passed on that class's slice. Demote without a gate when a gate fails or a sample review finds harm.
 8. **Report** the pipeline id and version, the stage, the classes and their routes, each resolver's side effects, autonomy and gate status, the unclassified share, candidate classes with their evidence ids, and what evidence the next stage needs.
 
 When you only review a design and no pipeline exists, still apply the topology: ask for the closed class list, the catch-all, the low-confidence policy, each resolver's side effects and the gate behind any `auto`.
@@ -78,7 +78,7 @@ When you only review a design and no pipeline exists, still apply the topology: 
 ## Rules
 
 - **Closed set, explicit catch-all.** Exactly one `unclassified_route`, leading to a human or deferred queue, never to discard.
-- **One class, one resolver.** Every class in the scheme routes to exactly one resolver.
+- **One class, one resolver.** Every class in the scheme routes to exactly one resolver, and that resolver's `accepts` lists it.
 - **Abstain over guess.** A step below its `abstain_below`, or below its question set's review band, passes the item on. The final step is `human`, or can abstain to `unclassified`.
 - **Broader before unclassified.** With `fallback: broader` and a hierarchical scheme, a low-confidence item gets its `broader` concept (`level: broader`) when that concept has a route, before it falls to `unclassified`.
 - **Disagreement repairs rules first.** When a model step disagrees with a rule or observed step on an item, the item goes to `rule_repair_route` as a candidate rule bug, as well as to normal review.
@@ -109,7 +109,7 @@ python3 scripts/logs_to_cases.py LOG [LOG ...] --pipeline FILE [--holdout-percen
 python3 scripts/unclassified_report.py LOG [LOG ...] --pipeline FILE [--vocabulary FILE] [--min-items N] [--out FILE]
 ```
 
-- The validator exits 1 on any error, so it can run in CI. Errors: `unrouted-class`, `unknown-resolver`, `unresolved-route` (unknown or deprecated concept), `missing-unclassified-route`, `auto-unclassified`, `no-fallthrough`, `autonomy-matrix`, `unknown-gate`, `gate-not-passed`, `abstain-range`, `model-question-set` (missing, or failing `decision-questions`' `validate_questions.py`, which it runs by path), `question-set-role`, `broader-fallback`, `missing-rule-repair-route`, and `schema`. Warnings with `--log`: `idle-class`, `unclassified-share`, `unreviewed-suggest`; and `peer-absent`.
+- The validator exits 1 on any error, so it can run in CI. Errors: `unrouted-class`, `unknown-resolver`, `unresolved-route` (unknown or deprecated concept), `missing-unclassified-route`, `unknown-class` and `class-not-accepted` (a resolver's `accepts` against the classes and routes), `auto-unclassified`, `no-fallthrough`, `autonomy-matrix`, `unknown-gate`, `gate-not-passed`, `gate-scope` (passed, but not on the slice of the assigned class), `abstain-range`, `model-question-set` (missing, or failing `decision-questions`' `validate_questions.py`, which it runs by path), `question-set-role`, `broader-fallback`, `missing-rule-repair-route`, and `schema`. Warnings with `--log`: `idle-class`, `unclassified-share`, `unreviewed-suggest`; and `peer-absent`.
 - `logs_to_cases.py` writes an `evaluation-system` suite of `production` cases: `expected` from `corrected_label` or a human decision, `added_because` the log id, the split by a hash of the item id. Validate it with that skill's `validate_suite.py`.
 - `unclassified_report.py` groups unclassified items by rationale tag, then shared keyword, and writes Markdown candidates with evidence ids for a KOS change proposal.
 

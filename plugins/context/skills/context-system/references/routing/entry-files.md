@@ -132,9 +132,9 @@ never both. An area that needs both roles keeps two files.
   `INDEX.md` beside a generated `INVENTORY.md`.
 - **Refresh:** a generated index opts in to the skill's `scripts/refresh_inventory.py` with its declaration and one
   block between `<!-- generated:begin -->` and `<!-- generated:end -->` lines. The script lists the files the source
-  glob matches (relative to the index folder, sorted, one Markdown link line per file) and rewrites only that block;
-  text outside it is authored and keeps every byte. `refresh_inventory.py INDEX` refreshes a stale block, and
-  `--check` writes nothing and exits 1 with the repair command. An authored, undeclared or malformed index is refused
+  glob matches (relative to the index folder, sorted, one Markdown link line per file, its label escaped and its path
+  percent-encoded) and rewrites only that block; text outside it is authored and keeps every byte.
+  `refresh_inventory.py INDEX` refreshes a stale block, and `--check` writes nothing and exits 1 with the repair command. An authored, undeclared or malformed index is refused
   unchanged; a repository with its own generator keeps that workflow.
 
 ## Placement

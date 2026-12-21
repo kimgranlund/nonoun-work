@@ -17,6 +17,8 @@ SPECS = {
     'excluded-source-read':('attributable returned reads under explicit fresh-builder exclusions','Record the applicable intent and exclusion policy, sanctioned exceptions and matched source returns.','No ledger, history or solution read is inferred from a path mention, request or edit.'),
 }
 
+UNATTRIBUTED=('A command bound cannot be attributed to one source','Record the literal reader and source path that the bound applies to, or a separate complete return of the required body.')
+
 def path(value):
     if not isinstance(value,str) or not value:return None
     filename,separator,fragment=value.replace('\\','/').partition('#')
@@ -68,14 +70,201 @@ def command(args):
         return args.get('cmd',args.get('command',''))
     return ''
 
-def self_limits(event):
-    limits=[]
+BOUNDED_READER=re.compile(r'''(?<![\w./-])(?:(?:head|tail|cut)(?=[\s"'`;|)]|$)|sed\s+(?:-\S+\s+)*-\w*n)''')
+INERT=('echo','printf','ls','wc','pwd','date','grep','egrep','fgrep','rg','git','test','[','mkdir','export') # Arguments are data, not nested readers.
+NO_SOURCE=('echo','printf','ls','pwd','date','wc') # Piped output is never a returned source body.
+PREFIXES=('command','builtin','exec','env','sudo','nohup','time','do','then','else','elif','if','while','until','!','{')
+BRANCHES=('if','for','while','until','case','then','else','elif','do')
+CLOSERS=('}','done','fi','esac')
+OPERATORS=re.compile(r'&>>|<<<|<<-|&>|>>|>\||>&|<&|<<|<>|&&|\|\||\|&|;;|[;&|<>()\n]')
+
+def shell_tokens(text):
+    """(kind, value, raw, dynamic) tokens, kind op, word or fd; quotes hide operators and comments end at the newline. None when unclosed."""
+    tokens=[];i=0;size=len(text)
+    while i<size:
+        if text[i] in ' \t\r':i+=1;continue
+        if text.startswith('\\\n',i):i+=2;continue
+        if text[i]=='#':
+            while i<size and text[i]!='\n':i+=1
+            continue
+        match=OPERATORS.match(text,i)
+        if match:tokens.append(('op',match[0],match[0],False));i=match.end();continue
+        start=i;value='';dynamic=False;quote=None
+        while i<size:
+            c=text[i]
+            if quote=="'":
+                if c=="'":quote=None
+                else:value+=c
+                i+=1;continue
+            if c=='\\' and i+1<size:
+                if quote and text[i+1] not in '$`"\\\n':value+=c
+                if text[i+1]!='\n':value+=text[i+1]
+                i+=2;continue
+            if c=='`' or text.startswith('$(',i):
+                end=text.find('`',i+1) if c=='`' else i+1;depth=0
+                while c=='$' and end<size: # Balanced lexically; the substitution itself stays opaque.
+                    depth+={'(':1,')':-1}.get(text[end],0)
+                    if not depth:break
+                    end+=1
+                if end<0 or end>=size:return None
+                value+=text[i:end+1];dynamic=True;i=end+1;continue
+            if c=='$':dynamic=True
+            if quote:
+                if c==quote:quote=None
+                else:value+=c
+                i+=1;continue
+            if c in '"\'':quote=c;i+=1;continue
+            if c in ' \t\r' or OPERATORS.match(text,i):break
+            if c in '*?[{' or (c=='~' and i==start):dynamic=True
+            value+=c;i+=1
+        if quote:return None
+        raw=text[start:i]
+        tokens.append(('fd' if raw.isdigit() and text[i:i+1] in ('<','>') else 'word',value,raw,dynamic))
+    return tokens
+
+def reader_limit(words):
+    """(limit, label, operands) of one literal reader; limit is 'full', 'bound', 'unknown' or None when it is not one."""
+    tool=posixpath.basename(words[0][1]);args=words[1:]
+    if tool in ('cat','nl'):return 'full',tool,[w for w in args if w[1]=='-' or not w[1].startswith('-')]
+    if tool not in ('head','tail','cut','sed'):return None,tool,[]
+    label=[tool];operands=[];values=[];quiet=False;i=0
+    takes={'sed':r'(-[A-Za-z]*?[ef]|--expression|--file)(?:=?)(.*)','cut':r'(-[bcdf]|--(?:bytes|characters|fields|delimiter))(?:=?)(.*)'}.get(tool,r'(-[qvzfFr]*[nc]|--(?:lines|bytes))(?:=?)(.*)')
+    while i<len(args):
+        word=args[i];text=word[1];option=re.fullmatch(takes,text,re.S);i+=1
+        if text=='--':operands+=args[i:];break
+        if tool=='sed' and re.fullmatch(r'-[A-Za-z]*n[A-Za-z]*|--quiet|--silent',text):
+            quiet=True;label.append(word[2])
+            if not option:continue
+        if option:
+            if word[2] not in label:label.append(word[2])
+            if option[2]:values.append((option[2],word[3]))
+            elif i<len(args):values.append((args[i][1],args[i][3]));label.append(args[i][2]);i+=1
+        elif tool in ('head','tail') and re.fullmatch(r'-\d+\w*'+(r'|\+\d+\w*' if tool=='tail' and i==1 else ''),text):
+            values.append((text.lstrip('-'),False));label.append(word[2])
+        elif text=='-' or not text.startswith('-'):operands.append(word)
+    if tool=='sed':
+        if not values and operands:values.append((operands[0][1],operands[0][3]));label.append(operands.pop(0)[2])
+        if not quiet:return None,tool,operands
+        scripts=[v.strip() for v,_ in values]
+        if any(d for _,d in values):limit='unknown'
+        elif scripts and all(re.fullmatch(r'(?:1\s*,\s*\$)?\s*p',s) for s in scripts):limit='full'
+        else:limit='bound' if any(re.match(r'(?:\d+(?:\s*,\s*(?:\d+|\$))?|\$)\s*p',s) for s in scripts) else 'unknown'
+    elif tool=='cut':limit='bound'
+    else:
+        value,dynamic=values[-1] if values else ('10',False)
+        limit='unknown' if dynamic else 'full' if re.fullmatch(r'\+0*[01]' if tool=='tail' else r'-0+',value) else 'bound'
+    return limit,' '.join(label),operands
+
+def command_reads(cmd,cwd='',depth=0):
+    """Literal reader records {limit,label,targets,certain}; a None target is a source the text cannot name. Never executed."""
+    opaque=[dict(limit='unknown',label='',targets=[None],certain=False)]
+    tokens=shell_tokens(cmd)
+    if tokens is None or any(t[:2] in (('op','<<'),('op','<<-')) for t in tokens) or depth>3:
+        return opaque if BOUNDED_READER.search(cmd) else []
+    def target(word):
+        text=word[1]
+        if word[3]:return None
+        if cwd is None and not text.startswith('/'):return ('?',posixpath.normpath(text))
+        return ('=',posixpath.normpath(posixpath.join(cwd or '',text)))
+    records=[];scopes=[];words=[];stdin=[];redirected=False;upstream=None;whole=True;closed=False;fd=None;skip=False;branch=False;either=False
+    def ungrouped():
+        # A pipe or redirect after a group applies to every reader inside it.
+        for r in records:
+            if r['limit']=='full':r['certain']=False
+    for index,token in enumerate(tokens+[('op','\n','\n',False)]):
+        if skip:skip=False;continue
+        kind,text=token[:2]
+        if kind=='word':words.append(token);continue
+        if kind=='fd':fd=text;continue
+        if text in ('<','<>','<<<','>','>>','>|','&>','&>>','>&','<&'):
+            following=tokens[index+1] if index+1<len(tokens) else None
+            if following and following[0]=='word':
+                skip=True
+                if text in ('<','<>'):stdin.append(target(following))
+                elif text=='<<<':stdin.append(('=',''))
+                elif text!='<&' and fd in (None,'1') and not (text=='>&' and following[1].isdigit()):redirected=True
+            fd=None;continue
+        piped=text in ('|','|&')
+        while words and (words[0][1] in PREFIXES or re.match(r'[A-Za-z_]\w*\+?=',words[0][2])):
+            branch=branch or words[0][1] in BRANCHES
+            if '=' in words[0][2] and BOUNDED_READER.search(words[0][2]):records+=opaque
+            words.pop(0)
+        name=posixpath.basename(words[0][1]) if words else ''
+        if name in BRANCHES:branch=True
+        if name in CLOSERS:closed=True
+        if closed and (piped or redirected):ungrouped()
+        if name in ('cd','pushd','popd'):
+            place=[w for w in words[1:] if not w[1].startswith('-')]
+            moved=target(place[0]) if name!='popd' and len(place)==1 and len(words)==2 else None
+            cwd=moved[1] if moved and moved[0]=='=' else None
+        elif words and name not in CLOSERS and name not in ('for','case'):
+            limit,label,operands=reader_limit(words)
+            sources=[target(w) for w in operands if w[1]!='-']
+            if limit and (not sources or len(sources)<len(operands)):sources+=stdin if stdin else upstream if upstream is not None else [None]
+            script=next((words[i+1] for i,w in enumerate(words[:-1]) if re.fullmatch(r'-[a-z]*c',w[1])),None) if name in ('sh','bash','zsh','dash') else None
+            if script and not script[3] and not (piped or upstream is not None or redirected or branch or either):
+                records+=command_reads(script[1],cwd,depth+1)
+            elif limit in ('bound','unknown'):
+                records.append(dict(limit=limit,label=label,targets=sources,certain=limit=='bound'))
+            elif limit=='full':
+                if not operands and not whole:pass # An earlier stage already filtered or bounded this stream.
+                elif not piped and not redirected:records.append(dict(limit='full',label=label,targets=sources,certain=not branch and not either))
+            else:
+                raw=' '.join(w[2] for w in words)
+                nested=raw if name not in INERT else ' '.join(w[2] for w in words if '`' in w[2] or '$(' in w[2])
+                if BOUNDED_READER.search(nested):records+=opaque
+                # An unparsed producer names its possible sources; its first stage may also read others.
+                if name in NO_SOURCE:sources=[]
+                else:sources=[target(w) for w in words[1:] if not w[1].startswith('-')]+stdin+([None] if upstream is None else upstream)
+            whole=limit=='full' and (whole or bool(operands))
+            upstream=sources
+        elif piped:upstream=[None];whole=False
+        if not piped:
+            upstream=None;whole=True
+            either=text=='||'
+        if text=='(':scopes.append(cwd)
+        elif text==')' and scopes:cwd=scopes.pop()
+        closed=text==')'
+        words=[];stdin=[];redirected=False
+    return records
+
+def event_reads(event):
+    """Literal reader records for every shell command in one returned event."""
+    records=[]
     for unit in event.get('toolCalls',[]):
-        cmd=command(unit.get('arguments'))
-        if isinstance(cmd,str):
-            for match in re.finditer(r'(?<![\w-])(?:head(?:\s+(?:-n|-c)\s*\d+|\s+-\d+)?|cut\s+-[^|;&\n]+|tail\s+-c\s*\+?\d+|sed\s+-n\s+[\"\']?\d+[,\d]*p)',cmd):
-                limits.append(match.group())
-    return list(dict.fromkeys(limits))
+        args=unit.get('arguments');cmd=command(args)
+        if not isinstance(cmd,str):continue
+        try:args=json.loads(args) if isinstance(args,str) else args
+        except ValueError:args=None
+        workdir=args.get('workdir') if isinstance(args,dict) else None
+        found=command_reads(cmd,workdir if isinstance(workdir,str) else '')
+        # A failed command may still have been limited, but it never proves a complete read.
+        records+=[r for r in found if r['limit']!='full' or unit.get('outcome') not in ('failed','rejected')]
+    return records
+
+def self_limits(records,source,root=None):
+    """(intentional bounds on this source, whether attribution is unresolved)."""
+    name=source.split('#',1)[0]
+    def matches(target):
+        if target is None:return 'maybe'
+        certainty,value=target
+        if root and value.startswith('/') and beneath(value,root):value=posixpath.relpath(value,path(root))
+        if value in (source,name):return 'exact' if certainty=='=' else 'maybe'
+        bare=re.sub(r'^(?:\.\./)+','',value)
+        # An unknown working directory or root leaves a shared path tail ambiguous.
+        if value and value!='.' and (name==bare or name.endswith('/'+bare) or (value.startswith('/') or certainty=='?') and bare.endswith('/'+name)):return 'maybe'
+    bounds=[];unresolved=possible_full=False
+    for record in records:
+        found={matches(t) for t in record['targets']}-{None}
+        if not found:continue
+        exact='exact' in found and record['certain']
+        if record['limit']=='full':
+            if exact:return [],False
+            possible_full=True
+        elif exact:bounds.append(record['label'])
+        else:unresolved=True
+    if bounds and not possible_full:return list(dict.fromkeys(bounds)),False
+    return [],bool(bounds or unresolved)
 
 def packet_record(obj,event,base):
     if not isinstance(obj.get('complete'),bool):return None
@@ -163,7 +352,8 @@ def analyze(data,coverage,add,cite):
     first_write=min(writes,key=lambda e:e['seq']) if writes else None
     cutoff=first_write['seq'] if first_write else window_end['seq']+1 if window_end else None
     window_ok=bool(complete_window and cutoff is not None and window_end['seq']>=(first_write['seq'] if first_write else cutoff-1))
-    packets=[];direct_packets=[];returns=[];requested={};clipped=set();bounds={}
+    root=(data.get('session') or {}).get('repo')
+    packets=[];direct_packets=[];returns=[];requested={};clipped=set();reads={}
     from truncation import sites
     for e in events:
         for x in e.get('exposures',[]):
@@ -174,7 +364,7 @@ def analyze(data,coverage,add,cite):
                 returns.append(dict(path=sp,sourceId=sid,event=e,exposure=x))
         if e['kind']!='result':continue
         if sites(e):clipped.add(e['id'])
-        bounds[e['id']]=self_limits(e)
+        reads[e['id']]=event_reads(e)
         seen=set()
         payloads=[u.get('output') for u in e.get('toolCalls',[]) if u.get('outcome') not in ('failed','rejected')]
         payloads.append(e['evidence']['text'])
@@ -214,19 +404,29 @@ def analyze(data,coverage,add,cite):
             coverage.gap('required-source-before-write','Required source lacks a valid requirement citation','Cite the observed instruction or supplied requirement declaring this body required.');continue
         native=[r for r in returns if r['path']==source_path and (cutoff is None or r['event']['seq']<cutoff)]
         selected=[r for r in packets if r['path']==source_path and (req.get('renderer') is None or r['renderer']==req['renderer']) and (cutoff is None or r['event']['seq']<cutoff)]
+        limits={r['event']['id']:self_limits(reads.get(r['event']['id'],[]),source_path,root) for r in native+selected}
+        bounds={identity:limit[0] for identity,limit in limits.items()}
         unclipped=[r for r in selected if r['event']['id'] not in clipped]
-        native_full=any(r['exposure']['state']=='read' and r['event']['id'] not in clipped and not bounds.get(r['event']['id']) for r in native) and not req.get('contentHash')
+        native_reads=[r['event'] for r in native if r['exposure']['state']=='read' and r['event']['id'] not in clipped and not req.get('contentHash')]
+        native_full=any(limits[e['id']]==([],False) for e in native_reads)
         fulfilled=bool(native_full or complete_pages(unclipped,req.get('contentHash')))
         limited=[r['event'] for r in native if r['exposure']['state']=='partial' or r['event']['id'] in clipped or bounds.get(r['event']['id'])]+[r['event'] for r in selected]
+        # Only a native read that could otherwise be complete stays open; clipping, a partial return or a content hash settles it.
+        unattributed=[] if fulfilled else [e for e in native_reads if limits[e['id']][1]]
         ids=list(dict.fromkeys(r['sourceId'] for r in native))
-        summary['sources'].append({'path':source_path,'availableInInventory':any(path(s.get('path'))==source_path and s.get('inventoried') for s in sources.values()),'requestedEventIds':requested.get(source_path,[]),'returnedEventIds':list(dict.fromkeys([r['event']['id'] for r in native]+[r['event']['id'] for r in selected])),'completeBodyObserved':fulfilled,'state':'complete-return-observed' if fulfilled else 'incomplete-return-observed' if limited else 'no-return-recorded' if window_ok else 'unknown'})
+        summary['sources'].append({'path':source_path,'availableInInventory':any(path(s.get('path'))==source_path and s.get('inventoried') for s in sources.values()),'requestedEventIds':requested.get(source_path,[]),'returnedEventIds':list(dict.fromkeys([r['event']['id'] for r in native]+[r['event']['id'] for r in selected])),'completeBodyObserved':fulfilled,'state':'complete-return-observed' if fulfilled else 'unknown' if unattributed else 'incomplete-return-observed' if limited else 'no-return-recorded' if window_ok else 'unknown'})
         counts['required-source-before-write']+=1
+        if unattributed:
+            counts['incomplete-source-delivery']+=1
+            coverage.gap('incomplete-source-delivery',*UNATTRIBUTED,unattributed[-1])
         if not first_write:
             coverage.gap('required-source-before-write','No observed application mutation','Record the application path scope and an attributable successful mutation result.');continue
         if not window_ok:
             coverage.gap('required-source-before-write','Returned-read observation window is incomplete or uncited','Supply a cited assessment that relevant returned-read evidence through the first observed application mutation was captured.',first_write)
             if limited and not fulfilled:coverage.gap('incomplete-source-delivery','Later recovery coverage is unknown','Preserve matching recovery results or a cited complete returned-read observation window.',limited[-1])
             continue
+        if unattributed:
+            coverage.gap('required-source-before-write',*UNATTRIBUTED,unattributed[-1]);continue
         coverage.eligible('required-source-before-write')
         evidence=[req_cite,window_cite,cite(first_write)]
         if not fulfilled:

@@ -31,7 +31,7 @@ SAMPLE = ('fixtures/sample-log.jsonl', '--pipeline', 'fixtures/sample-pipeline.y
 BRIEF_ERRORS = {'unrouted-class', 'unknown-resolver', 'unresolved-route', 'missing-unclassified-route',
                 'auto-unclassified', 'no-fallthrough', 'autonomy-matrix', 'unknown-gate', 'gate-not-passed',
                 'abstain-range', 'model-question-set', 'question-set-role', 'broader-fallback',
-                'missing-rule-repair-route'}
+                'missing-rule-repair-route', 'unknown-class', 'class-not-accepted', 'gate-scope'}
 
 
 def run(script, *args, cwd=ROOT):
@@ -98,7 +98,7 @@ class ValidatePipelineTests(unittest.TestCase):
             self.assertRegex(line, r'^(ERROR|WARNING) \S+ \S+ \S+: .+ Fix: .+')
 
     def test_autonomy_matrix_cells(self):
-        passed = [{'id': 'g', 'status': 'passed'}]
+        passed = [{'id': 'g', 'slice': 'b', 'status': 'passed'}]
         cases = [
             ('{id: rb, accepts: [b], output_type: x, side_effects: none, autonomy: suggest}', None, Counter()),
             ('{id: rb, accepts: [b], output_type: x, side_effects: reversible, autonomy: suggest}', None, Counter()),
@@ -123,9 +123,81 @@ class ValidatePipelineTests(unittest.TestCase):
                 found.pop('peer-absent', None)
                 self.assertEqual(found, expected, result.stdout)
 
+    def sample(self, *changes, gate=None):
+        """The sample pipeline with each (old, new) text change, validated strictly with an optional gate."""
+        text = (ROOT / 'fixtures/sample-pipeline.yaml').read_text()
+        for old, new in changes:
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        folder = tempfile.mkdtemp()
+        args = [write(folder, 'p.yaml', text), '--vocabulary', 'fixtures/sample-vocabulary.yaml', '--strict']
+        if gate is not None:
+            args += ['--gates', write(folder, 'g.yaml', yaml.safe_dump({'gates': [gate]}))]
+        return run(VALIDATE, *args)
+
+    def test_promotion_scope(self):
+        old = 'a reply and, when owed, a refund request\n    side_effects: none\n    autonomy: manual'
+        auto = (old, 'a refund\n    side_effects: irreversible\n    autonomy: auto\n    promotion_gate: g\n'
+                     '    review_sample_rate: 0.25')
+        gate = {'id': 'g', 'suite_id': 'support-triage-classification', 'pinned_target_version': 'model-2026-10',
+                'metric': 'pass_rate', 'slice': 'billing', 'threshold': 0.95, 'min_n': 100,
+                'action': 'automate billing', 'owner': 'triage', 'status': 'passed'}
+        unscoped = {k: v for k, v in gate.items() if k != 'slice'}
+        shared = (auto, ('outage: on-call', 'outage: billing-desk'), ('accepts: [billing]', 'accepts: [billing, outage]'))
+        catch_all = (auto, ('unclassified_route: triage-backlog', 'unclassified_route: billing-desk'),
+                     ('accepts: [billing]', 'accepts: [billing, unclassified]'))
+        unrouted = (auto, ('billing: billing-desk', 'billing: on-call'), ('accepts: [outage]', 'accepts: [outage, billing]'))
+        cases = [
+            ('billing', (auto,), gate, Counter()),
+            ('foreign', (auto,), dict(gate, slice='outage'), Counter({'gate-scope': 1})),
+            ('aggregate', (auto,), dict(gate, slice='all'), Counter({'gate-scope': 1})),
+            ('missing', (auto,), unscoped, Counter({'gate-scope': 1})),
+            ('several', (auto,), dict(gate, slice=['billing']), Counter({'gate-scope': 1})),
+            ('open', (auto,), dict(gate, status='open'), Counter({'gate-not-passed': 1})),
+            ('shared', shared, gate, Counter({'gate-scope': 1})),
+            ('unclassified too', catch_all, gate, Counter({'auto-unclassified': 1, 'gate-scope': 1})),
+            ('no route, own slice', unrouted, gate, Counter()),
+            ('no route, foreign slice', unrouted, dict(gate, slice='outage'), Counter({'gate-scope': 1})),
+        ]
+        for name, changes, record, expected in cases:
+            with self.subTest(name):
+                result = self.sample(*changes, gate=record)
+                self.assertEqual(rules(result.stdout), expected, result.stdout)
+                self.assertEqual(result.returncode, 1 if expected else 0, result.stdout)
+        self.assertRegex(self.sample(*shared, gate=gate).stdout, r"gate-scope support-triage:billing-desk .*'outage'")
+
+    def test_route_acceptance(self):
+        to_on_call = ('billing: billing-desk', 'billing: on-call')
+        cases = [
+            ('baseline', (), None),
+            ('shared target', (to_on_call, ('accepts: [outage]', 'accepts: [outage, billing]')), None),
+            ('incompatible route', (to_on_call,),
+             (Counter({'class-not-accepted': 1}), 'support-triage:billing ', "'on-call'")),
+            ('incompatible fallback', (('unclassified_route: triage-backlog', 'unclassified_route: billing-desk'),),
+             (Counter({'class-not-accepted': 1}), 'support-triage:unclassified ', "'billing-desk'")),
+            ('undeclared class', (('accepts: [billing]', 'accepts: [unknown]'),),
+             (Counter({'unknown-class': 1, 'class-not-accepted': 1}), 'support-triage:billing-desk ', "'unknown'")),
+            ('missing target', (('unclassified_route: triage-backlog', 'unclassified_route: missing'),),
+             (Counter({'unknown-resolver': 1}), 'support-triage:unclassified ', "'missing'")),
+        ]
+        for name, changes, expected in cases:
+            with self.subTest(name):
+                result = self.sample(*changes)
+                self.assertEqual(result.returncode, 1 if expected else 0, result.stdout)
+                found, subject, target = expected or (Counter(), '', '')
+                self.assertEqual(rules(result.stdout), found, result.stdout)
+                self.assertTrue(any(subject in line and target in line for line in result.stdout.splitlines()),
+                                result.stdout)
+
+    def test_malformed_accepts_is_reported_not_raised(self):
+        result = self.sample(('accepts: [billing]', 'accepts: [billing, [outage]]'))
+        self.assertEqual(rules(result.stdout), Counter({'unknown-class': 1}), result.stdout + result.stderr)
+        result = self.sample(('accepts: [billing]', 'accepts: billing'))
+        self.assertEqual(rules(result.stdout), Counter({'schema': 1}), result.stdout + result.stderr)
+
     def test_promoted_stage_and_no_registry_means_no_gate_can_pass(self):
         rb = '{id: rb, accepts: [b], output_type: x, side_effects: none, autonomy: auto, promotion_gate: g}'
-        passed = with_rb(rb, [{'id': 'g', 'status': 'passed'}])
+        passed = with_rb(rb, [{'id': 'g', 'slice': 'b', 'status': 'passed'}])
         self.assertEqual(passed.returncode, 0, passed.stdout)
         self.assertIn('inferred stage 3', passed.stdout)
         missing = with_rb(rb)
@@ -189,6 +261,24 @@ class ValidatePipelineTests(unittest.TestCase):
         self.assertIn('no question set was given', result.stdout)
 
     @unittest.skipUnless(VALIDATE_QUESTIONS.exists(), 'decision-questions is not installed beside this skill')
+    def test_promoted_question_set_without_role_evidence_fails_the_model_step(self):
+        model = '[{classifier_id: m, kind: model, question_set: qs}, {classifier_id: desk, kind: human}]'
+        gate = {'id': 'kind-gate', 'question_id': 'kind', 'status': 'passed', 'basis': ['owner'],
+                'pinned_target_version': 'example-model-2026-11-01'}
+        evidence = {'kind-gate': {'preselection': {'ref': 'run.json', 'split': 'holdout', 'act': 0.9}}}
+        for recorded, expected in [(evidence, Counter()), ({}, Counter({'model-question-set': 1}))]:
+            with self.subTest(recorded=recorded):
+                folder = tempfile.mkdtemp()
+                pipeline, flag, path = self.model_pipeline(folder, model, rb_autonomy='suggest', role='suggester')
+                data = dict(yaml.safe_load(Path(path).read_text()), gate_ids=['kind-gate'], role_evidence=recorded)
+                write(folder, 'qs.yaml', yaml.safe_dump(data))
+                result = run(VALIDATE, pipeline, flag, path, '--gates',
+                             write(folder, 'g.yaml', yaml.safe_dump({'gates': [gate]})))
+                found = rules(result.stdout)
+                found.pop('peer-absent', None)
+                self.assertEqual(found, expected, result.stdout)
+
+    @unittest.skipUnless(VALIDATE_QUESTIONS.exists(), 'decision-questions is not installed beside this skill')
     def test_final_model_falls_through_by_its_review_band(self):
         folder = tempfile.mkdtemp()
         final = '[{classifier_id: m, kind: model, question_set: qs}]'
@@ -226,7 +316,8 @@ class ValidatePipelineTests(unittest.TestCase):
         for text, vocabulary, expected in [
                 (pipeline.replace('routes:', 'fallback: broader\nroutes:'), vocab, Counter({'broader-fallback': 1})),
                 (pipeline.replace('routes:', 'fallback: broader\nroutes:').replace(
-                    '  billing: billing-desk\n', '  billing: billing-desk\n  refund: billing-desk\n'),
+                    '  billing: billing-desk\n', '  billing: billing-desk\n  refund: billing-desk\n').replace(
+                    'accepts: [billing]', 'accepts: [billing, refund]'),
                  hierarchy, Counter()),
                 (pipeline.replace('routes:', 'fallback: unclassified\nroutes:'), vocab, Counter()),
                 (pipeline.replace('routes:', 'fallback: nearest\nroutes:'), vocab, Counter({'schema': 1}))]:
@@ -264,7 +355,7 @@ class ValidatePipelineTests(unittest.TestCase):
         folder = tempfile.mkdtemp()
         text = Path(ROOT / 'fixtures/sample-pipeline.yaml').read_text().replace(
             'accepts: [outage]\n    output_type: an incident record\n    side_effects: none\n    autonomy: manual',
-            'accepts: [outage]\n    output_type: an incident record\n    side_effects: none\n    autonomy: suggest')
+            'accepts: [outage, legal-hold]\n    output_type: an incident record\n    side_effects: none\n    autonomy: suggest')
         vocab = Path(ROOT / 'fixtures/sample-vocabulary.yaml').read_text() + (
             '  - {id: legal-hold, prefLabel: legal hold, definition: A ticket from counsel asking to keep records.,'
             ' scheme: support}\n')

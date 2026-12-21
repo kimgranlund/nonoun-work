@@ -3,14 +3,12 @@ id: T-1212
 issue: 547
 title: "context: C2 Require complete read histories and attribute delivery limits per source"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1212-t1212
-worktree: ../nonoun-work.worktrees/T-1212-t1212
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -66,3 +64,13 @@ Run `PYTHONPATH=plugins/context/skills/context-fog-of-war/tests python3 -B -m un
 Step paths are relative to `plugins/context/skills/context-fog-of-war`. Run test commands from the repository root. Use synthetic records only. Never execute recorded commands or open source paths. Preserve packet validation, observation windows, task identity checks and payload privacy. Keep the standalone ledger check separate from hydration.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5bde79751337
+- Changed: see commits
+- Commits: c8b4200 T-1212: context-fog-of-war requires complete read histories and attributes delivery limits per source; bbcf1f8 T-1212: record lane T-1212-t1212
+- Check: 1 #467 ledger check: pass
+- Check: 2 #468 delivery bounds: pass
+- Follow-up: note: the whole skill suite python3 -B -m unittest discover -s... -> notes.md
+- Follow-up: note: the solo report says "uncommitted" but the build is commit... -> notes.md
