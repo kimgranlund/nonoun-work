@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.79] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-79.md](docs/reports/2026-12-20-release-1-0-79.md)
+
+Marketplace release: `design` 0.18.0; `sdlc` 1.15.0, `context` 0.12.0, `dev-tools` 0.7.0, `brand-design` 0.19.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Three follow-ups from the issue sweep: increased contrast now holds on a P3 screen, a kit made for one framework passes its own commands, and the browser suite runs eight checks that were run by hand (T-1236, T-1239, T-1240).
+
 ## [1.0.78] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-78.md](docs/reports/2026-12-20-release-1-0-78.md)

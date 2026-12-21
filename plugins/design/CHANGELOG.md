@@ -4,6 +4,8 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-20
+
 ### Fixed
 
 - `ui-frameworks`: the commands `SKILL.md` names now pass in a kit made for one target. `create-kit.mjs` writes the kit's registry, `manifests.mjs` asks only for the files of the target `kit/kit.json` names and keeps that target's `kit.css`, and `targets.mjs` no longer fails or writes another target's recipes there. A held Escape closes one layer: `dismiss` consumes the repeats of the press that closed it, so a dialog around a menu stays open until the next press. `verify-kit.py commands` and `verify-kit.py escape` check both (T-1239, #574)
