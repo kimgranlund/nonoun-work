@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
 
+### Fixed
+
+- SDLC: a read-only role's delete guard now judges an `rm` on any line of a command, also after a heredoc; heredoc text, quoted line breaks and backslash continuations are not read as commands (T-1250, #590).
+
 ## [1.0.82] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)
