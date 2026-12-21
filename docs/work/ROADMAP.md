@@ -24,7 +24,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1212 | [1212-sweep-c2-context-fog-of-war](https://github.com/kimgranlund/nonoun-work/issues/547) | context: C2 Require complete read histories and attribute delivery limits per source | bug | L2 | P2 | none | 🟡 claimed |
 | T-1213 | [1213-sweep-c3-decision-gates](https://github.com/kimgranlund/nonoun-work/issues/548) | context: C3 Check resolver routes and require evidence for each promotion | bug | L2 | P2 | none | 🟡 claimed |
 | T-1214 | [1214-sweep-c4-evaluation-system](https://github.com/kimgranlund/nonoun-work/issues/549) | context: C4 Require answers in each represented direction and calibration for coverage | bug | L2 | P2 | none | 🟡 claimed |
-| T-1215 | [1215-sweep-c5-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/550) | context: C5 Preserve capability evidence and enforce required tokens in atlas pages | bug | L2 | P2 | none | 🔵 ready |
+| T-1215 | [1215-sweep-c5-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/550) | context: C5 Preserve capability evidence and enforce required tokens in atlas pages | bug | L2 | P2 | none | 🟡 claimed |
 | T-1216 | [1216-sweep-c6-context-workflows](https://github.com/kimgranlund/nonoun-work/issues/551) | context: C6 Align context guidance with source evidence and reader visibility | bug | L2 | P2 | none | 🔵 ready |
 | T-1217 | [1217-sweep-d1-cross-harness](https://github.com/kimgranlund/nonoun-work/issues/552) | dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source | bug | L2 | P2 | none | 🔵 ready |
 | T-1218 | [1218-sweep-d2-skill-report-card](https://github.com/kimgranlund/nonoun-work/issues/553) | dev-tools: D2 Fix report-card output examples and summarize every semantic review | bug | L2 | P2 | none | 🔵 ready |
@@ -58,7 +58,7 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
-- ready: 27
+- ready: 26
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest)
   - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet)
   - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review)
@@ -74,7 +74,6 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento)
   - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors)
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
-  - T-1215 context: C5 Preserve capability evidence and enforce required tokens in atlas pages (1215-sweep-c5-system-atlas)
   - T-1216 context: C6 Align context guidance with source evidence and reader visibility (1216-sweep-c6-context-workflows)
   - T-1217 dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source (1217-sweep-d1-cross-harness)
   - T-1218 dev-tools: D2 Fix report-card output examples and summarize every semantic review (1218-sweep-d2-skill-report-card)
@@ -86,11 +85,12 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 4
+- claimed: 5
   - T-1211 context: C1 Check navigable guidance links and require files for runtime anchor checks (1211-sweep-c1-context-system), claimed by nonoun-author 2026-12-20
   - T-1212 context: C2 Require complete read histories and attribute delivery limits per source (1212-sweep-c2-context-fog-of-war), claimed by nonoun-author 2026-12-20
   - T-1213 context: C3 Check resolver routes and require evidence for each promotion (1213-sweep-c3-decision-gates), claimed by nonoun-author 2026-12-20
   - T-1214 context: C4 Require answers in each represented direction and calibration for coverage (1214-sweep-c4-evaluation-system), claimed by nonoun-author 2026-12-20
+  - T-1215 context: C5 Preserve capability evidence and enforce required tokens in atlas pages (1215-sweep-c5-system-atlas), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1157
