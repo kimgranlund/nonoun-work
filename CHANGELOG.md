@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
+
 ## [1.0.82] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)

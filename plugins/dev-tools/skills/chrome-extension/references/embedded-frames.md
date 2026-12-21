@@ -76,8 +76,10 @@ sender identity and the correlation id carry the whole check; say so in the repo
 
 ## Run the fixtures
 
+Use the [Playwright setup](verification.md#run-the-example) from the skill directory.
+
 ```bash
-node scripts/verify-frames.mjs <scratch>    # from this skill's folder; <scratch> as in Run the example
+node scripts/verify-frames.mjs "$PW_PROJECT"
 ```
 
 It prints the command, the Chromium version, the launch options and the origins, then one line per

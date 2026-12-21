@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Heading Count",
+  "description": "Count HTML headings in the current page's main document when you open the popup.",
+  "version": "0.1.0",
+  "action": {
+    "default_title": "Count page headings",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["activeTab", "scripting"]
+}

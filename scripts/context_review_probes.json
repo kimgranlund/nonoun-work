@@ -1606,27 +1606,27 @@
    "request": "Write a plugin that only targets Claude Code, with one hook."
   },
   {
-   "id": "dev-tools.browser-extension-verify.p1",
+   "id": "dev-tools.chrome-extension.p1",
    "set": "positive",
-   "skill": "dev-tools:browser-extension-verify",
+   "skill": "dev-tools:chrome-extension",
    "expected": [
-    "dev-tools:browser-extension-verify"
+    "dev-tools:chrome-extension"
    ],
    "request": "Check my installed Chrome extension end to end: click its toolbar button, then confirm the exported PNG crop is right on a 2x display."
   },
   {
-   "id": "dev-tools.browser-extension-verify.p2",
+   "id": "dev-tools.chrome-extension.p2",
    "set": "positive",
-   "skill": "dev-tools:browser-extension-verify",
+   "skill": "dev-tools:chrome-extension",
    "expected": [
-    "dev-tools:browser-extension-verify"
+    "dev-tools:chrome-extension"
    ],
-   "request": "Verify what my Chromium extension puts on the clipboard and in the downloaded file, and how it behaves when a permission is denied."
+   "request": "Build a Chrome MV3 extension to copy a selected heading and save it to a file. Test permission denial and prepare the Chrome Web Store listing."
   },
   {
-   "id": "dev-tools.browser-extension-verify.n1",
+   "id": "dev-tools.chrome-extension.n1",
    "set": "near-miss",
-   "skill": "dev-tools:browser-extension-verify",
+   "skill": "dev-tools:chrome-extension",
    "expected": [
     "design:ui-interaction-dev"
    ],

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chrome Extension"
+  short_description: "Build, verify and ship Chrome extensions and test embedded apps"
+  default_prompt: "Use $chrome-extension to identify the host and workflow, then build, diagnose, verify or prepare the requested release. For embedded apps check the host frames. Distinguish fixture results from installed behavior."

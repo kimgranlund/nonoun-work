@@ -1,4 +1,6 @@
 interface:
   display_name: "Browser Extension Verify"
-  short_description: "Verify an installed Chromium extension or embedded app across real frames, to exported bytes"
-  default_prompt: "Use $browser-extension-verify: first identify the host. For an installed Chromium extension, load the production build in an isolated profile, invoke its toolbar action on the intended tab and check the exported bytes with measured capture scale. For an embedded app in a host frame, follow references/embedded-frames.md and check the frame relationships and message contract; no extension or toolbar is needed. For a page-only UI, stop and use design:ui-interaction-dev."
+  short_description: "Run Chrome Extension’s existing verification workflow"
+  default_prompt: "Use $browser-extension-verify to check my installed extension or embedded app and report what was observed."
+policy:
+  allow_implicit_invocation: false
