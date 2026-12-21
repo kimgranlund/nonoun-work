@@ -1631,3 +1631,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `CHANGELOG.md:7-9` adds an Unreleased `### Fixed` entry although the handoff names only `plugins/brand-design/AGENTS.md` as the record and leaves release work to the plugin wave. Harmless, but the wave may want to fold it.
 - note: `redck.py deviations` printed no process deviation lines for this task dir.
 - note: the builder's stated gap stays open (not a criterion): `project` still overwrites a hand-written `.claude/skills/ask-brand/SKILL.md` or `.claude/agents/brand-liaison.md`.
+
+## T-1226: brand-design: B4 Show how to check product claims and cite Brand Stack decisions (2026-12-20)
+
+- fix-now: plugins/brand-design/skills/brand-advertising-facts/references/canonical-tests.md:51 says "The headline in every pair is" the browser line, but pair C changes the headline; it should say pairs A and B.

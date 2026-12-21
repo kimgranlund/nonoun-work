@@ -3,7 +3,7 @@ id: T-1226
 issue: 561
 title: "brand-design: B4 Show how to check product claims and cite Brand Stack decisions"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -70,3 +70,13 @@ Run `cat plugins/brand-design/skills/make-brand-stack/SKILL.md` then `python3 -c
 Use synthetic examples only. Preserve persona attributions, grounding markers, layer mapping and existing missing-tier language. Record changes under Differs from source in `plugins/brand-design/AGENTS.md`.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 938287e925a3
+- Changed: see commits
+- Commits: d5ccf67 T-1226: show how to record a fact and read a brand stack; 585fa88 T-1226: record lane T-1226-t1226
+- Check: 1 (#461) silent opening pairs in brand-advertising-facts canonical-tests.md: pass
+- Check: 2 (#462) product promise against release records in brand-voice-facts canonical-tests.md: pass
+- Check: 3 (#463) visible citations on the Brand Stack: pass
+- Follow-up: fix-now: plugins/brand-design/skills/brand-advertising-facts/references/cano... -> notes.md
