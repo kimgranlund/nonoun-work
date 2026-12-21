@@ -6,7 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
-- `sdlc`: `plan_check.py loop` no longer flags a role or lane word that only describes another noun (`landing page` and `<role> job listings`), so `Review the landing page copy` and `Summarize new builder job listings` pass; every other fixed-interval prompt naming a lane, role or driver action still fails (T-1232, #567).
+- `sdlc`: `plan_check.py loop` no longer flags a role or lane word that only describes another noun (`landing page`, `hero` or `copy`, `<role> job listings`, `postings`, `openings` or `ads`, and `job listings for <role>`), so `Review the landing page copy` and `Summarize new builder job listings` pass; every other fixed-interval prompt naming a lane, role or driver action still fails (T-1232, #567).
 
 ## [1.0.77] - 2026-12-20
 

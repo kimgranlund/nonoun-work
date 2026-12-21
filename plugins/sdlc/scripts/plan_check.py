@@ -245,11 +245,15 @@ UNIT = {'s': 1, 'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1, 'm': 60, 'min': 
 # decides (a lane, a role or sub-agent, a driver action), never a status word, so a check of an outside review status passes.
 _ROLE_WORDS = r'lanes?|solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?|sub-?agents?|roles?'
 STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(' + _ROLE_WORDS + r'|land(?:s|ed|ing)?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
-# A role word that only describes another noun is not the work being watched (T-1232, #567). Exactly two phrases are exempt:
-# `landing page(s)` and `<role> job listing(s)`, where the role is solo, builder, verifier, planner, plan-reviewer or scout (never a
-# lane, a sub-agent, or a bare job, listing, position or vacancy, which also name a running role). The phrases are blanked before
-# the match, so a prompt that names a role elsewhere (`check the builder and the landing page`) is still flagged.
-DESCRIBES_NOUN_RE = re.compile(r'(?i)(?<![\w-])(?:landing\s+pages?|(?:solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?)\s+job\s+listings?)(?![\w-])')
+# A role or landing word that only describes something else is not the work being watched (T-1232, #567). Exactly these phrases are
+# exempt, singular or plural, and nothing else: `landing` + page, hero or copy; `<role> job` + listing, posting, opening or ad; and
+# `job` + listing, posting, opening or ad + `for <role>`. <role> is solo, builder, verifier,
+# planner, plan-reviewer or scout, never a lane, a sub-agent or the word role. The phrases are blanked before the match, so a prompt
+# that names a role elsewhere (`check the builder and the landing page`) is still flagged, and `<role> job(s)` alone is flagged.
+_ROLE_NAMES = r'(?:solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?)'
+_JOB_KIND = r'(?:listings?|postings?|openings?|ads?)'
+DESCRIBES_NOUN_RE = re.compile(r'(?i)(?<![\w-])(?:landing\s+(?:pages?|heroe?s?|copy|copies)|' + _ROLE_NAMES + r'\s+jobs?\s+' + _JOB_KIND +
+                               r'|jobs?\s+' + _JOB_KIND + r'\s+for\s+' + _ROLE_NAMES + r')(?![\w-])')
 
 
 def polls_running_work(prompt):
@@ -2084,6 +2088,14 @@ def _selftest():
                [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
     for body in ('Is the builder done', 'Has the solo reported back', 'Which roles are still running'):
         expect(f'plan: #567 loop: the state question "{body}" at 1h is flagged',
+               [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
+    for body in ('Review the landing hero', 'Review the landing copy', 'Review the landing pages', 'Summarize new builder job postings', 'Summarize new builder job openings',
+                 'Summarize new scout job ads', 'Summarize new job listings for builders', 'Summarize new job postings for planner',
+                 'Summarize new job ads for verifiers'):
+        expect(f'plan: #567 loop: "{body}" at 1h passes (a named phrase)', check_loop(f'/loop 1h {body}{tail}it ships') == ([], []))
+    for body in ('Check the builder jobs', 'Check the lane positions', 'Summarize new builder vacancies', 'Check the job listings and the builder',
+                 'Summarize new lane job listings', 'Summarize new job listings for lanes', 'Monitor job openings for planner roles'):
+        expect(f'plan: #567 loop: "{body}" at 1h is flagged (outside the named phrases)',
                [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
     for body in ('Check whether the builder jobs finished', 'Check the verifier job status', 'Check the subagent jobs', 'Check the lane positions'):
         expect(f'plan: #567 loop: "{body}" at 1h is flagged (a bare job or position names a running role)',
