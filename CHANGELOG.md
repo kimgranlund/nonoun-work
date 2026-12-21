@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
 
+### Fixed
+
+- `brand-design`: in Codex the `brand-corpus` server no longer searches from the plugin cache, where it could miss the open project or serve another one. Until the project is bound it returns an error with the exact setup step and the file fallback, never an empty brand, and an answer from a `BRAND_CORPUS_DIR` outside the open project says so. T-1256 (#607)
+
 ## [1.0.82] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)
