@@ -4436,17 +4436,22 @@ def lane_report(root, pid):
 
 def gated_verifiers(d, entries):
     """One row per gated verifier of ticket dir d: each live step-<n> dir of its records dir, else the task level.
-    A row is {label, n, path, verdict, cover}: path the newest verifier result (run_order.newest) or None, verdict
-    its results.key_value or None, cover the first counting `- skip: verifier` entry (skip_entries kv) whose step:
-    is <n> or all (the task level: all, ticket, or no step:), else None."""
+    A row is {label, n, path, verdict, cover, why}: path the newest verifier result (run_order.newest) or None, verdict
+    its results.checked_verdict ('invalid' for a pass its own Criteria contradict) or None, or 'stale' (T-1187) when the
+    dir's newest builder result ran after it (run_order.counts_after, the order preflight and close share), why the
+    stale row's reason, cover the first counting `- skip: verifier` entry (skip_entries kv) whose step: is <n> or all
+    (the task level: all, ticket, or no step:), else None."""
     import results  # local like steps: only close reads verifier verdicts
     steps_ = live_steps(d)
     rows = []
     for n, sd in (steps_ or [(None, d)]):
         v = run_order.newest(sd, 'verifier')
+        b = run_order.newest(sd, 'builder') if v else None
+        stale = b is not None and not run_order.counts_after(v, b)
         toks = {str(n), 'all'} if n is not None else {'all', 'ticket', ''}
         rows.append({'label': f'step-{n}' if n is not None else 'task', 'n': n, 'path': v,
-                     'verdict': results.key_value(v, 'verifier') if v else None,
+                     'verdict': 'stale' if stale else results.checked_verdict(v) if v else None,
+                     'why': f' (older than the newest build {os.path.basename(b)}; verify the rebuild)' if stale else '',
                      'cover': next((kv for kv in entries if kv.get('step', '') in toks), None)})
     return rows
 
@@ -4695,7 +4700,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         if bad:
             where = records_of(d)
             need(f'{slug}: the verifier verdict does not allow a close:\n'
-                       + ''.join(f"  {r['label']}: {r['path']} verdict {r['verdict'] or 'unparsable'}\n" if r['path']
+                       + ''.join(f"  {r['label']}: {r['path']} verdict {r['verdict'] or 'unparsable'}{r['why']}\n" if r['path']
                                  else f"  {r['label']}: no verifier result in {where if r['n'] is None else where / r['label']}\n"
                                  for r in bad)
                        + f'run the verifier, or add "- skip: verifier; step: <n|all>; reason: <why>; decided: <who>" '
@@ -4742,13 +4747,14 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         verdict = f'skipped ({docs_base[1]})'
     else:
         verdict = 'skipped (filer route)'
-    step_paths = [r['path'] for r in rows if r['n'] is not None and r['path']]
+    fresh = [r for r in rows if r['verdict'] != 'stale']  # T-1187: a result older than the newest build is no evidence
+    step_paths = [r['path'] for r in fresh if r['n'] is not None and r['path']]
     task_v = run_order.newest(d, 'verifier') if rows[0]['n'] is not None else None
-    who = verifier_name(step_paths[-1] if step_paths else (task_v or rows[0]['path']))
+    who = verifier_name(step_paths[-1] if step_paths else (task_v or (fresh[0]['path'] if fresh else None)))
     read = [(r['path'], f"{r['label']}#" if r['n'] is not None else '', r['verdict'] == 'pass' or bool(r['cover'])
-             or bool(docs_base)) for r in rows if r['path']]
+             or bool(docs_base)) for r in fresh if r['path']]
     if task_v:
-        read.append((task_v, '', results.key_value(task_v, 'verifier') == 'pass'))
+        read.append((task_v, '', results.checked_verdict(task_v) == 'pass'))
     checks = [c for p, prefix, _ in read for c in outcome_checks(p, prefix)]
     base = recorded_base(d)
     commits = outcome_commits(d, base, pid)

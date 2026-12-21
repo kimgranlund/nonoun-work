@@ -534,6 +534,7 @@ import argparse, contextlib, datetime, fcntl, json, os, pathlib, re, shlex, shut
 import tickets  # same scripts/ dir: the only front matter parser
 import steps  # same scripts/ dir: next_action and section read step results
 import order  # same scripts/ dir: newest result file of a role
+import results  # same scripts/ dir: checked_verdict, the verdict a land acts on (T-1187)
 import wtroot  # same scripts/ dir: the worktree root under the main checkout (T-0550)
 import lanes  # same scripts/ dir: the lane lifecycle (open, close, sweep)
 import plugin_min  # same scripts/ dir: the stale-install warning (T-0679) and refusal (T-0808)
@@ -1214,10 +1215,12 @@ def newest_verifier(d, names):
 
 
 def solo_verdict(taskdir, before):
-    """'pass', 'fail', or None for the newest task-dir verifier result that is not in `before`."""
+    """'pass', 'fail', 'invalid' or None for the newest task-dir verifier result that is not in `before`
+    (results.checked_verdict, T-1187: a pass its own Criteria contradict reads 'invalid', which blocks the land and is not
+    the None that runs a fresh verifier)."""
     new = {f for f in verifier_files(taskdir) if f not in before}
     newest = newest_verifier(taskdir, new)
-    return steps.verdict_or_none(newest) if newest else None
+    return results.checked_verdict(newest) if newest else None
 
 
 def planned_scope(root, slug):
@@ -2649,7 +2652,8 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
     owner settled (steps.owner_settled_hold, T-0684) reads as 'pass'. The primary fallback skips a result older than
     the branch (branch_born: the first reflog entry of ref, else the oldest commit the integration branch lacks), so a
     pass an earlier attempt left in the main checkout never lands a fresh lane (T-0974); with no bound at all the
-    fallback is ignored (T-0989)."""
+    fallback is ignored (T-0989). The verdict is results.checked_verdict (T-1187): a newest pass its own Criteria
+    contradict reads 'invalid', which is not None, so no source falls back to an older pass."""
     def in_dir(rd, born=None):
         try:
             local = {f.name for f in rd.iterdir() if re.fullmatch(r'verifier-L\d+(-\d+)?\.md', f.name)
@@ -2659,7 +2663,7 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
         if not local:
             return None
         newest = newest_verifier(rd, local)
-        v = steps.verdict_or_none(newest) if newest else None
+        v = results.checked_verdict(newest) if newest else None  # T-1187: 'invalid', never None, stops the fallback
         v = 'pass' if v == 'fail' and steps.owner_settled_hold(newest) else v  # T-0684: the owner settled every hold
         return (v, steps.held_note(newest) if newest and v == 'fail' else '') if with_held else v
     got = in_dir(runtime_records(ctx['integ_dir'] / ctx['trel'] / t.slug))
@@ -2679,7 +2683,7 @@ def branch_verdict(ctx, ref, t, with_held=False, primary=None):
             if blob.returncode == 0:
                 (pathlib.Path(td) / n).write_text(blob.stdout, encoding='utf-8')
         newest = newest_verifier(td, set(new))
-        v = steps.verdict_or_none(newest) if newest else None
+        v = results.checked_verdict(newest) if newest else None  # T-1187: 'invalid', never None, stops the fallback
         v = 'pass' if v == 'fail' and steps.owner_settled_hold(newest) else v  # T-0684: the owner settled every hold
         return (v, steps.held_note(newest) if newest and v == 'fail' else '') if with_held else v
 
