@@ -3,7 +3,7 @@ id: T-1255
 issue: 605
 title: "bug: explore-variants: Inset Compare select carets"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -193,3 +193,15 @@ index 9deae3f..9c9ea7f 100644
 ```
 
 </details>
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b0024ca899e1
+- Changed: see commits
+- Commits: 1d53ea3 T-1255: record lane T-1255-t1255
+- Check: 1 Geometry: pass
+- Check: 2 Responsive layout: pass
+- Check: 3 Native behavior: pass
+- Check: 4 Isolation: pass
+- Follow-up: note: plugins/design/skills/explore-variants/assets/feedback.css:60... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/assets/feedback.js:471 a... -> notes.md
