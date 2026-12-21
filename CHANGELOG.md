@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `dev-tools`: the four `--output` examples of `skill-report-card` work on first run: each names a fresh child of one temporary parent instead of a folder `mktemp -d` had already made, which every command refuses. Its dashboard shows coverage for each review instead of the first one only, takes its summary from the supported results so the order of the review files changes nothing, and prints `Not reported` for a count a review left out (T-1218, #553, #490, #491).
+
 ## [1.0.73] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
