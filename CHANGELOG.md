@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.72] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-72.md](docs/reports/2026-12-20-release-1-0-72.md)
+
+Marketplace release: `sdlc` 1.13.1; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Follow-up id refs are released only when this attempt owns them and the delete is confirmed, and a ticketed lane with conflict markers no longer lands (T-1184, T-1185, T-1186, T-1227).
+
 ### Fixed
 
 - `sdlc`: the `ticket_issues.py` selftest runs its mutants in a pool of at most 8 workers (never more than the CPU count), each in its own copy with its own fake remote, and still prints every `mutant <label> red` line in list order with the same failure messages; on the maintainer machine 12 mutants take about 4 minutes in the pool, where a serial run of 16 took 33 (T-1227, #562).
