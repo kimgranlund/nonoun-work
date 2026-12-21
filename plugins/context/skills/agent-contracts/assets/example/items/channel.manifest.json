@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "channel",
+  "kind": "resource",
+  "category": "library",
+  "owner": "example-library",
+  "purpose": "A destination visible to other people.",
+  "status": "active",
+  "links": []
+}
