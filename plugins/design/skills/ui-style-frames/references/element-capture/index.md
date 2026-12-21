@@ -1,6 +1,6 @@
 # Element Capture boards
 
-Use these 16:9 boards and [1:1 stills and loops](#square-tiles) to study composition, scale changes and transitions. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
+Use these [16:9 boards and loops](#six-visual-territories) and [1:1 stills and loops](#square-tiles) to study composition, scale changes and transitions. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
 
 ## Portfolio sequence
 
@@ -25,16 +25,18 @@ Use these 16:9 boards and [1:1 stills and loops](#square-tiles) to study composi
 
 Compare the [full-bleed artwork](artwork.png) with the [titled posters](posters.png). Each pair shares a subject. The full-bleed version recomposes the artwork across the frame. The poster preserves a square plate and reserves the left side for type. Territory numbers belong to this series independently of the portfolio sequence.
 
-| Territory | Full frame | Titled | Composition and motion cue |
-| --- | --- | --- | --- |
-| 01 Precision | [Artwork](artwork/01-Precision.webp) | [Poster](posters/01-Precision.webp) | Let the rulers reach the edges. Cut from the white e to the matching glyph in portfolio 08 as the pointer lands. |
-| 02 Sampling | [Artwork](artwork/02-Sampling.webp) | [Poster](posters/02-Sampling.webp) | Surround two identical squares with different values. Zoom into the selected blue and cut to the color strip in 05. |
-| 03 Focus | [Artwork](artwork/03-Focus.webp) | [Poster](posters/03-Focus.webp) | Lead with the orange disc. Match it to the small disc in 09, then pull back to reveal the product. |
-| 04 Layers | [Artwork](artwork/04-Layers.webp) | [Poster](posters/04-Layers.webp) | Separate the planes along the guides. Hold the mint ground through a diagonal wipe into 10. |
-| 05 Reflow | [Artwork](artwork/05-Reflow.webp) | [Poster](posters/05-Reflow.webp) | Use quarter turns to resolve the repeated tiles into rings. Keep one tile selected as the others move. |
-| 06 Echo | [Artwork](artwork/06-Echo.webp) | [Poster](posters/06-Echo.webp) | Stamp the trail up the diagonal, then move the C left to make room for the closing line in 12. |
+Each full-bleed still opens a silent four-second MP4 at 1920 × 1080 and 60 fps. Compare the motion with the [square tiles](#square-tiles) to see how the same subject uses a different frame.
 
-For a fast edit, alternate hard cuts on matching shapes with a 45° wipe or a zoom that overshoots once and settles. Reserve the longer holds for readable UI. See [Motion handoff](../motion.md) for timing and playback checks.
+| Territory | 16:9 | Titled | What to watch |
+| --- | --- | --- | --- |
+| 01 Precision | [Still](artwork/01-Precision.webp) · [Loop](artwork/01-Precision.mp4) | [Poster](posters/01-Precision.webp) | The ruler spans the screen while the pointer resizes the e. A hard cut brings the handle into close-up. |
+| 02 Sampling | [Still](artwork/02-Sampling.webp) · [Loop](artwork/02-Sampling.mp4) | [Poster](posters/02-Sampling.webp) | A diagonal wipe swaps the surrounds. Follow the selection across the gap between the two blue samples. |
+| 03 Focus | [Still](artwork/03-Focus.webp) · [Loop](artwork/03-Focus.mp4) | [Poster](posters/03-Focus.webp) | The striped discs turn in a wave across seven columns. The orange disc stays centered through a bouncing zoom. |
+| 04 Layers | [Still](artwork/04-Layers.webp) · [Loop](artwork/04-Layers.mp4) | [Poster](posters/04-Layers.webp) | The stack rotates and opens sideways. All three cutouts are visible together before the stack reforms. |
+| 05 Reflow | [Still](artwork/05-Reflow.webp) · [Loop](artwork/05-Reflow.mp4) | [Poster](posters/05-Reflow.webp) | Twelve pieces wrap into three rows and unfold into a single strip. The orange piece keeps its selection. |
+| 06 Echo | [Still](artwork/06-Echo.webp) · [Loop](artwork/06-Echo.mp4) | [Poster](posters/06-Echo.webp) | The C draws back along the trail. Watch the striped impressions build toward the upper right in short steps. |
+
+For an art-to-UI cut, match the e in Precision to portfolio 08 or the orange disc in Focus to portfolio 09. For a fast edit, alternate hard cuts on matching shapes with a 45° wipe or a zoom that overshoots once and settles. Reserve the longer holds for readable UI. See [Motion handoff](../motion.md) for timing and playback checks.
 
 ## Square tiles
 

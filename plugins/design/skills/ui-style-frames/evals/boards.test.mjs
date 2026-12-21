@@ -47,8 +47,7 @@ for (const [project, source, squareFormat] of [
     assert.ok(links.has('squares.png'))
     assert.equal(readFileSync(new URL('squares.png', dir)).toString('ascii', 1, 4), 'PNG')
     const stems = readdirSync(new URL(source + '/', dir)).filter(n => n.endsWith('.webp')).map(n => n.slice(0, -5))
-    const formats = { squares: squareFormat }
-    if (source === 'portfolio') formats.portfolio = 'webp'
+    const formats = { squares: squareFormat, [source]: 'webp' }
     for (const [edition, ext] of Object.entries(formats)) {
       const folder = new URL(edition + '/', dir)
       const pairs = stems.flatMap(stem => [stem + '.' + ext, stem + '.mp4'])

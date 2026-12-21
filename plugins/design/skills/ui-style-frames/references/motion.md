@@ -16,7 +16,7 @@ For examples of different rhythms, compare the recurring light in [Maison](maiso
 
 Use the following notes when the brief calls for a production handoff.
 
-For examples of match cuts, diagonal wipes and zooms between artwork and product screens, see the [Element Capture frame pairs](element-capture/index.md#six-visual-territories).
+Compare the [wide Element Capture loops](element-capture/index.md#six-visual-territories) with the [square loops](element-capture/index.md#square-tiles). Watch where Layers puts the three planes when they separate. Reflow changes the row count to use the available width.
 
 Pick the simplest change that illustrates the design idea. Use a cut for a claim about comparison, a mask for a reveal, and independent layers for an action. When two unrelated shots meet, match a real point of attention across the cut or give the viewer time to find the next one.
 
