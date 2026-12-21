@@ -1550,3 +1550,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: status entering the revision means every draft saved before this change is set aside once at the first rebuild and offered for recovery (the builder reports this and the legacy-draft case is checked).
 - note: the sdlc fixture `digest-2026-12-19.json` cases only ran in the checkout, and the isolated run printed "skip fixture" as intended.
+
+## T-1198: design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (2026-12-20)
+
+- note: plugins/design/skills/wireframe-review/assets/app.mjs all-pages context line still says "Compare A, B and C in each row" regardless of counts (reported by the builder, outside this ticket).
+- note: a saved review refused on load is overwritten in localStorage by the next save (older behavior, builder-reported); more reviews can now be refused.
+- note: check-shell.mjs runs the draft case in Chromium only (the script's engine); the #422 and #423 checks run in all three engines.

@@ -3,7 +3,7 @@ id: T-1198
 issue: 533
 title: "design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -87,3 +87,17 @@ In scripts/lib/acceptance.mjs use trigger.page().keyboard.press for #424 so docu
 Keep the feedback format, choice and override rules, tab-local drafts and existing v1/v2 evidence semantics. Use fresh local outputs and installed browser engines only.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 375ea37682c8
+- Changed: see commits
+- Commits: 848c550 T-1198: wireframe feedback survives rebuilds; menu dismissal and visible contrast are checked; 349b1bd T-1198: record lane T-1198-t1198
+- Check: 1 #422 check-proposal-count.mjs rejects absent variants (B on A-only, C on A/B, mixed), CLI exit 1 ...: pass
+- Check: 2 #423 #revision shows only project ID and revision for 1, 2, 3 and mixed manifests while card and ...: pass
+- Check: 3 #424 check-acceptance.mjs v2 prevented Escape and separate handler closing popover then focusing ...: pass
+- Check: 4 #425 v2 unsupported, exit 1, delivery-incomplete, no passing ratio for ancestor opacity, filter, ...: pass
+- Check: 5 #439 check-shell.mjs asserts 2 / 2 and two distinct IDs with both original texts after Escape or ...: pass
+- Follow-up: note: plugins/design/skills/wireframe-review/assets/app.mjs all-pages... -> notes.md
+- Follow-up: note: a saved review refused on load is overwritten in localStorage by... -> notes.md
+- Follow-up: note: check-shell.mjs runs the draft case in Chromium only the script's... -> notes.md
