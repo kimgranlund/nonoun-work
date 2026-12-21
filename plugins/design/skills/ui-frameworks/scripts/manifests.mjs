@@ -4,6 +4,9 @@
 //   node scripts/manifests.mjs           check the manifests, then write the registry and kit/styles/kit.css
 //   node scripts/manifests.mjs --check   exit 1 if a manifest breaks a rule or the registry is stale
 //
+// In a kit create-kit made, kit/kit.json names its one target: the files of the others are not asked for, and the
+// registry and kit.css name the files that target has.
+//
 // Each problem names the rule it breaks (H1 to H12). kit/components/manifests.test.js runs this on the real
 // manifests and, as the negative control, on copies with one rule broken at a time.
 import fs from 'node:fs';
@@ -59,19 +62,33 @@ export function validate(value, schema, rootSchema = schema, at = '') {
 }
 
 // ---------- reading the kit ----------
+/** A file named from the project root, kit/…, in the kit folder that holds it. create-kit passes the folder it writes. */
+const KIT = path.join(root, 'kit');
+const inKit = (file, kit) => path.join(kit, file.replace(/^kit\//, ''));
+/**
+ * What create-kit recorded: the one target of the kit, and the components its manifests use that were not copied.
+ * Null for the whole kit, which has every target.
+ * @returns {{ target: string, notCopied?: string[] } | null}
+ */
+export function made(kit = KIT) {
+  const file = path.join(kit, 'kit.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
 export const schema = () => JSON.parse(fs.readFileSync(path.join(root, 'references/manifest.schema.json'), 'utf8'));
 /** @returns {Record<string, any>} Every manifest, by the name of its folder. */
-export function readManifests() {
-  const dir = path.join(root, 'kit/components');
+export function readManifests(kit = KIT) {
+  const dir = path.join(kit, 'components');
   return Object.fromEntries(fs.readdirSync(dir).filter((id) => fs.existsSync(path.join(dir, id, `${id}.manifest.json`)))
     .map((id) => [id, JSON.parse(fs.readFileSync(path.join(dir, id, `${id}.manifest.json`), 'utf8'))]));
 }
 /** What the rules need from the rest of the kit. A test passes its own, to break one thing at a time. */
 export function context() {
-  const dir = path.join(root, 'kit/components');
+  const dir = path.join(root, 'kit/components'), behaviours = path.join(root, 'kit/behaviours');
   return {
+    made: made(),
     states: JSON.parse(fs.readFileSync(path.join(root, 'references/states.json'), 'utf8')).states.map((s) => s.id),
-    behaviours: fs.readdirSync(path.join(root, 'kit/behaviours')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)),
+    // A copied kit of components that mount none has no such folder.
+    behaviours: (fs.existsSync(behaviours) ? fs.readdirSync(behaviours) : []).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)),
     files: (id) => (fs.existsSync(path.join(dir, id)) ? fs.readdirSync(path.join(dir, id)) : []),
     /** The files of a component in a framework target's folder, kit/<target>/<id>/. @param {string} target @param {string} id */
     targetFiles: (target, id) => (fs.existsSync(path.join(root, 'kit', target, id)) ? fs.readdirSync(path.join(root, 'kit', target, id)) : []),
@@ -87,6 +104,8 @@ export function context() {
 export function check(manifests, kit = context()) {
   const problems = [];
   const shape = schema();
+  /** Whether the kit has this target: a kit made for one target has no files of the others. */
+  const has = (target) => !kit.made || kit.made.target === target;
   for (const [folder, m] of Object.entries(manifests)) {
     const fail = (rule, message) => problems.push({ rule, id: folder, message });
     if (m.id !== folder) fail('H1', `the id is "${m.id}", but the folder and the file are named "${folder}"`);
@@ -106,8 +125,10 @@ export function check(manifests, kit = context()) {
     for (const name of m.resets) if (!(name in m.attributes)) fail('H6', `resets names "${name}", which is not an attribute`);
     if (m.resets.length && !m.formAssociated) fail('H6', 'resets is set, but the component is not form-associated');
     for (const token of m.tokens) if (!token.startsWith(`--${m.id}-`)) fail('H7', `the token ${token} does not start with --${m.id}-`);
+    // A style-only recipe has the same files in every target (D93).
+    const web = m.targets['web-components'] === 'built' && (has('web-components') || m.kind === 'recipe');
     // A component that is only planned may name a behaviour that is still to be written.
-    if (m.targets['web-components'] === 'built') for (const name of m.behaviours) if (!kit.behaviours.includes(name)) fail('H8', `the behaviour "${name}" has no file in kit/behaviours`);
+    if (web) for (const name of m.behaviours) if (!kit.behaviours.includes(name)) fail('H8', `the behaviour "${name}" has no file in kit/behaviours`);
     for (const [name, p] of Object.entries(m.parts)) {
       if ((name === 'root') !== (p.kind === 'root')) fail('H9', `the part "${name}" has kind ${p.kind}; the root, and only the root, has kind root`);
       if (p.kind === 'element' && !(p.tag && p.at)) fail('H9', `the element part "${name}" needs a tag and a place (at)`);
@@ -119,21 +140,22 @@ export function check(manifests, kit = context()) {
     if (!lead) fail('H10', `the family "${m.family}" is not the id of a component`);
     else if (lead.family !== m.family) fail('H10', `the family "${m.family}" is led by a component of the family "${lead.family}"`);
     for (const other of m.uses ?? []) {
+      if (!manifests[other] && kit.made?.notCopied?.includes(other)) continue;
       if (!manifests[other]) fail('H10', `uses names "${other}", which is not a component`);
       else if (manifests[other].family === m.family) fail('H10', `uses names "${other}", which is in the same family; the family already says so`);
     }
     for (const other of Object.keys(m.writes ?? {})) {
-      const known = other === m.id || (manifests[other] && (manifests[other].family === m.family || (m.uses ?? []).includes(other)));
+      const known = other === m.id || (m.uses ?? []).includes(other) || manifests[other]?.family === m.family;
       if (!known) fail('H10', `writes names "${other}", which is neither this component, nor in its family, nor in uses`);
     }
 
-    if (m.targets['web-components'] === 'built') {
+    if (web) {
       const have = kit.files(folder);
       for (const file of FILES(m)) if (!have.includes(file)) fail('H11', `the Web Components target is marked built, but ${file} is missing`);
     }
     // A framework target marked built has its component and its generated recipe (docs/specs/targets.md, X10).
     for (const target of TARGET_FILES.targets) {
-      if (m.targets[target] !== 'built') continue;
+      if (m.targets[target] !== 'built' || !has(target)) continue;
       const have = kit.targetFiles?.(target, folder) ?? [];
       for (const file of TARGET_FILES.files(folder, target)) if (!have.includes(file)) fail('X10', `the ${target} target is marked built, but kit/${target}/${folder}/${file} is missing`);
     }
@@ -143,18 +165,30 @@ export function check(manifests, kit = context()) {
 
 // ---------- the registry ----------
 /** The modules a defining module loads, itself included, as paths from the project root. */
-function modules(entry) {
+function modules(entry, kit) {
   const seen = new Set();
   const visit = (file) => {
-    if (seen.has(file) || !fs.existsSync(path.join(root, file))) return;
+    if (seen.has(file) || !fs.existsSync(inKit(file, kit))) return;
     seen.add(file);
-    for (const m of fs.readFileSync(path.join(root, file), 'utf8').matchAll(/(?:^|\n)\s*import\s[^'"]*?from\s*['"](\.[^'"]+)['"]/g)) visit(path.posix.join(path.posix.dirname(file), m[1]));
+    for (const m of fs.readFileSync(inKit(file, kit), 'utf8').matchAll(/(?:^|\n)\s*import\s[^'"]*?from\s*['"](\.[^'"]+)['"]/g)) visit(path.posix.join(path.posix.dirname(file), m[1]));
   };
   visit(entry);
   return [...seen].sort();
 }
-/** @param {Record<string, any>} manifests */
-export function registry(manifests) {
+/** The recipe of a component and the module that defines it, as paths from the project root, in the target the kit has. */
+function filesOf(m, kit) {
+  const target = made(kit)?.target;
+  const framework = target && target !== 'web-components' && m.kind !== 'recipe';
+  const base = framework ? `kit/${target}/${m.id}/${m.id}` : `kit/components/${m.id}/${m.id}`;
+  return { recipe: `${base}.css`, module: `${base}.${framework && target === 'svelte' ? 'svelte' : 'js'}` };
+}
+/** The shared stylesheets the kit's index loads; a framework target needs native.css too (X11). */
+function sharedOf(kit) {
+  const target = made(kit)?.target;
+  return ['reset.css', ...(target && target !== 'web-components' ? ['native.css'] : []), 'tokens.css', 'icons.css'].filter((f) => fs.existsSync(path.join(kit, 'styles', f)));
+}
+/** @param {Record<string, any>} manifests @param {string} [kit]  The kit folder. */
+export function registry(manifests, kit = KIT) {
   const ids = Object.keys(manifests).sort();
   const families = {};
   for (const id of ids) (families[manifests[id].family] ??= []).push(id);
@@ -170,25 +204,26 @@ export function registry(manifests) {
       with: [...families[m.family].filter((other) => other !== id), ...(m.uses ?? [])],
       ...(Object.keys(writtenBy).length ? { writtenBy } : {}),
       // A component that is only planned has no files yet, so it lists none.
-      styles: [`${dir}/${id}.css`].filter((file) => fs.existsSync(path.join(root, file))),
-      modules: modules(`${dir}/${id}.js`),
+      styles: [filesOf(m, kit).recipe].filter((file) => fs.existsSync(inKit(file, kit))),
+      modules: modules(filesOf(m, kit).module, kit),
     };
   });
   return {
     generated: 'By scripts/manifests.mjs from kit/components/*/*.manifest.json. Do not edit; run node scripts/manifests.mjs.',
     schema: 1,
     prefix: PREFIX,
-    shared: { styles: ['kit/styles/reset.css', 'kit/styles/tokens.css'], index: 'kit/styles/kit.css' },
+    shared: { styles: sharedOf(kit).filter((f) => f !== 'icons.css').map((f) => `kit/styles/${f}`), index: 'kit/styles/kit.css' },
     families,
     components,
   };
 }
-export const render = (manifests) => JSON.stringify(registry(manifests), null, 2) + '\n';
+export const render = (manifests, kit = KIT) => JSON.stringify(registry(manifests, kit), null, 2) + '\n';
 /** kit/styles/kit.css, the one stylesheet a page links (D49): the shared stylesheets, then every recipe. */
-export function index(manifests) {
-  const shared = ['reset.css', 'tokens.css', 'icons.css'].filter((f) => fs.existsSync(path.join(root, 'kit/styles', f))).map((f) => `./${f}`);
-  const recipes = Object.keys(manifests).sort().filter((id) => fs.existsSync(path.join(root, `kit/components/${id}/${id}.css`))).map((id) => `../components/${id}/${id}.css`);
-  return `@layer reset, base, tokens, recipes, utilities;\n\n/* The kit's index (D49). Link this file ahead of any kit script.\n   Generated by scripts/manifests.mjs from the components that exist. Do not edit. */\n${[...shared, ...recipes].map((f) => `@import '${f}';`).join('\n')}\n`;
+export function index(manifests, kit = KIT) {
+  const target = made(kit)?.target;
+  const shared = sharedOf(kit).map((f) => `./${f}`);
+  const recipes = Object.keys(manifests).sort().map((id) => filesOf(manifests[id], kit).recipe).filter((file) => fs.existsSync(inKit(file, kit))).map((file) => file.replace(/^kit\//, '../'));
+  return `@layer reset, base, tokens, recipes, utilities;\n\n/* The kit's index (D49). Link this file ahead of any kit script.\n   Generated by scripts/manifests.mjs from the components that exist${target ? `, for the ${target} target` : ''}. Do not edit. */\n${[...shared, ...recipes].map((f) => `@import '${f}';`).join('\n')}\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
