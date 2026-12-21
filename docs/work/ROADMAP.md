@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1201 | [1201-sweep-g6-figma-connector](https://github.com/kimgranlund/nonoun-work/issues/536) | design: G6 Validate Figma connector prerequisites, tunnel ownership and live status | bug | L2 | P2 | none | 🟡 claimed |
 | T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🟡 claimed |
 | T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🟡 claimed |
-| T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🟡 claimed |
 | T-1209 | [1209-sweep-g14-ui-colors](https://github.com/kimgranlund/nonoun-work/issues/544) | design: G14 Keep scoped color modes independent and report requested contrast pairs | bug | L2 | P2 | none | 🟡 claimed |
 | T-1210 | [1210-sweep-g15-ui-materials](https://github.com/kimgranlund/nonoun-work/issues/545) | design: G15 Check rendered material edges, shadow layers and inspected artwork | bug | L2 | P2 | none | 🟡 claimed |
 | T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🟡 claimed |
@@ -24,7 +23,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1178 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1179 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -38,11 +37,10 @@ Closed: 1178 done, 31 dropped (git log or .NNNN-* folders)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
 - ready: 0
-- claimed: 10
+- claimed: 9
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector), claimed by nonoun-author 2026-12-20
   - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants), claimed by nonoun-author 2026-12-20
   - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector), claimed by nonoun-author 2026-12-20
-  - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks), claimed by nonoun-author 2026-12-20
   - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors), claimed by nonoun-author 2026-12-20
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials), claimed by nonoun-author 2026-12-20
   - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts), claimed by nonoun-author 2026-12-20
@@ -51,7 +49,7 @@ Closed: 1178 done, 31 dropped (git log or .NNNN-* folders)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1178
+- done: 1179
 - dropped: 31
 
 ## Open follow-ups
@@ -72,3 +70,5 @@ Closed: 1178 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:274: calls sweep.py `--each` and `--kill-list`, which still print the PID first and the suggested list. I did not run it, since it uses the real process table; the builder reports the same. (from T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20))
 - decide: `python3 -B scripts/check-packaging.py` PASS and `git diff --check 3d8f7ff53` exit 0, both run by me. (from T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20))
 - decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line. (from T-1200: design: G5 Fit rendered controls from their measured edges, slots and corners (2026-12-20))
+- decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step. (from T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20))
+- decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket. (from T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20))

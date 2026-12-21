@@ -1583,3 +1583,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `export SDLC_BASE_SHA=ce482eba... && bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exited 0 (30 checks, 0 failed), as a neighbor check.
 - note: the 1200-solo-L2 report says nothing is committed, but commit 031a3e0cd holds the work.
 - decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line.
+
+## T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20)
+
+- decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step.
+- decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket.

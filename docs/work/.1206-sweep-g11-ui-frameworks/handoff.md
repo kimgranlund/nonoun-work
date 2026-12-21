@@ -3,7 +3,7 @@ id: T-1206
 issue: 541
 title: "design: G11 Keep copied UI kits and their examples aligned with shipped recipes"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,15 @@ For #385 link a new docs/specs/component-sheet.md from docs/specs/manifest.md. A
 Use local Node, sibling skills and preinstalled Python Playwright with Chromium. Block external traffic and serve local modules through intercepted requests. Keep guide support optional, manifests unchanged and prebuilt kits small. No real app integration or new framework runtime is required.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: beeee515bd71
+- Changed: see commits
+- Commits: 95aa1fa T-1206: Keep copied UI kits and their examples aligned with shipped recipes; cce3d96 T-1206: record lane T-1206-t1206
+- Check: 385 `verify-kit.py sheet` verifies separate Enter and Space actions, no disabled action, five mutatio...: pass
+- Check: 386 `verify-kit.py geometry` preserves consumed properties, 28/32/36px heights and 14px type in all s...: pass
+- Check: 387 `verify-kit.py icons` runs `icons.mjs` then `icons.mjs --check` with the licensed 15-file library...: pass
+- Check: 388 `verify-kit.py shadow` matches document height, font, color scheme and nontransparent face in lig...: pass
+- Follow-up: decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-frameworks/SKILL.md builder report: note... -> notes.md
