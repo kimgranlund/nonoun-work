@@ -4,6 +4,16 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Added
+
+- `ui-frameworks`: an optional component sheet, `docs/specs/component-sheet.md` with `examples/component-sheet.mjs`, whose guide and sheet mount one composition of the shipped modules; `scripts/verify-kit.py sheet` operates each live example and reports a missing, empty, renamed or unsupported one by id and target, and `geometry`, `icons` and `shadow` check a copied kit (T-1206, #385).
+- `ui-frameworks`: `SKILL.md` shows how to render the kit in a shadow root, with the theme and default density on an outer wrapper and a density override inside it (T-1206, #388).
+
+### Fixed
+
+- `ui-frameworks`: regenerating `tokens.css` in a React or Svelte kit keeps the control heights, type size and other lengths its recipes read, and with `--tokens used` the colour `reset.css` reads in every target (T-1206, #386).
+- `ui-frameworks`: `SKILL.md` gives the step that copies the default icon sources and their license into a project, so `icons.mjs` runs there (T-1206, #387).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added

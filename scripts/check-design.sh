@@ -57,6 +57,7 @@ ui-showcase-bento|.|node scripts/terms.mjs --check
 ui-frameworks|.|node scripts/tokens.mjs --check
 ui-frameworks|.|node scripts/manifests.mjs --check
 ui-frameworks|.|node scripts/lint-recipes.mjs
+ui-frameworks|.|python3 scripts/verify-kit.py icons
 ui-kit-inspector|examples/inspector-panel|node --test examples/geometry.test.mjs
 wireframe-review|.|node scripts/generate-geometry.mjs --check
 wireframe-review|.|node scripts/selftest.mjs
