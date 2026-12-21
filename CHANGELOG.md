@@ -8,6 +8,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
 - `sdlc`: `lanes.py finish` now runs the T-0872 conflict-marker guard on a ticketed lane too: a marker in the staged change stops the commit step, and a marker added by any commit in `<into>..<branch>` (a merge of main resolved with markers included) stops the land step, with nothing committed or merged (T-1186, #521).
+- `sdlc`: fleet and trace tools stay on the process, window and repo they were asked about. `fleet_doctor.py resolve --kill` signals a pid only while its start time and whole-command fingerprint match the approved finding, and no finding or error repeats raw arguments; `fleet_status.py` lists a missing PR as merged or closed only after GitHub confirms it by number, and asks again next call otherwise; `fleet_collect.py` CI totals and 7-day counts stop at `--until`; `/review-traces` passes the reviewed repo to `detect` and `clusters`; and a `steps.py` docstring escape no longer prints a SyntaxWarning on Python 3.12 and later (T-1189, #524, #508, #509, #510, #511, #513).
 
 ## [1.0.71] - 2026-12-20
 
