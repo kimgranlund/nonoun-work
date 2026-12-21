@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.78] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-78.md](docs/reports/2026-12-20-release-1-0-78.md)
+
+Marketplace release: `sdlc` 1.15.0; `context` 0.12.0, `design` 0.17.0, `dev-tools` 0.7.0, `brand-design` 0.19.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Nine follow-ups from the issue sweep: a verifier pass beside a failed criterion can no longer land a lane, a refused remote claim says how to recover, and long role commands no longer stall on macOS (T-1228 to T-1235, T-1242).
+
 ### Fixed
 
 - `sdlc`: with `ticket_store: github`, a refused or lost request on the remote claim ref no longer ends in a bare `gh` error. `claim`, `release` and `close` name `refs/sdlc/claims/<id>`, the state already written and the recovery command; a rerun of `release` deletes a leftover ref; `close` finishes its local writes and warns instead of stopping half done; and only GitHub's `Reference already exists` 422 reads as held, for claims and for ticket ids (T-1230, #565).

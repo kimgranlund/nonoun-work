@@ -19,7 +19,7 @@ Arguments: `$ARGUMENTS` (a task dir such as `<work root>/<slug>/`, the work root
 
 Run this from the repository root, never from the task dir: root and result paths come from `.sdlc/config`, and the task dir only narrows what is listed.
 
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` lists every file to read, one `<kind> TAB <path>` line each, in whatever layout the repo uses; with no task dir, drop `--scope`. Builder, verifier and filer results sit in the records dir, not beside the handoff, and the sweep lists only the newest of each. Read every `handoff` and `result` line it prints (ignore `notes`). Exit 1 with a `task_paths.py:` line on stderr is a lookup error: report it, never `Nothing open.`.
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` lists every file to read, one `<kind> TAB <path>` line each, in whatever layout the repo uses; with no argument, pass the current task's dir. Without `--scope` the sweep lists every open task, so drop it only when no task is current. Builder, verifier and filer results sit in the records dir, not beside the handoff, and the sweep lists only the newest of each. Read every `handoff` and `result` line it prints (ignore `notes`). Exit 1 with a `task_paths.py:` line on stderr is a lookup error: report it, never `Nothing open.`.
 
 Scan for items still open:
 
