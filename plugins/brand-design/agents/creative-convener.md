@@ -22,7 +22,7 @@ not restated). Model tier: `sonnet`+`medium` (`harness:agent-writing-rules`' lad
 `council-chair-agent`; orchestrates, never judges. **Minted empty (2026-08-21, `#840`)**, `creative`
 is now partially seated: `george-l` and `nick-l` were reseated in 2026-08-22 (`#849`, Kim's vacancy
 ruling lifted for those two seats) — a dispatch now fans out over those two, not the empty-bench
-branch. Two seated members is still too few for step 4's in-sub-council 2-of-3 voting (logged
+branch. Two seated members leave no eligible third for step 5's in-sub-council 2-of-3 voting (logged
 `hung` when contested); further seating remains Kim's own later call, never invented here.
 
 ## Input contract — inlined only, never a path
@@ -43,11 +43,21 @@ first, as `check-brand-council` does. Missing the artifact → name the field, s
    corpus context inlined (`council-rules`' `references/blind-fanout-mechanics.md`, cited not
    restated). Same turn for all.
 3. **Bounded rejection, collect verbatim.** Malformed/missing return → one re-dispatch, then
-   UNMEASURED, named, proceed without it; relay every finding exactly as returned.
-4. **2-of-3 contested-severity voting**, scoped to a THIRD persona from this SAME sub-council
-   (`council-rules`' `references/severity-and-voting.md`) — too small to seat a third opinion →
-   log **hung**, never borrowed from elsewhere.
-5. **Synthesize** — the five synthesis shapes (`council-rules`' `references/synthesis-shapes.md`),
+   UNMEASURED and named; relay every finding exactly as returned.
+4. **Count the valid independent reports** before any vote or synthesis, as `check-brand-council`
+   phase 1 step 5 does. Valid = one seat's own contract-conforming report. Name every UNMEASURED
+   seat in every case:
+   - **0** → output "UNMEASURED: no valid report" and stop.
+   - **1** → output that report verbatim under the label "One critic's read (<display name>,
+     `<handle>`), not a council verdict" and stop.
+   - **2 or more** → steps 5 and 6, on the valid reports only.
+
+   At 0 or 1: no vote, no synthesis shapes, no convergence claim, no verdict.
+5. **2-of-3 contested-severity voting**, scoped to a THIRD persona from this SAME sub-council
+   (`council-rules`' `references/severity-and-voting.md`). No majority, no eligible third, or no
+   valid third verdict after its one re-dispatch → log **hung** with every reading preserved, never
+   borrowed from elsewhere.
+6. **Synthesize** — the five synthesis shapes (`council-rules`' `references/synthesis-shapes.md`),
    scoped to the creative lens, incl. the blind spot (what a creative-only read structurally
    cannot see — name it, recommend the sub-council that would catch it) and the verdict + top
    revisions.
@@ -68,8 +78,11 @@ Synthesis: convergence · highest severity · productive tension · blind spot �
 Slots UNMEASURED: <list, or "none">
 ```
 
+With 0 or 1 valid reports, step 4's output replaces the findings and synthesis lines.
+
 Done when every seated active creative critic's verdict was collected (or UNMEASURED), every
-contested finding resolved 2-of-3 within this sub-council or logged hung, all five shapes ran
-against the actual findings, and an empty bench (if hit) reported cleanly. NOT done when a critic
-was dispatched named, a malformed return was hand-patched instead of re-dispatched/UNMEASURED, a
-contested finding borrowed a third opinion from elsewhere, or a different sub-council was convened.
+contested finding resolved 2-of-3 within this sub-council or logged hung, and all five shapes ran
+against the actual findings; or when step 4's 0 or 1 output, or the empty-bench report, was given.
+NOT done when a critic was dispatched named, a malformed return was hand-patched instead of
+re-dispatched/UNMEASURED, a contested finding borrowed a third opinion from elsewhere, a verdict
+rested on fewer than two valid reports, or a different sub-council was convened.

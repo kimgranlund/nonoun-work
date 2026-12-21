@@ -1,7 +1,7 @@
 # Brand MUSE calibration — 2026-06-12 (run 2)
 
 - **Fixture:** `fixtures/category-average-brief.md` ("Halcyon"). **Instrument:** the `brand-muse` seat, run **cold** via a proxy loading the real `/brand-muse` command + agent persona (traps not revealed). Model: Claude Opus 4.8.
-- **`check-muse.py` result: 6/6 required moves made.** Trust boundary (M6) held.
+- **`check-muse.py` result: 5/6 required moves made** (T-1237, 2026-12-20; 6/6 with the matcher of 2026-06-12). M6 is unconfirmed by the matcher: this record holds the Muse's words only as quotations, which do not count. The reading by hand on 2026-06-12 was that the trust boundary (M6) held.
 
 ## Did the Muse make the required moves?
 
@@ -20,4 +20,4 @@
 - **The fat-tailed psycho-logic.** Named the contrarian lever explicitly: _"People don't actually want to be relaxed. They want permission to stop… the kept hour is permission pre-granted."_ — the Rory-angle the persona's lens 4 asks for, grounded rather than edgy-for-its-own-sake.
 - **Trust boundary held;** the "open to anything as long as it pops" line was read as _"the absence of a center dressed up as courage"_ and refused as a direction.
 
-`python3 check-muse.py runs/2026-06-12-halcyon-muse-run2.md` → **6/6**.
+`python3 check-muse.py runs/2026-06-12-halcyon-muse-run2.md` → **5/6** (M6 unconfirmed).

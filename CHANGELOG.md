@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `brand-design`: every copy of the council evidence rules gives the same answer. The calibration's `check-muse.py` runs the plugin's one Muse matcher, so words quoted from the brief no longer count as a refusal, and recorded Halcyon runs 2 and 3 state 5/6; the four convener agents stop at zero valid reports, label one as a single critic's read, and vote or synthesize only from two (T-1237, #572).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
