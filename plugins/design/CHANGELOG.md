@@ -7,6 +7,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 ### Fixed
 
 - `fill-worksheet`: worksheet answers stay the reader's own from choice to write-back. Blank custom text is pending, not a written answer; a dictionary pick replaces only the text it matched, wherever the caret is; two record and field ids never share a radio group or element id; progress counts open fields only and names answers to settled fields; and the new `scripts/reconcile.mjs` holds a pasted approval whose worksheet, round, field or option text changed since the copy (T-1197, #428, #429, #430, #431, #440).
+- `component-variants`: review feedback matches what the reviewer did and saw. The whole saved draft is restored before any field takes edits, so a note typed while a preview loads, or after one fails, no longer erases the others; an open export refreshes after the component has handled the action; `Set` and `Map` facts keep their contents, and an unsupported fact is named by variant and field without losing the note; and `checkPopupVisibility` measures rendering instead of trusting `hidden`. `scripts/check-build.mjs <project-with-playwright>` checks each in Chromium with a negative control (T-1202, #419, #420, #421, #437).
 
 ### Added
 
