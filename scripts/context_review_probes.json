@@ -1633,6 +1633,33 @@
    "request": "Make the drag-and-drop list on this web page work with keyboard and pointer, with focus moves and live-region announcements."
   },
   {
+   "id": "dev-tools.figma-plugin.p1",
+   "set": "positive",
+   "skill": "dev-tools:figma-plugin",
+   "expected": [
+    "dev-tools:figma-plugin"
+   ],
+   "request": "Create a Figma Design plugin that converts a JSON card into editable text and Auto Layout frames. Prepare a Community review checklist."
+  },
+  {
+   "id": "dev-tools.figma-plugin.p2",
+   "set": "positive",
+   "skill": "dev-tools:figma-plugin",
+   "expected": [
+    "dev-tools:figma-plugin"
+   ],
+   "request": "Our Figma plugin gets stuck after the UI sends pluginMessage in Desktop. It works in the browser preview. Diagnose the sandbox and test the actual build."
+  },
+  {
+   "id": "dev-tools.figma-plugin.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:figma-plugin",
+   "expected": [
+    "design:ui-colors"
+   ],
+   "request": "Generate a light and dark HCT color system with semantic roles and export the Figma variables JSON."
+  },
+  {
    "id": "dev-tools.claude-code-projects.p1",
    "set": "positive",
    "skill": "dev-tools:claude-code-projects",

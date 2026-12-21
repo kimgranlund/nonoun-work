@@ -4,6 +4,8 @@ Use this for an app that runs inside a host's frames: an editor plugin, an embed
 The extension procedure's rule holds here too: check the app where the user meets it, in the host's
 real frame relationships, and keep what a fixture showed apart from what the installed host showed.
 
+For a bundled Figma UI, consult `dev-tools:figma-plugin`, `references/ui-and-messages.md`, for the host-specific envelope, sender and target origin. These generic fixtures exercise frame relationships independently of the Figma API.
+
 ## Start from the host's contract and its real frames
 
 Before writing a check, write down two things from the host's documentation and from the installed
