@@ -23,7 +23,7 @@ Honor the requested formats and count. For a portfolio series with open formats,
 
 If a worked example helps, choose the closest reference. Start with its contact sheet and inspect only the relevant boards. These images are for study. Build the result from the current project's own artwork, voice and interface.
 
-- [Element Capture](references/element-capture/index.md) for graphic systems, paired posters and art-to-UI cuts.
+- [Element Capture](references/element-capture/index.md) for graphic systems, art-to-UI cuts and [six square stills and loops](references/element-capture/index.md#square-tiles).
 - [Maison](references/maison/index.md) for editorial type, narrative illustration and service journeys.
 - [NOISE](references/noise/index.md) for expressive marks, instrument controls, material changes and motion suggested by sound.
 

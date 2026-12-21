@@ -1,6 +1,6 @@
 # Element Capture boards
 
-Use these 16:9 examples to study composition, scale changes and transitions. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
+Use these 16:9 boards and [1:1 stills and loops](#square-tiles) to study composition, scale changes and transitions. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
 
 ## Portfolio sequence
 
@@ -35,3 +35,16 @@ Compare the [full-bleed artwork](artwork.png) with the [titled posters](posters.
 | 06 Echo | [Artwork](artwork/06-Echo.webp) | [Poster](posters/06-Echo.webp) | Stamp the trail up the diagonal, then move the C left to make room for the closing line in 12. |
 
 For a fast edit, alternate hard cuts on matching shapes with a 45° wipe or a zoom that overshoots once and settles. Reserve the longer holds for readable UI. See [Motion handoff](../motion.md) for timing and playback checks.
+
+## Square tiles
+
+Start with the [square contact sheet](squares.png). Compare a tile with the same number in [Six visual territories](#six-visual-territories). Each 1080 × 1080 PNG is the opening pose of a silent four-second MP4 at 60 fps.
+
+| Territory | PNG | MP4 | What to watch |
+| --- | --- | --- | --- |
+| 01 Precision | [Still](squares/01-Precision.png) | [Loop](squares/01-Precision.mp4) | The pointer pulls the letter inward. After the rebound, a hard cut magnifies the corner where the pointer meets the handle. |
+| 02 Sampling | [Still](squares/02-Sampling.png) | [Loop](squares/02-Sampling.mp4) | A diagonal wipe trades the light and dark surrounds. Watch how the same blue appears to change. |
+| 03 Focus | [Still](squares/03-Focus.png) | [Loop](squares/03-Focus.mp4) | The orange disc holds the center as the striped discs turn in a wave. A quick zoom singles it out. |
+| 04 Layers | [Still](squares/04-Layers.png) | [Loop](squares/04-Layers.mp4) | Three planes rotate and collapse into a stack. Their shared opening stays visible as they spring apart. |
+| 05 Reflow | [Still](squares/05-Reflow.png) | [Loop](squares/05-Reflow.mp4) | Twelve pieces wrap from six columns to four to three. Track the selected orange piece through each change. |
+| 06 Echo | [Still](squares/06-Echo.png) | [Loop](squares/06-Echo.mp4) | The selected C pulls back along its diagonal. Each new impression rebuilds the striped trail. |
