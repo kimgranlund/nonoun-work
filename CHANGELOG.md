@@ -4,6 +4,27 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.75] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-75.md](docs/reports/2026-12-20-release-1-0-75.md)
+
+Marketplace release: `context` 0.12.0; `sdlc` 1.14.0, `design` 0.16.0, `dev-tools` 0.7.0, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 3 of the issue sweep: six bundles where a context check or guide accepted evidence that did not support its claim (T-1211 to T-1216).
+
+## [1.0.74] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-74.md](docs/reports/2026-12-20-release-1-0-74.md)
+
+Marketplace release: `dev-tools` 0.7.0; `sdlc` 1.14.0, `context` 0.11.0, `design` 0.16.0, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 4 of the issue sweep: six bundles where a dev-tools check or guide accepted something it should have refused (T-1217 to T-1222).
+
+### Fixed
+
+- `dev-tools`: cleanup and check guidance now acts on verified targets: `port-zombie-sweep` leaves service-like orphans (cwd `/` or unreadable) as `review-only` and rechecks only the PIDs the user picked against a snapshot (`sweep.py --snapshot`, `--recheck`) before any signal; `git-bare-repo-setup` refreshes the integration ref and proves ancestry before it removes a worktree or branch; the `flaky-gates` isolation fixture exits 2 without a verdict when a worker errors, hangs or gives no result; the `closed-loop-run` V1 check resolves a reference from the page or stylesheet that owns it and tests the delivery root separately (T-1222; #484, #485, #486, #487).
+- `dev-tools`: the four `--output` examples of `skill-report-card` work on first run: each names a fresh child of one temporary parent instead of a folder `mktemp -d` had already made, which every command refuses. Its dashboard shows coverage for each review instead of the first one only, takes its summary from the supported results so the order of the review files changes nothing, and prints `Not reported` for a count a review left out (T-1218, #553, #490, #491).
+- `dev-tools`: `browser-extension-verify` now rejects a displaced export and a wrong clipboard summary: the crop verdict compares every pixel of the target out to all four edges, with one pixel of rounding allowed only where the scale is fractional, and the clipboard verdict checks the bitmap width and height and the x and y scales against the measured ones. Both live in `scripts/export-checks.mjs` with an offline test (T-1221, #480, #481).
+- `dev-tools`: the `claude-code-projects` cloud setup template resolves each package `package.json` requires instead of trusting a `node_modules` folder, rechecks after one `npm ci`, and launches Chromium whenever Playwright is declared or installed; its guard test accepts only a relative skill link that stays in the repository and resolves to the skill of the same name (T-1219, #488, #489).
+- `dev-tools`: `author-cross-harness-plugins` `validate_cross_harness.py` takes Codex invocation policy only from the boolean at `policy.allow_implicit_invocation`, in both skill layouts: a same-named key in another section no longer hides a mismatch, a commented `false` counts, and duplicate, nonboolean or unsupported policy YAML is an error. An `agents` key in the Claude manifest is an error whether or not its path exists, as the guide states for CLI 2.1.250 (T-1217, #552, #492, #493).
+- `dev-tools`: the two `app-as-cli` proofs keep their own contracts. In `stale_target_proof.py` a completing write compares the live revision with the one captured at its dispatch, so an older write released after a newer one is `stale_target` and changes nothing; `recording_proof.py` saves fixed error text per operation and error category instead of scrubbing the exception, so one- and two-character inputs no longer reach the script, diagnostics or crash report (T-1220, #482, #483).
+
 ## [1.0.73] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
