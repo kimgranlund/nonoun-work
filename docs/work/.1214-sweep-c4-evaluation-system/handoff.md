@@ -3,14 +3,12 @@ id: T-1214
 issue: 549
 title: "context: C4 Require answers in each represented direction and calibration for coverage"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1214-t1214
-worktree: ../nonoun-work.worktrees/T-1214-t1214
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -66,3 +64,15 @@ In the same runner, compute `calibration` once from answered development cases b
 Use only the local echo adapter. Keep gate filtering, reported counts, null scores, version checks and the separation of development and holdout data intact. Keep holdout logs in temporary directories.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: cc2b445b6bb9
+- Changed: see commits
+- Commits: 61f5189 T-1214: evaluation-system requires answers in each direction and calibration for coverage; 8d8d4fc T-1214: record lane T-1214-t1214
+- Check: 1 (#469) test_unanswered_direction: pass
+- Check: 2 (#470) test_coverage_calibration: pass
+- Check: 3 Step 1 verification (unanswered direction plus the existing confidence/coverage test): pass
+- Check: 4 Step 2 verification (coverage calibration plus the stale-gate test): pass
+- Check: 5 Neighbors: pass
+- Follow-up: note: evaluation-system/references/model.md min_coverage row states that... -> notes.md
