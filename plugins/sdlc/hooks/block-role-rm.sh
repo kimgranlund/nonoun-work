@@ -20,8 +20,11 @@
 # A line break outside quotes ends a command (T-1250), a backslash continuation joins lines, and comments and
 # heredoc bodies are cut first, except a body whose own line names a shell or evaluator (bash <<EOF, cat <<EOF | sh)
 # and the $(...) and backtick substitutions of an unquoted-delimiter body, which are judged as commands.
-# T-1259: a command is also read after a shell keyword (if, then, elif, else, while, until, do, !), after time and
+# T-1259: a command is also read after a shell keyword (if, then, elif, else, while, until, do, coproc, !), after time and
 # after an opening brace, and so are the commands inside a $(...) or backticks, in double quotes too. $'...' is one word.
+# A redirect and its target (2>/dev/null, > x, 2>&1, &>x, <in, <<<x) are no operand, wherever they stand; the words after
+# them are. With one the command gets no explicit allow, since the target may be any file, and an rm whose target is
+# missing or holds a substitution is denied.
 # Text stays text: single quotes, double quotes without a substitution, comments, arguments.
 # A command the hook cannot read (an unclosed quote, backtick or "$( ) is denied when it holds rm, unlink or rmdir
 # where a command could start, and passes without one. Fails open when python3 is missing.
@@ -55,10 +58,12 @@ QUOTED = re.compile(r"\$'(?:\\.|[^'\\])*'|'[^']*'", re.S)
 DELIM = re.compile(r"""(?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|<>()'"\\])+""")
 BACKTICK = re.compile(r'`((?:\\.|[^`\\])*)`', re.S)
 CASE = re.compile(r'(?:case|esac)(?![\w-])')
+REDIRECT = re.compile(r'<<<|&>>?|>>|>[|&]?|<[&>]?')
+RUNS = re.compile('\\$(?:\0|[<>]?$)')  # a redirect target that holds a $(...), backticks or a <(...)
 SUB = re.compile('\\$\0([0-9]+)\0')
-BEFORE = re.compile(r'(?:^|[;&|()]|(?:^|[\s;&|()])(?:then|do|else|elif|if|while|until|!|\{))\s*$')
+BEFORE = re.compile(r'(?:^|[;&|()]|(?:^|[\s;&|()])(?:then|do|else|elif|if|while|until|coproc|!|\{))\s*$')
 WRAP = {'sudo', 'command', 'env', 'nohup', 'exec', 'time', 'nice'}
-KEYWORD = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{'}
+KEYWORD = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'coproc', '!', '{'}
 RM = {'rm', 'unlink', 'rmdir'}
 heredocs, subs, rows, unread = [], [], {}, []
 
@@ -78,11 +83,26 @@ def head(words):
         w = words[k]
         if w == 'function':
             k += 1  # and its name
+        elif w == 'coproc' and words[k + 2:k + 3] and words[k + 2] in KEYWORD and posixpath.basename(words[k + 1]) not in RM:
+            k += 1  # and its name, as in coproc NAME { ...; }
         elif not (w in KEYWORD or w in WRAP or (w == '-p' and k and words[k - 1] == 'time')
                   or ('=' in w and not w.startswith(('/', '.', '-')))):
             break
         k += 1
     return words[:k], words[k:]
+
+
+def redirects(words):
+    """Split words into the ones the command gets and the redirect targets, as scan marked them."""
+    kept, targets, it = [], [], iter(words)
+    for w in it:
+        if w == '\0':
+            targets.append(next(it, ''))
+        elif w.startswith('\0>'):
+            targets.append(w[2:])
+        else:
+            kept.append(w)
+    return kept, targets
 
 
 def may_run(text):
@@ -120,8 +140,10 @@ def tokens(text):
 
 def scan(s, i, stop, out):
     """Copy s from i as shell code into out: an unquoted line break becomes ' ; ', comments and heredoc bodies
-    are cut. With stop, return the index of the ) that closes a $( . Raise Unclosed, with out holding what came
-    before it, at a quote or substitution that does not end."""
+    are cut, and a redirect operator becomes a mark: a word \\0 before a spaced target, \\0> at the start of a
+    joined one. The mark is set here because only here is a quoted > still told from an operator. With stop, return
+    the index of the ) that closes a $( . Raise Unclosed, with out holding what came before it, at a quote or
+    substitution that does not end."""
     n, nest, arith, line, pending = len(s), [], 0, len(out), []
     if stop and s.startswith('((', i - 1):
         arith = max(s.find('))', i), 0)
@@ -156,11 +178,7 @@ def scan(s, i, stop, out):
             j = s.find('\n', i)
             i = n if j < 0 else j
             continue
-        if s.startswith('<<<', i):
-            out.append('<<<')
-            i += 3
-            continue
-        if s.startswith('<<', i) and i >= arith:
+        if s.startswith('<<', i) and not s.startswith('<<<', i) and i >= arith:
             strip = s.startswith('-', i + 2)
             j = i + 2 + strip
             while j < n and s[j] in ' \t':
@@ -172,6 +190,17 @@ def scan(s, i, stop, out):
                 out.append(' ')
                 i = m.end()
                 continue
+        if c in '&<>' and (m := REDIRECT.match(s, i)):
+            if m.group() in ('<', '>') and s.startswith('(', m.end()):
+                out.append('$' + c)  # <(...) is an expansion, not a redirect
+                i += 1
+                continue
+            if c != '&' and out and out[-1] in tuple('0123456789') and (
+                    len(out) == 1 or (out[-2][-1] in ' \t;&|()' and out[-2][0] != '\\')):
+                out.pop()  # the 2 of 2>, not of x2>
+            i = m.end()
+            out.append(' \0 ' if s[i:i + 1] in ('', ' ', '\t', '\n') else ' \0>')
+            continue
         if s.startswith('((', i):
             j = s.find('))', i + 2)
             if j >= 0 and '\n' not in s[i:j]:
@@ -230,11 +259,12 @@ def bodies(s, i, pending, owner, out):
     if pending and s not in rows:  # the last line that can end each heredoc, so a missing end costs no search
         last, j = {}, 0
         for row in s.split('\n'):
-            last[row] = last[row.lstrip('\t')] = j
+            last[False, row] = last[True, row.lstrip('\t')] = j
             j += len(row) + 1
         rows[s] = last
+    runs = pending and SHELL_WORD.search(owner)  # once: a line can open many heredocs
     for word, strip, quoted in pending:
-        if rows[s].get(word, -1) < i:
+        if rows[s].get((strip, word), -1) < i:
             continue
         j = i
         while j < len(s):
@@ -243,7 +273,7 @@ def bodies(s, i, pending, owner, out):
             row = s[j:end]
             if (row.lstrip('\t') if strip else row) == word:
                 heredocs.append(word)
-                if SHELL_WORD.search(owner):
+                if runs:
                     splice(s[i:j], out)
                 elif not quoted:
                     for code in substitutions(s[i:j]):
@@ -308,8 +338,9 @@ def judge(text, cwd, known):
         for w in words:
             for m in SUB.finditer(w):
                 judge(subs[int(m.group(1))], cwd, known and not unsure)
+        words, targets = redirects(words)
         lead, words = head(words)
-        if not KEYWORD.isdisjoint(lead):
+        if targets or not KEYWORD.isdisjoint(lead):
             only_rm_cd = False
         if branch and (words[:1] in (['fi'], ['done']) or not {'else', 'elif'}.isdisjoint(lead)):
             branch, unsure = False, True
@@ -319,7 +350,7 @@ def judge(text, cwd, known):
         if name == 'cd':
             maybe = not {'then', 'do', 'else', 'elif'}.isdisjoint(lead)
             branch |= maybe
-            if len(words) == 2 and words[1].startswith('/') and '$' not in words[1]:
+            if len(words) == 2 and not targets and 'coproc' not in lead and words[1].startswith('/') and '$' not in words[1]:
                 cwd, unsure = posixpath.normpath(words[1]), False
             else:
                 known = False
@@ -328,6 +359,9 @@ def judge(text, cwd, known):
             only_rm_cd = False
             continue
         saw_rm = True
+        for t in targets:
+            if not t or RUNS.search(t):
+                reasons.append(f'{t or "a command"} (the hook cannot read the target of a redirect)')
         paths, end = [], False
         for w in words[1:]:
             if not end and w == '--':

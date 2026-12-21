@@ -1212,6 +1212,24 @@ for c in "if true; then rm @/x; fi" "for f in a; do rm @/x; done" "{ rm @/x; }" 
   out=$(run "$rmh" "$(rmj "${c//@/$rmp}" "")" "${rmenv[@]}"); rc=$?
   [[ $rc -eq 0 ]] || fail "block-role-rm allows the compound '${c//@/$rmp}': exit $rc, want 0 (stderr: $out)"
 done
+# T-1259: a redirect and its target are no operand of rm, and hide none that follows; coproc is one more keyword.
+for c in "if true; then rm -f @/x 2>/dev/null; fi" "{ rm -f @/x 2>/dev/null; }" "rm @/x 2>/dev/null" "rm @/x > /dev/null 2>&1" \
+  "rm @/x &>/dev/null" "rm @/x &>> /dev/null" "rm @/x >|/dev/null" "rm @/x </dev/null" "rm @/x < /dev/null" "rm @/x <<< a" \
+  "rm @/x>/dev/null" "rm 2>/dev/null @/x" "rm 2> /dev/null @/x" "rm 2>&1 @/x" "rm &>/dev/null @/x" "rm >\"\$LOG\" @/x" \
+  ">/dev/null rm @/x" "coproc rm @/x" "coproc { rm @/x; }" "coproc N { rm @/x; }"; do
+  run "$rmh" "$(rmj "${c//@//etc}" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the redirect or coproc '${c//@//etc}': exit $rc, want 2"
+  out=$(run "$rmh" "$(rmj "${c//@/$rmp}" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the redirect or coproc '${c//@/$rmp}': exit $rc, want 0 (stderr: $out)"
+  [[ -z $out ]] || fail "block-role-rm: '${c//@/$rmp}' printed a decision: '$out'"
+done
+# A quoted or escaped > is an operand, and a target that holds a command is not read.
+for c in "rm '>' /etc/x" "rm \\> /etc/x" "rm $rmp/x '2>/dev/null'" "rm >'' /etc/x" "rm $rmp/x 2>\$(rm /etc/x)" "rm $rmp/x 2>\$(echo a) /etc/x" \
+  "rm $rmp/x 2>\"\$(echo a)\"" "rm $rmp/x 2>\`echo a\`" "rm $rmp/x 2> >(cat) /etc/x" "rm $rmp/x 2>>(cat) /etc/x" "rm x2>/dev/null" \
+  "coproc cd $rmp; rm x" "coproc rm { /etc/x"; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the redirect '$c': exit $rc, want 2"
+done
 # A substitution runs in the folder of its own command, a cd in a branch may not have run, and an operand with a
 # substitution stays unreadable.
 for c in "echo \"\$(rm x)\"; cd $rmp" "if false; then cd $rmp; fi; rm x" "rm \"$rmp/a/\$(echo x)\""; do
@@ -1268,6 +1286,8 @@ cases = [  # hook, role, tail, wanted exit
     ("block-role-rm.sh", "verifier", "echo \"$(rm /etc/x)\"", 2), ("block-role-rm.sh", "verifier", "echo 'a\nrm /etc/x", 2),
     ("block-role-rm.sh", "verifier", "cat <<EOF\n" + "$(" * 5000 + ")" * 5000 + "\nEOF\nrm /etc/x", 2),
     ("block-role-rm.sh", "verifier", "<<a\n" * 5000 + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "<<E\n" * 2500 + "\n" * 10400 + "\tE\n" + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "<<E " * 2500 + "a " * 2500 + "\n" + "E\n" * 2500 + "rm /etc/x", 2),
     ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
     ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
