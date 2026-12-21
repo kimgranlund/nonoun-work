@@ -47,8 +47,8 @@ gates:
 A gate with `min_coverage` reads calibration, and `run_suite.py` measures calibration on dev cases only. A `--split holdout` run therefore fails the gate whatever its pass rate (`min_coverage needs calibration, and no answered dev case returned a confidence`). Dev cases are the ones the bands were tuned on, so a pass rate pooled with them is the weaker evidence. Run both, on the same suite version and `--target-version`, holdout first so the `all` run is the latest one `validate_suite.py --runs` checks:
 
 ```bash
-python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --split holdout --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3-holdout
-python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --split all --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3
+python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split holdout --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3-holdout
+python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split all --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3
 ```
 
 - The `all` run gives the gate its calibration, from the dev cases, and its status is the one to record.

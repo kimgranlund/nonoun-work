@@ -1,5 +1,6 @@
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -421,17 +422,28 @@ class GrowthGuideTests(unittest.TestCase):
                 'graders': [{'id': 'value-match', 'kind': 'exact', 'config': {'field': 'value'}}],
                 'slices': [gate['slice']], 'cases': [dict(c, graders=['value-match']) for c in cases]}
 
+    def guide_command(self, split):
+        """The guide's own run_suite.py line for a split, as an argv; only the paths and the target are swapped in."""
+        text = (ROOT / 'references' / 'growth.md').read_text(encoding='utf-8')
+        line = next(l for l in text.splitlines() if 'run_suite.py' in l and f'--split {split} ' in l)
+        return shlex.split(line)
+
     def run_gate(self, split):
         gate, _ = self.example()
         folder = Path(tempfile.mkdtemp())
         out = folder / split
-        result = subprocess.run(
-            [sys.executable, '-B', str(RUN_SUITE), write(folder, 'suite.yaml', self.suite(gate)), '--split', split,
-             '--gates', write(folder, 'gates.yaml', {'gates': [gate]}), '--target',
-             f'{sys.executable} -B {PEERS / "evaluation-system" / "scripts" / "echo_target.py"}',
-             '--target-version', str(gate['pinned_target_version']), '--out', str(out)],
-            capture_output=True, text=True)
-        return result, json.loads((out / 'run.json').read_text(encoding='utf-8'))['gates'][0]
+        paths = {'evals/support-team.suite.yaml': write(folder, 'suite.yaml', self.suite(gate)),
+                 'evals/gates.yaml': write(folder, 'gates.yaml', {'gates': [gate]}),
+                 '$TARGET': f'{sys.executable} -B {PEERS / "evaluation-system" / "scripts" / "echo_target.py"}'}
+        argv = [sys.executable, '-B', str(RUN_SUITE)]
+        tokens = self.guide_command(split)[2:]
+        for i, token in enumerate(tokens):
+            previous = tokens[i - 1] if i else ''
+            argv.append(str(out) if previous == '--out' else paths.get(token, token))
+        result = subprocess.run(argv, capture_output=True, text=True)
+        gates = json.loads((out / 'run.json').read_text(encoding='utf-8'))['gates']
+        self.assertEqual(len(gates), 1, f'the guide command {tokens} evaluated no gate: {result.stdout}')
+        return result, gates[0]
 
     def test_guide_names_the_split_that_calibrates(self):
         text = (ROOT / 'references' / 'growth.md').read_text(encoding='utf-8')
