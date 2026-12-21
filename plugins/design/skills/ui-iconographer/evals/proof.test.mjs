@@ -28,9 +28,9 @@ test('all specimens have actual-size light and dark views, construction and clea
   icons.forEach(({id,box:[w,h],size,paths},index) => {
     const row = rows[index]
     assert.ok(row.includes('<h2>'+id+'</h2>'))
-    assert.equal(row.split('<svg ').length - 1,4)
+    assert.equal(row.split('<svg ').length - 1,6)
     assert.equal(row.split(`width="${w*size/h}" height="${size}"`).length - 1,2)
-    for (const {d} of paths) assert.equal(row.split(' d="'+d+'"').length - 1,4)
+    for (const {d} of paths) assert.equal(row.split(' d="'+d+'"').length - 1,6)
     assert.doesNotMatch(row.slice(row.lastIndexOf('<svg')), /<line/)
   })
   assert.match(stdout,/stroke="#da460b"/)
@@ -90,6 +90,7 @@ test('family example resolves its reference row, roles and masters in the teachi
   const example = read('noise-icons/family.example.json')
   const byId = new Map(icons.map(icon => [icon.id, icon]))
   const masters = new Map(example.masters.map(master => [master.id, master]))
+  assert.equal(example.defaults.sizing.referencePx, read('noise-icons/catalogue.json').referencePx)
   assert.equal(example.source.registry, 'catalogue.json')
   assert.deepEqual(Object.keys(example).sort(), Object.keys(blank).sort())
   assert.deepEqual(example.entryTemplate, blank.entryTemplate)
@@ -112,9 +113,72 @@ test('family example resolves its reference row, roles and masters in the teachi
       assert.deepEqual(icon.box, master.box)
       assert.equal(icon.size, master.sizePx)
       assert.equal(icon.paths[0].stroke ?? null, master.stroke)
+      const override = example.exceptions.find(item => item.id === id)?.nativeStroke
+      assert.equal(icon.paths[0].nativeStroke, override ?? master.nativeStroke)
+      if (master.arch) assert.equal(icon.paths[1].nativeStroke, master.arch.nativeStroke)
     }
   }
   for (const {compare} of example.techniques) {
     for (const id of compare) assert.ok(byId.has(id), 'Missing comparison ' + id)
+  }
+})
+
+function views(output) {
+  assert.equal(output.status,0,output.stderr)
+  return [...output.stdout.matchAll(/<svg .*?<\/svg>/gs)].map(m=>m[0])
+}
+
+test('the target and its enlargement share the fitted weight, reference and reuse use the base', () => {
+  const [light,dark,ref,reverse,construction,clean] = views(render(file,'caret'))
+  assert.equal(light,dark)
+  assert.equal(ref,reverse)
+  for (const view of [light,construction,clean]) assert.match(view,/stroke-width="23.2727"/)
+  assert.match(ref,/width="24" height="24".*stroke-width="16"/)
+  assert.match(construction,/<rect x="48" y="48" width="160" height="160"/)
+  assert.doesNotMatch(clean,/<rect|<line/)
+  const field = render(file,'--size','16','connector')
+  assert.match(field.stdout,/Target note \(18 px\)/)
+  const [reuse] = views(field)
+  assert.match(reuse,/width="16" height="16".*stroke-width="16"/)
+  assert.doesNotMatch(reuse,/14\.2222/)
+  assert.match(views(render(file,'clasp'))[0],/<path fill="currentColor".*<path fill="none".*stroke-width="21.3333"/)
+})
+
+test('Markings v2 preserves individual dots, mixed paths, retained weights and a native solid grid', t => {
+  const path=fixture(t,[])
+  const base={size:18,d:'M2 4L10 4'}
+  const icons=[
+    {...base,id:'round',nativeStroke:14.2222,dots:[[3,4]],dotRadius:11,keyline:'circle'},
+    {...base,id:'mixed',size:12,shackle:{d:'M3 4V2H9V4',stroke:16,nativeStroke:21.3333}},
+    {...base,id:'mask',filled:true,grid:16,size:16,keyline:'square'},
+    {...base,id:'retained',stroke:24,dots:[[3,4]]}
+  ]
+  const book={name:'NOISE Markings',version:2,grid:256,step:16,referencePx:24,stroke:16,
+    dotRadius:12,keylines:{circle:[216,216],square:[192,192]},icons}
+  writeFileSync(path,JSON.stringify(book))
+  const [ring,,common,,guide]=views(render(path,'round'))
+  assert.match(ring,/stroke-width="14.2222".*r="11"/)
+  assert.match(common,/stroke-width="16".*r="11"/)
+  assert.match(guide,/<ellipse cx="128" cy="128" rx="108" ry="108"/)
+  const [mixed,,mixedRef]=views(render(path,'mixed'))
+  assert.match(mixed,/<path fill="currentColor".*<path fill="none".*stroke-width="21.3333"/)
+  assert.match(mixedRef,/stroke-width="16"/)
+  const [solid,,,,guides]=views(render(path,'mask'))
+  assert.match(solid,/viewBox="0 0 16 16"/)
+  assert.doesNotMatch(solid,/stroke-width|transform/)
+  assert.match(guides,/<rect x="2" y="2" width="12" height="12"/)
+  assert.match(views(render(path,'retained'))[0],/stroke-width="24".*r="12"/)
+  writeFileSync(path,JSON.stringify({...book,version:1}))
+  assert.notEqual(render(path).status,0)
+})
+
+test('rejects invalid size, fitted strokes on fills and non-numeric keylines', t => {
+  const a=icons[0]
+  for (const result of [render(file,'--size','0'),render(file,'--size','bad'),
+    render(fixture(t,[{...a,paths:[{d:'M0 0Z',nativeStroke:1}]}])),
+    render(fixture(t,[{...a,paths:[{...a.paths[0],nativeStroke:-1}]}])),
+    render(fixture(t,[{...a,guides:{keyline:{shape:'rect',width:'bad',height:1}}}]))]) {
+    assert.notEqual(result.status,0)
+    assert.equal(result.stdout,'')
   }
 })

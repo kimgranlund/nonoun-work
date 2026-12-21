@@ -1,5 +1,6 @@
 {
-  "title": "NOISE / Construction studies",
+  "title": "NOISE / Optical sizing studies",
+  "referencePx": 24,
   "icons": [
     {
       "id": "undo-heavy",
@@ -139,10 +140,11 @@
       "paths": [
         {
           "d": "M24 128a104 104 0 1 0 208 0a104 104 0 1 0 -208 0M104 229V184H152V229",
-          "stroke": 16
+          "stroke": 16, "nativeStroke": 14.2222
         }
       ],
       "guides": {
+        "keyline": {"shape":"ellipse","width":216,"height":216},
         "radii": [
           [128,128,232,128]
         ],
@@ -153,7 +155,7 @@
           [152,229]
         ]
       },
-      "note": "Five pins sit on a 68-unit radius. Keep the key clear of the outer pins.",
+      "note": "Compare the fitted ring with Patch. This exercise keeps a 12-unit pin radius independent of stroke weight.",
       "dots": [
         [60,128,12],
         [80,80,12],
@@ -181,6 +183,37 @@
         ]
       },
       "note": "Compare the mass left of centre with the long tip. Inspect the vertical edge on the native grid."
+    },
+    {
+      "id": "caret-base",
+      "group": "select / comparison",
+      "box": [256,256], "step": 16, "size": 11,
+      "paths": [{"d":"M64 96L128 160L192 96","stroke":16}],
+      "guides": {"points":[[64,96],[128,160],[192,96]],"keyline":{"shape":"rect","width":160,"height":160}},
+      "note": "The base width leaves a fine hairline at 11 px. Compare the ends and vertex with Caret."
+    },
+    {
+      "id": "caret",
+      "group": "select / fitted",
+      "box": [256,256], "step": 16, "size": 11,
+      "paths": [{"d":"M64 96L128 160L192 96","stroke":16,"nativeStroke":23.2727}],
+      "guides": {"points":[[64,96],[128,160],[192,96]],"keyline":{"shape":"rect","width":160,"height":160}},
+      "note": "Same skeleton. Fit the 11 px drawing to one pixel. Both reference drawings should match at 24 px."
+    },
+    {
+      "id": "clasp",
+      "group": "status / mixed",
+      "box": [256,256], "step": 16, "size": 12,
+      "paths": [
+        {"d":"M48 112H208V208H48Z"},
+        {"d":"M80 112V84C80 20 176 20 176 84V112","stroke":16,"nativeStroke":21.3333}
+      ],
+      "guides": {
+        "keyline":{"shape":"rect","width":160,"height":192},
+        "points":[[48,112],[208,112],[208,208],[48,208],[80,112],[80,84],[176,84],[176,112]],
+        "handles":[[80,84,80,20],[176,84,176,20]]
+      },
+      "note": "Fit only the arch. Check its opening above the filled body at 12 px."
     }
   ]
 }

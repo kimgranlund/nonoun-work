@@ -1,6 +1,7 @@
 // Offline drawing proof. Input is geometry data only, never arbitrary SVG markup.
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
+import { fromMarkings } from './markings.mjs'
 
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -14,14 +15,29 @@ function tuples(values, count) {
   return values
 }
 
-function specimen({ id, box, size, step, paths, dots = [], guides = {}, note = '', group = '' }) {
-  requireValue(Array.isArray(box) && box.length === 2 && box.every(positive) && positive(size) &&
+function keyline(guide, w, h) {
+  if (!guide) return ''
+  const {shape, width, height} = guide
+  requireValue(positive(width) && positive(height) && ['ellipse','rect'].includes(shape), 'Invalid keyline')
+  const mark = shape === 'ellipse'
+    ? `<ellipse cx="${w/2}" cy="${h/2}" rx="${width/2}" ry="${height/2}"/>`
+    : `<rect x="${(w-width)/2}" y="${(h-height)/2}" width="${width}" height="${height}"/>`
+  return `<g stroke="#58748e" stroke-dasharray="3 3">${mark}</g>`
+}
+
+function specimen({ id, box, size: target, step, paths, dots = [], guides = {}, note = '', group = '' }, reference, size = target) {
+  requireValue(Array.isArray(box) && box.length === 2 && box.every(positive) && positive(target) && positive(size) &&
     positive(step) && Math.max(...box) / step <= 128, 'Invalid dimensions or grid for ' + id)
   const [w, h] = box
-  const width = size * w / h
   const zoom = 184 / Math.max(w, h)
   requireValue(Array.isArray(paths) && paths.length, 'Missing paths for ' + id)
-  const ink = paths.map(({ d, stroke, cap = 'round', join = 'round', rule = 'nonzero' }) => {
+  // Reference and reused sizes keep the base stroke. Enlarge the selected specimen unchanged.
+  const weight = (path, fitted) => fitted ? path.nativeStroke ?? path.stroke : path.stroke
+  const draw = fitted => paths.map(path => {
+    const {d, cap = 'round', join = 'round', rule = 'nonzero'} = path
+    const stroke = weight(path, fitted)
+    if (path.nativeStroke !== undefined)
+      requireValue(positive(path.stroke) && positive(path.nativeStroke), 'Invalid native stroke for ' + id)
     requireValue(typeof d === 'string' && /^[Mm][0-9AaCcHhLlMmQqSsTtVvZzEe.,+\s-]+$/.test(d) &&
       ['round', 'square', 'butt'].includes(cap) && ['round', 'bevel', 'miter'].includes(join) &&
       ['nonzero', 'evenodd'].includes(rule), 'Invalid path data or style for ' + id)
@@ -32,6 +48,7 @@ function specimen({ id, box, size, step, paths, dots = [], guides = {}, note = '
     requireValue(positive(r), 'Invalid dot radius for ' + id)
     return `<circle fill="currentColor" cx="${x}" cy="${y}" r="${r}"/>`
   }).join('')
+  const ink = draw(size === target)
   const line = ([x,y,u,v]) => `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}"/>`
   const dot = (x,y,r) => `<circle cx="${x}" cy="${y}" r="${r / zoom}"/>`
   const axes = [line([w/2,0,w/2,h]),line([0,h/2,w,h/2])]
@@ -40,18 +57,28 @@ function specimen({ id, box, size, step, paths, dots = [], guides = {}, note = '
   for (let i = 0; i <= h / step; i++) grid.push(line([0,i*step,w,i*step]))
   const guidesSVG = `<g fill="none" stroke-width="${1/zoom}">
     <g stroke="#deded9">${grid.join('')}</g><g stroke="#a1acb7">${axes.join('')}</g>
+    ${keyline(guides.keyline,w,h)}
     <g opacity=".8">${ink}</g>
     <g stroke="#da460b" fill="#fff">${tuples(guides.handles ?? [], 4).map(p => line(p)+dot(p[2],p[3],2)).join('')}</g>
     <g stroke="#2365bc" fill="#fff">${tuples(guides.radii ?? [], 4).map(p => line(p)+dot(p[0],p[1],2)).join('')}
     ${tuples(guides.points ?? [], 2).map(([x,y]) => dot(x,y,2.5)).join('')}</g></g>`
   const svg = (content, scale) => `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}" width="${w*scale}" height="${h*scale}">${content}</svg>`
-  const small = svg(ink, size/h)
-  const styles = paths.map(p => p.stroke ? p.stroke + ' stroke' : 'solid')
+  const pair = (art, px, label) => {
+    const width = px * w / h
+    const small = svg(art, px/h)
+    return `<div class="pair native" style="--dx:${(width%2)/2}px;--dy:${(px%2)/2}px"><div>${small}</div><div>${small}</div></div>
+      <p>${label} · ${+width.toFixed(2)} × ${px} CSS px</p>`
+  }
+  const styles = paths.map(path => {
+    const stroke = weight(path, size === target)
+    return stroke ? stroke + ' units → ' + +(stroke*size/h).toFixed(3) + ' px' : 'solid'
+  })
+  const caption = note && size !== target ? `Target note (${target} px) · ${note}` : note
   const html = `<article><small>${escape(group)}</small><h2>${escape(id)}</h2>
-    <div class="pair native" style="--dx:${(width%2)/2}px;--dy:${(size%2)/2}px"><div>${small}</div><div>${small}</div></div>
-    <p>${+width.toFixed(2)} × ${size} CSS px</p>
+    ${pair(ink, size, size === target ? 'Target' : 'Reuse')}
+    ${reference ? pair(draw(false), reference, 'Reference') : ''}
     <div class="pair large"><div>${svg(guidesSVG,zoom)}</div><div>${svg(ink,zoom)}</div></div>
-    <p>${w} × ${h} · grid ${step} · ${[...new Set(styles)].join(' + ')}</p>${escape(note)}</article>`
+    <p>${w} × ${h} · grid ${step} · ${[...new Set(styles)].join(' + ')}</p>${escape(caption)}</article>`
   return { html, ink, svg, zoom, box, size }
 }
 
@@ -66,10 +93,13 @@ function compare([a, b], ids) {
 }
 
 const { positionals: [input, ...ids], values } = parseArgs({
-  allowPositionals:true, options:{ overlay:{type:'boolean'} }
+  allowPositionals:true, options:{ overlay:{type:'boolean'}, size:{type:'string'} }
 })
-requireValue(input, 'Usage: node scripts/proof.mjs [--overlay] drawings.json [id ...] > proof.html')
-const { title, icons, credit } = JSON.parse(readFileSync(input, 'utf8'))
+requireValue(input, 'Usage: node scripts/proof.mjs [--overlay] [--size px] drawings.json [id ...] > proof.html')
+const data = JSON.parse(readFileSync(input, 'utf8'))
+const { title, icons, credit, referencePx } = data.name === 'NOISE Markings' ? fromMarkings(data) : data
+const size = values.size === undefined ? undefined : Number(values.size)
+requireValue(referencePx === undefined || positive(referencePx), 'Invalid reference size')
 requireValue(typeof title === 'string' && Array.isArray(icons) && icons.length, 'Expected title and icons')
 const byId = new Map()
 for (const icon of icons) {
@@ -79,7 +109,7 @@ for (const icon of icons) {
 const selection = ids.length ? ids : [...byId.keys()]
 const proofs = selection.map(id => {
   requireValue(byId.has(id), 'Unknown ID ' + id)
-  return specimen(byId.get(id))
+  return specimen(byId.get(id), referencePx, size)
 })
 const rows = proofs.map(p => p.html)
 if (values.overlay) rows.push(compare(proofs,ids))
@@ -99,6 +129,6 @@ p,small{font:13px/20px ui-monospace,monospace}small{letter-spacing:.12em;text-tr
 @media(max-width:460px){body{margin:12px}h1{line-height:34px}.large{grid-template-columns:1fr}}
 @media print{article{break-inside:avoid}.native{print-color-adjust:exact}}
 </style><h1>${escape(title)}</h1>
-<p>Inspect at 100% · actual size on light and dark, then construction and ink.<br>
-Blue marks anchors and radii. Orange marks Bézier handles. Only supplied guides appear.</p>
+<p>Inspect at 100% · light and dark at the labelled sizes. Enlargements preserve the first row’s weight.<br>
+Blue marks anchors and radii. Orange marks Bézier handles. Dashed lines show supplied keylines.</p>
 <main>${rows.join('\n')}</main>${credit ? `<footer><p>${escape(credit)}</p></footer>` : ''}</html>`)

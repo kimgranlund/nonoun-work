@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "family": "Instrument teaching set",
-  "revision": "1",
+  "revision": "2",
   "status": "draft",
   "source": {
     "registry": "catalogue.json",
-    "revision": "1",
+    "revision": "2",
     "licence": "",
     "owner": "Design skill example"
   },
   "observations": [
-    "At their recorded sizes, the 16-unit stroke paints at 1 CSS px for Undo and 1.125 CSS px for Patch.",
-    "The heavy return deliberately changes the stroke to 24 units.",
+    "At 18 CSS px, Patch keeps 1.125 px. Connector uses one pixel and returns to the base stroke in a 16 px field.",
+    "The heavy return and unfitted caret isolate weight. In the 24 px reference both carets coincide.",
     "Role defaults below are proposed for this exercise."
   ],
   "referenceRow": {
@@ -29,7 +29,19 @@
     ],
     "step": 16,
     "keylines": {
-      "connectorOuterDiameter": 224
+      "connectorOuterDiameter": 224,
+      "action": [
+        160,
+        160
+      ],
+      "circle": [
+        216,
+        216
+      ],
+      "clasp": [
+        160,
+        192
+      ]
     },
     "alignment": "Keep mirrored actions on one axis.",
     "type": "Use the actual toolbar label and baseline.",
@@ -60,6 +72,13 @@
       "default": "static",
       "reduced": "static",
       "print": "static"
+    },
+    "sizing": {
+      "referencePx": 24,
+      "strokeUnit": "viewBox units",
+      "selection": "Use nativeStroke only at the named CSS height. Apply it to each designated outline path.",
+      "dotRadius": "Use the third coordinate of each proof dot, independent of width.",
+      "fallback": "Keep the base stroke for reference and reuse. Keep solids filled."
     }
   },
   "roles": [
@@ -94,6 +113,26 @@
       "detail": "glyph",
       "mark": "solid",
       "rule": "Only Play is available as a solid reference. Confirm a second example before generalising."
+    },
+    {
+      "id": "select",
+      "master": "select-11",
+      "neighbours": [
+        "caret"
+      ],
+      "detail": "glyph",
+      "mark": "monoline",
+      "rule": "Compare to the unfitted control at 11 px."
+    },
+    {
+      "id": "status",
+      "master": "mixed-12",
+      "neighbours": [
+        "clasp"
+      ],
+      "detail": "glyph",
+      "mark": "mixed",
+      "rule": "Apply the fitted stroke only to the arch."
     }
   ],
   "masters": [
@@ -123,6 +162,29 @@
         16
       ],
       "stroke": null
+    },
+    {
+      "id": "select-11",
+      "sizePx": 11,
+      "box": [
+        256,
+        256
+      ],
+      "stroke": 16,
+      "nativeStroke": 23.2727
+    },
+    {
+      "id": "mixed-12",
+      "sizePx": 12,
+      "box": [
+        256,
+        256
+      ],
+      "stroke": null,
+      "arch": {
+        "stroke": 16,
+        "nativeStroke": 21.3333
+      }
     }
   ],
   "axes": [
@@ -131,6 +193,8 @@
       "mode": "discrete",
       "unit": "CSS px",
       "values": [
+        11,
+        12,
         16,
         18
       ]
@@ -146,6 +210,17 @@
       "id": "undo-heavy",
       "rule": "stroke",
       "reason": "Diagnostic comparison only. Exclude from the reference row."
+    },
+    {
+      "id": "connector",
+      "rule": "stroke",
+      "nativeStroke": 14.2222,
+      "reason": "Keep the fitted ring clear at 18 px."
+    },
+    {
+      "id": "caret-base",
+      "rule": "stroke",
+      "reason": "Reference-only control for the fitted caret."
     }
   ],
   "checks": [
@@ -190,7 +265,10 @@
     "reducedMotion": "",
     "mark": "",
     "durationMs": null,
-    "interruption": ""
+    "interruption": "",
+    "reusePx": [],
+    "opticalOverrides": [],
+    "adoption": []
   },
   "taxonomy": {
     "detail": [
@@ -199,7 +277,8 @@
     ],
     "mark": [
       "monoline",
-      "solid"
+      "solid",
+      "mixed"
     ],
     "colour": [
       "one ink"
@@ -244,10 +323,13 @@
     {
       "passName": "Size and variation",
       "compare": [
-        "undo",
-        "patch"
+        "caret-base",
+        "caret",
+        "connector",
+        "patch",
+        "clasp"
       ],
-      "check": "Calculate line weight in CSS pixels for both sizes."
+      "check": "Compare fitted and base strokes, then repeat Connector at 16 px. Inspect the mixed arch independently."
     }
   ]
 }

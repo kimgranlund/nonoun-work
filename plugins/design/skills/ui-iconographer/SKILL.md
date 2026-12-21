@@ -1,6 +1,6 @@
 ---
 name: ui-iconographer
-description: Draw, refine, audit and document custom UI icons as a coherent family. Use for icon family specifications, authoring briefs, detail scales, SVG glyphs, toolbar or navigation symbols, optically uneven weight, fuzzy small icons, Bézier construction, spacing against type, icon proof sheets and design-system icon registries. Route logo strategy, stock icon lookup and button behaviour alone elsewhere.
+description: Draw, refine, audit and document custom UI icons as a coherent family. Use for icon family specifications, authoring briefs, detail scales, SVG glyphs, toolbar or navigation symbols, optical sizing, uneven weight, fuzzy small icons, Bézier construction, spacing against type, icon proof sheets and design-system icon registries. Route logo strategy, stock icon lookup and button behaviour alone elsewhere.
 ---
 
 # UI Iconographer
@@ -31,7 +31,8 @@ Read [Drawing and spacing](references/drawing.md) for construction, optical corr
 1. Begin with the skeleton and largest counter. Remove details until one more removal would change the meaning. Test the silhouette without its label. For alternatives vary a specific idea, such as an open return versus a closed loop.
 2. Set the straight stems and reference curves together. Construct paired icons from shared geometry. Match negative space, terminals, tangents and apparent weight. Keep deliberate irregularities that clarify the subject.
 3. Fit long runs at the critical output size. Preserve axes, curve tension and working gaps. Compare sidebearings against real type and the adjacent control. Keep hit area, layout box and painted bounds distinct.
-4. If a symbol fails small, simplify a size-specific drawing before thickening the entire family. Record where the alternate takes over.
+4. Separate the family reference from each optical size. Compare the same drawing at a common height, in its smallest real slot and wherever another control reuses it. Record which paths change weight, which keep the original and how the renderer selects them. See [sizing a master](references/drawing.md#size-a-master-for-a-real-slot).
+5. If a symbol fails small, simplify a size-specific drawing before thickening the entire family. Record where the alternate takes over.
 
 ## Prove the change
 
@@ -43,7 +44,7 @@ Read [Drawing and spacing](references/drawing.md) for construction, optical corr
 For an offline proof, run the following from the skill directory with Node.js. Replace the example input with the project's own drawings using the [proof format](references/proof.md).
 
 ```sh
-node scripts/proof.mjs references/noise-icons/catalogue.json undo redo patch > /tmp/icon-proof.html
+node scripts/proof.mjs references/noise-icons/catalogue.json caret-base caret connector patch clasp > /tmp/icon-proof.html
 node scripts/proof.mjs --overlay references/noise-icons/catalogue.json undo-heavy undo > /tmp/icon-diff.html
 ```
 

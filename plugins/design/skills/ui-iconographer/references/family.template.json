@@ -47,6 +47,13 @@
       "default": "static",
       "reduced": "",
       "print": ""
+    },
+    "sizing": {
+      "referencePx": null,
+      "strokeUnit": "",
+      "selection": "",
+      "dotRadius": "",
+      "fallback": ""
     }
   },
   "roles": [],
@@ -86,7 +93,10 @@
     "reducedMotion": "",
     "mark": "",
     "durationMs": null,
-    "interruption": ""
+    "interruption": "",
+    "reusePx": [],
+    "opticalOverrides": [],
+    "adoption": []
   },
   "taxonomy": {
     "detail": [],

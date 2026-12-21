@@ -15,6 +15,12 @@ Use the existing project contract. If there is none, start with the [family temp
 
 Keep adoption and approval separate. Preserve old names through explicit aliases until consumers migrate. Store the drawing once. Derive sprites, path helpers, CSS masks, documentation, manifests and downloads from it. If a source cannot be shared, pin the version and compare generated outputs on rebuild. Keep proof-only handles out of exported artwork. Retain an existing native box for a solid symbol if normalising would alter its fit.
 
+## Verify the selected drawing
+
+Record the decision relative to a named baseline. A retained guide outline can still require a change to an older app. Keep the review result, source revision, delivery status and per-consumer verification separate. Count spare definitions, later additions and brand marks explicitly. Update tests that intentionally recorded earlier differences as each surface adopts the approved drawing.
+
+Compare the actual resolved paths in paint order, viewBox and transforms, stroke per path, pin radii, fills and joins. Check a target-size download against the catalogue tile and the reference against its own expected weight. Compare a reused slot too. A shared ID alone cannot establish parity. In a scratch fixture, restore an old weight or scale a solid twice and confirm the test fails.
+
 ## Production checks
 
 1. Compare registry IDs with live uses and downloadable files in both directions. Reject duplicate IDs, alias cycles, missing paths, undocumented overrides and stale generated output. Mark deliberately unused drawings.

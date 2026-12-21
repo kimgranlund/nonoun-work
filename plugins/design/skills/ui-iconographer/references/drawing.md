@@ -22,6 +22,16 @@ Start with the family's nominal stroke. Check painted edges as well as centre li
 
 A diagonal crossing, crowded dot, tight turn or doubled contour can make a light stroke look heavy. Look for stacked copies, a fill under a stroke, inherited CSS, transformed groups, non-scaling strokes, a mask cropped to its ink or an icon font at another weight. Isolate one stem and measure it against the neighbour before changing the master. For filled symbols compare mass, internal gaps and the space outside the silhouette. Aim for the same rhythm. Equal ink coverage across unrelated symbols can spoil recognition.
 
+## Size a master for a real slot
+
+Make three comparisons before changing the family.
+
+1. **Common reference.** Hold the drawing height, backdrop, origin and nominal weight constant within a class. Compare perceived footprint, white channels, terminals and balance. Keep exceptional fills or heavier roles identified. A centred keyline is a target for apparent extent. Allow the tips and curves to cross it when that improves the match.
+2. **Intended use.** Measure the actual SVG or mask viewport inside the slot. Separate the hit area, available space and painted bounds. For a uniformly scaled box of height H drawn at h CSS pixels, a target width t CSS pixels takes `w = t × H / h` source units. Use the effective scale if the width constrains the fit. For example, 1.25 px on a 24-unit box at 20 px takes 1.5 units. Set t from successful neighbours. One pixel is only one possible choice. Select the master by displayed CSS size. Use device density to inspect the result.
+3. **Reuse.** Place the icon in a different actual consumer. Resolve its size rule again. Compare the expected base weight, a fitted weight and a redrawn contour where necessary. Keep positions stable when a state changes. Record any change of silhouette or negative space as an optical master. A change of ink at fixed spacing can be recorded separately as a grade.
+
+For mixed artwork, fit only the designated paths. Judge filled silhouettes by their edges, mass and channels. Check dot centres and radii independently. A smaller stroke can open a counter while oversized pins still clog it. Where a line touches a ring, preserve the tangent and paint order. Inspect joins after rounding coordinates and after export. Enlarge the selected instance with its weights frozen so the diagnostic view cannot accidentally select another master.
+
 ## Fit the rendered pixels
 
 For a uniformly scaled drawing, let s be displayed CSS width divided by viewBox width, multiplied by device pixel ratio. Include any extra transform. For aspect-preserving fit use the limiting dimension and include the resulting inset. A stroke w paints w × s device pixels. The centre of an axis at x lands at origin + x × s in device pixels. Include fractional layout positions, translations and zoom. Check the rendered transform for nested and non-uniform scales.

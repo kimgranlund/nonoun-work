@@ -12,6 +12,7 @@ Use one brief per meaning. Link the project record, keep only applicable fields 
 
 - Choose [detail level], [mark], [colour and layer order], [projection], [composition] and [material].
 - Use [box, keyline, grid, angles and pivot]. Preserve [stem or solid weight, terminals, joins, radii and tangents].
+- Compare at [common reference size], [intended drawing size] and [other uses]. Record [base and fitted stroke in source units], [effective CSS width], [dot radius] and [fill exceptions]. Name the fallback when the same icon moves to another slot.
 - Leave [minimum counter, aperture and sidebearings]. Apply [optical adjustments by size and polarity].
 - Define [direction and RTL behaviour]. For motion record [trigger, start and end states, duration, interruption, reduced motion and print fallback].
 - Override [specific inherited rule] because [reason]. Attach [evidence] and record [scope and review status].

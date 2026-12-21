@@ -50,6 +50,7 @@ Use the [brief template](brief.template.md) for a handoff. For a structured reco
 
 - Record stable drawing IDs in `referenceRow`. A drawing can exercise more than one feature. Leave unavailable anchors empty.
 - List the family's permitted choices in `taxonomy`. Use `roles` for recurring combinations and `masters` for source drawings at specific sizes. Record supported ranges or discrete choices in `axes`. Declare units for each.
+- In `defaults.sizing` describe the comparison size, stroke units, selection rule, dot sizes and fallback. List actual SVG dimensions in `slotPx`, hit area in `targetPx` and other display sizes in `reusePx`. In `opticalOverrides` record the affected part, size, value, unit and reason. Pin a before/after reference. Track each consumer’s revision and verification separately in `adoption`.
 - In `exceptions` name the affected drawing, the rule it departs from and why. Keep proof evidence and the decision status with each change. When the family revision changes, revisit any entry that inherits a changed rule.
 
 See the [worked record](noise-icons/family.example.json) and [brief for a new addition](noise-icons/study.md#brief-for-a-new-addition). The family record points to drawing IDs. Feed the actual drawing catalogue to the [proof tool](proof.md).
