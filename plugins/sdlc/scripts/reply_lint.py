@@ -11,7 +11,8 @@ is all assistant text between two real user messages. It scores the last N repli
 --before, when given) and prints one line per reply, the per-rule totals, and the per-anchor use counts.
 Read-only, no model call, mechanical checks only: it counts, it never judges quality. Exit 0 on a
 scored run, 2 on a usage error or an unreadable transcript. `selftest` runs a fixture per rule: the bad
-fixture must be flagged (observed red) and its fix must not be (green); exit 0 or 1.
+fixture must be flagged (observed red) and its fix must not be (green). It also scores each example line of
+references/visual-anchors.md for R-6 and requires one row per anchor of the closed set; exit 0 or 1.
 
 The rule text lives in docs/specs/doc-standards/core.md and docs/planning/author-output-block-draft.md
 (section 1 for the text, section 3 for the scoring list). The anchor set is read from the closed set in rule 3 of the shipped
@@ -51,6 +52,8 @@ from pathlib import Path
 VS = '\ufe0f'
 TALK_START, TALK_END = '<!-- sdlc:talk:start -->', '<!-- sdlc:talk:end -->'
 TALK_FILE = Path(os.environ.get('REPLY_LINT_TALK_FILE') or Path(__file__).resolve().parent.parent / 'output-styles' / 'sdlc-feed.md')
+ANCHOR_DOC = Path(__file__).resolve().parent.parent / 'references' / 'visual-anchors.md'
+ANCHOR_HEADER = ('Group', 'Anchor', 'Means', 'Example line')
 CLOSED_SET = re.compile(r'The closed set: (.+?)\.?$', re.M)
 
 
@@ -289,6 +292,37 @@ CASES = {
 }
 
 
+def anchor_table_failures(text):
+    """Check the visual-anchors table: found by its header, each closed-set anchor exactly once, each
+    Example line led by its row's anchor and scoring zero for R-6 on its own. Return (rows, failures)."""
+    lines = text.splitlines()
+    head = [i for i, ln in enumerate(lines) if tuple(c.strip() for c in ln.strip().strip('|').split('|')) == ANCHOR_HEADER]
+    if len(head) != 1:
+        return 0, ['anchor table: %d tables with header %s' % (len(head), ' | '.join(ANCHOR_HEADER))]
+    rows, fails = [], []
+    for ln in lines[head[0] + 2:]:
+        if '|' not in ln:
+            break
+        cells = [c.strip() for c in ln.strip().strip('|').split('|')]
+        if len(cells) != len(ANCHOR_HEADER):
+            fails.append('anchor table: row has %d cells: %s' % (len(cells), ln))
+            continue
+        rows.append(cells)
+    seen = [norm(r[1]) for r in rows]
+    for a in ANCHOR_SET:
+        if seen.count(a) != 1:
+            fails.append('anchor table: %s appears %d times, expected once' % (a, seen.count(a)))
+    fails += ['anchor table: %s is not in the closed set' % a for a in seen if a not in ANCHOR_SET]
+    for _, anchor, _, example in rows:
+        if lead_anchor(norm(example)) != norm(anchor):
+            fails.append('anchor table: %s row example does not open with its anchor: %s' % (anchor, example))
+            continue
+        r6 = score_reply(example)[0]['R-6']
+        if r6:
+            fails.append('anchor table: %s example scores R-6=%d: %s' % (anchor, r6, example))
+    return len(rows), fails
+
+
 def selftest():
     fails = []
 
@@ -311,6 +345,25 @@ def selftest():
                 check(False, 'negative control: %s parsed without error' % name)
             except ValueError:
                 pass
+    # every published anchor example must pass the rule it teaches (R-6), one row per closed-set anchor
+    doc = ANCHOR_DOC.read_text()
+    n, bad = anchor_table_failures(doc)
+    fails += bad
+    check(n == len(ANCHOR_SET), 'anchor table: %d rows, expected %d' % (n, len(ANCHOR_SET)))
+    print('anchor examples: %d rows, %d failing' % (n, len(bad)))
+    # the controls mutate a synthetic table, so rewording a published row cannot break them
+    rows = ['| G | %s | m | %s four plain words here |' % (a, a) for a in ANCHOR_SET]
+    doc = '\n'.join(['| ' + ' | '.join(ANCHOR_HEADER) + ' |', '| --- | --- | --- | --- |', *rows]) + '\n'
+    check(anchor_table_failures(doc) == (len(ANCHOR_SET), []), 'synthetic anchor table flagged: %s' % anchor_table_failures(doc)[1])
+    a, first = ANCHOR_SET[0], rows[0]
+    for what, mutant, want in (
+            ('short example', doc.replace(first, '| G | %s | m | %s done |' % (a, a)), '%s example scores R-6=1: %s done' % (a, a)),
+            ('duplicate row', doc.replace(first, first + '\n' + first), '%s appears 2 times' % a),
+            ('missing row', doc.replace(first + '\n', ''), '%s appears 0 times' % a),
+            ('wrong lead anchor', doc.replace(first, first.replace('%s four' % a, '%s four' % ANCHOR_SET[1])), 'does not open with its anchor'),
+            ('no header', doc.replace('| Example line |', '| Example |'), '0 tables with header')):
+        got = anchor_table_failures(mutant)[1]
+        check(mutant != doc and len(got) == 1 and want in got[0], 'negative control: anchor table %s: got %s' % (what, got))
     c, _, _ = score_reply(CLEAN)
     check(not any(c.values()), 'clean fixture flagged: %s' % {r: v for r, v in c.items() if v})
     for rule, (bad, good) in CASES.items():

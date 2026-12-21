@@ -9,20 +9,20 @@ An example line for each anchor of the closed emoji set the `sdlc` session agent
 | State | 🔴 | blocked, cannot proceed | 🔴 gate timed out, rc 3 |
 | State | ⏳ | waiting on a role, gate or person | ⏳ verifier L2 running 11 minutes |
 | Direction | 👉 | the one next action | 👉 Run `check.sh` |
-| Direction | ❓ | a decision for the user | ❓ Push main fast-forward? |
+| Direction | ❓ | a decision for the user | ❓ Push main fast-forward to origin now? |
 | Direction | 🔁 | retry, replan or second round | 🔁 verifier round 2 after one fix |
 | Event | 🏆 | a win: a measure moved the right way or a goal was met | 🏆 K-002 lost minutes 1364.7 to 0 |
-| Event | 🚀 | shipped: released, pushed or published | 🚀 v0.22.4 published |
-| Event | 🔀 | merged into main or an integration branch | 🔀 wave 38 merged |
-| Event | 🎫 | a ticket filed | 🎫 T-0466 filed |
-| Event | 🧹 | cleanup done, lanes or branches removed | 🧹 6 lanes archived |
+| Event | 🚀 | shipped: released, pushed or published | 🚀 v0.22.4 published to the marketplace |
+| Event | 🔀 | merged into main or an integration branch | 🔀 wave 38 merged into main, checks green |
+| Event | 🎫 | a ticket filed | 🎫 T-0466 filed for the flaky gate |
+| Event | 🧹 | cleanup done, lanes or branches removed | 🧹 6 lanes archived after the merge |
 | Guard | ⚠️ | a likely problem, with its likely cost | ⚠️ gate lock may time out again |
 | Guard | 🛑 | stopped on purpose by a rule or cap, state written | 🛑 budget cap reached at $7.94 |
 | Guard | 🐛 | a defect or failing check found | 🐛 selftest flakes under peer load |
 | Guard | 🔑 | needs the user's authorization | 🔑 publish needs your go |
 | Measure | 📊 | a metric reading | 📊 K-005 first pass 89 of 123 |
-| Measure | 💰 | cost or budget | 💰 $5.99 of $10 |
-| Measure | ⏱️ | duration or time estimate | ⏱️ about 15 minutes |
+| Measure | 💰 | cost or budget | 💰 $5.99 of $10 budget spent so far |
+| Measure | ⏱️ | duration or time estimate | ⏱️ about 15 minutes left on the gate |
 | Measure | 🧪 | an experiment, replay or A/B | 🧪 overlay A/B: no change |
 
 ## Rules

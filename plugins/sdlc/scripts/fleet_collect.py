@@ -43,9 +43,10 @@ Prints one JSON object on stdout and a `runs: ...` line on stderr. Keys:
                   size_kb_known, items[] {path, size}
   ci              "skipped" without --gh; with --gh runs, wall_minutes, failed, by_workflow from `gh api`
                   (run wall time is updated_at minus run_started_at), or {"error": ...}. Each workflow also
-                  carries by_event {event: runs}, and over the last 7 days (`window_days` of the fetch, at most
-                  7 are counted) push_runs_7d, pull_request_runs_7d, and push_dup_7d (push runs whose head_sha
-                  also has a pull_request run of the same workflow).
+                  carries by_event {event: runs}, and over the last 7 days before the cutoff, --until or now when
+                  that is earlier (`window_days` of the fetch, at most 7 are counted), push_runs_7d, pull_request_runs_7d, and push_dup_7d (push runs whose head_sha
+                  also has a pull_request run of the same workflow). Only runs whose run_started_at is in the
+                  --since/--until window count.
 
 Runs. Every `.sdlc/**/runs.jsonl` under the repo and each worktree (`git worktree list`, plus each folder
 under the worktree root and the legacy roots, wtroot.py) is read and deduplicated by attempt_id (a row with none is deduplicated on its
@@ -922,14 +923,18 @@ def worktree_info(repo, du_timeout=None):
             'items': items[:LIST_CAP]}
 
 
-CI_RECENT_DAYS = 7      # the push-run counts cover this many days back from `now`
+CI_RECENT_DAYS = 7      # the push-run counts cover this many days back from the cutoff
 
 
 def ci_info(repo, window, days, now=None):
     now = now or datetime.datetime.now(UTC)
-    start = window.since or (now - datetime.timedelta(days=days))
+    cutoff = min(window.until, now) if window.until else now
+    start = window.since or (cutoff - datetime.timedelta(days=days))
+    # UTC days, a superset of the window; the end keeps later runs from pushing old ones past gh's result cap
+    created = start.astimezone(UTC).strftime('%Y-%m-%d')
+    created = '%s..%s' % (created, window.until.astimezone(UTC).strftime('%Y-%m-%d')) if window.until else '>=' + created
     cmd = [GH_CMD, 'api', '-X', 'GET', 'repos/{owner}/{repo}/actions/runs', '-f', 'per_page=100',
-           '-f', 'created=>=' + start.strftime('%Y-%m-%d'), '--paginate', '--jq',
+           '-f', 'created=' + created, '--paginate', '--jq',
            '.workflow_runs[] | {name, event, head_sha, conclusion, run_started_at, updated_at} | @json']
     r = run_bounded(cmd, GH_TIMEOUT, cwd=repo)
     if r.timed_out:
@@ -937,14 +942,14 @@ def ci_info(repo, window, days, now=None):
     if not r.ok:
         return {'error': (r.err.strip().splitlines() or ['gh failed'])[0][:200]}
     by, total, failed, wall = {}, 0, 0, 0.0
-    recent_from = now - datetime.timedelta(days=CI_RECENT_DAYS)
+    recent_from = cutoff - datetime.timedelta(days=CI_RECENT_DAYS)
     pr_shas, pushes, pr_recent = {}, {}, {}
     for line in r.out.splitlines():
         try:
             run = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(run, dict):
+        if not isinstance(run, dict) or not window.has(run.get('run_started_at')):
             continue
         a, b = parse_ts(run.get('run_started_at')), parse_ts(run.get('updated_at'))
         mins = max((b - a).total_seconds() / 60.0, 0.0) if a and b else 0.0
@@ -975,7 +980,7 @@ def ci_info(repo, window, days, now=None):
                   'push_runs_7d': len(shas), 'pull_request_runs_7d': pr_recent.get(k, 0),
                   'push_dup_7d': sum(1 for h in shas if h and h in pr_shas.get(k, ()))}
     return {'since': start.strftime('%Y-%m-%d'),
-            'window_days': min(CI_RECENT_DAYS, max(0, int((now - start).total_seconds() // 86400))),
+            'window_days': min(CI_RECENT_DAYS, max(0, int((cutoff - start).total_seconds() // 86400))),
             'runs': total, 'wall_minutes': round(wall, 1), 'failed': failed, 'by_workflow': out}
 
 
@@ -1603,6 +1608,49 @@ def selftest():
         ok('ci: push runs over the last 7 days, and the ones duplicating a pull_request run',
            ci['by_workflow']['CI']['push_runs_7d'] == 2 and ci['by_workflow']['CI']['pull_request_runs_7d'] == 1
            and ci['by_workflow']['CI']['push_dup_7d'] == 1 and ci['by_workflow']['Deploy']['push_dup_7d'] == 0)
+        # an ended window reports the same numbers whatever ran later and whenever it is asked (T-1189)
+        real_run, asked = run_bounded, []
+
+        def ci_at(rows, clock='2026-12-08T00:00:00Z', days=14, **bounds):
+            """ci_info over rows (event, conclusion, started) of one workflow and one sha, each lasting 10 minutes."""
+            text = '\n'.join(json.dumps({'name': 'Build', 'event': e, 'head_sha': 'aaa', 'conclusion': c, 'run_started_at': t,
+                                         'updated_at': (parse_ts(t) + datetime.timedelta(minutes=10)).isoformat()})
+                             for e, c, t in rows)
+            globals()['run_bounded'] = lambda cmd, *_a, **_k: asked.append(cmd) or Ran(0, text)
+            try:
+                return ci_info(repo, Window(**bounds), days, now=parse_ts(clock))
+            finally:
+                globals()['run_bounded'] = real_run
+
+        first, late = ('push', 'success', '2026-12-01T02:00:00Z'), ('pull_request', 'failure', '2026-12-03T02:00:00Z')
+        bare = {'since': '2026-12-01', 'until': '2026-12-02'}
+        want = {'since': '2026-12-01', 'window_days': 2, 'runs': 1, 'wall_minutes': 10.0, 'failed': 0, 'by_workflow': {
+            'Build': {'runs': 1, 'wall_minutes': 10.0, 'failed': 0, 'by_event': {'push': 1}, 'push_runs_7d': 1,
+                      'pull_request_runs_7d': 0, 'push_dup_7d': 0}}}
+        for clock in ('2026-12-08T00:00:00Z', '2026-12-22T00:00:00Z'):
+            for rows, why in (([first], 'alone'), ([first, late], 'with a later failed pull_request run')):
+                ok('ci window: the December 1 push %s, asked on %s' % (why, clock[:10]), ci_at(rows, clock, **bare) == want)
+        midnight, last = ('push', 'failure', '2026-12-03T00:00:00Z'), ('push', 'failure', '2026-12-02T23:59:59Z')
+        ok('ci window: midnight after a bare end date is out', ci_at([first, midnight], **bare) == want)
+        ok('ci window: a run before the start is out', ci_at([first, ('push', 'failure', '2026-11-30T23:59:59Z')], **bare) == want)
+        got = ci_at([first, last], **bare)
+        ok('ci window: a failure in the last second of a bare end date counts',
+           (got['runs'], got['failed'], got['wall_minutes'], got['by_workflow']['Build']['push_runs_7d']) == (2, 1, 20.0, 2))
+        noon = {'since': '2026-12-01', 'until': '2026-12-02T12:00:00Z'}
+        got = ci_at([first, ('push', 'failure', '2026-12-02T12:00:00Z'), ('push', 'failure', '2026-12-02T12:00:01Z')], **noon)
+        ok('ci window: the exact end instant counts and the next second does not', (got['runs'], got['failed']) == (2, 1))
+        got = [ci_at([first, ('push', 'success', '2026-11-25T23:59:59Z')], clock, until='2026-12-02')
+               for clock in ('2026-12-08T00:00:00Z', '2026-12-22T00:00:00Z')]
+        ok('ci window: with only an end, the default start and the 7 days count back from the end',
+           got[0] == got[1] and (got[0]['since'], got[0]['window_days'], got[0]['runs']) == ('2026-11-19', 7, 2)
+           and got[0]['by_workflow']['Build']['push_runs_7d'] == 1)
+        got = ci_at([first], until='2026-12-31')
+        ok('ci window: an end still ahead counts back from now', (got['since'], got['window_days']) == ('2026-11-24', 7))
+        ci_at([first], since='2026-12-01', until='2026-12-02T23:30:00-05:00')
+        ok('ci window: gh is asked for no run created after the end, in UTC days',
+           'created=2026-12-01..2026-12-03' in asked[-1])
+        ci_at([first], since='2026-12-01')
+        ok('ci window: with no end gh is asked for every run since the start', 'created=>=2026-12-01' in asked[-1])
         globals()['GH_CMD'] = os.path.join(tmp, 'bin', 'no-such-gh')
         ok('ci: a missing gh is an error object', 'error' in ci_info(repo, Window(), 7))
         globals()['GH_CMD'] = saved[3]
