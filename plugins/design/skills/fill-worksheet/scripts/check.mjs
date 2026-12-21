@@ -827,10 +827,13 @@ const CHECKS = [
           if (further !== 'shown') return further === 'hidden' ? 'title hidden after a scroll' : further + ' after a further scroll'
           const apart = await button(p, 'p18').evaluate((b) => Math.abs(b.getBoundingClientRect().top - b.querySelector('.fw-index-tip').getBoundingClientRect().top))
           if (apart > 1) return 'title left behind by its button'
-          // out of the index's view and back, with the focus still there
+          // out of the index's view and back in a lower window, with the focus still there
+          await p.setViewportSize({ width: 1440, height: 600 })
           const y = await index.evaluate((n) => { const at = n.scrollTop; n.scrollTop = 0; return at }); await p.evaluate(() => scrollTo(0, 0))
           const away = await seen(p, 'p18'), out = await topOf(p, 'p18') >= await index.evaluate((n) => Math.min(innerHeight, n.getBoundingClientRect().bottom))
-          if (out && away !== 'hidden') return 'title without its button'
+          if (!out) return 'the button never left the view'
+          if (away !== 'hidden') return 'title without its button'
+          await p.setViewportSize({ width: 1440, height: 900 })
           await index.evaluate((n, at) => { n.scrollTop = at }, y); if (await seen(p, 'p18') !== 'shown') return 'title did not come back with its button'
           await p.keyboard.press('Escape'); if (await seen(p, 'p18') !== 'hidden') return 'open after Escape'
           if (!await scrolled(p, 'p18', -20)) return 'no scroll after Escape'
