@@ -96,6 +96,10 @@ the shared ordering rule for which result is newest (builder, verifier, planner)
 
 It also owns the records dir rule (T-0540): `records_dir(task_dir)` returns `<nearest .sdlc>/runtime/tasks/<folder name without leading dots>/`, where role results, step dirs, attempts, dispatch files, `runs.jsonl`, `base-sha`, `red-checkpoint.jsonl` and `budget-ack.md` live, local and ignored (`runtime/.gitignore` holds `*`). A step dir maps to `records_dir(parent)/step-<n>/`; a task folder that already holds records (legacy) keeps them in place. The key drops the leading dot, so a close rename does not move the records. `order.py records-dir <dir>` prints it, `order.py task-dir <path>` maps back, and `scripts/records.sh` holds the same rule for bash.
 
+## `scripts/task_paths.py` (T-1190)
+
+The read-only path resolver of the `/ask` and `/dig` skills, on top of `roots.resolve`, `tickets.parse` and `order.py`. `sweep [--scope PATH]` lists the handoff of each open ticket and plain task, the newest result per role in that task's records dir and live step dirs, and the notes file; `tickets.py blockers` still answers only for blocked and deferred tickets. `dig [PATH] [--question TEXT]` reuses a task handoff or proposes a free task folder for a source path or a text question, and exits 1 when no question is resolved. The module docstring owns the output format and the lookup errors. `check.sh` runs `selftest ask` and `selftest dig`.
+
 ## `scripts/footprint.py`
 
 measures a ticket folder: files, bytes, `.md` bytes, steps (`step-<n>` dirs, superseded dirs excluded), planner bytes, and role runs from every `runs.jsonl` by role and level. `check --max-files N --max-bytes N` exits 1 and names the exceeded limit. It is read-only on ticket folders, and `check.sh` runs its selftest.

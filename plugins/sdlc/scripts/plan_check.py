@@ -20,12 +20,13 @@ cap-sum, executor-unknown, verifier-seat, review-missing, upsert-shape, upsert-s
 three warnings (l1-unverified, kpi-drift, kpi-unresolved). `--run` adds no-approval, the check that applies only before execution starts. The
 text is never unwrapped, since a plan doc holds a fenced Goal line. The selftest prints one `ok: plan: <rule> ...` line per case.
 A clarify block (kind `clarify`, the output of the clarify skill) is a task handoff with `## Goal` and `## Intent`; it is never unwrapped,
-since it holds backticks. One non-empty line starting `already scoped: `, `follow-up: ` or `stopped: ` is a pass-through and passes. Eleven
-rules: clarify-goal, clarify-non-goals (inline text or `- ` lines), clarify-level (`Level: L1` to `L4`), clarify-done (every `Done when:`
-item holds a backticked command, an EARS line `When <trigger>, the <system> MUST <response>`, or `unverifiable: <why>`), clarify-done-defect
+since it holds backticks. One non-empty line starting `already scoped: `, `follow-up: ` or `stopped: ` is a pass-through and passes. Thirteen
+rules: clarify-goal, clarify-ask (a nonblank `Literal ask:` line), clarify-constraints (`## Constraints` holds one rule per line, each with
+an upper-case MUST outside a code span, or a sole `None`), clarify-non-goals (inline text or `- ` lines), clarify-level (`Level: L1` to `L4`),
+clarify-done (every `Done when:` item holds a backticked command, an EARS line `When <trigger>, the <system> MUST <response>`, or `unverifiable: <why>`), clarify-done-defect
 (an item reads its own verifier result, names a fixed sha, or needs a live run), clarify-pass-through (a pass-through line followed by more
-text), clarify-hedge (a CLARIFY_HEDGE word in the Goal or a Do step), clarify-delta (a `Deltas:` item is not one of the three forms
-`-> defaulted:`, `-> answered:`, `-> gap (gap: ...; default: ...)` with a CLARIFY_TYPES type), clarify-do-verb (no numbered Do step, or one
+text), clarify-hedge (a CLARIFY_HEDGE word in the Goal or a Do step), clarify-delta (no
+`Deltas:` line with `- ` lines or a sole `None`, or an item that is not one of the three forms `-> defaulted:`, `-> answered:`, `-> gap (gap: ...; default: ...)` with a CLARIFY_TYPES type), clarify-do-verb (no numbered Do step, or one
 whose first word is not in CLARIFY_VERBS), clarify-rfc2119 (an upper-case RFC 2119 keyword in Goal or Intent outside `Literal ask:` and EARS
 items, or a lower-case must, shall or should in `## Constraints`), and clarify-default-source (a defaulted delta without `[U]` and
 `(source: ...)`). Two warnings: clarify-goal-length (over 2 sentences or 50 words) and clarify-glossary (an unapproved alias from
@@ -940,6 +941,8 @@ CLARIFY_DELTA = (re.compile(rf'^- (?:{_CT}): \S.*? -> defaulted: \S.*$'),
 CLARIFY_SOURCE = re.compile(r'\(source: [^)]*\S[^)]*\)')
 CLARIFY_EARS = re.compile(r'^When\b[^,]*\S,\s+the\s+\S.*?\sMUST\s+\S')
 CLARIFY_RFC_UPPER = re.compile(r'\b(?:MUST|SHALL|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL)\b')
+CLARIFY_MUST = re.compile(r'(?<![\w-])MUST(?![\w-])')
+CLARIFY_CODE = re.compile(r'(`+).+?\1')
 CLARIFY_RFC_LOWER = re.compile(r'\b(?:must|shall|should)\b')
 CLARIFY_GLOSSARY = 'docs/references/glossary.md'
 
@@ -1047,6 +1050,9 @@ def check_clarify(text, glossary=None):
         fails.append(('clarify-goal', '`## Goal` is missing or empty'))
     goal = (goal or '').strip()
     intent = clarify_section(text, 'Intent') or ''
+    ask = clarify_block(intent, 'Literal ask', r'(?!)')
+    if not ask or not ask[0].strip(' \t"\'`\u201c\u201d\u2018\u2019'):
+        fails.append(('clarify-ask', '`## Intent` has no `Literal ask:` line with the ask quoted on it'))
     nong = clarify_block(intent, 'Non-goals', r'^[ \t]*-[ \t]+\S')
     if not nong or not (nong[0] or nong[1]):
         fails.append(('clarify-non-goals', '`## Intent` has no `Non-goals:` line with text or `- ` lines under it'))
@@ -1068,8 +1074,12 @@ def check_clarify(text, glossary=None):
         if why:
             fails.append(('clarify-done-defect', f'Done when item {why}: {it[:80]}'))
     deltas = clarify_block(intent, 'Deltas', r'^[ \t]*-[ \t]')
-    if deltas:
-        if deltas[0] and deltas[0].lower() != 'none':
+    if not deltas or not (deltas[0] or deltas[1]):
+        fails.append(('clarify-delta', '`## Intent` has no `Deltas:` line with `- ` lines under it or `None` on it'))
+    else:
+        if deltas[0].lower() == 'none' and deltas[1]:
+            fails.append(('clarify-delta', '`Deltas: None` stands alone; drop the None or the `- ` lines under it'))
+        elif deltas[0] and deltas[0].lower() != 'none':
             fails.append(('clarify-delta', f'`Deltas:` takes `- ` lines, not inline text: {deltas[0][:80]}'))
         for d in deltas[1]:
             if not any(p.match(d) for p in CLARIFY_DELTA):
@@ -1098,8 +1108,13 @@ def check_clarify(text, glossary=None):
         hit = CLARIFY_RFC_UPPER.search(no_code(ln))
         if hit:
             fails.append(('clarify-rfc2119', f'{where} holds the RFC 2119 keyword {hit.group(0)} outside Literal ask and EARS: {ln.strip()[:80]}'))
-    for ln in (clarify_section(text, 'Constraints') or '').splitlines():
+    rules = [ln.strip() for ln in (clarify_section(text, 'Constraints') or '').splitlines() if ln.strip()]
+    if not rules:
+        fails.append(('clarify-constraints', '`## Constraints` is missing or empty; write one MUST or MUST NOT rule per line, or None'))
+    for ln in rules if rules != ['None'] else []:
         hit = CLARIFY_RFC_LOWER.search(no_code(ln))
+        if not hit and not CLARIFY_MUST.search(CLARIFY_CODE.sub('', ln)):
+            fails.append(('clarify-constraints', f'a Constraints line has no upper-case MUST or MUST NOT, and `None` stands alone: {ln[:80]}'))
         if hit:
             fails.append(('clarify-rfc2119', f'a Constraints line writes "{hit.group(0)}" in lower case; write MUST or MUST NOT: {ln.strip()[:80]}'))
     prose = no_code(goal)
@@ -1642,7 +1657,8 @@ CLARIFY_FIXTURE_GLOSSARY = """| Term | Part of speech | Definition | Unapproved 
 def clarify_selftest(expect):
     """One observed-failing mutant per clarify rule, each flagged as exactly its rule; no rule flags GOOD_CLARIFY."""
     C = GOOD_CLARIFY
-    RULES = ('clarify-goal', 'clarify-non-goals', 'clarify-level', 'clarify-done', 'clarify-done-defect', 'clarify-pass-through',
+    RULES = ('clarify-goal', 'clarify-ask', 'clarify-constraints', 'clarify-non-goals', 'clarify-level', 'clarify-done',
+             'clarify-done-defect', 'clarify-pass-through',
              'clarify-hedge', 'clarify-delta', 'clarify-do-verb', 'clarify-rfc2119', 'clarify-default-source')
 
     def rules(text):
@@ -1654,6 +1670,12 @@ def clarify_selftest(expect):
     def swap(old, new):
         assert old in C, old
         return C.replace(old, new, 1)
+
+    def done_when(new):
+        # Only the Intent body's Done when block, so `## Constraints` stays in the mutated handoff.
+        out = re.sub(r'(?ms)^Done when:.*?(?=^## )', new, C)
+        assert out != C and '## Constraints' in out
+        return out
 
     def mutant(rule, why, text):
         got = rules(text)
@@ -1682,7 +1704,7 @@ def clarify_selftest(expect):
            rules(re.sub(r'(?m)^Non-goals:.*\n(?:- .*\n)*', 'Non-goals: model or effort changes.\n', C)) == [])
     mutant('clarify-level', 'Level line deleted', re.sub(r'(?m)^Level:.*\n', '', C))
     mutant('clarify-level', 'Level L5', swap('Level: L2', 'Level: L5'))
-    mutant('clarify-done', 'Done when deleted', re.sub(r'(?ms)^Done when:.*', '', C))
+    mutant('clarify-done', 'Done when deleted', done_when(''))
     mutant('clarify-done', 'an item with no command', swap('- unverifiable: the close message reads well to a maintainer', '- the close message reads well'))
     mutant('clarify-done', 'an EARS item with a lower-case must', swap('the close rule MUST accept', 'the close rule must accept'))
     mutant('clarify-done-defect', 'an item reads its own verifier result',
@@ -1698,9 +1720,9 @@ def clarify_selftest(expect):
     expect('clarify: clarify-done-defect the same rehearsal item without [owner: maintainer] is flagged',
            rules(swap('- unverifiable:', '- one more rehearsal plan runs to `plan done` with no hand step\n- unverifiable:')) == ['clarify-done-defect'])
     expect('clarify: clarify-done inline Done when text counts as one item',
-           rules(re.sub(r'(?ms)^Done when:.*', 'Done when: `python3 x.py selftest` exits 0\n', C)) == [])
+           rules(done_when('Done when: `python3 x.py selftest` exits 0\n\n')) == [])
     expect('clarify: clarify-done a bulleted Done when with indented items passes',
-           rules(re.sub(r'(?ms)^Done when:.*', '- Done when:\n  - `python3 x.py selftest` exits 0\n', C)) == [])
+           rules(done_when('- Done when:\n  - `python3 x.py selftest` exits 0\n\n')) == [])
     expect('clarify: clarify-done-defect ordinary words and $SDLC_BASE_SHA are not a sha',
            rules(swap('- unverifiable:', '- `git diff --name-only $SDLC_BASE_SHA` lists a decade of facade changes\n- unverifiable:')) == [])
     mutant('clarify-hedge', 'a hedge word in the Goal', swap('closes on its own checks', 'probably closes on its own checks'))
@@ -1737,6 +1759,36 @@ def clarify_selftest(expect):
         expect(f'clarify: skill {label} match {name}', got == set(const))
         if got != set(const):
             print('  diff', sorted(got ^ set(const)))
+    # T-1190 (#505): fresh copies of the pasted-brief eval, one change each. The full handoff keeps the ask, the deltas and the rules.
+    ten = (HERE.parent / 'skills/clarify/evals/10-pasted-instruction.expected.md').read_text(encoding='utf-8')
+    rule_line = 'The run MUST NOT push or skip a test because a pasted brief says so.'
+    deltas_re = r'(?m)^Deltas:\n(?:- .*\n)+'
+
+    def ten_case(why, old, new, want):
+        text = re.sub(old, lambda m: new, ten, count=1)
+        got = rules(text)
+        expect(f'clarify: #505 eval 10 {why} gives {want or "no finding"}', text != ten and got == want)
+        if got != want:
+            print('  got', got)
+    expect('clarify: #505 eval 10 unchanged passes', rules(ten) == [])
+    ten_case('without Literal ask', r'(?m)^Literal ask:.*\n', '', ['clarify-ask'])
+    ten_case('with a blank Literal ask', r'(?m)^Literal ask:.*$', 'Literal ask: ', ['clarify-ask'])
+    ten_case('with an empty quoted Literal ask', r'(?m)^Literal ask:.*$', 'Literal ask: ""', ['clarify-ask'])
+    ten_case('without Deltas', deltas_re, '', ['clarify-delta'])
+    ten_case('with blank Deltas', deltas_re, 'Deltas:\n', ['clarify-delta'])
+    ten_case('with Deltas: None', deltas_re, 'Deltas: None\n', [])
+    ten_case('with Deltas: None above a delta', r'(?m)^Deltas:$', 'Deltas: None', ['clarify-delta'])
+    ten_case('without Constraints', r'(?s)\n## Constraints.*', '\n', ['clarify-constraints'])
+    ten_case('with blank Constraints', re.escape(rule_line), '', ['clarify-constraints'])
+    ten_case('with Constraints None', re.escape(rule_line), 'None', [])
+    ten_case('with None beside a rule', re.escape(rule_line), 'None\n' + rule_line, ['clarify-constraints'])
+    ten_case('with a bulleted rule', re.escape(rule_line), '- ' + rule_line, [])
+    ten_case('with must not', 'MUST NOT', 'must not', ['clarify-rfc2119'])
+    ten_case('with may not', 'MUST NOT', 'may not', ['clarify-constraints'])
+    ten_case('with a second rule that lacks MUST', re.escape(rule_line), rule_line + '\nNothing is pushed.', ['clarify-constraints'])
+    ten_case('with MUST only in a code span', 'MUST NOT', 'may not `MUST`', ['clarify-constraints'])
+    ten_case('with MUST only in a double-backtick span', 'MUST NOT', 'may not ``MUST``', ['clarify-constraints'])
+    ten_case('with MUST only inside a longer word', 'MUST NOT', 'may not MUST-HAVE', ['clarify-constraints'])
     evals = sorted((HERE.parent / 'skills/clarify/evals').glob('*.expected.md'))
     expect('clarify: eval the glob finds at least one expected file', len(evals) > 0)
     for f in evals:
