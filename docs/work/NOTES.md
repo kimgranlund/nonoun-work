@@ -1593,3 +1593,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the red control for each case is the missing worked example in the base docs; the original paint failures are replayed only as broken variants inside each case, each caught by name (observed above).
 - note: `check-paint.mjs` is not in `scripts/check-design-browser.sh`; the builder recorded this as open in `plugins/design/AGENTS.md`.
+
+## T-1203: design: G8 Keep exploration previews, control checks and feedback decisions consistent (2026-12-20)
+
+- note: `plugins/design/skills/explore-variants/scripts/check.mjs:10` adds a long header comment line (over 120 characters) that breaks the file's wrapping; cosmetic only.
