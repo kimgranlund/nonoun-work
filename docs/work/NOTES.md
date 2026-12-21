@@ -1679,3 +1679,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the held Escape was run only on the Web Components and a bare layer, not on the React and Svelte components that share `kit/behaviours/dismiss.js`. The builder's report says so, and I did not run them either.
 - note: Firefox was not available on this host (`ENGINE=firefox` failed at browser launch), so the builder's three-engine claim for criterion 2 is observed here for Chromium and WebKit only.
+
+## T-1240: design: run the new hand-run browser checks in the design browser suite (2026-12-20)
+
+- note: `plugins/design/AGENTS.md` and `docs/references/release.md` say the suite takes about 30 minutes; the builder sums the old 18 and 12 measured for the new rows, not a timed full run (I did not time one either).
+- note: the builder reports that removing the forced-colours `.edge-field` rule still passes `check-paint`; that is a weakness in `ui-materials/scripts/check-paint.mjs`, outside this ticket.
