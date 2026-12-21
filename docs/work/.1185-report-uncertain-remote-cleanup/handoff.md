@@ -3,7 +3,7 @@ id: T-1185
 issue: 495
 title: "bug: sdlc: report failed or uncertain remote reservation cleanup accurately"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -126,3 +126,17 @@ level: L2
 
 ## Constraints
 Use only disposable repositories and fake GitHub responses for these tests. Preserve local reservation ownership guarantees. Coordinate with the P2 fix because both touch cleanup in `cmd_close`. Avoid automatic deletion when ownership cannot be proved.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 9a369dca2ecc
+- Changed: see commits
+- Commits: dc21a34 T-1185: report an uncertain remote id cleanup instead of claiming a release; 2686245 T-1185: record lane T-1185-t1185
+- Check: 1 Success control and confirmed absence stay idempotent; a rejected DELETE, a non-absence 422 inclu...: pass
+- Check: 2 A lost POST response gives an explicit unknown result and a read-only inspection step; no unconfi...: pass
+- Check: 3 All refusal paths keep the parent open and claimed with plan, local handoff and peer reservations...: pass
+- Check: 4 Verification commands (`ticket_issues.py selftest`, `tickets.py selftest`, `git diff --check`): pass
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:2720: claim DELETE probe on release... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:5010: the same probe on the last... -> notes.md
+- Follow-up: decide: decide: give release and the last close step the same ref-naming... -> notes.md
+- Follow-up: decide: decide: the solo report also lists create_ref reading any 422 as... -> notes.md
