@@ -8,8 +8,9 @@
 //     exit 2  prints "cannot check: <reason>" (no Playwright, no browser, the page does not load, no token source)
 //   node check-token-inventory.mjs --fixtures [<cases.json>]
 //     copies the example a cases file names (default fixtures/token-inventory.json) into a fresh folder for each case,
-//     applies that case's edits, checks it, and compares the failing ids with the case's expect list.
-//     exit 0  every case failed exactly the ids it expects, and a case that expects none printed no skip line
+//     applies that case's edits, checks it, and compares the failing ids with the case's expect list and the printed
+//     lines with its optional lines and absent texts.
+//     exit 0  every case is as expected, and a case that expects no failure printed no skip line
 //
 // Playwright is not shipped with the skill. It is loaded from the folder you run this in, then from the page's folder.
 //
@@ -35,13 +36,15 @@
 //   group       each row sits in the group its source declaration names
 //   value       in each mounted theme, the value a row shows equals the token resolved inside that theme
 //   copy        each row's copy control copies var(--name) for that row's name
-//   usage       each required property moves when its token is set to a probe value on the component, then restored
+//   usage       in each mounted theme, each required property reads differently when its token is set to two different values
+//               on the component; the component's own inline token, value and priority, is then put back. A property a
+//               clamp holds still at both probe values reads as unchanged.
 
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { CannotCheck, loadPlaywright, locate } from "./browser.mjs";
+import { readCases, runCases } from "./run-fixtures.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const USAGE = "usage: node check-token-inventory.mjs <page.html or http URL> | --fixtures [<cases.json>]";
@@ -306,8 +309,9 @@ async function runChecks(page, url) {
   for (const theme of themes) {
     if (theme !== null) await mount(page, theme);
     const out = await page.evaluate((theme) => {
-      const { kindOf, resolve, rgba, describe } = window.__tokenHelpers;
-      const SENTINEL = { color: "rgb(1, 2, 3)", length: "37px", number: "7" };
+      const { kindOf, describe } = window.__tokenHelpers;
+      // Two values per kind, both in range for the properties that take it: 0 and 1 suit opacity as well as flex-grow.
+      const PAIR = { color: ["rgb(1, 2, 3)", "rgb(201, 102, 53)"], length: ["37px", "18px"], number: ["1", "0"] };
       const faults = [];
       let n = 0;
       const at = theme === null ? "" : ` in ${theme}`;
@@ -324,16 +328,29 @@ async function runChecks(page, url) {
             faults.push(`${describe(el)}: ${token} is "${raw}", not a colour, length or number to probe`);
             continue;
           }
-          const value = el.style.getPropertyValue(token);
-          const priority = el.style.getPropertyPriority(token);
-          el.style.setProperty(token, SENTINEL[kind]);
-          const computed = getComputedStyle(el).getPropertyValue(property);
-          const got = kind === "color" ? rgba(computed) : computed;
-          const want = resolve(el, kind, SENTINEL[kind]);
-          if (value) el.style.setProperty(token, value, priority);
-          else el.style.removeProperty(token);
+          const inline = () => [[...el.style].includes(token), el.style.getPropertyValue(token), el.style.getPropertyPriority(token)];
+          const own = inline();
+          const [present, value, priority] = own;
+          const styled = el.hasAttribute("style");
+          const reads = [];
+          const took = [];
+          try {
+            // Important, so a declaration in a stylesheet cannot outrank the probe.
+            for (const probe of PAIR[kind]) {
+              el.style.setProperty(token, probe, "important");
+              const style = getComputedStyle(el);
+              took.push(style.getPropertyValue(token).trim());
+              reads.push(style.getPropertyValue(property));
+            }
+          } finally {
+            if (present) el.style.setProperty(token, value, priority);
+            else el.style.removeProperty(token);
+            if (!styled && !el.getAttribute("style")) el.removeAttribute("style");
+          }
           n += 1;
-          if (got !== want) faults.push(`${describe(el)} ${property} does not follow ${token}${at} (stays ${computed})`);
+          if (inline().join() !== own.join() || el.hasAttribute("style") !== styled) faults.push(`${describe(el)}: the inline ${token} was not restored${at}`);
+          if (took[0] === took[1]) faults.push(`${describe(el)}: ${token}${at} could not be probed: it stays ${took[0]}`);
+          else if (reads[0] === reads[1]) faults.push(`${describe(el)} ${property} does not follow ${token}${at} (reads ${reads[0]} with ${token} at ${PAIR[kind].join(" and at ")})`);
         }
       }
       return { faults, n };
@@ -344,7 +361,7 @@ async function runChecks(page, url) {
   await mount(page, shape.originalTheme);
   if (!pairs && !bypass.length) record("skip", "usage", "no [data-token-requires] component on the page");
   else if (bypass.length) record("fail", "usage", list([...new Set(bypass)]));
-  else record("pass", "usage", `${pairs} required properties followed their token, in ${themeNote}`);
+  else record("pass", "usage", `${pairs} required properties followed their token, in ${themeNote}; each inline token restored`);
 
   if (problems.length) results.unshift({ status: "fail", id: "load", detail: problems.join("; ") });
   else results.unshift({ status: "pass", id: "load", detail: "no console error, no page error" });
@@ -361,46 +378,15 @@ async function checkPage(browser, url) {
   }
 }
 
-// Each case starts from a clean copy of the example; each edit must match its file exactly once.
-async function runFixtures(browser, file) {
-  let spec;
-  try {
-    spec = JSON.parse(readFileSync(file, "utf8"));
-  } catch (error) {
-    throw new CannotCheck(`cannot read ${file}: ${error.message}`);
-  }
-  const example = path.resolve(path.dirname(file), spec.example);
-  let bad = 0;
-  for (const kase of spec.cases) {
-    const dir = mkdtempSync(path.join(tmpdir(), "token-inventory-"));
-    try {
-      cpSync(example, dir, { recursive: true });
-      const faults = [];
-      for (const edit of kase.edits) {
-        const target = path.join(dir, edit.file);
-        const text = readFileSync(target, "utf8");
-        const hits = text.split(edit.from).length - 1;
-        if (hits !== 1) faults.push(`edit in ${edit.file} matches ${hits} times, expected once: ${JSON.stringify(edit.from)}`);
-        else writeFileSync(target, text.replace(edit.from, edit.to));
-      }
-      let lines = [];
-      if (!faults.length) {
-        const results = await checkPage(browser, pathToFileURL(path.join(dir, spec.page)).href);
-        lines = results.map((r) => `${r.status} ${r.id} ${r.detail}`);
-        const failed = results.filter((r) => r.status === "fail").map((r) => r.id);
-        const want = [...kase.expect].sort();
-        if (failed.slice().sort().join(" ") !== want.join(" ")) faults.push(`failed [${failed.join(" ")}], expected [${want.join(" ")}]`);
-        if (!want.length && results.some((r) => r.status === "skip")) faults.push("a check skipped on the valid case");
-      }
-      if (faults.length) bad += 1;
-      console.log(`${faults.length ? "BAD " : "ok  "} ${kase.name}: ${faults.length ? faults.join("; ") : kase.expect.length ? `fails ${kase.expect.join(" and ")} as expected` : "passes as expected"}`);
-      for (const line of lines) console.log(`       ${line}`);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }
-  console.log(`token inventory fixtures: ${spec.cases.length} cases, ${bad} not as expected`);
-  return bad ? 1 : 0;
+function runFixtures(browser, file) {
+  const spec = readCases(file);
+  return runCases({
+    title: "token inventory fixtures",
+    example: path.resolve(path.dirname(file), spec.example),
+    page: spec.page,
+    cases: spec.cases,
+    check: (url) => checkPage(browser, url),
+  });
 }
 
 async function main(args) {
