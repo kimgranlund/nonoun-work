@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: the remaining readers of a verifier pass use `results.checked_verdict`, so a pass beside a failed or unparsed criterion counts nowhere: `lanes.py finish` stops before it commits (with `--no-ticket` on a `hash_bound:` path too), `steps.py open` lets it settle no held criterion, `dispatch.py` advance prints no close line for it, and `lanes.py list`, `board.py --lanes` and `tickets.py inventory` show `invalid` (T-1228, #563)
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)

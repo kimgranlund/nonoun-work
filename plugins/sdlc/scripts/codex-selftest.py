@@ -991,6 +991,21 @@ class VerifierEvidenceTests(unittest.TestCase):
             with patch.object(fanout,'runtime_records',return_value=branch):
                 self.assertEqual(fanout.branch_verdict(ctx,'lane',lane),'pass')
 
+    def test_legacy_record(self):
+        # T-1228 (#563): record completes a legacy-format result, so advance checks the pass before it prints the close line
+        import contextlib, io
+        import dispatch
+        v=self.root/'verifier-L2.md'
+        d={'role':'verifier','handoff':str(self.root/'handoff.md'),'result':str(v)}
+        for line,ok in self.cases():
+            with self.subTest(line=line):
+                v.write_text(verifier_text('pass',line))
+                self.assertEqual(dispatch.verdict_word(d,{'exit_code':0}),'pass' if ok else 'invalid')
+                out=io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    dispatch.advance_ticket(d,{'exit_code':0})
+                self.assertEqual(out.getvalue().startswith('next: close '),ok,out.getvalue())
+
     def test_review(self):
         # #498: role-identified review evidence settles a deferred hold only when valid and passing
         from types import SimpleNamespace as NS
