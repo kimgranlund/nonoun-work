@@ -7,6 +7,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design`: filing a brand no longer replaces a handwritten skill or agent, and a stop is an error a script can see. A project stamp refuses a `<brand>-facts`, `ask-brand` or `brand-liaison` file it did not write or that was edited since; both reader builders exit 1 with their `STOP`; `mark_alpha.py` does not count a shape hidden by `display` or `visibility`; `guidelines_ledger.py` refuses non-text `brand`, `created`, move and deferral values. T-1238 (#573)
 - `brand-design`: every copy of the council evidence rules gives the same answer. The calibration's `check-muse.py` runs the plugin's one Muse matcher, so words quoted from the brief no longer count as a refusal, and recorded Halcyon runs 2 and 3 state 5/6; the four convener agents stop at zero valid reports, label one as a single critic's read, and vote or synthesize only from two (T-1237, #572).
 
 ## [1.0.79] - 2026-12-20

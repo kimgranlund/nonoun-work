@@ -12,7 +12,8 @@ It reads two formats with the standard library only:
   - SVG: a declared subset, sampled exactly at a point: svg, g, rect (rx/ry), circle, ellipse,
     polygon, path with straight segments only (M L H V Z, either case), fill (#rgb, #rrggbb,
     none, white, black), fill-opacity (inherited, a child value replaces it), opacity on a shape,
-    fill-rule. Anything else (transform, mask, clip-path, stroke, gradients, use, style, text,
+    fill-rule, display (none drops the element and all it holds) and visibility (inherited, a
+    visible child shows). Anything else (transform, mask, clip-path, stroke, gradients, use, style, text,
     curves, opacity other than 1 on a group or the svg root) exits 2: rasterize it to a
     transparent PNG and sample that instead. Never guessed.
 
@@ -304,13 +305,20 @@ def read_svg(path):
         vbox = (0.0, 0.0, _num(root, "width"), _num(root, "height"))
     shapes = []
 
-    def walk(el, fill, fill_alpha, rule):
+    def walk(el, fill, fill_alpha, rule, visible):
         for name in REFUSED_ATTRS:
             if el.get(name) is not None:
                 raise Unsupported(f"{path}: <{el.tag}> uses '{name}', outside the subset; "
                                   "rasterize with a transparency-preserving renderer and sample the PNG")
         if el.get("stroke") not in (None, "none"):
             raise Unsupported(f"{path}: <{el.tag}> has a stroke, outside the subset")
+        if el.get("display", "").strip().lower() == "none":
+            return  # not rendered, and no child can undo it
+        seen = el.get("visibility", "inherit").strip().lower()
+        if seen not in ("inherit", "visible", "hidden", "collapse"):
+            raise Unsupported(f"{path}: <{el.tag}> visibility '{seen}' is outside the subset "
+                              "(visible, hidden, collapse, inherit)")
+        visible = visible if seen == "inherit" else seen == "visible"  # inherited; a child value replaces it
         if el.get("fill") is not None:
             fill = _color(el.get("fill"), f"{path}: <{el.tag}>")
         fill_alpha = _opacity(el, "fill-opacity", fill_alpha)  # inherited; a child value replaces it
@@ -318,7 +326,7 @@ def read_svg(path):
         rule = el.get("fill-rule", rule)
         if el.tag in SHAPES:
             a = alpha * fill_alpha
-            if fill is not None and a > 0:
+            if visible and fill is not None and a > 0:
                 shapes.append((el, fill, a, rule))
             return
         if alpha != 1:
@@ -331,9 +339,9 @@ def read_svg(path):
             if child.tag not in SHAPES and child.tag != "g":
                 raise Unsupported(f"{path}: <{child.tag}> is outside the subset; "
                                   "rasterize with a transparency-preserving renderer and sample the PNG")
-            walk(child, fill, fill_alpha, rule)
+            walk(child, fill, fill_alpha, rule, visible)
 
-    walk(root, (0, 0, 0), 1.0, "nonzero")
+    walk(root, (0, 0, 0), 1.0, "nonzero", True)
     return vbox, shapes
 
 
@@ -730,11 +738,22 @@ def selftest():
                  group_svg("g-child1.svg", ' fill-opacity="0"', ' fill-opacity="1"'), 0),
                 ("group opacity 1", group_svg("g-one.svg", ' opacity="1"'), 0),
                 ("group opacity 0.9", group_svg("g-op9.svg", ' opacity="0.9"'), 2),
+                ("display inline", group_svg("d-inline.svg", "", ' display="inline"'), 0),
+                ("display none", group_svg("d-none.svg", "", ' display="none"'), 1),
+                ("a shown child in a display none group", group_svg("d-group.svg", ' display="none"', ' display="inline"'), 1),
+                ("visibility visible", group_svg("v-visible.svg", "", ' visibility="visible"'), 0),
+                ("visibility hidden", group_svg("v-hidden.svg", "", ' visibility="hidden"'), 1),
+                ("visibility collapse", group_svg("v-collapse.svg", "", ' visibility="collapse"'), 1),
+                ("a child in a hidden group", group_svg("v-group.svg", ' visibility="hidden"'), 1),
+                ("a visible child in a hidden group", group_svg("v-child.svg", ' visibility="hidden"', ' visibility="visible"'), 0),
+                ("an unknown visibility", group_svg("v-odd.svg", "", ' visibility="faint"'), 2),
+                ("style display:none", group_svg("s-none.svg", "", ' style="display:none"'), 2),
+                ("style visibility:hidden", group_svg("s-hidden.svg", "", ' style="visibility:hidden"'), 2),
                 ("raster alpha 255", raster("r255.png", 255), 0), ("raster alpha 0", raster("r0.png", 0), 1),
                 ("raster alpha 230", raster("r230.png", 230), 1)):
             rc, said = solid(path)
             expect(rc == want, f"{label}: solid check exited {rc}, want {want}: {said}")
-            if want == 2:
+            if label == "group opacity 0.9":
                 expect("transparent PNG" in said, f"{label}: no transparent PNG guidance: {said}")
         half = Art(group_svg("g-half.svg", ' fill-opacity="0.2"', ' fill-opacity="0.5"')).rgba(0.5, 0.5)[3]
         expect(abs(half - 0.75) < 1e-9, f"a child fill-opacity should replace the group's, got alpha {half}")
@@ -757,6 +776,7 @@ def selftest():
           "knockout on white yet fails at the symbol in both formats; a baked preview background fails "
           "at outside; partial alpha fails; a recolour passes geometry and a displaced disc fails; "
           "unsupported SVG and bad arguments exit 2; fill-opacity inherits and a child value replaces it; "
+          "display none and an inherited hidden visibility fail solid and a visible child passes; "
           "group opacity exits 2 and rasters at alpha 0 and 230 fail solid; WCAG contrast endpoints)")
     return 0
 

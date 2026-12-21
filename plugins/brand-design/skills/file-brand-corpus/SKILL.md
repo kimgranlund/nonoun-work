@@ -72,7 +72,8 @@ Target corpus dir: `$ARGUMENTS` (default `./brand-corpus`, the same default `mak
    This copies the reader (machinery only, never a bundled example) into `<corpus>/site/`, builds
    its sitemap, and drops a root `index.html` redirect to `site/` if the corpus root has none.
    Re-run it after editing the corpus. Private paths (critic name maps and the client-notes, private
-   and notes layers) are never read into the reader. Optional polish: a `<corpus>/reader.config.json`
+   and notes layers) are never read into the reader. When the root holds any, the command still builds
+   the reader, then prints `STOP` and exits 1: go to step 6. Optional polish: a `<corpus>/reader.config.json`
    (`{"title": "…", "sections": {"01-foundation": "one-line description"}}`) sets the site title and
    the home cards' section descriptions.
 5. **Verify locally.** `cd "<corpus>" && python3 -m http.server --bind 127.0.0.1`, open
@@ -90,7 +91,7 @@ Target corpus dir: `$ARGUMENTS` (default `./brand-corpus`, the same default `mak
    ```
    Read `reader.config.json` before copying it: its text is published. Never copy the whole tree, a
    `.git` folder, or the old `site/`, `index.html` or `reader.html`. Verify the handoff as in step 5; it
-   must print no `STOP`.
+   must print no `STOP` and exit 0.
 
 ## Older export folders
 
@@ -121,6 +122,7 @@ this plainly rather than attempting a degraded chat-only export.
 
 - No deliverables exist yet → stop, point at `make-brand`; never fabricate sections.
 - `brand_lint.py` exits 2: the review is incomplete, whatever findings it printed; never report it as clean.
+- `build_sitemap.py` prints `STOP` and exits 1: the reader is built but the root is not shareable; do step 6.
 - `build_sitemap.py` finds only private Markdown: it exits non-zero and writes nothing; there is nothing to export.
 - `build_sitemap.py --init` reports a missing or malformed `reader.config.json` → fix the JSON,
   re-run step 4; the site still builds without it (optional polish only).
