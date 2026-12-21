@@ -24,16 +24,20 @@ first.
 
 ## 2-of-3 contested-finding voting
 
-**Eligibility.** A row seated with `role: advisor` (the reserved `advisory` sub-council,
-`roster-file-contract.md`) is never eligible here — not as the contested finding being resolved,
-and not as one of the three verdicts cast to resolve a peer's. Advisory informs a council's
-synthesis; it carries no adversarial vote weight (cited from the roster contract, not restated).
+**Eligibility.** This section is the one rule for who may cast the third verdict, in every scope: a
+single sub-council, a group, or `full`. The third critic is an active `lead` or `member` of the SAME
+sub-council as the two who disagree, is neither of those two, and is not UNMEASURED in this run. A
+critic from another sub-council is never eligible, `full` included: `full` seats more critics, not
+more critics of this discipline. A row seated with `role: advisor` (the reserved `advisory`
+sub-council, `roster-file-contract.md`) is never eligible either, neither as the contested finding
+being resolved nor as one of the three verdicts. Advisory informs a council's synthesis; it carries
+no adversarial vote weight (cited from the roster contract, not restated).
 
 When two critics in the SAME sub-council return genuinely conflicting severity for the SAME cited
 finding — the same quoted excerpt or claim, scored at materially different severity tiers, not a
 stance-level disagreement (that's `synthesis-shapes.md`'s productive tension, never resolved by a
-vote) — dispatch ONE more unnamed critic call: a third persona from the same sub-council with
-bearing on that specific point, scoped to just the one contested finding, with the same
+vote) — dispatch ONE more unnamed critic call: an eligible third persona with bearing on that
+specific point, scoped to just the one contested finding, with the same
 artifact/context. That's three independent severity verdicts on the one finding:
 
 - **Majority (2-of-3)** becomes that finding's recorded severity for synthesis.
@@ -41,18 +45,30 @@ artifact/context. That's three independent severity verdicts on the one finding:
   never resolved by fiat. A hung vote is evidence the finding itself is genuinely ambiguous — the
   same shape `harness:check-routing`'s own contested-case voting round takes, cited here as the
   precedent this convention mirrors rather than a coincidence.
-- **The sub-council itself seats fewer than three active handles** (too small to convene a genuine
-  third opinion) → log the contest as **hung** for the same reason, without ever dispatching a
-  substitute from a DIFFERENT sub-council — borrowing a third opinion cross-sub-council would mean
-  a lens outside the one actually convened cast a vote on it, defeating the sub-council's own
-  scoping. This is the one case a scoped convener (`role-agents.md`'s sub-council role agent) can
-  hit that a `full`-fan-out convening skill structurally cannot (`full` always seats every active
-  handle).
+- **No eligible third critic exists**, or the third returns no valid verdict after its one
+  re-dispatch → log the finding as **hung** with both severity readings preserved, each attributed to
+  its critic. Never borrow the third verdict from a DIFFERENT sub-council: that would let a lens
+  outside the discipline decide the severity. The rule is the same for a scoped convener
+  (`role-agents.md`) and for a `full` fan-out, because a sub-council with two active critics still
+  has only two in `full`.
 
 This resolves the SEVERITY score only. It never erases or overrides a genuine stance-level
 disagreement between critics — that disagreement is still reported, verbatim, as productive
 tension; 2-of-3 voting and productive tension are answering two different questions (how severe
 vs. what does the disagreement itself reveal) and neither substitutes for the other.
+
+### Worked cases
+
+From the brand instance's roster: a poster's cited claim is rated Major by `george-l` and Minor by
+`nick-l`, the only two active `creative` critics. The outcome is the same whether `creative` or
+`full` was convened.
+
+| Third verdict available | Recorded severity |
+|---|---|
+| None in `creative`; a `strategy` critic or an advisor is also seated | **Hung**: Major (`george-l`), Minor (`nick-l`). No third dispatch |
+| A third active `creative` critic says Major | **Major** (2 of 3) |
+| A third active `creative` critic says Critical | **Hung**: all three readings recorded |
+| Both rate the claim Major but disagree on whether the poster should provoke at all | No vote. **Major** stands; the stance disagreement is reported verbatim as productive tension |
 
 ## Scope of the vote
 
