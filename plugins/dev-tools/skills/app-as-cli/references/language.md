@@ -61,6 +61,7 @@ Test each case with work still pending, seeding each document and node with its 
 | Same selector, new node | Remove the node and insert a new one that matches the same selector | `stale_target` (target); the new node is untouched |
 | Tab change | Switch the active tab while a write is pending | The write lands in its own tab or fails stale, never in the newly active tab |
 | Out of order | Start a slow read, then a write that bumps the revision; the read replies last | The read's reply is dropped as `stale_target` (revision); the write stays; a new read on the same handle succeeds |
+| Reverse write completion | Dispatch two writes on one handle; the newer one completes first | The older write is `stale_target` (revision), because it compares with the revision captured at its dispatch, not the handle the newer write advanced; a new write on the handle lands |
 | Own or outside change | Write twice on one handle, then change the target from outside | Both writes land; the next write is `stale_target` (revision); a read still succeeds |
 | Fresh-session replay | Replay a script that names a recorded handle | `stale_target` (session); a `select` with several matches stops with the count; an explicit `select` mints a new handle |
 
