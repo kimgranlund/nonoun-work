@@ -3,7 +3,7 @@ id: T-1215
 issue: 550
 title: "context: C5 Preserve capability evidence and enforce required tokens in atlas pages"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -66,3 +66,14 @@ Run `python3 -B plugins/context/skills/system-atlas/scripts/test_atlas_renderer.
 Limit changes to `plugins/context/skills/system-atlas`. Preserve Python 3.9 stdlib support, existing table headers, pinned renderer and offline builds. Authors supply evidence and update claims. The builder need not inspect release artifacts.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3e4b83b43cc0
+- Changed: see commits
+- Commits: 87f39a4 T-1215: system-atlas keeps capability evidence and requires its page tokens; 75449dd T-1215: record lane T-1215-t1215
+- Check: 1 (#474) CapabilityTests: pass
+- Check: 2 (#475) TokenTests: pass
+- Check: 3 (step verification) full renderer suite: pass
+- Follow-up: note: .sdlc/runtime/tasks/1215-sweep-c5-system-atlas/1215-solo-L2.md says... -> notes.md
+- Follow-up: note: the builder's extra rules repeated ids, tags outside the legend go... -> notes.md

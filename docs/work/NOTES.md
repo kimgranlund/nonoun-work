@@ -1528,3 +1528,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1214: context: C4 Require answers in each represented direction and calibration for coverage (2026-12-20)
 
 - note: `evaluation-system/references/model.md` (min_coverage row) states that a `--split holdout` run can never pass a `min_coverage` gate, which conflicts with `decision-questions/references/growth.md`'s "passes on owner-tier holdout" promotion example. The builder flagged this and the ticket requires the behavior, so a follow-up ticket is the place for it.
+
+## T-1215: context: C5 Preserve capability evidence and enforce required tokens in atlas pages (2026-12-20)
+
+- note: `.sdlc/runtime/tasks/1215-sweep-c5-system-atlas/1215-solo-L2.md` says builder changes are uncommitted but HEAD 87f39a471 holds them; no effect on the verdict.
+- note: the builder's extra rules (repeated ids, tags outside the legend) go beyond the plan and are tested; accepted.
