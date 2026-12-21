@@ -28,13 +28,16 @@ convene:
 3. Otherwise, fan the domain's critic-shell agent out — unnamed, same-turn, inlined persona per
    dispatch (`blind-fanout-mechanics.md`, cited not restated) — over every seated active handle in
    ITS OWN sub-council only.
-4. Resolve any contested finding via 2-of-3 voting, scoped to a third persona from the SAME
-   sub-council (`severity-and-voting.md`) — a sub-council too small to seat a third opinion reports
-   the contest as **hung** rather than borrowing a critic from a different sub-council.
-5. Run the five synthesis shapes (`synthesis-shapes.md`) against the collected findings, scoped to
+4. Count the valid independent reports. Zero → report UNMEASURED and stop; one → relay it as a single
+   critic's read, never a council verdict, and stop; two or more → go on, on the valid reports only
+   (the instance states its minimum: `blind-fanout-mechanics.md` § Bounded rejection).
+5. Resolve any contested finding via 2-of-3 voting, scoped to a third persona from the SAME
+   sub-council (`severity-and-voting.md`). With no eligible third, report the contest as
+   **hung** rather than borrowing a critic from a different sub-council.
+6. Run the five synthesis shapes (`synthesis-shapes.md`) against the collected findings, scoped to
    this one sub-council's lens — including the blind-spot shape, which is where a scoped read
    explicitly names what it structurally cannot see and recommends the sub-council that could.
-6. Return ONE rolled-up read: every finding relayed verbatim, plus the five synthesis shapes.
+7. Return ONE rolled-up read: every finding relayed verbatim, plus the five synthesis shapes.
 
 **Deliberation (phase 2) is out of scope for a sub-council role agent.** It returns a phase-1-only
 read; cross-sub-council or chair-moderated deliberation stays the orchestrating convening skill's
