@@ -3,7 +3,7 @@ id: T-1204
 issue: 539
 title: "design: G9 Verify jig imports, view choices and live consumers in the inspector"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,15 @@ Run `node "$K/scripts/check-token-inventory.mjs" --fixtures`. Require zero unexp
 Keep jig.changeset/1, --save, exit codes and the existing checks compatible. Keep host-specific measurements in the example. Use local copies and installed Playwright only. Separate synthetic token probing from the real jig edit.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5ac4b8fc18ad
+- Changed: see commits
+- Commits: efa8f91 T-1204: Verify jig imports, view choices and live consumers in the inspector; a48045e T-1204: record lane T-1204-t1204
+- Check: 405 `node "$K/scripts/check-jig.mjs" --fixtures round-trip`: pass
+- Check: 406 `node "$K/scripts/check-jig.mjs" --fixtures view`: pass
+- Check: 407 `node "$K/scripts/check-token-inventory.mjs" --fixtures`: pass
+- Check: 416 `node "$K/scripts/check-jig.mjs" --fixtures effects`: pass
+- Follow-up: note: redck.py deviations printed no process deviation: line -> notes.md
+- Follow-up: note: check-jig.mjs --fixtures is not wired into check-design-browser.sh... -> notes.md

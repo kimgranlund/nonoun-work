@@ -1602,3 +1602,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: no gate runs `--browser-modes` (scripts/check-design-browser.sh would need a registration); the builder states this and plugins/design/AGENTS.md documents it.
 - note: neighbor checks green: ui-materials `node scripts/check.mjs` (31 passed) and `python3 scripts/check-packaging.py` PASS. redck reported no process deviation.
+
+## T-1204: design: G9 Verify jig imports, view choices and live consumers in the inspector (2026-12-20)
+
+- note: redck.py deviations printed no `process deviation:` line. No (red) criteria are tagged, so no red-checkpoint applies.
+- note: check-jig.mjs `--fixtures` is not wired into check-design-browser.sh (builder disclosed); radio view groups are not returned to their original choice (plan covers selects only).
