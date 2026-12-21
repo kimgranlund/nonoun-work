@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `check.sh` runs the repository packaging check (this checkout only, skipped with a notice elsewhere), the `fleet_doctor.py` selftest and the release fixture `archive` selftest as fast jobs, and `check_select.py` picks packaging for any skill or hook edit, so an oversize `SKILL.md` turns `check.sh --changed` red (T-1233, #568).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
