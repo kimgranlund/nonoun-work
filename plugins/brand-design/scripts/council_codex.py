@@ -283,14 +283,21 @@ def receive(path):
     return path.read_bytes()
 
 
-def read_request(path):
+def read_request(path, *, publishing=False):
     info = path.lstat()
+    # panel.py briefly links the temporary file and request to the same inode.
+    # Wait for its unlink before recording ctime, which utime cannot restore.
+    if publishing and info.st_nlink == 2:
+        deadline = time.monotonic() + 2
+        while info.st_nlink == 2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+            info = path.lstat()
     require(stat.S_ISREG(info.st_mode), f'invalid {path.name}')
+    require(info.st_nlink == 1, f'linked {path.name}')
     with path.open('rb') as stream:
         data = stream.read(4096)
     require(len(data) < 4096, 'oversized request')
-    # panel.py unlinks its temporary hard link after publication, changing ctime.
-    return data, info.st_dev, info.st_ino, info.st_mtime_ns
+    return data, info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns
 
 
 def run(packet, plugin, dest):
@@ -336,7 +343,7 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
                         request = work / (batch + '.request')
                         if batch in batches or not request.exists():
                             continue
-                        snapshot = read_request(request)
+                        snapshot = read_request(request, publishing=True)
                         slots = json.loads(snapshot[0])
                         panel.check_slots(slots, seats)
                         require(slots and (set(slots) == set(seats) if batch == 'start'

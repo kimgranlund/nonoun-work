@@ -18,7 +18,8 @@ The runner uses `codex exec --ephemeral --ignore-user-config --sandbox read-only
 Check that this is appropriate for the account and its required controls. Each critic
 starts in a fresh empty directory. Read-only permits reads. The runner rejects observed
 critic tool events. Only the Chair needs `workspace-write` in a disposable directory.
-The mailbox uses hard links and atomic renames. If these prerequisites are unavailable,
+The mailbox needs hard links, atomic renames and POSIX inode change times with enough
+precision to distinguish writes within a round. If these prerequisites are unavailable,
 select the skill's disclosed Project mode before dispatch. Never downgrade after a failure.
 
 ## Blind inputs
@@ -73,8 +74,10 @@ replays completed batches. It cannot grant extra critic attempts.
 
 Read only the top-level `chair.md` after success. When the Chair exits, the host checks
 the request files against the ones it accepted for dispatch. An added, missing, replaced
-or edited request invalidates that attempt. The host also reconstructs the report from
-the original replies and checks byte equality. A second malformed Chair return leaves phase two
+or edited request invalidates that attempt. The host checks inode change time as well
+as contents to catch edits followed by restoration of the bytes and modification time.
+The host reconstructs the report from the original replies and checks byte equality.
+A second malformed Chair return leaves phase two
 UNMEASURED. Preserve the blind results and disclose the failure. Keep unconfirmed joint
 proposals separate. Apply step 11 and Output in the procedure, including unresolved
 challenges, ownership and causes for changed ratings. The Chair never votes.

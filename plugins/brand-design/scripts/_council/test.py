@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ import uuid
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from council_codex import blind, blind_messages, check_retry, dispatch, prepare, run, validate
+from council_codex import blind, blind_messages, check_retry, dispatch, prepare, read_request, run, validate
 
 
 def participant(handle, finding):
@@ -267,8 +268,18 @@ class Host(unittest.TestCase):
             run(self.packet, self.root, self.root)
         self.assertFalse((self.root / "chair.md").exists())
 
+    def test_request_snapshot_waits_for_publication(self):
+        temporary = self.root / "temporary"
+        request = self.root / "start.request"
+        temporary.write_text('["s01"]')
+        os.link(temporary, request)
+        with patch("council_codex.time.sleep", side_effect=lambda _: temporary.unlink()):
+            snapshot = read_request(request, publishing=True)
+        self.assertFalse(temporary.exists())
+        self.assertEqual(snapshot, read_request(request))
+
     def test_request_integrity_after_collection(self):
-        for scenario in ("mutate-start", "rewrite-retry", "remove-retry", "extra-request",
+        for scenario in ("restore-start", "mutate-start", "rewrite-retry", "remove-retry", "extra-request",
                          "link-start", "replace-start"):
             with self.subTest(scenario=scenario):
                 self.scenario = scenario
@@ -302,6 +313,12 @@ def stub(mode, scenario):
         start = Path("start.request")
         if scenario == "mutate-start":
             start.write_text('["unknown"]')
+        elif scenario == "restore-start":
+            original = start.read_bytes()
+            info = start.stat()
+            start.write_text('["unknown"]')
+            start.write_bytes(original)
+            os.utime(start, ns=(info.st_atime_ns, info.st_mtime_ns))
         elif scenario == "rewrite-retry":
             Path("retry.request").write_text('[ "s02" ]')
         elif scenario == "remove-retry":
