@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui-colors`: with `prefers-contrast: more`, every color variable keeps its contrast value on a Display P3 screen. The dark contrast rule in the P3 upgrade left out the variables whose contrast value fits sRGB, so the plain dark color won there; `check.mjs` and `check.mjs --browser-modes` now name a variable left out (T-1236, #571).
+
 ## [0.17.0] - 2026-12-20
 
 ### Fixed

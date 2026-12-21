@@ -1123,9 +1123,12 @@ const emit = (rules) => rules.map((r) => (r.media ? `@media ${r.media} {\n${bloc
 // Literal values every mode shares (no var(), so they don't re-resolve per mode): declared once in system.base.css when split.
 const SHARED = new Set(Object.keys(V.light).filter((k) => [...ids].every((id) => V[id][k] === V.light[k]) && !/var\(/.test(V.light[k])));
 // One pass of the stylesheet as parts: valueOf maps a value (sRGB fallback or as-is); onlyChanged keeps what differs in P3.
+// The P3 pass comes after every sRGB rule, and a contrast mode's automatic rule has the selector of its scheme's plain one: a
+// contrast mode therefore also re-declares what an earlier mode of its scheme changes in P3, or that mode's colour would win.
 function parts(valueOf, onlyChanged, strip) {
   const keep = (x) => !onlyChanged || toSrgbCss(x) !== x;
-  const vv = Object.fromEntries(Object.entries(V).map(([id, vars]) => [id, Object.fromEntries(Object.entries(vars).filter(([k, x]) => keep(x) && !(strip && strip.has(k))).map(([k, x]) => [k, valueOf(x)]))]));
+  const order = [...ids], beaten = (id, k) => modes[id].contrast && order.slice(0, order.indexOf(id)).some((e) => modes[e].scheme === modes[id].scheme && k in V[e] && keep(V[e][k]));
+  const vv = Object.fromEntries(Object.entries(V).map(([id, vars]) => [id, Object.fromEntries(Object.entries(vars).filter(([k, x]) => (keep(x) || beaten(id, k)) && !(strip && strip.has(k))).map(([k, x]) => [k, valueOf(x)]))]));
   const out = { ld: '', modes: {}, tonal: '', shared: '' };
   if (opt.lightDark) {
     // Every key that changes in either scheme (P3 pass: a light-only P3 colour still needs its light-dark() pair).
