@@ -1545,3 +1545,19 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed nothing, so no red-checkpoint deviation applies.
 - note: `plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19` documents that a field re-asked under the same ids and texts still matches (the paste has no label or revision); SKILL.md tells the reader to raise the round.
+
+## T-1196: design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (2026-12-20)
+
+- note: status entering the revision means every draft saved before this change is set aside once at the first rebuild and offered for recovery (the builder reports this and the legacy-draft case is checked).
+- note: the sdlc fixture `digest-2026-12-19.json` cases only ran in the checkout, and the isolated run printed "skip fixture" as intended.
+
+## T-1198: design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (2026-12-20)
+
+- note: plugins/design/skills/wireframe-review/assets/app.mjs all-pages context line still says "Compare A, B and C in each row" regardless of counts (reported by the builder, outside this ticket).
+- note: a saved review refused on load is overwritten in localStorage by the next save (older behavior, builder-reported); more reviews can now be refused.
+- note: check-shell.mjs runs the draft case in Chromium only (the script's engine); the #422 and #423 checks run in all three engines.
+
+## T-1199: design: G4 Define which control, action and value each interaction owns (2026-12-20)
+
+- note: `plugins/design/skills/ui-interaction-dev/` the builder reports `ui-frameworks/kit/behaviours/dismiss.js` may dismiss per keydown without repeat handling; read only, untested, a possible follow-up ticket.
+- note: the failing-first order for #401 to #415 rests on the broken-variant controls in `check-inputs.mjs` (each seen caught in this run), not on a pre-edit run of the original guide; the plane negative against the base guide was not re-run here.

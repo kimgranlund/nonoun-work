@@ -4,7 +4,7 @@
 
 Keywords are RFC 2119. **validated** means an implementation's test proved the rule, with a negative control; **sourced** means a primary source states it and no test here has proved it yet; **contested** means the sources disagree.
 
-142 rules: 17 sourced, 124 validated, 1 contested.
+145 rules: 16 sourced, 128 validated, 1 contested.
 
 ## drag
 
@@ -307,13 +307,23 @@ A control whose range spans two or more decades SHOULD use a logarithmic taper, 
 
 - Validated 2026-11-13, a knob over a cutoff of 20 Hz to 20 kHz with eleven lit marks, web component, headless Chromium with page.mouse, the keyboard and the wheel: At 2400 Hz the indicator sat at the log angle (within 0.5°) with seven of eleven marks lit; a 40px drag up raised the value by more than ×1.5 and turned the indicator by about a tenth of the sweep; ArrowDown lowered it by more than 5%, not by 1 Hz; Home and End gave 20 and 20000. On the linear code before the change the indicator and marks were off and an arrow moved 1 Hz Check: "a log cutoff turns by drag, keys and wheel"; fails on the code before the change (negative control run by the build session, not re-run here).
 
+### drag.untouched-axis (validated)
+
+A drag on a plane with two independent axes MUST leave the value of an axis the pointer has not moved along exactly as it was: each axis takes the pointer's movement since the press, added in normalized travel (0 to 1) to the starting value, and is snapped once at the end; an axis whose movement is zero keeps its starting value, unsnapped. Both values MUST NOT be recomputed from the pointer's position on each move.
+
+*Why:* A stored value usually sits between two pixels, or between two steps. Reading both axes back from the pointer rounds the one nobody moved, so a straight drag changes saved data.
+
+*Note:* Axes that are linked on purpose (an aspect lock, a constrained path) are outside this rule: say what moves with what. An axis that has moved and is brought back to where the press began is again at its starting value.
+
+- Validated 2026-12-20, a self-contained page: a 100 by 96px plane, a logarithmic 20 to 20000 by a linear 0 to 1, with a range input and a number field per axis, a commit log and an undo button; it runs the code block of references/drag-and-drop.md; Chromium 153, WebKit 26.6 and Firefox 155, headless on macOS, driven by Playwright's real mouse and keyboard with no network: From 850 and 0.360, grabbed at (54, 61): straight up to (54, 41) kept 850, straight right to (74, 61) kept 0.360, in the model, the readout, the number field and the slider, and in Chromium's accessibility tree. The same held for an off-centre grab and for arrow keys, and stored values between two steps (853.7 and 0.3604) survived. A diagonal moved both, a press on the bare plane placed both, the release committed the pair once, one undo restored both, and Escape and a touch pointercancel (CDP, Chromium only) restored both with no commit. Not tested: touch in WebKit and Firefox, a plane scaled by a transform, right-to-left. Check: `scripts/check-inputs.mjs` case plane. Negative controls: recomputing both axes from the pointer gave 834 for 850 and 0.365 for 0.360; snapping both axes gave 854 for 853.7; also caught: a commit per move, an undo entry per axis, a cancel that commits, and a cancel that restores one axis.
+
 ## alternative
 
 A way to do what a drag does without dragging (WCAG 2.5.7) and without a pointer.
 
 ### alternative.single-pointer (validated)
 
-Everything a drag does MUST also be possible with single-pointer actions that are not drags (WCAG 2.5.7, AA): typically a Move control on the item opening a menu of destinations (other containers, up, down), or select-then-arrow buttons. A swipe does not count, and keyboard support does not satisfy it.
+Everything a drag does MUST also be possible with single-pointer actions that are not drags (WCAG 2.5.7, AA): for an item that goes to a destination, typically a Move control on it opening a menu of destinations (other containers, up, down), or select-then-arrow buttons; for a value, which has no destination, a press on the track, step buttons or a field to type it in. A swipe does not count, and keyboard support does not satisfy it.
 
 *Why:* People using trackballs, head pointers, eye gaze or voice-driven pointers cannot drag; W3C failure F108 names a kanban without a click alternative.
 
@@ -752,11 +762,13 @@ A custom element whose constructor sets attributes MUST NOT be created with docu
 
 - Validated 2026-11-13, a menu item custom element, Chromium (Playwright): createElement threw NotSupportedError; building the items from escaped markup worked. Check: page errors collected by the browser test.
 
-### shadow.composed-target (sourced)
+### shadow.composed-target (validated)
 
-A listener on a host MUST find the part that was pressed from event.composedPath()[0], not event.target, which is retargeted to the host.
+A press inside a shadow root MUST be resolved to its control inside the component that owns it: by a listener on the control, or by one on the shadow root that walks event.composedPath() no further than that root and takes the first control of its own. Code outside MUST NOT read the control from event.target or event.composedPath()[0]; where it has to act, the component dispatches an event of its own that names the action and carries no private node.
 
-*Why:* event.target outside a shadow root is the host itself, so every press looks like a press on the whole component.
+*Why:* event.target outside a shadow root is the host. composedPath()[0] is only where the event began: an icon inside the button, or, seen from outside a closed root, the host again, the same as a press on blank space. Walking the whole path from the host finds a button only while the root is open.
+
+- Validated 2026-12-20, a self-contained page: one component with an open root and one with a closed root, each holding a button with an icon, a button with a slotted label, a slotted button of the page's own and blank space; Chromium 153, WebKit 26.6 and Firefox 155, headless on macOS, driven by Playwright's real mouse and keyboard with no network: At the host, path[0] for the icon and then for blank space was the icon and the inner row (open root), and the host both times (closed root). Resolved inside the component, by a bounded walk and by direct listeners alike, each press on an icon or a slotted label gave one activation, and blank space and the page's own button gave none, in both modes. Check: `scripts/check-inputs.mjs` case shadow. Negative controls: a host listener that accepts only path[0] missed both icon presses; a host listener that searches the whole path worked in the open root only and took the page's own button for its own; a host listener that takes any press activated on blank space.
 
 Sources: <https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath>
 
@@ -782,12 +794,13 @@ Dialogs, drawers and popups: layering, Escape and where a popup renders.
 
 ### overlay.escape-innermost (validated)
 
-Escape MUST close only the innermost open layer: a dialog or drawer MUST NOT close on the Escape that closes a menu, popover or tooltip open inside it.
+Escape MUST close only the innermost open layer, and one physical press MUST close at most one: a dialog or drawer MUST NOT close on the Escape that closes a menu, popover or tooltip open inside it, nor on the repeats that key sends while it stays down. After a press has closed something, its repeats (event.repeat) MUST be consumed with preventDefault as well as ignored; the next press that is not a repeat closes the next layer. Other keys' repeats, and an Escape that closed nothing, MUST be left alone.
 
-*Why:* A native popover closes itself on Escape, and a dialog primitive that hears Escape on the document (ignoring defaultPrevented) closes too, so one key takes away both the menu and the work under it.
+*Why:* A native popover closes itself on Escape, and a dialog primitive that hears Escape on the document (ignoring defaultPrevented) closes too, so one key takes away both the menu and the work under it. A held key sends new keydown events, and by the second one focus is back on the trigger, so a handler that treats each event as a press closes the parent too. Ignoring the repeat is not enough: a native modal dialog closes on it by default.
 
 - Validated 2026-11-13, a drawer, a dialog and an alert dialog on a headless dialog primitive in a React UI kit; found with real keys in headless Chrome, tested in vitest with happy-dom (the open popover stubbed): With a menu open inside, Escape closed the drawer as well. Cancelling the dialog's close while :popover-open matches inside its panel keeps the drawer open; the next Escape closes it. Check: unit test "Escape with a native popover open inside closes only that popover" fails on the code before the fix (re-run at the fix's parent commit with the new test) and passes after.
 - Validated 2026-11-13, a self-contained page, vanilla JS: a record of three sections (text fields, a select, a date field with a picker popup, a field with a clear button, a field with steppers), an Edit button per section, Edit, Save and Cancel for the whole record and a New record button; headless Chromium 158 and WebKit 27.2 on macOS driven by page.mouse and the keyboard: The rule holds between a popup and an editing scope that is not a dialog: with a native auto popover open inside a section in Edit, the keydown still reached the page, and a scope handler that did not check for an open popup cancelled the section, and dropped its draft, on the Escape that closed the popup. Checking for an open popup first, the first Escape closed only the popup and the second cancelled the section. Both engines, popup opened by pointer and from the keyboard. Check: "escape: with the picker popup open, the first Escape closes the popup only and the second cancels the section" and "escape: the same with the popup opened from the keyboard"; the negative control let the scope's handler act on every Escape.
+- Validated 2026-12-20, a self-contained page: a native modal dialog with a trigger and an open picker, focus on a picker item, and one keydown handler on the document in the capture phase; Chromium 153, WebKit 26.6 and Firefox 155, headless on macOS, driven by Playwright's real mouse and keyboard with no network: The second and third keydown of a held Escape arrived with repeat true and the trigger focused. With the repeats consumed the dialog stayed open and the trigger kept focus, also after the release; a fresh press closed the dialog. A held ArrowDown still moved three items, a held letter still typed twice, and with nothing open neither the press nor the repeat of Escape was prevented. Check: `scripts/check-inputs.mjs` case escape. Negative controls: one dismissal per event closed the dialog on the repeat; ignoring the repeat without preventDefault let the native dialog close itself; swallowing every repeat stopped the held arrow and letter; preventing every Escape took it with nothing open.
 
 ### overlay.portal-inside (sourced)
 
@@ -877,11 +890,12 @@ Sources: <https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-gutter>
 
 ### overlay.escape-unsent-edit (validated)
 
-A popup that closes on Escape MUST first put back an unsent typed edit in a field inside it, keep itself open and leave focus in that field, and MUST close on the next Escape; a field's own Escape handler MUST NOT be relied on, since a document-level capture handler hears the key first.
+A popup that closes on Escape MUST first put back an unsent typed edit in a field inside it, keep itself open and leave focus in that field, and MUST close on the next physical press of Escape, not on a repeat of the one that put the edit back (consume it as in `overlay.escape-innermost`); a field's own Escape handler MUST NOT be relied on, since a document-level capture handler hears the key first.
 
-*Why:* A popup's dismiss handler sits on the document in the capture phase, so the field never hears Escape; the user loses the draft and the popup in one key.
+*Why:* A popup's dismiss handler sits on the document in the capture phase, so the field never hears Escape; the user loses the draft and the popup in one key. A key held a moment too long sends a second keydown, which would close the popup right after the revert.
 
 - Validated 2026-11-13, a popover colour picker with a printed number beside each slider, a web component set in shadow DOM, headless Chromium driven by the real keyboard: With a typed, unsent value in a slider's number, the first Escape put the number back to the value shown, left the colour and the popover as they were and kept focus in the number; the second Escape closed the popover. Before the fix the first Escape closed the popover and dropped the text. No change event fired either time. Check: "Escape in a slider number with an unsent edit puts the edit back and keeps the picker open; the next Escape closes"; fails on the code before the change (negative control run by the build session, not re-run here).
+- Validated 2026-12-20, a self-contained page: a native modal editor with one text field holding a typed draft, and one keydown handler on the document in the capture phase; Chromium 153, WebKit 26.6 and Firefox 155, headless on macOS, driven by Playwright's real mouse and keyboard with no network: With Escape held, the draft went back to the saved text, the editor stayed open and the field kept focus; a fresh press closed the editor. Check: `scripts/check-inputs.mjs` case escape. Negative controls: one dismissal per event, and a repeat ignored without preventDefault, both closed the editor on the repeat.
 
 ## date
 
@@ -1081,7 +1095,7 @@ Sources: <https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.htm
 
 ## mode
 
-Review and Edit: which scope is editable, how it is entered and left.
+Review and Edit: which scope is editable, how it is entered and left, and which scope a shortcut belongs to.
 
 ### mode.review-default (validated)
 
@@ -1147,6 +1161,16 @@ When the button that opens a scope leaves as the scope enters Edit, focus MUST m
 
 - Validated 2026-11-13, a self-contained page, vanilla JS: a record of three sections (text fields, a select, a date field with a picker popup, a field with a clear button, a field with steppers), an Edit button per section, Edit, Save and Cancel for the whole record and a New record button; headless Chromium 158 and WebKit 27.2 on macOS driven by page.mouse and the keyboard: After Enter on a section's Edit button, focus was on the section's first field and a typed digit landed in it. Without the move, focus was on the body (Chromium) or on the hidden Edit button (WebKit) and the digit was lost. Both engines. Check: "focus: entering Edit puts focus on the first field of the scope"; the negative control made no focus move on entering Edit.
 
+### mode.copy-owner (validated)
+
+A tool that binds the platform's Copy shortcut to a selected object MUST take the key only when all of these hold: focus is in the tool, an object it can copy is selected, no text is selected, nothing on the event's composed path is a text field or editable content, no composition is under way, no other modifier is down, and no inner control has already claimed the event. Otherwise it MUST leave the key alone, preventDefault included. A held shortcut MUST act once.
+
+*Why:* Copy belongs to the text the user has selected. A selected object says nothing about where the user is working, and a check of event.target alone misses a word selected on the page, whose target is the body, and a field inside a shadow root, whose target is the host.
+
+- Validated 2026-12-20, a self-contained page: a textarea, a paragraph and a tool with a selected object, a caption, nested editable content, a field in an open shadow root and a control with a Copy of its own; copy events counted and cancelled, so nothing reached the clipboard; Chromium 153, WebKit 26.6 and Firefox 155, headless on macOS, driven by Playwright's real mouse and keyboard with no network: The platform shortcut on text selected in the textarea, on a double-clicked word and on the focused tool gave native, native, tool, one action per press. Native too: a word selected inside the tool, a caret in the nested editable content and in the shadow root's field, focus outside the tool, and no object selected. Shift, Alt, a claimed event and composition gave no export (composition by a synthetic keydown with isComposing, not a real input method). WebKit on macOS does not focus a button pressed with the mouse, so there the tool has to focus itself on the press or it never becomes the active context; Chromium and Firefox focused it. Not tested: Windows and Linux, a field in a closed shadow root, which the path does not show. Check: `scripts/check-inputs.mjs` case copy. Negative controls: a listener with no guard exported all three times; a check of the target alone gave native, tool, tool; then one control per guard, each failing its own check.
+
+Sources: <https://w3c.github.io/clipboard-apis/#clipboard-event-copy>
+
 ## support
 
 Controls that depend on an API not every engine has.
@@ -1171,7 +1195,7 @@ Sources: <https://html.spec.whatwg.org/multipage/dom.html#the-title-attribute>
 
 ## async
 
-Async results and timers: which operation owns a target, and what a late result or an expiry may change.
+Async results and timers: which operation owns a target, what a late result or an expiry may change, and what a failed delivery leaves.
 
 ### async.operation-identity (validated)
 
@@ -1206,6 +1230,16 @@ Transient feedback (a confirmation) MUST own its expiry: the timer it starts cle
 *Why:* A shared timer, or one that clears whatever the feedback slot holds, lets an older confirmation's expiry erase a newer one early and can take a warning the user still needs with it.
 
 - Validated 2026-12-18, a model of a surface that saves and restores asynchronously, in node:test with controllable promises and a fake clock; no browser and no real input: A's confirmation was shown at 0 ms with a 3000 ms life and B's at 1000 ms; at 3000 ms B's confirmation stayed, at 4000 ms it was cleared, and the persistent note stayed at both. Not tested: real timers, or feedback read by a live region. Check: `scripts/async-ownership.test.mjs` "A's confirmation expiry keeps B's confirmation"; the same scenario under a phase-only guard (apply while the phase reads pending) fails on "A's expiry erased B's confirmation".
+
+### async.prepared-result (validated)
+
+Preparing a result and delivering it MUST be separate steps: the bytes and the format the user reviewed are kept as one result while its preview is shown, and when a delivery fails (a rejected clipboard write) that result, its preview and its format MUST stay for an explicit retry or save, which delivers those bytes and does not generate them again. The failure MUST be reported as a failed delivery, and success only after a delivery succeeded. The result MUST be dropped when a new preview replaces it, when a new preparation fails and when the surface closes.
+
+*Why:* The source can change between the preview and the save. An alternative that generates the output again saves something nobody reviewed, behind the same message, and a result kept past its preview is delivered for the wrong selection.
+
+*Note:* Which operation may report or commit is `async.owner-commits`. A changed source does not by itself replace the preview; where the interface does refresh it, the refresh is a new preparation.
+
+- Validated 2026-12-20, a self-contained page: a live text input, a format choice, a preview, Copy and Save; the clipboard write was a stub whose NotAllowedError was simulated, the save a real download read back from disk; Chromium 153, WebKit 26.6 and Firefox 155, headless on macOS, driven by Playwright's real mouse and keyboard with no network: With `original` previewed, the write rejected and the live input changed to `changed`, the preview and the format stayed, one failure and no success was reported, and Save delivered a file equal byte for byte to `original`; a retry that succeeded wrote `original` and only then reported success. A new preview saved `changed`. After a failed preparation and after a close there was nothing to save, and a late failure of a replaced result was not reported over the new one. Not tested: a real permission prompt. Check: `scripts/check-inputs.mjs` case save. Negative controls: generating again on Save delivered `changed` behind the same message; also caught: success reported on failure, the result cleared on failure, and a result kept after a replacement, a failed preparation or a close.
 
 ## testing
 

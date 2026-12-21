@@ -159,6 +159,7 @@ export function validateReview(review, schema, manifest) {
     if(t.scope==='page' && (!page || [t.unitId,t.variantId,t.elementId,t.position].some(x=>x!==null))) fail(`${comment.id}: invalid page note`);
     if(['unit','element','decision'].includes(t.scope)) {
       if(!unit || (t.scope!=='decision' && !t.variantId)) fail(`${comment.id}: unknown unit/variant`);
+      if(t.scope!=='decision' && !findVariant(unit,t.variantId)) fail(`${comment.id}: ${unit.id} has no proposal ${t.variantId}`);
       if(page && page.id!==unit.id && !page.variants.some(v=>v.composition.some(p=>p.unitId===unit.id))) fail(`${comment.id}: unit is not on this page`);
       if(t.scope==='decision' && [t.variantId,t.elementId,t.position].some(x=>x!==null)) fail(`${comment.id}: invalid decision note`);
       if(t.scope==='element' && (!t.elementId || !elementIds(findVariant(unit,t.variantId).html).includes(t.elementId))) fail(`${comment.id}: unknown element`);
