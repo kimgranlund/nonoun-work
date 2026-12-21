@@ -13,12 +13,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1233 | [1233-check-jobs-for-orphan-suites](https://github.com/kimgranlund/nonoun-work/issues/568) | chore: sdlc: run the packaging check and two orphan selftests in check.sh | chore | L1 | P2 | none | ⏳ proposed |
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
+| T-1236 | [1236-ui-colors-p3-contrast](https://github.com/kimgranlund/nonoun-work/issues/571) | design: a P3 screen with increased contrast falls back to plain dark colors | bug | L2 | P2 | none | ⏳ proposed |
+| T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | ⏳ proposed |
+| T-1238 | [1238-brand-filing-remaining-gaps](https://github.com/kimgranlund/nonoun-work/issues/573) | brand-design: a project stamp can still overwrite a handwritten skill or agent | bug | L2 | P2 | none | ⏳ proposed |
+| T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | ⏳ proposed |
+| T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | ⏳ proposed |
+| T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | ⏳ proposed |
 
 Closed: 1188 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 8
+- proposed: 14
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers)
   - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence)
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors)
@@ -27,6 +33,12 @@ Closed: 1188 done, 31 dropped (git log or .NNNN-* folders)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
+  - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast)
+  - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies)
+  - T-1238 brand-design: a project stamp can still overwrite a handwritten skill or agent (1238-brand-filing-remaining-gaps)
+  - T-1239 design: a one-target kit fails its own manifest check, and a held Escape may close two layers (1239-ui-frameworks-escape-and-one-target)
+  - T-1240 design: run the new hand-run browser checks in the design browser suite (1240-design-browser-suite-new-checks)
+  - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide)
 - ready: 0
 - claimed: 0
 - paused: 0
