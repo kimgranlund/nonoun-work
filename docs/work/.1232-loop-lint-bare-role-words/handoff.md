@@ -3,7 +3,7 @@ id: T-1232
 issue: 567
 title: "bug: sdlc: the loop lint flags a prompt for naming a role"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,14 @@ Replanned once, 2026-12-20: the second criterion said "prompts such as" and gave
 
 ## Constraints
 Local checks only, with fixtures in temporary folders. Never contact real GitHub.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 46cfeded7ffd
+- Changed: see commits
+- Commits: 4efec10 T-1232: two overlapping phrases are both exempt (#567); 8d81cbe T-1232: the accepted phrases are a named list (#567); c59180f T-1232: replan, the accepted phrases are a named list; bed740c T-1232: exempt only landing page and role job listing (#567); 24d8288 T-1232: keep the base match, exempt only a role word that names another noun (#567); 6bc1a71 T-1232: driver prompts need no cue, and a stop clause is not one (#567); 1fc9747 T-1232: the loop lint flags polling, not a role name (#567); 92410e3 T-1232: record lane T-1232-t1232
+- Check: 1 Prompts that poll lanes, roles or driver actions on a fixed interval still fail, every #503 case ...: pass
+- Check: 2 A prompt at 1h passes when its only matches are inside the named phrases, singular or plural, and...: pass
+- Check: 3 Everything outside that list keeps its base result: pass
+- Check: 4 `check.py` and `git diff --check` pass, CHANGELOG Unreleased names the change: pass
+- Follow-up: note: plugins/sdlc/scripts/plan_check.py:253 <role> is read as the six... -> notes.md
