@@ -3,14 +3,12 @@ id: T-1220
 issue: 555
 title: "dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1220-t1220
-worktree: ../nonoun-work.worktrees/T-1220-t1220
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -66,3 +64,12 @@ Run `python3 -B plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py` 
 Limit edits to these two synthetic Python proofs. Keep the deliberate faults, exact failure checks and zero live input reads. Do not record raw exception text or replace individual letters throughout messages.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 7f6dd2bd1247
+- Changed: see commits
+- Commits: d9e8896 T-1220: app-as-cli rejects stale writes and protects short values in its proofs; 2f08609 T-1220: record lane T-1220-t1220
+- Check: 1 #482 stale_target_proof.py: pass
+- Check: 2 #483 recording_proof.py: pass
+- Follow-up: note: references/ and plugins/dev-tools/AGENTS.md edits exceed the ticket... -> notes.md

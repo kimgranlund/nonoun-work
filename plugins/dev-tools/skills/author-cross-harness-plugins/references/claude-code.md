@@ -93,6 +93,10 @@ Codex adapter provides an equivalent store and lifecycle.
 
 ## Validation
 
+`scripts/validate_cross_harness.py` checks structure only. It reports any `agents`
+key in the Claude manifest, whether or not its path exists, from the CLI 2.1.250
+rule above; it does not run Claude or test other versions.
+
 Run Claude's plugin validator against the plugin root when the CLI is
 available, then load with `--plugin-dir` or the intended marketplace. Test in a
 fresh session; a previously loaded skill body can mask a bad edit.

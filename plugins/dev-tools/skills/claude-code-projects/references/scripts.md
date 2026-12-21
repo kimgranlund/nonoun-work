@@ -44,6 +44,7 @@ The cloud VM is Ubuntu Linux, running setup as root. Local work is usually macOS
 
 - **Module type:** `.mjs` is always ESM; `.js` follows `"type"` in `package.json`. To run TypeScript, use a pinned dev dependency (`tsx`), not a global install.
 - **Native modules** (sharp, canvas, better-sqlite3) compile per platform. A `node_modules` folder copied from macOS will not work. Use `npm ci` on the VM.
+- **Check packages, not the `node_modules` folder.** An empty or half-written `node_modules` passes a folder test. Resolve each package that `package.json` requires, and check again after the repair ([templates/cloud-setup.sh](../templates/cloud-setup.sh)).
 - **Playwright:**
   - The browser build has to match the pinned Playwright version. Probe it by actually launching it, not by checking a folder exists (observed 2026-12-13).
   - Downloads need `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` allowed in the network settings (observed 2026-12-13).
