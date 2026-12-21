@@ -1,7 +1,8 @@
 """Contracts for the Claude Code cloud session setup.
 
-Adapt SKILLS_DIR and the entry assertion to the repository. Negative control:
-remove one .claude/skills symlink and confirm test_every_skill_is_exposed fails.
+Adapt SKILLS_DIR and the entry assertion to the repository. Negative controls:
+remove one .claude/skills symlink, then point one at another skill, and confirm
+test_every_skill_is_exposed fails each time.
 """
 import json
 import os
@@ -29,10 +30,17 @@ class CloudSetupTests(unittest.TestCase):
             with self.subTest(link_dir=str(link_dir.relative_to(ROOT))):
                 self.assertTrue(link_dir.is_dir(), f'{link_dir.relative_to(ROOT)} is missing; that harness will not discover the skills')
                 links = {p.name: p for p in link_dir.iterdir()}
+                depth = len(link_dir.relative_to(ROOT).parts)
                 self.assertEqual(skills, set(links), f'add or remove the matching {link_dir.relative_to(ROOT)} symlink')
                 for name, link in links.items():
                     self.assertTrue(link.is_symlink(), f'{name} must be a symlink, not a copy')
                     self.assertTrue((link / 'SKILL.md').is_file(), f'{name} symlink does not resolve')
+                    target = os.readlink(link)
+                    self.assertFalse(os.path.isabs(target), f'{name} must be a relative symlink, not {target}')
+                    self.assertLessEqual(Path(os.path.normpath(target)).parts.count('..'), depth,
+                                         f'{name} symlink leaves the repository: {target}')
+                    self.assertEqual((SKILLS_DIR / name).resolve(strict=True), link.resolve(strict=True),
+                                     f'{name} must link to its own skill, not {target}')
 
     def test_skill_names_follow_the_strictest_harness(self):
         import re
