@@ -1657,3 +1657,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/results.py:297 indented wordings with `fail` after a plain space, a quote, a bracket, an arrow, a semicolon or a checkbox still read as evidence (`verdict fail`, `result: "fail"`, `#2 b (fail)`, `#2 b -> fail`, `exit 1; fail`, `[ ] fail`), as do `failed` and `fails`; the builder names `verdict fail` as an accepted gap, and I did not count these against criterion 2 because none uses the `: fail` state form.
 - note: plugins/sdlc/scripts/fanout.py:1223 dependents of `checked_verdict`: `steps.py selftest` and `board.py selftest` pass; `fanout.py selftest` did not finish inside the 590 s cap and I stopped it, and `tickets.py selftest` did not run, so both are unverified here.
+
+## T-1228: bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (2026-12-20)
+
+- note: the lane build is committed (1b57065fb) although the builder report says uncommitted; the diff was read from Base sha to HEAD.
+- note: `steps.py` 3284 `verdict_or_none` still returns the headline; `next_action` re-checks its pass with `checked_verdict` (T-1187), so no decision is left unguarded.
