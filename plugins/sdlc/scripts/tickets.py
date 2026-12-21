@@ -2650,13 +2650,22 @@ def unwrite(path, created):
         path.unlink()
 
 
+def claim_left(cref, e):
+    """T-1230: what the failed DELETE e of the remote claim ref left: the ref kept, or an unknown outcome."""
+    if getattr(e, 'unknown', False):
+        return f'{UNKNOWN}the request to delete remote {cref} failed after it may have been applied ({e})'
+    return f'remote {cref} kept ({e})'
+
+
 def issue_claim(root, ref, by, handover=False, reason=None, numbered=False, today=None):
     """Claim in the github store. Refuses, writing nothing, when the issue is closed, its labels or body already show
     a claim (unless handover), the local handoff differs from the issue (an unpushed edit; push it or remove the
     folder), or the remote ref refs/sdlc/claims/<id> exists (create only if absent: another session holds it).
     Then it writes the local handoff from the issue when the checkout has none, runs cmd_claim, and PATCHes the issue
     body and labels. A later failure deletes the remote ref it made and puts the local handoff back. --handover keeps
-    the remote ref (making it when missing) and updates the body."""
+    the remote ref (making it when missing) and updates the body. A failed request on the remote ref names the ref,
+    what is left and the way out; a create whose outcome is unknown is never undone by a delete, since the ref may be
+    another session's (T-1230)."""
     import ticket_issues as ti
     td, numbered, tid, it, name, path, prior = issue_ticket(root, ref, numbered)
     n = it.get('number')
@@ -2673,10 +2682,23 @@ def issue_claim(root, ref, by, handover=False, reason=None, numbered=False, toda
         raise Fail(f'{tid}: the local handoff differs from issue #{n}; run tickets.py push {tid} to publish it, or '
                    f'remove the local folder to take the issue text; nothing written')
     st, cref = issue_store(root), CLAIM_REFS + tid
-    made = st.create_ref(cref)
-    if not made and not handover:
-        raise Fail(f'{tid}: already claimed (remote {cref})' + (f' by {holder}' if holder else '')
-                   + '; pick another ticket, or take it over with --handover --reason TEXT; nothing written')
+    leftover = (f'if issue #{n} still names no claimed_by after a minute (gh api {st.base}/issues/{n} --jq .body), no '
+                f'session holds it and the ref is a leftover: tickets.py release {tid}, then claim again')
+    try:
+        made = st.create_ref(cref)
+    except Fail as e:
+        if getattr(e, 'proxy', False):
+            raise
+        same = f'issue #{n} and the local handoff are unchanged'
+        if not getattr(e, 'unknown', False):
+            raise Fail(f'{tid}: could not create remote {cref} ({e}); {same}; nothing written; rerun claim once the '
+                       f'cause is fixed') from e
+        raise Fail(f'{tid}: {UNKNOWN}the request to create remote {cref} failed after it may have been applied ({e}); '
+                   f'{same}; rerun the same claim' + ('' if handover else
+                                                      f'; if it says already claimed: {leftover}')) from e
+    if not made and not handover:  # the issue names no holder (checked above), so a handover would refuse too
+        raise Fail(f'{tid}: already claimed (remote {cref}), though issue #{n} names no holder yet; pick another '
+                   f'ticket; {leftover}; nothing written')
     claimed, created = False, not path.parent.exists()
     try:
         if prior is None:
@@ -2685,31 +2707,70 @@ def issue_claim(root, ref, by, handover=False, reason=None, numbered=False, toda
         out = cmd_claim(root, tid, by, handover, reason, numbered, today)
         claimed = True
         publish(root, it, path, name, tid)
-    except Exception:
+    except Exception as e:
+        kept = None
         if made:
             try:
                 st.delete_ref(cref)
-            except Fail:
-                pass
+            except Fail as x:
+                kept = claim_left(cref, x)
         if claimed and not handover:
             ref_drop(root, cref)
         if prior is None:
             unwrite(path, created)
         elif claimed:
             path.write_text(prior, encoding='utf-8')
+        if kept:  # T-1230
+            raise Fail(f'{e}; the local claim was undone, but {kept}; ' + (
+                'rerun the same claim' if handover else
+                f'if issue #{n} names no claimed_by, finish with: tickets.py release {tid}; if it names {by}, take the '
+                f'claim back with: tickets.py claim {tid} --by {by} --handover --reason TEXT')) from e
         raise
     return f'{out}; issue #{n}'
 
 
+def holds_no_claim(m):
+    """True when ticket meta m is closed, or neither status claimed nor a claimed_by line holds it."""
+    return m.get('status') in ('done', 'dropped') or (m.get('status') != 'claimed' and 'claimed_by' not in m)
+
+
+def release_ref(root, name, tid, n, state):
+    """T-1230: delete the remote claim ref of tid: True when deleted, False when it did not exist. A failure raises
+    Fail naming the ref, state (what is already written) and the command that finishes the release; after an unknown
+    outcome the ref may be gone and issue n claimed anew, which release would undo, so the issue is read first."""
+    cref = CLAIM_REFS + tid
+    st = issue_store(root)
+    try:
+        return st.delete_ref(cref)
+    except Fail as e:
+        raise Fail(f'{name}: {claim_left(cref, e)}; already written: {state}; while the ref exists every claim of {tid} '
+                   f'is refused; '
+                   + (f'wait a minute, then read the issue (gh api {st.base}/issues/{n} --jq .body): if it names a '
+                      f'claimed_by, another session claimed it since, so stop here; if not, '
+                      if getattr(e, 'unknown', False) else '')
+                   + f'finish with: tickets.py release {tid}') from e
+
+
 def issue_release(root, ref, numbered=False):
     """Release in the github store: cmd_release on the local handoff (written from the issue when absent), then the
-    issue body and labels (status:ready) and the remote claim ref deleted."""
+    issue body and labels (status:ready) and the remote claim ref deleted. When neither the local side nor the issue
+    holds a claim, only the remote ref is left to delete: the rerun after a failed DELETE, or after a close or claim
+    that left the ref (T-1230). An issue that names a holder is released as before, whoever holds it. A claim another
+    session is making right now shows only as the ref until its issue PATCH, so a message about an unknown outcome
+    says to wait and read the issue first."""
     import ticket_issues as ti
     td, numbered, tid, it, name, path, prior = issue_ticket(root, ref, numbered)
-    created = not path.parent.exists()
+    n, cref, git, created = it.get('number'), CLAIM_REFS + tid, ref_git(root), not path.parent.exists()
+    mine = parse(prior.replace('\r\n', '\n')) or {} if prior is not None else {}
+    theirs = issue_meta(it)
+    if holds_no_claim(theirs) and holds_no_claim(mine) and not (git and ref_read(git, cref)[0]):  # only the ref
+        state = f'issue #{n} reads status:{theirs.get("status")} and no local claim is left'
+        if release_ref(root, name, tid, n, state):
+            return f'{name}: deleted the leftover remote {cref}; {state}'
+        return f'{name}: nothing left to release: {state}, and remote {cref} does not exist; nothing written'
     if prior is None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(ti.local_text(it.get('body'), it.get('number'), ti.label_fields(it)), encoding='utf-8')
+        path.write_text(ti.local_text(it.get('body'), n, ti.label_fields(it)), encoding='utf-8')
     try:
         out = cmd_release(root, tid, numbered)
     except Exception:
@@ -2717,8 +2778,9 @@ def issue_release(root, ref, numbered=False):
             unwrite(path, created)
         raise
     publish(root, it, path, name, tid)
-    issue_store(root).delete_ref(CLAIM_REFS + tid)
-    return f'{out}; issue #{it.get("number")}'
+    status = (parse(path.read_text(encoding='utf-8')) or {}).get('status')
+    release_ref(root, name, tid, n, f'the local handoff is released and issue #{n} reads status:{status}')
+    return f'{out}; issue #{n}'
 
 
 def cmd_push(root, ref, numbered=False):
@@ -4955,7 +5017,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         return head + b + outcome(verdict, follow_lines, acked)
 
     git, made = ref_git(root), []
-    gh_text = None
+    gh_text, ref_note = None, ''
     if config_ticket_store(root) == 'github':  # T-0997: the issue first, before any local write
         import ticket_issues as ti
         st = issue_store(root)
@@ -5013,7 +5075,12 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         closed_as = (parse(text) or {}).get('status') or 'done'
         st.patch(num, {'labels': ti.merge_labels(back, ti.labels_for(dict(meta, status=closed_as), pid)),  # 5.
                        'state': 'closed', 'state_reason': 'completed' if closed_as == 'done' else 'not_planned'})
-        st.delete_ref(CLAIM_REFS + pid)  # 6.
+        try:
+            st.delete_ref(CLAIM_REFS + pid)  # 6.
+        except Fail as e:  # T-1230: the issue is closed, so finish locally: a rerun would lose the --ticket follow-up
+            ref_note = (f'\nwarning: {claim_left(CLAIM_REFS + pid, e)}; already written: issue #{num} is closed '
+                        f'(status:{closed_as}) and the local ticket is closed; do not rerun close; finish with: '
+                        f'tickets.py release {pid}')
         issue_base_file(root, pid).unlink(missing_ok=True)  # a closed ticket keeps no publish base (T-1178)
         gh_text = text
     note_docs_waiver()
@@ -5058,7 +5125,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     if ack_warnings is not None:
         out += f'; warnings acknowledged: {ack_warnings.strip()}'
     out += ''.join('; ' + x for x in deferred)
-    return out + rewrote + cite_note + lane_report(root, pid) + ''.join('\n' + m for m in moved + stray)
+    return out + rewrote + cite_note + lane_report(root, pid) + ''.join('\n' + m for m in moved + stray) + ref_note
 
 
 OUTCOME_DATE_RE = re.compile(r'^(\d{4}-\d{2}-\d{2}) · lane:', re.M)

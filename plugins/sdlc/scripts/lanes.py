@@ -1374,6 +1374,12 @@ def script_run(argv, cwd):
     return subprocess.run([sys.executable, *argv], cwd=str(cwd), capture_output=True, text=True, stdin=subprocess.DEVNULL)
 
 
+def claim_ref_left(r):
+    """T-1230: the `warning:` lines of a tickets.py close (or a fanout.py land that ran one) that succeeded with the
+    remote claim ref left behind: the caller prints them, since they hold the recovery command."""
+    return re.findall(r'(?m)warning: .*refs/sdlc/claims/.*$', r.stdout or '')
+
+
 def script_why(r):
     """The outcome of a fanout.py run that failed: its refusal on stderr, else its last `[<run>] [<lane>] <id> <event>`
     line, else its last output line."""
@@ -1675,6 +1681,8 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         if r.returncode:
             return stop('land', script_why(r))
         say(f'land: merged {b} into {integ}' + (f' (gate: {gate})' if gate else ' (no land_gate)'))
+        for line in claim_ref_left(r):  # the land closed the ticket
+            say(line)
 
     # 5. settle: fast-forward main to the integration branch, then close its tree (fanout.py settle)
     if has_ref(top, f'refs/heads/{integ}'):
@@ -1712,6 +1720,8 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         if sha is None:
             return stop('close', f'{tid} closed but the close commit failed: commit it as `close {tid}`')
         say(f'close: {tid} done' + (f' ({sha} close {tid})' if sha else ''))
+        for line in claim_ref_left(r):
+            say(line)
 
     # 7. lane: close_lane (landed by ancestry), then commit what its close wrote in main (the ticket's branch: line)
     pre = porcelain(top)
@@ -5800,7 +5810,7 @@ def case_open_claim(script, base):
 def case_issue_store_claim_finish(script, base):
     """T-0997: with ticket_store: github, open --claim claims a ticket that exists only as a ticket issue on the fake
     remote (the remote claim ref, status:claimed, the ticket folder committed in main), and finish closes it (the issue
-    closed with its ## Outcome, the remote claim ref gone)."""
+    closed with its ## Outcome, the remote claim ref gone, and close's warning about its lost DELETE printed, T-1230)."""
     import ticket_issues as ti  # same scripts/ dir; local as the issue store is
     t = Fixture(base, script, 'issueclaim')
     bindir, gdir = t.dir / 'gh-bin', t.dir / 'gh-state'
@@ -5841,9 +5851,13 @@ def case_issue_store_claim_finish(script, base):
     t.work(tree, {'fin.txt': 'work\n'})
     rd = order.records_dir(tree / '.sdlc' / '0001-one', create=True)
     (rd / 'verifier-L2.md').write_text(FIN_VERDICT.format('pass'))
+    (gdir / 'deny-delete.json').write_text(json.dumps(  # T-1230: the DELETE is applied, its response lost
+        {'kind': 'claims', 'text': 'gh: Bad Gateway (HTTP 502)', 'drop': True}))
     rc, o = t.lanes('finish', leaf, env=env)
     if rc or f'finish: {leaf} done' not in o:
         return fails + [f'issue store: finish wants exit 0 and done, got {rc}: {o}']
+    if not re.search(r'warning: .*refs/sdlc/claims/T-0001.*tickets\.py release T-0001', o):
+        fails.append(f'issue store: finish dropped the claim ref warning of close (T-1230): {o}')
     it, refs = state()
     if it.get('state') != 'closed' or '## Outcome' not in (it.get('body') or ''):
         fails.append(f'issue store: finish left the issue {it.get("state")} with body {it.get("body")!r}')

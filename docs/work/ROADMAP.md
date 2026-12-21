@@ -12,13 +12,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | 🟡 claimed |
 | T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | 🟡 claimed |
 | T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | 🟡 claimed |
+| T-1243 | [1243-worksheet-answer-editors-and-limits](https://github.com/kimgranlund/nonoun-work/issues/582) | fill-worksheet: F1 Size answer editors and show useful field limits | feature | L2 | P2 | none | 🔵 ready |
+| T-1244 | [1244-worksheet-record-actions-and-progress](https://github.com/kimgranlund/nonoun-work/issues/583) | fill-worksheet: F2 Make record actions optional and add by-item progress | feature | L2 | P2 | T-1243 | 🔵 ready |
 
 Closed: 1196 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 2
+  - T-1243 fill-worksheet: F1 Size answer editors and show useful field limits (1243-worksheet-answer-editors-and-limits)
+  - T-1244 fill-worksheet: F2 Make record actions optional and add by-item progress (1244-worksheet-record-actions-and-progress)
 - claimed: 7
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors), claimed by nonoun-author 2026-12-20
   - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast), claimed by nonoun-author 2026-12-20
