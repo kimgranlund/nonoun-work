@@ -33,8 +33,9 @@ stamping into a fresh <out>. `verify` compares the bundled files with INDEX.md b
 `--linked` flag agrees with the MCP wiring, and fails a linked output that holds documents. `project` can be
 repeated: it merges its own `brand-corpus` server into <repo_root>/.mcp.json and keeps the rest, and refuses,
 before writing anything, a file it cannot read as JSON objects, a `brand-corpus` entry it did not write, a
-.claude/corpus/ holding files this stamp would not write, or a skill or agent file at one of its three paths
-that is not this generator's own text.
+.claude/corpus/ holding files this stamp would not write, or a file at one of its own paths that it did not write
+or that was edited since: a skill or agent, .claude/scripts/brand-corpus-mcp.py, .claude/PROVENANCE.json (which
+records the sha256 of the server and snapshot files it wrote) or a snapshot file.
 
 Private layers never leave the maintainer face: critic name maps (any `.name-map*` file) and the
 client-notes, private and notes layers (layer slugs `client-notes`, `private`, `notes`, with or without an `NN-` prefix, as a folder or a flat
@@ -56,12 +57,14 @@ validate_plugin.py.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import importlib.util
 
@@ -205,6 +208,17 @@ def _ref_mcp():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_corpus_mcp.py")
 
 
+# The server file as brand-design 0.11.9 to 0.20.0 shipped it. Those stamps recorded no hashes; every later stamp
+# records its own in PROVENANCE.json, so this set is closed.
+UNRECORDED_SERVERS = {
+    "fa73487e43a4b99f94f41b29fbfcb7fe410c5342bba62bca12baa79ad6f8dbb6",
+    "093e8eb4a1e53daaa26d4ac8188dfcc1e83b7b4642f072c82c89dcf5042fd18a",
+    "7f230eac82eb730c29a9158e84585f36ab10710f6f49b41302989662f0e702b8",
+    "ea6896d351cff5e1b986ae5e671153352fffeb61a1f3b2e48cfa778227ab45d5",
+    "9b98c1879b785c8d079158cfc7d772efc746e4837b272b2e2205d0726552fd57",
+}
+
+
 def _copy_mcp(dst):
     shutil.copy2(_ref_mcp(), dst)
     os.chmod(dst, 0o755)
@@ -279,17 +293,68 @@ def _kit_version():
         sys.exit(f"brand-stamp: cannot read brand-design's version from {pj}: {e}")
 
 
-def _write_provenance(dest_dir, form, flags, stage):
-    """Record which kit authored this output, how, when, and at which corpus stage. Static data: nothing
-    reads it at run time. The stage is the one file-brand assessed; the script records it, never derives it."""
+def _sha256(path):
+    """The sha256 of the regular file at path; None for a link, a folder or a file that cannot be read."""
+    try:
+        if os.path.islink(path):
+            return None
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def _record_digest(record):
+    return hashlib.sha256(json.dumps(record, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _write_provenance(dest_dir, form, flags, stage, files=()):
+    """Record which kit authored this output, how, when, and at which corpus stage. The stage is the one file-brand
+    assessed; the script records it, never derives it. The project form also passes the `files` (relative to
+    dest_dir) a later stamp may replace: their hashes and one of the record itself let `_own_record` and
+    `emit_project` tell an edited file. Nothing else reads the record at run time."""
     if stage not in STAGES or isinstance(stage, bool):
         sys.exit(f"brand-stamp: --stage must be an integer 0..6, got {stage!r}")
-    _write_json(os.path.join(dest_dir, PROVENANCE), {
+    record = {
         "authored_by": {"plugin": "brand-design", "version": _kit_version()},
         "stamped_with": {"skill": "file-brand", "form": form, "flags": flags},
         "stamped_at": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
         "corpus_stage": {"number": stage, "name": STAGES[stage]},
-    })
+    }
+    if files:
+        record["files"] = {rel: _sha256(os.path.join(dest_dir, rel)) for rel in sorted(files)}
+        record["record_sha256"] = _record_digest(record)
+    _write_json(os.path.join(dest_dir, PROVENANCE), record)
+
+
+def _own_record(claude_dir):
+    """The project form's record in claude_dir when a stamp wrote it and nobody edited it since, else None. A record
+    from before the hashes (brand-design 0.20.0 and older; no corpus_stage before 0.15.0) is ours when its whole text
+    is one the writer produces, so there a changed value of the right shape cannot be told."""
+    path = os.path.join(claude_dir, PROVENANCE)
+    if _sha256(path) is None:
+        return None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        rec = json.loads(text)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(rec, dict) or text != json.dumps(rec, indent=2) + "\n":
+        return None
+    if "files" in rec or "record_sha256" in rec:
+        body = {k: v for k, v in rec.items() if k != "record_sha256"}
+        return rec if isinstance(rec.get("files"), dict) and rec.get("record_sha256") == _record_digest(body) else None
+    problems = []
+    _check_provenance(claude_dir, PROVENANCE, "project", problems)
+    if [x for x in problems if "corpus_stage" in rec or "corpus_stage is missing" not in x]:
+        return None
+    shape = {"authored_by": ["plugin", "version"], "stamped_with": ["skill", "form", "flags"], "stamped_at": None,
+             "corpus_stage": ["number", "name"]}
+    keys = [k for k in shape if k != "corpus_stage" or k in rec]
+    if list(rec) != keys or any(shape[k] and list(rec[k]) != shape[k] for k in keys):
+        return None
+    return rec if rec["stamped_with"]["flags"] in ([], ["--snapshot"]) else None
 
 
 def _check_provenance(root, rel, form, p):
@@ -658,6 +723,28 @@ def _is_stamped(path, render):
     return m is not None and f"{_kebab(m['Qbrandq'])}-facts" == m["Qfactsq"]
 
 
+def _not_ours(claude_dir, docs, extras, brand, snapshot):
+    """The server, record and snapshot files already in claude_dir that a stamp would replace and either did not write
+    or that were edited since. A file is ours when it matches the hash the record holds for it, or already
+    equals what this stamp writes; the server also when a release from before the hashes shipped it."""
+    server, record_path = "scripts/brand-corpus-mcp.py", os.path.join(claude_dir, PROVENANCE)
+    record = _own_record(claude_dir)
+    recorded = (record or {}).get("files", {})
+    fine = {server: UNRECORDED_SERVERS | {_sha256(_ref_mcp())}}
+    if snapshot:
+        with tempfile.TemporaryDirectory(prefix="brand-stamp-") as tmp:
+            _write_folder_corpus(tmp, docs, extras, brand)
+            fine.update({f"corpus/{rel}": {_sha256(os.path.join(tmp, rel))} for rel in _corpus_paths(docs, extras)})
+    out = [record_path] if record is None and os.path.lexists(record_path) else []
+    for rel in sorted(fine):
+        path = os.path.join(claude_dir, rel)
+        if os.path.lexists(path):
+            digest = _sha256(path)
+            if digest is None or digest not in fine[rel] | {recorded.get(rel)}:
+                out.append(path)
+    return out
+
+
 def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
     """Stamp the corpus repo itself as a Claude-ready seat: a facts consult skill, an /ask-brand
     command skill, a brand-liaison agent, and .mcp.json wiring — IN PLACE at repo_root/.claude
@@ -687,6 +774,7 @@ def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
                os.path.join(claude_dir, "skills", "ask-brand", "SKILL.md"): _ask_brand_skill,
                os.path.join(claude_dir, "agents", "brand-liaison.md"): _brand_liaison_agent}
     foreign = [path for path, render in entries.items() if os.path.lexists(path) and not _is_stamped(path, render)]
+    foreign += _not_ours(claude_dir, docs, extras, brand, snapshot)
     if foreign:
         sys.exit(f"brand-stamp: this stamp did not write {', '.join(foreign)}, or it was edited since; nothing written. "
                  f"Move or rename each one first")
@@ -705,7 +793,8 @@ def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
     if wiring_changed:
         _write_json(wiring_path, wiring)
     if provenance:
-        _write_provenance(claude_dir, "project", ["--snapshot"] if snapshot else [], stage)
+        files = ["scripts/brand-corpus-mcp.py"] + ([f"corpus/{rel}" for rel in _corpus_paths(docs, extras)] if snapshot else [])
+        _write_provenance(claude_dir, "project", ["--snapshot"] if snapshot else [], stage, files)
     return root, len(docs)
 
 
@@ -999,6 +1088,60 @@ def _ownership_selftest(expect, d):
         rc, text = cli("project", os.path.join(repo, "corpus"), "--name", "Demo (2)", "--stage", "1", "--repo-root", repo, "--snapshot")
         expect(rc == 1 and rel in text and snap(repo) == before, f"an edited {rel} was replaced: {rc} {text}")
         put(repo, rel, stamped[rel].decode("utf-8"))
+    # the server file, the record and each snapshot file: handwritten, or edited since the stamp, stops it with nothing written
+    server, record, baked = ".claude/scripts/brand-corpus-mcp.py", ".claude/PROVENANCE.json", ".claude/corpus/01-foundation/root.md"
+    index, both = ".claude/corpus/INDEX.md", ((), ("--snapshot",))
+    for rel, modes in ((server, both), (record, both), (baked, both[1:]), (index, both[1:])):
+        for flags in modes:
+            kind = f"{os.path.basename(rel)}{''.join(flags)}"
+            repo = project("hand-" + kind, None)
+            put(repo, rel, '{"mine": 1}\n')
+            before = snap(repo)
+            rc, text = stamp(repo, *flags)
+            expect(rc == 1 and rel in text and "nothing written" in text and "Traceback" not in text and snap(repo) == before,
+                   f"a handwritten {kind} was not refused: {rc} {text}")
+            repo = project("edited-" + kind, None)
+            expect(stamp(repo, *flags)[0] == 0, f"the first {kind} stamp failed")
+            old = snap(repo)[rel].decode("utf-8")
+            put(repo, rel, old.replace('"Seed"', '"Positioned"').replace('"number": 1', '"number": 2') if rel == record else old + "# mine\n")
+            before = snap(repo)
+            expect(before[rel] != old.encode("utf-8"), f"the edit fixture does not apply to {rel}")
+            rc, text = stamp(repo, *flags)
+            expect(rc == 1 and rel in text and "nothing written" in text and snap(repo) == before, f"an edited {kind} was replaced: {rc} {text}")
+            # negative control: with the rule off, the same stamp replaces the edited file
+            rule = globals()["_not_ours"]
+            globals()["_not_ours"] = lambda *_a: []
+            try:
+                emit_project(os.path.join(repo, "corpus"), "demo", repo, bool(flags), stage=1)
+            finally:
+                globals()["_not_ours"] = rule
+            expect(snap(repo)[rel] != before[rel], f"the {kind} ownership control replaced nothing")
+    # unedited output is replaced after a changed document and token file, and an older server is still ours
+    for flags in both:
+        repo = project("changed" + "".join(flags), None)
+        put(repo, "corpus/tokens.json", "{}\n")
+        expect(stamp(repo, *flags)[0] == 0, "the first stamp before a corpus change failed")
+        put(repo, "corpus/01-foundation/root.md", "# Root, revised\n")
+        put(repo, "corpus/tokens.json", '{"a": 1}\n')
+        rc, text = stamp(repo, *flags)
+        expect(rc == 0 and cli("verify", repo, "--form", "project")[0] == 0 and (not flags or b"revised" in snap(repo)[baked]),
+               f"a stamp after a changed corpus was refused {flags}: {rc} {text}")
+        put(repo, server, "# an older server\n")  # first as a stamp recorded it, then as a release before the hashes shipped it
+        claude = os.path.join(repo, ".claude")
+        _write_provenance(claude, "project", list(flags), 1, ["scripts/brand-corpus-mcp.py"])
+        expect(_not_ours(claude, [], [], "demo", False) == [], "a server file the record holds was not recognised")
+        old = json.loads(snap(repo)[record].decode("utf-8"))
+        del old["files"], old["record_sha256"]
+        for gone in (None, "corpus_stage"):  # the two record shapes released before the hashes
+            old.pop(gone, None)
+            _write_json(os.path.join(repo, record), old)
+            expect(_not_ours(claude, [], [], "demo", False) == [os.path.join(claude, "scripts/brand-corpus-mcp.py")],
+                   f"an older record was not recognised, or an unknown server was (without {gone})")
+            UNRECORDED_SERVERS.add(_sha256(os.path.join(repo, server)))
+            expect(_not_ours(claude, [], [], "demo", False) == [], "a server file of an earlier release was not recognised")
+            UNRECORDED_SERVERS.remove(_sha256(os.path.join(repo, server)))
+        _write_json(os.path.join(repo, record), dict(old, note="mine"))
+        expect(os.path.join(claude, PROVENANCE) in _not_ours(claude, [], [], "demo", False), "an older record with an added key was accepted")
     # a snapshot can be repeated, but not over a withdrawn document, and not left behind by a linked stamp
     repo = project("snapshot", None)
     put(repo, "corpus/01-foundation/old.md", "# Old\n")
@@ -1069,7 +1212,6 @@ def selftest():
     client notes stamps in every form with each one named on stderr and none copied; verify fails a stamp with
     one planted in it, and passes a project repo whose live corpus (outside .claude/) holds them."""
     import shutil
-    import tempfile
     fails = []
 
     def expect(c, m):
@@ -1378,7 +1520,7 @@ def selftest():
           "stamp holding one fails verify; the manifest's include carries project skills and agents into "
           "the plugin form and skills into the skill form, git-ignored files stay out, broken included "
           "frontmatter fails verify, and a name clash, a duplicate or a bad path is refused; the "
-          "project form merges only its own server and refuses unreadable or foreign wiring, and a skill or agent it did not write, with nothing written; a "
+          "project form merges only its own server and refuses unreadable or foreign wiring, and a skill, agent, server file, record or snapshot file it did not write or that was edited since, with nothing written; a "
           "package folder is written once, and verify fails a missing, surplus or linked payload)")
     return 0
 

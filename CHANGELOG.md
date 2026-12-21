@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- Filing a brand into a project no longer replaces an MCP server file, `PROVENANCE.json` or snapshot document that the stamp did not write or that was edited since: it stops before writing and names each path. A snapshot made by brand-design 0.20.0 or older must be moved away once if its corpus has changed since (T-1248, #588).
 - `scripts/check-packaging.py` now fails a model-invocable skill without its 2 positive and 1 near-miss routing probes, so a pull request catches it before the release (T-1251, #591).
 
 ## [1.0.82] - 2026-12-21
