@@ -33,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import roots  # same scripts/ dir: Fail, so a gh failure reaches tickets.run as a refusal
@@ -51,6 +52,7 @@ OUTCOME_RE = re.compile(r'^## Outcome[ \t]*\n(.*?)(?=^## |\Z)', re.S | re.M)
 
 
 PROXY_TEXT = 'not permitted through this proxy'  # in the cloud proxy's 403 for a REST write (T-1013)
+ABSENT_TEXT = 'Reference does not exist'  # GitHub's 422 for a DELETE of a missing ref: the one confirmed absence
 CLOUD_REFUSAL = ('the Claude Code cloud proxy refuses GitHub writes (HTTP 403), so issue-store tickets are read-only '
                  'in a cloud thread; run this command from a local session')
 
@@ -58,34 +60,39 @@ CLOUD_REFUSAL = ('the Claude Code cloud proxy refuses GitHub writes (HTTP 403), 
 class GhError(roots.Fail):
     """A gh failure: the message is gh's stderr cut to 300 characters; status is the HTTP code when gh named one;
     proxy is True for the cloud proxy's 403 refusal of a write (its text, not a bare 403: GitHub's own permission
-    and rate-limit 403s are not the proxy)."""
+    and rate-limit 403s are not the proxy). unknown is True when the request may have been applied though gh failed
+    (T-1185): a write that met a 5xx, a timeout, or no HTTP code or JSON from a gh that ran. A 4xx is a refusal and a
+    GET changes nothing, so neither is unknown."""
 
-    def __init__(self, msg, status=None, proxy=False):
+    def __init__(self, msg, status=None, proxy=False, unknown=False):
         super().__init__(msg)
         self.status = status
         self.proxy = proxy
+        self.unknown = unknown
 
 
 def gh_api(method, path, body=None, cwd=None):
     """Run one REST call and return its JSON (None for an empty answer). body goes to gh as JSON on stdin."""
     args = ['gh', 'api', '-X', method, path]
-    data = None
+    data, write = None, method != 'GET'
     if body is not None:
         args += ['--input', '-']
         data = json.dumps(body)
     try:
         r = subprocess.run(args, input=data, capture_output=True, text=True, timeout=GH_TIMEOUT, cwd=cwd)
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except subprocess.TimeoutExpired as e:
+        raise GhError(f'gh api {path}: {e}', unknown=write)
+    except OSError as e:
         raise GhError(f'gh api {path}: {e}')
     if r.returncode != 0:
         code = re.search(r'HTTP (\d{3})', r.stderr or '') or re.search(r'"status":\s*"?(\d{3})', r.stdout or '')
         status = int(code.group(1)) if code else None
         raise GhError((r.stderr.strip() or r.stdout.strip() or f'gh exited {r.returncode}')[:300], status,
-                      status == 403 and PROXY_TEXT in (r.stderr or ''))
+                      status == 403 and PROXY_TEXT in (r.stderr or ''), write and (status is None or status >= 500))
     try:
         return json.loads(r.stdout) if r.stdout.strip() else None
     except ValueError:
-        raise GhError(f'gh api {path} printed no JSON')
+        raise GhError(f'gh api {path} printed no JSON', unknown=write)
 
 
 def repo_path(repo=None):
@@ -152,7 +159,8 @@ class Store:
         return sha
 
     def create_ref(self, ref):
-        """True when ref was created; False when it already exists (HTTP 422): create only if absent."""
+        """True when ref was created; False when it already exists (HTTP 422): create only if absent. A failed POST
+        raises GhError, its unknown flag set when the ref may exist anyway (T-1185)."""
         try:
             self.api('POST', '/git/refs', {'ref': ref, 'sha': self.head_sha()})
         except GhError as e:
@@ -162,11 +170,12 @@ class Store:
         return True
 
     def delete_ref(self, ref):
-        """Delete ref; an absent one (HTTP 404, or 422 `Reference does not exist`) is no error."""
+        """Delete ref; only a confirmed absence (HTTP 422 `Reference does not exist`) is no error. Any other refusal,
+        another 422 or a 404 included, raises (T-1185)."""
         try:
             self.api('DELETE', f'/git/{ref}')
         except GhError as e:
-            if e.status not in (404, 422):
+            if not (e.status == 422 and ABSENT_TEXT in str(e)):
                 raise
 
 
@@ -386,13 +395,25 @@ if arm and ((arm['on'] == 'issue-get' and method == 'GET' and m)
                 subprocess.run(g + ['update-ref', body['ref'], blob, ''], env=genv, check=True)
                 save('peer-blob', blob)
             die('gh: refused (HTTP 403)')
+        elif arm['do'] == 'lost':  # T-1185: the POST is applied, then its response is lost
+            refs[body['ref']] = body['sha']
+            save('refs.json', refs)
+            die('gh: Bad Gateway (HTTP 502)')
         else:
             save('fail-issue-get', 1)
+deny = load('deny-delete.json', None)  # T-1185: every DELETE of an id ref answers deny['text']; drop: absent first
+if deny and method == 'DELETE' and rest.startswith('/git/refs/sdlc/ids/'):
+    if deny.get('drop'):
+        refs.pop('refs/' + rest[len('/git/refs/'):], None)
+        save('refs.json', refs)
+    die(deny['text'])
 if m and method == 'GET' and os.path.exists(os.path.join(d, 'fail-issue-get')):
     die('gh: Bad Gateway (HTTP 502)')
 if rest == '' and method == 'GET':
     out({'full_name': 'o/r', 'default_branch': 'main', 'owner': {'login': 'o'}})
 elif rest == '/git/ref/heads/main' and method == 'GET':
+    if os.path.exists(os.path.join(d, 'fail-head')):  # T-1185: the read before a POST fails, so no POST is sent
+        die('gh: Bad Gateway (HTTP 502)')
     out({'ref': 'refs/heads/main', 'object': {'sha': 'c0ffee' * 6 + 'c0ff'}})
 elif rest == '/git/refs' and method == 'POST':
     ref = body.get('ref') or ''
@@ -500,13 +521,20 @@ MUTANTS = [
      "p = git('update-ref', '-d', ref)"),  # T-1184: a delete by name drops the peer's replacement
     ('close-release-fail', 'tickets.py', 'if left:  # T-1184: advance only ' + 'after a confirmed release',
      'if False:  # advance after a failed release'),
+    ('close-remote-release', 'ticket_issues.py', 'if not (e.status == 422 ' + 'and ABSENT_TEXT in str(e)):',
+     'if e.status not in (404, 422):'),  # T-1185: any 422 or 404 read as absent
+    ('close-lost-post', 'tickets.py', "entry['remote'] = " + "'unknown'", 'pass'),  # T-1185: a lost POST read as refused
+    ('close-lost-post', 'tickets.py', "if e['remote'] == 'unknown':  # never " + 'deleted',
+     'if False:  # deleted'),  # T-1185: a speculative DELETE of a ref this attempt may not own
+    ('close-lost-post', 'ticket_issues.py', 'data, write = None, ' + "method != 'GET'",
+     'data, write = None, True'),  # T-1185: a failed read before the POST taken for a lost POST
 ]
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
          'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
          'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit',
-         'close-peer-reacquire', 'close-release-fail')
+         'close-peer-reacquire', 'close-release-fail', 'close-remote-release', 'close-lost-post')
 
 
 def run_cases(here, emit):
@@ -1326,6 +1354,99 @@ def run_cases(here, emit):
             need(len(rows) == 2 and issue_id(rows[1]) == 'T-0003' and rows[0]['state'] == 'closed'
                  and rows[0]['body'].count('\n## Outcome') == 1, rows)
         case('close-release-fail', c_close_release_fail)
+
+        def remote_refs(pdir):
+            return json.loads((pdir / 'refs.json').read_text())
+
+        def write_calls(pdir):
+            return [(c[c.index('-X') + 1], c[c.index('-X') + 2]) for c in writes(pdir)]
+
+        def refused_close(name, arm=None, deny=None, mark=None, peer_id=None):
+            """T-1185: one refused close of a claimed parent with a follow-up. The parent, its plan, the local handoff
+            and a peer's remote id must survive. Returns (stderr, gh dir, a function that retries to one follow-up)."""
+            P, tp, prows, pdir, h, peer, g, digest = peer_lane(name)
+            if peer_id:
+                (pdir / 'refs.json').write_text(json.dumps(dict(remote_refs(pdir), **{peer_id: 'another-worker'})))
+            local, body = h.read_text(), prows()[0]['body']
+            if deny:
+                (pdir / 'deny-delete.json').write_text(json.dumps(deny))
+            if mark:
+                (pdir / mark).touch()
+            try:
+                rc, out, err = close_with(tp, P, h, digest, pdir, arm)
+            finally:
+                for f in ('deny-delete.json', 'fail-head'):
+                    (pdir / f).unlink(missing_ok=True)
+            need(rc == 1 and 'left open and claimed' in err and 'rerun close' in err, (name, rc, out, err))
+            parent_kept(prows, pdir)
+            need(h.read_text() == local and prows()[0]['body'].startswith(body), (name, 'the handoff or plan changed'))
+            need(not peer_id or remote_refs(pdir).get(peer_id) == 'another-worker', (name, remote_refs(pdir)))
+            got = g('for-each-ref', '--format=%(refname)', 'refs/sdlc/ids').stdout.split()
+            need(got == ['refs/sdlc/ids/T-0001'], (name, 'local id refs', got))
+
+            def retry(want):
+                rc, out, err = tp(P, 'close', h.parent.name, '--dry-run', '--reason', 'selftest work finished here')
+                need(rc == 0, (name, 'dry run', rc, out, err))
+                rc, out, err = close_with(tp, P, h, out.strip().splitlines()[-1].split(' ', 1)[1], pdir)
+                need(rc == 0, (name, 'retry', rc, out, err))
+                rows = prows()
+                need(len(rows) == 2 and issue_id(rows[1]) == want and rows[0]['state'] == 'closed'
+                     and rows[0]['body'].count('\n## Outcome') == 1, (name, rows))
+                need(not peer_id or remote_refs(pdir).get(peer_id) == 'another-worker', (name, remote_refs(pdir)))
+            return err, pdir, retry
+
+        def c_close_remote_release():  # T-1185: only a confirmed DELETE or a confirmed absence reads as released
+            ref, edit = 'refs/sdlc/ids/T-0002', {'on': 'ids-post', 'do': 'edit', 'text': 'RESERVATION-EDIT\n'}
+            route = 'repos/o/r/git/' + ref
+            for name, deny in (('da', None),  # the success control, then a ref already gone
+                               ('db', {'text': 'gh: Reference does not exist (HTTP 422)', 'drop': True})):
+                err, pdir, retry = refused_close(name, edit, deny)
+                need('released T-0002;' in err and 'cleanup failed' not in err and 'unknown' not in err, (name, err))
+                need(ref not in remote_refs(pdir) and write_calls(pdir).count(('DELETE', route)) == 1,
+                     (name, remote_refs(pdir), write_calls(pdir)))
+                retry('T-0002')
+            for name, text in (('dc', 'gh: request refused (HTTP 403)'), ('dd', 'gh: request refused (HTTP 422)'),
+                               ('de', 'gh: Not Found (HTTP 404)')):  # a rejected DELETE: the ref stays and is named
+                err, pdir, retry = refused_close(name, edit, {'text': text})
+                need('released' not in err and f'cleanup failed: T-0002: remote {ref} kept ({text})' in err
+                     and f'gh api -X DELETE {route}' in err, (name, err))
+                need(ref in remote_refs(pdir) and write_calls(pdir).count(('DELETE', route)) == 1,
+                     (name, remote_refs(pdir), write_calls(pdir)))
+                retry('T-0003')
+            # a DELETE that met a 502 may have run, and a peer may hold the id since: unknown, with no delete command
+            err, pdir, retry = refused_close('df', edit, {'text': 'gh: Bad Gateway (HTTP 502)'})
+            need('released' not in err and 'cleanup failed' not in err and '-X DELETE' not in err
+                 and 'remote outcome unknown: T-0002' in err and f'gh api repos/o/r/git/ref/{ref[5:]} ' in err, err)
+            retry('T-0003')
+        case('close-remote-release', c_close_remote_release)
+
+        def c_close_lost_post():  # T-1185: a POST applied with its response lost is unknown: not deleted, not released
+            peer_ref, ref = 'refs/sdlc/ids/T-0002', 'refs/sdlc/ids/T-0003'
+            # T-0002 is a genuine peer collision, skipped and never deleted; the POST of T-0003 is the lost one
+            err, pdir, retry = refused_close('la', {'on': 'ids-post', 'do': 'lost'}, peer_id=peer_ref)
+            need('remote outcome unknown: T-0003' in err and ref in err and '(HTTP 502)' in err
+                 and 'released' not in err and 'cleanup failed' not in err and '-X DELETE' not in err, err)
+            need(f'gh api repos/o/r/git/ref/{ref[5:]} ' in err and 'does not show the owner' in err
+                 and 'gh api "repos/o/r/issues?labels=T-0003&state=all"' in err, err)
+            need(ref in remote_refs(pdir) and [m for m, _ in write_calls(pdir)] == ['POST', 'POST'],
+                 (remote_refs(pdir), write_calls(pdir)))
+            retry('T-0004')
+            # controls: a refused POST, and a failed read before any POST, made no ref, so nothing is unknown
+            for name, arm, mark in (('lb', {'on': 'ids-post', 'do': 'refuse'}, None), ('lc', None, 'fail-head')):
+                err, pdir, retry = refused_close(name, arm, mark=mark)
+                need('released T-0002;' in err and 'unknown' not in err, (name, err))
+                need(peer_ref not in remote_refs(pdir) and 'DELETE' not in [m for m, _ in write_calls(pdir)],
+                     (name, write_calls(pdir)))
+                retry('T-0002')
+            # new shares the reservation: the same unknown result, and a rerun takes the next id
+            P, tp, prows, pdir, h, peer, g, digest = peer_lane('ld')
+            (pdir / 'arm.json').write_text(json.dumps({'on': 'ids-post', 'do': 'lost'}))
+            rc, out, err = tp(P, 'new', 'feature', 'ldtwo', 'Second one')
+            need(rc == 1 and 'remote outcome unknown: T-0002' in err and 'cleanup failed' not in err
+                 and [m for m, _ in write_calls(pdir)] == ['POST'] and peer_ref in remote_refs(pdir), (rc, out, err))
+            rc, out, err = tp(P, 'new', 'feature', 'ldtwo', 'Second one')
+            need(rc == 0 and out.startswith('T-0003 #2 '), (rc, out, err))
+        case('close-lost-post', c_close_lost_post)
     return fails
 
 
@@ -1349,26 +1470,37 @@ def mutant_copy(here, dest, name, old, new):
     return None
 
 
+def run_mutant(here, mutant):
+    """Run one mutant in its own temporary copy; return (failure line or None, 'red' line or None)."""
+    label, name, old, new = mutant
+    with tempfile.TemporaryDirectory() as td:
+        why = mutant_copy(here, Path(td), name, old, new)
+        if why:
+            return f'mutant {label}: {why}', None
+        r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
+                            'selftest', '--no-mutants'], capture_output=True, text=True)
+    red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
+    if r.returncode == 0 or not red:
+        return f'mutant {label}: the mutated copy passed every case', None
+    if label != 'gh-issue' and not (any(ln.startswith(f'FAIL: case {label}:') for ln in red)
+                                    and 'case new ok' in r.stdout.splitlines()):
+        return f'mutant {label}: red, but not on case {label} alone: {red[:3]}', None
+    return None, f'mutant {label} red'
+
+
 def selftest(argv):
     here = Path(__file__).resolve().parent
     fails = run_cases(here, print)
     if '--no-mutants' not in argv:
-        for label, name, old, new in MUTANTS:
-            with tempfile.TemporaryDirectory() as td:
-                why = mutant_copy(here, Path(td), name, old, new)
+        # Each mutant has its own copy and fake remote, so they share no state: run them in a bounded pool and
+        # report in list order.
+        workers = max(1, min(8, os.cpu_count() or 1, len(MUTANTS)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for why, line in pool.map(lambda m: run_mutant(here, m), MUTANTS):
                 if why:
-                    fails.append(f'mutant {label}: {why}')
-                    continue
-                r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
-                                    'selftest', '--no-mutants'], capture_output=True, text=True)
-            red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
-            if r.returncode == 0 or not red:
-                fails.append(f'mutant {label}: the mutated copy passed every case')
-            elif label != 'gh-issue' and not (any(ln.startswith(f'FAIL: case {label}:') for ln in red)
-                                              and 'case new ok' in r.stdout.splitlines()):
-                fails.append(f'mutant {label}: red, but not on case {label} alone: {red[:3]}')
-            else:
-                print(f'mutant {label} red')
+                    fails.append(why)
+                else:
+                    print(line)
     for f in fails:
         print(f'FAIL: {f}', file=sys.stderr)
     print('ticket_issues selftest: ' + ('ok' if not fails else f'{len(fails)} failed'))

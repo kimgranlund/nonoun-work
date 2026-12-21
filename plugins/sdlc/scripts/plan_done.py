@@ -12,10 +12,10 @@ verifier result and held criteria, the `now` measures (it runs only their backti
 five conditions from those records, never from the executor's notes:
   C1 every step ticket is closed (status done)     C2 every step that needs one has an independent verifier pass
   C3 no held criterion (steps.held_items)          C4 every `now` KPI is readable and on the right side of its target
-  C5 every Upserts row holds                       S  plan-state.json records a stop
+  C5 every Upserts row holds                       S  the plan's state file records a stop
 Exit codes and the last line printed:
   0 `plan done`; 1 `open: ...`, `held: ...`, `kpi ...` or `upsert: ...` (the item that decides the row, by C1 to C5 order); 2
-  `plan defect: <rule>` (a plan_check.py plan rule, or `ticket-absent`: a step names a ticket id no ticket has); 3 `records ok; measures
+  `plan defect: <rule>` (a plan_check.py plan rule, or `ticket-absent`: a step names a ticket id no ticket has, or `state-ambiguous`); 3 `records ok; measures
   not read` (only with --records-only, which can never exit 0); 4 `stopped: <reason>; resume: <command>` (a stop record and at least one
   open item). Every open item is also printed first, one line each, in step order; the last line repeats the one that decides the row.
   Later measures print as `later: K-004 (owner, date)` and never change the exit code. A stop record with everything green exits 0.
@@ -23,9 +23,16 @@ A step `ticket: new <type> <slug>` is its ticket once a folder named <NNNN>-<slu
 cell is a dotted path into the JSON the command prints (`runs.interrupted.lost_min_median`), or ignored when the command prints one bare
 number; anything else, a failing command or a timeout reads `unreadable`, never green. The comparison uses the operator in `target`
 (`<= 15`), else the direction (down `<=`, up `>=`, hold `=`).
-`stop` writes plan-state.json into the plan dir's records dir (order.records_dir: .sdlc/runtime/tasks/<plan dir name>/, or
-the plan dir itself when it already holds records; a legacy plan-state.json beside the plan is still read) and one line to the notes file the plan names, exit 0. `replan` counts in the same file:
-the first call exits 0, the second refuses (exit 2), writes the stop record and prints `replan cap reached: stopped`. plan-state.json
+A Measures `when` cell is the literal `now` or a complete `later: <owner>, <date or event>` (plan_doc.measure_timing); anything else
+(`Now`, an empty cell, a bare `later`) is `plan defect: measure-row` before any measure runs.
+`stop` writes the plan's own state file, plan-state.<plan file name>.json, into the plan dir's records dir (order.records_dir:
+.sdlc/runtime/tasks/<plan dir name>/, or the plan dir itself when it already holds records), and one line to the notes file the plan
+names, exit 0; sibling plans in one folder never share a stop or a replan count. Lookup: the keyed file first, else a legacy
+plan-state.json (records dir, then beside the plan) that this plan alone can own (no other plan doc, a `.md` with `driver:` front
+matter, in its folder); the first write moves it to the keyed file and deletes the legacy one. A legacy file that two plan docs could
+own is never applied: the writers refuse it (exit 2, `plan defect: state-ambiguous: ...` on stderr, file untouched) and the verdict
+reports it as that plan defect while an item is open. `replan` counts in the same file:
+the first call exits 0, the second refuses (exit 2), writes the stop record and prints `replan cap reached: stopped`. The state file
 holds `replans` and `stopped` and nothing else, and never contributes to done. `resume` clears the stop record (keeps `replans`) and
 writes one notes line, exit 0: the step after the cause of a stop is fixed, so a stop record never needs hand removal.
 """
@@ -179,11 +186,9 @@ def later_lines(doc):
     out, seen = [], set()
     _, mrows = plan_doc.rows_as_dicts(doc.section('Measures'))
     for r in mrows:
-        w = r.get('when', 'now')
-        if w.startswith('later'):
-            rest = w.partition(':')[2].strip()
-            who, _, date = rest.partition(',')
-            out.append((r.get('id', '?'), who.strip() or '?', date.strip() or '?'))
+        timing = plan_doc.measure_timing(r.get('when'))
+        if timing and timing[0] == 'later':
+            out.append((r.get('id', '?'), *timing[1]))
     _, lrows = plan_doc.rows_as_dicts(doc.section('Later measures'))
     for r in lrows:
         out.append((r.get('id', '?'), r.get('owner', '?') or '?', r.get('date', '?') or '?'))
@@ -195,20 +200,69 @@ def later_lines(doc):
     return lines
 
 
+class StateAmbiguous(Exception):
+    """A legacy plan-state.json that more than one plan doc in its folder could own."""
+
+
 def state_path(plan, create=False):
-    """plan-state.json in the plan dir's records dir (order.records_dir)."""
-    return order.records_dir(pathlib.Path(plan).parent, create=create) / STATE
+    """The plan's own state file, keyed by its file name in the plan dir's records dir (order.records_dir):
+    plan-state.<plan file name>.json, so sibling plans never share a stop or a replan count (T-1188, #504)."""
+    return order.records_dir(pathlib.Path(plan).parent, create=create) / f'plan-state.{pathlib.Path(plan).name}.json'
+
+
+def legacy_paths(plan):
+    """The existing legacy plan-state.json files, records dir first, then beside the plan (one path when they are the same file)."""
+    out = []
+    for path in (order.records_dir(pathlib.Path(plan).parent) / STATE, pathlib.Path(plan).parent / STATE):
+        if path.is_file() and not any(os.path.samefile(path, o) for o in out):
+            out.append(path)
+    return out
+
+
+def plan_docs(folder):
+    """The plan docs in a folder: Markdown files whose front matter names a `driver:` (plan_check PLAN_FRONT)."""
+    found = []
+    for f in sorted(pathlib.Path(folder).glob('*.md')):
+        try:
+            doc = plan_doc.parse(f.read_text(encoding='utf-8'))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if doc.front_ok and doc.front.get('driver'):
+            found.append(f)
+    return found
+
+
+def legacy_owner_problem(plan):
+    """None when this plan alone can own a legacy plan-state.json in its folder, else the diagnostic naming the other plans."""
+    me = os.path.abspath(plan)
+    others = [f.name for f in plan_docs(pathlib.Path(plan).parent) if os.path.abspath(f) != me]
+    if not others:
+        return None
+    return (f'{", ".join(str(p) for p in legacy_paths(plan))} is ambiguous: plan docs {pathlib.Path(plan).name} and {", ".join(others)} '
+            f'share the folder; move it by hand to {state_path(plan)} (or the sibling\'s plan-state.<file>.json)')
+
+
+def load_json(path):
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else {}
 
 
 def read_state(plan):
-    """The records-dir plan-state.json, else the legacy one beside the plan, else {}."""
-    for path in (state_path(plan), pathlib.Path(plan).parent / STATE):
-        try:
-            data = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            continue
-        return data if isinstance(data, dict) else {}
-    return {}
+    """The plan's keyed state file, else a legacy plan-state.json (records dir, then beside the plan) this plan alone can own,
+    else {}. A legacy file two plan docs in the folder could own raises StateAmbiguous and is never attributed to either."""
+    data = load_json(state_path(plan))
+    if data is not None:
+        return data
+    legacy = legacy_paths(plan)
+    if not legacy:
+        return {}
+    why = legacy_owner_problem(plan)
+    if why:
+        raise StateAmbiguous(why)
+    return load_json(legacy[0]) or {}
 
 
 # ---- the verdict ---------------------------------------------------------------------------------------------
@@ -233,6 +287,10 @@ def assess(plan, root='.sdlc', records_only=False):
             defects.append(f'plan defect: ticket-absent: step {n} names {ref}, which no ticket has')
     if defects:
         return {'code': 2, 'last': defects[0], 'items': [], 'later': [], 'defects': defects}
+    try:
+        state = read_state(plan)
+    except StateAmbiguous as e:
+        state = {'ambiguous': str(e)}
     repo = rootp.resolve().parent
     items = []
 
@@ -258,7 +316,7 @@ def assess(plan, root='.sdlc', records_only=False):
     if not records_only and not any(c in ('C1', 'C2', 'C3') for c, _, _ in items):
         _, mrows = plan_doc.rows_as_dicts(doc.section('Measures'))
         for r in mrows:
-            if r.get('when', 'now') != 'now':
+            if plan_doc.measure_timing(r.get('when')) != ('now', None):
                 continue
             val, why = read_measure(r, repo)
             if val is None:
@@ -277,7 +335,10 @@ def assess(plan, root='.sdlc', records_only=False):
         if (mode in ('create', 'edit') and not here) or (mode == 'retire' and here and not archived):
             add('C5', int(r['step']) if r.get('step', '').isdigit() else 0, f'upsert: {p} {mode} not satisfied')
     later = later_lines(doc)
-    stopped = read_state(plan).get('stopped')
+    stopped = state.get('stopped')
+    if items and state.get('ambiguous'):
+        why = f'plan defect: state-ambiguous: {state["ambiguous"]}'
+        return {'code': 2, 'last': why, 'items': [], 'later': later, 'defects': [why]}
     if items and isinstance(stopped, dict):
         last = f'stopped: {stopped.get("reason", "")}; resume: {stopped.get("resume", "")}'
         code = 4
@@ -317,11 +378,16 @@ def notes_path(plan, root):
 
 
 def write_state(plan, state):
+    """Write the keyed state file, then remove the legacy plan-state.json it was migrated from (read_state already refused one this
+    plan does not own alone), so a cleared legacy stop never comes back."""
     path = state_path(plan, create=True)
     keep = {k: state[k] for k in ('replans', 'stopped') if k in state}
-    tmp = path.with_name(STATE + '.tmp')
+    tmp = path.with_name(path.name + '.tmp')
     tmp.write_text(json.dumps(keep, indent=2) + '\n', encoding='utf-8')
     os.replace(tmp, path)
+    if not legacy_owner_problem(plan):
+        for old in legacy_paths(plan):
+            old.unlink()
 
 
 def note(plan, root, line):
@@ -555,6 +621,78 @@ def selftest():
     expect('plan_done: resume appended one notes line', (root / 'notes.md').read_text(encoding='utf-8').count('resumed after: merge conflict') == 1)
     rc, out = cli(plan, root, 'resume', str(plan))
     expect('plan_done: resume with no stop record exits 0 and says so', rc == 0 and out == ['resumed: no stop record'], (rc, out))
+    # T-1188 (#501): a malformed when is a plan defect before any measure runs; only a complete deferral skips the reading
+    me = sys.modules[__name__]
+    real_read, calls = me.read_measure, []
+    me.read_measure = lambda r, repo: (calls.append(r.get('id')), real_read(r, repo))[1]
+    try:
+        for w in ('Now', 'nwo', '', 'later', 'later: reviewer', 'later: , release'):
+            tmp, root, plan = fresh(now='`printf 99`')
+            ed(plan, '| <= 15 | down | 34.3 | now |', f'| <= 15 | down | 34.3 | {w} |')
+            del calls[:]
+            res = run_all(root, plan)
+            expect(f'plan_done: #501 when `{w}` at 99 exits 2 with plan defect: measure-row naming K-002 and runs no measure',
+                   res['code'] == 2 and res['last'].startswith('plan defect: measure-row') and 'K-002' in res['last'] and not calls,
+                   (res['code'], res['last'], calls))
+        tmp, root, plan = fresh(now='`printf 99`')
+        row('#501 when `now` at 99 against <= 15 exits 1', run_all(root, plan), 1, 'kpi K-002 reads 99, target <= 15')
+        ed(plan, '| <= 15 | down | 34.3 | now |', '| <= 15 | down | 34.3 | later: reviewer, release |')
+        del calls[:]
+        res = run_all(root, plan)
+        expect('plan_done: #501 `later: reviewer, release` exits 0, keeps both fields and does not read K-002',
+               res['code'] == 0 and 'later: K-002 (reviewer, release)' in res['later'] and 'K-002' not in calls, (res['code'], res['later'], calls))
+    finally:
+        me.read_measure = real_read
+    # T-1188 (#504): each plan file keeps its own stop and replan counter, even beside a sibling plan
+    def sibling(plan):
+        b = plan.with_name('plan-b.md')
+        b.write_text(plan.read_text(encoding='utf-8').replace('.sdlc/demo/plan-doc.md', '.sdlc/demo/plan-b.md'), encoding='utf-8')
+        return b
+    tmp, root, plan = fresh()
+    b = sibling(plan)
+    ed(root / '0413-resume' / 'handoff.md', 'status: done', 'status: ready')
+    expect('plan_done: #504 sibling plans have different state files', state_path(plan) != state_path(b), (state_path(plan), state_path(b)))
+    cli(plan, root, 'stop', str(plan), '--reason', 'a-stop')
+    row('#504 stopping A leaves sibling B without a stop', run_all(root, b), 1, 'open: step 2')
+    row('#504 A is stopped', run_all(root, plan), 4, 'stopped: a-stop')
+    cli(b, root, 'stop', str(b), '--reason', 'b-stop')
+    rc, out = cli(b, root, 'resume', str(b))
+    expect('plan_done: #504 resuming B clears B\'s own stop', rc == 0 and out == ['resumed: cleared stop "b-stop"'], (rc, out))
+    row('#504 resuming B leaves A stopped', run_all(root, plan), 4, 'stopped: a-stop')
+    tmp, root, plan = fresh()
+    b = sibling(plan)
+    rcs = [cli(p, root, 'replan', str(p), '--reason', 'r')[0] for p in (plan, b, plan, b)]
+    expect('plan_done: #504 both first replans exit 0 and each second exits 2', rcs == [0, 0, 2, 2], rcs)
+    tmp, root, plan = fresh()
+    ed(root / '0413-resume' / 'handoff.md', 'status: done', 'status: ready')
+    p = subprocess.run([sys.executable, str(HERE / 'plan_done.py'), 'stop', os.path.relpath(plan, tmp), '--reason', 'rel-stop', '--root', '.sdlc'],
+                       cwd=str(tmp), capture_output=True, text=True)
+    row('#504 a stop written by a relative path is read by the absolute path', run_all(root, plan.resolve()), 4, 'stopped: rel-stop')
+    # T-1188 (#504): a legacy plan-state.json (records dir or beside the plan) migrates to the keyed file on write
+    legacy_stop = {'replans': 1, 'stopped': {'reason': 'legacy stop', 'time': 't', 'resume': 'resume it'}}
+    for where in ('records dir', 'beside the plan'):
+        tmp, root, plan = fresh()
+        ed(root / '0413-resume' / 'handoff.md', 'status: done', 'status: ready')
+        old = (order.records_dir(plan.parent, create=True) if where == 'records dir' else plan.parent) / STATE
+        old.write_text(json.dumps(legacy_stop), encoding='utf-8')
+        row(f'#504 legacy {where}: its stop is read', run_all(root, plan), 4, 'stopped: legacy stop; resume: resume it')
+        rc, out = cli(plan, root, 'resume', str(plan))
+        st = json.loads(state_path(plan).read_text(encoding='utf-8')) if state_path(plan).is_file() else None
+        expect(f'plan_done: #504 legacy {where}: resume migrates it, keeps replans and removes the legacy file',
+               rc == 0 and out == ['resumed: cleared stop "legacy stop"'] and st == {'replans': 1} and not old.exists(), (rc, out, st, old.exists()))
+        row(f'#504 legacy {where}: the resumed stop stays cleared', run_all(root, plan), 1, 'open: step 2')
+        rc, out = cli(plan, root, 'replan', str(plan), '--reason', 'again')
+        expect(f'plan_done: #504 legacy {where}: the migrated counter holds, a replan refuses (exit 2)', rc == 2, (rc, out))
+    tmp, root, plan = fresh()
+    b = sibling(plan)
+    ed(root / '0413-resume' / 'handoff.md', 'status: done', 'status: ready')
+    old = order.records_dir(plan.parent, create=True) / STATE
+    old.write_text(json.dumps(legacy_stop), encoding='utf-8')
+    before = old.read_bytes()
+    p = subprocess.run([sys.executable, str(HERE / 'plan_done.py'), 'stop', str(plan), '--reason', 'x', '--root', str(root)], capture_output=True, text=True)
+    expect('plan_done: #504 a legacy file two plans share is refused on write (exit 2), named, and left intact',
+           p.returncode == 2 and 'ambiguous' in p.stderr and old.read_bytes() == before and not state_path(plan).exists(), (p.returncode, p.stderr))
+    row('#504 a shared legacy stop is a plan defect, not applied to either plan', run_all(root, b), 2, 'plan defect: state-ambiguous')
     # records only
     tmp, root, plan = fresh()
     row('records-only an all-green fixture exits 3 and never 0', run_all(root, plan, records_only=True), 3, 'records ok; measures not read')
@@ -666,6 +804,11 @@ def main(argv):
     if sub:
         if not pathlib.Path(a.plan).is_file():
             print(f'plan defect: unreadable: {a.plan}', file=sys.stderr)
+            return 2
+        try:
+            read_state(a.plan)
+        except StateAmbiguous as e:
+            print(f'plan defect: state-ambiguous: {e}', file=sys.stderr)
             return 2
         if sub == 'resume':
             why = do_resume(a.plan, a.root)

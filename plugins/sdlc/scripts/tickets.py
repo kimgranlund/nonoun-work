@@ -4033,12 +4033,12 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
                 break
             mine = [{'id': meta['id'], 'oid': oid, 'remote': False, 'kept': []}]
             try:
-                if remote_id(root, meta['id']):
+                if remote_id(root, meta['id'], mine[-1]):
                     break
             except Fail as e:  # T-1013: a refused write (the cloud proxy's 403, say) leaves no local id ref behind
                 left = unreserve(root, git, None, mine)
                 if left:
-                    raise Fail(f'{e}; cleanup failed: ' + '; '.join(left)) from e
+                    raise Fail(f'{e}; ' + kept_text(left)) from e
                 raise
             left = unreserve(root, git, None, mine)
             if left:  # T-1184: move on to the next id only after this one is released
@@ -4063,30 +4063,64 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
     return str(path) if shown is None else f'{shown}\n{path}'
 
 
-def remote_id(root, tid):
+def remote_id(root, tid, entry=None):
     """T-0997: reserve the remote refs/sdlc/ids/<tid> (create only if absent): True when made, False when another
     session holds it; a refused write raises Fail. It never touches the local ref: the caller that reserved it releases
-    it through unreserve, once (T-1184)."""
-    return issue_store(root).create_ref(ID_REFS + tid)
+    it through unreserve, once (T-1184). entry, the caller's unreserve dict: a POST that may have been applied though
+    it failed (a lost response) sets its 'remote' to 'unknown' before the Fail goes on (T-1185)."""
+    try:
+        return issue_store(root).create_ref(ID_REFS + tid)
+    except Fail as e:
+        if entry is not None and getattr(e, 'unknown', False):
+            entry['remote'] = 'unknown'
+        raise
+
+
+UNKNOWN = 'remote outcome unknown: '  # T-1185: the head of an unreserve line for a request that may have been applied
+
+
+def kept_text(left):
+    """The unreserve lines for a message: a failed release reads `cleanup failed: <line>`; an unknown remote outcome
+    keeps its own head, since neither a release nor a failure is confirmed (T-1185)."""
+    return '; '.join(x if x.startswith(UNKNOWN) else f'cleanup failed: {x}' for x in left)
+
+
+def inspect_text(base, tid):
+    """The read-only steps for a remote id ref this attempt may or may not own (T-1185)."""
+    ref = ID_REFS + tid
+    return (f'inspect it, read-only: gh api {base}/git/ref/{ref[5:]} (HTTP 404: no ref is left, nothing to do); its sha '
+            f'is the default branch head whoever made it, so it does not show the owner; before any manual delete '
+            f'confirm that no issue (gh api "{base}/issues?labels={tid}&state=all") and no other session or clone '
+            f'uses {tid}; in doubt leave it, a rerun skips a held id')
 
 
 def unreserve(root, git, st, mine):
     """T-1181, T-1184: release the id refs one attempt made, each once and never an id another worker holds. mine
     holds one dict per id: 'id'; 'oid', the local object this attempt wrote ('' or None: none to release); 'remote',
-    True when this attempt made the remote ref; 'kept', the lines of a release that failed. A released ref is cleared
-    from its dict; a failed one keeps its dict and its line and is never tried again. Returns every kept line, each
-    with the steps to release it by hand."""
+    True when this attempt made the remote ref, 'unknown' when its POST failed in a way that may have made it
+    (T-1185); 'kept', the lines of a release that failed or whose outcome is unknown. A released ref is cleared from
+    its dict; a failed one keeps its dict and its line and is never tried again. A remote ref whose POST outcome is
+    unknown is never deleted: its line names the read-only lookup. Returns every kept line, each with the steps to
+    resolve it by hand."""
     left = []
     for e in mine:
         ref = ID_REFS + e['id']
         if not e['kept']:
-            if e['remote']:
+            if e['remote'] == 'unknown':  # never deleted: this attempt may not own it
+                base = (st or issue_store(root)).base
+                e['kept'].append(f'{UNKNOWN}{e["id"]}: the request to reserve remote {ref} failed after it may have '
+                                 f'been applied, so it was not deleted; {inspect_text(base, e["id"])}')
+            elif e['remote']:
                 try:
                     st.delete_ref(ref)
                     e['remote'] = False
                 except Fail as x:
-                    e['kept'].append(f'{e["id"]}: remote {ref} kept ({x}); delete it: '
-                                     f'gh api -X DELETE {st.base}/git/{ref}')
+                    if getattr(x, 'unknown', False):  # the DELETE may have run, and a peer may hold the id since
+                        e['kept'].append(f'{UNKNOWN}{e["id"]}: the request to delete remote {ref} failed after it may '
+                                         f'have been applied ({x}); {inspect_text(st.base, e["id"])}')
+                    else:
+                        e['kept'].append(f'{e["id"]}: remote {ref} kept ({x}); delete it: '
+                                         f'gh api -X DELETE {st.base}/git/{ref}')
             if e['oid'] and git:
                 why = ref_release(git, ref, e['oid'])
                 if why is None:
@@ -4932,7 +4966,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
                     oid = ref_put(git, ID_REFS + fid, s) if git else ''
                     if oid is not None:
                         mine.append({'id': fid, 'oid': oid, 'remote': False, 'kept': []})
-                        if remote_id(root, fid):  # a Fail reaches the handler below, which releases mine once
+                        if remote_id(root, fid, mine[-1]):  # a Fail reaches the handler below: it releases mine once
                             mine[-1]['remote'] = True
                             break
                         left = unreserve(root, git, st, mine[-1:])  # another worker holds the remote id
@@ -4958,8 +4992,8 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
             if not isinstance(e, Fail) and not left:
                 raise
             raise Fail(f'{e}; issue #{num} left open and claimed; nothing written locally; '
-                       + (f'released {", ".join(e["id"] for e in mine)}; ' if mine and not left else '')
-                       + ''.join(f'cleanup failed: {x}; ' for x in left)
+                       + (f'released {", ".join(rel)}; ' if (rel := [x['id'] for x in mine if not x['kept']]) else '')
+                       + ''.join(f'{kept_text([x])}; ' for x in left)
                        + f'rerun close (with --expect, run close --dry-run first for the new digest)') from e
         text = final_text()
         sent = ti.body_from_local(text, bare_slug(slug, pid))
