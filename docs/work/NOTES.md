@@ -1695,3 +1695,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `docs/work/1238-brand-filing-remaining-gaps/handoff.md` Context says `corpus_migrate.py` prints STOP and exits 0 for a mixed root. At base it prints no STOP and already exits 1. The STOP is in `build_sitemap.py`, so the builder fixed that script. The Context line is stale.
 - note: `brand_stamp.py` `_is_stamped` refuses a hand-edited generated file as well, and an old template text would be refused after a future template change. The code comment and AGENTS.md record this.
 - note: Not covered by the ticket, left as is: `.claude/scripts/brand-corpus-mcp.py`, `.claude/PROVENANCE.json` and same-named snapshot files are still replaced without an ownership check, and ledger `id` and `contributors` still accept non-text.
+
+## T-1241: context: the decision-questions growth guide asks for a promotion run the evaluator refuses (2026-12-21)
+
+- note: no builder-*.md exists in the artifacts dir; the builder's report read here is 1241-solo-L1.md. `scripts/check-packaging.py` gives PASS.
