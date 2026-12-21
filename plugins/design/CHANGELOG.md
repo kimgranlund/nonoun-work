@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `wireframe-review`: feedback stays tied to real proposals and saved comments, and acceptance reports what a reviewer sees. A note on a proposal its unit does not have is refused by the CLI, a saved review and an import; the header shows only project and revision; Add feedback always appends, and a dismissed edit resumes only from its own comment; the menu check sends Escape to the focused control and asserts dismissal and focus return separately; the contrast check reports hidden targets and opacity or filters on any ancestor as unsupported (T-1198, #422, #423, #424, #425, #439).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
