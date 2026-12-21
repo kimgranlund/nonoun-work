@@ -1,0 +1,37 @@
+# Element Capture boards
+
+Use these 16:9 examples to study composition, scale changes and transitions. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
+
+## Portfolio sequence
+
+[View the 12-board contact sheet](portfolio.png). Read across each row. The sequence moves from identity to design rules, then into product behavior and back to the brand.
+
+| Board | What to look for |
+| --- | --- |
+| [01 Brand and voice](portfolio/01-Brand.webp) | A three-line promise balances one selected glyph. The orange pointer echoes the last word. |
+| [02 Cushion](portfolio/02-Cushion.webp) | The construction grid and finished mark share a scale. Small optical sizes show where the drawing has to hold up. |
+| [03 Focus](portfolio/03-Focus.webp) | One solid disc interrupts a striped field. The cursor gives the viewer a point of entry. |
+| [04 Visual territories](portfolio/04-Visual-territories.webp) | Six related prints read as a family before the viewer inspects their differences. |
+| [05 Type and color](portfolio/05-Type-and-color.webp) | Type weights sit above swatches. Repeating the mark shows how its contrast changes. |
+| [06 Lines and glyphs](portfolio/06-Lines-and-glyphs.webp) | An enlarged arrow explains the 45° geometry visible in the icon grid. |
+| [07 Control geometry](portfolio/07-Control-geometry.webp) | The measured control and action bar reveal a shared height. Enlarge the detail that proves the rule. |
+| [08 Chrome extension](portfolio/08-Chrome.webp) | The artwork, selection bounds and picker stay visible together. |
+| [09 Capture states](portfolio/09-Capture-states.webp) | A field of repeated panels conveys range. Pair it with board 08 for a readable single state. |
+| [10 Editable structure](portfolio/10-Editable-structure.webp) | Dotted guides connect an intact orders card to its separated header and rows. |
+| [11 Figma importer](portfolio/11-Figma-importer.webp) | A changed total and text selection demonstrate editability across two views of the same card. |
+| [12 Echo](portfolio/12-Echo.webp) | A diagonal trail lands on a selected letter beside the closing line. |
+
+## Six visual territories
+
+Compare the [full-bleed artwork](artwork.png) with the [titled posters](posters.png). Each pair shares a subject. The full-bleed version recomposes the artwork across the frame. The poster preserves a square plate and reserves the left side for type. Territory numbers belong to this series independently of the portfolio sequence.
+
+| Territory | Full frame | Titled | Composition and motion cue |
+| --- | --- | --- | --- |
+| 01 Precision | [Artwork](artwork/01-Precision.webp) | [Poster](posters/01-Precision.webp) | Let the rulers reach the edges. Cut from the white e to the matching glyph in portfolio 08 as the pointer lands. |
+| 02 Sampling | [Artwork](artwork/02-Sampling.webp) | [Poster](posters/02-Sampling.webp) | Surround two identical squares with different values. Zoom into the selected blue and cut to the color strip in 05. |
+| 03 Focus | [Artwork](artwork/03-Focus.webp) | [Poster](posters/03-Focus.webp) | Lead with the orange disc. Match it to the small disc in 09, then pull back to reveal the product. |
+| 04 Layers | [Artwork](artwork/04-Layers.webp) | [Poster](posters/04-Layers.webp) | Separate the planes along the guides. Hold the mint ground through a diagonal wipe into 10. |
+| 05 Reflow | [Artwork](artwork/05-Reflow.webp) | [Poster](posters/05-Reflow.webp) | Use quarter turns to resolve the repeated tiles into rings. Keep one tile selected as the others move. |
+| 06 Echo | [Artwork](artwork/06-Echo.webp) | [Poster](posters/06-Echo.webp) | Stamp the trail up the diagonal, then move the C left to make room for the closing line in 12. |
+
+For a fast edit, alternate hard cuts on matching shapes with a 45° wipe or a zoom that overshoots once and settles. Reserve the longer holds for readable UI. See [Motion handoff](../motion.md) for timing and playback checks.
