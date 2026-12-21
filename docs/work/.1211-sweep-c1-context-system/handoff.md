@@ -3,7 +3,7 @@ id: T-1211
 issue: 546
 title: "context: C1 Check navigable guidance links and require files for runtime anchor checks"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -79,3 +79,15 @@ Run `python3 -B -m unittest discover -s plugins/context/skills/context-system/te
 Paths within steps are relative to `plugins/context/skills/context-system`. Run unittest commands from the repository root. Keep Python 3.9 standard-library runtime support, authored text and default example diagnostics. Use the renderer only for verification. Never run scripts from pages. Static reachability cannot prove an agent followed a route.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a426318c7714
+- Changed: see commits
+- Commits: 229b6bd T-1211: check navigable guidance links and require files for runtime anchor checks; bd2e181 T-1211: record lane T-1211-t1211
+- Check: 1 #464 routes: pass
+- Check: 2 #465 round trip: pass
+- Check: 3 #466 runtime declaration: pass
+- Follow-up: note: markdown-it-py is not installed and was not installed, so the step... -> notes.md
+- Follow-up: note: whole-suite neighbors: all context-system tests, 144 OK, 1 skipped... -> notes.md
+- Follow-up: note: plugins/context/skills/context-system/scripts/check_links.py... -> notes.md

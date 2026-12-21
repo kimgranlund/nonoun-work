@@ -1507,3 +1507,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:274: calls sweep.py `--each` and `--kill-list`, which still print the PID first and the suggested list. I did not run it, since it uses the real process table; the builder reports the same.
 - decide: `python3 -B scripts/check-packaging.py` PASS and `git diff --check 3d8f7ff53` exit 0, both run by me.
+
+## T-1211: context: C1 Check navigable guidance links and require files for runtime anchor checks (2026-12-20)
+
+- note: markdown-it-py is not installed and was not installed, so the step 2 `MarkdownIt().render` command did not run. Substitute: macOS Foundation `AttributedString(markdown:)` on the refreshed rows gave one anchor per file with the literal label and encoded href (`C#1.md` to `docs/C%231.md`, `C%231.md` to `docs/C%25231.md`, `Guide 1.md` to `docs/Guide%201.md`, `Quiz(1).md` to `docs/Quiz%281%29.md`, `[a].md` to `docs/%5Ba%5D.md`), and on base-style rows only `Quiz(1).md` became a link, `Guide 1.md` stayed plain text. Not CommonMark HTML output, so exact markdown-it rendering stays unverified.
+- note: whole-suite neighbors: all context-system tests, 144 OK, 1 skipped; `git diff --check` clean.
+- note: `plugins/context/skills/context-system/scripts/check_links.py` `visible_text` still counts text after a closing `-->` on the same line as a live link (the builder disclosed it, and the docstring says so).
