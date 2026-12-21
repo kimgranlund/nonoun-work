@@ -5,19 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1246 | [1246-worksheet-index-title-visibility](https://github.com/kimgranlund/nonoun-work/issues/585) | fill-worksheet: Keep index titles visible on hover and focus | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1207 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1246 fill-worksheet: Keep index titles visible on hover and focus (1246-worksheet-index-title-visibility), claimed by nonoun-author 2026-12-21
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1207
+- done: 1208
 - dropped: 31
 
 ## Open follow-ups

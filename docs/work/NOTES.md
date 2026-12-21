@@ -1722,3 +1722,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1247: fill-worksheet: Wrap long record titles on narrow screens (2026-12-21)
 
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs:803 the `word` parameter of `head` is never passed or read; harmless dead code.
+
+## T-1246: fill-worksheet: Keep index titles visible on hover and focus (2026-12-21)
+
+- note: `plugins/design/skills/fill-worksheet/scripts/check.mjs` (index title after keyboard scroll, the `out` branch): the clause "it leaves with its button" is not exercised. At 1440 x 900 after `scrollTop = 0` and `scrollTo(0,0)` the button is still inside the viewport, so `out` is false and the assertion is skipped. In a scratch copy, setting `tip.hidden = false` in `placeTips` (worksheet.js, the out-of-view hide) still prints `fill-worksheet check passed` in chromium. My own probe at 1440 x 600 shows the real behavior is right (hidden once the button is clipped by the index or the window, shown again on return), so only the check is weak. Fix by scrolling the index so p18 is clipped.
+- note: `plugins/design/skills/fill-worksheet/assets/worksheet.js` placeTips: the horizontal clamp `Math.max(EDGE, Math.min(r.right, W - EDGE - box.width))` is untested; replacing it with `r.right` in a scratch copy passes the check. It is dead in practice: the index only truncates from 800 px up, where the 360 px tip fits, and narrower windows wrap the title (no tip, checked at 600, 390 and 320 px).
+- note: `plugins/design/skills/fill-worksheet/assets/worksheet.js` placeTips: a window shorter than the tip plus 16 px (for example 60 px) cannot keep the bottom inside, since the top clamp wins. Not reachable with a real window; the builder's open note about resize not repositioning an open tip is also unchanged.
+- note: breaking the fix in scratch copies, chromium only: dropping the window scroll listener is caught (`title left behind by its button`), and not deleting a dismissed tip from the open set is caught (`reopened after Escape`).

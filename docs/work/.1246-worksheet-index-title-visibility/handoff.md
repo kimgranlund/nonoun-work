@@ -3,7 +3,7 @@ id: T-1246
 issue: 585
 title: "fill-worksheet: Keep index titles visible on hover and focus"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -92,3 +92,16 @@ Run from the repository root with `PW` set to a local Playwright project with Ch
 
 ## Constraints
 Keep verification local with synthetic records and the existing clipboard stub. Use distinct named cases in `scripts/check.mjs` and preserve the other follow-ups’ cases when integrating. No release or external account is required.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d00936b083a7
+- Changed: see commits
+- Commits: f27dfd1 T-1246: a cut index title stays inside the window and follows its button through a scroll (#585)
+- Check: 1 #581 `grep -F 'index title at viewport edge' check.mjs` finds the case (item 15 of 18 at 1440 x 768): pass
+- Check: 2 #581 `grep -F 'index title after keyboard scroll' check.mjs` finds the case (Tab from item 18 of ...: pass
+- Check: 3 (Verification) `check.mjs "$PW" chromium,webkit,firefox` exits 0: pass
+- Follow-up: note: plugins/design/skills/fill-worksheet/scripts/check.mjs index title... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/assets/worksheet.js placeTips... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/assets/worksheet.js placeTips... -> notes.md
+- Follow-up: note: breaking the fix in scratch copies, chromium only: dropping the... -> notes.md
