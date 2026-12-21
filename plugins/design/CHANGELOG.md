@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui-content`: a signed value prints U+2212 after a locale's direction mark, and a field keeps either minus from draft to commit; dimension readouts name their pixel space, and copy and save labels say what the recipient gets. Worked examples in `scripts/values.mjs`, checked by `scripts/check.mjs` and, in Chromium, `scripts/check-examples-browser.mjs` (T-1205, #398, #399, #400, #414).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
