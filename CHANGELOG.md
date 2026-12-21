@@ -4,6 +4,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+- `sdlc`: a verifier pass with evidence bullets indented under a parsed criterion is no longer refused as unparsed; a column-0 unparsed bullet, an orphan indented bullet and an indented bullet that states a fail still make the pass `invalid` (T-1229, #564).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
