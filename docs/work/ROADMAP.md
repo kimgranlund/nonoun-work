@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1228 | [1228-headline-verdict-readers](https://github.com/kimgranlund/nonoun-work/issues/563) | bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict | bug | L2 | P2 | none | 🟡 claimed |
 | T-1229 | [1229-indented-criterion-evidence](https://github.com/kimgranlund/nonoun-work/issues/564) | bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed | bug | L1 | P2 | none | 🟡 claimed |
 | T-1230 | [1230-claim-ref-release-errors](https://github.com/kimgranlund/nonoun-work/issues/565) | bug: sdlc: a failed claim ref delete leaves release half done with a bare error | bug | L2 | P2 | none | 🟡 claimed |
-| T-1233 | [1233-check-jobs-for-orphan-suites](https://github.com/kimgranlund/nonoun-work/issues/568) | chore: sdlc: run the packaging check and two orphan selftests in check.sh | chore | L1 | P2 | none | 🟡 claimed |
 | T-1236 | [1236-ui-colors-p3-contrast](https://github.com/kimgranlund/nonoun-work/issues/571) | design: a P3 screen with increased contrast falls back to plain dark colors | bug | L2 | P2 | none | 🟡 claimed |
 | T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | 🟡 claimed |
 | T-1238 | [1238-brand-filing-remaining-gaps](https://github.com/kimgranlund/nonoun-work/issues/573) | brand-design: a project stamp can still overwrite a handwritten skill or agent | bug | L2 | P2 | none | 🟡 claimed |
@@ -16,17 +15,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | 🟡 claimed |
 | T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | 🟡 claimed |
 
-Closed: 1193 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1194 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 10
+- claimed: 9
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers), claimed by nonoun-author 2026-12-20
   - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence), claimed by nonoun-author 2026-12-20
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors), claimed by nonoun-author 2026-12-20
-  - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites), claimed by nonoun-author 2026-12-20
   - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast), claimed by nonoun-author 2026-12-20
   - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies), claimed by nonoun-author 2026-12-20
   - T-1238 brand-design: a project stamp can still overwrite a handwritten skill or agent (1238-brand-filing-remaining-gaps), claimed by nonoun-author 2026-12-20
@@ -35,7 +33,7 @@ Closed: 1193 done, 31 dropped (git log or .NNNN-* folders)
   - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1193
+- done: 1194
 - dropped: 31
 
 ## Open follow-ups
