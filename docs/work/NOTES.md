@@ -1518,3 +1518,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the whole skill suite (`python3 -B -m unittest discover -s plugins/context/skills/context-fog-of-war/tests`) ran 88 tests OK on the built tree.
 - note: the solo report says "uncommitted" but the build is commit c8b420063; the tree is clean.
+
+## T-1213: context: C3 Check resolver routes and require evidence for each promotion (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` lines, so no red-checkpoint deviation applies.
+- note: Step verifications `ValidatePipelineTests` (22 tests) and `ValidateQuestionsTests` (10 tests) pass. Whole files also pass (32 and 24 tests). `git diff --check` is clean. The only consumer of `load_gates` is `validate_pipeline.py`, so the gate dict shape change has no other dependents.
+- note: Behavior change the builder already flagged: existing suggester or voter sets now need `role_evidence` and an owner-basis gate. It is recorded in `plugins/context/CHANGELOG.md`.
