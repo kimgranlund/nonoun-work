@@ -308,3 +308,46 @@ test('radio antenna caps meet the rounded cabinet on a shared tangent', () => {
     assert.ok(Math.abs(cross) < .0001, name + ' continuous direction')
   }
 })
+
+test('32 px selects a distinct master while the comparison keeps its own geometry', t => {
+  const path = fixture(t, [])
+  const master = {
+    d:'M6 9H26', dots:[[8,12]], dotRadius:1.5, keyline:'wide', change:'redrawn',
+    construction:{points:[[6,9],[26,9]]}
+  }
+  const source = {size:18, d:'M32 72H224', nativeStroke:14.2222, dots:[[64,96]]}
+  const book = {
+    name:'NOISE Markings', version:2, grid:256, step:8, stroke:16, dotRadius:12, referencePx:24,
+    optical:{size:32, grid:32, step:1, stroke:2, keylines:{wide:[28,20]}},
+    icons:[{id:'bar', ...source, master}]
+  }
+  writeFileSync(path, JSON.stringify(book))
+  const [large,,reference,,guides,ink] = views(render(path,'--size','32','bar'))
+  assert.match(large,/viewBox="0 0 32 32".*stroke-width="2".*M6 9H26.*r="1.5"/)
+  assert.match(ink,/stroke-width="2".*M6 9H26/)
+  assert.match(guides,/<rect x="2" y="6" width="28" height="20"/)
+  assert.match(guides,/<circle cx="6" cy="9"/)
+  assert.match(reference,/viewBox="0 0 256 256".*width="24".*stroke-width="16".*M32 72H224.*r="12"/)
+  assert.match(views(render(path,'--grid','32','bar'))[0],/stroke-width="14.2222".*M32 72H224/)
+  assert.match(views(render(path,'--size','16','bar'))[0],/stroke-width="16".*M32 72H224/)
+})
+
+test('an all-sizes return replaces even the native and reference paths', t => {
+  const path = fixture(t, [])
+  const master = {allSizes:true, change:'tangent', d:'M24 18L18 24', stroke:2}
+  const book = {
+    name:'NOISE Markings', version:2, grid:256, step:8, stroke:16, referencePx:24,
+    optical:{size:32, grid:32, step:1, stroke:2},
+    icons:[{id:'return', size:16, d:'M12 8L6 11', stroke:24, master}]
+  }
+  writeFileSync(path, JSON.stringify(book))
+  for (const args of [[], ['--size','32']]) {
+    const result = render(path,...args)
+    for (const svg of views(result)) {
+      assert.match(svg,/viewBox="0 0 32 32"/)
+      assert.match(svg,/stroke-width="2".*M24 18L18 24/)
+      assert.doesNotMatch(svg,/M12 8L6 11/)
+    }
+    assert.ok(result.stdout.includes(args.length ? '2 units → 2 px' : '2 units → 1 px'))
+  }
+})

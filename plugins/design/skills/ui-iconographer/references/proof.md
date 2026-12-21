@@ -21,7 +21,7 @@ The first row uses each icon’s `size` or the requested `--size` in CSS px. A p
 
 For a [32 × 32 overlay](grid-and-size.md#default-grid) on existing square sources run `node scripts/proof.mjs --grid 32 references/noise-icons/catalogue.json > /tmp/grid.html`. This changes only the construction grid. Omit the flag to inspect the source grid. The overlay accepts 1 to 128 whole cells per side and leaves keylines, paths, stroke weights and the family reference size unchanged.
 
-The tool also accepts the generated NOISE Markings v2 registry directly. See [the case study](noise-icons/study.md#proof-the-registry) for its format and reading order.
+For a supplied NOISE Markings v2 registry, `--size 32` selects the optical masters when present. The 24 px reference resolves independently. An `allSizes` master applies to both rows. Earlier v2 files retain their native drawings. See [the case study](noise-icons/study.md#proof-the-registry) for its format and reading order.
 
 The optional IDs set the order. Use --overlay with exactly two IDs that share the same box and size to compare registered vector outlines. The first drawing appears in orange, the second in blue and shared ink looks dark. This overlay compares geometry. Use paired raster captures for CSS and pixel changes. For a trial, give the current drawing, candidate and neighbour distinct IDs and the same target height. For different contours at different sizes use separate entries. Compare native-size ink first. Read the enlargements as geometry. The long side of each enlarged view fits 184 CSS px before responsive scaling.
 

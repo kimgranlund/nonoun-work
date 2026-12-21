@@ -25,7 +25,7 @@ function keyline(guide, w, h, zoom) {
   return `<g stroke="#58748e" stroke-dasharray="${3/zoom}">${mark}</g>`
 }
 
-function specimen({ id, box = [32,32], size: target, step, paths, dots = [], guides = {}, note = '', group = '' }, reference, size = target, gridCells) {
+function specimen({ id, box = [32,32], size: target, step, paths, dots = [], guides = {}, note = '', group = '', master, referenceDrawing }, reference, size = target, gridCells) {
   requireValue(Array.isArray(box) && box.length === 2 && box.every(positive) && positive(target) && positive(size), 'Invalid dimensions or grid for ' + id)
   const [w, h] = box
   if (step === undefined && w === h) step = w / 32
@@ -38,7 +38,7 @@ function specimen({ id, box = [32,32], size: target, step, paths, dots = [], gui
   requireValue(Array.isArray(paths) && paths.length, 'Missing paths for ' + id)
   // Reference and reused sizes keep the base stroke. Enlarge the selected specimen unchanged.
   const weight = (path, fitted) => fitted ? path.nativeStroke ?? path.stroke : path.stroke
-  const draw = fitted => paths.map(path => {
+  const draw = (fitted, strokes = paths, pins = dots) => strokes.map(path => {
     const {d, cap = 'round', join = 'round', rule = 'nonzero'} = path
     const stroke = weight(path, fitted)
     if (path.nativeStroke !== undefined)
@@ -49,7 +49,7 @@ function specimen({ id, box = [32,32], size: target, step, paths, dots = [], gui
     if (stroke === undefined) return `<path fill="currentColor" fill-rule="${rule}" d="${d}"/>`
     requireValue(positive(stroke), 'Invalid stroke for ' + id)
     return `<path fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="${cap}" stroke-linejoin="${join}" d="${d}"/>`
-  }).join('') + tuples(dots, 3).map(([x,y,r]) => {
+  }).join('') + tuples(pins, 3).map(([x,y,r]) => {
     requireValue(positive(r), 'Invalid dot radius for ' + id)
     return `<circle fill="currentColor" cx="${x}" cy="${y}" r="${r}"/>`
   }).join('')
@@ -68,10 +68,11 @@ function specimen({ id, box = [32,32], size: target, step, paths, dots = [], gui
     <g stroke="#da460b" fill="#fff">${tuples(guides.handles ?? [], 4).map(p => line(p)+dot(p[2],p[3],2)).join('')}</g>
     <g stroke="#2365bc" fill="#fff">${tuples(guides.radii ?? [], 4).map(p => line(p)+dot(p[0],p[1],2)).join('')}
     ${tuples(guides.points ?? [], 2).map(([x,y]) => dot(x,y,2.5)).join('')}</g></g>`
-  const svg = (content, scale) => `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}" width="${w*scale}" height="${h*scale}">${content}</svg>`
-  const pair = (art, px, label) => {
-    const width = px * w / h
-    const small = svg(art, px/h)
+  const svg = (content, scale, [x,y] = box) => `<svg aria-hidden="true" viewBox="0 0 ${x} ${y}" width="${x*scale}" height="${y*scale}">${content}</svg>`
+  const pair = (art, px, label, frame = box) => {
+    requireValue(Array.isArray(frame) && frame.length === 2 && frame.every(positive), 'Invalid proof box for ' + id)
+    const width = px * frame[0] / frame[1]
+    const small = svg(art, px/frame[1], frame)
     return `<div class="pair native" style="--dx:${(width%2)/2}px;--dy:${(px%2)/2}px"><div>${small}</div><div>${small}</div></div>
       <p>${label} · ${+width.toFixed(2)} × ${px} CSS px</p>`
   }
@@ -79,10 +80,11 @@ function specimen({ id, box = [32,32], size: target, step, paths, dots = [], gui
     const stroke = weight(path, size === target)
     return stroke ? stroke + ' units → ' + +(stroke*size/h).toFixed(3) + ' px' : 'solid'
   })
-  const caption = note && size !== target ? `Target note (${target} px) · ${note}` : note
+  const common = draw(false, referenceDrawing?.paths, referenceDrawing?.dots)
+  const caption = note && !master && size !== target ? `Target note (${target} px) · ${note}` : note
   const html = `<article><small>${escape(group)}</small><h2>${escape(id)}</h2>
-    ${pair(ink, size, size === target ? 'Target' : 'Reuse')}
-    ${pair(draw(false), reference, 'Reference')}
+    ${pair(ink, size, master ? 'Optical master' : size === target ? 'Target' : 'Reuse')}
+    ${pair(common, reference, 'Reference', referenceDrawing?.box)}
     <div class="pair large"><div>${svg(guidesSVG,zoom)}</div><div>${svg(ink,zoom)}</div></div>
     <p>${w} × ${h} units · ${+cols.toFixed(3)} × ${+rows.toFixed(3)} cells · step ${+step.toFixed(4)}<br> ${[...new Set(styles)].join(' + ')}</p>${escape(caption)}</article>`
   return { html, ink, svg, zoom, box, size }
@@ -103,8 +105,8 @@ const { positionals: [input, ...ids], values } = parseArgs({
 })
 requireValue(input, 'Usage: node scripts/proof.mjs [--overlay] [--size px] [--grid cells] drawings.json [id ...] > proof.html')
 const data = JSON.parse(readFileSync(input, 'utf8'))
-const { title, icons, credit, referencePx = 32 } = data.name === 'NOISE Markings' ? fromMarkings(data) : data
 const size = values.size === undefined ? undefined : Number(values.size)
+const { title, icons, credit, referencePx = 32 } = data.name === 'NOISE Markings' ? fromMarkings(data, size) : data
 const gridCells = values.grid === undefined ? undefined : Number(values.grid)
 requireValue(gridCells === undefined || (Number.isInteger(gridCells) && gridCells > 0 && gridCells <= 128),
   'Expected a grid of 1 to 128 cells')

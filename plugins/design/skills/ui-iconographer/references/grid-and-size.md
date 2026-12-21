@@ -41,7 +41,7 @@ A large wayfinding symbol can stay simple. A small diagram with necessary labels
 
 **Worked example.** The 24 px drawing has 32 intervals, so a cell is 0.75 CSS px. Its 1.5 px cabinet outline takes 2 units. Blindly shrinking it to 16 px yields a 1 px stroke but also shrinks the two dials and the gap. The 16 px drawing keeps one dial. At 12 px the cabinet becomes solid and the speaker changes polarity. At 8 px the slit goes away. Those topology changes need separate drawings.
 
-**Existing family.** [NOISE](noise-icons/study.md#compare-the-same-family-three-ways) keeps its 256-unit field and 16-unit step for outlines even in the 24 px reference. Its fitted 11 px chevron takes 23.2727 units for about 1 CSS px. Its 16 px filled Stop retains its native 16-unit field. This ladder leaves both conventions intact.
+**Existing family.** [NOISE](noise-icons/study.md#compare-the-same-family-three-ways) uses step 8 on its 256-unit native field and step 1 on its 32-unit optical field. Both have 32 cells. The 24 px comparison keeps the native contours except for the [History tangent](noise-icons/study.md#history-at-every-size). Its fitted 11 px chevron takes 23.2727 units for about 1 CSS px. Its 16 px filled Stop retains its native 16-unit field. This ladder leaves both conventions intact.
 
 ## Decide where a master changes
 
