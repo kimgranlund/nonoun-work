@@ -1414,3 +1414,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed no `process deviation:` line; no `(red)` criterion exists in the handoff.
 - note: Both selftests ran in parallel and each took over 590 s of wall clock under load before finishing; the results above are from those completed runs.
+
+## T-1186: bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (2026-12-20)
+
+- note: plugins/sdlc/scripts/lanes.py:5051 `case_finish_markers`, the ticketless case, has a byte-identical body against base 2acaca99e. No `-` lines in the diff touch the ticketless guard path.
+- note: plugins/sdlc/scripts/lanes.py:5088 with the staged guard removed, the ticketed case fails through a fixture exception, not its own assertion message, because the unguarded finish closes the lane. It still goes red.
