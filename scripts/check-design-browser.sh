@@ -24,7 +24,10 @@
 # The ids, from the registrations below: explore-variants/check, fill-worksheet/check,
 # wireframe-review/review-patterns:<engine>, wireframe-review/<check> for each check in WR_RUN,
 # ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
-# ui-kit-inspector/check-token-inventory:fixtures. The full run, --list, --only and --summary read the same inventory.
+# ui-kit-inspector/check-token-inventory:fixtures, then the single-skill browser checks (T-1240):
+# ui-interaction-dev/check-inputs, ui-content/check-examples-browser, ui-geometry/check-fit-browser,
+# ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-materials/check-paint, component-variants/check-build,
+# ui-kit-inspector/check-jig:<round-trip|view|effects> and ui-colors/browser-modes. The full run, --list, --only and --summary read the same inventory.
 # The checks, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   fill-worksheet:   node scripts/check.mjs <scratch>          (Chromium and WebKit)
@@ -33,7 +36,9 @@
 #   ui-kit-inspector: examples/test.mjs against inspector-panel/examples/demo.html, and scripts/check-jig.mjs against
 #                     minimal-system-jig/jig.html (the example that is a jig), the examples folder served on a free port
 #                     (only when one of these is selected); scripts/check-token-inventory.mjs against
-#                     token-reference/index.html on that port, and --fixtures
+#                     token-reference/index.html on that port, and --fixtures; check-jig.mjs --fixtures <group>
+#   the others:       the command --list prints, in Chromium. Each script takes Playwright its own way (an argument, a
+#                     flag, PW or the folder it runs in); launch() passes <scratch> in that way
 # Prints one line per check: "ok   <skill>: <command> (<s>s) [<id>]" or "FAIL <skill>: ..." with the log tail, and one
 # "left out" line with its reason for each wireframe-review Playwright check in WR_LEFT_OUT. A wireframe-review
 # scripts/check-*.mjs that loads Playwright and is in neither list prints a FAIL line. With --results, --only or
@@ -140,6 +145,15 @@ inventory() {
   echo "ui-kit-inspector/check-jig|ui-kit-inspector|node scripts/check-jig.mjs http://127.0.0.1:<port>/minimal-system-jig/jig.html (in <scratch>)"
   echo "ui-kit-inspector/check-token-inventory|ui-kit-inspector|node scripts/check-token-inventory.mjs http://127.0.0.1:<port>/token-reference/index.html (in <scratch>)"
   echo "ui-kit-inspector/check-token-inventory:fixtures|ui-kit-inspector|node scripts/check-token-inventory.mjs --fixtures (in <scratch>)"
+  echo "ui-interaction-dev/check-inputs|ui-interaction-dev|node scripts/check-inputs.mjs <scratch>"
+  echo "ui-content/check-examples-browser|ui-content|node scripts/check-examples-browser.mjs <scratch>"
+  echo "ui-geometry/check-fit-browser|ui-geometry|node scripts/check-fit-browser.mjs --playwright <scratch>"
+  # verify-kit.py and check-jig.mjs --fixtures take one case a run; verify-kit.py icons needs no browser (check-design.sh).
+  for e in geometry shadow sheet; do echo "ui-frameworks/verify-kit:$e|ui-frameworks|PW=<scratch> python3 scripts/verify-kit.py $e"; done
+  echo "ui-materials/check-paint|ui-materials|node scripts/check-paint.mjs <scratch>"
+  echo "component-variants/check-build|component-variants|node scripts/check-build.mjs <scratch>"
+  for e in round-trip view effects; do echo "ui-kit-inspector/check-jig:$e|ui-kit-inspector|node scripts/check-jig.mjs --fixtures $e (in <scratch>)"; done
+  echo "ui-colors/browser-modes|ui-colors|node scripts/check.mjs --browser-modes <scratch>"
 }
 inv=$(inventory)
 all_ids=$(printf '%s\n' "$inv" | cut -d'|' -f1)
@@ -439,7 +453,7 @@ fi
 
 # launch <id>: run one check, in a background subshell whose pid becomes the check's (exec).
 launch() {
-  local f
+  local f skill=${1%%/*}
   export DESIGN_BROWSER_CHECK="$1"
   case $1 in
     explore-variants/check | fill-worksheet/check)
@@ -458,6 +472,21 @@ launch() {
       cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" "$base/token-reference/index.html" ;;
     ui-kit-inspector/check-token-inventory:fixtures)
       cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" --fixtures ;;
+    ui-kit-inspector/check-jig:*)
+      cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-jig.mjs" --fixtures "${1#*:}" ;;
+    ui-interaction-dev/check-inputs | ui-content/check-examples-browser)
+      cd "$skills/$skill" || exit 127; exec node "scripts/${1#*/}.mjs" "$scratch" ;;
+    ui-materials/check-paint | component-variants/check-build)
+      # Both keep a temp folder; here it goes with this call's.
+      mkdir -p "$tmp/tmp-$skill"
+      cd "$skills/$skill" || exit 127; TMPDIR="$tmp/tmp-$skill" exec node "scripts/${1#*/}.mjs" "$scratch" ;;
+    ui-geometry/check-fit-browser)
+      cd "$skills/ui-geometry" || exit 127; exec node scripts/check-fit-browser.mjs --playwright "$scratch" ;;
+    ui-frameworks/verify-kit:*)
+      cd "$skills/ui-frameworks" || exit 127
+      PW="$scratch" PYTHONDONTWRITEBYTECODE=1 exec python3 scripts/verify-kit.py "${1#*:}" ;;
+    ui-colors/browser-modes)
+      cd "$skills/ui-colors" || exit 127; exec node scripts/check.mjs --browser-modes "$scratch" ;;
     *) echo "no launcher for $1" >&2; exit 127 ;;
   esac
 }

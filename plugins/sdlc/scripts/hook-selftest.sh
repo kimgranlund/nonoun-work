@@ -1200,10 +1200,11 @@ done
 
 # Large commands: each Bash hook must finish a 20 KB heredoc command in under 2 seconds and
 # keep blocking. Bash 3.2 made ${cmd//[class]/} quadratic (40+ s at 8 KB). One positive and one
-# negative control per hook: the denied tail still exits 2, the harmless tail exits 0.
-perf=$(python3 - "$hooks" <<'PYEOF'
+# negative control per hook: the denied tail still exits 2, the harmless tail exits 0. Every hook
+# hooks.json runs on Bash must be listed here (T-1242): one that is registered and missing fails by name.
+perf=$(python3 - "$hooks" "$hooks/../adapters/claude/hooks.json" <<'PYEOF'
 import json, os, subprocess, sys, time
-hooks = sys.argv[1]
+hooks, hooks_json = sys.argv[1], sys.argv[2]
 body = "\n".join(f"echo line {i} 'quoted text' \"dq\" done C:\\tmp\\row{i}" for i in range(600))
 cases = [  # hook, role, tail, wanted exit
     ("block-pattern-kill.sh", "solo", "git status", 0), ("block-pattern-kill.sh", "solo", "pkill -f x", 2),
@@ -1212,16 +1213,28 @@ cases = [  # hook, role, tail, wanted exit
     ("block-publish.sh", "solo", "git status", 0), ("block-publish.sh", "solo", "git push origin x", 2),
     ("block-repo-format.sh", "builder", "ls", 0), ("block-repo-format.sh", "builder", "npm run format", 2),
     ("warn-risky-change.sh", "", "git status", 0), ("warn-risky-change.sh", "", "git commit -m x", 0),
+    # block-role-rm.sh reads a heredoc as one opaque command, so its 20 KB body is plain lines and the tail follows a ;
+    ("block-role-rm.sh", "verifier", "ls", 0, {"plain": 1}), ("block-role-rm.sh", "verifier", "rm -rf /etc/x", 2, {"plain": 1}),
+    ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
+    ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
-bad = []
-for hook, role, tail, want in cases:
-    cmd = "cat > /tmp/x.txt <<'EOF2'\n" + body + "\nEOF2\n" + tail
+reg = [h["command"] for e in json.load(open(hooks_json))["hooks"]["PreToolUse"] if "Bash" in e["matcher"].split("|") for h in e["hooks"]]
+listed = {c[0] for c in cases}
+bad = [f"{os.path.basename(c.strip(chr(34)))} is registered on Bash in hooks.json but not listed here"
+       for c in reg if os.path.basename(c.strip(chr(34))) not in listed]
+for hook, role, tail, want, *extra in cases:
+    opts = dict(extra[0]) if extra else {}
+    cmd = body + "\n;" + tail if opts.pop("plain", 0) else "cat > /tmp/x.txt <<'EOF2'\n" + body + "\nEOF2\n" + tail
     env = {k: v for k, v in os.environ.items() if k not in ("SDLC_ROLE", "SDLC_HEADLESS", "SDLC_TMP_WORKTREES")}
     env["SDLC_ROLE"] = role
     try:
-        rc = subprocess.run(["bash", os.path.join(hooks, hook)],
-                            input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}}),
-                            text=True, capture_output=True, timeout=2, env=env).returncode
+        r = subprocess.run(["bash", os.path.join(hooks, hook)],
+                           input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd, **opts}}),
+                           text=True, capture_output=True, timeout=2, env=env)
+        rc = r.returncode
+        if want == "wrap":  # close-role-stdin.sh: exit 0 with the command wrapped and unchanged
+            rc = 0 if r.stdout and json.loads(r.stdout)["hookSpecificOutput"]["updatedInput"]["command"] == "{\n" + cmd + "\n} </dev/null" else "unwrapped"
+            want = 0
     except subprocess.TimeoutExpired:
         rc = "timeout>2s"
     if rc != want:
@@ -1258,6 +1271,11 @@ except subprocess.TimeoutExpired:
 [[ "$got" == crs-ok ]] || fail "close-role-stdin: rewritten cat did not finish on an open stdin: '$got'"
 o=$(crs_out "$cj"); [[ -z "$o" ]] || fail "close-role-stdin no role: printed '$o', want nothing"
 o=$(crs_out '{"tool_name":"Bash","tool_input":{"command":"  "}}' SDLC_ROLE=builder); [[ -z "$o" ]] || fail "close-role-stdin empty command: printed '$o'"
+# T-1242: 20 KB of spaces, tabs and newlines is still blank (no output); text after them is still wrapped.
+blank=$(python3 -c 'print(" \t\n" * 7000, end="")')
+o=$(crs_out "$(jq -nc --arg c "$blank" '{tool_name:"Bash",tool_input:{command:$c}}')" SDLC_ROLE=builder); [[ -z "$o" ]] || fail "close-role-stdin 20 KB blank command: printed output"
+o=$(crs_out "$(jq -nc --arg c "${blank}echo hi" '{tool_name:"Bash",tool_input:{command:$c}}')" SDLC_ROLE=builder)
+[[ "$(jq -r '.hookSpecificOutput.updatedInput.command | endswith("echo hi\n} </dev/null")' <<<"$o" 2>/dev/null)" == true ]] || fail "close-role-stdin: text after 20 KB of blanks was not wrapped"
 
 # warn-risky-change.sh (T-0876): opt-in by a risky_paths: line in .sdlc/config. A commit staging a risky path
 # prints additionalContext once (a second identical call is silent); a merge whose HEAD...<ref> paths hit one

@@ -52,6 +52,7 @@ const MUTANTS = {
   lastBranch: ['last-branch', 'list.map((b) => b + q).join(\', \')', 'list.join(\', \') + q'],
   schemeOnly: ['scheme-only', "block([R, forced('light'), forced('dark')].join(', '), ld)", 'block(R, ld)'],
   p3Root: ['p3-root', "block([R, forced('light'), forced('dark')].join(', '), ld)", "block(onlyChanged ? R : [R, forced('light'), forced('dark')].join(', '), ld)"],
+  ownP3: ['own-p3', 'keep(x) || beaten(id, k)', 'keep(x)'],
   dropPair: ['drop-pair', 'if (!seen.has(key(x)))', 'if (false)'],
   opaqueFg: ['opaque-fg', 'v * F.a + bgc[i] * (1 - F.a)', 'v'],
 };
@@ -251,6 +252,20 @@ function checkLightDark(css, j) {
     const decls = (b) => [...b.body.matchAll(/(--[\w-]+: [^;]+);/g)].map((m) => m[1]);
     for (const sel of ['.light', '.dark']) { const have = new Set(list.filter((b) => b.sel.split(', ').includes(sel)).flatMap(decls)), miss = decls(all).filter((d) => !have.has(d)); if (miss.length) f.push(`${sel} (${gamut}) does not redeclare ${miss.length} of the root's values, ${miss[0].split(':')[0]} first`); } }
   return f;
+}
+// 6a. Increased contrast on a P3 screen: the plain and the contrast mode of a scheme share their automatic selector, and the P3
+// upgrade comes after every sRGB rule, so a contrast rule there must set every variable an earlier rule of its scheme sets.
+function checkContrastP3(css) {
+  const f = [], at = css.indexOf('@media (color-gamut: p3)'), rules = at < 0 ? [] : [...css.slice(at).matchAll(/@media \(prefers-color-scheme: (\w+)\)( and \(prefers-contrast: more\))? \{\n([^{}]+) \{([^{}]*)\}/g)].map((m) => ({ scheme: m[1], more: !!m[2], sel: m[3], names: new Set([...m[4].matchAll(/(--[\w-]+):/g)].map((x) => x[1])) }));
+  if (!rules.some((r) => r.more && r.scheme === 'dark')) f.push('no automatic dark contrast rule in the P3 upgrade');
+  rules.forEach((r, i) => { if (r.more) for (const q of rules.slice(0, i)) if (q.scheme === r.scheme && q.sel === r.sel) for (const k of q.names) if (!r.names.has(k)) f.push(`the ${r.scheme} contrast P3 rule lacks ${k}, so an earlier ${r.scheme} P3 rule paints it`); });
+  return f;
+}
+// css without the declaration of `name` in its last rule for `sel` under `media` (null: a rule outside such a block): a control's input.
+function dropFrom(css, media, sel, name) {
+  const at = css.lastIndexOf((media ? `@media ${media} {\n` : '\n') + sel + ' {\n'), end = css.indexOf('}', at), i = css.indexOf(`  ${name}:`, at);
+  if (at < 0 || i < 0 || i > end) throw new Error(`no ${name} in the last ${sel} rule`);
+  return css.slice(0, i) + css.slice(css.indexOf('\n', i) + 1);
 }
 // 6b. A selector list in scope: the stylesheet is the single-scope one with every marker and exclusion on each branch.
 const LIST_SCOPE = { scope: '.toolbar, [data-region="a,b"]/* c, d */ , .esc\\,x, :is(.panel, .card)', branches: ['.toolbar', '[data-region="a,b"]', '.esc\\,x', ':is(.panel, .card)'] };
@@ -1234,6 +1249,23 @@ async function paintOf(page, cdp, css, body, root = '') {
 // hue, 1e-4 elsewhere), far under anything visible; the rest of the text must be the same.
 const samePaint = (a, b) => a === b || (!!a && a.replace(/[\d.]+/g, '#') === b.replace(/[\d.]+/g, '#') && nums(a).every((x, i) => Math.abs(x - nums(b)[i]) <= (i === 2 ? 0.01 : 1e-4)));
 const diffPaint = (got, want, only = () => true) => { const keys = Object.keys(want).filter(only); return keys.length ? keys.flatMap((k) => Object.keys(want[k]).filter((p) => !samePaint(got[k]?.[p], want[k][p])).map((p) => `${k} ${p}: ${got[k]?.[p]}, not ${want[k][p]}`)) : ['nothing compared']; };
+// Increased contrast on a P3 screen: every variable each target element reads, against the value system.json gives its mode. The
+// expected values are set on an element of their own, so var() resolves on both sides. Each entry: state, variable, values.
+async function contrastP3(page, cdp, css, j, targets) {
+  const f = []; let read = 0;
+  await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${targets.includes(':root') ? '' : targets.map((t) => `<section class="${t.slice(1)}"></section>`).join('')}<aside></aside></body></html>`);
+  for (const [scheme, mark] of ['light', 'dark'].flatMap((s) => ['none', 'light-contrast', 'dark-contrast'].map((m) => [s, m]))) {
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-contrast', value: 'more' }, { name: 'color-gamut', value: 'p3' }] });
+    const id = mark === 'none' ? scheme + '-contrast' : mark;
+    const r = await page.evaluate(({ targets, vars, cls, scheme }) => { const want = document.querySelector('aside'); want.style.cssText = Object.entries(vars).map(([k, v]) => `${k}: ${v}`).join('; '); const w = getComputedStyle(want);
+      return { ok: matchMedia(`(prefers-color-scheme: ${scheme}) and (prefers-contrast: more) and (color-gamut: p3)`).matches, rows: targets.map((t) => { const e = document.querySelector(t), own = e.className; e.className = (own + ' ' + cls).trim(); const g = getComputedStyle(e), out = Object.keys(vars).map((k) => [k, g.getPropertyValue(k), w.getPropertyValue(k)]); e.className = own; return [t, out]; }) }; },
+    { targets, vars: j.modes[id].variables, cls: MARKS[mark], scheme });
+    if (!r.ok) throw new Error(`Chromium did not apply ${scheme}, contrast more, p3`);
+    for (const [t, rows] of r.rows) for (const [k, got, want] of rows) { read++; if (!want || !samePaint(got, want)) f.push({ state: `${t}${mark === 'none' ? '' : '.' + MARKS[mark].replace(' ', '.')} [${scheme}, contrast more, p3]`, name: k, got, want }); }
+  }
+  if (!read) throw new Error('no variable read');
+  return f;
+}
 async function browserModes(from) {
   const { chromium } = createRequire(join(resolvePath(from), 'check.js'))('playwright'), browser = await chromium.launch();
   try {
@@ -1242,7 +1274,20 @@ async function browserModes(from) {
     let n = 0; const cssOf = (rq, script, files = ['system.css']) => { const o = join(tmp, 'browser-' + n++); runSystem({ ...RQ, ...rq }, o, script); const read = (l) => l.map((x) => readFileSync(join(o, x), 'utf8')).join('\n'); return rq.split ? [read(files), read(['system.base.css', 'system.dim.css', 'system.light-contrast.css', 'system.dark-contrast.css'])] : read(files); };
     const bites = (name, f) => { console.log(`${f.length ? 'bites' : 'DOES NOT BITE'}  ${name}${f.length ? ': ' + f[0] : ''}`); if (!f.length) record('control: ' + name, ['the check passes without the fix']); };
     const SCOPES = [['.toolbar, .panel'], [':is(.toolbar, .panel)'], [':is(.toolbar, .nope), .panel'], ['[data-region="a,b"]/* c, d */ , .x\\,y'], ['.toolbar, .panel', { lightDark: true }]];
-    const mutant = Object.fromEntries(['lastBranch', 'schemeOnly', 'p3Root'].map((m) => [m, mutantSystem(...MUTANTS[m])]));
+    const mutant = Object.fromEntries(['lastBranch', 'schemeOnly', 'p3Root', 'ownP3'].map((m) => [m, mutantSystem(...MUTANTS[m])]));
+    // Every variable under increased contrast on a P3 screen, by preference and by class, light and dark.
+    const p3Lines = (f) => f.map((x) => `${x.state} ${x.name}: ${x.got}, not ${x.want}`);
+    for (const [name, rq, targets] of [['default CSS', {}, [':root']], ['scope .toolbar, .panel', { scope: '.toolbar, .panel' }, ['.toolbar', '.panel']]]) {
+      const run = (script) => { const o = join(tmp, 'contrast-p3-' + n++); runSystem(rq, o, script); return [readFileSync(join(o, 'system.css'), 'utf8'), readJson(join(o, 'system.json'))]; };
+      const [css, j] = run(), on = targets.at(-1), read = (c, k = j) => contrastP3(page, cdp, c, k, targets);
+      record(`${name}: increased contrast on a P3 screen reads the contrast value of every variable`, p3Lines(await read(css)));
+      const [oldCss, oldJ] = run(mutant.ownP3), lost = await read(oldCss, oldJ), ramp = new Set(lost.map((x) => x.name).filter((k) => /-a?\d+$/.test(k)));
+      bites(`${name}: a contrast P3 rule with only its own P3 colours (${new Set(lost.map((x) => x.name)).size} variables, ${ramp.size} of them numbered steps, under ${[...new Set(lost.map((x) => x.state))].join(' and ')})`, p3Lines(lost));
+      // One variable left out of one contrast P3 rule: reported by name, and nothing else is.
+      const auto = (scheme) => [`(prefers-color-scheme: ${scheme}) and (prefers-contrast: more)`, targets.map((t) => (t === ':root' ? ':where(:root)' : t) + ':not(.light):not(.dark):not(.dim)').join(', ')], cls = (scheme) => [null, targets.map((t) => (t === ':root' ? '' : t) + `.${scheme}.contrast-more`).join(', ')];
+      for (const [what, [media, sel], k] of [['dark', auto('dark'), '--colors-indigo-3'], ['light', auto('light'), '--colors-jade-9'], ['.dark.contrast-more', cls('dark'), '--colors-grass-9'], ['.light.contrast-more', cls('light'), '--colors-jade-9']]) {
+        const f = await read(dropFrom(css, media, sel, k)); bites(`${name}: ${k} left out of the ${what} contrast P3 rule`, f.some((x) => x.name === k && x.state.startsWith(on)) ? p3Lines(f) : []); }
+    }
     for (const selectors of ['class', 'attribute']) {
       // Regions: a marker on neither, on one region, or on the unrelated sibling, which stays unstyled throughout.
       const region = { toolbar: ['toolbar', ' data-region="a,b"'], panel: ['panel x,y', ''], other: ['other', ''] };
@@ -1303,6 +1348,7 @@ try {
   const [prD0, prD0Css] = pairRun('dark-none', promptAt({ darkAlpha: 1 })), [prD, prDCss] = pairRun('dark', { ...promptAt({ darkAlpha: 1 }), contrastPairs: [PAIR] });
   const mutantPair = (m) => pairRun(MUTANTS[m][0], { ...promptAt({}), contrastPairs: [PAIR] }, mutantSystem(...MUTANTS[m])), [prM1, prM1Css] = mutantPair('dropPair'), [prM2, prM2Css] = mutantPair('opaqueFg');
   const scopeRun = (name, rq, script) => { const o = join(tmp, 'scope-' + name); runSystem({ ...SCOPE_BASE, ...rq }, o, script); return readFileSync(join(o, 'system.css'), 'utf8'); };
+  const scD = scopeRun('contrast-list', { scope: '.toolbar, .panel' }), scC = scopeRun('contrast-mutant', {}, mutantSystem(...MUTANTS.ownP3));
   const scS = scopeRun('single', { scope: '.brand' }), scL = scopeRun('list', { scope: LIST_SCOPE.scope }), scM = scopeRun('mutant', { scope: LIST_SCOPE.scope }, mutantSystem(...MUTANTS.lastBranch));
   const scSld = scopeRun('single-ld', { scope: '.brand', selectors: 'attribute', lightDark: true }), scLld = scopeRun('list-ld', { scope: LIST_SCOPE.scope, selectors: 'attribute', lightDark: true });
   // Endpoints: both pure (the inverse pair follows them), and white alone (only that side follows).
@@ -1379,6 +1425,7 @@ try {
     'css: system.css parses, every var() declared (light-dark)': () => checkCss(css2),
     'css: preview.html stylesheet parses': () => checkCss(/<style>([\s\S]*?)<\/style>/.exec(readFileSync(join(out1, 'preview.html'), 'utf8'))[1], 'preview'),
     'light-dark: color-scheme per block, P3 light-dark complete, forced light and dark carry the pairs': () => checkLightDark(css2, j2),
+    'contrast: on a P3 screen no contrast rule leaves a variable to its plain mode (default, scope list, light-dark)': () => [css1, scD, css2].flatMap((c) => checkContrastP3(c)),
     'scope: a selector list takes every marker and exclusion on each branch (class, attribute with light-dark)': () => [...checkScopeList(scL, scS, LIST_SCOPE), ...checkScopeList(scLld, scSld, LIST_SCOPE)],
     'scope: an empty branch, an unclosed bracket, string or comment and a non-string exit 2': () => checkBadRequests(BAD_SCOPES),
     'split: base + per-mode files cover system.css': () => checkSplit(out2, j2),
@@ -1590,6 +1637,8 @@ try {
     const k = Object.keys(V).find((x) => [...String(V[x]).matchAll(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/g)].some((m) => clampChroma(+m[1], +m[2], +m[3], 'srgb') < +m[2] - 1e-3));
     return checkLightDark(css2.slice(0, at) + css2.slice(at).replace(new RegExp('\\n  ' + k + ': [^\\n]*'), ''), j2); });
   for (const [gamut, on] of [['sRGB', (at) => at === 0], ['P3', (at) => at > 0]]) control(`light-dark: forced light and dark without the pairs (${gamut})`, () => { let n = 0; return checkLightDark(css2.replace(/^:where\(:root\), \.light, \.dark \{$/gm, (m) => (on(n++) ? ':where(:root) {' : m)), j2); });
+  control('contrast: --colors-indigo-3 left out of the dark contrast P3 rule', () => checkContrastP3(dropFrom(css1, '(prefers-color-scheme: dark) and (prefers-contrast: more)', ':where(:root):not(.light):not(.dark):not(.dim)', '--colors-indigo-3')));
+  control('contrast: P3 rules with only their own P3 colours (system.mjs)', () => checkContrastP3(scC));
   control('scope: only the last branch qualified (system.mjs)', () => checkScopeList(scM, scS, LIST_SCOPE));
   control('scope: a valid list in the bad list', () => checkBadRequests([{ scope: LIST_SCOPE.scope }]));
   control('contrastPairs: the requested row dropped (system.mjs)', () => checkRequestedPairs(prM1, prM1Css, pr0, pr0Css, [PAIR]));

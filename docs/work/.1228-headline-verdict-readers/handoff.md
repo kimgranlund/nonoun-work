@@ -3,14 +3,12 @@ id: T-1228
 issue: 563
 title: "bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1228-t1228
-worktree: ../nonoun-work.worktrees/T-1228-t1228
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -28,3 +26,15 @@ T-1187 (#522) made step, solo, batch, fanout, board and close decisions read a c
 
 ## Constraints
 Local checks only, with fixtures in temporary folders. Never contact real GitHub.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f3ae7893b00c
+- Changed: see commits
+- Commits: 1b57065 T-1228: finish, settle, board and advance act on the checked verdict (#563); d6fd27e T-1228: record lane T-1228-t1228
+- Check: 1 each reader that acts on a pass refuses or shows invalid a Verdict-pass-plus-failed-criterion res...: pass
+- Check: 2 `lanes.py finish` on a contradicted newest verifier pass stops before commit, main unmoved, lane ...: pass
+- Check: 3 the report lists every remaining `key_value(..., "verifier")` call with its reason: pass
+- Check: 4 `check.py` and `git diff --check` pass, CHANGELOG Unreleased names the change: pass
+- Follow-up: note: the lane build is committed 1b57065fb although the builder report... -> notes.md
+- Follow-up: note: steps.py 3284 verdict_or_none still returns the headline... -> notes.md
