@@ -33,7 +33,7 @@ Headless (`SDLC_HEADLESS=1`, a fanout lane, `claude -p`, or no AskUserQuestion):
 
 For each approved option, and nothing else:
 
-- `kill pid N`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py resolve --kill N`. It kills only a pid a finding names and still running the finding's command; a refusal is reported, never worked around.
+- `kill pid N`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py resolve --kill N`. It kills only a pid a finding names that is still the same process, by start time and whole command; a refusal is reported, never worked around.
 - `restart NAME`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py resolve --restart NAME`. It accepts only a daemon the OS respawns, from the script's `DAEMONS` list, with a `runaway-proc` finding.
 - A throttle line: find the repo's factory in `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show --active` (second column) and send it one line with SendMessage, for example `fleet-doctor: load 54 on 20 cores, hold browser and test lanes until it drops`. A repo with no named factory: print the line for the user.
 - A ticket: name `/sdlc:ticket` with the finding's evidence as the goal, or the existing ticket it matches; this skill files nothing itself.

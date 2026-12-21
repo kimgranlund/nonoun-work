@@ -110,7 +110,9 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
   needs_you     the repos' needs_you lists joined, each with `repo`
   delta         against the previous snapshot: since (its time or null), first_run, state_changes[] {repo, id, task,
                 kind: state | status, from, to}, closed[] (ticket id first seen with status done), dropped[], new[],
-                gone[] (a ticket that vanished while not done), prs_merged[], prs_closed[] (gh only). Tickets are
+                gone[] (a ticket that vanished while not done), prs_merged[], prs_closed[] (gh only: a PR the
+                previous snapshot held and the open list no longer does, once pulls/<n> says it is closed; one still
+                open, a draft included, or not confirmed stays in the snapshot and is asked again next call). Tickets are
                 keyed by id, so closing one (which renames its folder to .NNNN-<slug>) is a close, not a
                 vanished row plus a new one.
   report_since  {mode: last | date, at}; with a date, repos[] also carry closed_since[] {id, title, task, sha,
@@ -118,8 +120,8 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
                 lists as merged since it; null with --no-gh, {error} when gh failed)
   snapshot      {path, written}
 Read-only: only `ps`, `git` plumbing and `gh api -X GET` REST calls run on a repo (repos/<gh or {owner}/{repo}>/
-pulls, and pulls/<n> and pulls/<n>/reviews for each open non-draft PR; never `gh pr` or GraphQL, which a Claude Code
-cloud thread's proxy refuses, T-0998), each bounded by a timeout and killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
+pulls, pulls/<n> and pulls/<n>/reviews for each open non-draft PR, and pulls/<n> for each PR missing since the last
+snapshot; never `gh pr` or GraphQL, which a Claude Code cloud thread's proxy refuses, T-0998), each bounded by a timeout and killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
 """
 import datetime, json, os, pathlib, re, sys, tempfile, time, unicodedata
 
@@ -842,16 +844,27 @@ def read_snapshot(path):
 def make_snapshot(now, repos):
     snap = {'version': 1, 'time': iso(now), 'repos': {}}
     for r in repos:
-        prs = r['prs']
+        prs, pending = r['prs'], r.get('prs_pending')
         snap['repos'][r['name']] = {
             'tickets': {k: {kk: v[kk] for kk in ('id', 'task', 'title', 'status', 'state', 'board')}
                         for k, v in r['tickets'].items()},
-            'prs': [{'number': p['number'], 'title': p['title']} for p in prs.get('open', [])]
-            if isinstance(prs, dict) and 'open' in prs else None}
+            'prs': [{'number': p['number'], 'title': p['title']} for p in prs['open']] + (pending or [])
+            if isinstance(prs, dict) and 'open' in prs else pending}
     return snap
 
 
+def pr_outcome(entry, number):
+    """merged or closed when GitHub says pull request number is closed, else None: still open, a failed lookup, or a
+    reply that does not name it."""
+    one, _err = gh_get(entry, '/pulls/%s' % number)
+    if not isinstance(one, dict) or one.get('number') != number or one.get('state') != 'closed':
+        return None
+    return 'merged' if one.get('merged_at') else 'closed'
+
+
 def compute_delta(prev, cur_repos, entries):
+    """The delta output. Also sets each repo's private prs_pending: the PRs of the previous snapshot this call neither
+    listed as open nor confirmed closed, for make_snapshot to keep (None when that snapshot knew no PR list)."""
     d = {'since': prev['time'] if prev else None, 'first_run': prev is None, 'state_changes': [], 'closed': [],
          'dropped': [], 'new': [], 'gone': [], 'prs_merged': [], 'prs_closed': []}
     if not prev:
@@ -879,16 +892,20 @@ def compute_delta(prev, cur_repos, entries):
             if key not in new and o.get('status') not in ('done', 'dropped'):
                 d['gone'].append({'repo': r['name'], 'id': o.get('id') or key, 'task': o.get('task')})
         was = before.get('prs')
-        if was and isinstance(r['prs'], dict) and 'open' in r['prs']:
-            still = {p['number'] for p in r['prs']['open']} | set()
-            vanished = [p for p in was if p['number'] not in still]
-            if vanished:
-                entry = next((e for e in entries if e['name'] == r['name']), None)
-                merged, err = gh_list(entry, 'merged', 'number,title,mergedAt', 50) if entry else (None, 'no entry')
-                merged_n = {p.get('number') for p in (merged or []) if isinstance(p, dict)}
-                for p in vanished:
-                    item = {'repo': r['name'], 'number': p['number'], 'title': p['title']}
-                    (d['prs_merged'] if p['number'] in merged_n else d['prs_closed']).append(item)
+        if was is None:
+            continue
+        listed = isinstance(r['prs'], dict) and 'open' in r['prs']
+        still = {p['number'] for p in r['prs']['open']} if listed else set()
+        entry = next((e for e in entries if e['name'] == r['name']), None)
+        r['prs_pending'] = []
+        for p in was:
+            if p['number'] in still:
+                continue
+            outcome = pr_outcome(entry, p['number']) if listed and entry else None
+            if outcome is None:
+                r['prs_pending'].append(p)
+            else:
+                d['prs_' + outcome].append({'repo': r['name'], 'number': p['number'], 'title': p['title']})
     return d
 
 
@@ -936,6 +953,7 @@ def collect(entries, state_dir=None, stop_line=DEFAULT_STOP_LINE, active_minutes
         written = True
     for r in repos:
         r.pop('tickets', None)
+        r.pop('prs_pending', None)
     needs = [dict(n, repo=r['name']) for r in repos for n in r['needs_you']]
     return {'time': iso(now), 'machine': machine, 'repos': repos, 'needs_you': needs, 'delta': delta,
             'report_since': {'mode': 'date' if since is not None else 'last', 'at': iso(since) if since is not None else None},
@@ -1521,7 +1539,9 @@ def main(argv):
 # --- selftest ----------------------------------------------------------------
 
 # A cloud-thread gh (T-0998): only `gh api` REST GETs answer; `gh pr`, `gh issue` and `gh api graphql` get the
-# proxy's 403. $GH_OPEN holds REST open pulls, each also carrying its reviews; $GH_MERGED the closed pulls.
+# proxy's 403. $GH_OPEN holds REST open pulls, each also carrying its reviews; one with `unlisted` is left out of the
+# open list, as one past the result limit is, yet answers by number. $GH_MERGED holds the closed pulls. A number in
+# neither file is a 404: absence is not a close.
 FAKE_GH_REST = r'''#!/usr/bin/env python3
 import json, os, re, sys
 a = sys.argv[1:]
@@ -1534,9 +1554,11 @@ if not m:
     sys.stderr.write('fake gh: unexpected ' + ' '.join(a) + '\n')
     sys.exit(3)
 if m.group(1) is None:
-    print(open(os.environ['GH_MERGED' if 'state=closed' in query else 'GH_OPEN']).read())
+    text = open(os.environ['GH_MERGED' if 'state=closed' in query else 'GH_OPEN']).read()
+    print(json.dumps([p for p in json.loads(text) if not p.get('unlisted')]))
     sys.exit(0)
-pr = next((p for p in json.load(open(os.environ['GH_OPEN'])) if p['number'] == int(m.group(1))), None)
+pulls = json.load(open(os.environ['GH_OPEN'])) + json.load(open(os.environ['GH_MERGED']))
+pr = next((p for p in pulls if p['number'] == int(m.group(1))), None)
 if pr is None:
     sys.stderr.write('HTTP 404: Not Found\n')
     sys.exit(1)
@@ -1546,7 +1568,12 @@ print(json.dumps(pr.get('reviews', []) if m.group(2) else pr))
 
 def rest_pr(number, title, draft, mergeable_state, ref, reviews=()):
     return {'number': number, 'title': title, 'html_url': 'u%d' % number, 'draft': draft, 'head': {'ref': ref},
-            'created_at': '2026-10-01T00:00:00Z', 'mergeable_state': mergeable_state, 'reviews': list(reviews)}
+            'state': 'open', 'merged_at': None, 'created_at': '2026-10-01T00:00:00Z',
+            'mergeable_state': mergeable_state, 'reviews': list(reviews)}
+
+
+def rest_closed(number, title, merged_at=None):
+    return {'number': number, 'title': title, 'state': 'closed', 'merged_at': merged_at}
 
 
 def selftest_collect():
@@ -1953,8 +1980,8 @@ def selftest_collect():
         write(os.path.join(repo, '.sdlc', '.0003-stale-row' + U, 'handoff.md'),
               '---\nid: T-0003\ntitle: "t T-0003"\ntype: chore\nstatus: done\nsize: S\n---\n\n## Goal\nx\n')
         write(os.environ['GH_OPEN'], json.dumps([rest_pr(8, 'eight', False, 'blocked', 'b')]))
-        write(os.environ['GH_MERGED'], json.dumps([{'number': 7, 'title': 'seven', 'merged_at': '2026-10-06T00:00:00Z'},
-                                                   {'number': 6, 'title': 'six closed unmerged', 'merged_at': None}]))
+        write(os.environ['GH_MERGED'], json.dumps([rest_closed(7, 'seven', '2026-10-06T00:00:00Z'),
+                                                   rest_closed(6, 'six closed unmerged')]))
         b = collect(ent, sd4, now=base + datetime.timedelta(seconds=90))
         d = b['delta']
         ok('delta: a ticket closed between two runs is listed once as closed, by id', [c['id'] for c in d['closed']] == ['T-0003']
@@ -1968,11 +1995,59 @@ def selftest_collect():
         ok('negative control: a third run with nothing changed lists no close and no state change',
            not c['delta']['closed'] and not c['delta']['state_changes'] and not c['delta']['prs_merged'])
         write(os.environ['GH_OPEN'], '[]')
-        write(os.environ['GH_MERGED'], '[]')
+        write(os.environ['GH_MERGED'], json.dumps([rest_closed(8, 'eight')]))
         e2 = collect(ent, sd4, now=base + datetime.timedelta(seconds=240))
-        ok('delta: a PR that left the open list unmerged is closed, not merged',
+        ok('delta: a PR GitHub says is closed unmerged is closed, not merged',
            [p['number'] for p in e2['delta']['prs_closed']] == [8] and not e2['delta']['prs_merged'])
         valid('a collect with a closed unmerged PR in its delta', e2)
+        # a PR missing from the open list is Done only when GitHub says so by number; until then the stored snapshot
+        # keeps it and the next call asks again (T-1189)
+        pr_repo, sdp = os.path.join(tmp, 'prrepo'), os.path.join(tmp, 'state-pr')
+        os.makedirs(pr_repo)
+        git(pr_repo, 'init', '-q', '-b', 'main')
+        pr_ent, tick = [{'name': 'pr', 'path': pr_repo, 'factory': None, 'gh': 'o/r'}], [0]
+        listed, shut = rest_pr(8, 'eight', False, 'clean', 'b'), rest_closed(8, 'eight')
+        real_run = run_bounded
+
+        def pr_step(opened, closed=(), lone=None, gh=True):
+            """(merged numbers, closed numbers, Done rows, numbers the snapshot keeps) of one collect; lone answers the
+            lookup of PR 8 by number instead of the fake gh."""
+            write(os.environ['GH_OPEN'], opened if isinstance(opened, str) else json.dumps(opened))
+            write(os.environ['GH_MERGED'], json.dumps(list(closed)))
+            tick[0] += 60
+            globals()['run_bounded'] = lambda cmd, *a, **k: (
+                lone if lone is not None and cmd[-1].endswith('/pulls/8') else real_run(cmd, *a, **k))
+            try:
+                got = collect(pr_ent, sdp, now=base + datetime.timedelta(seconds=tick[0]), procs=[], gh=gh)
+            finally:
+                globals()['run_bounded'] = real_run
+            errs = schema_errors(got, schema)
+            if errs:
+                ok('schema: a PR retry adds no public key (%s)' % errs[0], False)
+            kept = read_snapshot(os.path.join(sdp, 'fleet-status.json'))['repos']['pr']['prs']
+            return ([p['number'] for p in got['delta']['prs_merged']], [p['number'] for p in got['delta']['prs_closed']],
+                    len(done_items(got)[1]), [p['number'] for p in kept or []])
+        nothing, Ran = ([], [], 0, [8]), fleet_collect.Ran
+        ok('pr retry: the first call stores the open PR', pr_step([listed]) == nothing)
+        ok('pr retry: a PR turned into a draft is not Done and is kept', pr_step([dict(listed, draft=True)]) == nothing)
+        ok('pr retry: an open PR past the list limit, or reopened, is not Done and is kept',
+           pr_step([dict(listed, unlisted=True)]) == nothing)
+        ok('pr retry: a failed open list keeps the PR', pr_step('not json', [shut]) == nothing)
+        ok('pr retry: --no-gh keeps the PR', pr_step([], [shut], gh=False) == nothing)
+        ok('pr retry: a lookup that times out is not Done and is kept',
+           pr_step([], [shut], lone=Ran(None, timed_out=True)) == nothing)
+        ok('pr retry: a PR GitHub does not find is not Done and is kept', pr_step([]) == nothing)
+        for body in ('', '[]', '{}', '{"number": 8}', '{"number": 9, "state": "closed"}',
+                     '{"number": 9, "state": "closed", "merged_at": "2026-10-06T00:00:00Z"}'):
+            ok('pr retry: the reply %r confirms nothing and the PR is kept' % body,
+               pr_step([], [shut], lone=Ran(0, body)) == nothing)
+        ok('pr retry: the retry confirms the close', pr_step([], [shut]) == ([], [8], 1, []))
+        ok('pr retry: a confirmed close is reported once', pr_step([], [shut]) == ([], [], 0, []))
+        ok('pr retry: a reopened PR in the list is not Done and is tracked again', pr_step([listed]) == nothing)
+        ok('pr retry: a second timeout keeps it', pr_step([], [shut], lone=Ran(None, timed_out=True)) == nothing)
+        won = [rest_closed(8, 'eight', '2026-10-06T00:00:00Z')]
+        ok('pr retry: the retry confirms the merge', pr_step([], won) == ([8], [], 1, []))
+        ok('pr retry: a confirmed merge is reported once', pr_step([], won) == ([], [], 0, []))
         # --since DATE adds closed_since and merged_since to each repo
         sr = os.path.join(tmp, 'sincerepo')
         write(os.path.join(sr, '.sdlc', '.0001-x', 'handoff.md'), '---\nid: T-0001\ntitle: "x"\ntype: chore\nstatus: done\nsize: S\n---\n\n## Goal\nx\n')
