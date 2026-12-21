@@ -27,3 +27,13 @@ Use the Optical drawings with grid fitting on long straight runs. The original 3
 Use [the proof input](catalogue.json) with [the proof instructions](../proof.md). These newly drawn teaching examples isolate individual decisions from the NOISE review. Use the application registry for production masters.
 
 Compare undo-heavy, undo and redo in that order. Read the turn at actual size before checking the handles. Compare patch with the filled transport and inspect the dot spacing in the connector. For interaction studies mount the drawings in the project's actual buttons and selects. Keep the same label, control size and state. Verify that the design guide and the application resolve the same geometry.
+
+## Brief for a new addition
+
+Read the [example family record](family.example.json) alongside the [teaching catalogue](catalogue.json). The role and size below demonstrate the method. They are provisional. The heavy return is a diagnostic comparison and cannot serve as a weight reference.
+
+**Draw reroute** for the editing toolbar. Inherit the editing role and the 16 px outline master from the first teaching revision. Compare Undo and Redo. Keep the familiar arrowhead and a single fork that distinguishes changing a route from reversing an edit.
+
+Start with the 256-unit square and 16-unit round stroke. At 16 CSS px, that paints one CSS pixel. Keep the fork open after the caps are painted. Compare beside the real toolbar label before choosing the sidebearings. Keep the drawing static. The owning control needs the accessible name “Reroute”. Confirm the actual target dimensions and direction policy in the host.
+
+Reject the trial if the fork closes at 1× or the action reads as Undo. Proof the two neighbours and candidate on both backgrounds, then inspect the junction enlarged. Leave the decision pending until the host checks pass.

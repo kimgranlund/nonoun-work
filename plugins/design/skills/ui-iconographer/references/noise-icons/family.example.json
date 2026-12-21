@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "family": "Instrument teaching set",
+  "revision": "1",
+  "status": "draft",
+  "source": {
+    "registry": "catalogue.json",
+    "revision": "1",
+    "licence": "",
+    "owner": "Design skill example"
+  },
+  "observations": [
+    "At their recorded sizes, the 16-unit stroke paints at 1 CSS px for Undo and 1.125 CSS px for Patch.",
+    "The heavy return deliberately changes the stroke to 24 units.",
+    "Role defaults below are proposed for this exercise."
+  ],
+  "referenceRow": {
+    "flat": "play",
+    "round": "connector",
+    "diagonal": "undo",
+    "openCurve": "patch",
+    "dense": "connector",
+    "solid": "play"
+  },
+  "defaults": {
+    "box": [
+      256,
+      256
+    ],
+    "step": 16,
+    "keylines": {
+      "connectorOuterDiameter": 224
+    },
+    "alignment": "Keep mirrored actions on one axis.",
+    "type": "Use the actual toolbar label and baseline.",
+    "stroke": "16 source units on outlined paths.",
+    "terminals": "Round on open contours. Keep the filled wedge sharp.",
+    "joins": "round",
+    "radii": "Keep both socket centreline radii at 32 units.",
+    "curves": "Preserve continuous tangent direction through smooth joins.",
+    "counters": "Keep the connector key clear of the pins.",
+    "apertures": "Leave air below the return after round caps are painted.",
+    "sidebearings": "Compare Undo and Redo in alternating order.",
+    "overshoot": "Compare rounds to flats at native size before adjusting.",
+    "angles": {
+      "primary": [
+        0,
+        45,
+        90
+      ],
+      "secondary": [],
+      "tilt": [],
+      "dialStep": null,
+      "isometricAxes": [],
+      "audit": "Measure straight runs from horizontal. Preserve the Play exception."
+    },
+    "colour": "currentColor",
+    "material": "flat",
+    "motion": {
+      "default": "static",
+      "reduced": "static",
+      "print": "static"
+    }
+  },
+  "roles": [
+    {
+      "id": "editing",
+      "master": "edit-16",
+      "neighbours": [
+        "undo",
+        "redo"
+      ],
+      "detail": "glyph",
+      "mark": "monoline",
+      "rule": "Reflect the entire return, including both handles."
+    },
+    {
+      "id": "hardware",
+      "master": "panel-18",
+      "neighbours": [
+        "patch",
+        "connector"
+      ],
+      "detail": "icon",
+      "mark": "monoline",
+      "rule": "Preserve the socket and cable tangents."
+    },
+    {
+      "id": "transport",
+      "master": "solid-16",
+      "neighbours": [
+        "play"
+      ],
+      "detail": "glyph",
+      "mark": "solid",
+      "rule": "Only Play is available as a solid reference. Confirm a second example before generalising."
+    }
+  ],
+  "masters": [
+    {
+      "id": "edit-16",
+      "sizePx": 16,
+      "box": [
+        256,
+        256
+      ],
+      "stroke": 16
+    },
+    {
+      "id": "panel-18",
+      "sizePx": 18,
+      "box": [
+        256,
+        256
+      ],
+      "stroke": 16
+    },
+    {
+      "id": "solid-16",
+      "sizePx": 16,
+      "box": [
+        16,
+        16
+      ],
+      "stroke": null
+    }
+  ],
+  "axes": [
+    {
+      "name": "size",
+      "mode": "discrete",
+      "unit": "CSS px",
+      "values": [
+        16,
+        18
+      ]
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "play",
+      "rule": "angles",
+      "reason": "Keep the slope and native filled geometry of the transport reference."
+    },
+    {
+      "id": "undo-heavy",
+      "rule": "stroke",
+      "reason": "Diagnostic comparison only. Exclude from the reference row."
+    }
+  ],
+  "checks": [
+    "Compare at the same reference size first, then in native slots at 1× and 2×.",
+    "Check both polarities beside real labels. Inspect joints, counters and accessible names."
+  ],
+  "decisions": [
+    {
+      "id": "undo-heavy",
+      "status": "comparison only",
+      "evidence": "Overlay against undo in the teaching catalogue."
+    }
+  ],
+  "entryTemplate": {
+    "id": "",
+    "familyRevision": "",
+    "status": "draft",
+    "meaning": "",
+    "confusableWith": "",
+    "identityCue": "",
+    "role": "",
+    "detail": "",
+    "slotPx": [],
+    "targetPx": [],
+    "surface": "",
+    "neighbours": [],
+    "direction": "",
+    "states": [],
+    "accessibleName": "",
+    "decorative": false,
+    "master": "",
+    "overrides": [],
+    "failureCondition": "",
+    "proof": [],
+    "decision": "pending",
+    "colour": "",
+    "projection": "",
+    "composition": "",
+    "material": "",
+    "behaviour": "",
+    "trigger": "",
+    "reducedMotion": "",
+    "mark": "",
+    "durationMs": null,
+    "interruption": ""
+  },
+  "taxonomy": {
+    "detail": [
+      "glyph",
+      "icon"
+    ],
+    "mark": [
+      "monoline",
+      "solid"
+    ],
+    "colour": [
+      "one ink"
+    ],
+    "projection": [
+      "frontal"
+    ],
+    "composition": [
+      "symmetric",
+      "asymmetric"
+    ],
+    "material": [
+      "flat"
+    ],
+    "behaviour": [
+      "static"
+    ]
+  },
+  "techniques": [
+    {
+      "passName": "Optical compensation",
+      "compare": [
+        "undo",
+        "undo-heavy"
+      ],
+      "check": "Isolate stroke before changing a contour."
+    },
+    {
+      "passName": "Counter-space",
+      "compare": [
+        "connector"
+      ],
+      "check": "Keep pins and key distinct."
+    },
+    {
+      "passName": "Curve construction",
+      "compare": [
+        "patch"
+      ],
+      "check": "Look for a smooth horizontal tangent at the low point."
+    },
+    {
+      "passName": "Size and variation",
+      "compare": [
+        "undo",
+        "patch"
+      ],
+      "check": "Calculate line weight in CSS pixels for both sizes."
+    }
+  ]
+}

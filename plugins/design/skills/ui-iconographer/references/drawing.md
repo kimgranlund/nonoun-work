@@ -10,7 +10,7 @@ Compare the white before, within and after each shape. The gap beside a pointed 
 
 ## Draw curves like a type designer
 
-- Mark extrema, inflections, joins and intended corners. For each smooth bowl begin with anchors at top, right, bottom and left. Give horizontal extrema vertical handles and vertical extrema horizontal handles. Split again only when it improves control.
+- Mark extrema, inflections, joins and intended corners. For each smooth bowl begin with anchors at top, right, bottom and left. At left and right extrema use vertical handles. At top and bottom extrema use horizontal handles. Split again only when it improves control.
 - On a cubic from P to Q the first control sets the departure at P. The last control sets the arrival at Q. Align the two handles on either side of a smooth join along one tangent in opposite directions. Their lengths control tension independently. Equal lengths give matching speed for equally parameterised segments. Check for a flat spot or bump even when the tangents agree.
 - For a circle use an arc or circle primitive. A cubic quarter turn of radius r starts at (r,0), with controls (r,k·r) and (k·r,r), and ends at (0,r). Here k = 4/3 × tan(π/8) ≈ 0.552285. This is an approximation. For a softer shoulder move handles in pairs and recheck the counter.
 - Keep intentional corners explicit. At a tangent between a straight and an arc, the radius is perpendicular to the straight. Trim hatching by intersection. For a vertical at x through a circle centred at (a,b), its endpoints lie at y = b ± √(r² − (x − a)²). Account for caps and the painted rim.

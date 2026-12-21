@@ -1,0 +1,21 @@
+# Drawing brief · [stable ID]
+
+Use one brief per meaning. Link the project record, keep only applicable fields and flag unverified assumptions.
+
+## Meaning and use
+
+- Draw [action, state or object] in [surface and owning control]. Distinguish it from [nearest confusion] by preserving [one cue].
+- Use [family and revision], [role], [size master] and [state]. Compare [neighbour IDs and source paths]. Explain any missing reference.
+- Fit [painted extent] into [slot dimensions] inside [target dimensions]. Set beside [actual label, font, size, weight and baseline]. Name the owning control [accessible name] or explain the decorative role.
+
+## Inherited decisions
+
+- Choose [detail level], [mark], [colour and layer order], [projection], [composition] and [material].
+- Use [box, keyline, grid, angles and pivot]. Preserve [stem or solid weight, terminals, joins, radii and tangents].
+- Leave [minimum counter, aperture and sidebearings]. Apply [optical adjustments by size and polarity].
+- Define [direction and RTL behaviour]. For motion record [trigger, start and end states, duration, interruption, reduced motion and print fallback].
+- Override [specific inherited rule] because [reason]. Attach [evidence] and record [scope and review status].
+
+## Acceptance
+
+Reject the drawing if [observable failure] at [critical size and density]. Compare the current drawing, proposed drawing and neighbours on the same surface. Attach the reference-size row, actual control and enlarged construction. Record what passed, what remains untested and the decision with its owner and date.

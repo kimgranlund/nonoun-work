@@ -4,7 +4,7 @@
 
 Search the component library, local SVGs, CSS masks, form affordances, inline paths, pseudo-elements, font glyphs and generated assets. A toolbar can bypass the shared icon helper. Map each use back to one source, including duplicates at other sizes. Group by meaning and surface. Mark definitions without a live consumer separately.
 
-Use the existing project contract. If there is none, start with these fields.
+Use the existing project contract. If there is none, start with the [family template](family.template.json) and map its decisions to the records below. See the [authoring process](family.md) for how the rules carry over to new drawings.
 
 | Record | Values to carry |
 |---|---|

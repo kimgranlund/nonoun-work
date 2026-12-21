@@ -1,11 +1,15 @@
 ---
 name: ui-iconographer
-description: Draw, refine, audit and document custom UI icons as a coherent family. Use for SVG glyphs, toolbar or navigation symbols, optically uneven weight, fuzzy small icons, Bézier construction, spacing against type, icon proof sheets and design-system icon registries. Route logo strategy, stock icon lookup and button behaviour alone elsewhere.
+description: Draw, refine, audit and document custom UI icons as a coherent family. Use for icon family specifications, authoring briefs, detail scales, SVG glyphs, toolbar or navigation symbols, optically uneven weight, fuzzy small icons, Bézier construction, spacing against type, icon proof sheets and design-system icon registries. Route logo strategy, stock icon lookup and button behaviour alone elsewhere.
 ---
 
 # UI Iconographer
 
 Treat a set of icons like a typeface. A reader must recognise the action, distinguish it from its neighbours and find it again at a glance. The smallest real use gets the deciding vote.
+
+## Establish the family first
+
+Load the current family record, reference drawings and decisions before drawing. For a new kit or an audit, use [the family process](references/family.md) and [a reusable record](references/family.template.json). For an addition, resolve family → role → size → state → individual exception. Use the [drawing brief](references/brief.template.md) to carry the revision, available neighbours, intended meaning, likely confusion and smallest-size failure test. Keep proposals distinct from accepted rules. Check optical compensation, counter-space, Bézier construction and scaling independently.
 
 ## Choose the job
 

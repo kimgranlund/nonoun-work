@@ -83,3 +83,38 @@ test('overlay preserves the original origin and rejects mismatched drawings', ()
   assert.notEqual(render(file,'--overlay','undo','play').status,0)
   assert.notEqual(render(file,'--overlay','undo').status,0)
 })
+
+test('family example resolves its reference row, roles and masters in the teaching catalogue', () => {
+  const read = name => JSON.parse(readFileSync(join(skill, 'references', name)))
+  const blank = read('family.template.json')
+  const example = read('noise-icons/family.example.json')
+  const byId = new Map(icons.map(icon => [icon.id, icon]))
+  const masters = new Map(example.masters.map(master => [master.id, master]))
+  assert.equal(example.source.registry, 'catalogue.json')
+  assert.deepEqual(Object.keys(example).sort(), Object.keys(blank).sort())
+  assert.deepEqual(example.entryTemplate, blank.entryTemplate)
+  assert.equal(blank.entryTemplate.decision, 'pending')
+  assert.ok(Object.values(blank.referenceRow).every(id => id === ''))
+  assert.deepEqual(Object.keys(example.referenceRow).sort(), Object.keys(blank.referenceRow).sort())
+  for (const id of Object.values(example.referenceRow)) {
+    assert.ok(byId.has(id), 'Missing reference ' + id)
+    assert.notEqual(id, 'undo-heavy')
+  }
+  for (const role of example.roles) {
+    assert.ok(example.taxonomy.detail.includes(role.detail))
+    assert.ok(example.taxonomy.mark.includes(role.mark))
+    const master = masters.get(role.master)
+    assert.ok(master, 'Missing master ' + role.master)
+    assert.ok(role.neighbours.length)
+    for (const id of role.neighbours) {
+      const icon = byId.get(id)
+      assert.ok(icon, 'Missing neighbour ' + id)
+      assert.deepEqual(icon.box, master.box)
+      assert.equal(icon.size, master.sizePx)
+      assert.equal(icon.paths[0].stroke ?? null, master.stroke)
+    }
+  }
+  for (const {compare} of example.techniques) {
+    for (const id of compare) assert.ok(byId.has(id), 'Missing comparison ' + id)
+  }
+})

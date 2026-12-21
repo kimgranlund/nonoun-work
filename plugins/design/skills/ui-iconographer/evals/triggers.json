@@ -1,5 +1,7 @@
 {
   "should_trigger": [
+    "Establish the angle, optical size and detail rules for our icon set and give the next designer a reusable brief.",
+    "Which details should survive as our pictogram becomes an inline glyph?",
     "Our editing icons look bolder than the rest of the toolbar even though the widths match. Diagnose why.",
     "Draw a return and a reroute symbol to match the current SVG family. Show me the control points.",
     "Proof the glyphs next to our button labels at 14px. The arrows sit too low.",
