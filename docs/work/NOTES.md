@@ -1674,3 +1674,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: dependents checked: `python3 scripts/check-packaging.py` PASS; `node scripts/tokens.mjs --check` in ui-frameworks reports `tokens.css matches the sibling skills and the recipes`.
 - note: `redck.py deviations` printed no `process deviation:` line.
+
+## T-1239: design: a one-target kit fails its own manifest check, and a held Escape may close two layers (2026-12-20)
+
+- note: the held Escape was run only on the Web Components and a bare layer, not on the React and Svelte components that share `kit/behaviours/dismiss.js`. The builder's report says so, and I did not run them either.
+- note: Firefox was not available on this host (`ENGINE=firefox` failed at browser launch), so the builder's three-engine claim for criterion 2 is observed here for Chromium and WebKit only.

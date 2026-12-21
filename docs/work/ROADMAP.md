@@ -7,13 +7,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | 🟡 claimed |
 | T-1238 | [1238-brand-filing-remaining-gaps](https://github.com/kimgranlund/nonoun-work/issues/573) | brand-design: a project stamp can still overwrite a handwritten skill or agent | bug | L2 | P2 | none | 🟡 claimed |
-| T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | 🟡 claimed |
 | T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | 🟡 claimed |
 | T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | 🟡 claimed |
 | T-1243 | [1243-worksheet-answer-editors-and-limits](https://github.com/kimgranlund/nonoun-work/issues/582) | fill-worksheet: F1 Size answer editors and show useful field limits | feature | L2 | P2 | none | 🔵 ready |
 | T-1244 | [1244-worksheet-record-actions-and-progress](https://github.com/kimgranlund/nonoun-work/issues/583) | fill-worksheet: F2 Make record actions optional and add by-item progress | feature | L2 | P2 | T-1243 | 🔵 ready |
 
-Closed: 1198 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1199 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -21,15 +20,14 @@ Closed: 1198 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1243 fill-worksheet: F1 Size answer editors and show useful field limits (1243-worksheet-answer-editors-and-limits)
   - T-1244 fill-worksheet: F2 Make record actions optional and add by-item progress (1244-worksheet-record-actions-and-progress)
-- claimed: 5
+- claimed: 4
   - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies), claimed by nonoun-author 2026-12-20
   - T-1238 brand-design: a project stamp can still overwrite a handwritten skill or agent (1238-brand-filing-remaining-gaps), claimed by nonoun-author 2026-12-20
-  - T-1239 design: a one-target kit fails its own manifest check, and a held Escape may close two layers (1239-ui-frameworks-escape-and-one-target), claimed by nonoun-author 2026-12-20
   - T-1240 design: run the new hand-run browser checks in the design browser suite (1240-design-browser-suite-new-checks), claimed by nonoun-author 2026-12-20
   - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1198
+- done: 1199
 - dropped: 31
 
 ## Open follow-ups

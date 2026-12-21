@@ -3,7 +3,7 @@ id: T-1239
 issue: 574
 title: "design: a one-target kit fails its own manifest check, and a held Escape may close two layers"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,15 @@ From T-1206 and T-1199. In a kit made with `create-kit.mjs --target react`, `man
 
 ## Constraints
 Local checks only.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: e34b68af668a
+- Changed: see commits
+- Commits: f8663cd T-1239: a held Escape closes one layer, and a one-target kit passes its own commands (#574); 2bd97bd T-1239: record lane T-1239-t1239
+- Check: 1 For each of the three targets alone, the commands SKILL.md names for a copied kit exit 0, base re...: pass
+- Check: 2 With a dialog holding an open menu, holding Escape closes only the menu; a new press closes the d...: pass
+- Check: 3 A control that ignores `repeat` handling fails the new case: pass
+- Check: 4 `node scripts/manifests.mjs --check` and the skill's own tests pass: pass
+- Follow-up: note: the held Escape was run only on the Web Components and a bare... -> notes.md
+- Follow-up: note: Firefox was not available on this host ENGINE=firefox failed at... -> notes.md
