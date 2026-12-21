@@ -2248,14 +2248,31 @@ def ref_write(git, ref, text, old=''):
     """Point ref at a new blob holding text, only while ref still holds old (an object sha; '' means ref must not
     exist yet: create only if absent). True when written; False when ref holds something else (a collision); Fail
     when git cannot write the ref at all (a read-only .git, say)."""
+    return ref_put(git, ref, text, old) is not None
+
+
+def ref_put(git, ref, text, old=''):
+    """ref_write that returns the object id it wrote (None on a collision), so the writer can later release exactly
+    that object with ref_release (T-1184)."""
     p = git('hash-object', '-w', '--stdin', data=text + '\n')
+    oid = p.stdout.strip()
     if p.returncode == 0:
-        p = git('update-ref', ref, p.stdout.strip(), old)
+        p = git('update-ref', ref, oid, old)
     if p.returncode == 0:
-        return True
+        return oid
     if (ref_read(git, ref)[0] or '') != old:
-        return False
+        return None
     raise Fail(f'cannot write {ref}: {p.stderr.strip() or "git failed"}; nothing written')
+
+
+def ref_release(git, ref, oid):
+    """T-1184: delete ref only while it still holds oid, the object this attempt wrote (compare-and-delete), so a
+    replacement another worktree reserved after an earlier delete survives. None when no ref holding oid remains
+    (deleted now, or already gone or replaced); else why the delete failed."""
+    p = git('update-ref', '-d', ref, oid)
+    if p.returncode == 0 or ref_read(git, ref)[0] != oid:
+        return None
+    return p.stderr.strip() or 'git failed'
 
 
 def ref_drop(root, ref):
@@ -4010,9 +4027,23 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
         floor = max(floor, issue_store(root).max_id())
     while True:  # T-0588: reserve refs/sdlc/ids/<id> before writing; an id another tree reserved moves on to the next
         text, meta = stamp(root, ts, kind, slug, title, origin, context, numbered, floor=floor, draft=draft)
-        if not git or ref_write(git, ID_REFS + meta['id'], folder_name(slug, meta['id'], numbered)):
-            if not gh or remote_id(root, meta['id'], git):
+        oid = ref_put(git, ID_REFS + meta['id'], folder_name(slug, meta['id'], numbered)) if git else ''
+        if oid is not None:
+            if not gh:
                 break
+            mine = [{'id': meta['id'], 'oid': oid, 'remote': False, 'kept': []}]
+            try:
+                if remote_id(root, meta['id']):
+                    break
+            except Fail as e:  # T-1013: a refused write (the cloud proxy's 403, say) leaves no local id ref behind
+                left = unreserve(root, git, None, mine)
+                if left:
+                    raise Fail(f'{e}; cleanup failed: ' + '; '.join(left)) from e
+                raise
+            left = unreserve(root, git, None, mine)
+            if left:  # T-1184: move on to the next id only after this one is released
+                raise Fail(f'{meta["id"]}: another session holds the remote id; stopped before reserving another '
+                           f'id; cleanup failed: ' + '; '.join(left) + '; nothing written')
         floor = int(meta['id'][2:])
     shown = None
     if gh:
@@ -4021,8 +4052,8 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
     try:
         d.mkdir(parents=True)
     except OSError:
-        if git:
-            git('update-ref', '-d', ID_REFS + meta['id'])
+        if git and oid:
+            ref_release(git, ID_REFS + meta['id'], oid)
         raise
     path = d / 'handoff.md'
     path.write_text(text, encoding='utf-8')
@@ -4032,35 +4063,39 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
     return str(path) if shown is None else f'{shown}\n{path}'
 
 
-def remote_id(root, tid, git):
-    """T-0997: reserve the remote refs/sdlc/ids/<tid> (create only if absent). False when another session holds it;
-    the local ref reserved just before is then dropped, so the caller moves on to the next id."""
-    try:
-        made = issue_store(root).create_ref(ID_REFS + tid)
-    except Fail:  # T-1013: a refused write (the cloud proxy's 403, say) leaves no local id ref behind
-        if git:
-            git('update-ref', '-d', ID_REFS + tid)
-        raise
-    if made:
-        return True
-    if git:
-        git('update-ref', '-d', ID_REFS + tid)
-    return False
+def remote_id(root, tid):
+    """T-0997: reserve the remote refs/sdlc/ids/<tid> (create only if absent): True when made, False when another
+    session holds it; a refused write raises Fail. It never touches the local ref: the caller that reserved it releases
+    it through unreserve, once (T-1184)."""
+    return issue_store(root).create_ref(ID_REFS + tid)
 
 
 def unreserve(root, git, st, mine):
-    """T-1181: delete the id refs one close attempt made, mine = [fid, local made, remote made]; never an id another
-    worker holds. Returns one line per ref it could not delete, with the command to delete it by hand."""
+    """T-1181, T-1184: release the id refs one attempt made, each once and never an id another worker holds. mine
+    holds one dict per id: 'id'; 'oid', the local object this attempt wrote ('' or None: none to release); 'remote',
+    True when this attempt made the remote ref; 'kept', the lines of a release that failed. A released ref is cleared
+    from its dict; a failed one keeps its dict and its line and is never tried again. Returns every kept line, each
+    with the steps to release it by hand."""
     left = []
-    for fid, local, remote in mine:
-        ref = ID_REFS + fid
-        if remote:
-            try:
-                st.delete_ref(ref)
-            except Fail as e:
-                left.append(f'{fid}: remote {ref} kept ({e}); delete it: gh api -X DELETE {st.base}/git/{ref}')
-        if local and git and ref_read(git, ref)[0] and git('update-ref', '-d', ref).returncode != 0:
-            left.append(f'{fid}: local {ref} kept; delete it: git update-ref -d {ref}')
+    for e in mine:
+        ref = ID_REFS + e['id']
+        if not e['kept']:
+            if e['remote']:
+                try:
+                    st.delete_ref(ref)
+                    e['remote'] = False
+                except Fail as x:
+                    e['kept'].append(f'{e["id"]}: remote {ref} kept ({x}); delete it: '
+                                     f'gh api -X DELETE {st.base}/git/{ref}')
+            if e['oid'] and git:
+                why = ref_release(git, ref, e['oid'])
+                if why is None:
+                    e['oid'] = None
+                else:
+                    e['kept'].append(f'{e["id"]}: local {ref} kept ({why}); check it still holds this attempt\'s '
+                                     f'object (git rev-parse {ref} prints {e["oid"]}), then delete only that object: '
+                                     f'git update-ref -d {ref} {e["oid"]}')
+        left += e['kept']
     return left
 
 
@@ -4889,23 +4924,28 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         if guarded is not None and ti.normalize(it.get('body')) != ti.normalize(guarded.get('body')):  # T-1178
             raise Fail(f'{pid}: issue #{num} changed while close ran; rerun close to compare it again; '
                        f'nothing written')
-        mine = []  # T-1181: (fid, local ref made, remote ref made) of this attempt; only these are unwound
+        mine = []  # T-1181, T-1184: the ids of this attempt (see unreserve); only these are released
         try:
             for k, (s, t, build) in enumerate(planned):  # 1. the follow-up id, local and remote, so the Outcome names it
                 while True:
                     fid = (parse(t) or {}).get('id', '')
-                    if not git or ref_write(git, ID_REFS + fid, s):
-                        mine.append([fid, bool(git), False])
-                        if remote_id(root, fid, git):  # False or Fail: remote_id dropped the local ref
-                            mine[-1][2] = True
+                    oid = ref_put(git, ID_REFS + fid, s) if git else ''
+                    if oid is not None:
+                        mine.append({'id': fid, 'oid': oid, 'remote': False, 'kept': []})
+                        if remote_id(root, fid):  # a Fail reaches the handler below, which releases mine once
+                            mine[-1]['remote'] = True
                             break
+                        left = unreserve(root, git, st, mine[-1:])  # another worker holds the remote id
+                        if left:  # T-1184: advance only after a confirmed release
+                            raise Fail(f'{fid}: another worker holds the remote id and its local release failed, so '
+                                       f'close stopped before reserving another id')
                         mine.pop()
                     s, t, _ = build(int(fid[2:]))
                     follow_lines[planned_at] = re.sub(r'T-\d+$', (parse(t) or {}).get('id', fid),
                                                       follow_lines[planned_at])
                 planned[k] = (s, t, build)
             if planned:  # 1b. the final read, after every reservation, right before the body write (T-1181)
-                ids = ', '.join(f for f, _, _ in mine)
+                ids = ', '.join(e['id'] for e in mine)
                 try:
                     now = st.get(num)
                 except Fail as e:
@@ -4918,7 +4958,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
             if not isinstance(e, Fail) and not left:
                 raise
             raise Fail(f'{e}; issue #{num} left open and claimed; nothing written locally; '
-                       + (f'released {", ".join(f for f, _, _ in mine)}; ' if mine and not left else '')
+                       + (f'released {", ".join(e["id"] for e in mine)}; ' if mine and not left else '')
                        + ''.join(f'cleanup failed: {x}; ' for x in left)
                        + f'rerun close (with --expect, run close --dry-run first for the new digest)') from e
         text = final_text()

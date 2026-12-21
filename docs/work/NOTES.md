@@ -1409,3 +1409,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory.
 - decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no settings file, `setup --init --mode live` writes a factory block, because Codex writes no settings and the block has no other mode source (documented in the builder report).
+
+## T-1184: bug: sdlc: preserve another worktree’s ID when close rolls back (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` line; no `(red)` criterion exists in the handoff.
+- note: Both selftests ran in parallel and each took over 590 s of wall clock under load before finishing; the results above are from those completed runs.

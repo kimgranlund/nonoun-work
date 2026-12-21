@@ -5,23 +5,101 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1184 | [1184-protect-reacquired-local-id](https://github.com/kimgranlund/nonoun-work/issues/494) | bug: sdlc: preserve another worktree’s ID when close rolls back | bug | L2 | P2 | none | 🟡 claimed |
-| T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🔵 ready |
-| T-1186 | [1186-land-refuses-conflict-markers](https://github.com/kimgranlund/nonoun-work/issues/521) | bug: sdlc: lanes.py finish lands a merge that still holds conflict markers | bug | L1 | P2 | none | 🔵 ready |
+| T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🟡 claimed |
+| T-1186 | [1186-land-refuses-conflict-markers](https://github.com/kimgranlund/nonoun-work/issues/521) | bug: sdlc: lanes.py finish lands a merge that still holds conflict markers | bug | L1 | P2 | none | 🟡 claimed |
+| T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🟡 claimed |
+| T-1188 | [1188-sweep-s2-plan-validation](https://github.com/kimgranlund/nonoun-work/issues/523) | sdlc: S2 Validate plan completion, loop subjects and per-plan stop records | bug | L2 | P2 | none | 🟡 claimed |
+| T-1189 | [1189-sweep-s3-fleet-and-traces](https://github.com/kimgranlund/nonoun-work/issues/524) | sdlc: S3 Verify process identity and keep fleet and trace reports in scope | bug | L2 | P2 | none | 🔵 ready |
+| T-1190 | [1190-sweep-s4-handoff-paths](https://github.com/kimgranlund/nonoun-work/issues/525) | sdlc: S4 Validate full handoffs and resolve task paths for ask and dig | bug | L2 | P2 | none | 🔵 ready |
+| T-1191 | [1191-sweep-s5-executable-examples](https://github.com/kimgranlund/nonoun-work/issues/526) | sdlc: S5 Check anchor examples and verify release fixtures against installed behavior | bug | L2 | P2 | none | 🔵 ready |
+| T-1192 | [1192-sweep-s6-setup-and-preflight](https://github.com/kimgranlund/nonoun-work/issues/527) | sdlc: S6 Protect edited routes and reject incomplete Codex agent packages | bug | L2 | P2 | none | 🔵 ready |
+| T-1193 | [1193-sweep-s7-charter-links](https://github.com/kimgranlund/nonoun-work/issues/528) | sdlc: S7 Require valid reciprocal goal links for active KPIs | bug | L1 | P2 | none | 🔵 ready |
+| T-1194 | [1194-sweep-s8-report-replans](https://github.com/kimgranlund/nonoun-work/issues/529) | sdlc: S8 Include superseded runs in task report totals after replanning | bug | L1 | P2 | none | 🔵 ready |
+| T-1195 | [1195-sweep-s9-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/530) | sdlc: S9 Honor the empty-gate override in fanout cover and settle | bug | L1 | P3 | none | 🔵 ready |
+| T-1196 | [1196-sweep-g1-ship-digest](https://github.com/kimgranlund/nonoun-work/issues/531) | design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild | bug | L2 | P2 | none | 🔵 ready |
+| T-1197 | [1197-sweep-g2-fill-worksheet](https://github.com/kimgranlund/nonoun-work/issues/532) | design: G2 Keep worksheet answers consistent from field selection through approval | bug | L2 | P2 | none | 🔵 ready |
+| T-1198 | [1198-sweep-g3-wireframe-review](https://github.com/kimgranlund/nonoun-work/issues/533) | design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast | bug | L2 | P2 | none | 🔵 ready |
+| T-1199 | [1199-sweep-g4-ui-interaction-dev](https://github.com/kimgranlund/nonoun-work/issues/534) | design: G4 Define which control, action and value each interaction owns | bug | L2 | P2 | none | 🔵 ready |
+| T-1200 | [1200-sweep-g5-ui-geometry](https://github.com/kimgranlund/nonoun-work/issues/535) | design: G5 Fit rendered controls from their measured edges, slots and corners | bug | L2 | P2 | none | 🔵 ready |
+| T-1201 | [1201-sweep-g6-figma-connector](https://github.com/kimgranlund/nonoun-work/issues/536) | design: G6 Validate Figma connector prerequisites, tunnel ownership and live status | bug | L2 | P2 | none | 🔵 ready |
+| T-1202 | [1202-sweep-g7-component-variants](https://github.com/kimgranlund/nonoun-work/issues/537) | design: G7 Preserve component review drafts and verify live preview state | bug | L2 | P2 | none | 🔵 ready |
+| T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🔵 ready |
+| T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🔵 ready |
+| T-1205 | [1205-sweep-g10-ui-content](https://github.com/kimgranlund/nonoun-work/issues/540) | design: G10 Preserve sign, pixel space and export meaning in UI copy | bug | L2 | P2 | none | 🔵 ready |
+| T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🔵 ready |
+| T-1207 | [1207-sweep-g12-design-crit](https://github.com/kimgranlund/nonoun-work/issues/542) | design: G12 Show how to critique mode switches, app handoffs and live displays | feature | L1 | P3 | none | 🔵 ready |
+| T-1208 | [1208-sweep-g13-ui-showcase-bento](https://github.com/kimgranlund/nonoun-work/issues/543) | design: G13 Check bento specimen content, scaling and face movement across modes | bug | L2 | P2 | none | 🔵 ready |
+| T-1209 | [1209-sweep-g14-ui-colors](https://github.com/kimgranlund/nonoun-work/issues/544) | design: G14 Keep scoped color modes independent and report requested contrast pairs | bug | L2 | P2 | none | 🔵 ready |
+| T-1210 | [1210-sweep-g15-ui-materials](https://github.com/kimgranlund/nonoun-work/issues/545) | design: G15 Check rendered material edges, shadow layers and inspected artwork | bug | L2 | P2 | none | 🔵 ready |
+| T-1211 | [1211-sweep-c1-context-system](https://github.com/kimgranlund/nonoun-work/issues/546) | context: C1 Check navigable guidance links and require files for runtime anchor checks | bug | L2 | P2 | none | 🔵 ready |
+| T-1212 | [1212-sweep-c2-context-fog-of-war](https://github.com/kimgranlund/nonoun-work/issues/547) | context: C2 Require complete read histories and attribute delivery limits per source | bug | L2 | P2 | none | 🔵 ready |
+| T-1213 | [1213-sweep-c3-decision-gates](https://github.com/kimgranlund/nonoun-work/issues/548) | context: C3 Check resolver routes and require evidence for each promotion | bug | L2 | P2 | none | 🔵 ready |
+| T-1214 | [1214-sweep-c4-evaluation-system](https://github.com/kimgranlund/nonoun-work/issues/549) | context: C4 Require answers in each represented direction and calibration for coverage | bug | L2 | P2 | none | 🔵 ready |
+| T-1215 | [1215-sweep-c5-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/550) | context: C5 Preserve capability evidence and enforce required tokens in atlas pages | bug | L2 | P2 | none | 🔵 ready |
+| T-1216 | [1216-sweep-c6-context-workflows](https://github.com/kimgranlund/nonoun-work/issues/551) | context: C6 Align context guidance with source evidence and reader visibility | bug | L2 | P2 | none | 🔵 ready |
+| T-1217 | [1217-sweep-d1-cross-harness](https://github.com/kimgranlund/nonoun-work/issues/552) | dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source | bug | L2 | P2 | none | 🔵 ready |
+| T-1218 | [1218-sweep-d2-skill-report-card](https://github.com/kimgranlund/nonoun-work/issues/553) | dev-tools: D2 Fix report-card output examples and summarize every semantic review | bug | L2 | P2 | none | 🔵 ready |
+| T-1219 | [1219-sweep-d3-claude-code-projects](https://github.com/kimgranlund/nonoun-work/issues/554) | dev-tools: D3 Verify cloud setup dependencies and portable skill links | bug | L2 | P2 | none | 🔵 ready |
+| T-1220 | [1220-sweep-d4-app-as-cli](https://github.com/kimgranlund/nonoun-work/issues/555) | dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs | bug | L2 | P2 | none | 🔵 ready |
+| T-1221 | [1221-sweep-d5-browser-extension-verify](https://github.com/kimgranlund/nonoun-work/issues/556) | dev-tools: D5 Check browser extension crop edges and every clipboard measurement | bug | L2 | P2 | none | 🔵 ready |
+| T-1222 | [1222-sweep-d6-local-tooling](https://github.com/kimgranlund/nonoun-work/issues/557) | dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks | bug | L2 | P2 | none | 🔵 ready |
+| T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🔵 ready |
+| T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🔵 ready |
+| T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
+| T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
 
-Closed: 1144 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1145 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 2
-  - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup)
-  - T-1186 bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (1186-land-refuses-conflict-markers)
-- claimed: 1
-  - T-1184 bug: sdlc: preserve another worktree’s ID when close rolls back (1184-protect-reacquired-local-id), claimed by nonoun-author 2026-12-20
+- ready: 38
+  - T-1189 sdlc: S3 Verify process identity and keep fleet and trace reports in scope (1189-sweep-s3-fleet-and-traces)
+  - T-1190 sdlc: S4 Validate full handoffs and resolve task paths for ask and dig (1190-sweep-s4-handoff-paths)
+  - T-1191 sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (1191-sweep-s5-executable-examples)
+  - T-1192 sdlc: S6 Protect edited routes and reject incomplete Codex agent packages (1192-sweep-s6-setup-and-preflight)
+  - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links)
+  - T-1194 sdlc: S8 Include superseded runs in task report totals after replanning (1194-sweep-s8-report-replans)
+  - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate)
+  - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest)
+  - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet)
+  - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review)
+  - T-1199 design: G4 Define which control, action and value each interaction owns (1199-sweep-g4-ui-interaction-dev)
+  - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry)
+  - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector)
+  - T-1202 design: G7 Preserve component review drafts and verify live preview state (1202-sweep-g7-component-variants)
+  - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants)
+  - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector)
+  - T-1205 design: G10 Preserve sign, pixel space and export meaning in UI copy (1205-sweep-g10-ui-content)
+  - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks)
+  - T-1207 design: G12 Show how to critique mode switches, app handoffs and live displays (1207-sweep-g12-design-crit)
+  - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento)
+  - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors)
+  - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
+  - T-1211 context: C1 Check navigable guidance links and require files for runtime anchor checks (1211-sweep-c1-context-system)
+  - T-1212 context: C2 Require complete read histories and attribute delivery limits per source (1212-sweep-c2-context-fog-of-war)
+  - T-1213 context: C3 Check resolver routes and require evidence for each promotion (1213-sweep-c3-decision-gates)
+  - T-1214 context: C4 Require answers in each represented direction and calibration for coverage (1214-sweep-c4-evaluation-system)
+  - T-1215 context: C5 Preserve capability evidence and enforce required tokens in atlas pages (1215-sweep-c5-system-atlas)
+  - T-1216 context: C6 Align context guidance with source evidence and reader visibility (1216-sweep-c6-context-workflows)
+  - T-1217 dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source (1217-sweep-d1-cross-harness)
+  - T-1218 dev-tools: D2 Fix report-card output examples and summarize every semantic review (1218-sweep-d2-skill-report-card)
+  - T-1219 dev-tools: D3 Verify cloud setup dependencies and portable skill links (1219-sweep-d3-claude-code-projects)
+  - T-1220 dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs (1220-sweep-d4-app-as-cli)
+  - T-1221 dev-tools: D5 Check browser extension crop edges and every clipboard measurement (1221-sweep-d5-browser-extension-verify)
+  - T-1222 dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (1222-sweep-d6-local-tooling)
+  - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts)
+  - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
+  - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
+  - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
+- claimed: 4
+  - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup), claimed by nonoun-author 2026-12-20
+  - T-1186 bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (1186-land-refuses-conflict-markers), claimed by nonoun-author 2026-12-20
+  - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
+  - T-1188 sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (1188-sweep-s2-plan-validation), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1144
+- done: 1145
 - dropped: 31
 
 ## Open follow-ups
