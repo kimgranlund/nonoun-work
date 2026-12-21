@@ -22,6 +22,8 @@ the `Monitor` tool. A host without it (Codex included) stops at the session pref
 Runs the bridge setup script, prints the connector values, and arms this session's own live
 subscription. The human chose the timing; proceed without re-asking why. Seed: `$ARGUMENTS`
 
+For building, testing or publishing a Figma plugin, use `dev-tools:figma-plugin` if available. Those tasks alone need no connector setup.
+
 ## Session preflight
 Do this before any command, setup-only requests included.
 1. Check that this session itself has the `Monitor` tool and that it takes a `ws` source. A

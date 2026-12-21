@@ -2,6 +2,8 @@
 
 The [public workflow](https://kimgranlund.github.io/element-capture/support.html) moves a web component into an editor. These are project decisions and regression cases. Choose new limits and browser support for each product.
 
+For the receiving side, `dev-tools:figma-plugin` covers native layer construction, Desktop measurements and Undo in `references/element-capture.md`.
+
 ## Follow one card
 
 Start on a synthetic dashboard in Chrome. Invoke the picker, click the revenue total, move to the parent card and choose Copy for Figma. Paste the captured JSON into the importer. Create the layers, edit the total, remove the chart and undo. A reviewer without the editor can inspect the JSON in a text editor and compare a PNG independently.

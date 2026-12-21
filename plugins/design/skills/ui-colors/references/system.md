@@ -526,6 +526,8 @@ The step-use specimen carries the construction annotation: each primary step's `
 
 ## Figma
 
+For a Plugin API consumer of this export, see `dev-tools:figma-plugin`, `references/document-edits.md`. Keep the export contract here.
+
 `figma-variables.json`: `{ $description, collections: [{ name: "Color", modes: [mode ids], variables }, { name: "Palette", modes: ["default"], variables }] }`. Each variable is `{ id, name, type: "COLOR", valuesByMode, resolvedValuesByMode }`:
 - `id` is stable across runs: `Color:<name>` or `Palette:<name>` (names: `indigo/9`, `primary-solid`, `gray/a3`, `cyan/050`, `tonal-role/primary/9`);
 - `valuesByMode[mode]` is RGBA `{ r, g, b, a }` (sRGB 0–1), or `{ "type": "VARIABLE_ALIAS", "id": "<variable id>" }` when the role points at a ramp step (directly or through other roles) — `primary-solid` → `Color:indigo/9`, a `tonalRoles` alias → `Palette:indigo/450`. Translucent roles (`color-mix(… X%, transparent)`) stay resolved, with alpha X/100. Variables that don't resolve to one color (`bg-selected`, mixed from `--ui-emphasis`) are left out;

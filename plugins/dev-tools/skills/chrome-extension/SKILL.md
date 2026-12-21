@@ -18,6 +18,8 @@ Start with the observable result. “Select a card, import it and edit the total
 | Verify an editor plugin, iframe, widget or webview | [Embedded frames](references/embedded-frames.md) | Frame tree, accepted and rejected replies, teardown and native coverage |
 | Package, review or update a listing | [Release checks](references/release.md) and [copyable review sheet](templates/review.md) | Package identity, data and permission review, reviewer path and confirmed release state |
 
+For Figma plugin development, native document edits or Community release, use `dev-tools:figma-plugin`. Keep browser capture and generic frame tests here.
+
 Use only the relevant routes. An embedded app needs no extension installation or toolbar. For an ordinary page with neither integration, stop here and use the project's web interaction workflow (design:ui-interaction-dev when available).
 
 ## Work from the boundary that matters

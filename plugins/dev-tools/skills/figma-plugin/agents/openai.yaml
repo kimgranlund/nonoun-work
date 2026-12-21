@@ -1,0 +1,4 @@
+interface:
+  display_name: "Figma Plugin"
+  short_description: "Build, verify and publish editable Figma plugins"
+  default_prompt: "Use $figma-plugin to identify my plugin’s editor, loaded files and intended outcome. Build, debug, verify or prepare the release within scope. Separate simulated results from native Figma evidence."

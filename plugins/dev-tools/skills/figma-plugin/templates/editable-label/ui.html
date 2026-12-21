@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Editable Label</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 16px; background: var(--figma-color-bg, white); color: var(--figma-color-text, #222); font: 13px/1.4 system-ui, sans-serif }
+  main { display: grid; gap: 8px }
+  input, button { width: 100%; min-height: 32px; border-radius: 6px; font: inherit }
+  input { background: inherit; color: inherit; border: 1px solid var(--figma-color-border, #888); padding: 4px 8px }
+  button { background: var(--figma-color-bg-brand, #065fbe); color: var(--figma-color-text-onbrand, white); border: none }
+  button:disabled { opacity: .6 }
+  :focus-visible { outline: 2px solid var(--figma-color-border-selected, #0074cf); outline-offset: 2px }
+</style>
+<main>
+  <label for="value">Label text</label>
+  <input id="value" maxlength="60" required value="Ready for review">
+  <button>Create label</button>
+  <output role="status">Creates editable text in an Auto Layout frame.</output>
+</main>
+<script>
+  const input = document.querySelector('input')
+  const button = document.querySelector('button')
+  const statusLine = document.querySelector('output')
+  let sequence = 0
+  let pending = null
+  let timeout
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing && !event.repeat) button.click()
+  }
+  button.onclick = () => {
+    if (pending !== null) return
+    if (!input.value.trim()) {
+      statusLine.textContent = 'Enter a label.'
+      input.focus()
+      return
+    }
+    pending = ++sequence
+    input.readOnly = button.disabled = true
+    statusLine.textContent = 'Creating label…'
+    timeout = setTimeout(() => {
+      statusLine.textContent = 'No reply yet. Check the canvas before reopening.'
+    }, 10000)
+    // Bundled Figma plugin iframe. Send only this action to the designated parent.
+    parent.postMessage({ pluginMessage: { type: 'create', id: pending, value: input.value } }, '*')
+  }
+  window.addEventListener('message', event => {
+    if (event.origin !== 'https://www.figma.com' ||
+        (event.source !== window.top && event.source !== window.parent)) return
+    const reply = event.data && event.data.pluginMessage
+    if (pending === null || !reply || reply.type !== 'result' || reply.id !== pending) return
+    if (reply.ok !== true && !(reply.ok === false && ['input', 'create', 'busy'].includes(reply.reason))) return
+    clearTimeout(timeout)
+    pending = null
+    input.readOnly = button.disabled = false
+    statusLine.textContent = reply.ok ? 'Created. Edit the text on the canvas.' :
+      reply.reason === 'input' ? 'Enter one line of up to 60 characters.' :
+      reply.reason === 'busy' ? 'Finish the previous label first.' :
+      'Couldn’t create the label. Check the page and font.'
+    input.focus()
+  })
+</script>
+</html>
