@@ -1513,3 +1513,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: markdown-it-py is not installed and was not installed, so the step 2 `MarkdownIt().render` command did not run. Substitute: macOS Foundation `AttributedString(markdown:)` on the refreshed rows gave one anchor per file with the literal label and encoded href (`C#1.md` to `docs/C%231.md`, `C%231.md` to `docs/C%25231.md`, `Guide 1.md` to `docs/Guide%201.md`, `Quiz(1).md` to `docs/Quiz%281%29.md`, `[a].md` to `docs/%5Ba%5D.md`), and on base-style rows only `Quiz(1).md` became a link, `Guide 1.md` stayed plain text. Not CommonMark HTML output, so exact markdown-it rendering stays unverified.
 - note: whole-suite neighbors: all context-system tests, 144 OK, 1 skipped; `git diff --check` clean.
 - note: `plugins/context/skills/context-system/scripts/check_links.py` `visible_text` still counts text after a closing `-->` on the same line as a live link (the builder disclosed it, and the docstring says so).
+
+## T-1212: context: C2 Require complete read histories and attribute delivery limits per source (2026-12-20)
+
+- note: the whole skill suite (`python3 -B -m unittest discover -s plugins/context/skills/context-fog-of-war/tests`) ran 88 tests OK on the built tree.
+- note: the solo report says "uncommitted" but the build is commit c8b420063; the tree is clean.
