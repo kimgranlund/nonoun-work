@@ -1635,3 +1635,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1226: brand-design: B4 Show how to check product claims and cite Brand Stack decisions (2026-12-20)
 
 - fix-now: plugins/brand-design/skills/brand-advertising-facts/references/canonical-tests.md:51 says "The headline in every pair is" the browser line, but pair C changes the headline; it should say pairs A and B.
+
+## T-1235: bug: sdlc: the release digest reports negative job seconds for a CI run in progress (2026-12-20)
+
+- decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build.
+- note: plugins/sdlc/scripts/digest.py:180 `finished_at` is null when any job is unfinished, so a partly finished run is unknown too; this fits the Goal.
+
+## T-1234: bug: sdlc: /open-questions looks for role results in the task folder (2026-12-20)
+
+- fix-now: plugins/sdlc/skills/open-questions/SKILL.md:22 says to drop `--scope` with no task dir, but line 10 says empty means the current task; the unscoped sweep listed a second open task in my fixture, so items from other tasks can enter the round. Pass the current task's dir as the scope instead.

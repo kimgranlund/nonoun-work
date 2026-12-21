@@ -7,6 +7,8 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Fixed
 
 - `sdlc`: `board.py` cost counts a repeated `attempt_id` once, so it matches `report.py` and `budget.py status`; rows without an id and superseded step folders still count (T-1231, #566).
+- `sdlc`: `/open-questions` finds builder, verifier and filer results in the records dir in every layout. Its collect step now runs `task_paths.py sweep --scope <task dir>` instead of scanning the task dir, and a selftest control fails the skill without that command (T-1234, #569).
+- `sdlc`: `digest.py collect` reports a CI job that gh gives a zero `completedAt` (a run still in progress) as unknown: its `seconds` and the run's `finished_at` are null and named in `unknown[]`, not a negative number (T-1235, #570).
 
 ## [1.0.77] - 2026-12-20
 
