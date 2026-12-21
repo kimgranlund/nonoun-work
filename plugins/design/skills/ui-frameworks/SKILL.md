@@ -69,12 +69,12 @@ A new component starts as a manifest (schema: `references/manifest.schema.json`)
 
 Run from the kit's parent folder (this folder, or a project that copied `scripts/` and `references/` too).
 
-- `node scripts/manifests.mjs`: checks every manifest, writes `kit/registry.json` and `kit/styles/kit.css`. `--check` writes nothing.
+- `node scripts/manifests.mjs`: checks every manifest, writes `kit/registry.json` and `kit/styles/kit.css`. `--check` writes nothing. In a kit made with `create-kit.mjs`, `kit/kit.json` names its one target, and only that target's files are asked for: keep the file.
 - `node scripts/lint-recipes.mjs`: holds every recipe to the CSS contract and names the rule it finds broken.
 - `node scripts/props.mjs`: writes each `<id>.props.js` from its manifest.
 - `node scripts/tokens.mjs`, `node scripts/icons.mjs`: write `tokens.css` and `icons.css`.
-- `node scripts/targets.mjs`: writes the React recipes; `node scripts/panda.mjs`: writes the Panda preset.
-- `python3 scripts/verify-kit.py geometry|icons|shadow|sheet`, from this skill's folder: checks a disposable copied kit, regenerated and rendered. All but `icons` need `PW`, a folder whose `node_modules` has playwright and its Chromium.
+- `node scripts/targets.mjs`: writes the React and Svelte recipes (in a one-target kit, only those of components added there); `node scripts/panda.mjs`: writes the Panda preset.
+- `python3 scripts/verify-kit.py commands|escape|geometry|icons|shadow|sheet`, from this skill's folder: checks a disposable copied kit, regenerated and rendered. All but `commands` and `icons` need `PW`, a folder whose `node_modules` has playwright and its Chromium.
 
 ## Files
 

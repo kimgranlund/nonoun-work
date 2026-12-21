@@ -1,5 +1,5 @@
 // Creates a kit in a project: copies the shared stylesheets and the chosen components of one target, with
-// every module they import, and writes the kit's index stylesheet. The copy keeps the layout of kit/, so
+// every module they import, and writes the kit's index stylesheet, its registry and kit.json, which names the target. The copy keeps the layout of kit/, so
 // every relative import still resolves and nothing is rewritten except a recipe for a framework target (D62).
 //
 //   node scripts/create-kit.mjs <destination> [--target web-components|react|svelte] [--components all|id,id,…] [--tokens all|used] [--keep name,prefix-*,…] [--force]
@@ -10,11 +10,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { index, readManifests, render } from './manifests.mjs';
 import { rewrite, variantsOf } from './rewrite-recipe.mjs';
 import { reads, trim } from './trim-tokens.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LAYERS = '@layer reset, base, tokens, recipes, utilities;';
 const SHARED = ['reset.css', 'tokens.css', 'icons.css', 'kit.config.json'];
 
 /** Every file a module reaches through relative imports, itself included, as paths from the project root. */
@@ -55,19 +55,16 @@ export function createKit({ destination, target = 'web-components', components =
   // A framework target also takes native.css, which resets what a native root brings (X11).
   const sheets = target === 'web-components' ? SHARED : ['reset.css', 'native.css', ...SHARED.slice(1)];
   for (const f of sheets) if (fs.existsSync(path.join(root, 'kit/styles', f))) copy(`kit/styles/${f}`);
-  const recipes = [];
   for (const id of [...chosen].sort()) {
     const c = byId[id], folder = `kit/components/${id}`;
     copy(`${folder}/${id}.manifest.json`);
     if (c.kind === 'recipe' || target === 'web-components') {
       copy(`${folder}/${id}.css`);
-      recipes.push(`../components/${id}/${id}.css`);
       if (c.kind !== 'recipe') for (const f of reach(`${folder}/${id}.js`)) copy(f);
     } else {
       const manifest = JSON.parse(fs.readFileSync(path.join(root, `${folder}/${id}.manifest.json`), 'utf8'));
       const css = rewrite(fs.readFileSync(path.join(root, `${folder}/${id}.css`), 'utf8'), { id, prefix: registry.prefix, variants: variantsOf(manifest) });
       out.set(`${target}/${id}/${id}.css`, Buffer.from(css));
-      recipes.push(`../${target}/${id}/${id}.css`);
       for (const f of reach(`kit/${target}/${id}/${id}.${target === 'svelte' ? 'svelte' : 'js'}`)) copy(f);
     }
   }
@@ -80,14 +77,18 @@ export function createKit({ destination, target = 'web-components', components =
     const config = JSON.parse(String(out.get('styles/kit.config.json')));
     out.set('styles/kit.config.json', Buffer.from(JSON.stringify({ ...config, tokens: 'used', ...(keep.length ? { keep } : {}) }, null, 2) + '\n'));
   }
-  const shared = sheets.filter((f) => f.endsWith('.css') && out.has(`styles/${f}`)).map((f) => `./${f}`);
-  out.set('styles/kit.css', Buffer.from(`${LAYERS}\n\n/* The kit's index. Link this file ahead of any kit script. Written by create-kit for the ${target} target. */\n${[...shared, ...recipes].map((f) => `@import '${f}';`).join('\n')}\n`));
-  out.set('kit.json', Buffer.from(JSON.stringify({ target, prefix: registry.prefix, components: [...chosen].sort(), tokens }, null, 2) + '\n'));
-  for (const [file, data] of out) {
+  // A manifest may use a component that was not asked for; kit.json names it, so the checker knows it from a typo.
+  const notCopied = [...new Set([...chosen].flatMap((id) => JSON.parse(String(out.get(`components/${id}/${id}.manifest.json`))).uses ?? []))].filter((id) => !chosen.has(id)).sort();
+  out.set('kit.json', Buffer.from(JSON.stringify({ target, prefix: registry.prefix, components: [...chosen].sort(), ...(notCopied.length ? { notCopied } : {}), tokens }, null, 2) + '\n'));
+  const write = (/** @type {string} */ file, /** @type {string | Buffer} */ data) => {
     const to = path.join(destination, file);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, data);
-  }
+  };
+  for (const [file, data] of out) write(file, data);
+  // The index and the registry are what manifests.mjs generates from the files now there.
+  const manifests = readManifests(destination);
+  for (const [file, text] of [['styles/kit.css', index(manifests, destination)], ['registry.json', render(manifests, destination)]]) { write(file, text); out.set(file, Buffer.from(text)); }
   return { target, components: [...chosen].sort(), files: [...out.keys()].sort(), tokens: trimmed ? { kept: trimmed.kept, removed: trimmed.removed } : null };
 }
 

@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Checks a copied kit the way a project uses it: created, regenerated and rendered in Chromium.
 
+  python3 scripts/verify-kit.py commands   the commands of SKILL.md > Commands exit 0 in a kit made for one target, each
+                                           on a fresh copy, and leave its stylesheet and registry as they were (no browser)
+  python3 scripts/verify-kit.py escape     in a dialog that holds an open menu, a held Escape closes the menu only and the
+                                           next press closes the dialog
   python3 scripts/verify-kit.py geometry   regenerating tokens.css keeps what the installed recipes read, in every
                                            target and token mode, and a button keeps its height and type
   python3 scripts/verify-kit.py icons      the copy step of SKILL.md > Restyle makes icons.mjs run in a copied kit,
@@ -12,7 +16,7 @@
       --examples <file> --kit <kit folder>   check a project's own map against its own kit (sheet only)
 
 Each check also breaks its fixture and requires the break to be reported. The browser checks need a folder whose
-node_modules has playwright and its Chromium: name it in PW. Fixtures are temporary; every request is answered from
+node_modules has playwright and its Chromium: name it in PW (ENGINE=firefox or webkit runs a check in another engine it has). Fixtures are temporary; every request is answered from
 them. Exits 0 when all holds, 1 when a check fails, 2 when it could not run.
 """
 import argparse
@@ -79,7 +83,7 @@ def browse(pages):
     if not pw or not (Path(pw) / "node_modules/playwright").is_dir():
         stop("set PW to a folder whose node_modules has playwright and its Chromium (PW is %r)" % pw)
     done = subprocess.run(["node", str(SKILL / "scripts/verify-kit-browser.mjs")], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          universal_newlines=True, input=json.dumps({"playwright": pw, "pages": pages}))
+                          universal_newlines=True, input=json.dumps({"playwright": pw, "engine": os.environ.get("ENGINE", "chromium"), "pages": pages}))
     if done.returncode:
         stop("the browser did not run: " + done.stderr.strip()[-800:])
     return json.loads(done.stdout)
@@ -89,6 +93,140 @@ def section(title):
     """One "## " section of SKILL.md."""
     found = re.search(r"^## %s\n(.*?)(?=^## |\Z)" % re.escape(title), (SKILL / "SKILL.md").read_text(), re.M | re.S)
     return found.group(1) if found else ""
+
+
+# ---------- the commands in a one-target kit (#574) ----------
+def commands(tmp):
+    named = re.findall(r"`node (scripts/[a-z-]+\.mjs)`", section("Commands"))
+    report(len(named) >= 7, "SKILL.md > Commands names the commands", named)
+    runs = [[c] for c in named] + [["scripts/manifests.mjs", "--check"]]
+    for target in TARGETS:
+        # The accordion uses components of other families, which are not copied unless they are asked for.
+        for components in ("all", "button,tabs,dialog", "accordion"):
+            name = "%s, %s" % (target, components)
+            made = project(tmp / ("%s-%s" % (target, components)), components, target, "all")
+            shutil.copytree(str(SKILL / "kit/icons/phosphor"), str(made / "kit/icons/phosphor"))  # SKILL.md > Restyle
+            generated = [made / "kit" / f for f in ("styles/kit.css", "registry.json")]
+            before = [f.read_text() for f in generated]
+            own = "../%s/button/button.css" % ("components" if target == "web-components" else target)
+            report(components == "accordion" or own in before[0], name + ": kit.css loads the recipes of the target")
+            # The commands that read no manifest run once per target: which components are there changes nothing for them.
+            for args in runs if components == "all" else [r for r in runs if r[0] in ("scripts/manifests.mjs", "scripts/targets.mjs", "scripts/lint-recipes.mjs")]:
+                where = tmp / "run"
+                shutil.copytree(str(made), str(where))
+                code, text = node(where, *args)
+                report(code == 0, "%s: node %s" % (name, " ".join(args)), text[-400:])
+                kept = [(where / f.relative_to(made)).read_text() for f in generated] == before
+                others = [t for t in TARGETS[1:] if t != target and (where / "kit" / t).exists()]
+                report(kept and not others, "%s: %s keeps kit.css and the registry, and adds no other target" % (name, args[0]), others)
+                shutil.rmtree(str(where))
+
+        # Controls: the check of a one-target kit still sees what that kit lacks.
+        where = tmp / ("%s-all" % target)
+        base = "kit/%s/tabs/tabs" % ("components" if target == "web-components" else target)
+
+        def control(what, file, change, wanted):
+            old = (where / file).read_text()
+            new = change(old)
+            if new is None:
+                (where / file).unlink()
+            else:
+                (where / file).write_text(new)
+            code, text = node(where, "scripts/manifests.mjs", "--check")
+            report(code == 1 and wanted in text and "1 problem(s)" in text, "control, %s: %s is reported" % (target, what), text[-400:])
+            (where / file).write_text(old)
+        control("a removed recipe", base + ".css", lambda _: None, "tabs.css is missing")
+        control("a removed component", base + (".svelte" if target == "svelte" else ".js"), lambda _: None, "is missing")
+        control("a use of an unknown component", "kit/components/accordion/accordion.manifest.json", lambda s: s.replace('"disclosure",', '"disclosure", "buton",', 1), 'uses names "buton"')
+        control("a stale registry", "kit/registry.json", lambda s: s.replace('"families"', '"famili"', 1), "H12")
+        (where / "kit/kit.json").unlink()
+        code, text = node(where, "scripts/manifests.mjs", "--check")
+        report(code == 1 and "X10" in text, "control, %s: without kit.json the files of every target are asked for" % target, text[-400:])
+
+
+# ---------- a held Escape (#574) ----------
+ESCAPE_PAGE = """<!doctype html><html lang="en" class="light"><head><title>Escape</title><link rel="stylesheet" href="kit/styles/kit.css"></head><body>
+<ui-dialog open><dialog data-part="panel"><h2 data-part="title">Edit</h2>
+<ui-menu-button><ui-button id="trigger">Actions</ui-button><ui-menu><ui-menu-item>Copy</ui-menu-item><ui-menu-item>Move</ui-menu-item></ui-menu></ui-menu-button>
+<button id="plain">Plain</button><div id="layer" hidden><button id="inner">Inner</button></div></dialog></ui-dialog>
+<script type="module">
+  import './kit/components/dialog/dialog.js'; import './kit/components/menu-button/menu-button.js'; import './kit/components/button/button.js';
+  import './kit/components/menu/menu.js'; import './kit/components/menu-item/menu-item.js';
+  import { dismiss } from './kit/behaviours/dismiss.js';
+  const $ = (s) => document.querySelector(s);
+  // A layer that is mounted while it is open, as the React and Svelte components do: closing it cleans dismiss up.
+  window.mount = () => { $('#layer').hidden = false; $('#inner').focus(); const stop = dismiss($('#layer'), { onDismiss: () => { stop(); $('#layer').hidden = true; $('#plain').focus(); } }); };
+  window.keys = [];
+  // Registered on the window in the bubble phase, so it sees only a key that nothing took.
+  window.addEventListener('keydown', (e) => window.keys.push([e.key, e.repeat, e.defaultPrevented]));
+  window.read = () => ({ dialog: $('dialog').open, menu: $('ui-menu').matches(':popover-open'), layer: !$('#layer').hidden, focus: document.activeElement.id || document.activeElement.localName });
+</script></body></html>"""
+
+
+def escape(tmp):
+    good = project(tmp / "good", "dialog,menu-button,button")
+    # Controls: each breaks one line of the behaviour in a copy of the kit.
+    controls = [
+        ("every keydown is a press", [("if (!event.repeat) return over.abort();", "return over.abort();"), ("if (event.repeat) return;", "")]),
+        ("a repeat is ignored but not prevented", [("return over.abort();\n    event.preventDefault();", "return over.abort();")]),
+        ("the behaviour's cleanup ends it", [("  root.addEventListener('keydown'", "  const spend = (doc) => doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); } }, { ...listen, capture: true });\n  root.addEventListener('keydown'")]),
+        ("the next press is taken too", [("if (!event.repeat) return over.abort();", ""), ("if (event.key === 'Escape') over.abort();", "")]),
+    ]
+    kits = [("", good)]
+    for i, (name, changes) in enumerate(controls):
+        where = tmp / ("control-%d" % i)
+        shutil.copytree(str(good), str(where))
+        file = where / "kit/behaviours/dismiss.js"
+        text = file.read_text()
+        for old, new in changes:
+            if text.count(old) != 1:
+                stop("control %r no longer matches dismiss.js: %s" % (name, old))
+            text = text.replace(old, new)
+        file.write_text(text)
+        kits.append((name, where))
+    down, up, read = {"down": "Escape"}, {"up": "Escape"}, {"eval": "read()"}
+    wait = {"eval": "customElements.whenDefined('ui-menu').then(() => new Promise((done) => setTimeout(done, 50)))"}
+    # A closed native dialog reports it in a later task.
+    settle = {"eval": "new Promise((done) => setTimeout(done, 50))"}
+
+    def held(opening):
+        return [wait, *opening, read, down, settle, read, down, down, down, settle, read, up, settle, read, down, up, settle, read]
+    menu = held([{"click": "document.querySelector('#trigger')"}])
+    layer = held([{"eval": "mount()"}])
+    # With no layer of the kit open, an Escape and another key's repeats are left to the page.
+    other = [wait, {"eval": "document.querySelector('#plain').focus()"}, {"down": "ArrowDown"}, {"down": "ArrowDown"}, {"up": "ArrowDown"}, down, settle, {"eval": "keys"}, read, up]
+    pages = [{"html": ESCAPE_PAGE, "routes": {"kit/": str(where / "kit")}, "steps": steps} for _, where in kits for steps in (menu, layer, other)]
+    results = browse(pages)
+
+    def reads(page):
+        return [r for r in page["results"] if isinstance(r, dict) and "dialog" in r]
+
+    def problems(name, page, focus):
+        rows = reads(page)
+        if page["errors"] or page["blocked"] or len(rows) != 5:
+            stop("the page %s did not run: %s" % (name, page["errors"] + page["blocked"]))
+        opened, first, after, released, again = [(r["dialog"], r["menu"] or r["layer"]) for r in rows]
+        if opened != (True, True):
+            stop("the page %s did not open the dialog and the layer in it: %s" % (name, rows[0]))
+        found = []
+        if first != (True, False):
+            found.append("the press did not close the inner layer only: %s" % rows[1])
+        if after != (True, False) or rows[2]["focus"] != focus or released != (True, False):
+            found.append("holding closed the dialog or moved focus: %s" % rows[2])
+        if again != (False, False):
+            found.append("the next press did not close the dialog: %s" % rows[4])
+        return found
+    for i, (name, _) in enumerate(kits):
+        menu_page, layer_page, other_page = results[3 * i:3 * i + 3]
+        found = {"menu": problems("menu", menu_page, "trigger"), "layer": problems("layer", layer_page, "plain")}
+        if name:
+            report(bool(found["menu"] or found["layer"]), "control, %s: %s" % (name, "; ".join(found["menu"] + found["layer"])))
+            continue
+        report(not found["menu"], "holding Escape closes the menu only, and the next press closes the dialog", found["menu"])
+        report(not found["layer"], "the same for a layer whose cleanup runs as it closes", found["layer"])
+        keys = next((r for r in other_page["results"] if isinstance(r, list)), None)
+        report(keys == [["ArrowDown", False, False], ["ArrowDown", True, False], ["Escape", False, False]] and not reads(other_page)[0]["dialog"],
+               "with no layer open in it, the dialog closes on the press, and a held arrow repeats", (keys, reads(other_page)))
 
 
 # ---------- geometry (#386) ----------
@@ -538,7 +676,7 @@ def sheet(tmp, examples=None, kit=None):
         report(wanted in problems and key not in coverage["live"], "control, %s: %s" % (name, wanted), problems)
 
 
-CHECKS = {"geometry": geometry, "icons": icons, "shadow": shadow, "sheet": sheet}
+CHECKS = {"commands": commands, "escape": escape, "geometry": geometry, "icons": icons, "shadow": shadow, "sheet": sheet}
 
 
 def main():

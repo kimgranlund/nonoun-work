@@ -1,6 +1,6 @@
-// Drives Chromium for scripts/verify-kit.py: reads one JSON job from stdin, prints one JSON result per page.
+// Drives a browser, Chromium unless told otherwise, for scripts/verify-kit.py: reads one JSON job from stdin, prints one JSON result per page.
 //
-//   job:    { playwright: <project folder>, pages: [{ html, routes: { "kit/": <folder>, … }, steps: [step, …] }] }
+//   job:    { playwright: <project folder>, engine: chromium|firefox|webkit, pages: [{ html, routes: { "kit/": <folder>, … }, steps: [step, …] }] }
 //   result: [{ results: [one per step], errors: [page errors], blocked: [urls outside the routes] }]
 //
 // Every request is answered from `routes` or aborted, so nothing leaves the machine. `at` is a JavaScript expression
@@ -12,11 +12,11 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const job = JSON.parse(fs.readFileSync(0, 'utf8'));
-const { chromium } = createRequire(path.join(path.resolve(job.playwright), 'package.json'))('playwright');
+const engines = createRequire(path.join(path.resolve(job.playwright), 'package.json'))('playwright');
 const HOST = 'http://kit.test/';
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
-const browser = await chromium.launch();
+const browser = await engines[job.engine ?? 'chromium'].launch();
 const out = [];
 try {
   for (const spec of job.pages) {
