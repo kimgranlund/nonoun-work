@@ -3,7 +3,7 @@ id: T-1184
 issue: 494
 title: "bug: sdlc: preserve another worktree’s ID when close rolls back"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -141,3 +141,14 @@ level: L2
 
 ## Constraints
 Use disposable repositories and the fake issue store. Do not change live refs, existing tickets or the production parent-write sequence. Remote error classification is separate work. Coordinate edits to the shared close path.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a06aced53827
+- Changed: see commits
+- Commits: 38ede8d T-1184: close releases local ID refs once, by compare-and-delete; dccc809 T-1184: record lane T-1184-t1184
+- Check: 1 Two-worktree reproduction shows one deletion and `peer survived True`: pass
+- Check: 2 Failed local cleanup after a remote collision: names the exact ref and recovery steps, keeps the ...: pass
+- Check: 3 Existing new-ticket, collision, preview, failed-read, plan preservation and clean retry cases sti...: pass
+- Follow-up: note: redck.py deviations printed no process deviation: line; no red... -> notes.md
+- Follow-up: note: Both selftests ran in parallel and each took over 590 s of wall... -> notes.md
