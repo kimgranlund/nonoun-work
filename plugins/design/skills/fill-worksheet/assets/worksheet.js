@@ -6,6 +6,8 @@
 // dictionaries completes what is typed from them and keeps each picked entity by id. The spec's rules and the field's
 // constraints are checked live on the reader's text and on every candidate and seed. Answers go into the draft that
 // feedback.js keeps; entries() turns them into the JSON's entries. Spec text is only ever set as textContent.
+// A field's `input` (short or long) sets the size of its editor, apart from its kind; a long answer grows with its text.
+// The legend shows the smallest length limit that applies, and the kind only when the spec sets `showKind`.
 // Field revisions (issue #323): a field's revision is its `revision`, else a hash of its kind, label and option ids
 // and values. Each answer is saved with it, and an option choice with the option's text. Before the first render a
 // saved answer for another revision, from a draft saved before revisions, or whose chosen option's text changed, is
@@ -42,6 +44,14 @@
     }
   }
   const PATTERN = new Map(); // field -> its constraint pattern, matched against the whole value
+  const RULE = new Map((spec.rules || []).map((r) => [r.id, r]));
+  // the smallest maximum breaks() holds the field to, its own or a length rule's; null when there is none
+  function limitOf(f) {
+    const max = [(f.constraints || {}).maxLength];
+    for (const id of f.rules || []) { const r = RULE.get(id); if (r && r.kind === 'length') max.push(r.max); }
+    const set = max.filter((n) => n != null);
+    return set.length ? Math.min(...set) : null;
+  }
   const checked = (f) => (f.rules && f.rules.length) || (f.constraints && Object.keys(f.constraints).length);
   function breaks(value, f) {
     const out = [];
@@ -261,10 +271,11 @@
       if (input.value !== match.value) return close();
       const it = items[i];
       const { start, end } = match;
-      input.value = input.value.slice(0, start) + it.text + input.value.slice(end);
-      const at = start + it.text.length; input.setSelectionRange(at, at);
-      const s = stateOf(x.key);
-      s.text = input.value;
+      const s = stateOf(x.key), at = start + it.text.length;
+      s.text = input.value.slice(0, start) + it.text + input.value.slice(end);
+      x.put(s.text);
+      if (!input.isConnected) x.input.focus(); // an entity's text with a line break took another editor
+      x.input.setSelectionRange(at, at);
       if (!s.refs.some((r) => r.dictionary === it.dictionary && r.id === it.id)) s.refs.push({ dictionary: it.dictionary, id: it.id, text: it.text });
       close(); changed(x);
     }
@@ -289,7 +300,10 @@
     fs.dataset.record = rec.id; fs.dataset.field = f.id; fs.dataset.kind = f.kind; fs.dataset.revision = REV.get(key);
     if (!isOpen(f)) fs.dataset.fwDecided = f.status;
     const lg = el('legend', 'fw-legend');
-    lg.append(el('span', 'fw-label', f.label), el('span', 'fw-kind', f.kind === 'fact' ? 'Fact' : 'Copy'));
+    lg.append(el('span', 'fw-label', f.label));
+    if (spec.showKind) lg.append(el('span', 'fw-kind', f.kind === 'fact' ? 'Fact' : 'Copy'));
+    const limit = limitOf(f);
+    if (limit != null) { const m = el('span', 'fw-limit', '≤ ' + limit); m.title = `At most ${limit} characters`; lg.append(m); }
     fs.append(lg);
     if (!isOpen(f)) fs.append(el('p', 'fw-decided', (f.status === 'dropped' ? 'Dropped' : 'Decided') + (f.value ? ': ' + f.value : '')));
     if (f.help) fs.append(el('p', 'fw-help', f.help));
@@ -316,11 +330,40 @@
     const own = radio(name, 'own', 'Write my own'), ownInput = own.querySelector('input');
     const editor = el('div', 'fw-editor');
     const origin = el('p', 'fw-origin');
-    const input = f.kind === 'copy' ? el('textarea') : el('input');
-    if (f.kind === 'copy') input.rows = 2; else input.type = 'text';
-    input.id = name + '-text'; input.className = 'fw-input'; input.setAttribute('aria-label', f.label + ': your text'); input.spellcheck = f.kind === 'copy';
-    const box = el('div', 'fw-combo'); box.append(input);
-    const lb = combobox(input, f, x); if (lb) box.append(lb);
+    const box = el('div', 'fw-combo');
+    // The editor's size: the spec's `input`, else a one-line input for a fact and a two-row textarea for copy.
+    const size = f.input || (f.kind === 'copy' ? 'copy' : 'short');
+    function mount(area) {
+      const input = el(area ? 'textarea' : 'input');
+      if (area) input.rows = { long: 4, copy: 2, short: 1 }[size]; else input.type = 'text';
+      input.id = name + '-text'; input.className = 'fw-input' + (area && size !== 'copy' ? ' fw-grow' : '');
+      input.setAttribute('aria-label', f.label + ': your text'); input.spellcheck = f.kind === 'copy';
+      if (f.placeholder) input.placeholder = f.placeholder;
+      x.input = input;
+      const lb = combobox(input, f, x);
+      box.replaceChildren(input, ...(lb ? [lb] : []));
+      input.addEventListener('input', () => { const t = stateOf(key); t.text = input.value; if (!t.text) { t.from = null; t.refs = []; } changed(x); });
+    }
+    // Every text the page sets goes through put(). A one-line input drops line breaks when its value is set, so a text
+    // with one gets a textarea first; the next text without one gets the input back.
+    x.put = (text) => {
+      const area = size !== 'short' || /[\r\n]/.test(text);
+      if (!x.input || (x.input.tagName === 'TEXTAREA') !== area) mount(area);
+      x.input.value = text;
+    };
+    // A growing editor is as tall as its text. The box keeps its height while it is measured, so the page never jumps.
+    x.fit = () => {
+      const i = x.input;
+      if (!i.classList.contains('fw-grow') || !i.offsetWidth) return;
+      box.style.minHeight = box.offsetHeight + 'px';
+      i.style.overflowY = 'hidden'; i.style.height = 'auto';
+      i.style.height = i.scrollHeight + 'px';
+      i.style.overflowY = ''; box.style.minHeight = '';
+    };
+    // fits again when the width changes: a narrower window, or a hidden field shown. In a frame of its own, since a
+    // resize inside the observer's own callback is reported as a page error.
+    let wide = 0;
+    new ResizeObserver(([e]) => { if (e.contentRect.width !== wide) { wide = e.contentRect.width; requestAnimationFrame(x.fit); } }).observe(box);
     const live = el('p', 'fw-check fw-live'); live.setAttribute('aria-live', 'polite');
     const first = el('div', 'fw-first'); first.hidden = true;
     editor.append(origin, box, live, first);
@@ -339,32 +382,32 @@
       const e = entryOf(rec, f), pending = s.choice !== 'own' || blank(s);
       if (checked(f)) showCheck(live, pending ? [] : breaks(s.text, f), pending);
       fs.dataset.answered = e && e.decision ? 'true' : 'false';
+      x.fit();
     };
     x.startFrom = (o) => {
       const s = stateOf(key);
       s.choice = 'own'; s.from = o.id; s.fromValue = o.value; s.text = o.value; s.refs = refsOf(o);
-      ownInput.checked = true; input.value = s.text; changed(x);
-      input.focus(); input.setSelectionRange(s.text.length, s.text.length);
+      ownInput.checked = true; x.put(s.text); changed(x);
+      x.input.focus(); x.input.setSelectionRange(s.text.length, s.text.length);
     };
     x.addFirst = (ent) => {
       const s = stateOf(key);
       if (s.choice && s.choice.startsWith('opt:')) { const o = list.find((y) => 'opt:' + y.id === s.choice); if (o) x.startFrom(o); }
       const i = s.text.indexOf(ent.text);
       s.text = i < 0 ? s.text + ' (' + ent.firstMention + ')' : s.text.slice(0, i + ent.text.length) + ', ' + ent.firstMention + s.text.slice(i + ent.text.length);
-      input.value = s.text; changed(x);
+      x.put(s.text); changed(x);
     };
 
     // restore the draft
     const s = stateOf(key);
     for (const i of fs.querySelectorAll(`input[name="${CSS.escape(name)}"]`)) i.checked = i.value === s.choice;
-    input.value = s.text || ''; note.value = s.note || '';
+    x.put(s.text || ''); note.value = s.note || '';
 
     fs.addEventListener('change', (e) => {
       if (e.target.name !== name) return;
       const t = stateOf(key), o = list.find((y) => 'opt:' + y.id === e.target.value);
       t.choice = e.target.value; t.optValue = o ? o.value : null; changed(x);
     });
-    input.addEventListener('input', () => { const t = stateOf(key); t.text = input.value; if (!t.text) { t.from = null; t.refs = []; } changed(x); });
     note.addEventListener('input', () => { stateOf(key).note = note.value; fb.save(); });
     FIELDS.push(x);
     return fs;

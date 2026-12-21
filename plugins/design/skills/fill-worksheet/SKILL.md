@@ -24,7 +24,7 @@ field. A page that needs both asks the open question first, with `explore-varian
 Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schemas/worksheet.schema.json` (the spec),
 `schemas/feedback.schema.json` (the JSON the page copies), `scripts/schema.mjs` (the validator both use),
 `assets/template.html`, `assets/worksheet.css` and `assets/worksheet.js` (the page), `assets/feedback.css` and
-`assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example of every feature),
+`assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example),
 `scripts/reconcile.mjs` (a paste compared with the current spec, before any write), and `scripts/check.mjs` with
 `scripts/reconcile.test.mjs` (the skill's own checks; run them before and after any change to the scripts or assets).
 
@@ -39,6 +39,13 @@ written back) comes in through the spec or stays in the project. The schema is t
   ones carry their `value`), `candidates`, `seeds` or `noSeeds`, `constraints` (`minLength`, `maxLength`, `enum`,
   a `pattern` the whole value must match), the `rules` to check by id, the `dictionaries` it completes from, and an
   optional `revision` (see [Field revisions](#field-revisions)).
+- `input` sets the size of a field's editor, apart from its `kind`: `short` is one line, `long` starts at four lines
+  and grows with its text, for an answer of a paragraph. Without it a fact gets one line and a copy field two rows.
+  `placeholder` is a hint in the empty editor, such as `YYYY`. A text with line breaks (an option's, a saved answer's)
+  keeps them in a one-line field: that answer is edited in a textarea.
+- The page shows the smallest maximum that applies to a field, its `maxLength` or a `length` rule's, beside the label
+  as "≤ 80". A longer answer is still taken and shows what it breaks. The kind (Fact or Copy) is the builder's term
+  and stays hidden unless the spec sets `showKind: true` at its root (default false).
 - **`fact` fields** (a date range, a title, a status) offer only `candidates`: values found in the sources, each with
   its `source` and `state` (`found` or `approved`). The page adds "Write my own" and "Don't know yet". A fact field
   never has seeds: the agent never drafts a fact. When the sources hold nothing, the list is empty and the page says so.
@@ -79,7 +86,8 @@ browser, per worksheet and round. Where the clipboard is refused, the JSON is sh
 ### Field revisions
 
 A saved answer comes back only into the field it was given for. Each field has a revision: its `revision` when the
-spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order.
+spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order. `input`, `placeholder` and
+`showKind` are never part of it, so changing them keeps saved answers.
 The page shows it as the fieldset's `data-revision` and saves it with each answer; an option choice is saved with the
 option's text too. Worksheet id, round, record and field ids, and the feedback JSON are unchanged.
 

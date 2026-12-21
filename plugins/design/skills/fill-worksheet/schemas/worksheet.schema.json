@@ -12,6 +12,7 @@
     "title": { "type": "string", "minLength": 1 },
     "intro": { "type": "string", "description": "One or two sentences above the fields: what the values are for." },
     "round": { "type": "integer", "minimum": 1 },
+    "showKind": { "type": "boolean", "description": "Show Fact or Copy beside each field label. Default false: the kind is the builder's term, not the reader's." },
     "dictionaries": { "type": "object", "additionalProperties": { "$ref": "#/$defs/dictionary" } },
     "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
     "records": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/record" } }
@@ -101,6 +102,8 @@
         "kind": { "enum": ["fact", "copy"] },
         "revision": { "$ref": "#/$defs/text", "description": "The field's revision; a saved answer for another revision is held, not restored. Without it the page derives one from the kind, label and option ids and values. Bump it when the field asks something else, even with the label unchanged." },
         "help": { "type": "string" },
+        "input": { "enum": ["short", "long"], "description": "The size of the reader's editor, apart from the kind: short is one line, long is a textarea that grows with its text. Without it a fact gets one line and copy two rows." },
+        "placeholder": { "type": "string", "description": "A hint shown in the empty editor, such as YYYY." },
         "status": { "enum": ["open", "decided", "dropped"], "description": "Decided and dropped fields stay on the page, hidden until the reader asks for them." },
         "value": { "type": "string", "description": "The decided value, shown on a decided field." },
         "dictionaries": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
