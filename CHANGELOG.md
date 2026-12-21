@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `dev-tools`: the `claude-code-projects` cloud setup template resolves each package `package.json` requires instead of trusting a `node_modules` folder, rechecks after one `npm ci`, and launches Chromium whenever Playwright is declared or installed; its guard test accepts only a relative skill link that stays in the repository and resolves to the skill of the same name (T-1219, #488, #489).
+
 ## [1.0.73] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
