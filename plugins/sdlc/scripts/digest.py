@@ -55,7 +55,7 @@ Exit 0 printed, 2 usage. Standard library only.
 import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import order, results, roots  # same scripts/ dir: records dir rule, the checked verdict, state and work root
+import order, results, roots  # same scripts/ dir: records dir rule, the recorded verdict, state and work root
 
 TAG = re.compile(r'^v(\d+\.\d+\.\d+)$')
 TICKET = re.compile(r'\bT-(\d{3,5})\b')
@@ -384,8 +384,8 @@ def from_verifiers(repo, main, tids, folders, tops, unknown):
         seen = []
         for r in rows:
             path = os.path.join(rec, r['file']) if r.get('file') else None
-            # T-1252: a pass its own Criteria contradict reads invalid, as every pipeline decision reads it
-            seen.append((r, read(path) if path else None, results.checked_verdict(path) if path else None))
+            # T-1252: a pass its own Criteria contradict or leave unparsed reads invalid, unless it has no role header
+            seen.append((r, read(path) if path else None, results.recorded_verdict(path) if path else None))
         for i, (r, text, verdict) in enumerate(seen):
             if verdict != 'fail' or not any(v == 'pass' for _, _, v in seen[i + 1:]):
                 continue
@@ -1193,12 +1193,17 @@ def selftest(fixture=None):
         check('(t1c) negative control: the same pass row with no earlier_fails yields no learning', got == [], got)
 
         # T-1252: a later pass its own Criteria contradict is no pass, so the fail was not resolved
-        for body, n in (('- #1 a: fail. Evidence: x\n', 0), ('- #1 a: pass. Evidence: x\n', 1)):
+        # (a result with no role header predates the rule and keeps its headline pass)
+        vh = '<!-- role=verifier level=L1 model=opus effort=low -->\n'
+        for name, head, body, n in (('criterion reads fail', vh, '- #1 a: fail. Evidence: x\n', 0),
+                                    ('criterion reads pass', vh, '- #1 a: pass. Evidence: x\n', 1),
+                                    ('criteria line is unparsed', vh, '- a note\n', 0),
+                                    ('criteria line is unparsed, with no role header', '', '- a note\n', 1)):
             with open(os.path.join(rdir, 'verifier-L1.md'), 'w', encoding='utf-8') as f:
-                f.write('## Verdict\npass\n\n## Criteria\n' + body)
+                f.write(head + '## Verdict\npass\n\n## Criteria\n' + body)
             got = resumed({'ts': '2026-01-05T09:00:00Z', 'role': 'verifier', 'level': 'L1', 'file': 'verifier-L1.md',
                            'earlier_fails': [{'file': 'verifier-L1-fail-1.md', 'ts': '2026-01-05T08:50:00Z'}]})
-            check('(t1d) a fail then a pass whose criterion reads %s: %d learning(s)' % (body.split(': ')[1].split('.')[0], n), len(got) == n, got)
+            check('(t1d) a fail then a pass whose %s: %d learning(s)' % (name, n), len(got) == n, got)
 
         check('(t8) a downgraded fix: a closed issue with no ticket id is mitigated, not fixed',
               (iss.get('24') or {}).get('status') == 'mitigated', iss.get('24'))

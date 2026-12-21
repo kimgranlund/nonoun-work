@@ -349,8 +349,14 @@ def _verifier_text(verdict, next_note='rebuild it'):
     return body + f'{_hd("For the next attempt")}\n{next_note}\n'
 
 
-def _criterion(state):
-    return f'\n{_hd("Criteria")}\n- #1 a: {state}. Evidence: x\n'
+_VHEAD = '<!-- role=verifier level=L1 model=opus effort=low -->\n'
+# T-1252: (name, header, criteria line, the verdict a report counts); a result with no header keeps its headline
+_READINGS = (('ok', _VHEAD, '- #1 a: pass. Evidence: x', 'pass'), ('bad', _VHEAD, '- #1 a: fail. Evidence: x', 'invalid'),
+             ('note', _VHEAD, '- a note', 'invalid'), ('bare-note', '', '- a note', 'pass'))
+
+
+def _pass_text(head, line):
+    return head + _verifier_text('pass') + f'\n{_hd("Criteria")}\n{line}\n'
 
 
 @case('results: builder status, verifier verdict, and plan defect from steps.py helpers')
@@ -376,10 +382,10 @@ def _results_read():
             assert r['verdict'] == want and r['status'] is None, (v, r)
             assert (r['model'], r['effort'], r['plan_defect']) == (None, None, False), r
             assert r['next_note'] == 'rebuild it', r
-        for i, (state, want) in enumerate((('pass', 'pass'), ('fail', 'invalid'))):  # T-1252
-            d = os.path.join(repo, f'c{i}')
-            _write(d, 'verifier-L1.md', _verifier_text('pass') + _criterion(state))
-            assert results.read(d)[0][0]['verdict'] == want, (state, results.read(d))
+        for name, head, line, want in _READINGS:
+            d = os.path.join(repo, name)
+            _write(d, 'verifier-L1.md', _pass_text(head, line))
+            assert results.read(d)[0][0]['verdict'] == want, (name, results.read(d))
         d = os.path.join(repo, 'pd')
         _write(d, 'verifier-L1-2.md', _verifier_text(
             'fail', 'plan defect: x is wrong\nswap old: `a`\nswap new: b'))
@@ -958,7 +964,8 @@ def _bench_baseline():
         _bench_step(tmp, 'results/r2/step-1', 'pass', 3.0)
         _bench_step(tmp, 'results/r2/step-2', 'pass', 8.0)
         _bench_step(tmp, 'results/r2/step-3', 'pass', 70.0)  # T-1252: a pass its own Criteria contradict is no pass
-        _write(tmp, 'results/r2/step-3/verifier-L1.md', _verifier_text('pass') + _criterion('fail'))
+        _write(tmp, 'results/r2/step-3/verifier-L1.md', _pass_text(_VHEAD, '- #1 a: fail. Evidence: x'))
+        _write(tmp, 'results/r2/step-2/verifier-L1.md', _pass_text('', '- a note'))  # no role header: the headline counts
         _write(tmp, 'results/r1/grade.md', '# grade\nhidden_check: pass\n')
         b = bench.baseline(tmp)
         assert b['median_cost_per_passed_step'] == 3.0, b
@@ -967,14 +974,14 @@ def _bench_baseline():
         assert b['hidden'] == {r1: 'pass', r2: None}, b['hidden']
 
 
-@case('rerun: a step counts as passed only on a pass its own Criteria do not contradict')
+@case('rerun: a step counts as passed only on a pass results.recorded_verdict reads as one')
 def _rerun_passed():
     from . import rerun
     with tempfile.TemporaryDirectory() as tmp:
-        for state, want in (('pass', True), ('fail', False)):
-            d = os.path.join(tmp, state)
-            _write(d, 'verifier-L1.md', _verifier_text('pass') + _criterion(state))
-            assert rerun._passed(d) is want, state
+        for name, head, line, want in _READINGS:
+            d = os.path.join(tmp, name)
+            _write(d, 'verifier-L1.md', _pass_text(head, line))
+            assert rerun._passed(d) is (want == 'pass'), name
 
 
 @case('bench: a missing results dir gives a None median and no steps')

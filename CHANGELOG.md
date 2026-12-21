@@ -10,7 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
-- Run records and the reports built from them show three normal cases as they happened: `dispatch.py record`, run again once a refused report is corrected, closes that attempt completed; a ship digest with a CI run in progress validates and builds, and says the run is still running; `solo_stats.py`, `digest.py` and the trace readers no longer count a verifier pass its own criteria contradict (T-1252, #592).
+- Run records and the reports built from them show three normal cases as they happened: `dispatch.py record`, run again once a refused report is corrected, closes that attempt completed; a ship digest with a CI run in progress validates and builds, and says the run is still running; `solo_stats.py`, `digest.py` and the trace readers no longer count a verifier pass whose result has the role header when its own `## Criteria` lines contradict it or one of them does not parse, and a result without that header keeps its headline verdict (T-1252, #592).
 
 ## [1.0.82] - 2026-12-21
 

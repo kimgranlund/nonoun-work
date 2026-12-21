@@ -31,7 +31,8 @@ A verifier criterion has four states (T-0408, docs/specs/sdlc/verifier-held-crit
 structure_error) refuses Verdict pass beside any criterion line that is not pass or beside a ## Criteria bullet
 CRITERION_RE cannot parse (T-1187; a bullet indented under a parsed criterion is its evidence, T-1229), and a held line with no #ref or no Evidence text. criteria_states and settled_refs read those
 lines for steps.py. checked_verdict is the verdict a decision acts on: a pass that validate's criteria rules refuse
-reads `invalid`, never absent, so no reader falls back to an older pass.
+reads `invalid`, never absent, so no reader falls back to an older pass. recorded_verdict is the verdict a report over
+past records counts: the same, except that a result with no role header keeps its headline.
 
 The ui-designer key section `Mode` names the mode the run took (T-0520): plan, review, or generate, or
 `blocked: <question>` when the handoff's `mode:` line is missing or unknown (the same shape as `inherited red: <tests>`).
@@ -39,7 +40,7 @@ A review-mode result also needs `## Verdict` pass, pass-with-notes or changes-re
 pass-with-notes beside a `## Findings` line marked `blocking`. Plan and generate results need no Verdict.
 
 Importable from the same scripts/ dir: SCHEMA, ROLES, validate, structure_error, key_value, checked_verdict,
-attempt_reported, criteria_states, settled_refs, unparsed_criteria.
+recorded_verdict, attempt_reported, criteria_states, settled_refs, unparsed_criteria.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
 
@@ -384,6 +385,17 @@ def checked_verdict(path):
         return INVALID
 
 
+def recorded_verdict(path):
+    """The verdict a report over past records counts (T-1252: solo_stats.py, digest.py, the traces readers):
+    checked_verdict when line 1 is the role header dispatch.py record writes, else the headline token (key_value),
+    because a result without that header predates the criteria rules. Never for a pipeline decision; never raises."""
+    try:
+        headed = HEADER.match((_lines(path) or [''])[0].rstrip())
+    except OSError:
+        return None
+    return checked_verdict(path) if headed else key_value(path, 'verifier')
+
+
 def criterion_spans(handoff_text):
     """The command-like code spans of a ticket handoff's acceptance criteria: the bullets under `## Acceptance
     criteria` and the `Done when:` lines, outside ``` fences, a repeat once (steps.line_spans picks the spans)."""
@@ -665,6 +677,12 @@ def selftest():
           checked_verdict(write('cv-none.md', vhead + '## Verdict\n\n## Criteria\n- #1 e: pass. Evidence: x\n')),
           checked_verdict(write('cv-fail.md', vhead + '## Verdict\nfail\n\n## Criteria\n- #1 e: fail: x\n'))],
          [INVALID, 'pass', None, 'fail'])
+    rv = '## Verdict\npass\n\n## Criteria\n- a note\n'
+    case('T-1252: recorded_verdict reads a headered pass with an unparsed line as invalid, a headerless one by its headline',
+         [recorded_verdict(write('rv-head.md', vhead + rv)), recorded_verdict(write('rv-bare.md', rv)),
+          checked_verdict(write('rv-bare.md', rv)), recorded_verdict(write('rv-fail.md', rv.replace('pass', 'fail'))),
+          recorded_verdict(write('rv-empty.md', '')), recorded_verdict(write('rv-bare.md', rv) + '.absent')],
+         [INVALID, 'pass', INVALID, 'fail', None, None])
     pv = vhead + '## Verdict\npass\n\n## Criteria\n'
     case('T-1229: a pass whose criterion has indented evidence bullets reads as pass',
          checked_verdict(write('nested-ok.md', pv + '- #1 a: pass. Evidence: ok\n  - cmd: foo\n    - exit 0\n- #2 b: pass. Evidence: ok\n')),

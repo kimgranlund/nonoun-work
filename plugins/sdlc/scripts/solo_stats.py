@@ -22,7 +22,8 @@ whole day; an ISO instant is exact; no bound counts every row). Closed state and
                   round 1); the rest are docs-only skips and the L1 default (no verifier)
   first_pass      verified tickets whose lowest-numbered round has Verdict pass
   ended_pass      verified tickets whose highest-numbered round has Verdict pass
-                  (both: a pass the result's own Criteria contradict is no pass, results.checked_verdict)
+                  (both: a pass the result's own Criteria contradict or leave unparsed is no pass, unless the
+                  result has no role header, results.recorded_verdict)
   multi_round     verified tickets with two or more rounds
   closed_no_pass  closed verified tickets whose highest round is not a pass (inherited, invalid, deferred, superseded)
   gate_tests_only tickets whose skips.md holds `reason: tests-gate diff against`, the skip line `tickets.py close`
@@ -53,9 +54,9 @@ TESTS_GATE_SKIP = 'reason: tests-gate diff against'
 
 
 def verdict_of(path):
-    """The verdict the pipeline acts on (results.checked_verdict): pass, fail, inherited, or invalid for a pass its own
-    Criteria contradict (T-1252); '' when there is none. A result without a header reads the same way."""
-    return results.checked_verdict(path) or ''
+    """The verdict a report counts (results.recorded_verdict, T-1252): pass, fail, inherited, or invalid for a pass its
+    own Criteria contradict or leave unparsed; a result with no role header keeps its headline; '' when there is none."""
+    return results.recorded_verdict(path) or ''
 
 
 def round_verdicts(folder, round_key=None, records=None):
@@ -348,7 +349,7 @@ def selftest():
         status_only = repo_stats(repo, window, closed_fn=lambda folder, k: handoff_done(folder, k))
         case('control hidden closed folder', (status_only['closed'], status_only['closed_no_pass']), (1, 0))
         case('control duplicate rows', repo_stats(repo, window, dedupe=False)['cost']['runs'], 7)
-        # T-1252: a pass its own Criteria contradict or leave unparsed is no pass; a headerless result reads by the same rule.
+        # T-1252: a pass its own Criteria contradict or leave unparsed is no pass; a headerless result keeps its headline.
         vf = os.path.join(tmp, 'v.md')
 
         def read_as(text):
@@ -359,6 +360,8 @@ def selftest():
             verdict('inherited red: t1'), verdict('pass'), verdict('pass').replace('a: pass', 'a: fail'), bare,
             '## Verdict\npass\n', '## Verdict\nfail\n', 'no verdict\n')],
              ['inherited', 'pass', 'invalid', 'pass', 'pass', 'fail', ''])
+        case('unparsed criteria line, with and without the role header', [read_as(t.replace('- #1 a: pass. Evidence: ok', '- a note'))
+                                                                          for t in (verdict('pass'), bare)], ['invalid', 'pass'])
         write(os.path.join(sd, '.0002-b', 'verifier-L3.md'), verdict('pass').replace('a: pass', 'a: fail'))
         bad = repo_stats(repo, window)
         case('contradicted pass not counted', (bad['verified'], bad['first_pass'], bad['ended_pass'], bad['closed_no_pass']), (4, 1, 1, 2))

@@ -60,7 +60,7 @@ def read(dir):
                 'name': fname[:-len('.md')], 'path': path, 'role': role, 'level': level,
                 'model': model, 'effort': effort,
                 'status': steps.build_status_or_none(path) if role == 'builder' else None,
-                'verdict': steps.results.checked_verdict(path) if role == 'verifier' else None,
+                'verdict': steps.results.recorded_verdict(path) if role == 'verifier' else None,
                 'plan_defect': steps.is_plan_defect(path),
                 'swap': steps.swap_pair(path) is not None,
                 'next_note': _first_line(path, 'For the next attempt' if role == 'verifier'
