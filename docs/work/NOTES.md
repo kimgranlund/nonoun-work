@@ -1545,3 +1545,55 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed nothing, so no red-checkpoint deviation applies.
 - note: `plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19` documents that a field re-asked under the same ids and texts still matches (the paste has no label or revision); SKILL.md tells the reader to raise the round.
+
+## T-1196: design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (2026-12-20)
+
+- note: status entering the revision means every draft saved before this change is set aside once at the first rebuild and offered for recovery (the builder reports this and the legacy-draft case is checked).
+- note: the sdlc fixture `digest-2026-12-19.json` cases only ran in the checkout, and the isolated run printed "skip fixture" as intended.
+
+## T-1198: design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (2026-12-20)
+
+- note: plugins/design/skills/wireframe-review/assets/app.mjs all-pages context line still says "Compare A, B and C in each row" regardless of counts (reported by the builder, outside this ticket).
+- note: a saved review refused on load is overwritten in localStorage by the next save (older behavior, builder-reported); more reviews can now be refused.
+- note: check-shell.mjs runs the draft case in Chromium only (the script's engine); the #422 and #423 checks run in all three engines.
+
+## T-1199: design: G4 Define which control, action and value each interaction owns (2026-12-20)
+
+- note: `plugins/design/skills/ui-interaction-dev/` the builder reports `ui-frameworks/kit/behaviours/dismiss.js` may dismiss per keydown without repeat handling; read only, untested, a possible follow-up ticket.
+- note: the failing-first order for #401 to #415 rests on the broken-variant controls in `check-inputs.mjs` (each seen caught in this run), not on a pre-edit run of the original guide; the plane negative against the base guide was not re-run here.
+
+## T-1208: design: G13 Check bento specimen content, scaling and face movement across modes (2026-12-20)
+
+- note: `scripts/check-fixtures.mjs`, tile and slot batch output: several cases print `(retried once: Chrome printed an empty dump)`. The existing `dumpDom` retry absorbed it, and all cases still passed.
+- note: Firefox and WebKit were not run, as the solo report states; the plan asks for local Chromium only.
+
+## T-1202: design: G7 Preserve component review drafts and verify live preview state (2026-12-20)
+
+- note: the red-checkpoint deviation check (redck.py deviations) printed no `process deviation:` lines.
+- note: the browser half is not in `check-design-browser.sh` (AGENTS.md says so, plan does not name it).
+
+## T-1205: design: G10 Preserve sign, pixel space and export meaning in UI copy (2026-12-20)
+
+- note: `plugins/design/skills/ui-content/scripts/check-examples-browser.mjs` is not run by `scripts/check-design-browser.sh`, so the browser checks are not gated. The builder says this in AGENTS.md and the plan did not ask for it.
+- note: Chromium here is 153.0.8010.12, not the 161 the ticket names. The failure and the checks behave the same.
+- note: no em dashes were added in the diff (grep count 0). `bash scripts/check-design.sh --changed 2f6f060ad...` exit 0, 30 checks 0 failed. `python3 scripts/check-packaging.py` PASS.
+
+## T-1200: design: G5 Fit rendered controls from their measured edges, slots and corners (2026-12-20)
+
+- note: `export SDLC_BASE_SHA=ce482eba... && bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exited 0 (30 checks, 0 failed), as a neighbor check.
+- note: the 1200-solo-L2 report says nothing is committed, but commit 031a3e0cd holds the work.
+- decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line.
+
+## T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20)
+
+- decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step.
+- decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket.
+
+## T-1210: design: G15 Check rendered material edges, shadow layers and inspected artwork (2026-12-20)
+
+- note: the red control for each case is the missing worked example in the base docs; the original paint failures are replayed only as broken variants inside each case, each caught by name (observed above).
+- note: `check-paint.mjs` is not in `scripts/check-design-browser.sh`; the builder recorded this as open in `plugins/design/AGENTS.md`.
+
+## T-1203: design: G8 Keep exploration previews, control checks and feedback decisions consistent (2026-12-20)
+
+- note: `plugins/design/skills/explore-variants/scripts/check.mjs:10` adds a long header comment line (over 120 characters) that breaks the file's wrapping; cosmetic only.

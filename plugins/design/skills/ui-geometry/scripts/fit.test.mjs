@@ -150,6 +150,86 @@ test('control sizes that keep the slot are read as densities', () => {
   assert.equal(R.lengths.find((l) => l.id === 'tabs.host-depth').borderOnly, false)
 })
 
+// ---- rendered hosts: raw depth, corner shape and border paint (#389, #392)
+/** A 32px button and one host, as collect.js returns them. */
+const hosted = ({ px = 3, border, paint, R = 8, seg = 26, r = 5, shape, segShape = shape, axes }) => ({ source: 'host', n: 14, lengths: [
+  { id: 'plain.height', role: 'height', px: 32 }, { id: 'plain.label-inset', role: 'label-inset', px: 12, border: 1 }, { id: 'plain.radius', role: 'radius', px: 8 },
+  { id: 'tabs.host-height', role: 'host-height', px: 32 }, { id: 'tabs.host-depth', role: 'host-depth', px, ...(border === undefined ? {} : { border }), ...(paint ? { paint } : {}) },
+  { id: 'tabs.host-radius', role: 'host-radius', px: R, ...(shape ? { shape } : {}) },
+  { id: 'tabs.segment', role: 'segment', px: seg }, { id: 'tabs.segment-radius', role: 'segment-radius', px: r, ...(segShape ? { shape: segShape } : {}), ...(axes ? { axes } : {}) },
+] })
+const fills = (R) => R.checks.find((c) => c.name.startsWith('segments fill the host'))
+const nested = (R) => R.checks.find((c) => c.name.startsWith('concentric segments'))
+
+test('a bordered and a borderless host with the same outer depth pass 26/5; a 22px segment fails the fill (#389)', () => {
+  for (const border of [1, 0, undefined]) {
+    const R = fit(hosted({ border }))
+    close(R.q, 4)
+    assert.equal(fills(R).ok, true, fills(R).detail); assert.equal(nested(R).ok, true, nested(R).detail)
+    assert.equal(R.strata.collections.host.depth, 3)
+    assert.equal(R.lengths.find((l) => l.role === 'host-depth').border, border)
+    assert.equal(/border not recorded/.test(fills(R).detail), border === undefined, fills(R).detail)
+    assert.equal(fills(fit(hosted({ border, seg: 22 }))).ok, false)
+  }
+  // The nominal estimate still takes the recorded border off, for the grid.
+  assert.equal(fit(hosted({ border: 1 })).strata.collections.host.hd, 2)
+})
+
+test('each host is checked against its own segment, not the most frequent one (#389)', () => {
+  const one = hosted({ border: 1 }), two = hosted({ px: 5, border: 1, seg: 22, r: 3 }).lengths.filter((l) => l.id.startsWith('tabs.')).map((l) => ({ ...l, id: l.id.replace('tabs', 'wide') }))
+  const all = (seg) => fit({ ...one, lengths: [...one.lengths, ...two.map((l) => (l.role === 'segment' ? { ...l, px: seg } : l))] }).checks.filter((c) => /segments/.test(c.name))
+  assert.equal(all(22).length, 4); assert.ok(all(22).every((c) => c.ok), JSON.stringify(all(22)))
+  assert.deepEqual(all(26).filter((c) => !c.ok).map((c) => c.name.endsWith('(wide)')), [true])
+})
+
+test('opt-in corners take the diagonal clearance of equations.md › 5; round ones keep R − e (#392)', () => {
+  const K = 'superellipse(1.75)', soft = { R: 16, shape: K }
+  const track = (r, paint = 'continuous') => nested(fit(hosted({ ...soft, border: 0, paint, r })))
+  const ringed = (r) => nested(fit(hosted({ ...soft, border: 1, paint: 'separate', r })))
+  assert.equal(track(11.28).ok, true, track(11.28).detail); assert.equal(ringed(11.85).ok, true, ringed(11.85).detail)
+  // A border painted as one with the track takes b = 0, whatever its width.
+  assert.equal(nested(fit(hosted({ ...soft, border: 1, paint: 'continuous', r: 11.28 }))).ok, true)
+  for (const c of [track(13), ringed(13), track(11.85), ringed(11.28)]) assert.equal(c.ok, false, c.detail)
+  assert.doesNotMatch(track(11.28).detail, /= 13px/)
+  // Neither target sends an opted-in segment back to the round step.
+  const row = fit(hosted({ ...soft, border: 0, paint: 'continuous', r: 11.28 })).lengths.find((l) => l.role === 'segment-radius')
+  assert.ok(row.fitted < 13 - 0.26, `fitted ${row.fitted}`)
+  assert.equal(nested(fit(hosted({ border: 1, paint: 'separate' }))).ok, true)
+  assert.equal(nested(fit(hosted({ border: 1, shape: 'round' }))).ok, true)
+  assert.equal(nested(fit(hosted({ border: 1, r: 6 }))).ok, false)
+  assert.match(nested(fit(hosted({ border: 1 }))).detail, /round corners assumed/)
+  assert.doesNotMatch(nested(fit(hosted({ border: 1, shape: 'round' }))).detail, /assumed/)
+})
+
+test('what the diagonal rule cannot settle goes to visual review, neither passed nor failed (#392)', () => {
+  const K = 'superellipse(1.75)', soft = { R: 16, border: 1, paint: 'separate', shape: K, r: 11.85 }
+  for (const [why, data] of [
+    [/floor/, { ...soft, px: 6, seg: 20, r: 8 }],
+    [/paint/, { ...soft, paint: 'unknown' }],
+    [/paint/, { ...soft, paint: undefined }],
+    [/border/, { ...soft, border: undefined }],
+    [/K = 2\b/, { ...soft, shape: 'superellipse(2)' }],
+    [/K = 2\b/, { ...soft, shape: 'squircle' }],
+    [/shape/, { ...soft, segShape: 'round' }],
+    [/shape/, { ...soft, shape: undefined, segShape: K }],
+    [/axes/, { ...soft, axes: [16, 11.85] }],
+  ]) {
+    const R = fit(hosted(data)), c = nested(R)
+    assert.equal(c.ok, null, `${why}: ${c.detail}`); assert.match(c.review, why)
+    assert.match(report(R), /\? collections: concentric segments.*visual review/)
+    assert.equal(R.lengths.find((l) => l.role === 'segment-radius').review, c.review)
+  }
+})
+
+test('an icon edge gives I itself, border included once (#390)', () => {
+  const R = fit({ n: 14, lengths: [
+    { id: 'lead.height', role: 'height', px: 32 }, { id: 'lead.inset', role: 'inset', px: 6, border: 1 }, { id: 'lead.radius', role: 'radius', px: 8 },
+    { id: 'plain.height', role: 'height', px: 32 }, { id: 'plain.label-inset', role: 'label-inset', px: 12, border: 1 },
+  ] })
+  close(R.strata.controls.I, 6); close(R.strata.controls.S, 20)
+  assert.equal(R.checks.find((c) => c.name.startsWith('every control size')).ok, true)
+})
+
 // ---- lines from lengths measured at several n
 import { fitLines, linesReport } from './fit.mjs'
 

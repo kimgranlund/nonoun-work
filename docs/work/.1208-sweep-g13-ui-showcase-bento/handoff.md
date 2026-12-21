@@ -3,14 +3,12 @@ id: T-1208
 issue: 543
 title: "design: G13 Check bento specimen content, scaling and face movement across modes"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1208-t1208
-worktree: ../nonoun-work.worktrees/T-1208-t1208
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -70,3 +68,15 @@ Run `node --test --test-name-pattern="checker fixtures|render: every group" plug
 Use local Chromium with `BENTO_CHROME` if needed. Preserve combination limits, restoration, error deduplication, existing placeholder severity and packing. Keep the browser authoritative for hand-built pages and runtime content.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3e017e2a095c
+- Changed: see commits
+- Commits: 43bfda7 T-1208: bento specimens are checked and fit; c8a8bb4 T-1208: record lane T-1208-t1208
+- Check: 1 (#408) `node plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs` expects `scaled`...: pass
+- Check: 2 (#409) one `part:a/front` in `uiBentoRects()`, invariance error naming it for either marker, both...: pass
+- Check: 3 (#417) missing, duplicate, whitespace and comment-only slots name a in draft warnings and final e...: pass
+- Check: 4 Step 2 verification: `node --test --test-name-pattern="checker fixtures|render: every group" plug...: pass
+- Follow-up: note: scripts/check-fixtures.mjs, tile and slot batch output: several... -> notes.md
+- Follow-up: note: Firefox and WebKit were not run, as the solo report states; the... -> notes.md

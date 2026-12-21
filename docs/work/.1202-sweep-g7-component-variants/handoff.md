@@ -3,14 +3,12 @@ id: T-1202
 issue: 537
 title: "design: G7 Preserve component review drafts and verify live preview state"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1202-t1202
-worktree: ../nonoun-work.worktrees/T-1202-t1202
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -83,3 +81,16 @@ For #421 remove the `node.hidden` shortcut in `checkPopupVisibility`. Keep geome
 Work under `plugins/design/skills/component-variants`. Set `PW` to an existing local Playwright project with Chromium. Keep browser cases opt-in and offline. Preserve draft keys, same-document mounts, legacy JSON drafts and the builder’s unchanged helper copy.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 13479d8dcd0d
+- Changed: see commits
+- Commits: 435894c T-1202: component variants keep saved feedback with the variant it judged; b0f6e9d T-1202: record lane T-1202-t1202
+- Check: 1 #419 `check-build.mjs "$PW" 419`: pass
+- Check: 2 #420 `check-build.mjs "$PW" 420`: pass
+- Check: 3 #421 `check-build.mjs "$PW" 421`: pass
+- Check: 4 #437 `check-build.mjs "$PW" 437`: pass
+- Check: 5 Step checks `check-build.mjs "$PW" 420 437` and `check-build.mjs` without Playwright: pass
+- Follow-up: note: the red-checkpoint deviation check redck.py deviations printed no... -> notes.md
+- Follow-up: note: the browser half is not in check-design-browser.sh AGENTS.md says... -> notes.md

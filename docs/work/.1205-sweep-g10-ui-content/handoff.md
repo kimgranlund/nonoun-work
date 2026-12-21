@@ -3,14 +3,12 @@ id: T-1205
 issue: 540
 title: "design: G10 Preserve sign, pixel space and export meaning in UI copy"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1205-t1205
-worktree: ../nonoun-work.worktrees/T-1205-t1205
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -74,3 +72,16 @@ Run `node plugins/design/skills/ui-content/scripts/check-examples-browser.mjs di
 Keep the default checker dependency-free with its existing controls. Document the optional browser commands and require local Playwright Chromium for their evidence. Use only synthetic data and an isolated clipboard. Leave production capture, export, interaction and announcement logic untouched.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 2f6f060ada44
+- Changed: see commits
+- Commits: 7665bee T-1205: UI content guides print values that read and line up; 88317d3 T-1205: record lane T-1205-t1205
+- Check: 398 check.mjs signed formatting across en-US, ar-EG, he-IL, fa-IR: pass
+- Check: 399 check-examples-browser.mjs dimensions: pass
+- Check: 400 check.mjs actions rows against independent payloads: pass
+- Check: 414 check-examples-browser.mjs draft: pass
+- Follow-up: note: plugins/design/skills/ui-content/scripts/check-examples-browser.mjs... -> notes.md
+- Follow-up: note: Chromium here is 153.0.8010.12, not the 161 the ticket names -> notes.md
+- Follow-up: note: no em dashes were added in the diff grep count 0 -> notes.md

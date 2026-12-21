@@ -168,6 +168,10 @@ Render each component in every material preset × scheme, and at least one off-p
 - [ ] disabled parts carry no primary, tinted or status colour
 - [ ] reduced transparency, forced colours and more contrast fall back as composition.md says; a hover or selection highlight still paints under forced colours
 - [ ] under forced colours every mark drawn as a background, gradient, mask, image or clip-path still shows, in `currentcolor` with `preserve-parent-color` or a system colour (line-and-mono.md)
+- [ ] under forced colours every edge that carries meaning (a field, a trigger, an overlay body) still shows on all four sides, drawn as a border or an inset pseudo-element and not only as a shadow; its box is unchanged, and Tab shows a focus ring apart from it (line-and-mono.md › Edges in forced colours)
+- [ ] each shadow layer turned off alone leaves the other layers and the box as they were; an inactive layer is transparent, and `none` is only ever the whole `box-shadow` (lighting.md › Layer slots)
+- [ ] each pair that touches is read from an actual-size capture on the page and inside a panel, in both schemes and every supported state (composition.md › Review on the actual ground)
+- [ ] mono: a red and transparent sample under inspection stays red on a white and on a black ground and shows that ground through its transparent part, while a decorative copy beside it is grey (line-and-mono.md › Inspected artwork)
 - [ ] states move attributes as the system's state table says, and every cell of that table cites its rule; focus identical everywhere
 - [ ] no page errors, no overflow, nothing clipped by its container
 
