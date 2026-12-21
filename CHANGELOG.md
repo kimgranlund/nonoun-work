@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `dev-tools`: cleanup and check guidance now acts on verified targets: `port-zombie-sweep` leaves service-like orphans (cwd `/` or unreadable) as `review-only` and rechecks only the PIDs the user picked against a snapshot (`sweep.py --snapshot`, `--recheck`) before any signal; `git-bare-repo-setup` refreshes the integration ref and proves ancestry before it removes a worktree or branch; the `flaky-gates` isolation fixture exits 2 without a verdict when a worker errors, hangs or gives no result; the `closed-loop-run` V1 check resolves a reference from the page or stylesheet that owns it and tests the delivery root separately (T-1222; #484, #485, #486, #487).
+
 ## [1.0.73] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
