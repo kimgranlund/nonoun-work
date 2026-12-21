@@ -88,28 +88,36 @@ Sources apply in order:
 |---|---|
 | the canvas, fixed at `canvas` size | `[data-bento]` |
 | a tile | `[data-group="id"]` with a heading `[data-label]` |
-| a specimen | `[data-specimen="id"]` with a caption `[data-label]` and a `[data-slot]` |
-| an unfilled slot | `[data-placeholder]` |
+| a specimen | `[data-specimen="id"]` with a caption `[data-label]` and one `[data-slot]` holding its example or an explained empty state |
+| an unfilled slot, which shows its depiction | `[data-placeholder]` |
 | a part whose box is compared across axes | `[data-part]`, or ui-materials' `[data-layer]`, `[data-relief]`, `[data-face]` |
 | content deliberately off the left edge | `[data-inset]` |
 | a labelled empty state | `[data-empty]` |
 | the spec subset the checker reads | `<script type="application/json" id="bento-spec">` |
 
+A specimen owns the `[data-slot]` whose nearest `[data-specimen]` is that specimen. A `[data-slot]` inside an owned slot is part of the example. A slot is filled when it draws something:
+- text;
+- a graphic or control: an SVG with a shape, an image, a canvas, a form control;
+- a painted box;
+- a mounted custom element.
+
+Whitespace, comments, scripts, styles, `[data-label]` text, nested specimens and anything hidden do not fill it. The checker reads the rendered page, so an example mounted at runtime counts once it is mounted. The scaffold treats a fragment file that holds only whitespace and comments as missing: the slot becomes a placeholder and is left out of the filled count.
+
 The page also follows the Artifact contract: a `<title>`, colour tokens in light and dark, an explicit body background, a 16px side gutter, and the canvas inside a horizontal scroller at phone width. The switches sit above the canvas, outside its budget. The page remembers them in `localStorage`, inside try/catch. Without `--standalone` the page has no doctype, because the Artifact tool wraps it.
 
 ## Checks
 
-`uiBentoCheck(opts)` returns `{ ok, errors, warnings, needs, summary }`. Every layout check runs on the page as it stands and again under every axis combination, up to `maxCombos` (256, with a warning above it). A combination reports only what it adds. `scripts/check-fixtures.mjs` proves each error below on a broken fixture and the pass on a clean one.
+`uiBentoCheck(opts)` returns `{ ok, errors, warnings, needs, summary }`. Every layout check runs on the page as it stands and again under every axis combination, up to `maxCombos` (256, with a warning above it). A combination reports only what it adds. `scripts/check-fixtures.mjs` proves each check on named broken fixtures and the pass on clean ones.
 
 | Check | Level |
 |---|---|
 | Canvas size equals the spec | error |
 | A tile overflows, any visible box leaves the tile's content box (padding included), tiles overlap, the canvas scrolls | error |
-| Any element drawn with `transform` scale, `scale` or `zoom` ≠ 1 | error |
+| Any element drawn with `transform` scale, `scale` or `zoom` ≠ 1 on either axis, under any combination, invariant or not; a pure rotation passes | error |
 | A group or specimen without label text; a spec id missing, doubled or outside its group; an id not in the spec | error |
 | A box moves between two combinations that differ only along invariant axes | error |
 | An empty state with no text | error |
-| Unfilled slots | warning (an error with `{ final: true }`) |
+| A specimen with no slot of its own, more than one, or an unfilled one, each named; placeholders, in one line that names them all | warning (an error with `{ final: true }`) |
 | First-line content off the caption's left edge without `[data-inset]` | warning |
 | Text cut by an ellipsis | warning |
 | Painted boxes off whole pixels | warning |

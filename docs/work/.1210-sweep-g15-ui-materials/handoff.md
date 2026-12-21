@@ -3,14 +3,12 @@ id: T-1210
 issue: 545
 title: "design: G15 Check rendered material edges, shadow layers and inspected artwork"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1210-t1210
-worktree: ../nonoun-work.worktrees/T-1210-t1210
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -70,3 +68,16 @@ In `references/lighting.md` show transparent inactive slots versus a whole decla
 Keep the fixture offline and generic. Respect user colour preferences and fixed geometry. Avoid blanket forced-colour overrides, product-specific paint choices, new contrast thresholds and changes to ui-colors. Keep the existing static checks independent of Playwright. G4, G6 and G15 each touch `scripts/check-design.sh`. Limit the change to this skill’s entries and keep the other registrations when integrating.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 469de294ea9e
+- Changed: see commits
+- Commits: 95ee3fc T-1210: Check rendered material edges, shadow layers and inspected artwork; 05b14e5 T-1210: record lane T-1210-t1210
+- Check: 1 (#384) `check-paint.mjs "$PW" layers`: pass
+- Check: 2 (#393) `check-paint.mjs "$PW" edges`: pass
+- Check: 3 (#394) `check-paint.mjs "$PW" mono`: pass
+- Check: 4 Step 1 verification (all cases): pass
+- Check: 5 Step 2 verification: pass
+- Follow-up: note: the red control for each case is the missing worked example in the... -> notes.md
+- Follow-up: note: check-paint.mjs is not in scripts/check-design-browser.sh; the... -> notes.md

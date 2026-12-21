@@ -50,11 +50,14 @@ The rules most often missed; the full set is in `references/spec.md`.
 - A press becomes a drag only past a threshold: 4px for a mouse, 250ms at rest for a finger (`drag.activation`).
 - The dragged item follows by `translate` and keeps its slot; a line marks the landing (`drag.no-reflow`, `drag.indicator`).
 - Escape and pointercancel put it back; the click after a drop is swallowed (`drag.cancel`, `drag.swallow-click`).
-- Every drag has a Move menu on the item, named for it, reachable by Tab, returning focus to it (`alternative.*`).
+- Every drag has a way without dragging: an item that goes to a destination gets a Move menu, named for it, reachable by Tab, returning focus to it; a value gets a press on the track, keys and a field (`alternative.*`).
+- A drag on two axes adds movement to the starting values, so the axis that did not move keeps its exact value (`drag.untouched-axis`).
 - Hover changes the face only, inside `(hover: hover)`, never on a part that holds state (`hover.*`).
 - Every target takes the pointer over 24 CSS px, 44 on a coarse pointer, by box, hit area or a named exception (`target.*`).
-- Inside shadow DOM, ask the root for focus and composedPath for the pressed part (`shadow.*`).
-- Escape closes only the innermost layer; a popup opened inside a modal renders inside it (`overlay.*`).
+- Inside shadow DOM, ask the root for focus. Find the pressed control inside the component that owns it, never from `composedPath()[0]` at the host, and tell the outside with an event of the component's own (`shadow.*`).
+- One physical press of Escape closes only the innermost layer or puts back one draft; its repeats are consumed, native default included. A popup opened inside a modal renders inside it (`overlay.*`).
+- A tool takes the Copy shortcut only for its own selected object while focus is in it; selected text and editable content keep the native copy (`mode.copy-owner`).
+- A failed copy keeps the reviewed bytes and format for a retry or a save, never generates them again, and never reports success (`async.prepared-result`).
 - A date field reads bare digits, the locale's digits and four-digit years as typed, in the Gregorian calendar, and keeps invalid text visible while the form holds nothing (`date.*`).
 - A custom field resets with its form and points validation at its visible control (`form.*`).
 
@@ -64,7 +67,8 @@ The rules most often missed; the full set is in `references/spec.md`.
 - `node scripts/spec.mjs --check`: exit 1 on an invalid rule or a stale spec.md.
 - `node scripts/spec.mjs --area <area> [--status validated|sourced|contested]`: print the rules that match.
 - `node --test`: the spec's rules, each with a negative control, this file's routes, and the `async.*` model.
+- `node scripts/check-inputs.mjs <project-with-playwright> [all|shadow|escape|copy|save|plane] [chromium,webkit,firefox]`: the press, Escape, Copy, save and plane rules with real browser input, each with broken variants that must fail; exits 2 without a browser. Its pages are the worked examples of those rules.
 
 ## Files
 
-`references/spec.json` (the rules, the source of truth), `references/spec.md` (generated), `references/drag-and-drop.md` (building a drag), `references/terms.json` (vocabulary), `scripts/spec.mjs` (validate, render, query), `scripts/spec.test.mjs` (checks), `scripts/async-ownership.test.mjs` (the `async.*` rules as a model with a phase-only negative control), `evals/triggers.json` (routing cases for the description; rerun them when the description or scope changes).
+`references/spec.json` (the rules, the source of truth), `references/spec.md` (generated), `references/drag-and-drop.md` (building a drag), `references/terms.json` (vocabulary), `scripts/spec.mjs` (validate, render, query), `scripts/spec.test.mjs` (checks), `scripts/async-ownership.test.mjs` (the `async.*` rules as a model with a phase-only negative control), `scripts/check-inputs.mjs` (which control, action and value an interaction owns, in a browser), `evals/triggers.json` (routing cases for the description; rerun them when the description or scope changes).

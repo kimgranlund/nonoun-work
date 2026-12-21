@@ -21,9 +21,10 @@ export function checkPopupVisibility({trigger, popup, open}) {
   const view=popup.ownerDocument.defaultView;
   const rect=popup.getBoundingClientRect();
   let visible=rect.width>0 && rect.height>0;
+  // Rendered facts only: a display rule can paint an element whose hidden flag is set.
   for(let node=popup;node;node=node.parentElement){
     const style=view.getComputedStyle(node);
-    if(node.hidden || style.display==='none' || style.visibility==='hidden' || style.visibility==='collapse' || Number(style.opacity)===0) visible=false;
+    if((node!==popup && style.contentVisibility==='hidden') || style.display==='none' || style.visibility==='hidden' || style.visibility==='collapse' || Number(style.opacity)===0) visible=false;
   }
   const expanded=trigger.getAttribute('aria-expanded')==='true';
   const inViewport=visible && rect.bottom>0 && rect.right>0 && rect.top<view.innerHeight && rect.left<view.innerWidth;
@@ -37,6 +38,24 @@ export function registerPreview(api) {
   window.componentReview=api;
   document.dispatchEvent(new Event('componentreviewready'));
   return api;
+}
+
+// Copies facts into JSON-safe data: a Set becomes an array, a Map an array of [key, value] pairs, a Date its ISO text.
+// Anything JSON would drop or blank becomes {unsupported, at}. Type tags, not instanceof: previews are another realm.
+function portable(value,at,ancestors=[]) {
+  if(value===null||typeof value==='string'||typeof value==='boolean'||Number.isFinite(value))return value;
+  const unsupported=reason=>({unsupported:reason,at});
+  if(typeof value!=='object')return unsupported(typeof value==='number'?String(value):typeof value);
+  if(ancestors.includes(value))return unsupported('circular reference');
+  const type=Object.prototype.toString.call(value).slice(8,-1),inner=[...ancestors,value];
+  if(['Array','Set','Map'].includes(type))return Array.from(value,(item,i)=>portable(item,`${at}[${i}]`,inner));
+  if(type==='Date'&&Number.isFinite(value.getTime()))return value.toISOString();
+  if(type!=='Object')return unsupported(type);
+  return Object.fromEntries(Object.keys(value).map(key=>[key,portable(value[key],`${at}.${key}`,inner)]));
+}
+// Facts that cannot be read must not stop the reviewer's text from being saved.
+function readFacts(at,read) {
+  try{return portable(read(),at)}catch(error){return {unsupported:String(error),at}}
 }
 
 // Trusted local previews only. Frame isolation is for CSS, not a security boundary.
@@ -71,8 +90,9 @@ async function mountFrame(container, variant, changed) {
   doc.addEventListener('reviewstatechange',()=>queueMicrotask(fit));
   for(const event of ['click','input','change','keydown','close','toggle'])doc.addEventListener(event,()=>requestAnimationFrame(fit),true);
   fit();
-  const notify=()=>queueMicrotask(changed);
-  for(const event of ['click','input','change','keydown','focusin','focusout','close','toggle','reviewstatechange'])doc.addEventListener(event,notify,true);
+  // Capture runs before the component's own handler, so read state in the next frame, after the action completes.
+  for(const event of ['click','input','change','keydown','focusin','focusout','close','toggle'])doc.addEventListener(event,()=>requestAnimationFrame(changed),true);
+  doc.addEventListener('reviewstatechange',()=>queueMicrotask(changed),true);
   new ResizeObserver(changed).observe(doc.documentElement);
   return {
     get element(){return api.element},readState:()=>api.readState(),
@@ -97,14 +117,16 @@ systemTheme.addEventListener('change',applyTheme);applyTheme();
 const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el};
 function context(id){
   const c=id?components.get(id):null;
-  return structuredClone({...review.context(),scheme:resolvedScheme(),...(c?{
-    componentWidth:Math.round(c.element.getBoundingClientRect().width),state:c.readState()
-  }:{})});
+  return {...readFacts('review: context',()=>review.context()??{}),scheme:resolvedScheme(),...(c?{
+    componentWidth:readFacts(`${id}: componentWidth`,()=>Math.round(c.element.getBoundingClientRect().width)),state:readFacts(`${id}: state`,()=>c.readState())
+  }:id?{preview:'not loaded'}:{})};
 }
 function save(){try{localStorage.setItem(storageKey,JSON.stringify({preferred:$('[name=preferred]:checked')?.value||'',notes:entries.map(e=>({id:e.id,field:e.field,value:e.input.value,context:e.context})),combine:$('#combine').value,combineContext}))}catch{$('#status').textContent='Storage unavailable; copy feedback before leaving.'}if(!$('#export').hidden)$('#export').value=exportText()}
 document.title=review.title;
 for(const key of ['title','brief','baseline']){const el=$('#'+key);if(el)el.textContent=review[key]}
-for(const v of review.variants){
+// A field takes edits only once the previews whose facts it records are live; its restored text stays readable.
+function setEditable(input,on){input.readOnly=!on;input.placeholder=on?'':'Editable once the preview loads. Reload to retry.'}
+function restoreVariant(v){
   const article=document.createElement('article');article.append(text('h2',`${v.id} · ${v.name}`),text('p',v.rationale));
   const mount=document.createElement('div');mount.className='preview';article.append(mount,text('p',v.tradeoff));
   const prefer=document.createElement('label');prefer.className='prefer';const radio=document.createElement('input');radio.type='radio';radio.name='preferred';radio.value=v.id;radio.checked=saved.preferred===v.id;radio.onchange=save;prefer.append(radio,` Prefer ${v.id}`);article.append(prefer);
@@ -114,18 +136,25 @@ for(const v of review.variants){
     const label=text('label',field),input=document.createElement('textarea');label.append(input);details.append(label);
     const old=Array.isArray(saved.notes)?saved.notes.find(n=>n?.id===v.id&&n.field===field):null;
     input.value=typeof old?.value==='string'?old.value:'';
-    const entry={id:v.id,field,input,context:old?.context||null};entries.push(entry);
+    const entry={id:v.id,field,input,context:old?.context||null};entries.push(entry);setEditable(input,false);
     input.oninput=()=>{entry.context=input.value.trim()?context(v.id):null;updateCount();save()};
   }
-  updateCount();article.append(details);$('#variants').append(article);const component=v.src?await mountFrame(mount,v,refreshExport):await v.mount(mount);
+  updateCount();article.append(details);$('#variants').append(article);return mount;
+}
+async function mountVariant(v,mount){
+  const component=v.src?await mountFrame(mount,v,refreshExport):await v.mount(mount);
   if(!component?.element||typeof component.readState!=='function')throw new Error(`${v.id}: mount must return {element, readState}`);
   components.set(v.id,component);component.setTheme?.(resolvedScheme());
+  for(const e of entries)if(e.id===v.id)setEditable(e.input,true);
+  refreshExport();
 }
+// Restore the whole draft before anything can be edited: save() writes every field, so a partial form would erase the rest.
+const mounts=review.variants.map(restoreVariant);
 new ResizeObserver(refreshExport).observe($('#variants'));
 $('#variants').addEventListener('click',()=>queueMicrotask(refreshExport));
 $('#variants').addEventListener('input',()=>queueMicrotask(refreshExport));
 $('#variants').addEventListener('change',()=>queueMicrotask(refreshExport));
-$('#combine').value=typeof saved.combine==='string'?saved.combine:'';
+$('#combine').value=typeof saved.combine==='string'?saved.combine:'';setEditable($('#combine'),false);
 $('#combine').oninput=()=>{combineContext=$('#combine').value.trim()?{...context(),variants:Object.fromEntries(review.variants.map(v=>[v.id,context(v.id)]))}:null;save()};
 $('#clear').onclick=()=>{document.querySelectorAll('[name=preferred]').forEach(el=>el.checked=false);save()};
 function exportText(){
@@ -137,4 +166,9 @@ function exportText(){
 }
 function show(){const out=$('#export');out.hidden=false;out.value=exportText();out.focus();out.select()}
 $('#show').onclick=show;$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(exportText());$('#status').textContent='Copied. Paste it into the agent session.'}catch{show();$('#status').textContent='Select and copy the feedback text below.'}};
+// One failed preview leaves the others usable and the draft whole; the first failure is still reported to the caller.
+let failure=null;
+for(const [i,v] of review.variants.entries())try{await mountVariant(v,mounts[i])}catch(error){failure??=error}
+if(failure)throw failure;
+setEditable($('#combine'),true);
 }
