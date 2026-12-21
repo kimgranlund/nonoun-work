@@ -6,6 +6,8 @@ Usage: refresh_inventory.py INDEX [INDEX ...] [--check]
 An index opts in with two things: a first line `<!-- index: generated; source: GLOB; ... -->` and exactly one block
 between `<!-- generated:begin -->` and `<!-- generated:end -->`, each on its own line. GLOB resolves against the index's
 folder; its files (not folders) are listed one per line as `- [name](relative/path)`, sorted by relative POSIX path.
+Markdown syntax in the name is backslash-escaped and each path segment is percent-encoded, so the link shows the file's
+own name and leads to that file: `C#1.md` is listed as `[C#1.md](C%231.md)`.
 Text before and after the block is authored and is never rewritten; line endings and the final newline are kept.
 No project generator is run.
 
@@ -17,10 +19,12 @@ import argparse
 import re
 import sys
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 DECLARATION = re.compile(r'<!-- index: generated; source: (\S+);[^>]*-->')
 BEGIN = '<!-- generated:begin -->'
 END = '<!-- generated:end -->'
+SYNTAX = re.compile(r'[\\`*\[\]<>&~]|(?<![^\W_])_|_(?![^\W_])')  # an underscore inside a word is plain text
 
 
 class Refused(Exception):
@@ -44,12 +48,17 @@ def block_span(text):
     return m.group(1), start, end
 
 
+def row(rel):
+    label = SYNTAX.sub(r'\\\g<0>', PurePosixPath(rel).name)
+    return f'- [{label}]({"/".join(quote(part, safe="") for part in rel.split("/"))})'
+
+
 def rows(folder, glob, newline):
     pattern = PurePosixPath(glob)
     if pattern.is_absolute() or '..' in pattern.parts:
         raise Refused(f'source {glob} leaves the index folder')
     files = sorted(p.relative_to(folder).as_posix() for p in folder.glob(glob) if p.is_file())
-    return ''.join(f'- [{PurePosixPath(rel).name}]({rel}){newline}' for rel in files)
+    return ''.join(row(rel) + newline for rel in files)
 
 
 def main(argv=None):

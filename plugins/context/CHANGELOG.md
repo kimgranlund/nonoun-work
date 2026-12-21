@@ -4,6 +4,10 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `context-system`: strict checks accept only usable evidence. `check_links.py --routes` ignores links inside backtick or tilde fences, inline code and HTML comments, on one line or several, and keeps a live link beside them; `refresh_inventory.py` escapes Markdown syntax in labels and percent-encodes each path segment, and the link, route, fragment and unreferenced-file checks cut fragment and query first and decode the path once, so an inventory with raw special characters reads as stale until refreshed; `--fragments` takes only a file, not a directory, as a page's runtime check, and its note says to run that check separately (T-1211; #464, #465, #466).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added
