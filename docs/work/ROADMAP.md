@@ -16,12 +16,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | 🟡 claimed |
 | T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | 🟡 claimed |
 | T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | 🟡 claimed |
+| T-1242 | [1242-stdin-hook-slow-on-long-commands](https://github.com/kimgranlund/nonoun-work/issues/577) | sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS | bug | L1 | P1 | none | ⏳ proposed |
 
 Closed: 1191 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 1
+  - T-1242 sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (1242-stdin-hook-slow-on-long-commands)
 - ready: 0
 - claimed: 11
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers), claimed by nonoun-author 2026-12-20
