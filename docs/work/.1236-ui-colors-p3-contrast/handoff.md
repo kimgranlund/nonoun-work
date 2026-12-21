@@ -3,7 +3,7 @@ id: T-1236
 issue: 571
 title: "design: a P3 screen with increased contrast falls back to plain dark colors"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -28,3 +28,15 @@ Found by T-1209's builder and confirmed 2026-12-20 on 1.0.76. With an empty requ
 
 ## Constraints
 Local checks only.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 0025869f8921
+- Changed: see commits
+- Commits: 4b489c4 T-1236: a contrast mode keeps its values on a P3 screen (#571); 9b2cb9f T-1236: record lane T-1236-t1236
+- Check: 1 Browser case (dark, contrast more, p3) reads the contrast value of every ramp variable, default C...: pass
+- Check: 2 Same case for the light pair and the `.contrast-more` class rules: pass
+- Check: 3 A control leaving one variable out of the contrast P3 block is reported by name: pass
+- Check: 4 `node plugins/design/skills/ui-colors/scripts/check.mjs` passes and `plugins/design/CHANGELOG.md`...: pass
+- Follow-up: note: dependents checked: python3 scripts/check-packaging.py PASS; node... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation: line. -> notes.md

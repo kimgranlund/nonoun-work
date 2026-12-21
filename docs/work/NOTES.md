@@ -1669,3 +1669,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: `release` with neither side claimed now exits 0 in the github store (was 1); the file store still refuses. Documented in work-items.md; confirm that is wanted.
 - note: UNVERIFIED on real GitHub (the constraint forbids it): the exact `Reference already exists` 422 text. If it differs, a held claim or id raises an error instead of reading as held.
 - note: `redck.py deviations` printed no `process deviation:` lines.
+
+## T-1236: design: a P3 screen with increased contrast falls back to plain dark colors (2026-12-20)
+
+- note: dependents checked: `python3 scripts/check-packaging.py` PASS; `node scripts/tokens.mjs --check` in ui-frameworks reports `tokens.css matches the sibling skills and the recipes`.
+- note: `redck.py deviations` printed no `process deviation:` line.
