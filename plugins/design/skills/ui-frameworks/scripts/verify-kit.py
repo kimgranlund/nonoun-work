@@ -249,8 +249,10 @@ SHADOW_READ = """(() => {
   return { look: { height: el.getBoundingClientRect().height, type: s.fontSize, scheme: s.colorScheme, face: s.backgroundColor, ink: s.color, radius: s.borderRadius },
     scale: s.getPropertyValue('--unit-scale-f'), global: document.styleSheets.length + document.adoptedStyleSheets.length };
 })()"""
-# Stylesheets inside a shadow root do not hold the page's load event back.
-SHADOW_WAIT = """(async () => { for (const host of document.querySelectorAll('*')) for (const link of host.shadowRoot?.querySelectorAll('link') ?? [])
+# Neither a module that fetches before it fills the shadow root nor a stylesheet inside one holds the page's load event back.
+SHADOW_WAIT = """(async () => { const drawn = () => [document, ...[...document.querySelectorAll('*')].map((el) => el.shadowRoot).filter(Boolean)].some((root) => root.querySelector('ui-button'));
+  for (const end = Date.now() + 5000; !drawn() && Date.now() < end;) await new Promise((done) => setTimeout(done, 20));
+  for (const host of document.querySelectorAll('*')) for (const link of host.shadowRoot?.querySelectorAll('link') ?? [])
   if (!link.sheet) await new Promise((done) => { link.onload = link.onerror = done; }); })()"""
 
 
