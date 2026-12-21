@@ -3,7 +3,7 @@ id: T-1196
 issue: 531
 title: "design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -91,3 +91,17 @@ Include status in `scripts/build.mjs` revision and document status changes and l
 Skill-relative paths refer to `plugins/design/skills/ship-digest`. Set `PW` to an existing local project with Playwright and cached Chromium. Keep the v1 payload, generated page-kit blocks, separate filing approval and period-wide deduplication. Use local files and mocked clipboard only.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 82ad8c39735f
+- Changed: see commits
+- Commits: 5f6aac2 T-1196: ship digest keeps counts, weekly dates and saved decisions accurate on rebuild; 06134c9 T-1196: record lane T-1196-t1196
+- Check: 432 distinguish known zero from unread Contents, partial mixed totals, ignoring unknown must fail: pass
+- Check: 433 Dec 18 and 19 dated on rows and clock, Dec 18 16:01, day headings compact, removing date must fail: pass
+- Check: 434 recover learning 1 once after A to B to A, newer answer, Discard and Clear, blind copying must fail: pass
+- Check: 435 passes with and without the fixture, 390 px fit, wrapping removal widens each theme, old token fails: pass
+- Check: 436 unchanged answers stay active, open to fixed recoverable with zero tickets and no entry until con...: pass
+- Check: 441 exit 1, v1.0.63 and T-1161 in stderr, no file, order and $4.13 kept, shared-issue tickets accepte...: pass
+- Follow-up: note: status entering the revision means every draft saved before this... -> notes.md
+- Follow-up: note: the sdlc fixture digest-2026-12-19.json cases only ran in the... -> notes.md

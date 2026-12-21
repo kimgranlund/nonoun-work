@@ -1545,3 +1545,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `redck.py deviations` printed nothing, so no red-checkpoint deviation applies.
 - note: `plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19` documents that a field re-asked under the same ids and texts still matches (the paste has no label or revision); SKILL.md tells the reader to raise the round.
+
+## T-1196: design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (2026-12-20)
+
+- note: status entering the revision means every draft saved before this change is set aside once at the first rebuild and offered for recovery (the builder reports this and the legacy-draft case is checked).
+- note: the sdlc fixture `digest-2026-12-19.json` cases only ran in the checkout, and the isolated run printed "skip fixture" as intended.
