@@ -10,7 +10,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1188 | [1188-sweep-s2-plan-validation](https://github.com/kimgranlund/nonoun-work/issues/523) | sdlc: S2 Validate plan completion, loop subjects and per-plan stop records | bug | L2 | P2 | none | 🟡 claimed |
 | T-1189 | [1189-sweep-s3-fleet-and-traces](https://github.com/kimgranlund/nonoun-work/issues/524) | sdlc: S3 Verify process identity and keep fleet and trace reports in scope | bug | L2 | P2 | none | 🔵 ready |
 | T-1190 | [1190-sweep-s4-handoff-paths](https://github.com/kimgranlund/nonoun-work/issues/525) | sdlc: S4 Validate full handoffs and resolve task paths for ask and dig | bug | L2 | P2 | none | 🔵 ready |
-| T-1191 | [1191-sweep-s5-executable-examples](https://github.com/kimgranlund/nonoun-work/issues/526) | sdlc: S5 Check anchor examples and verify release fixtures against installed behavior | bug | L2 | P2 | none | 🔵 ready |
+| T-1191 | [1191-sweep-s5-executable-examples](https://github.com/kimgranlund/nonoun-work/issues/526) | sdlc: S5 Check anchor examples and verify release fixtures against installed behavior | bug | L2 | P2 | none | 🟡 claimed |
 | T-1192 | [1192-sweep-s6-setup-and-preflight](https://github.com/kimgranlund/nonoun-work/issues/527) | sdlc: S6 Protect edited routes and reject incomplete Codex agent packages | bug | L2 | P2 | none | 🔵 ready |
 | T-1193 | [1193-sweep-s7-charter-links](https://github.com/kimgranlund/nonoun-work/issues/528) | sdlc: S7 Require valid reciprocal goal links for active KPIs | bug | L1 | P2 | none | 🔵 ready |
 | T-1194 | [1194-sweep-s8-report-replans](https://github.com/kimgranlund/nonoun-work/issues/529) | sdlc: S8 Include superseded runs in task report totals after replanning | bug | L1 | P2 | none | 🔵 ready |
@@ -52,10 +52,9 @@ Closed: 1146 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 38
+- ready: 37
   - T-1189 sdlc: S3 Verify process identity and keep fleet and trace reports in scope (1189-sweep-s3-fleet-and-traces)
   - T-1190 sdlc: S4 Validate full handoffs and resolve task paths for ask and dig (1190-sweep-s4-handoff-paths)
-  - T-1191 sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (1191-sweep-s5-executable-examples)
   - T-1192 sdlc: S6 Protect edited routes and reject incomplete Codex agent packages (1192-sweep-s6-setup-and-preflight)
   - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links)
   - T-1194 sdlc: S8 Include superseded runs in task report totals after replanning (1194-sweep-s8-report-replans)
@@ -91,10 +90,11 @@ Closed: 1146 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 3
+- claimed: 4
   - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup), claimed by nonoun-author 2026-12-20
   - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
   - T-1188 sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (1188-sweep-s2-plan-validation), claimed by nonoun-author 2026-12-20
+  - T-1191 sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (1191-sweep-s5-executable-examples), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1146
