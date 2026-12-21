@@ -1496,6 +1496,33 @@
    "request": "Compare three implementations of the select component."
   },
   {
+   "id": "design.ui-style-frames.p1",
+   "set": "positive",
+   "skill": "design:ui-style-frames",
+   "expected": [
+    "design:ui-style-frames"
+   ],
+   "request": "Make square portfolio tiles for these product screens. I need a still and a looping animation of each."
+  },
+  {
+   "id": "design.ui-style-frames.p2",
+   "set": "positive",
+   "skill": "design:ui-style-frames",
+   "expected": [
+    "design:ui-style-frames"
+   ],
+   "request": "Compose a sequence of style frames for our launch film from the dashboard and identity kit."
+  },
+  {
+   "id": "design.ui-style-frames.n1",
+   "set": "near-miss",
+   "skill": "design:ui-style-frames",
+   "expected": [
+    "design:ui-showcase-bento"
+   ],
+   "request": "Pack all our labeled components onto a single specimen sheet."
+  },
+  {
    "id": "design.wireframe-review.p1",
    "set": "positive",
    "skill": "design:wireframe-review",
