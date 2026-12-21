@@ -125,6 +125,7 @@ Decide the forms, what every output carries and how a stamp is checked and repla
 - Readiness: the stamp names the corpus's maturity stage, so a recipient knows what they hold.
 - A provenance record in every output: the kit and its version, the skill, form and flags, and the date. It is static data; the output never calls the kit.
 - Verify before ratify: per-form structure, no code in a pure skill form, the bundled server matching the kit's, the provenance record present and matching the kit's version. Verify's selftest has negative controls.
+- Consumer visibility: verify also reads the output as its consumer does and fails on private material or a citation that does not resolve there. A finding resting on a private source ships with an approved public surrogate or an authorized redacted citation, or its handoff is blocked; the maintainer trace stays intact. Repeat after every re-stamp ([consumer visibility](references/stamping-and-hosts.md#consumer-visibility)).
 - Supersede after stamping: a changed corpus is re-stamped with a new version; a shipped stamp is never edited.
 
 Produces: the stamp skill and the stamp script with `verify` and `selftest`. Details: [stamping and hosts](references/stamping-and-hosts.md).
