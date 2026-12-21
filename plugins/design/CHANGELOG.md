@@ -8,6 +8,12 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 - `ui-style-frames`: silent loops for the six wide Element Capture artworks, and all twelve Element Capture portfolio boards as stills and loops in wide and square formats. The plugin download grows from 62 MB to 115 MB.
 
+### Fixed
+
+- `fill-worksheet`: Edit on a text with Windows line endings checks the text the reader sees, so an untouched edit no longer breaks a length limit it meets (T-1245, #584, #579).
+- `fill-worksheet`: an edited or completed answer keeps its dictionary references when the source uses Windows line endings; an approved value is still copied exactly (T-1245, #584, #578).
+- `fill-worksheet`: picking a dictionary name with a Windows line ending leaves the caret right after the name (T-1245, #584, #582).
+
 ## [0.19.0] - 2026-12-21
 
 ### Added

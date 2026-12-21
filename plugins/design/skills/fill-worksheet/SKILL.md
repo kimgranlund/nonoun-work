@@ -48,7 +48,9 @@ written back) comes in through the spec or stays in the project. The schema is t
 - `input` sets the size of a field's editor, apart from its `kind`: `short` is one line, `long` starts at four lines
   and grows with its text, for an answer of a paragraph. Without it a fact gets one line and a copy field two rows.
   `placeholder` is a hint in the empty editor, such as `YYYY`. A text with line breaks (an option's, a saved answer's)
-  keeps them in a one-line field: that answer is edited in a textarea.
+  keeps them in a one-line field: that answer is edited in a textarea. The reader's own text always has LF line
+  breaks, and its checks count them as one character each; an approved value and the `text` in `refs` keep the
+  source's own (CRLF too).
 - The page shows the smallest maximum that applies to a field, its `maxLength` or a `length` rule's, beside the label
   as "≤ 80". A longer answer is still taken and shows what it breaks. The kind (Fact or Copy) is the builder's term
   and stays hidden unless the spec sets `showKind: true` at its root (default false).
