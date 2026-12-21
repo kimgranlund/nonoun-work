@@ -43,7 +43,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1232 | [1232-loop-lint-bare-role-words](https://github.com/kimgranlund/nonoun-work/issues/567) | bug: sdlc: the loop lint flags a prompt for naming a role | bug | L1 | P3 | none | ⏳ proposed |
 | T-1233 | [1233-check-jobs-for-orphan-suites](https://github.com/kimgranlund/nonoun-work/issues/568) | chore: sdlc: run the packaging check and two orphan selftests in check.sh | chore | L1 | P2 | none | ⏳ proposed |
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
-| T-1235 | [1235-digest-running-ci-seconds](1235-digest-running-ci-seconds/handoff.md) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
+| T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
 Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
 
