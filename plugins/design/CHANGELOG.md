@@ -10,6 +10,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Fixed
 
+- `ship-digest`: a digest with a CI run in progress (null `conclusion` and `finished_at`) validates and builds; the tiles, clock, job times and links say "still running", and the CI wall time counts only finished runs (T-1252, #592).
 - `fill-worksheet`: that title follows its button through a scroll instead of closing, so it stays readable when Tab scrolls the index; once dismissed, a scroll does not reopen it (T-1246, #583, #585).
 - `fill-worksheet`: in the by-item index the full title of a cut item stays inside the window on hover and focus, near the bottom edge too (T-1246, #581, #585).
 - `fill-worksheet`: in the by-item view a selected record whose title is one long word wraps across lines at 360 px and no longer widens the page (T-1247, #586, #581).

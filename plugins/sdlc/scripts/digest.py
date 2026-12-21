@@ -16,7 +16,8 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    Contents table (Ticket and Source columns)
   releases[].ci    `gh run list --branch <tag>` picks the run, `gh run view <id> --json` fills it; job seconds
                    are completedAt - startedAt, finished_at the last job's completedAt; a job with no completedAt
-                   (gh's 0001-01-01 for one still running) has null seconds and leaves finished_at null
+                   (gh's 0001-01-01 for one still running) has null seconds and leaves finished_at null;
+                   conclusion is null while the run is going
   local_checks[]   the report's Verification table: name (Check), result (Result, verbatim), seconds (the one
                    `<n> s` in the result), sha (the first backticked hex)
   tickets[]        every ticket of those releases: the handoff (<work root>/[.]<n>-<slug>/handoff.md) gives
@@ -54,7 +55,7 @@ Exit 0 printed, 2 usage. Standard library only.
 import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import order, roots  # same scripts/ dir: records dir rule, state and work root
+import order, results, roots  # same scripts/ dir: records dir rule, the checked verdict, state and work root
 
 TAG = re.compile(r'^v(\d+\.\d+\.\d+)$')
 TICKET = re.compile(r'\bT-(\d{3,5})\b')
@@ -382,9 +383,9 @@ def from_verifiers(repo, main, tids, folders, tops, unknown):
             rows.append(r)
         seen = []
         for r in rows:
-            text = read(os.path.join(rec, r['file'])) if r.get('file') else None
-            m = re.search(r'^## Verdict\s*\n+\s*(\w+)', text or '', re.M)
-            seen.append((r, text, m.group(1).lower() if m else None))
+            path = os.path.join(rec, r['file']) if r.get('file') else None
+            # T-1252: a pass its own Criteria contradict reads invalid, as every pipeline decision reads it
+            seen.append((r, read(path) if path else None, results.checked_verdict(path) if path else None))
         for i, (r, text, verdict) in enumerate(seen):
             if verdict != 'fail' or not any(v == 'pass' for _, _, v in seen[i + 1:]):
                 continue
@@ -798,7 +799,7 @@ FIELDS = {
     'repo': {'name': str, 'url': (str, type(None))},
     'release': {'version': str, 'tag': str, 'tagged_at': str, 'commit': str, 'report_url': (str, type(None)),
                 'plugins': list, 'tickets': list, 'ci': (dict, type(None)), 'local_checks': list},
-    'ci': {'run_id': int, 'url': str, 'conclusion': str, 'started_at': str, 'finished_at': str, 'jobs': list},
+    'ci': {'run_id': int, 'url': str, 'conclusion': (str, type(None)), 'started_at': str, 'finished_at': (str, type(None)), 'jobs': list},
     'job': {'name': str, 'seconds': (int, type(None)), 'conclusion': (str, type(None))},
     'local_check': {'name': str, 'result': str, 'seconds': (float, type(None)), 'sha': (str, type(None))},
     'ticket': {'id': str, 'title': (str, type(None)), 'plugin': (str, type(None)), 'issues': list, 'merge_sha': (str, type(None)),
@@ -1105,6 +1106,14 @@ def selftest(fixture=None):
         check('(h2) a job gh reports with a zero completedAt is unknown: seconds and finished_at null and named, never a negative number',
               [j['seconds'] for j in rc.get('jobs', [])] == [120, None] and rc.get('finished_at') is None
               and {'releases[v1.0.2].ci.jobs[1].seconds', 'releases[v1.0.2].ci.finished_at'} <= set(rn['unknown']), (rc, rn['unknown']))
+        with open(run_gh, 'w', encoding='utf-8') as f:  # T-1252: the whole run is going, so gh gives it an empty conclusion
+            f.write(FAKE_GH.replace('"completedAt": "2026-01-05T13:05:00Z", "conclusion": "success"', '"completedAt": "0001-01-01T00:00:00Z", "conclusion": ""')
+                    .replace('"conclusion": "success", "startedAt": "2026-01-05T13:00:05Z", "attempt"', '"conclusion": "", "startedAt": "2026-01-05T13:00:05Z", "attempt"'))
+        gn = collect(top, day1, day1, gh=run_gh, tz=utc)
+        gc = (gn['releases'][0] if gn['releases'] else {}).get('ci') or {}
+        check('(h3) a CI run in progress has null conclusion and finished_at and still has the contract shape and validates',
+              gc.get('run_id') == 77 and gc.get('conclusion', 0) is None and gc.get('finished_at', 0) is None
+              and not shape_errors(gn) and not contract_errors(gn), (gc, shape_errors(gn), contract_errors(gn)))
         lc = r.get('local_checks') or []
         check('(i) local checks from the Verification table: seconds and sha read, absent ones unknown',
               len(lc) == 2 and lc[0]['seconds'] == 471.0 and lc[0]['sha'] == 'abcdef123' and lc[1]['seconds'] is None
@@ -1182,6 +1191,14 @@ def selftest(fixture=None):
               and 'results were not posted yet' in got[0]['observation'], got)
         got = resumed({'ts': '2026-01-05T09:00:00Z', 'role': 'verifier', 'level': 'L1', 'file': 'verifier-L1.md'})
         check('(t1c) negative control: the same pass row with no earlier_fails yields no learning', got == [], got)
+
+        # T-1252: a later pass its own Criteria contradict is no pass, so the fail was not resolved
+        for body, n in (('- #1 a: fail. Evidence: x\n', 0), ('- #1 a: pass. Evidence: x\n', 1)):
+            with open(os.path.join(rdir, 'verifier-L1.md'), 'w', encoding='utf-8') as f:
+                f.write('## Verdict\npass\n\n## Criteria\n' + body)
+            got = resumed({'ts': '2026-01-05T09:00:00Z', 'role': 'verifier', 'level': 'L1', 'file': 'verifier-L1.md',
+                           'earlier_fails': [{'file': 'verifier-L1-fail-1.md', 'ts': '2026-01-05T08:50:00Z'}]})
+            check('(t1d) a fail then a pass whose criterion reads %s: %d learning(s)' % (body.split(': ')[1].split('.')[0], n), len(got) == n, got)
 
         check('(t8) a downgraded fix: a closed issue with no ticket id is mitigated, not fixed',
               (iss.get('24') or {}).get('status') == 'mitigated', iss.get('24'))

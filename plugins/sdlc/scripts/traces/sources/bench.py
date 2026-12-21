@@ -6,7 +6,7 @@ or the result dir itself when it holds its records in place; the `runtime` name 
   median_cost_per_passed_step  the median step cost over counted steps, or None when no step
                                counts or the results dir is missing;
   steps   the (result dir, step n, cost) tuples that counted: a step counts when its newest
-          verifier (order.newest) has verdict pass (steps.verdict_or_none); its cost is the sum
+          verifier (order.newest) has verdict pass (results.checked_verdict); its cost is the sum
           of cost_usd over that step dir's runs.jsonl;
   hidden  {result dir: the hidden_check: value of its grade.md, or None}.
 default_bench_dir() follows scripts/bench-dir.sh: $SDLC_BENCH_DIR, else <git toplevel>/bench
@@ -69,7 +69,7 @@ def baseline(bench_dir):
                 found.append((int(m.group(1)), sdir))
         for n, sdir in sorted(found):
             v = order.newest(sdir, 'verifier')
-            if v and steps.verdict_or_none(v) == 'pass':
+            if v and steps.results.checked_verdict(v) == 'pass':
                 out['steps'].append((rdir, n, _cost(sdir)))
     if out['steps']:
         out['median_cost_per_passed_step'] = statistics.median(c for _, _, c in out['steps'])

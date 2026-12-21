@@ -22,8 +22,9 @@ whole day; an ISO instant is exact; no bound counts every row). Closed state and
                   round 1); the rest are docs-only skips and the L1 default (no verifier)
   first_pass      verified tickets whose lowest-numbered round has Verdict pass
   ended_pass      verified tickets whose highest-numbered round has Verdict pass
+                  (both: a pass the result's own Criteria contradict is no pass, results.checked_verdict)
   multi_round     verified tickets with two or more rounds
-  closed_no_pass  closed verified tickets whose highest round is not a pass (inherited, deferred, superseded)
+  closed_no_pass  closed verified tickets whose highest round is not a pass (inherited, invalid, deferred, superseded)
   gate_tests_only tickets whose skips.md holds `reason: tests-gate diff against`, the skip line `tickets.py close`
                   writes for a ticket closed on the tests-gate class with no verifier (T-0496)
   gate_verifier   tickets with at least one verifier round (the verified condition)
@@ -40,6 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fleet_collect as fc  # noqa: E402
 import order  # noqa: E402
+import results  # noqa: E402
 
 VERIFIER_RE = re.compile(r'verifier-L([1-5])(?:-(\d+))?\.md')
 CLOSED_STATUS = ('done', 'dropped')
@@ -50,17 +52,10 @@ COUNTS = ('tickets', 'closed', 'open', 'open_done', 'verified', 'first_pass', 'e
 TESTS_GATE_SKIP = 'reason: tests-gate diff against'
 
 
-def verdict_of(text):
-    """The first non-blank line under `## Verdict`, lowercased and cut to its first word, else ''."""
-    inside = False
-    for line in text.splitlines():
-        if line.startswith('## '):
-            inside = line.rstrip() == '## Verdict'
-            continue
-        if inside and line.strip():
-            words = line.strip().lower().split()
-            return words[0] if words else ''
-    return ''
+def verdict_of(path):
+    """The verdict the pipeline acts on (results.checked_verdict): pass, fail, inherited, or invalid for a pass its own
+    Criteria contradict (T-1252); '' when there is none. A result without a header reads the same way."""
+    return results.checked_verdict(path) or ''
 
 
 def round_verdicts(folder, round_key=None, records=None):
@@ -83,7 +78,7 @@ def round_verdicts(folder, round_key=None, records=None):
         files.sort(key=lambda f: round_key(f[2]))
     else:
         files.sort()
-    return [(rnd, verdict_of(fc.read_text(os.path.join(folder, n)))) for rnd, _lvl, n in files]
+    return [(rnd, verdict_of(os.path.join(folder, n))) for rnd, _lvl, n in files]
 
 
 def is_closed(folder, key):
@@ -291,7 +286,7 @@ def selftest():
         return json.dumps(d) + '\n'
 
     def verdict(v):
-        return '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\n%s\n\n## Criteria\n- 1. ok\n' % v
+        return '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\n%s\n\n## Criteria\n- #1 a: pass. Evidence: ok\n' % v
 
     with tempfile.TemporaryDirectory() as tmp:
         repo = os.path.join(tmp, 'repo')
@@ -353,7 +348,20 @@ def selftest():
         status_only = repo_stats(repo, window, closed_fn=lambda folder, k: handoff_done(folder, k))
         case('control hidden closed folder', (status_only['closed'], status_only['closed_no_pass']), (1, 0))
         case('control duplicate rows', repo_stats(repo, window, dedupe=False)['cost']['runs'], 7)
-        case('verdict first word', verdict_of(verdict('inherited red: t1')), 'inherited')
+        # T-1252: a pass its own Criteria contradict or leave unparsed is no pass; a headerless result reads by the same rule.
+        vf = os.path.join(tmp, 'v.md')
+
+        def read_as(text):
+            write(vf, text)
+            return verdict_of(vf)
+        bare = verdict('pass').split('\n', 1)[1]
+        case('verdict tokens', [read_as(t) for t in (
+            verdict('inherited red: t1'), verdict('pass'), verdict('pass').replace('a: pass', 'a: fail'), bare,
+            '## Verdict\npass\n', '## Verdict\nfail\n', 'no verdict\n')],
+             ['inherited', 'pass', 'invalid', 'pass', 'pass', 'fail', ''])
+        write(os.path.join(sd, '.0002-b', 'verifier-L3.md'), verdict('pass').replace('a: pass', 'a: fail'))
+        bad = repo_stats(repo, window)
+        case('contradicted pass not counted', (bad['verified'], bad['first_pass'], bad['ended_pass'], bad['closed_no_pass']), (4, 1, 1, 2))
         case('cli no arguments', main([]), 2)
         case('cli missing repo', main(['stats', os.path.join(tmp, 'nope')]), 2)
         case('cli bad date', main(['stats', repo, '--since', 'soon']), 2)
