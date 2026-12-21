@@ -7,6 +7,8 @@ description: Draw, audit and document custom UI icon families and Apple app icon
 
 Start with the reader’s task and the smallest real placement. Use the project’s approved family, then role, size, state and documented exception. For a new family, mark assumptions and propose a reference row before extending the set.
 
+**Draw new UI icons on a [32 × 32 construction grid](references/grid-and-size.md#default-grid).** Start at (0, 0) with a 32-unit square and step 1. Keep that grid across detail tiers. Fit the ink to each actual size. Preserve existing family contracts and platform app icon templates.
+
 ## Read one route first
 
 Choose the narrowest match. Follow another link only for a missing decision. Stop when you can answer or verify the request. For a review, report findings without editing the product.
@@ -14,7 +16,7 @@ Choose the narrowest match. Follow another link only for a missing decision. Sto
 | Task | Start here | Retrieve if needed |
 |---|---|---|
 | Add or audit a glyph | [Workflow](references/workflow.md) | [Drawing brief](references/brief.template.md) |
-| Define a kit, style, projection, angles, motion or axes | [Family and taxonomy](references/family.md) | [Blank record](references/family.template.json) · [Worked record](references/noise-icons/family.example.json) |
+| Define a kit, style, projection, angles, motion or axes | [Family and taxonomy](references/family.md) | [Starter record](references/family.template.json) · [Worked record](references/noise-icons/family.example.json) |
 | Fit type, curves, [stroke junctions](references/drawing.md#stroke-junctions), counters, weight or pixels | [Drawing](references/drawing.md) | [Size a master](references/drawing.md#size-a-master-for-a-real-slot) |
 | Choose detail, grid, keylines or size boundaries | [Grid and optical size](references/grid-and-size.md) | [Eight radio drawings](references/radio.svg) · run `node scripts/grid-study.mjs > /tmp/radio.html` |
 | Draw an Apple app icon | [Platform canvas, masks, layers and delivery](references/apple-app-icons.md) | [Native Icon Composer exports](references/apple-app-icons.md#native-exports-from-icon-composer) |

@@ -19,6 +19,8 @@ The v2 size review covered 32 drawings. **24 changed and eight retained their pr
 
 Compare outlines at 24 CSS px on a 256-unit square. A 16-unit base stroke gives 1.5 px. Round caps and joins are part of the drawing. The step is 16 units. Centred keylines in source units are 160 × 160 for actions, 192 × 192 for squares, diameter 216 for rings, 224 × 160 for wide forms, 160 × 224 for tall forms and 192 × 160 for transport. Inspect overshoots against neighbours.
 
+For a [32 × 32 construction overlay](../grid-and-size.md#default-grid), divide the 256-unit measurements by eight. The centred guides become action 20 × 20, square 24 × 24, circle Ø27, wide 28 × 20, tall 20 × 28 and transport 24 × 20. The base stroke spans two cells. Keep the original artwork, 24 px comparison and slot overrides when proofing the registry.
+
 | Real use | Weight or edge decision | What to look for |
 |---|---|---|
 | Caret at 11 px | 23.2727 units give about 1 px. The base stroke gave 0.6875 px. | Centre the drawing in the 20 px slot. Let the native Select own the open-state turn. |

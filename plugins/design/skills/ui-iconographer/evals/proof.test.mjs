@@ -51,6 +51,37 @@ test('turns reflect anchors and handles together, trial isolates one variable', 
   assert.deepEqual([...stdout.matchAll(/<h2>(.*?)<\/h2>/g)].map(m=>m[1]),['redo','undo'])
 })
 
+test('a fresh drawing inherits the 32-cell starter grid and keeps its actual slot', t => {
+  const { defaults } = JSON.parse(readFileSync(join(skill, 'references/family.template.json')))
+  assert.deepEqual(defaults.box, [32, 32])
+  assert.deepEqual(defaults.origin, [0, 0])
+  assert.deepEqual(defaults.cells, [32, 32])
+  assert.equal(defaults.step, 1)
+  assert.equal(defaults.sizing.referencePx, 32)
+  const drawing = { id:'a', size:16, paths:[{d:'M5 16H27',stroke:2}] }
+  const result = render(fixture(t,[drawing]))
+  const [native,,,,guide] = views(result)
+  assert.match(native,/viewBox="0 0 32 32" width="16" height="16"/)
+  assert.match(result.stdout,/Reference · 32 × 32 CSS px/)
+  assert.match(result.stdout,/2 units → 1 px/)
+  assert.equal(guide.match(/<line /g).length, 66 + 2)
+  const rows = JSON.parse(gridStudy('--json'))
+  for (const tier of rows.slice(0,5)) assert.equal(tier.master, defaults.box[0])
+})
+
+test('a 32-cell overlay leaves source coordinates and resolved ink intact', t => {
+  for (const side of [16,256]) {
+    const path = fixture(t,[{id:'a',box:[side,side],step:side/16,size:11,
+      paths:[{d:'M2 3L8 8',stroke:side/16,nativeStroke:side/11}]}])
+    const base = views(render(path))
+    const trial = views(render(path,'--grid','32'))
+    assert.equal(base[4].match(/<line /g).length, 34 + 2)
+    assert.equal(trial[4].match(/<line /g).length, 66 + 2)
+    for (const i of [0,1,2,3,5]) assert.equal(trial[i],base[i])
+    for (const grid of ['0','3.5','129','bad']) assert.notEqual(render(path,'--grid',grid).status,0)
+  }
+})
+
 test('other families retain their dimensions, strokes, fills and text', t => {
   const icon={id:'A & B',box:[10,12],step:1,size:24,note:'<script>',paths:[
     {d:'M1 5h8v7H1z'},{d:'M3 5V3H7V5',stroke:1.6,cap:'butt',join:'miter'}
@@ -193,7 +224,7 @@ test('eight radio tiers resolve to the documented grids, keylines and sizes', ()
   const rows = JSON.parse(gridStudy('--json'))
   const guide = readFileSync(join(skill, 'references/grid-and-size.md'), 'utf8')
   assert.deepEqual(rows.map(t => t.px), [8, 12, 16, 24, 32, 64, 128, 256])
-  assert.deepEqual(rows.map(t => t.cells), [8, 16, 16, 32, 64, 64, 128, 256])
+  assert.deepEqual(rows.map(t => t.cells), [32, 32, 32, 32, 32, 64, 128, 256])
   for (const { name, cells, master, step, px, cabinet } of rows) {
     assert.equal(cells * step, master)
     assert.ok(guide.includes(`| ${name} | ${cells} × ${cells} | ${master} × ${master} | ${step} | ${px} |`), name)

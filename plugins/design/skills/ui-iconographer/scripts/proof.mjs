@@ -15,20 +15,25 @@ function tuples(values, count) {
   return values
 }
 
-function keyline(guide, w, h) {
+function keyline(guide, w, h, zoom) {
   if (!guide) return ''
   const {shape, width, height} = guide
   requireValue(positive(width) && positive(height) && ['ellipse','rect'].includes(shape), 'Invalid keyline')
   const mark = shape === 'ellipse'
     ? `<ellipse cx="${w/2}" cy="${h/2}" rx="${width/2}" ry="${height/2}"/>`
     : `<rect x="${(w-width)/2}" y="${(h-height)/2}" width="${width}" height="${height}"/>`
-  return `<g stroke="#58748e" stroke-dasharray="3 3">${mark}</g>`
+  return `<g stroke="#58748e" stroke-dasharray="${3/zoom}">${mark}</g>`
 }
 
-function specimen({ id, box, size: target, step, paths, dots = [], guides = {}, note = '', group = '' }, reference, size = target) {
-  requireValue(Array.isArray(box) && box.length === 2 && box.every(positive) && positive(target) && positive(size) &&
-    positive(step) && Math.max(...box) / step <= 128, 'Invalid dimensions or grid for ' + id)
+function specimen({ id, box = [32,32], size: target, step, paths, dots = [], guides = {}, note = '', group = '' }, reference, size = target, gridCells) {
+  requireValue(Array.isArray(box) && box.length === 2 && box.every(positive) && positive(target) && positive(size), 'Invalid dimensions or grid for ' + id)
   const [w, h] = box
+  if (step === undefined && w === h) step = w / 32
+  requireValue(positive(step) && Math.max(w,h) / step <= 128, 'Invalid grid for ' + id)
+  if (gridCells !== undefined) {
+    requireValue(w === h, 'A square grid overlay needs a square box for ' + id)
+    step = w / gridCells
+  }
   const zoom = 184 / Math.max(w, h)
   requireValue(Array.isArray(paths) && paths.length, 'Missing paths for ' + id)
   // Reference and reused sizes keep the base stroke. Enlarge the selected specimen unchanged.
@@ -53,11 +58,12 @@ function specimen({ id, box, size: target, step, paths, dots = [], guides = {}, 
   const dot = (x,y,r) => `<circle cx="${x}" cy="${y}" r="${r / zoom}"/>`
   const axes = [line([w/2,0,w/2,h]),line([0,h/2,w,h/2])]
   const grid = []
-  for (let i = 0; i <= w / step; i++) grid.push(line([i*step,0,i*step,h]))
-  for (let i = 0; i <= h / step; i++) grid.push(line([0,i*step,w,i*step]))
+  const cols = gridCells ?? w / step, rows = gridCells ?? h / step
+  for (let i = 0; i <= cols; i++) grid.push(line([i*step,0,i*step,h]))
+  for (let i = 0; i <= rows; i++) grid.push(line([0,i*step,w,i*step]))
   const guidesSVG = `<g fill="none" stroke-width="${1/zoom}">
     <g stroke="#deded9">${grid.join('')}</g><g stroke="#a1acb7">${axes.join('')}</g>
-    ${keyline(guides.keyline,w,h)}
+    ${keyline(guides.keyline,w,h,zoom)}
     <g opacity=".8">${ink}</g>
     <g stroke="#da460b" fill="#fff">${tuples(guides.handles ?? [], 4).map(p => line(p)+dot(p[2],p[3],2)).join('')}</g>
     <g stroke="#2365bc" fill="#fff">${tuples(guides.radii ?? [], 4).map(p => line(p)+dot(p[0],p[1],2)).join('')}
@@ -76,9 +82,9 @@ function specimen({ id, box, size: target, step, paths, dots = [], guides = {}, 
   const caption = note && size !== target ? `Target note (${target} px) · ${note}` : note
   const html = `<article><small>${escape(group)}</small><h2>${escape(id)}</h2>
     ${pair(ink, size, size === target ? 'Target' : 'Reuse')}
-    ${reference ? pair(draw(false), reference, 'Reference') : ''}
+    ${pair(draw(false), reference, 'Reference')}
     <div class="pair large"><div>${svg(guidesSVG,zoom)}</div><div>${svg(ink,zoom)}</div></div>
-    <p>${w} × ${h} · grid ${step} · ${[...new Set(styles)].join(' + ')}</p>${escape(caption)}</article>`
+    <p>${w} × ${h} units · ${+cols.toFixed(3)} × ${+rows.toFixed(3)} cells · step ${+step.toFixed(4)}<br> ${[...new Set(styles)].join(' + ')}</p>${escape(caption)}</article>`
   return { html, ink, svg, zoom, box, size }
 }
 
@@ -93,13 +99,16 @@ function compare([a, b], ids) {
 }
 
 const { positionals: [input, ...ids], values } = parseArgs({
-  allowPositionals:true, options:{ overlay:{type:'boolean'}, size:{type:'string'} }
+  allowPositionals:true, options:{ overlay:{type:'boolean'}, size:{type:'string'}, grid:{type:'string'} }
 })
-requireValue(input, 'Usage: node scripts/proof.mjs [--overlay] [--size px] drawings.json [id ...] > proof.html')
+requireValue(input, 'Usage: node scripts/proof.mjs [--overlay] [--size px] [--grid cells] drawings.json [id ...] > proof.html')
 const data = JSON.parse(readFileSync(input, 'utf8'))
-const { title, icons, credit, referencePx } = data.name === 'NOISE Markings' ? fromMarkings(data) : data
+const { title, icons, credit, referencePx = 32 } = data.name === 'NOISE Markings' ? fromMarkings(data) : data
 const size = values.size === undefined ? undefined : Number(values.size)
-requireValue(referencePx === undefined || positive(referencePx), 'Invalid reference size')
+const gridCells = values.grid === undefined ? undefined : Number(values.grid)
+requireValue(gridCells === undefined || (Number.isInteger(gridCells) && gridCells > 0 && gridCells <= 128),
+  'Expected a grid of 1 to 128 cells')
+requireValue(positive(referencePx), 'Invalid reference size')
 requireValue(typeof title === 'string' && Array.isArray(icons) && icons.length, 'Expected title and icons')
 const byId = new Map()
 for (const icon of icons) {
@@ -109,7 +118,7 @@ for (const icon of icons) {
 const selection = ids.length ? ids : [...byId.keys()]
 const proofs = selection.map(id => {
   requireValue(byId.has(id), 'Unknown ID ' + id)
-  return specimen(byId.get(id), referencePx, size)
+  return specimen(byId.get(id), referencePx, size, gridCells)
 })
 const rows = proofs.map(p => p.html)
 if (values.overlay) rows.push(compare(proofs,ids))

@@ -23,7 +23,7 @@ For each step up in detail, name the information gained. A connection might prog
 
 ## 2 · Calibrate a reference row
 
-Choose accepted examples of a flat, round, diagonal, open curve, crowded counter and solid. Include a troublesome pair. Pin source revisions and comparable use sizes. When starting fresh, make this test row first and label it provisional. Compare it against real type and controls in both polarities. Capture the geometric box, slot, ink bounds and target independently. Fix the raster origin to the same device-pixel phase for controlled tests, then check actual layout origins in the product.
+For a new UI family start with the [32 × 32 grid](grid-and-size.md#default-grid). For an established family copy its measured defaults into the starter record. Choose accepted examples of a flat, round, diagonal, open curve, crowded counter and solid. Include a troublesome pair. Pin source revisions and comparable use sizes. When starting fresh, make this test row first and label it provisional. Compare it against real type and controls in both polarities. Capture the geometric box, slot, ink bounds and target independently. Fix the raster origin to the same device-pixel phase for controlled tests, then check actual layout origins in the product.
 
 ## Keylines, angles and projection
 

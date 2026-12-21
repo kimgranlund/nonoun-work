@@ -11,11 +11,11 @@ const pen = (d, w, c) => `<path d="${d}" stroke="${c}" stroke-width="${w}" strok
 
 // Each keyline bounds the main cabinet, excluding antenna, feet and scenery.
 export const tiers = [
-  ['Micro symbol', 8, 256, 8, [0, 3, 8, 5], 'Keep the antenna and one open speaker. Check the diagonal still meets the box.'],
-  ['Symbol', 16, 256, 12, [1, 4, 10, 7], 'Add a tuning slit. Keep a full pixel of ink between the slit and the speaker.'],
-  ['Glyph', 16, 256, 16, [1, 5, 14, 10], 'Open the case into an outline. Keep the tuning mark and dial separate.'],
-  ['Icon', 32, 256, 24, [2, 8, 20, 14], 'Separate the band and dial. Balance a round speaker against straight slots.'],
-  ['Detailed icon', 64, 256, 32, [2, 10, 28, 20], 'Cut the grille into slots and add feet. Keep the smallest gap clear at 1×.'],
+  ['Micro symbol', 32, 32, 8, [0, 3, 8, 5], 'Keep the antenna and one open speaker. Check the diagonal still meets the box.'],
+  ['Symbol', 32, 32, 12, [1, 4, 10, 7], 'Add a tuning slit. Keep a full pixel of ink between the slit and the speaker.'],
+  ['Glyph', 32, 32, 16, [1, 5, 14, 10], 'Open the case into an outline. Keep the tuning mark and dial separate.'],
+  ['Icon', 32, 32, 24, [2, 8, 20, 14], 'Separate the band and dial. Balance a round speaker against straight slots.'],
+  ['Detailed icon', 32, 32, 32, [2, 10, 28, 20], 'Cut the grille into slots and add feet. Keep the smallest gap clear at 1×.'],
   ['Pictogram', 64, 512, 64, [4, 20, 56, 38], 'Group perforations under one circular contour. The red cabinet carries the silhouette.'],
   ['Spot illustration', 128, 1024, 128, [10, 46, 99, 68], 'Turn the cabinet to show its depth. Use the shadow to seat it and arcs to suggest reception.'],
   ['Editorial illustration', 256, 2048, 256, [28, 111, 166, 114], 'Place the receiver in a city at dusk. Follow the antenna back to the broadcast tower.']
@@ -189,7 +189,7 @@ article .item{border-top:1px solid #c7c5bd;padding:7px 0}
 <main>
 <header><small>UI Iconographer &nbsp; / &nbsp; Study 01</small><div class="tools"><a href="#proof">construction</a><a href="#fit">pixel fit</a><a href="#app">app icons</a></div></header>
 <h1>One radio, eight drawings</h1>
-<p>Follow the antenna, the speaker and the tuning dial. Select a drawing to inspect its grid or switch to actual size at 100% browser zoom.</p>
+<p>The first five drawings share a 32 × 32 grid. Follow the antenna, speaker and tuning dial as the size changes. Select a drawing to inspect its grid or switch to actual size at 100% browser zoom.</p>
 <div class="bar"><small>01 &nbsp; / &nbsp; Detail tiers</small><div class="tools"><button id="common" aria-pressed="true">equal boxes</button><button id="actual" aria-pressed="false">actual size</button></div></div>
 <div class="cards">${repeat(8, i => {
     const t = tiers[i]
@@ -206,7 +206,7 @@ article .item{border-top:1px solid #c7c5bd;padding:7px 0}
     return `<article ${i === 3 ? '' : 'hidden'} id="tier-${i + 1}"><div class="inspector">
 <div class="board">${specimen(i, 480, true)}</div>
 <div><small>${number(i)} &nbsp; / &nbsp; ${t.px} CSS px</small><h2>${t.name}</h2><p>${t.note}</p>
-<div class="meta">${[['master', t.master + ' × ' + t.master + ' units'], ['grid', t.cells + ' × ' + t.cells + ' cells'], ['step', t.step + ' units'], ['one cell', t.px / t.cells + ' CSS px'], ['cabinet · x y w h', t.cabinet.join(' ') + ' px']].map(([k, v]) => '<div class="item">' + k + '<span>' + v + '</span></div>').join('')}</div>
+<div class="meta">${[['master', t.master + ' × ' + t.master + ' units'], ['grid', t.cells + ' × ' + t.cells + ' cells'], ['step', t.step + (t.step === 1 ? ' unit' : ' units')], ['one cell', t.px / t.cells + ' CSS px'], ['cabinet · x y w h', t.cabinet.join(' ') + ' px']].map(([k, v]) => '<div class="item">' + k + '<span>' + v + '</span></div>').join('')}</div>
 <div class="native">${specimen(i, t.px)}</div><div class="native dark">${specimen(i, t.px)}</div>
 <small>actual size · light / dark</small></div></div></article>`
   })}</div></section>

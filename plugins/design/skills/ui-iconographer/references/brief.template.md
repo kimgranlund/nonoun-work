@@ -11,7 +11,7 @@ Use one brief per meaning. Link the project record, keep only applicable fields 
 ## Inherited decisions
 
 - Choose [detail level], [mark], [colour and layer order], [projection], [composition] and [material].
-- Record [master width × height, cells per axis, step, origin], [keyline bounds], [angles and pivot] and [optical deltas]. Preserve [stem or solid weight, terminals, joins, radii and tangents].
+- Start with [32 × 32 cells](grid-and-size.md#default-grid) for new UI icons. Record [master width × height, cells per axis, step, origin and reason for any exception], [keyline bounds], [angles and pivot] and [optical deltas]. Preserve [stem or solid weight, terminals, joins, radii and tangents].
 - Compare at [common reference size], [intended drawing size] and [other uses]. Record [base and fitted stroke in source units], [effective CSS width], [dot radius] and [fill exceptions]. Name the fallback when the same icon moves to another slot.
 - Leave [minimum counter, aperture and sidebearings]. Apply [optical adjustments by size and polarity].
 - Test [smallest distinguishing cue] at [size boundary and adjacent sizes, DPR, background and placement]. Document [which details change and why]. For an app icon include [platform template, unmasked layers, appearance and motion checks].

@@ -4,7 +4,7 @@
 
 1. Find the consuming controls, typography, token definitions, existing SVGs, sprites, masks and icon fonts. Trace any generators. Record each slot's rendered dimensions, alignment, colour inheritance, accessible name and relevant states. Respect existing licences and attribution.
 2. Write a one-line brief per missing meaning. Name the action, the object or gesture that suggests it, and its nearest likely confusion. Check the user's terminology and the actual domain object. Distinguish a verb such as rewind from a destination such as previous track. Keep familiar conventions where they improve recognition.
-3. Take the project's viewBox, cap, join, stroke, corner character, filled exceptions, keylines, sizes and direction rules from accepted examples. Separate measured facts from choices. When starting fresh, propose the smallest workable set of rules and state the assumed display size. Never import a case study's numbers by default.
+3. Take the project's viewBox, cap, join, stroke, corner character, filled exceptions, keylines, sizes and direction rules from accepted examples. Separate measured facts from choices. When starting fresh, use the [32 × 32 grid](grid-and-size.md#default-grid), propose a reference row and state the intended display sizes. Never import a case study's numbers by default.
 
 ## Draw and fit
 

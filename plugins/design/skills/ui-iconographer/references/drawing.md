@@ -48,7 +48,7 @@ For a uniformly scaled drawing, let s be displayed CSS width divided by viewBox 
 
 For integer thickness, place centred odd strokes on half pixels and even strokes on whole pixels. Fit filled edges to whole pixels. Fractional strokes cannot have both edges on whole pixels. Balance the antialiasing across the pair. Avoid rounding each Bézier point or forcing crispEdges on curves.
 
-A 24-unit icon with a 1.6-unit stroke shown at 28 CSS px paints 1.867 device pixels at 1×. A stem at 12 lands at 14 with an integer origin. Moving it half a pixel by habit would blur it. At 2× the stroke is 3.733 pixels. Inspect both renderings before changing a shared path.
+On the [default grid](grid-and-size.md#default-grid), a 2-unit stroke shown at 28 CSS px paints 1.75 device pixels at 1×. A stem at 16 lands at 14 with an integer origin. Moving it half a pixel by habit would blur it. At 2× the stroke is 3.5 device pixels. Inspect both renderings before changing a shared path.
 
 ## Test one hypothesis at a time
 

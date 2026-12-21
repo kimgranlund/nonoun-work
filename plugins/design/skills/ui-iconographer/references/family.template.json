@@ -19,10 +19,10 @@
     "solid": ""
   },
   "defaults": {
-    "box": [],
-    "step": null,
-    "cells": [],
-    "origin": [],
+    "box": [32, 32],
+    "step": 1,
+    "cells": [32, 32],
+    "origin": [0, 0],
     "keylines": {},
     "alignment": "",
     "type": "",
@@ -51,7 +51,7 @@
       "print": ""
     },
     "sizing": {
-      "referencePx": null,
+      "referencePx": 32,
       "strokeUnit": "",
       "selection": "",
       "dotRadius": "",
