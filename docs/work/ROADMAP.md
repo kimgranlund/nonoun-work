@@ -11,7 +11,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1251 | [1251-routing-prompt-check-in-packaging](https://github.com/kimgranlund/nonoun-work/issues/591) | repo: a new skill without routing prompts passes the pull request checks and fails the release | bug | L1 | P2 | none | ⏳ proposed |
 | T-1252 | [1252-run-records-and-digest-truth](https://github.com/kimgranlund/nonoun-work/issues/592) | sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case | bug | L2 | P2 | none | ⏳ proposed |
 | T-1253 | [1253-worksheet-edge-cases](https://github.com/kimgranlund/nonoun-work/issues/593) | fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels | bug | L2 | P2 | none | 🔵 ready |
-| T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🔵 ready |
+| T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed |
 | T-1255 | [1255-compare-select-geometry](https://github.com/kimgranlund/nonoun-work/issues/605) | bug: explore-variants: Inset Compare select carets | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
@@ -24,11 +24,11 @@ Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
   - T-1250 sdlc: the role delete guard misses an rm that is not on the first line of a command (1250-role-rm-hook-newline)
   - T-1251 repo: a new skill without routing prompts passes the pull request checks and fails the release (1251-routing-prompt-check-in-packaging)
   - T-1252 sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (1252-run-records-and-digest-truth)
-- ready: 3
+- ready: 2
   - T-1253 fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels (1253-worksheet-edge-cases)
-  - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle)
   - T-1255 bug: explore-variants: Inset Compare select carets (1255-compare-select-geometry)
-- claimed: 0
+- claimed: 1
+  - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1208
