@@ -3,7 +3,7 @@ id: T-1207
 issue: 542
 title: "design: G12 Show how to critique mode switches, app handoffs and live displays"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -61,3 +61,12 @@ Run `grep -nE "Compare modes|First-use handoff|Live reading|signal change" plugi
 Use paths relative to `plugins/design/skills/design-crit` for the edits. Preserve the four stages and one reverse pass. Keep examples conditional and simulated. Require no external actions, fixed visual treatment, orientation or animation.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 096651fbcd15
+- Changed: see commits
+- Commits: a014765 T-1207: design-crit shows how to critique mode switches, app handoffs and live displays; e32b20c T-1207: record lane T-1207-t1207
+- Check: 1 (#426) Compare modes worked example: pass
+- Check: 2 (#427) First-use handoff worked example: pass
+- Check: 3 (#438) Live reading worked example: pass
