@@ -18,7 +18,7 @@ Ask the model only where deterministic rules and observed data give no answer. C
 
 - **context-system** (vocabulary layer) supplies options. Option keys are concept ids; option text is the concept's `definition` and its authored `excludes`. A missing or confused option is a KOS change: hand off, then recompile.
 - **context-system** (statements layer) owns phrasing. Instructions and option text form its decision-question doc type: one proposition per statement, no negation, instructions aligned with options, boundary cases stated, no arithmetic or date comparison. `validate_questions.py` runs its linter.
-- **evaluation-system** measures and gates. This skill declares the cases a question set needs and reads per-question gate status (`question_id`, `pinned_target_version`); it never computes a metric.
+- **evaluation-system** measures and gates. This skill declares the cases a question set needs and reads per-question gates (`question_id`, `status`, `pinned_target_version`, `basis`); it never computes a metric.
 - **classify-and-resolve** consumes question sets as its cascade's model step.
 - **The vendor's own skill** owns request and response fields, SDKs and limits. This skill hands off and never restates them.
 - **Without the peers**, options may be inline strings with authored contrast, phrasing is checked by eye, and every question stays `checker`, because no gate can pass. The validator reports what was not checked (`peer-absent`).
@@ -77,7 +77,7 @@ Stage gates, demotion, gates in `gates.yaml` and the walkthrough from "should we
 4. **Pick the shape** from the table above and the stage whose entry criterion the evidence meets. Make only the change that stage allows.
 5. **Seed (Stage 0).** Copy `templates/question-set.yaml` and `templates/seed-cases.yaml`. Compile options from the KOS scheme with `compile_questions.py` where a vocabulary exists. Pin `model`. Write the instructions as decision-question sentences with the boundary cases stated.
 6. **Measure (Stage 1).** Generate the suite with `make_eval_cases.py`, run it through the adapter with `evaluation-system`'s `run_suite.py`, and read accuracy per direction, coverage and calibration. When two options are confused, author an `excludes` entry in KOS, recompile, and re-run against the previous version.
-7. **Promote** one question only when its gate is recorded `passed` on the pinned model version. Demote when a gate fails or goes stale.
+7. **Promote** one question only when its gate is recorded `passed` on the pinned model version and owner-only cases, with the role's proof in `role_evidence`. Demote when a gate fails or goes stale.
 8. **Report** the question set id, version, pinned model, shape, role, each question's decision mode with its bands or margin, gate status per question, and the evidence the next stage needs.
 
 ## Rules

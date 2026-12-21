@@ -2,6 +2,7 @@
 
 Two ways a red gate gets the wrong explanation, each with a runnable synthetic fixture. Both
 scripts are stdlib Python, write only to a temp dir, and exit 0 when every expectation holds.
+`same_pattern.py` exits 2 when a leg did not complete (section 2).
 
 ```sh
 python3 plugins/dev-tools/skills/flaky-gates/scripts/stale_order.py      # section 1
@@ -85,6 +86,13 @@ Then two controlled legs, each changing one factor:
 | --- | --- | --- | --- | --- | --- |
 | A | 4 workers, load 2 | output from shared to per-worker | green | red, 2 of 4 | red |
 | B | 4 workers, per-worker output | load 0, then load 3 | not run (settled at leg A) | green, then red 3 of 4 | red, red |
+
+A leg is evidence only when every worker completed its observation. An assertion that failed is a
+result; a worker that raised, hung or ended without a result is not, and an empty failure list
+from such a leg looks exactly like recovery. The script records one result per worker, releases
+the peers of a failed worker, and stops with `infrastructure failure, no diagnosis` before it
+reads any verdict. Do the same with a real runner: compare the tests that reported with the tests
+that were started before you read a leg as green or red.
 
 Verdicts, as the script prints them:
 - shared-writer: shared mutable output. Leg A turns it green at the same concurrency.

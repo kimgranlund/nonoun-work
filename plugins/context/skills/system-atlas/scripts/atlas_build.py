@@ -3,12 +3,13 @@
 
 Fills assets/page-template.html: drops the example section, builds the nav, emits one
 section per concept and the three table sections (inventory, enforcement matrix,
-findings), and replaces every placeholder. Then runs scripts/atlas_check.py on the
+findings), and replaces every placeholder. An optional `capabilities` list and the maturity
+tag key join the inventory section (references/capability-maturity.md). Then runs scripts/atlas_check.py on the
 result and exits with the checker's code.
 
 Refuses, before writing anything, a section whose perspective is not Outside-in or
 Inside-out, a section without exactly 3 rules, and a sections count that disagrees with
-scope.size. Every refusal names the field and the section.
+scope.size, or a malformed capability row. Every refusal names the field and the section.
 
 Python 3.9 stdlib only. See assets/atlas.example.json for the input shape.
 """
@@ -43,6 +44,32 @@ TABLE_LEDES = {
               "does it right, rung 4 a machine or an independent grader refuses the wrong way.",
     "findings": "Each row is a finding, not a fix.",
 }
+
+CAPABILITY_HEAD = ["ID", "Capability", "Tags", "Path 1", "Path 2", "Kind"]
+# The legend of references/capability-maturity.md, word for word; CapabilityTests compares them.
+TAG_KEY_HEAD = ["Tag", "State", "Evidence the claim needs (both paths)", "It does not claim"]
+TAG_KEY = (
+    ("[SHIPPED]", "In a release users install",
+     "A named release (name, version, and the digest of the distributed artifact), and the "
+     "capability's code found inside that artifact", "That it works on every host"),
+    ("[IMPL]", "Built in source, not in a release",
+     "The source location at the footer sha, and a caller or test that reaches it",
+     "That any user has it"),
+    ("[EXP]", "Experiment, behind a flag or in a branch",
+     "The flag or branch, and the code it gates", "That it will stay"),
+    ("[PLAN]", "Planned, no code", "The plan record (ticket, issue, spec) and its date",
+     "That anything exists"),
+    ("[RETIRED]", "Removed or disabled",
+     "The commit or release note that removed it, and the absent or refusing entry point",
+     "That old records using it are wrong"),
+    ("[SIM]", "Execution: ran against a simulated host",
+     "The demo's run record, and the stand-in it uses, with the host behavior it substitutes",
+     "Any native host behavior"),
+    ("[NATIVE]", "Execution: ran on the real host", "The host and version, and the run record",
+     "Behavior on other hosts"),
+)
+TAG = r"\[(?:SHIPPED|IMPL|EXP|PLAN|RETIRED|SIM|NATIVE)\]"
+CAPABILITY_TAGS = r"\[(?:SHIPPED|IMPL|EXP|PLAN|RETIRED)\] ?(?:\[(?:SIM|NATIVE)\])?"
 
 
 class AtlasBuildError(Exception):
@@ -96,6 +123,48 @@ def validate(atlas):
                     "%s row %d has %d cells, must have %d: %s"
                     % (key, n, len(row) if isinstance(row, list) else 0, len(head), ", ".join(head)))
 
+    if "capabilities" in atlas:
+        validate_capabilities(atlas["capabilities"])
+
+
+def validate_capabilities(rows):
+    if not isinstance(rows, list) or not rows:
+        raise AtlasBuildError("capabilities: must be a non-empty list of rows, or left out")
+    seen = set()
+    for n, row in enumerate(rows, 1):
+        who = "capabilities row %d" % n
+        if not isinstance(row, list) or len(row) != len(CAPABILITY_HEAD):
+            raise AtlasBuildError(
+                "%s has %d cells, must have %d: %s"
+                % (who, len(row) if isinstance(row, list) else 0, len(CAPABILITY_HEAD),
+                   ", ".join(CAPABILITY_HEAD)))
+        for name, cell in zip(CAPABILITY_HEAD, row):
+            if not isinstance(cell, str) or not cell.strip():
+                raise AtlasBuildError("%s: %r is empty or not text" % (who, name))
+        cid, tags = row[0], row[2]
+        if not re.fullmatch(r"C[0-9]+", cid):
+            raise AtlasBuildError("%s: ID is %r, must be C and a number" % (who, cid))
+        if cid in seen:
+            raise AtlasBuildError("%s: ID %s is already used" % (who, cid))
+        seen.add(cid)
+        if not re.fullmatch(CAPABILITY_TAGS, tags):
+            raise AtlasBuildError(
+                "%s: tags are %r, must be one maturity tag, then at most one of [SIM] or [NATIVE]"
+                % (who, tags))
+
+
+def uses_tags(atlas):
+    """True when a maturity or execution tag appears anywhere the page shows it."""
+    if "capabilities" in atlas:
+        return True
+    # In Mermaid source `A[PLAN]` and `A([SIM])` are node shapes, not tags.
+    if any(re.search(r"(?<![\w(\[{])" + TAG, sec["mermaid"]) for sec in atlas["sections"]):
+        return True
+    shown = [{k: v for k, v in sec.items() if k != "mermaid"} for sec in atlas["sections"]]
+    shown += [atlas[key] for key, _, _ in TABLES]
+    shown += [atlas.get("table_titles"), atlas.get("table_ledes")]
+    return re.search(TAG, json.dumps(shown)) is not None
+
 
 def section_html(i, sec):
     lis = "".join("        <li>%s</li>\n" % r for r in sec["rules"])
@@ -116,15 +185,26 @@ def table_html(rows, head):
             "    <tbody>%s</tbody>\n  </table></div>" % (th, body))
 
 
+def capability_html(atlas):
+    """The capability table and the one tag key, for the inventory section."""
+    out = ""
+    if "capabilities" in atlas:
+        rows = [[html.escape(cell, quote=False) for cell in row] for row in atlas["capabilities"]]
+        out += "\n  " + table_html(rows, CAPABILITY_HEAD)
+    if uses_tags(atlas):
+        out += "\n  " + table_html(TAG_KEY, TAG_KEY_HEAD)
+    return out
+
+
 def table_section_html(atlas, key, label, head):
     titles = atlas.get("table_titles", {})
     ledes = atlas.get("table_ledes", {})
     return (
         '<section id="%s">\n  <div class="head">\n'
         '    <div><p class="eyebrow">Inside-out &middot; %s</p><h2>%s</h2></div>\n'
-        "    <div><p>%s</p></div>\n  </div>\n  %s\n</section>\n"
+        "    <div><p>%s</p></div>\n  </div>\n  %s%s\n</section>\n"
     ) % (key, label, titles.get(key, TABLE_TITLES[key]), ledes.get(key, TABLE_LEDES[key]),
-         table_html(atlas[key], head))
+         table_html(atlas[key], head), capability_html(atlas) if key == "inventory" else "")
 
 
 def drop_example(page):

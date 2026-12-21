@@ -9,7 +9,7 @@
       "kind": "entry",
       "summary": "Route table, layers, invariants, procedure and tools",
       "revision": "1",
-      "sha256": "324bc8f2573298266d2d70931e15894fe0be814036eb3e17f34ef388832a0531"
+      "sha256": "f5b5cc62326c09981d1624b6a286f23d30c7384e974125602b4e6bb3e5766cb7"
     },
     {
       "id": "vocabulary-guide",
@@ -54,7 +54,7 @@
       "kind": "reference",
       "summary": "How to structure a file readers open first",
       "revision": "1",
-      "sha256": "392de6311036ad91fb79616eb0797ee17c4ffe939d712961c3375fc2539b797c"
+      "sha256": "e7dd78223a512bab93ac214457af962d68404969949b5a83b254ae8ad52e31f0"
     },
     {
       "id": "routing-guide",

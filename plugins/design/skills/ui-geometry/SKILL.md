@@ -110,7 +110,7 @@ Paths are relative to this file's folder. Run the calculator by its full path fr
 - `references/equations.md`: every equation, sections 1 to 21, worked at n = 14 in the standard preset (19 container ladder, 20 archetypes, 21 lines and exact presets). `references/lines.md`: every row as a line.
 - `references/presets.md`: every preset constant with its meaning and the standard value.
 - `references/showcase.md`: what a showcase must show; ui-showcase-bento owns the canvas, packing and checks.
-- `references/fit.md`: the strata, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template and the canvas.
+- `references/fit.md`: the strata, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template, the canvas, and compact controls on a fixed page grid.
 - `references/terms.json`: this skill's symbols and words, one meaning each, and how the sibling skills use them.
 - `scripts/derive.mjs`: the calculator and its presets, asserted by `scripts/derive.test.mjs`.
 - `references/dimensions.json`: the nine dimensions pages vary along (six named), with each archetype's mean. `node scripts/dimensions.mjs observed.json` places a page on them; `scripts/dimensions.test.mjs` checks it.
@@ -118,4 +118,4 @@ Paths are relative to this file's folder. Run the calculator by its full path fr
 - `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds nine and ranks the archetypes; `scripts/observe.test.mjs` checks its names.
 - `scripts/docs.mjs`, `scripts/terms.mjs`: the two checks under Commands.
 - `scripts/kit-parity.test.mjs`: affine against `references/affine-kit.json`, and each theme preset against `references/affine-kit.<theme>.json` (`scripts/kit-fixture.mjs`), by `scripts/kit-map.mjs`.
-- `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page; `ROLES`, the length roles); `scripts/collect.js` collects lengths in the page; `scripts/fit.test.mjs` tests both.
+- `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page; `ROLES`, the length roles); `scripts/collect.js` collects lengths in the page; `scripts/fit.test.mjs` tests the fitter, `scripts/check-fit-browser.mjs` (needs Playwright) both on rendered controls.

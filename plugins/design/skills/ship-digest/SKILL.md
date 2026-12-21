@@ -42,7 +42,10 @@ collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its 
 gate fails while the copy differs. In short: `period` (day or week, with its zone), `repo`, `releases[]` (tag, time,
 report, plugins, tickets, CI run and jobs, local checks), `tickets[]` (title, plugin, issues, lane times, cost),
 `learnings[]` (below), `links[]` and `unknown[]`. Null is a field the collector could not read, named in `unknown[]`;
-the page prints "unknown" and never guesses.
+the page prints "unknown" and never guesses. An empty list named there was not read either: with
+`releases[<tag>].tickets` or `tickets[<id>].issues` in `unknown[]` the page says tickets or issues are unknown where it
+would count them and marks the totals partial; an empty list not named there is a known zero. The build refuses a
+release that lists one ticket twice.
 
 A learning is the `milestone-review` record with the fleet retro's marks: `n`, `at` (the time of the evidence),
 `observation`, `evidence` (a pointer a reader can open or run), `mark` (`checked` or `unverified`), `mechanism` (or
@@ -66,7 +69,8 @@ The page, top to bottom (the version 1 "work first" order of `docs/specs/ship-di
    CI wall time, open learnings.
 2. The day on a clock: one time axis in the period's zone; per release a build bar from its first ticket lane to its
    tag, the tag, the CI bar with its result; the learnings shown as cards as numbered pins at their time. A bar that starts before the
-   period is cut at its start and says when it began. A week uses the same axis with a tick per day (unconfirmed).
+   period is cut at its start and says when it began. A week uses the same axis with its dates on it, headings that
+   say "The week", and a date beside every release's time, all in the period's zone.
 3. Compared across releases: tickets by plugin (stacked, to scale up to 12, then a hatched break and the count), with
    the counts as text, and CI time by job.
 4. Where the work went: plugins on the left, releases on the right, band width = tickets.
@@ -94,11 +98,16 @@ Rules the build keeps:
 
 Per learning the reader picks **Ticket it** or **Not needed** and writes a note; **Copy JSON** copies every answered
 learning, and **Clear** (two presses) empties the draft. Answers are kept in the reader's browser under the page id
-(`<repo>/<start>..<end>`), each with the learning's revision, a hash of its observation, evidence, time and kind. An
-answer saved for another revision is held: not shown, counted or copied, with **Recover it** and **Discard it** under
-the learning. The form styles, the copy with a clipboard fallback and the two-press Clear come from the design
-plugin's `shared/page-kit/`, generated between the `page-kit:begin` and `page-kit:end` lines of
-`assets/feedback.css` and `assets/feedback.js` by `shared/page-kit/sync.mjs`; fix them there. The draft store, the
+(`<repo>/<start>..<end>`), each with the learning's revision, a hash of its observation, evidence, time, kind and
+status. An answer saved for another revision is held: its decision and note are shown under the learning with **Recover
+it** and **Discard it**, and it is not counted or copied until the reader recovers it or answers again. Any change of
+`status` (`open`, `mitigated`, `fixed`, `accepted`, in either direction) holds the answer, since a ticket may no longer
+be needed; a change of `mechanism`, `change`, `mark` or `public` alone does not. When a rebuild returns to the revision
+an answer was saved for, that answer is active again; if a newer answer was saved in between, both are offered and the
+reader picks. Recovering over an active answer sets that one aside. Drafts saved before the status was part of the
+revision are held once, at the first rebuild. The form styles, the copy with a clipboard fallback and the two-press
+Clear come from the design plugin's `shared/page-kit/`, generated between the `page-kit:begin` and `page-kit:end` lines
+of `assets/feedback.css` and `assets/feedback.js` by `shared/page-kit/sync.mjs`; fix them there. The draft store, the
 held answers and the payload are this skill's own.
 
 ## Reading the answers

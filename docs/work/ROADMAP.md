@@ -5,32 +5,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1196 | [1196-sweep-g1-ship-digest](https://github.com/kimgranlund/nonoun-work/issues/531) | design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild | bug | L2 | P2 | none | 🟡 claimed |
-| T-1197 | [1197-sweep-g2-fill-worksheet](https://github.com/kimgranlund/nonoun-work/issues/532) | design: G2 Keep worksheet answers consistent from field selection through approval | bug | L2 | P2 | none | 🟡 claimed |
-| T-1198 | [1198-sweep-g3-wireframe-review](https://github.com/kimgranlund/nonoun-work/issues/533) | design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast | bug | L2 | P2 | none | 🟡 claimed |
-| T-1199 | [1199-sweep-g4-ui-interaction-dev](https://github.com/kimgranlund/nonoun-work/issues/534) | design: G4 Define which control, action and value each interaction owns | bug | L2 | P2 | none | 🟡 claimed |
-| T-1200 | [1200-sweep-g5-ui-geometry](https://github.com/kimgranlund/nonoun-work/issues/535) | design: G5 Fit rendered controls from their measured edges, slots and corners | bug | L2 | P2 | none | 🟡 claimed |
 | T-1201 | [1201-sweep-g6-figma-connector](https://github.com/kimgranlund/nonoun-work/issues/536) | design: G6 Validate Figma connector prerequisites, tunnel ownership and live status | bug | L2 | P2 | none | 🟡 claimed |
-| T-1202 | [1202-sweep-g7-component-variants](https://github.com/kimgranlund/nonoun-work/issues/537) | design: G7 Preserve component review drafts and verify live preview state | bug | L2 | P2 | none | 🔵 ready |
-| T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🔵 ready |
-| T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🔵 ready |
-| T-1205 | [1205-sweep-g10-ui-content](https://github.com/kimgranlund/nonoun-work/issues/540) | design: G10 Preserve sign, pixel space and export meaning in UI copy | bug | L2 | P2 | none | 🟡 claimed |
-| T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🔵 ready |
-| T-1207 | [1207-sweep-g12-design-crit](https://github.com/kimgranlund/nonoun-work/issues/542) | design: G12 Show how to critique mode switches, app handoffs and live displays | feature | L1 | P3 | none | 🔵 ready |
-| T-1208 | [1208-sweep-g13-ui-showcase-bento](https://github.com/kimgranlund/nonoun-work/issues/543) | design: G13 Check bento specimen content, scaling and face movement across modes | bug | L2 | P2 | none | 🔵 ready |
-| T-1209 | [1209-sweep-g14-ui-colors](https://github.com/kimgranlund/nonoun-work/issues/544) | design: G14 Keep scoped color modes independent and report requested contrast pairs | bug | L2 | P2 | none | 🔵 ready |
-| T-1210 | [1210-sweep-g15-ui-materials](https://github.com/kimgranlund/nonoun-work/issues/545) | design: G15 Check rendered material edges, shadow layers and inspected artwork | bug | L2 | P2 | none | 🔵 ready |
-| T-1211 | [1211-sweep-c1-context-system](https://github.com/kimgranlund/nonoun-work/issues/546) | context: C1 Check navigable guidance links and require files for runtime anchor checks | bug | L2 | P2 | none | 🟡 claimed |
-| T-1212 | [1212-sweep-c2-context-fog-of-war](https://github.com/kimgranlund/nonoun-work/issues/547) | context: C2 Require complete read histories and attribute delivery limits per source | bug | L2 | P2 | none | 🟡 claimed |
-| T-1213 | [1213-sweep-c3-decision-gates](https://github.com/kimgranlund/nonoun-work/issues/548) | context: C3 Check resolver routes and require evidence for each promotion | bug | L2 | P2 | none | 🟡 claimed |
-| T-1214 | [1214-sweep-c4-evaluation-system](https://github.com/kimgranlund/nonoun-work/issues/549) | context: C4 Require answers in each represented direction and calibration for coverage | bug | L2 | P2 | none | 🟡 claimed |
-| T-1215 | [1215-sweep-c5-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/550) | context: C5 Preserve capability evidence and enforce required tokens in atlas pages | bug | L2 | P2 | none | 🟡 claimed |
-| T-1216 | [1216-sweep-c6-context-workflows](https://github.com/kimgranlund/nonoun-work/issues/551) | context: C6 Align context guidance with source evidence and reader visibility | bug | L2 | P2 | none | 🟡 claimed |
-| T-1222 | [1222-sweep-d6-local-tooling](https://github.com/kimgranlund/nonoun-work/issues/557) | dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks | bug | L2 | P2 | none | 🟡 claimed |
+| T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🟡 claimed |
+| T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🟡 claimed |
+| T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🟡 claimed |
+| T-1209 | [1209-sweep-g14-ui-colors](https://github.com/kimgranlund/nonoun-work/issues/544) | design: G14 Keep scoped color modes independent and report requested contrast pairs | bug | L2 | P2 | none | 🟡 claimed |
+| T-1210 | [1210-sweep-g15-ui-materials](https://github.com/kimgranlund/nonoun-work/issues/545) | design: G15 Check rendered material edges, shadow layers and inspected artwork | bug | L2 | P2 | none | 🟡 claimed |
 | T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🟡 claimed |
 | T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🟡 claimed |
-| T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
-| T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
+| T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🟡 claimed |
+| T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🟡 claimed |
 | T-1228 | [1228-headline-verdict-readers](https://github.com/kimgranlund/nonoun-work/issues/563) | bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict | bug | L2 | P2 | none | ⏳ proposed |
 | T-1229 | [1229-indented-criterion-evidence](https://github.com/kimgranlund/nonoun-work/issues/564) | bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed | bug | L1 | P2 | none | ⏳ proposed |
 | T-1230 | [1230-claim-ref-release-errors](https://github.com/kimgranlund/nonoun-work/issues/565) | bug: sdlc: a failed claim ref delete leaves release half done with a bare error | bug | L2 | P2 | none | ⏳ proposed |
@@ -40,7 +24,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1162 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1178 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -53,37 +37,21 @@ Closed: 1162 done, 31 dropped (git log or .NNNN-* folders)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
-- ready: 10
-  - T-1202 design: G7 Preserve component review drafts and verify live preview state (1202-sweep-g7-component-variants)
-  - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants)
-  - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector)
-  - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks)
-  - T-1207 design: G12 Show how to critique mode switches, app handoffs and live displays (1207-sweep-g12-design-crit)
-  - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento)
-  - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors)
-  - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
-  - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
-  - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 16
-  - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest), claimed by nonoun-author 2026-12-20
-  - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet), claimed by nonoun-author 2026-12-20
-  - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review), claimed by nonoun-author 2026-12-20
-  - T-1199 design: G4 Define which control, action and value each interaction owns (1199-sweep-g4-ui-interaction-dev), claimed by nonoun-author 2026-12-20
-  - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry), claimed by nonoun-author 2026-12-20
+- ready: 0
+- claimed: 10
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector), claimed by nonoun-author 2026-12-20
-  - T-1205 design: G10 Preserve sign, pixel space and export meaning in UI copy (1205-sweep-g10-ui-content), claimed by nonoun-author 2026-12-20
-  - T-1211 context: C1 Check navigable guidance links and require files for runtime anchor checks (1211-sweep-c1-context-system), claimed by nonoun-author 2026-12-20
-  - T-1212 context: C2 Require complete read histories and attribute delivery limits per source (1212-sweep-c2-context-fog-of-war), claimed by nonoun-author 2026-12-20
-  - T-1213 context: C3 Check resolver routes and require evidence for each promotion (1213-sweep-c3-decision-gates), claimed by nonoun-author 2026-12-20
-  - T-1214 context: C4 Require answers in each represented direction and calibration for coverage (1214-sweep-c4-evaluation-system), claimed by nonoun-author 2026-12-20
-  - T-1215 context: C5 Preserve capability evidence and enforce required tokens in atlas pages (1215-sweep-c5-system-atlas), claimed by nonoun-author 2026-12-20
-  - T-1216 context: C6 Align context guidance with source evidence and reader visibility (1216-sweep-c6-context-workflows), claimed by nonoun-author 2026-12-20
-  - T-1222 dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (1222-sweep-d6-local-tooling), claimed by nonoun-author 2026-12-20
+  - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants), claimed by nonoun-author 2026-12-20
+  - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector), claimed by nonoun-author 2026-12-20
+  - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks), claimed by nonoun-author 2026-12-20
+  - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors), claimed by nonoun-author 2026-12-20
+  - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials), claimed by nonoun-author 2026-12-20
   - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts), claimed by nonoun-author 2026-12-20
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory), claimed by nonoun-author 2026-12-20
+  - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety), claimed by nonoun-author 2026-12-20
+  - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1162
+- done: 1178
 - dropped: 31
 
 ## Open follow-ups
@@ -101,3 +69,6 @@ Closed: 1162 done, 31 dropped (git log or .NNNN-* folders)
 - decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale. (from T-1221: dev-tools: D5 Check browser extension crop edges and every clipboard measurement (2026-12-20))
 - decide: Real browser: `node plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs ../native-dom-charts` ran headless in Playwright 1.63 Chromium 153 in 3.8s and printed `result: pass`. A real valid export is still accepted by the stricter edge check: measuredCrop and download were `ok` at 1x (120x60) and 2x (240x120), clipboardPregranted was `ok` with bitmap and scale matching, the DPR control still showed the devicePixelRatio crop wrong at 1x bitmap, and the denial sentinel passed. The native permission prompt and the toolbar click remain unverified, as the script itself states. (from T-1221: dev-tools: D5 Check browser extension crop edges and every clipboard measurement (2026-12-20))
 - decide: The `redck.py deviations` run printed no process deviation line. (from T-1221: dev-tools: D5 Check browser extension crop edges and every clipboard measurement (2026-12-20))
+- decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:274: calls sweep.py `--each` and `--kill-list`, which still print the PID first and the suggested list. I did not run it, since it uses the real process table; the builder reports the same. (from T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20))
+- decide: `python3 -B scripts/check-packaging.py` PASS and `git diff --check 3d8f7ff53` exit 0, both run by me. (from T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20))
+- decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line. (from T-1200: design: G5 Fit rendered controls from their measured edges, slots and corners (2026-12-20))
