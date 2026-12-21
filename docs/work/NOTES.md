@@ -1437,3 +1437,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - fix-now: `docs/references/sdlc-internals.md:157` still says "`plan-state.json` holds `replans` and `stopped` only and is written only by `stop`, `replan` and `resume`" after the keyed-file edit earlier in the same paragraph, and the exit-2 list there omits `state-ambiguous`; same paragraph should name the keyed file and the legacy migration.
 - decide: `docs/planning/compaction-prompt.md:39` lists `plan-state.json` as a POINT locator (planning doc, not edited).
 - note: `plugins/sdlc/scripts/plan_check.py:243` `STATUS_LOOP_RE` flags any bare `role`, `builder` or `solo` word in a fixed-interval loop (builder report Open item); narrowing is a follow-up.
+
+## T-1189: sdlc: S3 Verify process identity and keep fleet and trace reports in scope (2026-12-20)
+
+- note: plugins/sdlc/scripts/fleet_doctor.py findings now record only the program name in `cmd` (and the ci query gains an end date); beyond the plan and the live GitHub query form is unchecked, as the builder said.
+- note: the new #510 `created=<start>..<end>` query was exercised only through a stubbed gh, not live GitHub (not contacted by instruction).

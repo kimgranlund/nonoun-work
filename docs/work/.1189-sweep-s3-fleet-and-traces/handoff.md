@@ -3,7 +3,7 @@ id: T-1189
 issue: 524
 title: "sdlc: S3 Verify process identity and keep fleet and trace reports in scope"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -87,3 +87,16 @@ In `plugins/sdlc/scripts/fleet_collect.py` (#510), filter `run_started_at` with 
 Keep the existing approval gate, daemon rules, CLI defaults and public status schema. Use disposable local fixtures, fake REST and signal callbacks only. Do not suppress warnings or run workflows.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 9773c719591f
+- Changed: see commits
+- Commits: 512e3b1 T-1189: verify process identity and keep fleet and trace reports in scope; 152344e T-1189: record lane T-1189-t1189
+- Check: 1 #508 fleet_doctor selftest records one fake SIGTERM for the unchanged approved process and none f...: pass
+- Check: 2 #509 fleet_status selftest on python3.13 passes with fake REST: draft, truncated open list, reope...: pass
+- Check: 3 #510 fleet_collect selftest keeps the December 1 push, zero failures and zero duplicates with eit...: pass
+- Check: 4 #511 traces selftest -k review_target matches explicit target output with and without a seeded ca...: pass
+- Check: 5 #513 the steps.py compile with -Werror::SyntaxWarning and docstring assert succeeds, and the flee...: pass
+- Follow-up: note: plugins/sdlc/scripts/fleet_doctor.py findings now record only the... -> notes.md
+- Follow-up: note: the new #510 created=<start>..<end> query was exercised only... -> notes.md
