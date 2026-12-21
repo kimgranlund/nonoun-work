@@ -20,7 +20,12 @@ Usage:
   corpus-migrate <corpus-dir>                         # detect + report the corpus's current shape
   corpus-migrate selftest
   corpus-migrate --help
-Exit 0 = clean (or a clean dry-run); 1 = a mixed-corpus defect / nothing to do with --apply; 2 = usage error.
+Exit 0 = clean (or a clean dry-run); 1 = refused, nothing moved (a mixed corpus, a legacy export folder, or a bad
+manifest); 2 = usage error.
+Legacy export folders: file-brand-corpus once wrote 00-strategy, 01-research, 02-identity, 03-voice and
+04-stewardship, which are not layers. A corpus holding one is reported with the layers its documents may belong to
+and is not converted: which layer is a reading of each document (skills/file-brand-corpus/SKILL.md, Older export
+folders), so this tool names the choice and never makes it.
 Job: naming-convention conversion (flat <-> folder) at the same layout version. It moves the 00-meta manifest to
 the target convention's path and updates its convention field; it does not change the layout version. A corpus
 with no manifest stays without one. It refuses (exit 1, nothing moved) when the manifest cannot be read as a JSON
@@ -37,6 +42,10 @@ import sys
 LAYERS = ("00-sources", "01-foundation", "02-positioning", "03-identity", "04-expression",
           "05-voice", "06-product", "07-guidelines", "08-evaluation")
 _LAYER_RE = "|".join(re.escape(layer) for layer in LAYERS)
+# Folders the older file-brand-corpus export wrote, and the layers their documents may belong to, by content.
+LEGACY_EXPORT = {"00-strategy": ("01-foundation", "02-positioning"), "01-research": ("00-sources", "02-positioning"),
+                 "02-identity": ("03-identity", "04-expression"), "03-voice": ("05-voice",),
+                 "04-stewardship": ("07-guidelines", "08-evaluation")}
 FLAT_RE = re.compile(rf"^({_LAYER_RE})--(.+)\.md$")        # 01-foundation--the-position.md
 # The 00-meta corpus manifest path per convention (the same paths as brand_lint.MANIFEST).
 MANIFEST = {"folder": os.path.join("00-meta", "corpus.json"), "flat": "00-meta--corpus.json"}
@@ -74,6 +83,24 @@ def detect(d):
     if folder:
         return "folder", flat, folder
     return "empty", flat, folder
+
+
+def legacy_exports(d):
+    """The legacy export folders in `d` that hold Markdown, sorted."""
+    return [name for name in sorted(LEGACY_EXPORT)
+            if any(f.lower().endswith(".md") for _dp, _dirs, fs in os.walk(os.path.join(d, name)) for f in fs)]
+
+
+def _report_legacy(d, out):
+    """Name each legacy export folder with its candidate layers; True when there is one."""
+    found = legacy_exports(d)
+    if found:
+        out("corpus-migrate: LEGACY export folders, not corpus layers; their documents are invisible to migration and "
+            "provenance. Move each document by its content, then run this again:")
+        for name in found:
+            out(f"  {name}/  →  {' or '.join(layer + '/' for layer in LEGACY_EXPORT[name])}")
+        out("  How to decide: skills/file-brand-corpus/SKILL.md, Older export folders. Nothing was moved.")
+    return bool(found)
 
 
 def _planned_moves(d, to):
@@ -116,6 +143,8 @@ def migrate(d, to, apply=False, out=print):
     if to not in ("flat", "folder"):
         out(f"corpus-migrate: --to must be 'flat' or 'folder', got {to!r}")
         return 2
+    if _report_legacy(d, out):
+        return 1
     moves, shape, _src = _planned_moves(d, to)
     if shape == "mixed":
         out("corpus-migrate: MIXED corpus — both flat (NN-layer--x.md) and folder (NN-layer/x.md) conventions are "
@@ -158,7 +187,83 @@ def report(d, out=print):
            "mixed": f"MIXED — {len(flat)} flat + {len(folder)} folder asset(s). A corpus defect: reconcile to one shape.",
            "empty": "EMPTY — no NN-layer assets in either convention."}[shape]
     out(f"corpus-migrate: corpus shape is {msg}")
-    return 1 if shape == "mixed" else 0
+    return 1 if _report_legacy(d, out) or shape == "mixed" else 0
+
+
+def _export_selftest(expect):
+    """The export example file-brand-corpus documents, taken from its SKILL.md and run through the real tools:
+    manifest, check, reader, provenance and both migrations; then the older layout, named, mapped and migrated."""
+    import subprocess
+    import tempfile
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "skills", "file-brand-corpus", "SKILL.md"), encoding="utf-8") as fh:
+        skill = fh.read()
+    block = re.search(r"Worked example.*?```text\n(.*?)```", skill, re.S)
+    docs = block.group(1).split() if block else []
+    expect(sorted(docs) == ["01-foundation/position.md", "03-identity/logo.md", "README.md"],
+           f"the documented export example is not the canonical three pages: {docs}")
+    for name, layers in LEGACY_EXPORT.items():  # the documented table and this tool agree
+        row = re.search(rf"^\| `{name}/` \| (.*?) \|", skill, re.M)
+        expect(bool(row) and tuple(re.findall(r"`([^`]+)/`", row.group(1))) == layers, f"SKILL.md does not map {name} to {layers}")
+
+    def run(script, *argv):
+        r = subprocess.run([sys.executable, "-I", os.path.join(here, script), *argv], universal_newlines=True,
+                           encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return r.returncode, r.stdout + r.stderr
+
+    def build(d, rels):
+        for rel in rels:
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            with open(os.path.join(d, rel), "wb") as fh:
+                fh.write(f"# {rel}\n\nOne short paragraph about it.\n".encode())
+
+    def contents(d, rels):
+        return [open(os.path.join(d, rel), "rb").read() if os.path.isfile(os.path.join(d, rel)) else None for rel in rels]
+
+    def tree(d):
+        return sorted(os.path.relpath(os.path.join(dp, f), d) for dp, _dirs, fs in os.walk(d) for f in fs)
+
+    def lifecycle(d, tag):
+        """Manifest, reader, provenance, then flat and back, on a corpus holding the example."""
+        rels = ["README.md", "01-foundation/position.md", "03-identity/logo.md"]
+        flat = [rel.replace("/", "--") for rel in rels]
+        original = contents(d, rels)
+        expect(None not in original, f"{tag}: the fixture lost a document")
+        expect(run("brand_lint.py", "corpus-init", d, "--convention", "folder")[0] == 0, f"{tag}: corpus-init failed")
+        expect(run("brand_lint.py", "--corpus", d)[0] == 0, f"{tag}: --corpus failed")
+        rc, text = run("build_sitemap.py", "--init", d)
+        sm = os.path.join(d, "site", "lib", "sitemap.json")
+        got = json.load(open(sm, encoding="utf-8")) if rc == 0 else {"rootPages": [], "sections": []}
+        paths = {p["path"] for p in got["rootPages"] + [p for sec in got["sections"] for p in sec["pages"]]}
+        expect(paths == {"../" + rel for rel in rels}, f"{tag}: the reader lists {sorted(paths)}: {text}")
+        for to, now, target in ((None, rels, None), ("flat", rels, flat), ("folder", flat, rels)):
+            if to:
+                rc, text = run("corpus_migrate.py", d, "--to", to)
+                expect(rc == 0 and text.count("would move") == 3 and "2 asset(s)" in text and contents(d, now) == original,
+                       f"{tag}: --to {to} dry run: {rc} {text}")
+                rc, text = run("corpus_migrate.py", d, "--to", to, "--apply")
+                expect(rc == 0 and contents(d, target) == original, f"{tag}: --to {to} --apply: {rc} {text}")
+                expect(run("brand_lint.py", "--corpus", d)[0] == 0, f"{tag}: the manifest is not valid after --to {to}")
+            rc, text = run("corpus_provenance.py", d)
+            expect(rc == 0 and "position.md" in text and "contributors" in text,
+                   f"{tag}: provenance lost the foundation warning ({to or 'as exported'}): {rc} {text}")
+
+    with tempfile.TemporaryDirectory() as td:
+        new, old = os.path.join(td, "new export"), os.path.join(td, "old export")
+        build(new, docs)
+        lifecycle(new, "documented export")
+        build(old, ["README.md", "00-strategy/position.md", "02-identity/logo.md"])
+        before = tree(old)
+        for argv in ((), ("--to", "flat"), ("--to", "flat", "--apply")):
+            rc, text = run("corpus_migrate.py", old, *argv)
+            expect(rc == 1 and "LEGACY" in text and "00-strategy/  →  01-foundation/ or 02-positioning/" in text
+                   and "02-identity/  →  03-identity/ or 04-expression/" in text and tree(old) == before,
+                   f"the older export is not named and left alone {argv}: {rc} {text}")
+        # mapped by content: the position document is foundation, the logo is identity
+        for src, dst in (("00-strategy", "01-foundation"), ("02-identity", "03-identity")):
+            os.rename(os.path.join(old, src), os.path.join(old, dst))
+        lifecycle(old, "mapped older export")
 
 
 def selftest():
@@ -259,6 +364,7 @@ def selftest():
                 open(os.path.join(d, extra), "w").write("{}")
             expect(migrate(d, "folder", apply=True, out=quiet) == 1, f"a {label} manifest was not refused")
             expect(os.path.isfile(os.path.join(d, "01-foundation--the-position.md")), f"a {label} manifest refusal still moved assets")
+    _export_selftest(expect)
     if fails:
         sys.stderr.write("corpus-migrate selftest: FAIL\n")
         for m in fails:
@@ -266,7 +372,9 @@ def selftest():
         return 1
     print("corpus-migrate selftest: OK (flat↔folder round-trips losslessly, preserves non-layer files, tidies empty "
           "layer dirs, dry-run is read-only, a mixed corpus is refused as a defect, the 00-meta manifest follows the "
-          "corpus per direction with its convention updated and lints clean, a bad or doubled manifest is refused)")
+          "corpus per direction with its convention updated and lints clean, a bad or doubled manifest is refused; the export "
+          "file-brand-corpus documents keeps all three pages, its foundation warning and its bytes through the reader and "
+          "both migrations, and the older export folders are named with their layers and never moved)")
     return 0
 
 

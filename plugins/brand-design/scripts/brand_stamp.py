@@ -15,6 +15,7 @@ Usage:
   brand-stamp skill   <corpus_dir> --name <brand> --stage N -o <out_dir>
   brand-stamp mcp     <corpus_dir> --name <brand> --stage N -o <out_dir> [--linked]
   brand-stamp project <corpus_dir> --name <brand> --stage N [--repo-root R] [--snapshot]
+  brand-stamp verify  <root> --form {plugin|skill|mcp|project}
       --stage      (every form, required) the corpus maturity stage 0..6 that file-brand assessed, from
                    corpus-architecture.md's stage table; recorded in PROVENANCE.json as corpus_stage
       --linked     (plugin/mcp) point the MCP at a live corpus_dir instead of bundling a snapshot
@@ -25,6 +26,14 @@ Usage:
                    default — pointing the in-repo MCP at the LIVE corpus_dir (the corpus already lives
                    in the same repo the scaffold points at, so linking to it is the non-surprising
                    default here; baking a repo's corpus into itself is the special case)
+
+A plugin, skill or mcp output folder is written once: a stamp refuses a folder that exists and leaves it as it
+is, so a shipped package stays a record and a withdrawn document cannot survive into the next one. Supersede by
+stamping into a fresh <out>. `verify` compares the bundled files with INDEX.md both ways, checks that the
+`--linked` flag agrees with the MCP wiring, and fails a linked output that holds documents. `project` can be
+repeated: it merges its own `brand-corpus` server into <repo_root>/.mcp.json and keeps the rest, and refuses,
+before writing anything, a file it cannot read as JSON objects, a `brand-corpus` entry it did not write, or a
+.claude/corpus/ holding files this stamp would not write.
 
 Private layers never leave the maintainer face: critic name maps (any `.name-map*` file) and the
 client-notes, private and notes layers (layer slugs `client-notes`, `private`, `notes`, with or without an `NN-` prefix, as a folder or a flat
@@ -147,6 +156,50 @@ def _write_folder_corpus(dest, docs, extras, brand):
     open(os.path.join(dest, "INDEX.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
 
+def _corpus_paths(docs, extras):
+    """The files `_write_folder_corpus` writes, INDEX.md included, relative to the corpus folder."""
+    return {f"{layer}/{nm}.md" for layer, nm, _ in docs} | {rel for rel, _ in extras} | {"INDEX.md"}
+
+
+def _files_under(root):
+    """Every file under root, relative and `/`-separated; a linked directory counts as one entry, never entered."""
+    out = set()
+    for dp, dirs, fs in os.walk(root):
+        for n in fs + [x for x in dirs if os.path.islink(os.path.join(dp, x))]:
+            out.add(os.path.relpath(os.path.join(dp, n), root).replace(os.sep, "/"))
+    return out
+
+
+def _check_inventory(root, rel, p):
+    """Append to p every difference between the files bundled at root/rel and the ones its INDEX.md declares."""
+    base = os.path.join(root, rel)
+    try:
+        with open(os.path.join(base, "INDEX.md"), encoding="utf-8") as fh:
+            declared = set(re.findall(r"(?m)^- `(.+)`$", fh.read()))
+    except (OSError, ValueError) as e:
+        p.append(f"{rel}/INDEX.md, the bundled inventory, cannot be read: {e}")
+        return
+    actual = _files_under(base) - {"INDEX.md"}
+    if not declared:
+        p.append(f"{rel}/INDEX.md declares no documents")
+    for x in sorted(declared - actual):
+        p.append(f"{rel}/{x} is declared in INDEX.md but not bundled")
+    for x in sorted(actual - declared):
+        p.append(f"{rel}/{x} is bundled but not declared in INDEX.md")
+
+
+def _reserve(root):
+    """Create the output folder of a package, or stop: only a folder this call made is ever written to."""
+    try:
+        os.makedirs(os.path.dirname(root), exist_ok=True)
+        os.mkdir(root)
+    except FileExistsError:
+        sys.exit(f"brand-stamp: {root} already exists; nothing written. A stamped package is a record: "
+                 f"supersede it by stamping into a fresh -o folder")
+    except OSError as e:
+        sys.exit(f"brand-stamp: cannot create {root}: {e}")
+
+
 def _ref_mcp():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_corpus_mcp.py")
 
@@ -158,6 +211,56 @@ def _copy_mcp(dst):
 
 def _write_json(path, obj):
     open(path, "w", encoding="utf-8").write(json.dumps(obj, indent=2) + "\n")
+
+
+# BRAND_CORPUS_DIR as each form writes it, per mode; `verify` reads the mode back from it.
+PLUGIN_LINKED, PLUGIN_BUNDLED = "${user_config.corpus_dir}", "${CLAUDE_PLUGIN_ROOT}/corpus"
+MCP_LINKED, MCP_BUNDLED = "/path/to/<corpus>", "$(pwd)/corpus"
+PROJECT_SNAPSHOT = "${CLAUDE_PROJECT_DIR}/.claude/corpus"
+PROJECT_SERVER = {"command": "python3", "args": [".claude/scripts/brand-corpus-mcp.py"]}
+
+
+def _is_project_server(entry):
+    """True for a `brand-corpus` entry the project form wrote: its command and script, with an env object. The
+    corpus it points at may differ (another mode), and keys added beside these do not disown it."""
+    return (isinstance(entry, dict) and isinstance(entry.get("env"), dict)
+            and all(entry.get(k) == v for k, v in PROJECT_SERVER.items()))
+
+
+def _unique_keys(pairs):
+    """json's object hook: a repeated key is an error, because a rewrite would drop one of the two values."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        raise ValueError(f"a repeated key among {sorted(k for k, _ in pairs)}")
+    return out
+
+
+def _within(path, base):
+    """True when `path` is `base` or lies under it, links resolved."""
+    path, base = os.path.realpath(path), os.path.realpath(base)
+    return path == base or path.startswith(base + os.sep)
+
+
+def _merged_wiring(path, corpus_env):
+    """The config at `path` with our server merged in; (config, changed). Stops the stamp on anything it cannot
+    merge without loss; reads only, so a refusal leaves the project as it was."""
+    config = {}
+    if os.path.lexists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                config = json.load(fh, object_pairs_hook=_unique_keys)
+        except (OSError, ValueError) as e:
+            sys.exit(f"brand-stamp: cannot read {path} as JSON, nothing written: {e}")
+    if not isinstance(config, dict) or not isinstance(config.get("mcpServers", {}), dict):
+        sys.exit(f"brand-stamp: {path} must be a JSON object whose mcpServers is an object; nothing written")
+    servers = config.get("mcpServers", {})
+    old = servers.get("brand-corpus")
+    if "brand-corpus" in servers and not _is_project_server(old):
+        sys.exit(f"brand-stamp: {path} already has a `brand-corpus` server this stamp did not write; nothing written. "
+                 f"Rename or remove that entry first")
+    new = dict(old or PROJECT_SERVER, env=dict((old or {}).get("env", {}), BRAND_CORPUS_DIR=corpus_env))
+    merged = dict(config, mcpServers=dict(servers, **{"brand-corpus": new}))
+    return merged, merged != config
 
 
 PROVENANCE = "PROVENANCE.json"   # one record per stamp; at the output root (project form: <repo>/.claude/)
@@ -248,16 +351,17 @@ def emit_plugin(corpus, out, brand, linked, version, *, stage, provenance=True):
     root = os.path.join(out, "plugin", name)
     docs, extras = read_corpus(corpus)
     inc = _includes(corpus, name)
+    _reserve(root)
     os.makedirs(os.path.join(root, ".claude-plugin"), exist_ok=True)
     os.makedirs(os.path.join(root, "bin"), exist_ok=True)
     os.makedirs(os.path.join(root, "skills", name), exist_ok=True)
     _copy_mcp(os.path.join(root, "bin", "brand-corpus-mcp.py"))
 
     if linked:
-        corpus_env = "${user_config.corpus_dir}"
+        corpus_env = PLUGIN_LINKED
     else:
         _write_folder_corpus(os.path.join(root, "corpus"), docs, extras, brand)
-        corpus_env = "${CLAUDE_PLUGIN_ROOT}/corpus"
+        corpus_env = PLUGIN_BUNDLED
 
     pj = {
         "name": name,
@@ -295,6 +399,7 @@ def emit_skill(corpus, out, brand, *, stage, provenance=True):
     if inc["agents"]:  # a skill bundle has no agents/ surface
         sys.stderr.write(f"brand-stamp: skill form: {len(inc['agents'])} included agent(s) left out; agents are "
                          f"not part of a skill bundle (stamp the plugin form to carry them)\n")
+    _reserve(root)
     os.makedirs(os.path.join(root, "references"), exist_ok=True)
     _write_folder_corpus(os.path.join(root, "references"), docs, extras, brand)   # corpus bundled INSIDE the skill
     open(os.path.join(root, "SKILL.md"), "w", encoding="utf-8").write(_thin_skill(
@@ -312,13 +417,13 @@ def emit_mcp(corpus, out, brand, linked, *, stage, provenance=True):
     name = f"{_kebab(brand)}-brand-mcp"
     root = os.path.join(out, "mcp", name)
     docs, extras = read_corpus(corpus)
-    os.makedirs(root, exist_ok=True)
+    _reserve(root)
     _copy_mcp(os.path.join(root, "brand-corpus-mcp.py"))
     if linked:
-        corpus_env, corpus_note = "/path/to/<corpus>", "Point `BRAND_CORPUS_DIR` at your **live** corpus directory:"
+        corpus_env, corpus_note = MCP_LINKED, "Point `BRAND_CORPUS_DIR` at your **live** corpus directory:"
     else:
         _write_folder_corpus(os.path.join(root, "corpus"), docs, extras, brand)
-        corpus_env, corpus_note = "$(pwd)/corpus", "A **snapshot** of the corpus is bundled in `corpus/`:"
+        corpus_env, corpus_note = MCP_BUNDLED, "A **snapshot** of the corpus is bundled in `corpus/`:"
     readme = f"""# {brand} — brand-corpus MCP (standalone)
 
 A read-only **stdio** MCP over the {brand} brand corpus, exposing five task-level tools:
@@ -535,12 +640,27 @@ def _brand_liaison_agent(brand, facts_name, corpus_rel):
 def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
     """Stamp the corpus repo itself as a Claude-ready seat: a facts consult skill, an /ask-brand
     command skill, a brand-liaison agent, and .mcp.json wiring — IN PLACE at repo_root/.claude
-    (and repo_root/.mcp.json). `--linked` (live in-repo corpus) is the default; `--snapshot` bakes
+    (and its own server entry in repo_root/.mcp.json, every other entry kept). `--linked` (live in-repo corpus) is the default; `--snapshot` bakes
     a frozen copy under .claude/corpus/ instead."""
     docs, extras = read_corpus(corpus)
     root = repo_root or _derive_repo_root(corpus)
     claude_dir = os.path.join(root, ".claude")
     facts_name = f"{_kebab(brand)}-facts"
+    if snapshot:
+        corpus_env, corpus_rel = PROJECT_SNAPSHOT, ".claude/corpus"
+    else:
+        corpus_env = corpus_rel = os.path.relpath(os.path.abspath(corpus), root)
+    # everything that can refuse the stamp comes before the first write
+    wiring_path = os.path.join(root, ".mcp.json")
+    wiring, wiring_changed = _merged_wiring(wiring_path, corpus_env)
+    baked = os.path.join(claude_dir, "corpus")
+    if not _within(corpus, baked):  # else that folder holds the live corpus itself
+        extra = sorted(_files_under(baked) - (_corpus_paths(docs, extras) if snapshot else set()))
+        if extra:
+            sys.exit(f"brand-stamp: {baked} holds {len(extra)} file(s) this stamp would not write ({', '.join(extra[:5])}); "
+                     f"nothing written. Move that folder away first")
+    elif snapshot:
+        sys.exit(f"brand-stamp: {baked} holds the corpus itself; it cannot be its own snapshot, nothing written")
     os.makedirs(os.path.join(claude_dir, "skills", facts_name), exist_ok=True)
     os.makedirs(os.path.join(claude_dir, "skills", "ask-brand"), exist_ok=True)
     os.makedirs(os.path.join(claude_dir, "agents"), exist_ok=True)
@@ -548,10 +668,7 @@ def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
     _copy_mcp(os.path.join(claude_dir, "scripts", "brand-corpus-mcp.py"))
 
     if snapshot:
-        _write_folder_corpus(os.path.join(claude_dir, "corpus"), docs, extras, brand)
-        corpus_env, corpus_rel = "${CLAUDE_PROJECT_DIR}/.claude/corpus", ".claude/corpus"
-    else:
-        corpus_env = corpus_rel = os.path.relpath(os.path.abspath(corpus), root)
+        _write_folder_corpus(baked, docs, extras, brand)
 
     open(os.path.join(claude_dir, "skills", facts_name, "SKILL.md"), "w", encoding="utf-8").write(
         _facts_skill(brand, docs, corpus_rel))
@@ -559,10 +676,8 @@ def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
         _ask_brand_skill(brand, facts_name))
     open(os.path.join(claude_dir, "agents", "brand-liaison.md"), "w", encoding="utf-8").write(
         _brand_liaison_agent(brand, facts_name, corpus_rel))
-    _write_json(os.path.join(root, ".mcp.json"), {"mcpServers": {"brand-corpus": {
-        "command": "python3",
-        "args": [".claude/scripts/brand-corpus-mcp.py"],
-        "env": {"BRAND_CORPUS_DIR": corpus_env}}}})
+    if wiring_changed:
+        _write_json(wiring_path, wiring)
     if provenance:
         _write_provenance(claude_dir, "project", ["--snapshot"] if snapshot else [], stage)
     return root, len(docs)
@@ -585,7 +700,7 @@ def _frontmatter_keys(path):
 
 def verify(root, form):
     """Assert a stamped artifact has the structure its form requires; return a list of problems ([] = ok).
-    Mechanizes 'the stamp produced a valid artifact' for ALL THREE forms — the plugin form is additionally
+    Mechanizes 'the stamp produced a valid artifact' for every form — the plugin form is additionally
     deep-validated by plugins-factory's validate_plugin in CI; here we cover the skill + mcp forms it can't,
     and assert the bundled MCP copy has not drifted from the canonical server."""
     import filecmp
@@ -623,6 +738,37 @@ def verify(root, form):
             p.append(f"{rel} is not valid JSON: {e}")
             return None
 
+    def wired(rel):  # the BRAND_CORPUS_DIR of the brand-corpus server in an .mcp.json, or None with a problem
+        config = good_json(rel) if has(rel) else None
+        servers = config.get("mcpServers") if isinstance(config, dict) else None
+        entry = servers.get("brand-corpus") if isinstance(servers, dict) else None
+        env = entry.get("env") if isinstance(entry, dict) else None
+        value = env.get("BRAND_CORPUS_DIR") if isinstance(env, dict) else None
+        if has(rel) and (not isinstance(value, str) or not value):
+            p.append(f"{rel} has no `brand-corpus` server with a BRAND_CORPUS_DIR")
+            return None
+        return value
+
+    def said_linked(rel):  # the mode the provenance record states, or None when it cannot be read
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                flags = json.load(fh)["stamped_with"]["flags"]
+            return "--linked" in flags if isinstance(flags, list) else None
+        except (OSError, ValueError, KeyError, TypeError):
+            return None  # _check_provenance names it
+
+    def check_mode(linked, why):  # `linked` as wired; agree with the record, then check the payload for that mode
+        said = said_linked(PROVENANCE)
+        if linked is None:
+            p.append(f"{why} names neither the bundled nor the linked corpus")
+            linked = said
+        elif said is not None and said != linked:
+            p.append(f"{PROVENANCE} records a {'linked' if said else 'bundled'} stamp but {why} is {'linked' if linked else 'bundled'}")
+        if linked and os.path.lexists(os.path.join(root, "corpus")):
+            p.append("a linked output must hold no documents, found corpus/")
+        elif not linked:
+            _check_inventory(root, "corpus", p)
+
     if form == "plugin":
         need(".claude-plugin/plugin.json", "plugin manifest")
         if has(".claude-plugin/plugin.json"):
@@ -637,8 +783,7 @@ def verify(root, form):
                         if not (isinstance(ent, dict) and isinstance(ent.get(k), str) and ent[k].strip()):
                             p.append(f"plugin.json userConfig.{key} missing non-empty '{k}'")
         need(".mcp.json", "MCP wiring")
-        if has(".mcp.json"):
-            good_json(".mcp.json")
+        check_mode({PLUGIN_LINKED: True, PLUGIN_BUNDLED: False}.get(wired(".mcp.json")), ".mcp.json")
         need("bin/brand-corpus-mcp.py", "bundled MCP server")
         found = entries("skills", skill_md)
         if not found:
@@ -656,6 +801,8 @@ def verify(root, form):
         need("references", "bundled corpus")
         if os.path.isdir(os.path.join(root, "references")) and not os.listdir(os.path.join(root, "references")):
             p.append("references/ is empty (no corpus bundled)")
+        elif has("references"):
+            _check_inventory(root, "references", p)
         for leak in (".mcp.json", "bin"):  # the cloud form must ship NO MCP/scripts
             if has(leak):
                 p.append(f"cloud skill form must ship no MCP/scripts, found {leak}")
@@ -664,10 +811,20 @@ def verify(root, form):
         need("README.md", "wiring recipe")
         if has("README.md") and "claude mcp add" not in open(os.path.join(root, "README.md"), encoding="utf-8", errors="replace").read():
             p.append("README.md has no `claude mcp add` wiring recipe")
+        if has("README.md"):
+            with open(os.path.join(root, "README.md"), encoding="utf-8", errors="replace") as fh:
+                recipe = re.search(r'-e BRAND_CORPUS_DIR="([^"]*)"', fh.read())
+            check_mode({MCP_LINKED: True, MCP_BUNDLED: False}.get(recipe.group(1) if recipe else None), "README.md")
     elif form == "project":
         need(".mcp.json", "MCP wiring")
-        if has(".mcp.json"):
-            good_json(".mcp.json")
+        value = wired(".mcp.json")
+        if value is not None and not _is_project_server(good_json(".mcp.json")["mcpServers"]["brand-corpus"]):
+            p.append(".mcp.json `brand-corpus` does not run .claude/scripts/brand-corpus-mcp.py")
+        baked = os.path.join(root, ".claude", "corpus")
+        if value == PROJECT_SNAPSHOT:
+            _check_inventory(root, ".claude/corpus", p)
+        elif value is not None and not _within(os.path.join(root, value), baked) and _files_under(baked):
+            p.append("a project stamp linked to the live corpus must hold no snapshot, found files in .claude/corpus/")
         need(".claude/scripts/brand-corpus-mcp.py", "bundled MCP server")
         need(".claude/agents/brand-liaison.md", "cross-session perspective agent")
         if has(".claude/agents/brand-liaison.md") and "name" not in _frontmatter_keys(
@@ -701,6 +858,137 @@ def verify(root, form):
         if has(shipped) and not filecmp.cmp(os.path.join(root, shipped), _ref_mcp(), shallow=False):
             p.append("the bundled brand-corpus-mcp.py has drifted from the canonical server")
     return p
+
+
+def _ownership_selftest(expect, d):
+    """The project form owns only its server entry (issue #447); a package folder is written once and holds
+    exactly what its INDEX.md declares (issue #448). Every stamp and verify is a real CLI process."""
+    def cli(*argv):
+        r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), *argv], universal_newlines=True,
+                           encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return r.returncode, r.stdout + r.stderr
+
+    def put(root, rel, text):
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        with open(os.path.join(root, rel), "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def snap(root):  # files with their bytes, and directories, so an empty folder left behind shows
+        out = {}
+        for dp, dirs, fs in os.walk(root):
+            out.update((os.path.relpath(os.path.join(dp, x), root), None) for x in dirs)
+            for f in fs:
+                with open(os.path.join(dp, f), "rb") as fh:
+                    out[os.path.relpath(os.path.join(dp, f), root)] = fh.read()
+        return out
+
+    # --- project wiring
+    def project(name, wiring):
+        repo = os.path.join(d, "own", name)
+        put(repo, "corpus/01-foundation/root.md", "# Root\n")
+        if wiring is not None:
+            put(repo, ".mcp.json", wiring)
+        return repo
+
+    def stamp(repo, *flags):
+        return cli("project", os.path.join(repo, "corpus"), "--name", "demo", "--stage", "1", "--repo-root", repo, *flags)
+
+    def config(repo):
+        with open(os.path.join(repo, ".mcp.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    shared = {"mcpServers": {"docs": {"command": "example"}}, "other": {"kept": [1, "é"]}}
+    repo = project("shared", json.dumps(shared))
+    for n in ("first", "second"):
+        rc, text = stamp(repo)
+        got = config(repo)
+        expect(rc == 0 and got["mcpServers"].pop("brand-corpus", None) == dict(PROJECT_SERVER, env={"BRAND_CORPUS_DIR": "corpus"}),
+               f"{n} project stamp: no brand-corpus server: {rc} {text}")
+        expect(got == shared, f"{n} project stamp lost configuration: {got}")
+        expect(cli("verify", repo, "--form", "project")[0] == 0, f"{n} project stamp fails verify")
+    ours = config(repo)
+    ours["mcpServers"]["brand-corpus"]["timeout"] = 9
+    ours["mcpServers"]["brand-corpus"]["env"]["EXTRA"] = "1"
+    put(repo, ".mcp.json", json.dumps(ours))
+    before = snap(repo)[".mcp.json"]
+    expect(stamp(repo)[0] == 0 and snap(repo)[".mcp.json"] == before, "a stamp with nothing to change rewrote .mcp.json")
+    del ours["mcpServers"]["brand-corpus"]
+    put(repo, ".mcp.json", json.dumps(ours))
+    rc, text = cli("verify", repo, "--form", "project")
+    expect(rc == 1 and "no `brand-corpus` server" in text, f"verify missed the removed server: {rc} {text}")
+    put(repo, ".mcp.json", json.dumps({"mcpServers": {"brand-corpus": {"command": "example", "env": {"BRAND_CORPUS_DIR": "corpus"}}}}))
+    expect(cli("verify", repo, "--form", "project")[0] == 1, "verify passed another owner's brand-corpus server")
+    repo = project("absent", None)
+    expect(stamp(repo)[0] == 0 and list(config(repo)["mcpServers"]) == ["brand-corpus"], "a project with no .mcp.json was not wired")
+    for name, wiring in (("invalid", "{"), ("list", "[]"), ("servers-list", '{"mcpServers": []}'), ("servers-null", '{"mcpServers": null}'),
+                         ("foreign", '{"mcpServers": {"brand-corpus": {"command": "example"}}}'),
+                         ("null-entry", '{"mcpServers": {"brand-corpus": null}}'),
+                         ("repeated-key", '{"mcpServers": {"docs": {"command": "a"}, "docs": {"command": "b"}}}')):
+        repo = project(name, wiring)
+        before = snap(repo)
+        for flags in ((), ("--snapshot",)):
+            rc, text = stamp(repo, *flags)
+            expect(rc == 1 and ".mcp.json" in text and "nothing written" in text and "Traceback" not in text,
+                   f"{name} wiring was not refused: {rc} {text}")
+            expect(snap(repo) == before, f"a refused {name} stamp changed the project: {sorted(set(snap(repo)) ^ set(before))}")
+    # a snapshot can be repeated, but not over a withdrawn document, and not left behind by a linked stamp
+    repo = project("snapshot", None)
+    put(repo, "corpus/01-foundation/old.md", "# Old\n")
+    expect(stamp(repo, "--snapshot")[0] == 0 and stamp(repo, "--snapshot")[0] == 0, "a repeated snapshot was refused")
+    os.remove(os.path.join(repo, "corpus", "01-foundation", "old.md"))
+    before = snap(repo)
+    for flags in (("--snapshot",), ()):
+        rc, text = stamp(repo, *flags)
+        expect(rc == 1 and "old.md" in text and snap(repo) == before, f"a stale project snapshot was accepted {flags}: {rc} {text}")
+
+    # --- packages: written once, and equal to their inventory
+    corpus = os.path.join(d, "once", "corpus")
+    put(corpus, "01-foundation/root.md", "# Root\n")
+    put(corpus, "tokens.json", "{}\n")
+    for form, folder, payload in (("plugin", "demo-brand", "corpus"), ("skill", "demo-brand", "references"), ("mcp", "demo-brand-mcp", "corpus")):
+        def package(out, *flags):
+            return os.path.join(d, "once", out, form, folder), cli(form, corpus, "--name", "demo", "--stage", "1", "-o", os.path.join(d, "once", out), *flags)
+
+        def problems(root, needle, why):
+            rc, text = cli("verify", root, "--form", form)
+            expect(rc == 1 and needle in text, f"{form}: verify missed {why}: {rc} {text}")
+
+        put(corpus, "01-foundation/old.md", "# Old\n")
+        root, (rc, text) = package("out")
+        expect(rc == 0 and cli("verify", root, "--form", form)[0] == 0, f"{form}: the first stamp failed: {text}")
+        put(root, "note.txt", "unrelated\n")
+        os.remove(os.path.join(corpus, "01-foundation", "old.md"))
+        before = snap(os.path.join(d, "once", "out"))
+        linked = [("--linked",)] if form != "skill" else []
+        for flags in [()] + linked:
+            _root, (rc, text) = package("out", *flags)
+            expect(rc == 1 and "already exists" in text, f"{form}: a second stamp into one root was not refused {flags}: {rc} {text}")
+            expect(snap(os.path.join(d, "once", "out")) == before, f"{form}: a refused stamp changed the first package {flags}")
+        root, (rc, text) = package("fresh")
+        expect(rc == 0 and cli("verify", root, "--form", form)[0] == 0, f"{form}: a fresh stamp failed: {text}")
+        expect(_files_under(os.path.join(root, payload)) == {"INDEX.md", "tokens.json", "01-foundation/root.md"}, f"{form}: wrong payload")
+        put(root, payload + "/01-foundation/old.md", "# Old\n")
+        problems(root, "old.md is bundled but not declared", "a surplus document")
+        os.remove(os.path.join(root, payload, "01-foundation", "old.md"))
+        os.remove(os.path.join(root, payload, "tokens.json"))
+        problems(root, "tokens.json is declared in INDEX.md but not bundled", "a missing token file")
+        put(root, payload + "/tokens.json", "{}\n")
+        expect(cli("verify", root, "--form", form)[0] == 0, f"{form}: the restored package fails verify")
+        os.remove(os.path.join(root, payload, "01-foundation", "root.md"))
+        problems(root, "root.md is declared in INDEX.md but not bundled", "a missing document")
+        for flags in linked:
+            root, (rc, text) = package("fresh-linked", *flags)
+            expect(rc == 0 and cli("verify", root, "--form", form)[0] == 0, f"{form}: a fresh linked stamp failed: {text}")
+            expect(not os.path.exists(os.path.join(root, "corpus")), f"{form}: a linked stamp holds a corpus")
+            put(root, "corpus/01-foundation/old.md", "# Old\n")
+            problems(root, "must hold no documents", "a linked payload")
+            shutil.rmtree(os.path.join(root, "corpus"))
+            with open(os.path.join(root, PROVENANCE), encoding="utf-8") as fh:
+                record = json.load(fh)
+            record["stamped_with"]["flags"] = []
+            _write_json(os.path.join(root, PROVENANCE), record)
+            problems(root, "records a bundled stamp but", "a record that contradicts the wiring")
 
 
 def selftest():
@@ -948,8 +1236,8 @@ def selftest():
         good_inc = {"skills": [".claude/skills/house-council"], "agents": [".claude/agents/house-chair.md"]}
         set_include(good_inc)
         io_ = os.path.join(d, "inc-out")
-        for attempt in ("first", "re-stamp"):  # a re-stamp into the same output keeps them
-            ipr, err = stamp(emit_plugin, ic, io_, "house", False, "0.1.0", stage=3)
+        for attempt in ("first", "superseding"):  # a superseding stamp goes to a fresh output and carries them too
+            ipr, err = stamp(emit_plugin, ic, os.path.join(io_, attempt), "house", False, "0.1.0", stage=3)
             expect(os.path.isfile(os.path.join(ipr, "skills", "house-council", "SKILL.md"))
                    and os.path.isfile(os.path.join(ipr, "skills", "house-council", "references", "critic.md")),
                    f"plugin form ({attempt}) did not carry the included skill")
@@ -1006,6 +1294,7 @@ def selftest():
                and not os.path.exists(os.path.join(ng_skill, ".name-map-critics.md"))
                and os.path.isfile(os.path.join(ng_skill, "draft.scratch")),
                "outside a git repo the stamp did not skip exactly the .name-map file")
+        _ownership_selftest(expect, d)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -1021,7 +1310,9 @@ def selftest():
           "out-of-range --stage exits 2; name maps and client notes are named on stderr, never copied, and a "
           "stamp holding one fails verify; the manifest's include carries project skills and agents into "
           "the plugin form and skills into the skill form, git-ignored files stay out, broken included "
-          "frontmatter fails verify, and a name clash, a duplicate or a bad path is refused)")
+          "frontmatter fails verify, and a name clash, a duplicate or a bad path is refused; the "
+          "project form merges only its own server and refuses unreadable or foreign wiring with nothing written; a "
+          "package folder is written once, and verify fails a missing, surplus or linked payload)")
     return 0
 
 

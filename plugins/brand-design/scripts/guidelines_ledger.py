@@ -393,9 +393,11 @@ def _render_domain_doc(domain, entries, sources_ref, progress=None):
 
 
 def _is_elicited(path):
-    """True if `path` is a doc THIS assembler produced (safe to overwrite idempotently), not hand-authored."""
+    """True if `path` is a doc THIS assembler produced (safe to overwrite idempotently), not hand-authored: it
+    carries the assembler's own quote line. A hand-written doc that only mentions the phrase does not count."""
     try:
-        return "Assembled by `/brand-elicit`" in open(path, encoding="utf-8", errors="replace").read(2000)
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return any(line.startswith("> Assembled by `/brand-elicit` from ") for line in fh)
     except OSError:
         return False
 
@@ -404,7 +406,10 @@ def assemble(ledger, out, ledger_path, flat=False, apply=False, force=False, log
     """Compile the live choice-ledger into per-domain corpus docs (provenance-traced). Dry-run unless apply.
     NON-DESTRUCTIVE: overwrites only a doc this assembler previously wrote (idempotent re-assembly) or under
     `force`; a hand-authored doc at the canonical name is never clobbered — the elicited version is written to
-    a flagged `<name>.elicited.md` sibling instead. Returns [(path, rule_count)], or None if the corpus is mixed."""
+    a flagged `<name>.elicited.md` sibling instead. Every target is settled before the first write: when that
+    sibling is hand-authored too, the whole assembly is refused with the conflict named, the same in a dry run and
+    under `apply`, and nothing is written. Returns [(path, rule_count)], or None when refused (a mixed corpus or a
+    conflict)."""
     conv = _convention(out)
     if conv == "mixed":
         log(f"assemble: '{out}' is a MIXED corpus (both flat and folder layers) — reconcile with corpus-migrate first")
@@ -412,16 +417,27 @@ def assemble(ledger, out, ledger_path, flat=False, apply=False, force=False, log
     flat_mode = flat or conv == "flat"
     rel = os.path.relpath(ledger_path, out)  # so corpus-provenance can resolve `sources:` back to the ledger
     sources_ref = rel if not rel.startswith("..") else f"00-sources/{os.path.basename(ledger_path)}"
-    written, cov = [], coverage(ledger)
+    plan, conflicts, written, cov = [], [], [], coverage(ledger)
     for d in DOMAINS:
         es = [e for e in live_entries(ledger) if e.get("domain") == d]
         if not es:
             continue
         canon = _doc_path(out, d, flat_mode)
-        if force or not os.path.exists(canon) or _is_elicited(canon):
+        if force or not os.path.lexists(canon) or _is_elicited(canon):
             target, redirected = canon, False
         else:  # a hand-authored doc holds the canonical name — don't clobber it
             target, redirected = canon[:-3] + ".elicited.md", True
+            if os.path.lexists(target) and not _is_elicited(target):  # nor the sibling, if it is hand-authored
+                conflicts.append((canon, target))
+        plan.append((d, es, canon, target, redirected))
+    if conflicts:
+        for canon, target in conflicts:
+            log(f"assemble: conflict: {os.path.relpath(target, out)} is hand-authored, and so is {os.path.relpath(canon, out)}; "
+                "neither is overwritten")
+        log("assemble: refused, nothing written: move or merge the hand-authored sibling, then run again "
+            "(--force replaces the canonical document instead)")
+        return None
+    for d, es, canon, target, redirected in plan:
         if apply:
             os.makedirs(os.path.dirname(target), exist_ok=True)
             open(target, "w", encoding="utf-8").write(_render_domain_doc(d, es, sources_ref, cov[d]))
@@ -737,6 +753,51 @@ def selftest():
         expect(assemble(good, d, lp, apply=False, log=lambda *_: None) is None, "a mixed corpus was not refused")
     finally:
         shutil.rmtree(d, ignore_errors=True)
+    # two hand-authored files (issue #449): preview and apply refuse alike, through the CLI, in both conventions
+    import subprocess
+    for flat, src, canon in ((False, "00-sources/guidelines-elicitation.json", "04-expression/color.md"),
+                             (True, "00-sources--guidelines-elicitation.json", "04-expression--color.md")):
+        with tempfile.TemporaryDirectory() as d:
+            sibling = canon[:-3] + ".elicited.md"
+
+            def put(rel, data):
+                os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+                with open(os.path.join(d, rel), "wb") as fh:
+                    fh.write(data)
+
+            def snap():
+                return {os.path.relpath(os.path.join(dp, f), d): open(os.path.join(dp, f), "rb").read()
+                        for dp, _dirs, fs in os.walk(d) for f in fs}
+
+            def cli_assemble(*flags):
+                r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "assemble", os.path.join(d, src),
+                                    "--out", d, *(["--flat"] if flat else []), *flags], universal_newlines=True,
+                                   encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                return r.returncode, r.stdout + r.stderr
+
+            two = json.loads(json.dumps(good))  # a second domain, assembled before color, must not be written either
+            two["entries"].insert(0, dict(json.loads(json.dumps(good["entries"][0])), id="mark-r1", domain="mark"))
+            expect(validate(two) == [], f"the two-domain fixture is invalid: {validate(two)}")
+            put(src, json.dumps(two).encode())
+            put(canon, b"# Color\nhand-written\n")
+            put(sibling, b"# Notes\nhand-written; not Assembled by `/brand-elicit`.\n")
+            before = snap()
+            preview, applied = cli_assemble(), cli_assemble("--apply")
+            for mode, (rc, text) in (("preview", preview), ("apply", applied)):
+                expect(rc == 1 and f"conflict: {sibling} is hand-authored" in text, f"{mode} missed the conflict on {sibling}: {rc} {text}")
+            expect(preview == applied, f"preview and apply report different conflicts: {preview} {applied}")
+            expect(snap() == before, f"a refused assembly changed files: {sorted(set(snap()) ^ set(before))}")
+            # with the sibling absent, two applies succeed, write the same bytes and keep the canonical file
+            os.remove(os.path.join(d, sibling))
+            rc, text = cli_assemble("--apply")
+            first = snap()
+            expect(rc == 0 and b"Assembled by" in first.get(sibling, b""), f"the free sibling was not written: {rc} {text}")
+            expect(cli_assemble("--apply")[0] == 0 and snap() == first, "re-assembly into our own sibling failed or changed it")
+            expect(first[canon] == before[canon], "assembly changed the hand-written canonical file")
+            put(sibling, before[sibling])  # --force still means: replace the canonical doc, and only that
+            rc, text = cli_assemble("--apply", "--force")
+            expect(rc == 0 and b"Assembled by" in snap()[canon] and snap()[sibling] == before[sibling], f"--force changed: {rc} {text}")
     # card projection: a brand-spec card for the optional brand-decomposer grading seam
     card = project_card(good, idea="Quiet confidence, made ownable.")
     expect(card["brand"] == "Acme" and card["strategy"]["brand_idea"] == "Quiet confidence, made ownable.",
@@ -771,7 +832,8 @@ def selftest():
           "uncovered new live entry stales its verification (old covers rule as negative control); a proof's id, "
           "revision, artifact, text and earlier ids validate and coverage names it; a null, boolean, number, "
           "container or blank in any proof or evidence text field fails validate and coverage; supersession honored; assemble dry-run + --apply write a provenance-carrying "
-          "domain doc and refuse a mixed corpus; card projects a brand-spec card for the brand-decomposer seam; "
+          "domain doc and refuse a mixed corpus; two hand-authored files are named as a conflict and kept, the same in preview "
+          "and apply; card projects a brand-spec card for the brand-decomposer seam; "
           "coherence surfaces commitments + edges + contradictions, dangling graph refs caught)")
     return 0
 

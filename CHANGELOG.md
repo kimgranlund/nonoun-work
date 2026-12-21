@@ -7,6 +7,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design`: filing a brand no longer skips inputs, overwrites files it does not own or publishes private notes. `brand_lint.py --tree` reads every Markdown file whatever its name, and an unreadable or empty selection exits 2 instead of 0; both reader builders leave private layers out and say `STOP` when the corpus root still holds them, with a clean handoff recipe; `file-brand-corpus` stores by canonical layer, and `corpus_migrate.py` names older export folders; `guidelines_ledger.py assemble` refuses to overwrite a hand-written `.elicited.md` file; a project stamp merges its own server into `.mcp.json`; a plugin, skill or MCP stamp refuses an existing output folder, and `verify` compares the package with its `INDEX.md` (T-1225, #446, #447, #448, #449, #452, #455).
 - `brand-design`: scores, seats and verdicts need valid evidence. The Muse calibration confirms M6 only on the Muse's own refusal or a referral to a reviewer, not on the bait's words; `roster_check.py` fails duplicate handles and missing, mismatched, falsely vacant or reserved `leads:` declarations; a contested severity takes its third verdict only from the same sub-council, in `full` too, and is hung otherwise; and `check-brand-council` counts valid reports after the retry, so zero is UNMEASURED and one is a single reading, with no vote, synthesis, verdict or deliberation (T-1223, #457, #458, #459, #460).
 
 ## [1.0.76] - 2026-12-20

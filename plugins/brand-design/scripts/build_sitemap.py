@@ -13,7 +13,14 @@ example.
 The `--init` form is the **common `<corpus>/site/` convention**: it copies this reader
 (machinery only — never a bundled example corpus) into `<CORPUS_ROOT>/site/` and builds
 the sitemap there. Every plugin that generates a corpus site calls it, so the layout is
-identical everywhere: serve the corpus root, open `/site/`.
+identical everywhere: open `/site/` under the corpus root.
+
+Private paths (critic name maps and the client-notes, private and notes layers) never enter a reader: the
+rule is `_is_private` in brand_corpus_mcp.py, the one retrieval uses. It is applied to names before a folder
+is entered or a file is opened, so no private title, count or body is derived. `--init` copies that file into
+`site/`, so the copied builder applies it too; a builder that cannot find it stops. The originals still sit in
+a mixed corpus root, so that root is not shareable: both forms then print a STOP with the way to a clean
+handoff directory.
 
 The `--bake` form emits **one self-contained `reader.html`** that works on `file://`
 (double-click — no server): the sitemap, every page's raw markdown, the reader CSS (+
@@ -35,6 +42,7 @@ corpus changes. An optional `<corpus>/reader.config.json` —
 + per-section card descriptions without touching the reader. Python 3.8+, stdlib only.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -52,6 +60,79 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                       "..", "skills", "file-brand-corpus", "assets", "corpus-reader"))
 SKIP_DIRS = {"lib", ".git", "node_modules"}
+RULE_FILE = "brand_corpus_mcp.py"
+
+
+def _load_private_rule():
+    """`_is_private` from brand_corpus_mcp.py, loaded by path (works under `python3 -I`): beside this file (the
+    plugin's scripts/ and every scaffolded site/), else the plugin's scripts/ when this is the bundled reader.
+    Returns (rule, path). A missing rule stops the build: it never runs unfiltered."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(here, RULE_FILE)
+    bundled = os.path.join("skills", "file-brand-corpus", "assets", "corpus-reader")
+    if not os.path.isfile(path) and here.endswith(os.sep + bundled):
+        path = os.path.join(here[:-len(bundled)], "scripts", RULE_FILE)
+    if not os.path.isfile(path):
+        sys.exit("error: %s (the private-path rule) is not beside %s; re-run --init from the plugin" % (RULE_FILE, here))
+    spec = importlib.util.spec_from_file_location("brand_corpus_mcp", path)
+    mod = importlib.util.module_from_spec(spec)
+    keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # no __pycache__ in a site/ that gets shared
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = keep
+    return mod._is_private, path
+
+
+_is_private, RULE_PATH = _load_private_rule()
+
+
+def _is_public(corpus_abs, full):
+    """True when `full` is inside the corpus and no path segment below the root is private, both as named and
+    as resolved, so a link cannot bring a private or outside file in. Decided without opening the file."""
+    for base, path in ((os.path.normpath(corpus_abs), os.path.normpath(full)),
+                       (os.path.realpath(corpus_abs), os.path.realpath(full))):
+        rel = os.path.relpath(path, base)
+        if rel.split(os.sep)[0] == os.pardir or any(_is_private(seg) for seg in rel.split(os.sep)):
+            return False
+    return True
+
+
+def scan_corpus(corpus_abs):
+    """(pages, held_back): the absolute paths of the public .md files, and the corpus-relative paths kept out
+    (a private folder is named once and never entered)."""
+    pages, held = [], []
+    for dirpath, dirnames, filenames in os.walk(corpus_abs):
+        hidden = any(seg.startswith(".") for seg in os.path.relpath(dirpath, corpus_abs).split(os.sep)
+                     if seg not in (os.curdir, os.pardir))
+        keep = []
+        for d in dirnames:
+            full = os.path.join(dirpath, d)
+            if d in (".git", "node_modules") or os.path.realpath(full) == os.path.realpath(ROOT):
+                continue
+            if _is_public(corpus_abs, full):
+                keep.append(d)
+            else:
+                held.append(os.path.relpath(full, corpus_abs))
+        dirnames[:] = keep
+        for fname in filenames:
+            full = os.path.join(dirpath, fname)
+            if not _is_public(corpus_abs, full):
+                held.append(os.path.relpath(full, corpus_abs))
+            elif fname.endswith(".md") and not fname.startswith(".") and not hidden:
+                pages.append(full)
+    return pages, sorted(held)
+
+
+def sharing_advice(corpus_abs, share):
+    """What to do with the finished reader: `share` when the corpus root is all public, else a STOP."""
+    held = scan_corpus(corpus_abs)[1]
+    if not held:
+        return share
+    return ("STOP: do not serve, zip or share %s. It still holds %d path(s) kept out of the reader:\n%s\n"
+            "To share: copy only the pages and assets you approve into a new, empty directory outside this corpus, "
+            "then run --init (or --bake) on that directory and share it instead."
+            % (corpus_abs, len(held), "\n".join("  " + h for h in held)))
 
 
 def find_corpus(root):
@@ -59,12 +140,10 @@ def find_corpus(root):
     found = []
     for name in sorted(os.listdir(root)):
         path = os.path.join(root, name)
-        if not os.path.isdir(path) or name in SKIP_DIRS or name.startswith("."):
+        if not os.path.isdir(path) or name in SKIP_DIRS or name.startswith(".") or _is_private(name):
             continue
-        for _dirpath, _dirnames, files in os.walk(path):
-            if any(f.endswith(".md") for f in files):
-                found.append(name)
-                break
+        if scan_corpus(path)[0]:
+            found.append(name)
     return found
 
 
@@ -209,7 +288,7 @@ def collect_sitemap(corpus_label, corpus_abs, path_base, title_override=None):
     # descriptions, from <corpus>/reader.config.json — the reader is unchanged without it.
     cfg = {}
     cfg_path = os.path.join(corpus_abs, "reader.config.json")
-    if os.path.isfile(cfg_path):
+    if os.path.isfile(cfg_path) and _is_public(corpus_abs, cfg_path):
         try:
             with open(cfg_path, encoding="utf-8") as fh:
                 cfg = json.load(fh)
@@ -218,18 +297,13 @@ def collect_sitemap(corpus_label, corpus_abs, path_base, title_override=None):
     cfg_sections = cfg.get("sections") or {}
 
     entries = []
-    for dirpath, dirnames, filenames in os.walk(corpus_abs):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and os.path.join(dirpath, d) != ROOT]
-        for fname in filenames:
-            if not fname.endswith(".md") or fname.startswith("."):
-                continue
-            full = os.path.join(dirpath, fname)
-            rel_path = os.path.relpath(full, path_base).replace(os.sep, "/")
-            rel_corpus = os.path.relpath(full, corpus_abs).replace(os.sep, "/")
-            entries.append((rel_path, rel_corpus, full))
+    for full in scan_corpus(corpus_abs)[0]:
+        rel_path = os.path.relpath(full, path_base).replace(os.sep, "/")
+        rel_corpus = os.path.relpath(full, corpus_abs).replace(os.sep, "/")
+        entries.append((rel_path, rel_corpus, full))
 
     if not entries:
-        sys.exit("error: no .md files under %s" % corpus_label)
+        sys.exit("error: no .md files under %s (private paths are never read)" % corpus_label)
 
     sections = {}
     root_pages = []
@@ -298,11 +372,11 @@ def collect_sitemap(corpus_label, corpus_abs, path_base, title_override=None):
     if cfg.get("theme"):
         corpus_norm = os.path.normpath(corpus_abs)  # corpus may be "..": normalize before containment
         cand = os.path.normpath(os.path.join(corpus_norm, cfg["theme"]))
-        if os.path.isfile(cand) and cand.startswith(corpus_norm + os.sep):
+        if os.path.isfile(cand) and _is_public(corpus_norm, cand):
             theme_abs = cand
             theme_rel = os.path.relpath(cand, path_base).replace(os.sep, "/")
         else:
-            print("warning: reader.config.json theme not found in the corpus: %s" % cfg["theme"],
+            print("warning: reader.config.json theme not found among the public files of the corpus: %s" % cfg["theme"],
                   file=sys.stderr)
 
     mode = "provenance" if sum(tot_prov.values()) else ("status" if sum(tot_status.values()) else "none")
@@ -408,6 +482,23 @@ def bake(corpus_root, out_arg, title_override=None):
         fh.write(html)
     print("baked %s — %d page(s), %d section(s), %d bytes; double-click to open (file:// works)"
           % (out_path, len(pages), len(sitemap["sections"]), len(html)))
+    print(sharing_advice(corpus_abs, "share the file, or the corpus root with it"))
+
+
+def _is_redirect(path):
+    """True when `path` is the root redirect --init wrote, whatever its title."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, ValueError):
+        return False
+    return re.sub(r"(?s)<title>.*?</title>", "<title></title>", text, count=1) == REDIRECT % ""
+
+
+REDIRECT = ('<!doctype html>\n<meta charset="utf-8">\n<title>%s</title>\n'
+            '<meta http-equiv="refresh" content="0; url=site/">\n'
+            '<script>location.replace("site/");</script>\n'
+            '<p>Redirecting to the <a href="site/">corpus reader</a>…</p>\n')
 
 
 def scaffold_site(corpus_root):
@@ -417,32 +508,33 @@ def scaffold_site(corpus_root):
     corpus_root = os.path.abspath(corpus_root.rstrip("/"))
     if not os.path.isdir(corpus_root):
         sys.exit("error: not a directory: %s" % corpus_root)
+    if not scan_corpus(corpus_root)[0]:  # refuse before anything is written
+        sys.exit("error: no .md files under %s (private paths are never read)" % corpus_root)
     site = os.path.join(corpus_root, "site")
     os.makedirs(site, exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "index.html"), os.path.join(site, "index.html"))
     shutil.copy2(os.path.join(ROOT, "build-sitemap.py"), os.path.join(site, "build-sitemap.py"))
+    shutil.copy2(RULE_PATH, os.path.join(site, RULE_FILE))  # the copied builder loads the same private-path rule
     lib_dst = os.path.join(site, "lib")
     if os.path.isdir(lib_dst):
         shutil.rmtree(lib_dst)
     shutil.copytree(os.path.join(ROOT, "lib"), lib_dst, ignore=shutil.ignore_patterns("sitemap.json"))
-    subprocess.run([sys.executable, "build-sitemap.py", ".."], cwd=site, check=True)
+    subprocess.run([sys.executable, "-I", "build-sitemap.py", ".."], cwd=site, check=True)
     # Drop a redirect at the corpus root (only if nothing is there), so serving the root
-    # and opening / lands in the reader instead of a 404 — never overwrites a user's file.
+    # and opening / lands in the reader instead of a 404 — never overwrites a user's file. Our own earlier
+    # redirect is rewritten: it holds the title of an earlier build, which may have come from a private page.
     root_index = os.path.join(corpus_root, "index.html")
-    if not os.path.exists(root_index):
+    if not os.path.lexists(root_index) or _is_redirect(root_index):
         try:
             with open(os.path.join(site, "lib", "sitemap.json"), encoding="utf-8") as fh:
                 title = json.load(fh).get("title", "Corpus")
         except (OSError, ValueError):
             title = "Corpus"
         with open(root_index, "w", encoding="utf-8") as fh:
-            fh.write('<!doctype html>\n<meta charset="utf-8">\n<title>%s</title>\n'
-                     '<meta http-equiv="refresh" content="0; url=site/">\n'
-                     '<script>location.replace("site/");</script>\n'
-                     '<p>Redirecting to the <a href="site/">corpus reader</a>…</p>\n'
-                     % title.replace("<", "&lt;"))
+            fh.write(REDIRECT % title.replace("<", "&lt;"))
         print("wrote %s (redirect → site/)" % root_index)
-    print("scaffolded %s/site/ — serve the corpus root and open /site/" % corpus_root)
+    print("scaffolded %s/site/" % corpus_root)
+    print(sharing_advice(corpus_root, "serve the corpus root and open /site/"))
 
 
 def main():
@@ -489,6 +581,152 @@ def main():
 
     pages = len(root_pages) + sum(len(s["pages"]) for s in section_list)
     print("wrote %s — %d page(s), %d section(s), title=%r" % (args.out, pages, len(section_list), title))
+
+
+# Runs a builder with an audit hook that names every private path it opens or lists, in its own process.
+_GUARD = """
+import runpy, sys
+root, script = sys.argv[1:3]
+sys.argv = sys.argv[2:]
+marks = ('interview', 'internal', 'draft', 'kickoff', 'name-map', 'client-notes', 'private', 'notes--', '/notes')
+def hook(event, args):
+    if event in ('open', 'os.scandir', 'os.listdir') and args and isinstance(args[0], str):
+        rel = args[0].lower().split(root.lower(), 1)
+        if len(rel) == 2 and any(m in rel[1] for m in marks):
+            sys.stderr.write('PRIVATE-OPEN ' + args[0] + chr(10))
+sys.addaudithook(hook)
+runpy.run_path(script, run_name='__main__')
+"""
+
+
+def _private_selftest(expect):
+    """Private paths never enter a reader (issue #446): both builders as real processes, the served and the baked
+    reader, the root redirect, and a staged handoff searched whole."""
+    import tempfile
+    me = os.path.abspath(__file__)
+    bundled = os.path.join(ROOT, "build-sitemap.py")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+
+    def run(script, corpus, *argv, cwd=None):
+        r = subprocess.run([sys.executable, "-I", "-c", _GUARD, os.path.basename(corpus), script, *argv], cwd=cwd, env=env,
+                           universal_newlines=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        expect("PRIVATE-OPEN" not in r.stderr, "%s opened a private path: %s" % (argv, r.stderr))
+        return r.returncode, r.stdout, r.stderr
+
+    def write(root, rel, text):
+        path = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def doc(word):
+        return ("---\nowner: %sOwner\nstatus: active\n---\n# %sHeading\n\n%sSummary opens it. [KNOWN]\n\n%sBody ends it.\n"
+                % (word, word, word, word))
+
+    def secret(text):  # the fixture markers, case-insensitive: Secret1 ... Secret8, SecretTheme, SecretOut
+        return re.search(r"secret(\d|theme|out)", text, re.I) is not None
+
+    def leaks(root):  # every file under root, read whole
+        out = []
+        for dp, _dirs, fs in os.walk(root):
+            for f in fs:
+                with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                    if secret(fh.read()):
+                        out.append(os.path.relpath(os.path.join(dp, f), root))
+        return out
+
+    def read(*parts):
+        with open(os.path.join(*parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def pages(root):
+        sm = json.loads(read(root, "site", "lib", "sitemap.json"))
+        return {p["path"] for p in sm["rootPages"] + [p for sec in sm["sections"] for p in sec["pages"]]}, sm
+
+    issue = {"client-notes/interview.md": "Secret1", "04-private/internal.md": "Secret2", "07-notes--draft.md": "Secret3"}
+    variants = {"Client-Notes/interview.md": "Secret1", "04-PRIVATE/deep/internal.md": "Secret2",
+                "07-NOTES--draft.md": "Secret3", ".Name-Map.md": "Secret4", "01-foundation/.NAME-MAP-x.md": "Secret5",
+                "05-notes-review/Private/kickoff.md": "Secret6", "02-positioning--.name-map.md": "Secret7",
+                "Notes.md": "Secret8"}
+    folder = {"01-foundation/position.md": "Open1", "05-notes-review/public.md": "Open2"}
+    flat = {"01-foundation--position.md": "Open1", "05-notes-review--public.md": "Open2"}
+    with tempfile.TemporaryDirectory(prefix="build-sitemap-private-") as td:
+        td = os.path.realpath(td)
+        for label, public, private in (("issue", folder, issue), ("variants", folder, variants), ("flat", flat, {
+                "03-client-notes--interview.md": "Secret1", "04-Private--internal.md": "Secret2",
+                "07-notes--draft.md": "Secret3"})):
+            for script in (me, bundled):
+                tag = "%s/%s" % (label, os.path.basename(script))
+                corpus = os.path.join(td, "mix-" + tag.replace("/", "-").replace(".", "-"))
+                for rel, word in list(public.items()) + list(private.items()):
+                    write(corpus, rel, doc(word))
+                write(corpus, "theme.css", ":root{--open:1}\n")
+                write(corpus, "reader.config.json", '{"theme": "theme.css"}')
+                write(corpus, "index.html", REDIRECT % "Secret3Heading")  # left by an earlier unfiltered build
+                want = {"../" + rel for rel in public}
+                rc, out, err = run(script, corpus, "--init", corpus)
+                expect(rc == 0, "%s: --init exited %d: %s" % (tag, rc, err))
+                got, sm = pages(corpus)
+                expect(got == want, "%s: --init lists %s" % (tag, sorted(got)))
+                expect(sm["stats"]["provenance"] == {"known": 2} and sm["stats"]["status"] == {"active": 2},
+                       "%s: stats count private pages: %s" % (tag, sm["stats"]))
+                expect("STOP: do not serve" in out and "serve the corpus root" not in out, "%s: --init advises sharing: %s" % (tag, out))
+                expect(leaks(os.path.join(corpus, "site")) == [], "%s: private text in site/" % tag)
+                expect(not secret(read(corpus, "index.html")), "%s: the redirect keeps a private title" % tag)
+                # the copied builder, run again as an editor of the corpus would
+                site = os.path.join(corpus, "site")
+                rc, out, err = run(os.path.join(site, "build-sitemap.py"), corpus, "..", cwd=site)
+                expect(rc == 0 and pages(corpus)[0] == want, "%s: the copied builder: %d %s" % (tag, rc, err))
+                # the baked reader
+                rc, out, err = run(script, corpus, "--bake", corpus)
+                html = read(corpus, "reader.html")
+                expect(rc == 0 and "2 page(s)" in out and "STOP: do not serve" in out, "%s: --bake: %d %s" % (tag, rc, out))
+                expect(not secret(html) and "Open1Body" in html and "Open2Body" in html,
+                       "%s: reader.html holds private text or lost a public page" % tag)
+                # the handoff: approved files only, copied out, rebuilt there, then searched whole
+                handoff = os.path.join(td, "handoff-" + os.path.basename(corpus))
+                for rel in list(public) + ["theme.css", "reader.config.json"]:
+                    write(handoff, rel, read(corpus, rel))
+                rc, out, err = run(script, handoff, "--init", handoff)
+                expect(rc == 0 and "STOP" not in out and pages(handoff)[0] == want, "%s: handoff --init: %s %s" % (tag, out, err))
+                rc, out, err = run(script, handoff, "--bake", handoff)
+                expect(rc == 0 and "STOP" not in out, "%s: handoff --bake: %s %s" % (tag, out, err))
+                expect(leaks(handoff) == [], "%s: private text in the handoff: %s" % (tag, leaks(handoff)))
+        # negative control: with the rule off, the same corpus leaks its title and all three pages
+        corpus = os.path.join(td, "mix-issue-build_sitemap-py")
+        rule = globals()["_is_private"]
+        globals()["_is_private"] = lambda _name: False
+        try:
+            leaked = collect_sitemap("corpus", corpus, corpus)[0]
+        finally:
+            globals()["_is_private"] = rule
+        expect(leaked["title"] == "Secret3Heading" and len(leaked["sections"]) == 4,
+               "the negative control does not leak, so the checks above prove nothing: %s" % leaked["title"])
+        # a private-only tree fails and writes nothing; a private theme and links into private or outside files stay out
+        only = os.path.join(td, "only")
+        for rel, word in issue.items():
+            write(only, rel, doc(word))
+        before = sorted(os.listdir(only))
+        for script in (me, bundled):
+            for mode in ("--init", "--bake"):
+                rc, _out, err = run(script, only, mode, only)
+                expect(rc != 0 and "no .md files" in err and "Traceback" not in err, "%s on a private-only tree: %d %s" % (mode, rc, err))
+        expect(sorted(os.listdir(only)) == before, "a refused private-only tree was written to: %s" % os.listdir(only))
+        write(corpus, "04-private/theme.css", "/* SecretTheme */")
+        write(corpus, "reader.config.json", '{"theme": "04-private/theme.css"}')
+        write(td, "outside.md", doc("SecretOut"))
+        for link, target in (("alias.md", os.path.join(corpus, "04-private", "internal.md")), ("out.md", os.path.join(td, "outside.md"))):
+            os.symlink(target, os.path.join(corpus, "01-foundation", link))
+        rc, out, err = run(me, corpus, "--bake", corpus)
+        expect(rc == 0 and "2 page(s)" in out and not secret(read(corpus, "reader.html")),
+               "a private theme or a link brought private text in: %s" % out)
+        # a copied builder whose rule file is gone stops instead of building unfiltered
+        site = os.path.join(corpus, "site")
+        expect(os.path.isfile(os.path.join(site, RULE_FILE)), "--init did not carry the private-path rule into site/")
+        if os.path.isfile(os.path.join(site, RULE_FILE)):
+            os.remove(os.path.join(site, RULE_FILE))
+        rc, _out, err = run(os.path.join(site, "build-sitemap.py"), corpus, "..", cwd=site)
+        expect(rc != 0 and RULE_FILE in err, "a builder without the rule still ran: %d %s" % (rc, err))
 
 
 def selftest():
@@ -599,6 +837,8 @@ def selftest():
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
+    _private_selftest(expect)
+
     # --- XSS-safety: _script_safe_json must neutralize a raw </script> in corpus content -----
     escaped = _script_safe_json({"x": "</script><img onerror=alert(1)>"})
     expect("</script>" not in escaped and "\\u003c" in escaped, "_script_safe_json did not neutralize a raw </script>")
@@ -612,7 +852,9 @@ def selftest():
           "collect_sitemap builds sections + stats from a fixture corpus and refuses an empty one; "
           "--bake inlines real content from the bundled skills/file-brand-corpus/assets/corpus-reader/ assets with no leftover "
           "module statements; --init scaffolds site/ + a root redirect; a non-directory --bake target raises; "
-          "_script_safe_json neutralizes a raw </script>)")
+          "_script_safe_json neutralizes a raw </script>; private paths in folder, flat and case-variant form are "
+          "never opened by either builder, served, baked or titled, a mixed root gets a STOP, a staged handoff holds no "
+          "private text, and a private-only tree or a missing rule fails)")
     return 0
 
 
