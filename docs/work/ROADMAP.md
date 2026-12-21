@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1228 | [1228-headline-verdict-readers](https://github.com/kimgranlund/nonoun-work/issues/563) | bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict | bug | L2 | P2 | none | 🟡 claimed |
-| T-1229 | [1229-indented-criterion-evidence](https://github.com/kimgranlund/nonoun-work/issues/564) | bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed | bug | L1 | P2 | none | ⏳ proposed |
+| T-1229 | [1229-indented-criterion-evidence](https://github.com/kimgranlund/nonoun-work/issues/564) | bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed | bug | L1 | P2 | none | 🟡 claimed |
 | T-1230 | [1230-claim-ref-release-errors](https://github.com/kimgranlund/nonoun-work/issues/565) | bug: sdlc: a failed claim ref delete leaves release half done with a bare error | bug | L2 | P2 | none | ⏳ proposed |
 | T-1231 | [1231-board-cost-repeated-attempts](https://github.com/kimgranlund/nonoun-work/issues/566) | bug: sdlc: board.py counts a repeated attempt id twice in cost | bug | L1 | P3 | none | ⏳ proposed |
 | T-1232 | [1232-loop-lint-bare-role-words](https://github.com/kimgranlund/nonoun-work/issues/567) | bug: sdlc: the loop lint flags a prompt for naming a role | bug | L1 | P3 | none | ⏳ proposed |
@@ -24,8 +24,7 @@ Closed: 1188 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 13
-  - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence)
+- proposed: 12
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors)
   - T-1231 bug: sdlc: board.py counts a repeated attempt id twice in cost (1231-board-cost-repeated-attempts)
   - T-1232 bug: sdlc: the loop lint flags a prompt for naming a role (1232-loop-lint-bare-role-words)
@@ -39,8 +38,9 @@ Closed: 1188 done, 31 dropped (git log or .NNNN-* folders)
   - T-1240 design: run the new hand-run browser checks in the design browser suite (1240-design-browser-suite-new-checks)
   - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide)
 - ready: 0
-- claimed: 1
+- claimed: 2
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers), claimed by nonoun-author 2026-12-20
+  - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1188
