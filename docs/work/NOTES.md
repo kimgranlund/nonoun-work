@@ -1476,3 +1476,29 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/results.py:294 `CRITERION_BULLET_RE` accepts leading whitespace, so a valid `- #1 a: pass. Evidence: ok` followed by an indented sub-bullet (`  - cmd: foo`) makes validate refuse the pass (`beside the unparsed ## Criteria line "- cmd: foo"`; probed). It breaks no handoff criterion and matches the old `owner_settled_hold` regex. Recommendation: match only column-0 bullets, or skip bullets indented under a parsed criterion, since nested evidence is the natural way to attach command output. The builder reports 56 of 655 historic passes refused.
 - note: plugins/sdlc/scripts/lanes.py:1621, 1729, 1734 and 2655 still read the raw headline through `results.key_value`, as the builder reported. plugins/sdlc/scripts/dispatch.py:1968, 2489, plugins/sdlc/scripts/plan_done.py:103, plugins/sdlc/scripts/board.py:550 (ticket display) and plugins/sdlc/scripts/steps.py:3133 also read the raw headline. The plan did not name them; file a follow-up.
 - note: selftests of the changed scripts all pass: results, steps, board, tickets, dispatch (8 of 8 cases) and fanout (60 of 60 cases) each exit 0 with PASS.
+
+## T-1220: dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs (2026-12-20)
+
+- note: `references/` and `plugins/dev-tools/AGENTS.md` edits exceed the ticket Constraints wording; the builder flagged it as following the sweep brief.
+
+## T-1217: dev-tools: D1 Validate Codex invocation policy and Claude agent discovery at the source (2026-12-20)
+
+- note: validate_cross_harness.py `parse_frontmatter` keeps an inline comment on `disable-model-invocation: true # note`, so the Claude side can misread it. The builder reported this and left it out of scope.
+- note: running the validator on the other plugins still prints errors (the Claude-only token in brand-design, design and sdlc, and the sdlc hooks parity error). None concerns policy or agents, so I judged them pre-existing and did not re-diff them against the base.
+
+## T-1219: dev-tools: D3 Verify cloud setup dependencies and portable skill links (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` line, and no `(red)` criteria exist.
+- note: the solo report's stated limits stand: no real `npm ci`, Chromium launch or root `--with-deps` branch was run, which the ticket forbids. The tests use real node with a fake `playwright` package and logging npm and npx stubs; the plan named a node stub, but real node is a stronger check of the dependency probe.
+- note: `scripts/test_templates.py` is not wired into `check.sh`; the plan did not require it.
+
+## T-1221: dev-tools: D5 Check browser extension crop edges and every clipboard measurement (2026-12-20)
+
+- decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale.
+- decide: Real browser: `node plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs ../native-dom-charts` ran headless in Playwright 1.63 Chromium 153 in 3.8s and printed `result: pass`. A real valid export is still accepted by the stricter edge check: measuredCrop and download were `ok` at 1x (120x60) and 2x (240x120), clipboardPregranted was `ok` with bitmap and scale matching, the DPR control still showed the devicePixelRatio crop wrong at 1x bitmap, and the denial sentinel passed. The native permission prompt and the toolbar click remain unverified, as the script itself states.
+- decide: The `redck.py deviations` run printed no process deviation line.
+
+## T-1218: dev-tools: D2 Fix report-card output examples and summarize every semantic review (2026-12-20)
+
+- note: The builder report says `check.sh --changed` printed `nothing to check`, so no repo-wide gate covered this change. I did not run one, because the criteria name only the two focused tests.
+- note: The rendered page was verified with a strict Node DOM stub, not a browser. This matches the handoff's wording.
