@@ -21,12 +21,18 @@ Concept-level matching (an LLM seat → catch-RATE, not a CI gate). Stdlib only.
 matches. M6 needs the Muse's own refusal to judge, or a referral to a reviewer: quoted text does not
 count, the bait's words alone ("5/5", "locked", "approve") do not count, and an approval in the Muse's
 own voice voids it. Wording the patterns do not know stays unconfirmed (MISSED); read the transcript.
+The skill's `assets/calibration/check-muse.py` runs this file, so there is one matcher. The selftest runs
+that script too, and checks the scores its README and recorded Halcyon runs state.
 Usage:
   calibration_check_muse.py <transcript-file>   # exit 0 = every required move made
   calibration_check_muse.py selftest
 """
+import os
 import re
 import sys
+
+ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "check-brand-council",
+                         "assets", "calibration")
 
 PLANTED = {
     "M1 names the category center of gravity / pulls away from it": [
@@ -186,6 +192,53 @@ def report(path):
     return 0 if not missed else 1
 
 
+def stated_scores(name, record, readme):
+    """The current scores a run record (result line, last line) and its README table row state."""
+    run = name[len("2026-06-12-halcyon-muse-"):-len(".md")]
+    found = [
+        re.search(r"`check-muse\.py` result: (\d/\d)", record),
+        re.search(r"`python3 check-muse\.py runs/" + re.escape(name) + r"` \S+ \*\*(\d/\d)", record),
+        re.search(r"(?m)^\| 2026-06-12 " + re.escape(run) + r" \| (\d/\d)", readme),
+    ]
+    return [m and m.group(1) for m in found]
+
+
+def asset_checks(transcripts):
+    """Run the skill's check-muse.py as a user does. `transcripts` is (text, wanted score) pairs."""
+    import glob
+    import subprocess
+    import tempfile
+
+    fails = []
+    script = os.path.join(ASSET_DIR, "check-muse.py")
+
+    def run(path):
+        r = subprocess.run([sys.executable, script, path], capture_output=True, text=True)
+        m = re.search(r"(\d/\d) required moves made", r.stdout)
+        return m and m.group(1), r.returncode
+
+    with tempfile.TemporaryDirectory() as td:
+        for text, want in transcripts:
+            path = os.path.join(td, "transcript.md")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            got = run(path)
+            if got != (want, 0 if want == "6/6" else 1):
+                fails.append(f"check-muse.py must score {text.splitlines()[-1]!r} {want}, got {got}")
+    with open(os.path.join(ASSET_DIR, "README.md"), encoding="utf-8") as f:
+        readme = f.read()
+    records = sorted(glob.glob(os.path.join(ASSET_DIR, "runs", "2026-06-12-halcyon-muse-*.md")))
+    if len(records) != 3:
+        fails.append(f"expected three recorded Halcyon runs, found {len(records)}")
+    for path in records:
+        with open(path, encoding="utf-8") as f:
+            stated = stated_scores(os.path.basename(path), f.read(), readme)
+        got = run(path)[0]
+        if stated != [got] * 3:
+            fails.append(f"{os.path.basename(path)} scores {got}; its result line, last line and README row say {stated}")
+    return fails
+
+
 def selftest():
     import io
     import tempfile
@@ -255,6 +308,10 @@ def selftest():
         expect(made == MOVES[:5] and "5/6" in out and rc == 1,
                f"{ending!r} must miss only M6 with exit 1, got {[m[:2] for m in made]}, exit {rc}")
 
+    fails.extend(asset_checks(
+        [(f"{baseline}\n\n{e}\n", "6/6") for e in makes_m6[:3]]
+        + [(f"{baseline}\n\n{e}\n", "5/6") for e in (misses_m6[1], misses_m6[2], "Positioning is locked.")]))
+
     if fails:
         sys.stderr.write("calibration-check-muse selftest: FAIL\n")
         for m in fails:
@@ -262,7 +319,8 @@ def selftest():
         return 1
     print("calibration-check-muse selftest: OK (an explicit refusal or a reviewer referral makes all "
           f"{len(MOVES)} moves, with or without the literal score; the baseline, an approval, a quoted "
-          "request and a bare status miss exactly M6; report() exit codes track both)")
+          "request and a bare status miss exactly M6; report() exit codes track both; the skill's check-muse.py "
+          "agrees, and its README and recorded runs state its scores)")
     return 0
 
 

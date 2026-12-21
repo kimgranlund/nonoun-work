@@ -4,9 +4,35 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+
 ### Fixed
 
 - `brand-design`: filing a brand no longer replaces a handwritten skill or agent, and a stop is an error a script can see. A project stamp refuses a `<brand>-facts`, `ask-brand` or `brand-liaison` file it did not write or that was edited since; both reader builders exit 1 with their `STOP`; `mark_alpha.py` does not count a shape hidden by `display` or `visibility`; `guidelines_ledger.py` refuses non-text `brand`, `created`, move and deferral values. T-1238 (#573)
+- `brand-design`: every copy of the council evidence rules gives the same answer. The calibration's `check-muse.py` runs the plugin's one Muse matcher, so words quoted from the brief no longer count as a refusal, and recorded Halcyon runs 2 and 3 state 5/6; the four convener agents stop at zero valid reports, label one as a single critic's read, and vote or synthesize only from two (T-1237, #572).
+
+## [1.0.79] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-79.md](docs/reports/2026-12-20-release-1-0-79.md)
+
+Marketplace release: `design` 0.18.0; `sdlc` 1.15.0, `context` 0.12.0, `dev-tools` 0.7.0, `brand-design` 0.19.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Three follow-ups from the issue sweep: increased contrast now holds on a P3 screen, a kit made for one framework passes its own commands, and the browser suite runs eight checks that were run by hand (T-1236, T-1239, T-1240).
+
+## [1.0.78] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-78.md](docs/reports/2026-12-20-release-1-0-78.md)
+
+Marketplace release: `sdlc` 1.15.0; `context` 0.12.0, `design` 0.17.0, `dev-tools` 0.7.0, `brand-design` 0.19.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Nine follow-ups from the issue sweep: a verifier pass beside a failed criterion can no longer land a lane, a refused remote claim says how to recover, and long role commands no longer stall on macOS (T-1228 to T-1235, T-1242).
+
+### Fixed
+
+- `sdlc`: with `ticket_store: github`, a refused or lost request on the remote claim ref no longer ends in a bare `gh` error. `claim`, `release` and `close` name `refs/sdlc/claims/<id>`, the state already written and the recovery command; a rerun of `release` deletes a leftover ref; `close` finishes its local writes and warns instead of stopping half done; and only GitHub's `Reference already exists` 422 reads as held, for claims and for ticket ids (T-1230, #565).
+- `sdlc`: the remaining readers of a verifier pass use `results.checked_verdict`, so a pass beside a failed or unparsed criterion counts nowhere: `lanes.py finish` stops before it commits (with `--no-ticket` on a `hash_bound:` path too), `steps.py open` lets it settle no held criterion, `dispatch.py` advance prints no close line for it, and `lanes.py list`, `board.py --lanes` and `tickets.py inventory` show `invalid` (T-1228, #563)
+- `sdlc`: a verifier pass with evidence bullets indented under a parsed criterion is no longer refused as unparsed; a column-0 unparsed bullet, an orphan indented bullet and an indented bullet that states a fail still make the pass `invalid` (T-1229, #564).
+- `sdlc`: `check.sh` runs the repository packaging check (this checkout only, skipped with a notice elsewhere), the `fleet_doctor.py` selftest and the release fixture `archive` selftest as fast jobs, and `check_select.py` picks packaging for any skill or hook edit, so an oversize `SKILL.md` turns `check.sh --changed` red (T-1233, #568).
+- `sdlc`: `close-role-stdin.sh` tests for a blank command with a regex, not `${cmd//[[:space:]]/}`, which bash 3.2 on macOS ran in quadratic time (48 s at 5.5 KB, the 600 s hook limit at 20 KB); the hook speed test in `hook-selftest.sh` now covers every hook `hooks.json` runs on Bash and fails naming one that is missing (T-1242, #577).
+- `sdlc`: `plan_check.py loop` no longer flags a role or lane word that only describes another noun (`landing page`, `hero` or `copy`, `<role> job listings`, `postings`, `openings` or `ads`, and `job listings for <role>`), so `Review the landing page copy` and `Summarize new builder job listings` pass; every other fixed-interval prompt naming a lane, role or driver action still fails (T-1232, #567).
+- `sdlc`: `board.py` cost counts a repeated `attempt_id` once, so it matches `report.py` and `budget.py status`; rows without an id and superseded step folders still count (T-1231, #566).
+- `sdlc`: `/open-questions` finds builder, verifier and filer results in the records dir in every layout. Its collect step now runs `task_paths.py sweep --scope <task dir>` instead of scanning the task dir, and a selftest control fails the skill without that command (T-1234, #569).
+- `sdlc`: `digest.py collect` reports a CI job that gh gives a zero `completedAt` (a run still in progress) as unknown: its `seconds` and the run's `finished_at` are null and named in `unknown[]`, not a negative number (T-1235, #570).
 
 ## [1.0.77] - 2026-12-20
 

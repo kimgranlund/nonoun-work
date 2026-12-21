@@ -2112,6 +2112,9 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
             if not ctx['rewrite_refs'] and '--rewrite-refs' in (p.stderr or '') + (p.stdout or ''):
                 why += '; fanout.py run --rewrite-refs rewrites them'
             return why, merge_sha[:7]
+        for line in p.stdout.splitlines():  # T-1230: close succeeds with the remote claim ref left behind
+            if line.startswith('warning: ') and 'refs/sdlc/claims/' in line:
+                say(ctx, lane, t.id, line)
         relp = rel.as_posix()
         changed = {path for _, path in porcelain(integ) - pre}
         extra = sorted(path for path in changed

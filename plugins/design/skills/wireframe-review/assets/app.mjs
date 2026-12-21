@@ -189,8 +189,14 @@ function effectiveChoice(u){
   const part=pageId&&resolveParts(MANIFEST,review,pageId,null).find(p=>p.unitId===u.id);
   return {value:override||global||part?.variantId||'A',source:override?'This page':global?'Across pages':'Proposal default',explicit:!!(override||global),active:u.kind==='page'||!pageId||!!part};
 }
+// The letters the page rows show; a row can have fewer than another.
+function homeProposals(){
+  const ids=[...new Set(pages.flatMap(page=>page.variants.map(v=>v.id)))].sort(),last=ids.at(-1);
+  if(ids.length===1)return `Proposal ${last} in each row`;
+  return `Compare ${ids.slice(0,-1).join(', ')} and ${last} ${pages.every(page=>page.variants.length===ids.length)?'in each row':'where a row has them'}`;
+}
 function renderHome(){
-  $('context').textContent='All pages · Compare A, B and C in each row. Choose explicitly to record a preference.';
+  $('context').textContent=`All pages · ${homeProposals()}. Choose explicitly to record a preference.`;
   const canvas=$('canvas'),scrolls=new Map([...canvas.querySelectorAll('.page-alternatives')].map(row=>[row.dataset.page,row.scrollLeft]));
   canvas.replaceChildren();canvas.classList.remove('single');canvas.classList.add('home-canvas');
   $('reviewer').value=review.reviewer;$('summary').value=review.summary;

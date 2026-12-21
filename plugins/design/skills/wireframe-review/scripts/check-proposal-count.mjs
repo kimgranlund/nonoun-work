@@ -26,6 +26,21 @@ async function checkReferencesInBrowser(browser,m,html,files){
 for(const count of [1,2,3]){const m=JSON.parse(fs.readFileSync(path.join(root,'assets/example.manifest.json')));m.units=[m.units.find(u=>u.id==='hero')];m.units[0].variants=m.units[0].variants.slice(0,count);m.interactions=[];const file=path.join(out,`manifest-${count}.json`),html=path.join(out,`artifact-${count}.html`);fs.writeFileSync(file,JSON.stringify(m));execFileSync(process.execPath,[path.join(root,'scripts/build.mjs'),file,html]);const r=newReview(m);selectVariant(r,'hero','A');validateReview(JSON.parse(JSON.stringify(r)),JSON.parse(fs.readFileSync(path.join(root,'references/feedback.schema.json'))),m);if(count===1){const bad=structuredClone(r);bad.choices.hero.states.B='selected';assert.throws(()=>validateReview(bad,JSON.parse(fs.readFileSync(path.join(root,'references/feedback.schema.json'))),m));}
 const files=count<3?checkReferences(m,file,`count-${count}`,[{unitId:'hero',variantId:['B','C'][count-1]},{unitId:'hero',variantId:['B','C'][count-1],scope:'element',elementId:'headline'}]):null;
 for(const name of ['chromium','firefox','webkit']){const b=await pw[name].launch();try{const p=await b.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(pathToFileURL(path.resolve(html)).href);assert.equal(await p.locator('#revision').textContent(),headerText(m));assert.equal(await p.locator('.proposal').count(),count);assert.equal(await p.locator('#preview option').count(),count);assert.equal(await p.locator('#note-variant option').count(),count);await p.locator('#view').selectOption('inspect');await p.locator('#preview').selectOption(['A','B','C'][count-1]);assert.equal(await p.locator('.proposal').count(),1);await p.locator('#view').selectOption('compare');assert.equal(await p.locator('.proposal').count(),count);assert.deepEqual(errors,[]);if(files)await checkReferencesInBrowser(b,m,html,files);evidence.push({name,count,rendered:true,header:true,roundTrip:true,absentProposalRejected:!!files});}finally{await b.close()}}}
+// The All pages line names the letters its page rows have; hero keeps a C that no row shows.
+const homeCases=[[[1,1],'Proposal A in each row'],[[2,2],'Compare A and B in each row'],[[3,3],'Compare A, B and C in each row'],[[1,2],'Compare A and B where a row has them']].map(([rows,words])=>{
+ const m=JSON.parse(fs.readFileSync(path.join(root,'assets/example.manifest.json'))),name=rows.join('-'),file=path.join(out,`manifest-pages-${name}.json`),html=path.join(out,`artifact-pages-${name}.html`);
+ m.units.filter(u=>u.kind==='page').forEach((u,i)=>{u.variants=u.variants.slice(0,rows[i]);});
+ fs.writeFileSync(file,JSON.stringify(m));execFileSync(process.execPath,[path.join(root,'scripts/build.mjs'),file,html]);
+ return {rows,html,line:`All pages · ${words}. Choose explicitly to record a preference.`};
+});
+for(const name of ['chromium','firefox','webkit']){
+ const browser=await pw[name].launch();try{for(const {rows,html,line} of homeCases){
+  const page=await browser.newPage();await page.goto(pathToFileURL(path.resolve(html)).href);
+  assert.deepEqual(await page.locator('.page-alternatives').evaluateAll(all=>all.map(row=>row.querySelectorAll('.home-proposal').length)),rows);
+  assert.equal(await page.locator('#context').textContent(),line,`${name}, page rows of ${rows.join(' and ')}`);
+  await page.close();evidence.push({name,pageRows:rows,allPagesLine:line});
+ }}finally{await browser.close()}
+}
 // Mixed page/leaf counts exercise both global choices and page overrides.
 const mixed=JSON.parse(fs.readFileSync(path.join(root,'assets/example.manifest.json')));
 const counts={home:2,header:1,hero:3,proof:2,footer:1};
@@ -55,4 +70,4 @@ for(const name of ['chromium','firefox','webkit']){
   assert.deepEqual(errors,[]);await checkReferencesInBrowser(browser,mixed,mixedHtml,mixedFiles);evidence.push({name,mixedCounts:counts,header:true,absentProposalRejected:true,roundTrip:true,globalSelection:true,pageOverride:true,invalidOverrideRejected:true});
  }finally{await browser.close()}
 }
-fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify(evidence,null,2));console.log('PASS twelve proposal-count browser cases including mixed page/leaf composition, project and revision header, feedback round trips, and notes on absent proposals refused by the CLI, saved load and import');
+fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify(evidence,null,2));console.log('PASS twelve proposal-count browser cases including mixed page/leaf composition, project and revision header, feedback round trips, and notes on absent proposals refused by the CLI, saved load and import; the All pages line names the letters of four sets of page rows');
