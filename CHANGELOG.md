@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
 
+### Fixed
+
+- Filing a brand into a project no longer replaces an MCP server file, `PROVENANCE.json` or snapshot document that the stamp did not write or that was edited since: it stops before writing and names each path. A snapshot made by brand-design 0.20.0 or older must be moved away once if its corpus has changed since (T-1248, #588).
+
 ## [1.0.82] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)
