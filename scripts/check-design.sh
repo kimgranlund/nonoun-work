@@ -57,6 +57,7 @@ ui-showcase-bento|.|node scripts/terms.mjs --check
 ui-frameworks|.|node scripts/tokens.mjs --check
 ui-frameworks|.|node scripts/manifests.mjs --check
 ui-frameworks|.|node scripts/lint-recipes.mjs
+ui-frameworks|.|python3 scripts/verify-kit.py icons
 ui-kit-inspector|examples/inspector-panel|node --test examples/geometry.test.mjs
 wireframe-review|.|node scripts/generate-geometry.mjs --check
 wireframe-review|.|node scripts/selftest.mjs
@@ -78,6 +79,9 @@ ship-digest|.|node scripts/check.mjs
 SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
 explore-variants/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 fill-worksheet/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-interaction-dev/scripts/check-inputs.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-content/scripts/check-examples-browser.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-geometry/scripts/check-fit-browser.mjs|browser check: needs a Playwright project (plugins/design/AGENTS.md › Checks)
 ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a page and Playwright
 ui-kit-inspector/scripts/check-token-inventory.mjs|checks a token reference page in Chromium: needs a page and Playwright
 ui-materials/scripts/check-paint.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)'

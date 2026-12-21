@@ -31,6 +31,7 @@
 /* This skill's own: the held answer notice under a learning whose wording changed since the answer was saved. */
 .sd-held { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--fill); color: var(--muted); font-size: 14px; }
 .sd-held[hidden] { display: none; }
-.sd-held div { display: flex; flex-wrap: wrap; gap: 8px; }
+.sd-held-row { display: grid; gap: 6px; }
+.sd-held-row div { display: flex; flex-wrap: wrap; gap: 8px; }
 .sd-held button { font: inherit; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
 .sd-held button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

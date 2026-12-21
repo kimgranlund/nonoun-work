@@ -9,7 +9,7 @@
 7. Increment the manifest revision for the new design. To create a new-review JSON, explicitly map choices, page overrides, and targets onto the new manifest, preserve the original comment `revision`, and record each carried comment in `migration` as `{ "fromRevision": "r1", "fromTarget": <original target>, "reason": "same semantic element" }`. The top-level `revision` names the artifact receiving the review. Unmappable comments stay in the original review and in a separate unresolved report; do not drop them silently or attach them to a different target. This mapping is agent work, not automatic browser import.
 8. Return the revised artifact and a compact disposition list grouped by page, referencing the original comment IDs. If the user asks for additional alternatives, generate genuinely new proposals and bump the revision rather than relabeling a rejected variant.
 
-`feedback.schema.json` is JSON Schema draft 2020-12. It validates shape; the bundled validator also checks IDs, page membership, exact A/B/C choices, and comment target references. Coordinates are optional presentation data. Timestamps are ISO-8601 UTC strings. Store review text as ordinary strings; imports never contain wireframe HTML.
+`feedback.schema.json` is JSON Schema draft 2020-12. It validates shape; the bundled validator also checks IDs, page membership, exact A/B/C choices, and comment target references; a unit or element note on a proposal its unit does not have is refused by the CLI, a saved review and an import, naming the comment and the proposal. Coordinates are optional presentation data. Timestamps are ISO-8601 UTC strings. Store review text as ordinary strings; imports never contain wireframe HTML.
 
 ## Interpreting intent-aware feedback
 

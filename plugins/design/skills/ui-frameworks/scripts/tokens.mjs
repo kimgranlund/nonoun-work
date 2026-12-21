@@ -76,15 +76,10 @@ function recipeFiles() {
   }
   return out;
 }
-/** Every custom property a recipe reads. */
+/** Every custom property a recipe of any target reads, and the ones the config's rings read. */
 function readByRecipes() {
-  const components = path.join(root, 'kit/components');
   const names = new Set();
-  for (const id of fs.readdirSync(components)) {
-    const file = path.join(components, id, `${id}.css`);
-    if (!fs.existsSync(file)) continue;
-    for (const m of fs.readFileSync(file, 'utf8').matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) names.add(m[1]);
-  }
+  for (const file of recipeFiles()) for (const m of fs.readFileSync(file, 'utf8').matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) names.add(m[1]);
   for (const value of Object.values(config.flatRings)) for (const m of String(value).matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) names.add(m[1]);
   return names;
 }
@@ -123,7 +118,7 @@ ${indent(g.css)}
 `;
   // "tokens": "used" in the config keeps only what the kit's stylesheets reach, and what "keep" names (D103).
   const used = config.tokens === 'used';
-  const sheets = [...recipeFiles(), ...['icons.css', 'native.css'].map((f) => path.join(root, 'kit/styles', f)).filter((f) => fs.existsSync(f))].map((f) => fs.readFileSync(f, 'utf8'));
+  const sheets = [...recipeFiles(), ...['reset.css', 'icons.css', 'native.css'].map((f) => path.join(root, 'kit/styles', f)).filter((f) => fs.existsSync(f))].map((f) => fs.readFileSync(f, 'utf8'));
   const out = used ? trim(text, new Set([...reads(sheets), ...readByRecipes()]), config.keep ?? []).text : text;
   return { text: out, geometryNames: g.names, geometryAll: g.all, materialNames: materialNames(m) };
 }

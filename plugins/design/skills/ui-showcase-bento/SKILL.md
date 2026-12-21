@@ -49,10 +49,11 @@ Run scripts by full path from `scripts/`. `--work <dir>` is where generated toke
 
 | Rule | Why | Check |
 |---|---|---|
-| Never scale a specimen; give it room, shorten labels or change a parameter | A scaled specimen misstates every length | `uiBentoCheck` scaled error; fixture `scaled` |
+| Never scale a specimen; give it room, shorten labels or change a parameter | A scaled specimen misstates every length | `uiBentoCheck` scaled error, both axes, every combination; fixtures `scaled`, `scaleY`, `dark-only transform` |
 | Every box stays inside its tile's content box | Content in the padding breaks the tile's depth | `uiBentoCheck` clipped and overflow errors; fixtures `overflow`, `padding` |
 | Every group and specimen has a label; a feature that is off keeps its specimen and names the key that turns it on | A reader identifies every entry by name | `uiBentoCheck` label and empty-state errors; fixture `label` |
-| No box moves along an invariant axis | Switching mode or material must repaint only | `uiBentoCheck` invariance error; fixture `moves` |
+| Every specimen has one slot, filled with its example or an explained empty state | A name without its example shows nothing | `uiBentoCheck` slot check: a warning in a draft, an error with `final: true`; fixtures `slot missing`, `slot doubled`, `slot of a comment` |
+| No box moves along an invariant axis | Switching mode or material must repaint only | `uiBentoCheck` invariance error; fixtures `moves`, `data-face moves` |
 | Comparisons are identical: state and mode variants sit in one specimen with the same content and dimensions | A difference must come from the state alone | Judgement, by eye |
 | Captions and first-line content start on the specimen's edge | One left edge per specimen | `uiBentoCheck` edge warning |
 | Whatever a source reports as failing, the sheet shows, and nothing else is flagged | The sheet is evidence, not decoration | Judgement, against the source's report |
