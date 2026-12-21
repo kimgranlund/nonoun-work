@@ -63,6 +63,22 @@ DEFAULT_CORPUS = "brand-corpus"  # the catalog default corpus root (matches /bra
 DEFAULT_LEDGER = os.path.join(DEFAULT_CORPUS, "00-sources", "guidelines-elicitation.json")
 
 
+def _text(v):
+    """True for a nonblank string: null, a boolean, a number or a container is never proof or evidence text."""
+    return isinstance(v, str) and bool(v.strip())
+
+
+def _proof_ok(e):
+    """True when an entry has no proof, or a proof with its artifact and text equivalent."""
+    pf = e.get("proof")
+    return pf is None or (isinstance(pf, dict) and _text(pf.get("artifact")) and _text(pf.get("text")))
+
+
+def _evidence_ok(ev):
+    return (isinstance(ev, list) and bool(ev)
+            and all(isinstance(x, dict) and _text(x.get("application")) and _text(x.get("link")) for x in ev))
+
+
 def _validate_entry(e, i, ids):
     p = []
 
@@ -124,8 +140,8 @@ def _validate_entry(e, i, ids):
             if not (isinstance(rv, int) and not isinstance(rv, bool) and rv >= 1):
                 bad(f"`proof.revision` must be an integer >= 1, got {rv!r}")
             for k in ("artifact", "text"):
-                if not str(proof.get(k, "")).strip():
-                    bad(f"`proof.{k}` is required and non-empty (the kept rendering and its text equivalent)")
+                if not _text(proof.get(k)):
+                    bad(f"`proof.{k}` must be a nonblank string (the kept rendering and its text equivalent)")
             frm = proof.get("from", [])
             if not (isinstance(frm, list) and all(isinstance(x, str) and x.strip() for x in frm)):
                 bad(f"`proof.from` must be a list of earlier proof ids, got {frm!r}")
@@ -191,14 +207,12 @@ def validate(ledger):
             for c in covers:
                 if not (c in by_id and isinstance(by_id[c], dict) and by_id[c].get("domain") == v["domain"]):
                     p.append(f"verifications[{i}]: covers {c!r}, which is not a {v['domain']!r} entry id")
-        ev = v.get("evidence")
-        if not (isinstance(ev, list) and ev and all(isinstance(x, dict) and str(x.get("application", "")).strip()
-                                                      and str(x.get("link", "")).strip() for x in ev)):
-            p.append(f"verifications[{i}]: `evidence` must be a non-empty list of {{application, link}} "
-                     "(verified needs linked evidence of an application)")
+        if not _evidence_ok(v.get("evidence")):
+            p.append(f"verifications[{i}]: `evidence` must be a non-empty list of {{application, link}}, each a "
+                     "nonblank string (verified needs linked evidence of an application)")
         for k in ("who", "date"):
-            if not str(v.get(k, "")).strip():
-                p.append(f"verifications[{i}]: `{k}` is required and non-empty")
+            if not _text(v.get(k)):
+                p.append(f"verifications[{i}]: `{k}` must be a nonblank string")
     refs_ok = set(DOMAINS) | seen
     for i, edge in enumerate(ledger.get("graph", []) or []):
         if not (isinstance(edge, dict) and edge.get("from") and edge.get("to")
@@ -259,7 +273,9 @@ def coverage(ledger, state_rule=_state_by_progress, covers_rule=_covers_every_li
     the capture-spec decisions resolved, deferred (with reasons) and still open, its verification:
     `none`, `current` (its `covers` holds every live entry of the domain), `stale` (a covered entry was
     superseded, or a live entry was added that it does not cover) or `premature` (the domain is not specified),
-    and the proof each live choice records."""
+    and the proof each live choice records. A malformed verification, or any verification of a domain whose live
+    choice has an incomplete proof, counts as no verification, so a caller that skips `validate` cannot read
+    `verified` from it."""
     live = live_entries(ledger)
     live_ids = {e.get("id") for e in live}
     out = {}
@@ -272,7 +288,9 @@ def coverage(ledger, state_rule=_state_by_progress, covers_rule=_covers_every_li
                 reasons[df.get("decision")] = df.get("reason", "")  # a later deferral of the same decision wins
         deferred = [{"decision": k, "reason": reasons[k]} for k in CAPTURE_SPEC[d] if k in reasons]
         open_ = [k for k in CAPTURE_SPEC[d] if k not in resolved and k not in reasons]
-        verifs = [v for v in ledger.get("verifications", []) or [] if isinstance(v, dict) and v.get("domain") == d]
+        verifs = [v for v in ledger.get("verifications", []) or [] if isinstance(v, dict) and v.get("domain") == d
+                  and _text(v.get("who")) and _text(v.get("date")) and _evidence_ok(v.get("evidence"))
+                  and all(_proof_ok(e) for e in mine)]
         mine_ids = {e.get("id") for e in mine}
         unsuperseded = [v for v in verifs if all(c in live_ids for c in v.get("covers", []))]
         current = [v for v in unsuperseded if covers_rule(mine_ids, v.get("covers", []))]
@@ -625,6 +643,59 @@ def selftest():
             main(["coverage", lpf])
         expect("proof: color-r1 -> color-r1-B-v2 r2" in buf.getvalue() and "earlier: color-r1-B-v1" in buf.getvalue(),
                f"coverage CLI did not name the chosen proof: {buf.getvalue()!r}")
+    # proof and evidence text must be nonblank strings: each field alone, set to each wrong value, fails both CLI
+    # modes and never reads as verified; a complete Toolbar reference is the positive control
+    with _tf.TemporaryDirectory(prefix="guidelines-evidence-selftest-") as td:
+        for rel, body in (("00-sources/proofs/color-r1-B-v1.svg", "<svg/>\n"), ("06-applications/toolbar.md", "# Toolbar\n")):
+            os.makedirs(os.path.dirname(os.path.join(td, rel)), exist_ok=True)
+            with open(os.path.join(td, rel), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        tb = _copy.deepcopy(good)
+        tb["entries"][0].update(resolves=list(CAPTURE_SPEC["color"]), proof={
+            "id": "color-r1-B-v1", "revision": 1, "artifact": "00-sources/proofs/color-r1-B-v1.svg",
+            "text": "near-neutral base, one terracotta accent"})
+        tb["verifications"] = [{"domain": "color", "covers": ["color-r1"], "who": "designer", "date": "2026-12-20",
+                                "evidence": [{"application": "Toolbar", "link": "06-applications/toolbar.md"}]}]
+        lt = os.path.join(td, "ledger.json")
+
+        def cli(mode, led):
+            with open(lt, "w", encoding="utf-8") as fh:
+                json.dump(led, fh)
+            o = io.StringIO()
+            with contextlib.redirect_stdout(o), contextlib.redirect_stderr(io.StringIO()):
+                return main([mode, lt]), o.getvalue()
+
+        verified = "color        verified"
+        rc, txt = cli("coverage", tb)
+        expect(cli("validate", tb)[0] == 0 and rc == 0 and verified in txt and "verification current" in txt,
+               f"a complete Toolbar reference did not verify color: {txt!r}")
+        fields = {"proof.artifact": lambda g: (g["entries"][0]["proof"], "artifact"),
+                  "proof.text": lambda g: (g["entries"][0]["proof"], "text"),
+                  "verification.who": lambda g: (g["verifications"][0], "who"),
+                  "verification.date": lambda g: (g["verifications"][0], "date"),
+                  "evidence.application": lambda g: (g["verifications"][0]["evidence"][0], "application"),
+                  "evidence.link": lambda g: (g["verifications"][0]["evidence"][0], "link")}
+        for fname, at in fields.items():
+            for wrong in (None, False, True, 7, ["x"], {"x": "y"}, " \t\n"):
+                gm = _copy.deepcopy(tb)
+                rec, key = at(gm)
+                rec[key] = wrong
+                for mode in ("validate", "coverage"):
+                    rc, txt = cli(mode, gm)
+                    expect(rc == 1 and "verified" not in txt and "PASS" not in txt,
+                           f"{fname}={wrong!r}: {mode} exited {rc} with {txt!r}")
+                expect(coverage(gm)["color"]["state"] == "specified",
+                       f"{fname}={wrong!r}: coverage() without validate reported {coverage(gm)['color']['state']}")
+        # a covered choice that changes, or a live choice that is added, stales the Toolbar verification
+        for label, extra_keys in (("changed", {"supersedes": "color-r1"}), ("added", {})):
+            gt = _copy.deepcopy(tb)
+            new = _copy.deepcopy(tb["entries"][0])
+            new.pop("proof")
+            new.update(id="color-r2", round=2, **extra_keys)
+            gt["entries"].append(new)
+            rc, txt = cli("coverage", gt)
+            expect(rc == 0 and verified not in txt and "verification stale" in txt,
+                   f"a {label} choice left the Toolbar verification current: {txt!r}")
     # supersession is honored by live_entries: the revision wins, count stays 1 for color
     expect(len(live_entries(g2)) == 1 and live_entries(g2)[0]["id"] == "color-r2", "supersession not honored in live_entries")
     # assemble: dry-run plans one domain doc; --apply writes a provenance-carrying corpus doc; mixed is refused
@@ -698,7 +769,8 @@ def selftest():
           "each caught; coverage reports absent/direction chosen/in development/specified/verified with open decisions "
           "and deferrals apart, the old one-choice rule fails its negative control, a superseded decision or an "
           "uncovered new live entry stales its verification (old covers rule as negative control); a proof's id, "
-          "revision, artifact, text and earlier ids validate and coverage names it; supersession honored; assemble dry-run + --apply write a provenance-carrying "
+          "revision, artifact, text and earlier ids validate and coverage names it; a null, boolean, number, "
+          "container or blank in any proof or evidence text field fails validate and coverage; supersession honored; assemble dry-run + --apply write a provenance-carrying "
           "domain doc and refuse a mixed corpus; card projects a brand-spec card for the brand-decomposer seam; "
           "coherence surfaces commitments + edges + contradictions, dangling graph refs caught)")
     return 0

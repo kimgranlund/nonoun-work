@@ -32,6 +32,9 @@ OVERRIDE_VARS = ("BRAND_CORPUS_DIR", "BRAND_CORPUS_ROOT")
 # Discovery manifests, checked in this order at each directory walking up; the corpus root is the folder
 # holding `00-meta` (T-0937 folder convention, T-0944 flat form).
 MANIFESTS = ("00-meta/corpus.json", "00-meta--corpus.json", "brand/00-meta/corpus.json", "brand/00-meta--corpus.json")
+# Where get_brand_tokens looks, in order; the first readable file wins. The expression layer is tried in both layouts.
+TOKEN_PATHS = ("tokens.json", "design-tokens.json", "tokens.css", "01-foundation/tokens.json") + tuple(
+    sep + f for sep in ("04-expression/", "04-expression--") for f in ("tokens.css", "tokens.json", "design-tokens.json"))
 PLACEHOLDER = re.compile(r"\$\{[^}]*\}")
 
 
@@ -90,7 +93,7 @@ def _is_private(name):
 
 TOOLS = [
     {"name": "list_brand_documents",
-     "description": "List the brand corpus documents (markdown files), each with its provenance from frontmatter — the contributors who shaped it (— by …) and the 00-sources files it was synthesized from (← …). Use to see what exists, who added it, and what it was built from before fetching.",
+     "description": "List the brand corpus documents (markdown files), each with its provenance from frontmatter — the contributors who shaped it (— by …) and the 00-sources files it was synthesized from (← …). Use to see what exists, who added it, and what it was built from before fetching. Design token files are not listed: use get_brand_tokens.",
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "search_brand",
      "description": "Search the brand corpus for a term and return matching file:line snippets. Use to locate where a concept is defined.",
@@ -102,7 +105,7 @@ TOOLS = [
      "description": "Return the markdown heading outline of one corpus document. `path` is relative to the corpus root.",
      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}},
     {"name": "get_brand_tokens",
-     "description": "Return the brand's design tokens (tokens.json / design-tokens.json / tokens.css) if present in the corpus.",
+     "description": "Return the brand's design tokens: the first of tokens.json / design-tokens.json / tokens.css found at the corpus root or in the 04-expression layer (folder or flat), or 01-foundation/tokens.json. A miss covers only those paths, not the whole corpus.",
      "inputSchema": {"type": "object", "properties": {}}},
 ]
 
@@ -156,31 +159,88 @@ def _md_files():
     return sorted(out)
 
 
+def _frontmatter(full):
+    """The lines between a doc's opening and closing `---`, read to the closing one whatever the header's
+    length. None when the doc has no frontmatter or cannot be read."""
+    try:
+        with open(full, encoding="utf-8-sig", errors="replace") as fh:
+            if fh.readline().rstrip() != "---":
+                return None
+            lines = []
+            for line in fh:
+                if line.rstrip() == "---":
+                    return lines
+                lines.append(line.rstrip("\n"))
+    except OSError:
+        pass
+    return None
+
+
+def _scalars(text, end=""):
+    """The comma-separated YAML scalars in `text`, up to an unquoted `end` character. A quote opens only at the
+    start of a scalar and ` #` starts a comment, so `founder's.md` and `"a, b.md"` both survive."""
+    out, cur, quote, i = [], "", "", 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == quote:
+                quote = ""
+            else:
+                cur += ch
+        elif ch in "\"'" and not cur.strip():
+            quote = ch
+        elif ch == "#" and (i == 0 or text[i - 1].isspace()):
+            while i + 1 < len(text) and text[i + 1] != "\n":
+                i += 1
+        elif end and ch == end:
+            break
+        elif end and ch == ",":
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    return [" ".join(s.split()) for s in out + [cur] if s.strip()]
+
+
+def _sources(lines):
+    """The top-level `sources` list of a frontmatter block, inline (`[a, b]`) or block (`- a`). The key is matched
+    whole at the start of a line, so `resources` and a nested `sources` are other fields."""
+    for i, line in enumerate(lines):
+        m = re.match(r"""(?:sources|"sources"|'sources')\s*:(?:\s+(.*))?$""", line)
+        if not m:
+            continue
+        value, rest = (m.group(1) or "").strip(), lines[i + 1:]
+        if value.startswith("["):  # an inline list may wrap; it ends at `]` or at the next top-level key
+            for n, ln in enumerate(rest):
+                if re.match(r"[^\s\[\]#,-][^,]*:(?:\s|$)", ln):
+                    rest = rest[:n]
+                    break
+            return _scalars("\n".join([value[1:]] + rest), "]")
+        if value and not value.startswith("#"):
+            return []
+        src = []
+        for ln in rest:
+            item = re.match(r"\s*-(?:\s+(.*))?$", ln)
+            if item:
+                src += _scalars(item.group(1) or "")
+            elif ln.strip() and not ln.lstrip().startswith("#"):
+                break
+        return src
+    return []
+
+
 def _provenance(full):
     """Pull `contributors` (the `who` of each) + `sources` from a doc's YAML frontmatter, without a yaml
     dependency. Returns (contributors:list[str], sources:list[str]); ([], []) when there is no frontmatter.
-    Tolerant by design — provenance is advisory metadata, never a parse the server should fail on."""
-    try:
-        head = open(full, encoding="utf-8", errors="replace").read(8000)
-    except OSError:
+    The one home of this parse: corpus_provenance.py audits with it, so the listing and the audit agree.
+    Tolerant by design: provenance is advisory metadata, never a parse the server should fail on."""
+    lines = _frontmatter(full)
+    if lines is None:
         return ([], [])
-    if not head.startswith("---"):
-        return ([], [])
-    end = head.find("\n---", 3)
-    if end == -1:
-        return ([], [])
-    fm = head[3:end]
+    fm = "\n".join(lines)
     who = [w.strip() for w in re.findall(r'who:\s*["\']?([^"\',}\n]+)', fm) if w.strip()]
-    src = []
-    inline = re.search(r'sources:\s*\[([^\]]*)\]', fm)
-    if inline:
-        src = [s.strip().strip('"\'') for s in inline.group(1).split(",") if s.strip()]
-    else:
-        block = re.search(r'sources:\s*\n((?:[ \t]*-[ \t]*.+\n?)+)', fm)
-        if block:
-            src = [re.sub(r'^[ \t]*-[ \t]*', '', ln).strip().strip('"\'')
-                   for ln in block.group(1).splitlines() if ln.strip()]
-    return (who, [s for s in src if s])
+    return (who, _sources(lines))
 
 
 def call(name, args):
@@ -233,13 +293,14 @@ def call(name, args):
         heads = [ln.rstrip() for ln in text.splitlines() if ln.lstrip().startswith("#")]
         return ("Outline:\n" + ("\n".join(heads) if heads else "  (no headings)"), False)
     if name == "get_brand_tokens":
-        for cand in ("tokens.json", "design-tokens.json", "tokens.css", "01-foundation/tokens.json"):
+        for cand in TOKEN_PATHS:
             full = _readable(cand)
             if full and os.path.isfile(full):
                 raw = open(full, encoding="utf-8", errors="replace").read()
                 body = raw[:20000] + ("\n…[truncated at 20000 chars]" if len(raw) > 20000 else "")
                 return (f"# {cand}\n" + body, False)
-        return ("get_brand_tokens: no tokens file found (looked for tokens.json / design-tokens.json / tokens.css).", False)
+        return (f"get_brand_tokens: no public tokens file at the paths searched ({', '.join(TOKEN_PATHS)}). No other "
+                "path was searched, so this does not confirm that the brand has no tokens.", False)
     return (f"unknown tool: {name}", True)
 
 
@@ -287,7 +348,7 @@ def main():
 
 def selftest():
     """Exercise the path guard (`_safe`/`_md_files`) against traversal, absolute-path, symlink, and
-    prefix-sibling escape, plus a tools smoke, a provenance-frontmatter parse and corpus discovery. This server is copied verbatim into every stamped
+    prefix-sibling escape, plus a tools smoke, a provenance-frontmatter parse, the token paths and corpus discovery. This server is copied verbatim into every stamped
     artifact (brand-stamp `_copy_mcp`), so this test travels with the hand-rolled guard and catches
     divergence across copies. No external corpus needed. Exit 0 = pass, 1 = fail."""
     import tempfile
@@ -358,6 +419,56 @@ def selftest():
         txt, err = call("list_brand_documents", {})
         check(not err and "— by Muse" in txt and "← 00-sources/interview.md" in txt,
               "list_brand_documents did not surface provenance")
+
+        # exact top-level `sources`, whole header, both list forms; the listing shows the missing trace
+        def fm_sources(header):
+            doc = os.path.join(corpus, "01-foundation", "header.md")
+            open(doc, "w", encoding="utf-8").write(f"---\n{header}---\n# H\n")
+            row = [ln for ln in call("list_brand_documents", {})[0].splitlines() if "header.md" in ln]
+            got = _provenance(doc)[1]
+            check(row == ["  01-foundation/header.md" + (f"  ← {', '.join(got)}" if got else "")],
+                  f"listing and parse disagree: {row} against {got}")
+            os.remove(doc)
+            return got
+        gone = "00-sources/missing.md"
+        for form in (f"sources: [{gone}]\n", f"sources:\n  - {gone}\n", f"sources:\n- {gone}\n"):
+            for before in ("", "resources: [00-sources/input.md]\n", "resources:\n  - 00-sources/input.md\n",
+                           "meta:\n  sources: [00-sources/input.md]\n", "description: " + "a" * 8000 + "\n"):
+                got = fm_sources(before + form)
+                check(got == [gone], f"sources after {before[:30]!r} in the form {form!r} read as {got}")
+        for header, want in (
+                ("resources: [00-sources/input.md]\nmeta:\n  sources: [00-sources/input.md]\n", []),
+                ("sources: []\nother:\n  - x.md\n", []),
+                ("sources: [\n  a.md, # first\n  'b, c.md'\n]\nresources: [x.md]\n", ["a.md", "b, c.md"]),
+                ("sources: # raw\n  - founder's.md  # note\n\n  # next\n  - \"b.md\"\nresources:\n  - x.md\n",
+                 ["founder's.md", "b.md"])):
+            check(fm_sources(header) == want, f"sources of {header!r} read as {fm_sources(header)}, want {want}")
+
+        # design tokens: found in both layouts and at the root; a miss states its scope and reveals nothing private
+        css = ":root { --control-size: 48px; }\n"
+        def tokens_of(name, *rels):
+            global CORPUS
+            keep, CORPUS = CORPUS, os.path.join(tmp, name)
+            try:
+                for rel in ("01-foundation/position.md",) + rels:
+                    full = os.path.join(CORPUS, rel)
+                    os.makedirs(os.path.dirname(full), exist_ok=True)
+                    open(full, "w", encoding="utf-8").write("# Position\n" if rel.endswith(".md") else css)
+                return call("get_brand_tokens", {})[0]
+            finally:
+                CORPUS = keep
+        for n, rel in enumerate(TOKEN_PATHS):
+            got = tokens_of(f"tok{n}", rel)
+            check(got == f"# {rel}\n{css}", f"token lookup missed {rel}: {got!r}")
+        check("04-expression/tokens.css" in TOKEN_PATHS and "04-expression--tokens.css" in TOKEN_PATHS,
+              "the expression layer is not among the token paths")
+        check(tokens_of("tokboth", "tokens.css", "04-expression/tokens.css").startswith("# tokens.css"),
+              "a root tokens file no longer comes first")
+        empty = tokens_of("tokempty")
+        check("at the paths searched" in empty and "does not confirm" in empty and all(p in empty for p in TOKEN_PATHS),
+              f"a token miss does not state its scope: {empty!r}")
+        check(tokens_of("tokpriv", "private/tokens.css", "04-private/tokens.json", ".name-map-tokens.json") == empty,
+              "a private-only corpus answers the token lookup differently from an empty one")
 
         # private layers (T-0939): fixture names only; list, search and read never return them
         priv = {".name-map.md": "PRIVTOKA", "01-foundation/.name-map.md": "PRIVTOKB",

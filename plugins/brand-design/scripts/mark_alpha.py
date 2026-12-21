@@ -11,9 +11,10 @@ It reads two formats with the standard library only:
     A PNG with no alpha channel and no tRNS reads as alpha 1 everywhere.
   - SVG: a declared subset, sampled exactly at a point: svg, g, rect (rx/ry), circle, ellipse,
     polygon, path with straight segments only (M L H V Z, either case), fill (#rgb, #rrggbb,
-    none, white, black), fill-opacity, opacity, fill-rule. Anything else (transform, mask,
-    clip-path, stroke, gradients, use, style, text, curves) exits 2: rasterize it with a
-    transparency-preserving renderer and sample the PNG instead. Never guessed.
+    none, white, black), fill-opacity (inherited, a child value replaces it), opacity on a shape,
+    fill-rule. Anything else (transform, mask, clip-path, stroke, gradients, use, style, text,
+    curves, opacity other than 1 on a group or the svg root) exits 2: rasterize it to a
+    transparent PNG and sample that instead. Never guessed.
 
 Points are fractions of the artwork's width and height (0..1), so one set of points serves an SVG
 and a PNG of any export size.
@@ -34,6 +35,8 @@ Usage:
 
 Exit codes: 0 pass, 1 a check failed, 2 usage error or unsupported input. Stdlib only, Python 3.8+.
 """
+import contextlib
+import io
 import os
 import re
 import struct
@@ -192,6 +195,14 @@ def _num(el, name, default=None):
         raise Unsupported(f"<{el.tag}> {name}='{v}' is not a plain number")
 
 
+def _opacity(el, name, default):
+    """An opacity attribute clamped to 0..1, or `default` when absent."""
+    v = _num(el, name, default)
+    if v != v:
+        raise Unsupported(f"<{el.tag}> {name} is not a number")
+    return min(max(v, 0.0), 1.0)
+
+
 def _path_polys(d):
     tokens = re.findall(r"[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", d)
     polys, cur, x, y, cmd, i = [], [], 0.0, 0.0, None, 0
@@ -293,7 +304,7 @@ def read_svg(path):
         vbox = (0.0, 0.0, _num(root, "width"), _num(root, "height"))
     shapes = []
 
-    def walk(el, fill, alpha, rule):
+    def walk(el, fill, fill_alpha, rule):
         for name in REFUSED_ATTRS:
             if el.get(name) is not None:
                 raise Unsupported(f"{path}: <{el.tag}> uses '{name}', outside the subset; "
@@ -302,20 +313,25 @@ def read_svg(path):
             raise Unsupported(f"{path}: <{el.tag}> has a stroke, outside the subset")
         if el.get("fill") is not None:
             fill = _color(el.get("fill"), f"{path}: <{el.tag}>")
-        alpha *= float(el.get("opacity", 1))
+        fill_alpha = _opacity(el, "fill-opacity", fill_alpha)  # inherited; a child value replaces it
+        alpha = _opacity(el, "opacity", 1.0)
         rule = el.get("fill-rule", rule)
         if el.tag in SHAPES:
-            a = alpha * float(el.get("fill-opacity", 1))
+            a = alpha * fill_alpha
             if fill is not None and a > 0:
                 shapes.append((el, fill, a, rule))
             return
+        if alpha != 1:
+            # group opacity applies to the composited group, not to each child: overlaps would read too opaque
+            raise Unsupported(f"{path}: <{el.tag}> has opacity {el.get('opacity')}, and group compositing is "
+                              "outside the subset; rasterize to a transparent PNG and sample the PNG")
         for child in el:
             if child.tag in IGNORED:
                 continue
             if child.tag not in SHAPES and child.tag != "g":
                 raise Unsupported(f"{path}: <{child.tag}> is outside the subset; "
                                   "rasterize with a transparency-preserving renderer and sample the PNG")
-            walk(child, fill, alpha, rule)
+            walk(child, fill, fill_alpha, rule)
 
     walk(root, (0, 0, 0), 1.0, "nonzero")
     return vbox, shapes
@@ -685,6 +701,48 @@ def selftest():
         expect(main(["check", f"knockout={svg('knockout')}"]) == 2, "missing --at should exit 2")
         expect(main([]) == 2, "no arguments should exit 2")
 
+        # inherited fill-opacity and group opacity, with rasters of the alphas a browser renders (0, 230, 255 of
+        # 255, measured in Chromium for issue 451) as controls that do not go through the SVG reader
+        at = ["--at", "tile=0.2,0.5", "--at", "symbol=0.5,0.5", "--at", "outside=0.05,0.05"]
+
+        def solid(path):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                return main(["check", f"solid={path}"] + at), out.getvalue() + err.getvalue()
+
+        def group_svg(name, group="", child=""):
+            path = os.path.join(tmp, name)
+            rect = f'<rect x="10" y="10" width="80" height="80"{child}/>'
+            with open(path, "w") as fh:
+                fh.write('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" '
+                         f'viewBox="0 0 100 100"><g{group}>{rect}{rect}</g></svg>')
+            return path
+
+        def raster(name, inner):
+            path = os.path.join(tmp, name)
+            write_png(path, [[(0, 0, 0, inner if 10 <= x < 90 and 10 <= y < 90 else 0) for x in range(100)]
+                             for y in range(100)])
+            return path
+        for label, path, want in (
+                ("opaque group", group_svg("g-opaque.svg"), 0),
+                ("fill-opacity 0 group", group_svg("g-fill0.svg", ' fill-opacity="0"'), 1),
+                ("child fill-opacity 1 in a fill-opacity 0 group",
+                 group_svg("g-child1.svg", ' fill-opacity="0"', ' fill-opacity="1"'), 0),
+                ("group opacity 1", group_svg("g-one.svg", ' opacity="1"'), 0),
+                ("group opacity 0.9", group_svg("g-op9.svg", ' opacity="0.9"'), 2),
+                ("raster alpha 255", raster("r255.png", 255), 0), ("raster alpha 0", raster("r0.png", 0), 1),
+                ("raster alpha 230", raster("r230.png", 230), 1)):
+            rc, said = solid(path)
+            expect(rc == want, f"{label}: solid check exited {rc}, want {want}: {said}")
+            if want == 2:
+                expect("transparent PNG" in said, f"{label}: no transparent PNG guidance: {said}")
+        half = Art(group_svg("g-half.svg", ' fill-opacity="0.2"', ' fill-opacity="0.5"')).rgba(0.5, 0.5)[3]
+        expect(abs(half - 0.75) < 1e-9, f"a child fill-opacity should replace the group's, got alpha {half}")
+        rooted = os.path.join(tmp, "root-op.svg")
+        with open(rooted, "w") as fh:
+            fh.write(SVG_HEAD.replace("<svg ", '<svg opacity="0.9" ') + '<rect width="80" height="80"/></svg>')
+        expect(solid(rooted)[0] == 2, "opacity on the svg root should exit 2")
+
         # contrast arithmetic against known WCAG values
         expect(abs(contrast("#000000", "#ffffff") - 21) < 1e-9, "black on white should be 21:1")
         expect(abs(contrast("#ffffff", "#ffffff") - 1) < 1e-9, "white on white should be 1:1")
@@ -698,7 +756,8 @@ def selftest():
           "standalone pass in SVG and PNG with the complement row; painted white composites like the "
           "knockout on white yet fails at the symbol in both formats; a baked preview background fails "
           "at outside; partial alpha fails; a recolour passes geometry and a displaced disc fails; "
-          "unsupported SVG and bad arguments exit 2; WCAG contrast endpoints)")
+          "unsupported SVG and bad arguments exit 2; fill-opacity inherits and a child value replaces it; "
+          "group opacity exits 2 and rasters at alpha 0 and 230 fail solid; WCAG contrast endpoints)")
     return 0
 
 

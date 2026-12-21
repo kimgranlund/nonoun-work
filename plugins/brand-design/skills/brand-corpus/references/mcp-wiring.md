@@ -12,7 +12,7 @@ An MCP server is a **wire contract**, not a source-file format: JSON-RPC 2.0 ove
 | `search_brand` | `file:line` snippets for a query |
 | `fetch_brand_section` | the full text of one document (path relative to the corpus root) |
 | `outline_brand_document` | a document's markdown heading outline |
-| `get_brand_tokens` | the brand's design tokens (`tokens.json` / `design-tokens.json` / `tokens.css`) |
+| `get_brand_tokens` | the brand's design tokens (`tokens.json` / `design-tokens.json` / `tokens.css`, at the root or in `04-expression`, folder or flat); a miss names the paths searched |
 
 It is **read-only and path-guarded** (no tool writes/deletes/executes; every path resolves under the corpus root, rejecting `..`/symlink escape) and **scoped to one directory** via an env var — a curated perimeter, not a 1:1 filesystem wrapper. Any language that reads stdin, writes stdout, and parses JSON satisfies this identically; the host cannot tell a Python server from a Node one. **Standardize the contract; pick the language by how you ship it.**
 
