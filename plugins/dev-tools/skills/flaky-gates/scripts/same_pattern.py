@@ -10,14 +10,18 @@ Three synthetic suites, each W tests on W worker threads:
   probed it, so they find nothing listening.
 Plus a regression control: a wrong assertion that is red with one worker on a quiet host.
 
-Barriers make every outcome deterministic: no wall-clock thresholds, so the fixture itself does
-not flake on a loaded host. Duration and load average are recorded, never asserted.
+Barriers make every outcome deterministic: no verdict rests on a wall-clock threshold, so the
+fixture itself does not flake on a loaded host. Duration and load average are recorded, never
+asserted. DEADLINE only bounds a worker that never finishes.
+
+A leg counts only when every worker completed its observation. A worker that errors, gets stuck
+or ends without a result is an infrastructure failure: the run stops there and prints no verdict.
 
 The procedure: the initial pair (parallel under load, then isolation) proves nothing alone. Leg A
 keeps the worker count fixed and isolates output. Leg B keeps output isolated and varies load.
 
 Run: python3 plugins/dev-tools/skills/flaky-gates/scripts/same_pattern.py [--json]
-Exit 0 when every expectation holds, 1 when one does not.
+Exit 0 when every expectation holds, 1 when one does not, 2 on an infrastructure failure.
 """
 import json
 import os
@@ -28,18 +32,24 @@ import threading
 import time
 
 SLOTS = 4
+DEADLINE = 60  # seconds a worker may wait for its peers
+
+
+class InfrastructureFailure(Exception):
+    """A leg without one completed observation per worker; args[0] is its run record."""
 
 
 def suite(kind, workers, output, load, root):
-    """Run one suite; return the run record."""
+    """Run one suite; return the run record, or raise InfrastructureFailure."""
     base = os.path.join(root, f'{kind}-{workers}-{output}-{load}')
     os.makedirs(base)
     free = [SLOTS - load]
     lock = threading.Lock()
     ready = threading.Event()
-    probed = threading.Barrier(workers)
-    wrote = threading.Barrier(workers)
-    failures = []
+    passed = set()  # barriers every worker reached; aborting one would break peers still leaving it
+    probed = threading.Barrier(workers, lambda: passed.add(probed), DEADLINE)
+    wrote = threading.Barrier(workers, lambda: passed.add(wrote), DEADLINE)
+    results = {}  # worker -> True (passed), False (assertion failed) or a str (worker error)
 
     def test(i):
         out = base if output == 'shared' else os.path.join(base, f'w{i}')
@@ -67,19 +77,44 @@ def suite(kind, workers, output, load, root):
                 probed.wait()
         elif kind == 'regression':
             ok = sum([1, 2]) == 4
-        if not ok:
-            with lock:
-                failures.append(f'{kind}::test_{i}')
+        return bool(ok)
+
+    def worker(i):
+        try:
+            result = test(i)
+        except threading.BrokenBarrierError:
+            result = 'released: a peer failed or never arrived'
+        except BaseException as e:
+            result = f'{type(e).__name__}: {e}'
+        if isinstance(result, str):  # release the peers still waiting for this worker
+            for barrier in {probed, wrote} - passed:
+                barrier.abort()
+        with lock:
+            results[i] = result
 
     start = time.monotonic()
-    threads = [threading.Thread(target=test, args=(i,)) for i in range(workers)]
+    # Daemon threads: a stuck worker must not keep the process alive after the failure is reported.
+    threads = [threading.Thread(target=worker, args=(i,), daemon=True) for i in range(workers)]
     for t in threads:
         t.start()
+    end = time.monotonic() + 2 * DEADLINE  # longer than any barrier wait
     for t in threads:
-        t.join()
-    return {'kind': kind, 'workers': workers, 'output': output, 'load': load,
-            'loadavg': round(os.getloadavg()[0], 2), 'seconds': round(time.monotonic() - start, 4),
-            'exit': 1 if failures else 0, 'failures': sorted(failures)}
+        t.join(max(0, end - time.monotonic()))
+    with lock:
+        done = dict(results)
+    errors = []
+    for i, t in enumerate(threads):
+        if i not in done:
+            errors.append(f"worker {i}: {'unfinished' if t.is_alive() else 'no result'}")
+        elif isinstance(done[i], str):
+            errors.append(f'worker {i}: {done[i]}')
+    failures = sorted(f'{kind}::test_{i}' for i, ok in done.items() if ok is False)
+    run = {'kind': kind, 'workers': workers, 'output': output, 'load': load,
+           'loadavg': round(os.getloadavg()[0], 2), 'seconds': round(time.monotonic() - start, 4),
+           'exit': 1 if failures else 0, 'failures': failures}
+    if errors:
+        raise InfrastructureFailure(dict(run, exit=2, errors=errors))
+    return run
 
 
 def diagnose(kind, root, legs):
@@ -137,6 +172,16 @@ def main():
     try:
         r = {k: diagnose(k, root, 2) for k in ('shared-writer', 'pressure', 'readiness', 'regression')}
         r['pair-only'] = diagnose('pressure', root + '/pair', 0)
+    except InfrastructureFailure as e:
+        run = e.args[0]
+        if '--json' in sys.argv:
+            print(json.dumps({'infrastructure failure': run}, indent=1))
+        else:
+            print(f"infrastructure failure, no diagnosis: {run['kind']} workers {run['workers']} "
+                  f"output {run['output']} load {run['load']}")
+            for line in run['errors']:
+                print(f'  {line}')
+        return 2
     finally:
         shutil.rmtree(root, ignore_errors=True)
     checks = expectations(r)

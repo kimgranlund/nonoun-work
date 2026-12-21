@@ -24,6 +24,13 @@ How work unfolds: meaningful moments, grouping, progressive disclosure, continui
 
 Sketch a compact moment map: entry → understanding/choice → commitment → result/recovery. Compare dense versus staged approaches only when there is a real tradeoff; recommend one with a reason. Do not use magic limits on controls, clicks or steps, and do not turn every form into a wizard.
 
+Compare modes (optional worked example, when one version lets the user switch between modes of the same content, such as editable layers and a flattened image of one card):
+- Question: name what the switch should answer and what must stay comparable: source content, framing, viewport and state.
+- Misleading: switching A to B also reloads the chart with different data and shifts the frame. A newcomer credits the format for the data change, so the comparison cannot isolate the mode.
+- Controlled: identical data, fixed viewport, switch A → B → A and inspect both the preview and the selector. A labelled sample outline on unchanged data is a valid difference. An outline that implies every nested part is editable, or flattened, is not. Explained differences are allowed.
+- Edit: change the amount, then repeat A → B → A. Check that each mode says whether it shows the original snapshot or the current one, and that returning has the promised effect.
+- Evidence: a still A and B pair supports visible drift only. Whether the edit is retained stays unknown until the switch is exercised or simulated; report which.
+
 Do not choose brand styling or rewrite the settled domain vocabulary. Route a newly discovered ownership contradiction back to stage 1. Hand off the chosen sequence, what stays visible, what is deferred, and what must persist.
 
 ## Exit

@@ -26,8 +26,9 @@ unreferenced may still have such a reader; `check_move.py --consumers DIR` searc
 Files under tests, fixtures and evals hold deliberate bad cases: their text is not scanned and they are not checked as
 orphans, but a file they name counts as named.
 
-Links with a scheme (https:, mailto:) are not checked, and fragments only with --fragments. A query is dropped
-before a link's path resolves. A path holding a placeholder (<, >, *, {)
+Links with a scheme (https:, mailto:) are not checked, and fragments only with --fragments. The fragment and then the
+query are cut from a link as written, and the path left is percent-decoded once: C%231.md is the file `C#1.md`, and
+C%25231.md is `C%231.md`. A path holding a placeholder as written (<, >, *, {)
 is not checked. --skip names directories to leave out entirely (default: .git, __pycache__, node_modules).
 --also names top-level directories that are not under the root but whose paths must still not be written, such as the
 folders a package leaves out.
@@ -35,10 +36,12 @@ folders a package leaves out.
 --routes ENTRY (opt-in, default AGENTS.md) adds a reachability check for a repository that declares agent routes.
 Declared guidance is every file named like an entry or a folder file (AGENTS.md, CLAUDE.md, CONTEXT.md, INDEX.md,
 INSTRUCTIONS.md, CONTRIBUTING.md, SKILL.md, GEMINI.md) under the root, under a tests folder too, but not under a
-fixtures folder, whose content may be invalid on purpose. From ENTRY it follows Markdown links (outside code fences)
+fixtures folder, whose content may be invalid on purpose. From ENTRY it follows Markdown links
 only out of guidance files, resolving each relative to the file that holds it; a file's identity is its
 root-relative path, so two CONTEXT.md files are two files, and a file already visited ends the walk (cycles end).
 A link to any other file (source, a README, a fixture) is an endpoint: it must exist, and it is not followed.
+A link inside a code fence (backticks or tildes), an inline code span or an HTML comment, on one line or several, is a
+literal example and no route; a link beside one still counts, text after a closing --> included.
 
   unreachable   A declared guidance file no route from ENTRY reaches, cycles of detached files included. A link from
                 a README or other non-guidance file does not count.
@@ -66,7 +69,8 @@ fragment matches as written or percent-decoded, case-sensitive. Static targets o
                        it is a text fragment (#:~:text=), or the HTML page runs scripts that may create the id.
   runtime-fragment     (note, never fails) The page declares that a runtime check covers its dynamic anchors, with
                        <meta name="check-links:runtime-anchors" content="PATH">; PATH resolves from the page, then the
-                       root. A PATH that names no file is an unverified-fragment warning instead.
+                       root. The check is not run here, so running it is a separate step. A PATH that names no
+                       file in either place (a directory is not a file) is an unverified-fragment warning instead.
 
 Each finding is one line: SEVERITY RULE FILE:LINE: problem. Fix: fix.
 Exit 0 when there are no errors (warnings allowed unless --strict; notes never count), 1 on errors, 2 when --root cannot be read.
@@ -87,13 +91,23 @@ ENTRY_NAMES = {'agents.md', 'claude.md', 'claude.local.md', 'context.md', 'gemin
                'contributing.md'}
 ENTRY_STEMS = ('readme', 'index', 'license', 'changelog', 'contributing')  # a root file whose name starts with one of these
 EXAMPLES = ('tests', 'fixtures', 'evals')  # hold deliberate bad cases: not scanned, not checked as orphans; they still count as referrers
-LINK = re.compile(r'\[[^\]\n]*\]\(([^)\s]+)\)')
+LINK = re.compile(r'(?<!\\)(?:\\\\)*\[(?:\\.|[^\]\\\n])*\]\(([^)\s]+)\)')  # a backslash escapes a bracket
 PLACEHOLDER = re.compile(r'[<>*{}]')
 
 
 class Finding(namedtuple('Finding', 'severity rule where problem fix')):
     def line(self):
         return f'{self.severity} {self.rule} {self.where}: {self.problem} Fix: {self.fix}'
+
+
+def raw_path(link):
+    """The path of a link as written: fragment and query are cut before anything is decoded."""
+    return link.split('#', 1)[0].split('?', 1)[0]
+
+
+def rewrite_targets(text, new):
+    """Replace each Markdown link's target with new(target)."""
+    return LINK.sub(lambda m: m.group(0)[:m.start(1) - m.start()] + new(m.group(1)) + ')', text)
 
 
 def files_under(root, skip):
@@ -124,10 +138,10 @@ def check(root, skip=SKIP, orphans=None, also=()):
             where = f'{rel}:{n}'
             if f.suffix == '.md':
                 for m in LINK.finditer(line):
-                    target = m.group(1).split('#')[0].split('?')[0]
+                    target = raw_path(m.group(1))
                     if not target or re.match(r'[a-z][a-z0-9+.-]*:', target, re.I) or PLACEHOLDER.search(target):
                         continue
-                    if (f.parent / target).exists():
+                    if (f.parent / unquote(target)).exists():
                         continue
                     if fenced:
                         findings.append(Finding('WARNING', 'example-link', where, f'link to {target} in an example does not resolve.',
@@ -137,12 +151,15 @@ def check(root, skip=SKIP, orphans=None, also=()):
                                                 'point it at the file\'s present path, or remove the link.'))
             if path_token is None or fenced:
                 continue
+            if f.suffix == '.md':  # an encoded target is no written path; the link rule above resolves it
+                line = rewrite_targets(line, lambda t: '' if '%' in t else t)
             for m in path_token.finditer(line):
                 token = m.group(1).rstrip('.')
                 if PLACEHOLDER.search(token) or (root / token).exists() or (f.parent / token).exists():
                     continue
                 findings.append(Finding('ERROR', 'stale-path', where, f'{token} names no file under the root.',
                                         'write the file\'s present path.'))
+    named = {f: rewrite_targets(text, lambda t: unquote(raw_path(t))) if f.suffix == '.md' else text for f, text in texts.items()}
     scope = orphans if orphans is not None else [t for t in tops if t not in EXAMPLES]
     is_entry = lambda p: p.name.lower() in ENTRY_NAMES or p.name.lower().startswith(ENTRY_STEMS)  # noqa: E731
     has_entry = any(is_entry(p) for p in files if len(p.relative_to(root).parts) == 1)
@@ -152,11 +169,11 @@ def check(root, skip=SKIP, orphans=None, also=()):
             name = f.name.lower()
             if f.suffix != '.md' or name in ENTRY_NAMES or name.startswith(ENTRY_STEMS) or (orphans is not None and '.' not in orphans):
                 continue
-            if not has_entry and any(other.name in texts.get(f, '') for other in files if other != f):
+            if not has_entry and any(other.name in named.get(f, '') for other in files if other != f):
                 continue  # no recognised entry at the root, and it names another file: possibly the entry
         elif rel.parts[0] not in scope:
             continue
-        if not any(f.name in text for other, text in texts.items() if other != f):
+        if not any(f.name in text for other, text in named.items() if other != f):
             findings.append(Finding('WARNING', 'unreferenced', str(rel), 'no other file names it.',
                                     'link it from the file that uses it, or remove it; a reader outside the corpus is not seen here '
                                     '(check_move.py --consumers DIR finds one).'))
@@ -167,21 +184,90 @@ GUIDANCE = ENTRY_NAMES - {'claude.local.md'}
 FIXTURES = ('fixtures',)  # content here may be invalid on purpose: not declared guidance, never followed into
 
 
+CONTAINER = r'(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])[ \t]))*[ \t]*'  # block quote and list item markers
+FENCE = re.compile(rf'({CONTAINER})(`{{3,}}(?=[^`]*$)|~{{3,}})')
+COMMENT = re.compile(rf'{CONTAINER}<!--')
+BLOCK_START = re.compile(r'[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]|#{1,6}(?:[ \t]|$)|\|)')  # a list item, heading or table row
+INERT = re.compile(r'\\.|`+|<!--')
+
+
+def blank(text):
+    return re.sub(r'[^\n]', ' ', text)
+
+
+def mask_inline(text):
+    """Blank the code spans and closed comments of one block of text."""
+    out, pos = [], 0
+    while True:
+        m = INERT.search(text, pos)
+        if not m:
+            return ''.join(out) + text[pos:]
+        close = None  # an escaped character opens nothing
+        if m.group() == '<!--':
+            close = re.compile('-->').search(text, m.start() + 2)
+        elif m.group()[0] == '`':
+            close = re.compile(rf'(?<!`){m.group()}(?!`)').search(text, m.end())
+        end = close.end() if close else m.end()
+        out += [text[pos:m.start()], blank(text[m.start():end]) if close else text[m.start():end]]
+        pos = end
+
+
+def visible_text(text):
+    """The text with code fences, code spans and HTML comments blanked, line for line.
+
+    A comment that starts a line runs to its --> or the end of the file; one inside a paragraph, like a code span, must
+    close in that paragraph, or it is plain text.
+    """
+    out, block, fence, quoted, comment = [], [], None, False, False
+
+    def flush():
+        if block:
+            out.extend(mask_inline('\n'.join(block)).split('\n'))
+            block.clear()
+
+    for line in text.split('\n'):
+        if fence and not (quoted and not line.lstrip().startswith('>')):
+            if re.fullmatch(rf'[ \t>]*{fence[0]}{{{len(fence)},}}[ \t]*', line):
+                fence = None
+            out.append('')
+            continue
+        fence = None
+        if not comment:
+            opened = FENCE.match(line)
+            if opened:
+                flush()
+                fence, quoted = opened.group(2), '>' in opened.group(1)
+                out.append('')
+                continue
+            starts = COMMENT.match(line)
+            if starts or BLOCK_START.match(line) or not line.strip(' \t>'):
+                flush()
+            comment = bool(starts)
+            closed = line.find('-->', starts.end() - 2) if starts else -1
+        else:
+            closed = line.find('-->')
+        if comment:
+            if closed < 0:
+                out.append('')
+                continue
+            comment = False
+            line = blank(line[:closed + 3]) + line[closed + 3:]
+        block.append(line)
+        if re.match(r'[ \t>]*#{1,6}(?:[ \t]|$)', line):
+            flush()  # a heading is one line
+    flush()
+    return '\n'.join(out)
+
+
 def guidance_links(path):
-    """Yield (line number, target) for each relative Markdown link outside a code fence."""
-    fenced = False
+    """Yield (line number, target as written) for each relative Markdown link a reader can follow."""
     try:
         text = path.read_text(encoding='utf-8')
     except (OSError, UnicodeDecodeError):
         return
-    for n, line in enumerate(text.split('\n'), 1):
-        if line.lstrip().startswith('```'):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
+    for n, line in enumerate(visible_text(text).split('\n'), 1):
         for m in LINK.finditer(line):
-            target = m.group(1).split('#')[0].split('?')[0]
+            target = raw_path(m.group(1))
             if target and not re.match(r'[a-z][a-z0-9+.-]*:', target, re.I) and not PLACEHOLDER.search(target):
                 yield n, target
 
@@ -198,7 +284,7 @@ def check_routes(root, entry='AGENTS.md', skip=SKIP, fixtures=FIXTURES):
     while queue:
         rel = queue.pop(0)
         for n, target in guidance_links(root / rel):
-            dest = Path(os.path.normpath(root / rel.parent / target))
+            dest = Path(os.path.normpath(root / rel.parent / unquote(target)))
             if not dest.exists():
                 findings.append(Finding('ERROR', 'broken-route', f'{rel.as_posix()}:{n}', f'route to {target} does not resolve.',
                                         'point it at the file\'s present path, or remove the route.'))
@@ -320,14 +406,11 @@ def check_fragments(root, skip=SKIP):
         for n, raw in links:
             if '#' not in raw or re.match(r'[a-z][a-z0-9+.-]*:', raw, re.I) or PLACEHOLDER.search(raw):
                 continue
-            path, frag = raw.split('#', 1)
-            path = path.split('?')[0]
+            path, frag = raw_path(raw), raw.split('#', 1)[1]
             if not frag:
                 continue
             where, shown = f'{rel}:{n}', f'{path or rel.name}#{frag}'
-            dest = f if not path else Path(os.path.normpath(f.parent / path))
-            if path and not dest.exists():
-                dest = Path(os.path.normpath(f.parent / unquote(path)))
+            dest = f if not path else Path(os.path.normpath(f.parent / unquote(path)))
             if not dest.exists():
                 if kind == 'html':  # a Markdown link to a missing file is already a broken-link
                     findings.append(Finding('ERROR', 'broken-fragment', where, f'link to {shown}: {path} does not exist.',
@@ -343,16 +426,18 @@ def check_fragments(root, skip=SKIP):
             if frag in pg.anchors or unquote(frag) in pg.anchors:
                 continue
             if pg.runtime:
-                check_file = next((c for c in (dest.parent / pg.runtime, root / pg.runtime) if c.exists()), None)
+                check_file = next((c for c in (dest.parent / pg.runtime, root / pg.runtime) if c.is_file()), None)
                 if check_file is not None:
+                    check_rel = os.path.relpath(check_file, root)
                     findings.append(Finding('NOTE', 'runtime-fragment', where,
-                                            f'link to {shown}: {target} has no static anchor "{frag}"; its runtime check '
-                                            f'{os.path.relpath(check_file, root)} covers dynamic anchors.',
-                                            'nothing here; run that check to settle it.'))
+                                            f'link to {shown}: {target} has no static anchor "{frag}"; the page declares '
+                                            f'the runtime check {check_rel} for its dynamic anchors, which was not run here.',
+                                            f'run {check_rel} separately to settle it.'))
                 else:
                     findings.append(Finding('WARNING', 'unverified-fragment', where,
-                                            f'link to {shown}: the runtime check {pg.runtime} that {target} names does not exist.',
-                                            f'point the {RUNTIME_META} meta at the check\'s present path.'))
+                                            f'link to {shown}: the runtime check {pg.runtime} that {target} declares names no file '
+                                            'beside the page or under the root.',
+                                            f'point the {RUNTIME_META} meta at the check\'s file, not a directory.'))
             elif pg.scripts:
                 findings.append(Finding('WARNING', 'unverified-fragment', where,
                                         f'link to {shown}: {target} has no static anchor "{frag}" and runs scripts that may create it.',

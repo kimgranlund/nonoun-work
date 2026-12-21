@@ -116,6 +116,69 @@ class LeanProfile(unittest.TestCase):
         self.assertEqual(self.refresh(inv).returncode, 0)
         self.assertEqual((self.dir / inv).read_bytes(), before)  # obsolete row removed, file back to its start
 
+    SPECIAL = {'C#1.md': 'C%231.md', 'C%231.md': 'C%25231.md', 'Guide 1.md': 'Guide%201.md', 'Quiz(1).md': 'Quiz%281%29.md',
+               '[a].md': '%5Ba%5D.md', '__init__.md': '__init__.md', 'a`b`&amp;*c*.md': 'a%60b%60%26amp%3B%2Ac%2A.md',
+               'v1.0 notes.md': 'v1.0%20notes.md', 'C.md': 'C.md', 'Guide.md': 'Guide.md'}
+
+    def special_repo(self):
+        repo = Path(self.tmp.name) / 'special'
+        (repo / 'docs/my notes#1').mkdir(parents=True)
+        for name in self.SPECIAL:
+            (repo / 'docs' / name).write_text('# Usage\n', encoding='utf-8')
+        (repo / 'docs/my notes#1/CONTEXT.md').write_text('# Usage\n\nBack to [guide](../Guide%201.md?plain=1#usage).\n', encoding='utf-8')
+        head = '<!-- index: generated; source: docs/**/*.md; refresh: script -->\n\nAuthored  [guide](docs/Guide%201.md#usage)\t\n'
+        tail = '\nAfter: [tab](docs/C%231.md?plain=1#usage), [folder](docs/my%20notes%231/CONTEXT.md#usage).'
+        (repo / 'INDEX.md').write_text(f'{head}{BEGIN}\n{END}{tail}', encoding='utf-8')
+        self.dir = repo
+        return repo, head, tail
+
+    def test_special_names_round_trip_through_refresh_and_every_link_check(self):
+        repo, head, tail = self.special_repo()
+        index, checks = repo / 'INDEX.md', ('--routes', 'INDEX.md', '--fragments', '--strict')
+        self.assertEqual(self.refresh('INDEX.md').returncode, 0)
+        text = index.read_text(encoding='utf-8')
+        self.assertTrue(text.startswith(head + BEGIN) and text.endswith(END + tail), text)  # authored bytes kept
+        for encoded in self.SPECIAL.values():
+            self.assertEqual(text.count(f'](docs/{encoded})\n'), 1, encoded)
+        for label in (r'[C#1.md]', r'[C%231.md]', r'[Guide 1.md]', r'[Quiz(1).md]', r'[\[a\].md]', r'[\_\_init\_\_.md]',
+                      r'[a\`b\`\&amp;\*c\*.md]'):
+            self.assertIn(f'- {label}(docs/', text)
+        self.assertIn('- [CONTEXT.md](docs/my%20notes%231/CONTEXT.md)\n', text)
+        before = index.read_bytes()
+        self.assertIn('fresh', self.refresh('INDEX.md').stdout)
+        self.assertEqual(index.read_bytes(), before)
+        r = self.run_check(*checks)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn('0 error(s), 0 warning(s)', r.stdout)
+        for name, encoded in {**self.SPECIAL, 'my notes#1/CONTEXT.md': 'my%20notes%231/CONTEXT.md'}.items():
+            with self.subTest(deleted=name):
+                content = (repo / 'docs' / name).read_bytes()
+                (repo / 'docs' / name).unlink()
+                r = self.run_check('--strict')
+                (repo / 'docs' / name).write_bytes(content)
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn(f'link to docs/{encoded} does not resolve', r.stdout)
+                broken = set(re.findall(r'link to (\S+) does not resolve', r.stdout))
+                own = {f'docs/{encoded}'} | ({'../Guide%201.md'} if name == 'Guide 1.md' else set())
+                self.assertEqual(broken, own)  # no other link is blamed
+
+    def test_a_fragment_behind_an_encoded_path_and_query_is_checked(self):
+        repo, _, _ = self.special_repo()
+        self.assertEqual(self.refresh('INDEX.md').returncode, 0)
+        (repo / 'docs/C#1.md').write_text('# Renamed\n', encoding='utf-8')
+        r = self.run_check('--fragments')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('link to docs/C%231.md#usage: docs/C#1.md has no id or heading "usage"', r.stdout)
+        self.assertIn('1 error(s)', r.stdout)
+
+    def test_an_encoded_link_names_only_the_file_it_decodes_to(self):
+        repo, _, _ = self.special_repo()
+        (repo / 'INDEX.md').write_text('# Index\n\n[one](docs/C%231.md), [two](docs/%5Ba%5D.md)\n', encoding='utf-8')
+        r = self.run_check('--orphans', 'docs')
+        self.assertNotIn('unreferenced docs/C#1.md', r.stdout)
+        self.assertNotIn('unreferenced docs/[a].md', r.stdout)
+        self.assertIn('unreferenced docs/C%231.md', r.stdout)  # the raw bytes match, the destination does not
+
     def test_refresh_keeps_crlf_line_endings(self):
         rel = 'regression/INDEX.md'
         p = self.dir / rel

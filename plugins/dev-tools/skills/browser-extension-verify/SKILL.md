@@ -27,6 +27,8 @@ The scratch project lives outside the repository and only supplies Playwright an
 Without it the script prints `skip:`, the reason and the outstanding command, then exits 0; a skip is
 reported as unverified, never as a pass. It exits 0 when every check holds and 1 otherwise.
 `--inject-failure` throws once the worker is ready, to show the profile and downloads still go.
+Its crop and clipboard verdicts live in `scripts/export-checks.mjs`; `node --test scripts/export-checks.test.mjs`
+checks them offline on synthetic pixels and summaries, which is no evidence about the browser or its permissions.
 
 The example's checks (the panel selector, the target colours) are fixture-specific. For a real
 extension keep the steps and the record, and replace the fixture page and the panel lookup.
@@ -68,8 +70,10 @@ extension keep the steps and the record, and replace the fixture page and the pa
    with the DPR assumption and must find the wrong pixels. See
    [references/evidence-record.md](references/evidence-record.md) for the fields and a recorded run.
 7. Read the exported bytes and keep the three permission lanes apart. Save the download and
-   decode it; compare its size and pixels with the known target, not only its file name. Read the
-   clipboard back with `navigator.clipboard.readText()`. Report permissions in three separate lines:
+   decode it; compare its size and pixels with the known target, not only its file name. Compare every
+   pixel out to all four edges: a few interior samples also pass a crop that is shifted and shows the
+   background. Read the clipboard back with `navigator.clipboard.readText()` and compare every measured
+   field (bitmap width and height, scale on x and y) with your own measurement, never just one. Report permissions in three separate lines:
    - pre-granted fixture access (`context.grantPermissions` for the fixture origin), the normal path;
    - simulated denial (CDP `Browser.setPermission` set to `denied`), where the UI must report the
      failure and the clipboard must keep a sentinel written just before;

@@ -9,10 +9,12 @@ a binary payload, a fixture-policy text and an undeclared nested child. The reco
 leaf path against the declared policy (full, meta, redact, fixture, omit) before any durable write.
 Seven sinks are written to a disposable directory: script, history, undo labels, log, diagnostics,
 crash report and export. The scanner reads every byte and checks raw, URL-escaped, hex and base64
-forms (any alignment, and base64 runs decoded inside structured fields). Output names marker ids
-and sinks, never a value. Replay loads the saved script into a fresh session whose live input
-providers are tripwires; a required input that was omitted or redacted stops replay and names the
-fixture it needs. Nothing reads the real clipboard, a personal file or host history.
+forms (any alignment, and base64 runs decoded inside structured fields). Inputs of one to three
+characters, too short to scan for, are checked by comparing each saved file whole with its expected
+safe text. Output names marker ids and sinks, never a value. Replay loads the saved script into a
+fresh session whose live input providers are tripwires; a required input that was omitted or
+redacted stops replay and names the fixture it needs. Nothing reads the real clipboard, a
+personal file or host history.
 """
 import base64, binascii, contextlib, hashlib, io, json, os, re, shlex, sys, tempfile, urllib.parse
 
@@ -58,6 +60,23 @@ OPS = {
 
 class OpError(Exception):
     """An expected failure whose message may echo an input (the easiest leak to miss)."""
+
+    def __init__(self, category, message):
+        super().__init__(message)
+        self.category = category
+
+
+# Fixed text for durable sinks, keyed by operation and error category (an OpError's category, or the
+# class name of anything else). A field appears as its {name}; the exception's own text is never read.
+SAFE_ERRORS = {
+    ("open_file", "not_found"): "cannot open {path}: no such file",
+    ("fetch_preview", "RuntimeError"): "unhandled: preview fetch failed for {url}",
+}
+
+
+def safe_error(op, exc):
+    category = exc.category if isinstance(exc, OpError) else type(exc).__name__
+    return SAFE_ERRORS.get((op, category), f"{op} failed: unclassified error")
 
 
 class ReplayStopped(Exception):
@@ -123,17 +142,6 @@ def render(op, recorded, why_text):
     return " ".join(parts)
 
 
-def scrub(message, args, why):
-    """Name a field instead of quoting its value, for any text bound for a durable sink."""
-    pairs = list(leaves(args)) + ([("why", why)] if why else [])
-    for path, value in sorted(pairs, key=lambda pv: -len(str(pv[1]))):
-        if isinstance(value, bytes):
-            continue
-        if isinstance(value, str) and len(value) >= 3:
-            message = message.replace(value, "{" + path + "}")
-    return message
-
-
 # --- the synthetic app ------------------------------------------------------------------------
 
 def new_state():
@@ -157,7 +165,7 @@ def apply(state, op, args):
     elif op == "open_url":
         state["links"].append(args["url"])
     elif op == "open_file":
-        raise OpError(f"cannot open {args['path']}: no such file")
+        raise OpError("not_found", f"cannot open {args['path']}: no such file")
     elif op == "fetch_preview":
         raise RuntimeError(f"unhandled: preview fetch failed for {args['url']}")
     elif op == "export":
@@ -170,7 +178,7 @@ def digest(state):
 
 
 class Recorder:
-    """Every durable writer goes through resolve() or scrub(); `leak_diagnostics` is the fault."""
+    """Every durable writer goes through resolve() or safe_error(); `leak_diagnostics` is the fault."""
 
     def __init__(self, out, leak_diagnostics=False):
         self.out, self.leak = out, leak_diagnostics
@@ -188,18 +196,18 @@ class Recorder:
             try:
                 result = apply(state, op, args)
             except OpError as e:
-                self.script.append(f"# failed: {line} (error: {scrub(str(e), args, why)})")
+                self.script.append(f"# failed: {line} (error: {safe_error(op, e)})")
                 self.history.append({**entry, "status": "failed"})
                 self.log.append(f"WARN step={n} op={op} status=failed")
                 record = {"step": n, "op": op, "error_class": type(e).__name__,
-                          "error": scrub(str(e), args, why), "fields": [p for p, _ in recorded]}
+                          "error": safe_error(op, e), "fields": [p for p, _ in recorded]}
                 if self.leak:  # FAULT: the request is stripped, but the raw input is copied here
                     record["raw_input"] = args
                 self.diag.append(json.dumps(record))
                 continue
-            except Exception as e:  # a crash: the report passes through the same policy
+            except Exception as e:  # a crash: the report uses the same fixed text
                 self.crash = "\n".join([f"crash at step {n}", f"exception: {type(e).__name__}",
-                                        f"message: {scrub(str(e), args, why)}", f"last step: {line}"])
+                                        f"message: {safe_error(op, e)}", f"last step: {line}"])
                 self.script.append(f"# crashed: {line} (not replayed)")
                 self.history.append({**entry, "status": "crashed"})
                 self.log.append(f"ERROR step={n} op={op} status=crashed")
@@ -458,6 +466,46 @@ def check_positive(out, sinks, check):
           export == {"format": "png", "width": 1200, "height": 800, "count": 3})
 
 
+# Inputs too short to scan for: "a" also occurs in ordinary words, so each saved file is compared
+# whole with text written by hand, which also proves that no letter inside a message was replaced.
+SHORT_VALUES = {"one-character": "Q", "two-character": "QA", "three-character": "QAB", "common-letter": "a"}
+SHORT_EXPECTED = {
+    "script": "# app-script v1\n# request: (stripped)\n"
+              "# failed: open_file path='<redacted:string>' (error: cannot open {path}: no such file)\n"
+              "# crashed: fetch_preview url='<redacted:string>' (not replayed)\n",
+    "history": [{"step": 1, "op": "open_file", "args": {"path": "<redacted:string>"},
+                 "needs": ["doc-path"], "status": "failed"},
+                {"step": 2, "op": "fetch_preview", "args": {"url": "<redacted:string>"},
+                 "needs": ["url-example"], "status": "crashed"}],
+    "undo": [],
+    "log": "WARN step=1 op=open_file status=failed\nERROR step=2 op=fetch_preview status=crashed\n",
+    "diagnostics": '{"step": 1, "op": "open_file", "error_class": "OpError", '
+                   '"error": "cannot open {path}: no such file", "fields": ["path"]}\n',
+    "crash": "crash at step 2\nexception: RuntimeError\n"
+             "message: unhandled: preview fetch failed for {url}\n"
+             "last step: fetch_preview url='<redacted:string>'\n",
+    "export": {},
+}
+
+
+def check_short_values(scratch, check):
+    """A field is protected however short its value is, in a handled failure and in a crash."""
+    want = {s: (v if isinstance(v, str) else json.dumps(v, indent=1)).encode()
+            for s, v in SHORT_EXPECTED.items()}
+    for name, value in SHORT_VALUES.items():
+        out = os.path.join(scratch, name)
+        os.mkdir(out)
+        rec = Recorder(out)
+        rec.run(new_state(), [("open_file", {"path": value}, None), ("fetch_preview", {"url": value}, None)])
+        rec.save()
+        sinks = read_sinks(out)
+        for sink in SINKS:
+            check(f"{name} input: {sink} holds only the safe text", sinks[sink] == want[sink])
+    check("an error with no fixed text falls back without quoting the exception",
+          safe_error("open_file", OpError("new_category", "QA")) == "open_file failed: unclassified error"
+          and safe_error("open_url", ValueError("QA")) == "open_url failed: unclassified error")
+
+
 def check_scanner(scratch, check):
     """The scanner must catch each form planted inside a structured field, and pass a clean file."""
     m = MARKERS["failed"]
@@ -523,6 +571,7 @@ def main(argv):
                 sinks = record(clean)
                 check("all seven sinks exist and are non-empty", set(sinks) == set(SINKS))
                 check_positive(clean, sinks, check)
+                check_short_values(tmp, check)
                 check_scanner(tmp, check)
                 hits = scan(sinks)
                 for mid, sink, form in sorted(hits):

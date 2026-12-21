@@ -20,8 +20,8 @@ One record per launch configuration. `scripts/verify.mjs` prints these fields in
 | measuredScale | `bitmap / viewport`, on x and y separately |
 | dprCrop | The target cropped with scale = `devicePixelRatio`, and its verdict |
 | measuredCrop | The target cropped with the measured scale, and its verdict |
-| download | The downloaded file, its decoded size and its verdict against the target |
-| clipboardPregranted | Pre-granted access: the panel's status and the text read back |
+| download | The downloaded file, its decoded size and its verdict against the target, out to all four edges |
+| clipboardPregranted | Pre-granted access: the panel's status and the text read back, its bitmap size and both scales checked against the measured ones |
 | clipboardDenied | Simulated denial: how it was simulated, the panel's status, the sentinel still on the clipboard |
 | nativePrompt | Observed by a person in a normal Chrome profile, or unverified with the outstanding step |
 | cleanup | Profile and downloads folder removed |

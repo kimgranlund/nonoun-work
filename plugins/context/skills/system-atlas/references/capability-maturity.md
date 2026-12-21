@@ -36,7 +36,26 @@ page's status colors (`DESIGN.md`) may sit beside a tag, never replace it.
 
 A node label reads `C3 [IMPL][SIM] export: save as PDF`. The ID comes first so the same
 capability is found by search in the inventory, every diagram and the findings. The key table
-above goes on the page once, in the inventory section, whenever any tag is used.
+above goes on the page once, in the inventory section, whenever any tag is used. The assembler
+adds it when a tag appears in `capabilities`, a diagram, the section text or a table.
+
+## Carrying the rows into the page
+
+Put the typed inventory in the optional `capabilities` list of `atlas.json`, beside the four-column
+`inventory`, never in place of it. Each row has six plain-text cells in the order of the worked
+inventory below: ID, Capability, Tags, Path 1, Path 2, Kind.
+
+```json
+"capabilities": [
+  ["C2", "Tag suggestions", "[IMPL]", "src/tags/suggest.js at a1b2c3d",
+   "test/tags.test.js reaches it; the file is absent from the 2.3.0 archive", "Observed"]
+]
+```
+
+Cells are escaped, so write no HTML or Markdown in them. `atlas_build.py` refuses a row without six
+filled cells, an ID that is not `C` and a number or is used twice, and tags that are not exactly one
+maturity tag with at most one execution tag after it. It does not open the evidence paths or compare
+the tags across views: both stay the author's job, as in "Removed release evidence" below.
 
 For a shipped claim, how to prove the archive holds what the release says is the job of the
 sdlc plugin's `checking-rules` skill (its release-artifact reference). For a simulated run, the
@@ -103,7 +122,7 @@ Recompute all three views by ID:
 |---|---|---|
 | Inventory | `[SHIPPED][SIM]`, path 1 the release record | `[IMPL][SIM]`, path 1 `app/save.js` at `a1b2c3d`, path 2 `demo/run-0412.log` (the save ran, file write simulated) |
 | Diagram | `C1 [SHIPPED][SIM] save a note` | `C1 [IMPL][SIM] save a note` |
-| Findings | none for C1 | 🟡 C1 shipped claim dropped: no release record or distributed artifact; demo `demo/run-0412.log` still passes with the file write simulated, which proves the code path, not the release |
+| Findings | none for C1 | 🟡 C1 shipped claim dropped: no release record (`releases/2.3.0.json`) or distributed artifact; demo `demo/run-0412.log` still passes with the file write simulated, which proves the code path, not the release |
 
 The demo's scope is kept, not promoted: it still says what `demo/memstore.js` substitutes. No
 view keeps `[SHIPPED]` for C1; search the page for `C1 [SHIPPED` and expect zero hits. C2 to C6 do

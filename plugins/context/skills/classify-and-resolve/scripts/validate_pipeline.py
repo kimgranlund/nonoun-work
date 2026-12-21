@@ -23,6 +23,7 @@ from pathlib import Path
 import yaml
 
 UNCLASSIFIED = 'unclassified'  # reserved label: never a concept id, never a route key
+AGGREGATE = 'all'  # evaluation-system's whole-suite slice: never evidence for one class
 VALIDATE_QUESTIONS = Path(__file__).resolve().parents[2] / 'decision-questions' / 'scripts' / 'validate_questions.py'
 
 PIPELINE_FIELDS = ('id', 'version', 'scheme', 'classes', 'cascade', 'fallback', 'routes', 'unclassified_route',
@@ -52,8 +53,8 @@ STATUSES = ('resolved', 'escalated', 'deferred', 'rejected')
 DECIDERS = ('resolver', 'human')
 
 ERROR_RULES = ('schema', 'unrouted-class', 'unknown-resolver', 'unresolved-route', 'missing-unclassified-route',
-               'auto-unclassified', 'no-fallthrough', 'autonomy-matrix', 'unknown-gate', 'gate-not-passed',
-               'abstain-range', 'model-question-set', 'question-set-role', 'broader-fallback',
+               'unknown-class', 'class-not-accepted', 'auto-unclassified', 'no-fallthrough', 'autonomy-matrix',
+               'unknown-gate', 'gate-not-passed', 'gate-scope', 'abstain-range', 'model-question-set', 'question-set-role', 'broader-fallback',
                'missing-rule-repair-route')
 WARNING_RULES = ('idle-class', 'unclassified-share', 'unreviewed-suggest', 'peer-absent')
 RULE_ORDER = {rule: i for i, rule in enumerate(ERROR_RULES + WARNING_RULES)}
@@ -151,7 +152,7 @@ def load_gates(path):
     gates = data.get('gates') if isinstance(data, dict) else None
     if not isinstance(gates, list):
         raise InputError(f'{path}: not an evaluation-system gate registry (no `gates:` list)')
-    return {g['id']: g.get('status') or 'open' for g in gates if isinstance(g, dict) and isinstance(g.get('id'), str)}
+    return {g['id']: g for g in gates if isinstance(g, dict) and isinstance(g.get('id'), str)}
 
 
 def check_record(record):
@@ -418,6 +419,8 @@ def validate_pipeline(pipeline, vocab, gates, findings, question_sets=None):
                                 f'unclassified_route leads to {catch!r}, which acts with autonomy auto.',
                                 'send unclassified items to a manual or suggest resolver a human works.'))
 
+    assigned = _check_acceptance(pid, classes, routes, catch, resolvers, findings)
+
     repair = pipeline.get('rule_repair_route')
     if 'rule_repair_route' in pipeline and (not isinstance(repair, str) or repair not in resolvers):
         findings.append(Finding('ERROR', 'unknown-resolver', pid, 'rule_repair_route',
@@ -481,12 +484,23 @@ def validate_pipeline(pipeline, vocab, gates, findings, question_sets=None):
                                     f'promotion_gate {gate!r} is not in the gate registry.',
                                     'add the gate to gates.yaml through evaluation-system, or correct the id.'))
         elif gate and gated:
-            status = gates.get(gate) if gates is not None else None
+            status = (gates[gate].get('status') or 'open') if gates is not None else None
             if status != 'passed':
                 state = f'is {status}' if status else 'cannot be read (no gate registry was given)'
                 findings.append(Finding('ERROR', 'gate-not-passed', subject, 'promotion_gate',
                                         f'autonomy {autonomy} needs gate {gate!r} passed, but its status {state}.',
                                         'keep the resolver at manual until evaluation-system records the gate as passed.'))
+            else:
+                scope = gates[gate].get('slice')
+                uncovered = [c for c in assigned.get(rid) or _accepts(res) or []
+                             if scope == AGGREGATE or c != scope]
+                if uncovered:
+                    findings.append(Finding(
+                        'ERROR', 'gate-scope', subject, 'promotion_gate',
+                        f'gate {gate!r} passed on {f"slice {scope!r}" if scope else "no slice"}, which is not evidence '
+                        f'for {", ".join(repr(c) for c in uncovered)}; a gate covers the one class its slice names.',
+                        'name a passed gate on the slice of this class, and give each class of a gated shared '
+                        'handler its own resolver id and gate.'))
     if vocab is None:
         findings.append(Finding('WARNING', 'peer-absent', pid, 'scheme',
                                 'no vocabulary was given, so classes are an inline list and route keys are not checked against a KOS scheme.',
@@ -509,6 +523,34 @@ def validate_pipeline(pipeline, vocab, gates, findings, question_sets=None):
     else:
         stage = 0
     return pid, stage, classes, resolvers
+
+
+def _accepts(res):
+    """The entries of a resolver's `accepts`, or None when it is not a list (a schema error already)."""
+    return res['accepts'] if isinstance(res.get('accepts'), list) else None
+
+
+def _check_acceptance(pid, classes, routes, catch, resolvers, findings):
+    """unknown-class and class-not-accepted. Returns {resolver id: [assigned class]}, the fallback's included."""
+    for rid in sorted(resolvers):
+        for entry in _accepts(resolvers[rid]) or []:
+            if not isinstance(entry, str) or (entry not in classes and entry != UNCLASSIFIED):
+                findings.append(Finding('ERROR', 'unknown-class', f'{pid}:{rid}', 'accepts',
+                                        f'resolver {rid!r} accepts {entry!r}, which is not an active class of this pipeline.',
+                                        f'list active class ids, or `{UNCLASSIFIED}` for the fallback resolver.'))
+    assigned = {}
+    pairs = [(cid, routes[cid], 'routes') for cid in sorted(set(classes) & set(routes))]
+    for cid, target, field in pairs + [(UNCLASSIFIED, catch, 'unclassified_route')]:
+        if not isinstance(target, str) or target not in resolvers:
+            continue  # unknown-resolver or missing-unclassified-route
+        assigned.setdefault(target, []).append(cid)
+        accepts = _accepts(resolvers[target])
+        if accepts and cid not in accepts:
+            findings.append(Finding('ERROR', 'class-not-accepted', f'{pid}:{cid}', field,
+                                    f'{cid!r} is routed to resolver {target!r}, which does not accept it.',
+                                    'route it to a resolver that accepts it, or add it to `accepts` once that '
+                                    'resolver can handle it.'))
+    return assigned
 
 
 def _check_model_steps(pid, cascade, routes, resolvers, question_sets, findings):

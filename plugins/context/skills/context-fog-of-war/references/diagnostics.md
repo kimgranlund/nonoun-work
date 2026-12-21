@@ -163,7 +163,7 @@ hash. Matching contiguous ranges must have consistent identity, totals and conte
 conflicting overlaps, missing prefixes, changed hashes, or a terminal page alone
 cannot establish a complete body. Offsets use Unicode code points. A complete
 native read can establish a body without a requested content hash, unless recorded
-clipping or command bounds contradict completeness.
+clipping or a command bound on that same source contradicts completeness.
 
 Metadata and search pages can finish their own continuations without establishing
 referenced source bodies. Complete `task-packet-page` chains are reconstructed as
@@ -179,6 +179,25 @@ request without its matching complete return does not resolve the signal. Tool
 clipping remains the existing `truncation` detector. Intentional `head`, `cut`,
 `tail` and bounded `sed` requests are separately recorded as command bounds in
 `incomplete-source-delivery`; they do not become tool-output truncation.
+
+A command bound limits only the source its reader names. The recorded command text is
+split into literal readers and operands without running it: quotes hide operators, a
+comment ends at its newline, and a bound with no operand (`cat docs/api.md | head -n 1`)
+belongs to the literal sources earlier in its pipeline. For a required `docs/api.md`
+returned as a native read:
+
+| Recorded command | Delivery result |
+|---|---|
+| `cat docs/api.md`, `cat docs/api.md # head` | complete |
+| `head -n 1 docs/other.md && cat docs/api.md` | complete; the bound is on another file |
+| `head -n 1 docs/api.md`, `tail -c 1 docs/api.md`, bare `head docs/api.md` | both delivery findings, the bound in `metrics.intentionalBounds` |
+| `tail -n 1 "$file"`, `head -n 1 docs/*.md`, `cd "$DIR" && head -n 1 api.md`, `xargs head -n 1` | state `unknown`, a gap in both detectors, no finding |
+
+Relative operands are read from the recorded `workdir`, else the report root, and follow a
+literal `cd`. A variable, glob, command substitution, heredoc, piped group, unclosed quote
+or unmatched path root leaves the bound unattributed. A separate literal complete read of
+the source, a recorded partial return, clipping or a required content hash settles
+delivery without the bound.
 
 Synthetic and producer-integration checks establish these mechanics, not autonomous
 routing efficacy, production precision, reduced cost or improved generation quality.
