@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Iconographer"
+  short_description: "Draw, proof and document optical UI icon families"
+  default_prompt: "Use $ui-iconographer to audit our toolbar icons at actual size, redraw the outliers and show the construction behind each decision."

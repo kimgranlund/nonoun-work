@@ -1,0 +1,13 @@
+{
+  "should_trigger": [
+    "Our editing icons look bolder than the rest of the toolbar even though the widths match. Diagnose why.",
+    "Draw a return and a reroute symbol to match the current SVG family. Show me the control points.",
+    "Proof the glyphs next to our button labels at 14px. The arrows sit too low.",
+    "Create the registry and construction guide for our product icons."
+  ],
+  "should_not_trigger": [
+    {"prompt": "Design a brand identity and logo for our new studio.", "owner": "brand strategy"},
+    {"prompt": "Install an existing icon library and import its home symbol.", "owner": "package integration"},
+    {"prompt": "Fix focus trapping in the menu behind this icon.", "owner": "ui-interaction-dev"}
+  ]
+}
