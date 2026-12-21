@@ -12,7 +12,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🟡 claimed |
 | T-1205 | [1205-sweep-g10-ui-content](https://github.com/kimgranlund/nonoun-work/issues/540) | design: G10 Preserve sign, pixel space and export meaning in UI copy | bug | L2 | P2 | none | 🟡 claimed |
 | T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🟡 claimed |
-| T-1208 | [1208-sweep-g13-ui-showcase-bento](https://github.com/kimgranlund/nonoun-work/issues/543) | design: G13 Check bento specimen content, scaling and face movement across modes | bug | L2 | P2 | none | 🟡 claimed |
 | T-1209 | [1209-sweep-g14-ui-colors](https://github.com/kimgranlund/nonoun-work/issues/544) | design: G14 Keep scoped color modes independent and report requested contrast pairs | bug | L2 | P2 | none | 🟡 claimed |
 | T-1210 | [1210-sweep-g15-ui-materials](https://github.com/kimgranlund/nonoun-work/issues/545) | design: G15 Check rendered material edges, shadow layers and inspected artwork | bug | L2 | P2 | none | 🟡 claimed |
 | T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🟡 claimed |
@@ -28,7 +27,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1174 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1175 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -42,7 +41,7 @@ Closed: 1174 done, 31 dropped (git log or .NNNN-* folders)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
 - ready: 0
-- claimed: 14
+- claimed: 13
   - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry), claimed by nonoun-author 2026-12-20
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector), claimed by nonoun-author 2026-12-20
   - T-1202 design: G7 Preserve component review drafts and verify live preview state (1202-sweep-g7-component-variants), claimed by nonoun-author 2026-12-20
@@ -50,7 +49,6 @@ Closed: 1174 done, 31 dropped (git log or .NNNN-* folders)
   - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector), claimed by nonoun-author 2026-12-20
   - T-1205 design: G10 Preserve sign, pixel space and export meaning in UI copy (1205-sweep-g10-ui-content), claimed by nonoun-author 2026-12-20
   - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks), claimed by nonoun-author 2026-12-20
-  - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento), claimed by nonoun-author 2026-12-20
   - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors), claimed by nonoun-author 2026-12-20
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials), claimed by nonoun-author 2026-12-20
   - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts), claimed by nonoun-author 2026-12-20
@@ -59,7 +57,7 @@ Closed: 1174 done, 31 dropped (git log or .NNNN-* folders)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1174
+- done: 1175
 - dropped: 31
 
 ## Open follow-ups

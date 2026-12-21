@@ -1561,3 +1561,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/design/skills/ui-interaction-dev/` the builder reports `ui-frameworks/kit/behaviours/dismiss.js` may dismiss per keydown without repeat handling; read only, untested, a possible follow-up ticket.
 - note: the failing-first order for #401 to #415 rests on the broken-variant controls in `check-inputs.mjs` (each seen caught in this run), not on a pre-edit run of the original guide; the plane negative against the base guide was not re-run here.
+
+## T-1208: design: G13 Check bento specimen content, scaling and face movement across modes (2026-12-20)
+
+- note: `scripts/check-fixtures.mjs`, tile and slot batch output: several cases print `(retried once: Chrome printed an empty dump)`. The existing `dumpDom` retry absorbed it, and all cases still passed.
+- note: Firefox and WebKit were not run, as the solo report states; the plan asks for local Chromium only.
