@@ -9,7 +9,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1200 | [1200-sweep-g5-ui-geometry](https://github.com/kimgranlund/nonoun-work/issues/535) | design: G5 Fit rendered controls from their measured edges, slots and corners | bug | L2 | P2 | none | 🟡 claimed |
 | T-1201 | [1201-sweep-g6-figma-connector](https://github.com/kimgranlund/nonoun-work/issues/536) | design: G6 Validate Figma connector prerequisites, tunnel ownership and live status | bug | L2 | P2 | none | 🟡 claimed |
 | T-1202 | [1202-sweep-g7-component-variants](https://github.com/kimgranlund/nonoun-work/issues/537) | design: G7 Preserve component review drafts and verify live preview state | bug | L2 | P2 | none | 🟡 claimed |
-| T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🔵 ready |
+| T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🟡 claimed |
 | T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🔵 ready |
 | T-1205 | [1205-sweep-g10-ui-content](https://github.com/kimgranlund/nonoun-work/issues/540) | design: G10 Preserve sign, pixel space and export meaning in UI copy | bug | L2 | P2 | none | 🟡 claimed |
 | T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🟡 claimed |
@@ -42,14 +42,14 @@ Closed: 1173 done, 31 dropped (git log or .NNNN-* folders)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
-- ready: 2
-  - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants)
+- ready: 1
   - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector)
-- claimed: 13
+- claimed: 14
   - T-1199 design: G4 Define which control, action and value each interaction owns (1199-sweep-g4-ui-interaction-dev), claimed by nonoun-author 2026-12-20
   - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry), claimed by nonoun-author 2026-12-20
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector), claimed by nonoun-author 2026-12-20
   - T-1202 design: G7 Preserve component review drafts and verify live preview state (1202-sweep-g7-component-variants), claimed by nonoun-author 2026-12-20
+  - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants), claimed by nonoun-author 2026-12-20
   - T-1205 design: G10 Preserve sign, pixel space and export meaning in UI copy (1205-sweep-g10-ui-content), claimed by nonoun-author 2026-12-20
   - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks), claimed by nonoun-author 2026-12-20
   - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento), claimed by nonoun-author 2026-12-20
