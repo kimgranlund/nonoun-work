@@ -17,6 +17,8 @@
 // saved answer for another revision, from a draft saved before revisions, or whose chosen option's text changed, is
 // moved to draft.held: never restored, counted or copied. The field shows it with "Recover it" and "Discard it". An
 // Edit whose origin option was reworded keeps the reader's text and loses the origin.
+// The reader's own text always has LF line breaks, as a textarea gives them back (issue #584): lf() converts what the
+// page puts there from an option, a dictionary or a draft. Option values, origins and refs keep the source's own.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
   const root = document.querySelector('[data-worksheet]');
@@ -33,6 +35,9 @@
     l.append(i, el('span', null, label)); return l;
   };
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const lf = (t) => t.replace(/\r\n?/g, '\n');
+  const holds = (value, text) => lf(value).includes(lf(text)); // an approved value keeps the source's line breaks
 
   // Rules, compiled once. No g or y flag anywhere: a reused RegExp would carry lastIndex from one test to the next.
   const TESTS = new Map();
@@ -172,7 +177,7 @@
       if (o) { decision = 'approve'; value = o.value; from = o.id; refs = refsOf(o); }
     } else if (s.choice === 'own' && !blank(s)) {
       value = s.text; from = s.from || null; decision = from ? 'edit' : 'own';
-      refs = (s.refs || []).filter((r) => r.text && value.includes(r.text)); // a ref whose text was deleted goes with it
+      refs = (s.refs || []).filter((r) => r.text && holds(value, r.text)); // a ref whose text was deleted goes with it
     } else if (s.choice === 'unknown' || s.choice === 'drop') decision = s.choice;
     if (!decision && !note) return null;
     return { record: rec.id, field: f.id, decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note };
@@ -218,7 +223,7 @@
         if (seen.has(k)) continue;
         seen.add(k);
         const ent = ENTITY.get(k);
-        if (ent && ent.firstMention && !e.value.includes(ent.firstMention)) due.push(ent);
+        if (ent && ent.firstMention && !holds(e.value, ent.firstMention)) due.push(ent);
       }
       x.first.textContent = '';
       x.first.hidden = !due.length;
@@ -278,8 +283,8 @@
       if (input.value !== match.value) return close();
       const it = items[i];
       const { start, end } = match;
-      const s = stateOf(x.key), at = start + it.text.length;
-      s.text = input.value.slice(0, start) + it.text + input.value.slice(end);
+      const s = stateOf(x.key), name = lf(it.text), at = start + name.length;
+      s.text = input.value.slice(0, start) + name + input.value.slice(end);
       x.put(s.text);
       if (!input.isConnected) x.input.focus(); // an entity's text with a line break took another editor
       x.input.setSelectionRange(at, at);
@@ -394,22 +399,22 @@
     };
     x.startFrom = (o) => {
       const s = stateOf(key);
-      s.choice = 'own'; s.from = o.id; s.fromValue = o.value; s.text = o.value; s.refs = refsOf(o);
+      s.choice = 'own'; s.from = o.id; s.fromValue = o.value; s.text = lf(o.value); s.refs = refsOf(o);
       ownInput.checked = true; x.put(s.text); changed(x);
       x.input.focus(); x.input.setSelectionRange(s.text.length, s.text.length);
     };
     x.addFirst = (ent) => {
       const s = stateOf(key);
       if (s.choice && s.choice.startsWith('opt:')) { const o = list.find((y) => 'opt:' + y.id === s.choice); if (o) x.startFrom(o); }
-      const i = s.text.indexOf(ent.text);
-      s.text = i < 0 ? s.text + ' (' + ent.firstMention + ')' : s.text.slice(0, i + ent.text.length) + ', ' + ent.firstMention + s.text.slice(i + ent.text.length);
+      const named = lf(ent.text), add = lf(ent.firstMention), i = s.text.indexOf(named), end = i + named.length;
+      s.text = i < 0 ? s.text + ' (' + add + ')' : s.text.slice(0, end) + ', ' + add + s.text.slice(end);
       x.put(s.text); changed(x);
     };
 
-    // restore the draft
-    const s = stateOf(key);
+    // restore the draft, or what Recover just put there; one saved before issue #584 can hold the source's line breaks
+    const s = stateOf(key); s.text = lf(s.text || '');
     for (const i of fs.querySelectorAll(`input[name="${CSS.escape(name)}"]`)) i.checked = i.value === s.choice;
-    x.put(s.text || ''); note.value = s.note || '';
+    x.put(s.text); note.value = s.note || '';
 
     fs.addEventListener('change', (e) => {
       if (e.target.name !== name) return;

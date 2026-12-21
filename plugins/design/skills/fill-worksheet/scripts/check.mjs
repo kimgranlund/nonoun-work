@@ -555,7 +555,9 @@ const CHECKS = [
       const narrow = (await shape(p, ...at)).height; await p.setViewportSize({ width: 1280, height: 720 }); await step('wide')
       if ((await shape(p, ...at)).height >= narrow) wrong.push('did not shrink with the window')
       await p.locator(`${field(...at)} .fw-edit`).click(); await step('edited')
-      if ((await shape(p, ...at)).height !== tall) wrong.push('edited height')
+      // Firefox rounds a scrollHeight between two pixels (six lines need 144.5) by where the box stands, and the line that names the origin moves it
+      const slack = p.context().browser().browserType().name() === 'firefox' ? 1 : 0
+      if (Math.abs((await shape(p, ...at)).height - tall) > slack) wrong.push('edited height')
       await editor(p, ...at).fill(''); if ((await shape(p, ...at)).height !== empty) wrong.push('did not shrink')
       await editor(p, ...at).fill('a\nb\nc\nd\n' + 'word '.repeat(16)); await editor(p, ...at).pressSequentially('Tide'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await step('completed')
       await p.getByLabel('Show decided fields (1)').check(); await choose(p, 'p0', 'q5', 'own'); await editor(p, 'p0', 'q5').fill(SIX); await step('decided', 'q5')
@@ -654,6 +656,71 @@ const CHECKS = [
       await choose(p, 'p0', 'q0', 'unknown') // a save while the controls are off keeps the draft
       await cx.rebuild(interview())
       return fine && eq(await both(p, 'p0', '*'), star) && await sec.locator('.fw-flag input[value="merge"]').isChecked() && await sec.locator('.fw-flag-note').inputValue() === 'into Summit' } },
+  // issue #584: a source with Windows line endings. Each case runs its steps on an LF spec, then on the same spec with
+  // CRLF, so a control has to pass on LF and show its symptom on CRLF alone.
+  ...(() => {
+    const NAME = 'Harbor\nHill', TOO_LONG = ['constraint:maxLength']
+    const spec = (sep) => () => ({ schema: 1, worksheet: sep === '\n' ? 'endings-lf' : 'endings-crlf', title: 'Line endings', round: 1,
+      dictionaries: { d: { label: 'Names', entries: [{ id: 'h', text: 'Harbor' + sep + 'Hill', firstMention: 'old' + sep + 'port' }] } },
+      records: [{ id: 'one', label: 'Project', fields: [
+        { id: 'name', kind: 'copy', label: 'Name', input: 'short', noSeeds: 'No drafts', constraints: { maxLength: 11 }, candidates: [{ id: 'm', value: 'Harbor' + sep + 'Hill', source: 'Example', refs: [{ dictionary: 'd', id: 'h' }] }] },
+        { id: 'place', kind: 'fact', label: 'Place', input: 'short', dictionaries: ['d'] }] }] })
+    const each = (run) => async (p, cx) => { const plain = await run(p, '\n'); if (plain !== true) return 'LF: ' + plain
+      await cx.rebuild(spec('\r\n')); return run(p, '\r\n') }
+    const startEdit = (p) => p.locator(`${field('one', 'name')} .fw-edit`).click()
+    // real keys at the end of the text; copying took the focus
+    const atEnd = async (p, ...keys) => { await editor(p, 'one', 'name').evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length) }); for (const k of keys) await p.keyboard.press(k) }
+    const refs = (sep) => [{ dictionary: 'd', id: 'h', text: 'Harbor' + sep + 'Hill' }]
+    return [
+      { name: 'CRLF editor: Edit on an 11-character two-line name passes its limit as LF does, fails with an x, passes after Backspace, a reload, and from an older draft restored or recovered',
+        strict: true, expect: 'at most 11 characters (12 now) on an untouched Edit', spec: spec('\n'),
+        control: { js: (t) => edit(t, 's.text = lf(o.value); s.refs = refsOf(o);', 's.text = o.value; s.refs = refsOf(o);') },
+        fn: each(async (p, sep) => {
+          const live = p.locator(`${field('one', 'name')} .fw-live`)
+          const is = async (text, breaks) => { const e = await both(p, 'one', 'name')
+            return !!e && e.value === text && eq(e.breaks, breaks) && await editor(p, 'one', 'name').inputValue() === text && await live.getAttribute('data-state') === (breaks.length ? 'fail' : 'pass') && await live.getAttribute('data-breaks') === breaks.join(' ') }
+          await startEdit(p)
+          const first = await both(p, 'one', 'name')
+          if (eq(first.breaks, TOO_LONG) && await live.textContent() === 'Breaks: At most 11 characters (12 now)' && await editor(p, 'one', 'name').inputValue() === NAME) return 'at most 11 characters (12 now) on an untouched Edit'
+          if (!await is(NAME, [])) return 'wrong at first'
+          await atEnd(p, 'x'); if (!await is(NAME + 'x', TOO_LONG)) return 'wrong with x'
+          await atEnd(p, 'Backspace'); if (!await is(NAME, [])) return 'wrong after Backspace'
+          await p.reload(); if (!await is(NAME, [])) return 'wrong after a reload'
+          // the draft an earlier page saved: the source's own line ending in the text, then also for another revision
+          const saved = (more) => p.evaluate(([w, text, m]) => { const k = `fill-worksheet:${w}:1`, d = JSON.parse(localStorage.getItem(k))
+            Object.assign(d.fields['one/name'], { text }, m); localStorage.setItem(k, JSON.stringify(d)) }, [sep === '\n' ? 'endings-lf' : 'endings-crlf', 'Harbor' + sep + 'Hill', more])
+          await saved({}); await p.reload(); if (!await is(NAME, [])) return 'wrong from an older draft'
+          await saved({ revision: 'earlier' }); await p.reload(); if ((await seen(p, 'one', 'name')).held !== 1) return 'not held'
+          await p.locator(`${field('one', 'name')} .fw-held-recover`).click()
+          return await is(NAME, []) || 'wrong once recovered' }) },
+      { name: 'CRLF refs: an Edit keeps its origin and dictionary id while the whole name is there, through typing, a reload and Add it, and drops the id with Hill; Approve copies the exact source value',
+        strict: true, expect: 'reference lost with the whole name there', spec: spec('\n'),
+        control: { js: (t) => edit(t, 'holds(value, r.text)', 'value.includes(r.text)') },
+        fn: each(async (p, sep) => {
+          const is = async (text, want) => { const e = await both(p, 'one', 'name')
+            if (!e || e.value !== text || e.decision !== 'edit' || e.from !== 'm') return 'wrong edit'
+            return eq(e.refs, want) || (want.length && !e.refs.length ? 'reference lost with the whole name there' : 'wrong refs') }
+          await startEdit(p)
+          for (const [text, step] of [[NAME, () => {}], [NAME + 'x', () => atEnd(p, 'x')], [NAME, () => atEnd(p, 'Backspace')], [NAME, () => p.reload()]]) { await step(); const got = await is(text, refs(sep)); if (got !== true) return got }
+          const add = p.locator(`${field('one', 'name')} .fw-first-add`)
+          await add.click(); const added = await is(NAME + ', old\nport', refs(sep)); if (added !== true) return added
+          if (await add.count()) return 'still asks for the first mention'
+          await startEdit(p); await atEnd(p, 'Backspace', 'Backspace', 'Backspace', 'Backspace')
+          const cut = await is('Harbor\n', []); if (cut !== true) return cut
+          await choose(p, 'one', 'name', 'opt:m'); const e = await both(p, 'one', 'name')
+          return !!e && e.decision === 'approve' && e.value === 'Harbor' + sep + 'Hill' && e.from === 'm' && eq(e.refs, refs(sep)) || 'wrong approval' }) },
+      { name: 'CRLF completion: a two-line name picked after Ha in Ha+tail leaves the focus in the textarea with the caret before +tail, and X lands there with the reference kept',
+        strict: true, expect: 'caret at 12, X after the +', spec: spec('\n'),
+        control: { js: (t) => edit(t, 'at = start + name.length;', 'at = start + it.text.length;') },
+        fn: each(async (p, sep) => {
+          await own(p, 'one', 'place', 'Ha+tail'); await editor(p, 'one', 'place').evaluate((e) => e.setSelectionRange(2, 2))
+          await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter')
+          const at = await editor(p, 'one', 'place').evaluate((e) => ({ tag: e.tagName, focus: document.activeElement === e, start: e.selectionStart, end: e.selectionEnd }))
+          await p.keyboard.type('X'); const e = await both(p, 'one', 'place')
+          if (at.start === 12 && e.value === NAME + '+Xtail') return 'caret at 12, X after the +'
+          return eq(at, { tag: 'TEXTAREA', focus: true, start: 11, end: 11 }) && e.value === NAME + 'X+tail' && e.decision === 'own' && eq(e.refs, refs(sep)) || `wrong: ${JSON.stringify([at, e.value, e.refs])}` }) },
+    ]
+  })(),
   { name: 'by-item at 1440 px: the index takes at most a quarter, the panel is wider than 860 px, three short fields share a row and a long one spans it; at 360 px one column without a sideways scroll',
     strict: true, expect: 'panel not wider than 860', spec: items(),
     control: { css: (t) => edit(t, '.fw-by-item { max-width: 1400px; }', '.fw-by-item { max-width: 860px; }') },

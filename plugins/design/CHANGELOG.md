@@ -12,6 +12,9 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 - `fill-worksheet`: in the by-item index the full title of a cut item stays inside the window on hover and focus, near the bottom edge too (T-1246, #581, #585).
 - `fill-worksheet`: that title follows its button through a scroll instead of closing, so it stays readable when Tab scrolls the index; once dismissed, a scroll does not reopen it (T-1246, #583, #585).
+- `fill-worksheet`: Edit on a text with Windows line endings checks the text the reader sees, so an untouched edit no longer breaks a length limit it meets (T-1245, #584, #579).
+- `fill-worksheet`: an edited or completed answer keeps its dictionary references when the source uses Windows line endings; an approved value is still copied exactly (T-1245, #584, #578).
+- `fill-worksheet`: picking a dictionary name with a Windows line ending leaves the caret right after the name (T-1245, #584, #582).
 
 ## [0.19.0] - 2026-12-21
 
