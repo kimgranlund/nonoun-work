@@ -1,5 +1,6 @@
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -389,6 +390,82 @@ class FixtureAdapterTests(unittest.TestCase):
         self.assertIn('Coverage', report)
         metrics = json.loads((folder / 'run' / 'run.json').read_text(encoding='utf-8'))['metrics']['all']
         self.assertLess(metrics['coverage'], 1)
+
+
+def guide_blocks():
+    """The yaml blocks of references/growth.md."""
+    text = (ROOT / 'references' / 'growth.md').read_text(encoding='utf-8')
+    return [yaml.safe_load(b) for b in re.findall(r'```yaml\n(.*?)```', text, re.S)]
+
+
+@unittest.skipUnless(RUN_SUITE.exists(), 'evaluation-system is not installed beside this skill')
+class GrowthGuideTests(unittest.TestCase):
+    """The promotion run the guide asks for must be one the evaluator can pass (T-1241)."""
+
+    def example(self):
+        blocks = guide_blocks()
+        gate = next(b['gates'][0] for b in blocks if 'gates' in b)
+        evidence = next(b for b in blocks if b.get('role') == 'suggester')
+        return gate, evidence
+
+    def suite(self, gate):
+        """A suite the gate can read: 20 dev and 300 holdout owner cases, 30 percent of them abstained, a few answered wrong."""
+        cases = []
+        for split, count in (('dev', 20), ('holdout', 300)):
+            for i in range(count):
+                abstain = i % 10 < 3
+                answer = {'abstain': True} if abstain else {'value': 'outage' if i % 40 == 5 else 'billing', 'confidence': 0.9}
+                cases.append({'id': f'{split}{i}', 'split': split, 'tags': [gate['question_id']], 'source': 'production',
+                              'basis': 'owner', 'added_because': 'ticket', 'expected': {'value': 'billing'},
+                              'input': answer})
+        return {'id': gate['suite_id'], 'version': gate['suite_version'], 'target': 'team', 'target_spec': ['x'],
+                'graders': [{'id': 'value-match', 'kind': 'exact', 'config': {'field': 'value'}}],
+                'slices': [gate['slice']], 'cases': [dict(c, graders=['value-match']) for c in cases]}
+
+    def guide_command(self, split):
+        """The guide's own run_suite.py line for a split, as an argv; only the paths and the target are swapped in."""
+        text = (ROOT / 'references' / 'growth.md').read_text(encoding='utf-8')
+        line = next(l for l in text.splitlines() if 'run_suite.py' in l and f'--split {split} ' in l)
+        return shlex.split(line)
+
+    def run_gate(self, split):
+        gate, _ = self.example()
+        folder = Path(tempfile.mkdtemp())
+        out = folder / split
+        paths = {'evals/support-team.suite.yaml': write(folder, 'suite.yaml', self.suite(gate)),
+                 'evals/gates.yaml': write(folder, 'gates.yaml', {'gates': [gate]}),
+                 '$TARGET': f'{sys.executable} -B {PEERS / "evaluation-system" / "scripts" / "echo_target.py"}'}
+        argv = [sys.executable, '-B', str(RUN_SUITE)]
+        tokens = self.guide_command(split)[2:]
+        for i, token in enumerate(tokens):
+            previous = tokens[i - 1] if i else ''
+            argv.append(str(out) if previous == '--out' else paths.get(token, token))
+        result = subprocess.run(argv, capture_output=True, text=True)
+        gates = json.loads((out / 'run.json').read_text(encoding='utf-8'))['gates']
+        self.assertEqual(len(gates), 1, f'the guide command {tokens} evaluated no gate: {result.stdout}')
+        return result, gates[0]
+
+    def test_guide_names_the_split_that_calibrates(self):
+        text = (ROOT / 'references' / 'growth.md').read_text(encoding='utf-8')
+        self.assertIn('--split all', text)
+        self.assertIn('--split holdout', text)
+
+    def test_example_gate_passes_on_all_and_fails_on_holdout_alone(self):
+        passed, gate = self.run_gate('all')
+        self.assertEqual((passed.returncode, gate['status']), (0, 'passed'), passed.stdout + passed.stderr + gate['note'])
+        failed, gate = self.run_gate('holdout')
+        self.assertEqual((failed.returncode, gate['status']), (1, 'failed'))
+        self.assertIn('needs calibration', gate['note'])
+        self.assertGreaterEqual(gate['value'], gate['threshold'])
+
+    def test_validator_accepts_the_example(self):
+        gate, evidence = self.example()
+        folder = tempfile.mkdtemp()
+        qs = dict(template(), model=str(gate['pinned_target_version']), role=evidence['role'],
+                  gate_ids=evidence['gate_ids'], role_evidence=evidence['role_evidence'])
+        result = run(VALIDATE, write(folder, 'q.yaml', qs), '--gates', write(folder, 'g.yaml', {'gates': [gate]}))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(rules(result.stdout), Counter())
 
 
 class PackagingTests(unittest.TestCase):

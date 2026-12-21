@@ -4,6 +4,10 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `decision-questions` growth guide asks for a promotion run the evaluator can pass: run the `min_coverage` gate with `--split all` for its dev calibration, and require the holdout-only run (`--split holdout`, whose gate fails for lack of calibration) to clear the threshold too; the example gate and `role_evidence` are built as a suite and checked by a test (T-1241; #576).
+
 ## [0.12.0] - 2026-12-20
 
 ### Fixed

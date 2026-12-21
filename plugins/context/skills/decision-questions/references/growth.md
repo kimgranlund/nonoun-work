@@ -9,8 +9,8 @@ Each stage has an entry criterion, the artifacts it allows, and a promotion gate
 | Stage | Entry criterion | Allowed artifacts | Promotion gate |
 |---|---|---|---|
 | 0 One question | A bounded decision exists, and deterministic rules and observed data do not already answer it | One question set with one question, role `checker`; options scoped to the domain; 10 to 20 seed cases including ambiguous ones; answers run by hand and logged, never acted on | Stage 0 answers look useful on inspection |
-| 1 Measure | Stage 0 answers look useful | An `evaluation-system` suite from `make_eval_cases.py`: `basis` on every case, invariance cases, balanced both-direction cases for propositions; bands or margins tuned on `dev`; `model` pinned; contrast added as KOS `excludes` | A per-question gate passes on owner-tier holdout |
-| 2 Suggest | That question's gate passes on owner-tier holdout, at the band used for preselection | That question alone moves to role `suggester`, in its own question set, with its gate in `gate_ids` | Evidence that it beats or complements existing judges on hard cases |
+| 1 Measure | Stage 0 answers look useful | An `evaluation-system` suite from `make_eval_cases.py`: `basis` on every case, invariance cases, balanced both-direction cases for propositions; bands or margins tuned on `dev`; `model` pinned; contrast added as KOS `excludes` | A per-question gate passes on a `--split all` run, and owner-tier holdout alone clears its threshold (see [Which split decides a gate](#which-split-decides-a-gate)) |
+| 2 Suggest | That question's gate passes as above, with owner-tier holdout clearing it at the band used for preselection | That question alone moves to role `suggester`, in its own question set, with its gate in `gate_ids` | Evidence that it beats or complements existing judges on hard cases |
 | 3 Vote | That evidence exists, as a passed gate on owner-tier hard cases | That question alone moves to role `voter` | None: this is the top of the ladder |
 
 Many questions never reach Stage 3, and that is the expected outcome, not a failure: in the evidence base the model judged hard cases no better than the agents it would have joined.
@@ -42,6 +42,19 @@ gates:
 
 `min_coverage` makes the gate read the band: a question right 93% of the time on the 40% of messages above `act` passes; one that only gets there by abstaining on almost everything does not.
 
+### Which split decides a gate
+
+A gate with `min_coverage` reads calibration, and `run_suite.py` measures calibration on dev cases only. A `--split holdout` run therefore fails the gate whatever its pass rate (`min_coverage needs calibration, and no answered dev case returned a confidence`). Dev cases are the ones the bands were tuned on, so a pass rate pooled with them is the weaker evidence. Run both, on the same suite version and `--target-version`, holdout first so the `all` run is the latest one `validate_suite.py --runs` checks:
+
+```bash
+python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split holdout --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3-holdout
+python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split all --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3
+```
+
+- The `all` run gives the gate its calibration, from the dev cases, and its status is the one to record.
+- The holdout run decides whether to trust that status: its gate shows `failed` for the missing calibration, so read `value`, `n` and `coverage` from its `run.json` and require `value` at the threshold and `n` at `min_n` too. These cases were never tuned on.
+- `preselection.ref` in `role_evidence` names the holdout run, which is what `split: holdout` says.
+
 A passed gate that names the question is a reference, not yet a qualification. It qualifies a role when it is pinned to the set's `model`, reads owner-tier cases only (`basis: [owner]`), and has the role's entry in `role_evidence`, keyed by gate id:
 
 ```yaml
@@ -49,7 +62,7 @@ role: suggester
 gate_ids: [support-team-suggest]
 role_evidence:
   support-team-suggest:
-    preselection: {ref: eval-runs/v3/run.json, split: holdout, act: 0.85}   # the decision's act band
+    preselection: {ref: eval-runs/v3-holdout/run.json, split: holdout, act: 0.85}   # the decision's act band
 ```
 
 A vote needs a different proof, a comparison with the judges it would join:

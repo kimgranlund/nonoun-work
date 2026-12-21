@@ -64,7 +64,7 @@ Roles never skip a step. Promote one question at a time, in its own question set
 |---|---|---|
 | 0 One question | A bounded decision exists; rules and observed data do not answer it | One question set, one question, role `checker`; domain-scoped options; 10 to 20 cases including ambiguous ones; run by hand; answers logged, never acted on |
 | 1 Measure | Stage 0 answers look useful on inspection | An evaluation suite with `basis` on every case, invariance cases and, for propositions, balanced both-direction cases; bands or margins tuned on dev; model pinned; contrast added as KOS `excludes` |
-| 2 Suggest | That question's gate passes on owner-tier holdout | That question alone moves to `suggester` |
+| 2 Suggest | That question's gate passes on a `--split all` run, and owner-tier holdout alone clears its threshold | That question alone moves to `suggester` |
 | 3 Vote | Evidence shows it beats or complements existing judges on hard cases | That question alone moves to `voter`. Many questions never earn this |
 
 Stage gates, demotion, gates in `gates.yaml` and the walkthrough from "should we ask a model this?" through Stage 1 are in [references/growth.md](references/growth.md).
