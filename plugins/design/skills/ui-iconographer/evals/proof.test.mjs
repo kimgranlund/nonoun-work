@@ -256,3 +256,24 @@ test('catalogue lookup lists IDs and returns only the selected record or field',
   assert.equal(lookup(...path, 'unknown').status, 1)
   assert.equal(lookup(...path, entry.id, 'size', '--list').status, 1)
 })
+
+test('radio antenna caps meet the rounded cabinet on a shared tangent', () => {
+  const sheet = gridStudy('--sheet')
+  // Upper-left corner B(t) = (left + r t², top + r (1−t)²) in specimen pixels.
+  for (const [name, left, top, r, tipX, tipY] of [
+    ['Glyph', 1.5, 5.5, 1.5, 11.5, .5],
+    ['Icon', 2.75, 8.75, 2.25, 17, 1],
+    ['Detailed icon', 3, 11, 2, 21, 2]
+  ]) {
+    const art = sheet.split('aria-label="Radio · ' + name + '"')[1].split('</svg>')[0]
+    const start = art.match(/<path d="M([\d.]+) ([\d.]+)([Ll])([\d.]+) (-?[\d.]+)/)
+    const [x, y, u, v] = [start[1], start[2], start[4], start[5]].map(Number)
+    const relative = start[3] === 'l'
+    assert.equal(relative ? x + u : u, tipX)
+    assert.equal(relative ? y + v : v, tipY)
+    const t = Math.sqrt((x - left) / r)
+    assert.ok(t > 0 && t < 1 && Math.abs(top + r * (1 - t) ** 2 - y) < .0001, name + ' cap on rim')
+    const cross = (tipX - x) * (t - 1) - (tipY - y) * t
+    assert.ok(Math.abs(cross) < .0001, name + ' continuous direction')
+  }
+})

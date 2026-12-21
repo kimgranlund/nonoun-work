@@ -16,6 +16,16 @@ Compare the white before, within and after each shape. The gap beside a pointed 
 - Keep intentional corners explicit. At a tangent between a straight and an arc, the radius is perpendicular to the straight. Trim hatching by intersection. For a vertical at x through a circle centred at (a,b), its endpoints lie at y = b ± √(r² − (x − a)²). Account for caps and the painted rim.
 - Mirror endpoints, controls and dots together. For a pair on axis a, x′ = 2a − x. A reflected SVG arc needs its sweep reversed. Inspect both ends of a reversed path, especially where markers or compound fills depend on direction.
 
+## Stroke junctions
+
+Inspect the painted silhouette where a stroke meets another contour. A round cap extends half a stroke width beyond its endpoint. If it protrudes past a shoulder, it leaves a small bump or spur. Separate subpaths each have their own caps, even inside a single SVG path. Changing the line join only affects connected segments.
+
+- **Smooth continuation.** Place the incoming centreline on the receiving curve where both share a tangent. At equal width, the rim contains the round end and the outer edges flow together. A tangent match gives a common direction. Still check for a sudden change of curvature.
+- **Deliberate branch.** For a T or Y junction, bury the terminal inside the receiving ink or trim its expanded outline to the boundary. Keep the inside corner open. With unequal widths, check both offset edges. A centreline match alone can leave a shoulder. Unioning paths preserves any protrusion already in the silhouette.
+- **Proof.** Hide the grid. Inspect the outer contour and the inside wedge enlarged, then check both polarities at the smallest slot. Confirm the exported outline preserves the join.
+
+In the [24 px radio](radio.svg), the antenna used to start at (4, 8.5), above the rim’s centreline. Its 0.75 px cap poked through. For the quadratic corner B(t), find the point where the vector to the fixed tip (17, 1) is parallel to B′(t). The new start is approximately (3.62532, 9.06856). Only the base moves. Repeat the construction for each optical master.
+
 ## Weight is a relationship
 
 Start with the family's nominal stroke. Check painted edges as well as centre lines. A round cap extends by half the stroke beyond its endpoint. Two facing round ends separated by d leave d − w of air for equal width w. Two parallel stems also need room for both inner half-strokes. When a counter closes, move the stems, shorten the terminals or remove a redundant line first.

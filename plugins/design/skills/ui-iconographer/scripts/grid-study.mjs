@@ -23,16 +23,18 @@ export const tiers = [
   name, cells, master, step: master / cells, px, cabinet, note
 }))
 
+// At 16, 24 and 32 px the antenna starts on the upper-left quadratic,
+// tangent to its centreline. The equal-width rim contains the entire round cap.
 function small(i) {
   const k = 'currentColor', p = 'var(--stock, #f6f4ea)'
   switch (i) {
     case 0: return pen('M1.5 3.5l5-3', 1, k) + box(0, 3, 8, 5, 1, k) + disc(2.5, 5.5, 1.5, p)
     case 1: return pen('M2 4.5l7-4', 1, k) + box(1, 4, 10, 7, 1, k) + disc(4.5, 7.5, 2, p) + box(8, 6, 2, 1, 0, p)
-    case 2: return pen('M2.5 5.5l9-5 M3 5.5h10q1.5 0 1.5 1.5v6q0 1.5-1.5 1.5H3q-1.5 0-1.5-1.5V7q0-1.5 1.5-1.5', 1, k)
+    case 2: return pen('M2.12159 5.69039L11.5 0.5 M3 5.5h10q1.5 0 1.5 1.5v6q0 1.5-1.5 1.5H3q-1.5 0-1.5-1.5V7q0-1.5 1.5-1.5Z', 1, k)
       + disc(6, 10, 3, k) + box(10, 7, 3, 1, 0, k) + disc(11.5, 11.5, 1.5, k)
-    case 3: return pen('M4 8.5L17 1 M5 8.75h14q2.25 0 2.25 2.25v8q0 2.25-2.25 2.25H5q-2.25 0-2.25-2.25v-8Q2.75 8.75 5 8.75Z', 1.5, k)
+    case 3: return pen('M3.62532 9.06856L17 1 M5 8.75h14q2.25 0 2.25 2.25v8q0 2.25-2.25 2.25H5q-2.25 0-2.25-2.25v-8Q2.75 8.75 5 8.75Z', 1.5, k)
       + disc(8.5, 15, 4, k) + pen('M14.5 12h4 M14.5 15h4', 1.5, k) + disc(15, 18.25, 1, k) + disc(18.25, 18.25, 1, k)
-    case 4: return pen('M5 11L21 2 M5 11h22q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V13q0-2 2-2Z M6 30h3 M23 30h3', 2, k)
+    case 4: return pen('M3.84451 11.24527L21 2 M5 11h22q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V13q0-2 2-2Z M6 30h3 M23 30h3', 2, k)
       + [6, 10, 12, 10, 6].map((h, j) => box(6 + j * 2.5, 20 - h / 2, 1.5, h, .75, k)).join('')
       + box(20, 14, 6, 3, .5, k) + disc(23, 23, 3, k) + box(22.5, 20.5, 1, 2, .5, p)
   }
