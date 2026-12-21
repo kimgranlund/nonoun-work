@@ -3,7 +3,7 @@ id: T-1223
 issue: 558
 title: "brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,16 @@ Run `rg -n -i 'third|borrow|hung|majority|stance|adjacent' plugins/brand-design/
 Keep the existing roster, persona files, retry bound, advisor exclusions and direct one-critic behavior. Use synthetic text and local instruction traces only. Record changes under Differs from source in `plugins/brand-design/AGENTS.md`.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d31d624fdd91
+- Changed: see commits
+- Commits: b60628c T-1223: council scores, seats and verdicts need valid evidence; 1876852 T-1223: record lane T-1223-t1223
+- Check: 457 calibration_check_muse selftest exits 0; 6/6 and exit 0 for both refusals and "The council scores...: pass
+- Check: 458 roster_check selftest exits 0; each invalid variant and the missing handle returns 1 with a speci...: pass
+- Check: 459 rg trace of third/borrow/hung/majority/stance/adjacent across the four files; Major/Minor plus ou...: pass
+- Check: 460 Phase 1 sed trace of zero, one, two valid reports: pass
+- Follow-up: note: plugins/brand-design/skills/check-brand-council/SKILL.md step 5... -> notes.md
+- Follow-up: decide: plugins/brand-design/agents/{strategy,voice,design,creative}-conven... -> notes.md
+- Follow-up: decide: plugins/brand-design/skills/check-brand-council/assets/calibration/... -> notes.md

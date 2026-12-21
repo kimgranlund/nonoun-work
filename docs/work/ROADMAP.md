@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🟡 claimed |
 | T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🟡 claimed |
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🟡 claimed |
 | T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🟡 claimed |
@@ -18,7 +17,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1184 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1185 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -32,14 +31,13 @@ Closed: 1184 done, 31 dropped (git log or .NNNN-* folders)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
 - ready: 0
-- claimed: 4
-  - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts), claimed by nonoun-author 2026-12-20
+- claimed: 3
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory), claimed by nonoun-author 2026-12-20
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety), claimed by nonoun-author 2026-12-20
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1184
+- done: 1185
 - dropped: 31
 
 ## Open follow-ups
@@ -62,3 +60,5 @@ Closed: 1184 done, 31 dropped (git log or .NNNN-* folders)
 - decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line. (from T-1200: design: G5 Fit rendered controls from their measured edges, slots and corners (2026-12-20))
 - decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step. (from T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20))
 - decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket. (from T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20))
+- decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460). (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))
+- decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6. (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))

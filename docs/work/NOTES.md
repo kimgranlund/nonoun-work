@@ -1613,3 +1613,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `python3 scripts/check-packaging.py` passes on the built tree (skill size and links); no em dashes in the added lines.
 - note: the missing-token wording is matched against the stub's text only. No real ngrok ran, as the builder reported; unmatched wording fails safe to exit 3.
 - note: no red-checkpoint deviation was printed by `redck.py deviations`, and no criterion is marked `(red)`.
+
+## T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20)
+
+- note: plugins/brand-design/skills/check-brand-council/SKILL.md step 5 table row reads "Steps 6 on" (should be "Step 6 on").
+- decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460).
+- decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6.
