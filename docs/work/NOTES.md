@@ -1689,3 +1689,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/brand-design/agents/council-chair-agent.md:47` still says "UNMEASURED, named in the roll-up, proceed without it". That is the Chair's roll-up step, not the convener step the criterion covers; the builder did not touch it.
 - note: `redck.py deviations` printed no process deviation line; no `(red)` criterion is in this handoff.
+
+## T-1238: brand-design: a project stamp can still overwrite a handwritten skill or agent (2026-12-20)
+
+- note: `docs/work/1238-brand-filing-remaining-gaps/handoff.md` Context says `corpus_migrate.py` prints STOP and exits 0 for a mixed root. At base it prints no STOP and already exits 1. The STOP is in `build_sitemap.py`, so the builder fixed that script. The Context line is stale.
+- note: `brand_stamp.py` `_is_stamped` refuses a hand-edited generated file as well, and an old template text would be refused after a future template change. The code comment and AGENTS.md record this.
+- note: Not covered by the ticket, left as is: `.claude/scripts/brand-corpus-mcp.py`, `.claude/PROVENANCE.json` and same-named snapshot files are still replaced without an ownership check, and ledger `id` and `contributors` still accept non-text.
