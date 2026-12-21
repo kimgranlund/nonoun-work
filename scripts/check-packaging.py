@@ -6,6 +6,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import context_review
+
 SKILL_LIMIT = 18000
 # claude.ai cuts a skill description at 1024 characters and strips angle-bracket tags from it (T-0891).
 DESCRIPTION_LIMIT = 1024
@@ -72,7 +75,16 @@ def check(root):
     errors += check_design(root / 'plugins/design')
     errors += check_personal_script_paths(root)
     errors += check_workflows(root)
+    errors += check_routing_probes(root)
     return errors
+
+
+def check_routing_probes(root):
+    """Every model-invocable skill has its routing probes, so a pull request fails before the release does (T-1251)."""
+    probes = 'scripts/context_review_probes.json'
+    data = json.loads((root / probes).read_text())
+    return [f'{skill}: needs exactly 2 positive and 1 near-miss probe in {probes}'
+            for skill in context_review.probe_gaps(context_review.collect(root), data)]
 
 
 # A script run through a personal skills folder (~/.claude/skills/<name>/scripts/) exists on one machine only (T-1066).
@@ -240,4 +252,4 @@ if __name__ == '__main__':
         print('FAIL:', error, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder')
+    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes')
