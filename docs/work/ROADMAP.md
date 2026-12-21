@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1230 | [1230-claim-ref-release-errors](https://github.com/kimgranlund/nonoun-work/issues/565) | bug: sdlc: a failed claim ref delete leaves release half done with a bare error | bug | L2 | P2 | none | 🟡 claimed |
 | T-1236 | [1236-ui-colors-p3-contrast](https://github.com/kimgranlund/nonoun-work/issues/571) | design: a P3 screen with increased contrast falls back to plain dark colors | bug | L2 | P2 | none | 🟡 claimed |
 | T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | 🟡 claimed |
 | T-1238 | [1238-brand-filing-remaining-gaps](https://github.com/kimgranlund/nonoun-work/issues/573) | brand-design: a project stamp can still overwrite a handwritten skill or agent | bug | L2 | P2 | none | 🟡 claimed |
@@ -15,7 +14,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1243 | [1243-worksheet-answer-editors-and-limits](https://github.com/kimgranlund/nonoun-work/issues/582) | fill-worksheet: F1 Size answer editors and show useful field limits | feature | L2 | P2 | none | 🔵 ready |
 | T-1244 | [1244-worksheet-record-actions-and-progress](https://github.com/kimgranlund/nonoun-work/issues/583) | fill-worksheet: F2 Make record actions optional and add by-item progress | feature | L2 | P2 | T-1243 | 🔵 ready |
 
-Closed: 1196 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1197 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -23,8 +22,7 @@ Closed: 1196 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1243 fill-worksheet: F1 Size answer editors and show useful field limits (1243-worksheet-answer-editors-and-limits)
   - T-1244 fill-worksheet: F2 Make record actions optional and add by-item progress (1244-worksheet-record-actions-and-progress)
-- claimed: 7
-  - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors), claimed by nonoun-author 2026-12-20
+- claimed: 6
   - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast), claimed by nonoun-author 2026-12-20
   - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies), claimed by nonoun-author 2026-12-20
   - T-1238 brand-design: a project stamp can still overwrite a handwritten skill or agent (1238-brand-filing-remaining-gaps), claimed by nonoun-author 2026-12-20
@@ -33,7 +31,7 @@ Closed: 1196 done, 31 dropped (git log or .NNNN-* folders)
   - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1196
+- done: 1197
 - dropped: 31
 
 ## Open follow-ups
@@ -60,3 +58,5 @@ Closed: 1196 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6. (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))
 - decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build. (from T-1235: bug: sdlc: the release digest reports negative job seconds for a CI run in progress (2026-12-20))
 - decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases). (from T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20))
+- decide: plugins/sdlc/scripts/tickets.py:5078: `close` with a failed claim DELETE now exits 0 with a `warning:` (the builder declared it). Dependents run and green: `tickets.py selftest` PASS, `lanes.py selftest --shard 8/8` ok (the `issue_store_claim_finish` case holds the warning relay), `ticket_issues.py selftest --no-mutants` ok. I did not run the `fanout.py` selftest or the full `check.sh --changed` (the builder reports 26 jobs, 824 s, exit 0). I did not verify the `fanout.py` `merge_gate_close` warning relay itself. (from T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20))
+- decide: `release` with neither side claimed now exits 0 in the github store (was 1); the file store still refuses. Documented in work-items.md; confirm that is wanted. (from T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20))

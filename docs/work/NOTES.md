@@ -1662,3 +1662,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: the lane build is committed (1b57065fb) although the builder report says uncommitted; the diff was read from Base sha to HEAD.
 - note: `steps.py` 3284 `verdict_or_none` still returns the headline; `next_action` re-checks its pass with `checked_verdict` (T-1187), so no decision is left unguarded.
+
+## T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20)
+
+- decide: plugins/sdlc/scripts/tickets.py:5078: `close` with a failed claim DELETE now exits 0 with a `warning:` (the builder declared it). Dependents run and green: `tickets.py selftest` PASS, `lanes.py selftest --shard 8/8` ok (the `issue_store_claim_finish` case holds the warning relay), `ticket_issues.py selftest --no-mutants` ok. I did not run the `fanout.py` selftest or the full `check.sh --changed` (the builder reports 26 jobs, 824 s, exit 0). I did not verify the `fanout.py` `merge_gate_close` warning relay itself.
+- decide: `release` with neither side claimed now exits 0 in the github store (was 1); the file store still refuses. Documented in work-items.md; confirm that is wanted.
+- note: UNVERIFIED on real GitHub (the constraint forbids it): the exact `Reference already exists` 422 text. If it differs, a held claim or id raises an error instead of reading as held.
+- note: `redck.py deviations` printed no `process deviation:` lines.
