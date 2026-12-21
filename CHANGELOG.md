@@ -4,9 +4,24 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+
 ### Fixed
 
 - `sdlc`: plan validation keeps unmeasured work open: a Measures `when` other than `now` or a complete `later: <owner>, <trigger>` fails `measure-row` in `plan_check.py plan` and is `plan defect` exit 2 in `plan_done.py` before any measure runs; goal and plan `done-measured` share one matcher that needs a whole id, an exact command span or the target in a measurement clause; `plan_check.py loop` flags fixed polling of lanes, roles and driver actions instead of status words; `plan_done.py` keys each plan's stop and replan count by its file (`plan-state.<plan file>.json`), migrates a legacy `plan-state.json` only with one owner and refuses a shared one (T-1188, #523, #501, #502, #503, #504).
+- `sdlc`: `report.py` task cost now reads the `runs.jsonl` of superseded steps (`step-<n>.superseded-<k>`) beside the live ones, each file once and a repeated attempt id once, so a replanned task keeps its historical dollars, tokens, active minutes and priced runs and agrees with `board.cost` and `budget.py status`; the live step, children and next actions still ignore archives (T-1194, #529, #512).
+
+## [1.0.72] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-72.md](docs/reports/2026-12-20-release-1-0-72.md)
+
+Marketplace release: `sdlc` 1.13.1; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Follow-up id refs are released only when this attempt owns them and the delete is confirmed, and a ticketed lane with conflict markers no longer lands (T-1184, T-1185, T-1186, T-1227).
+
+### Fixed
+
+- `sdlc`: the `ticket_issues.py` selftest runs its mutants in a pool of at most 8 workers (never more than the CPU count), each in its own copy with its own fake remote, and still prints every `mutant <label> red` line in list order with the same failure messages; on the maintainer machine 12 mutants take about 4 minutes in the pool, where a serial run of 16 took 33 (T-1227, #562).
+- `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
+- `sdlc`: `lanes.py finish` now runs the T-0872 conflict-marker guard on a ticketed lane too: a marker in the staged change stops the commit step, and a marker added by any commit in `<into>..<branch>` (a merge of main resolved with markers included) stops the land step, with nothing committed or merged (T-1186, #521).
+- `sdlc`: `tickets.py close --ticket` and `new` report a remote follow-up id ref as released only after a confirmed delete or GitHub's `Reference does not exist`; any other refused delete, an unrelated HTTP 422 or a 404 included, names the ref it kept, and a reservation whose response was lost reads `remote outcome unknown` with a read-only lookup and is never deleted (T-1185, #495).
 
 ## [1.0.71] - 2026-12-20
 
