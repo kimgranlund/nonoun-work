@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui-geometry`: fitting agrees with rendered controls. The collector reads the label inset on a side that ends on text, in either direction, and resolves percentage radii on each box's own axes, as the observer now does; the fitter checks each host at its measured outer depth, accepts the documented superellipse opt-in and asks for visual review where a number cannot settle a corner; `references/fit.md` gains a compact fit on a fixed page grid, and `scripts/check-fit-browser.mjs` checks all of it in Chromium (T-1200, #383, #389, #390, #391, #392).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
