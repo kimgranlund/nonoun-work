@@ -99,7 +99,7 @@ The current value is not stored here. A KPI file is edited in place like a spec;
 |---|---|
 | G-1 | A file in `goals/` or `kpi/` is not `NNN-slug.md`, or its `id` does not match its number (`G-007` in `007-...`), or a number repeats in the folder |
 | G-2 | Required front matter is missing: goals need `id`, `title`, `status`, `owner`, `created`, `kpis`; KPIs need `id`, `title`, `status`, `owner`, `created`, `unit`, `direction`, `target`, `measure`, `goals` |
-| G-3 | A `kpis:` id has no file in `kpi/`, or a `goals:` id has no file in `goals/`, or a goal lists a KPI that does not list it back |
+| G-3 | A `kpis:` id has no file in `kpi/`, or a `goals:` id has no file in `goals/`, or a goal lists a KPI that does not list it back, or an `active` KPI's `goals:` is empty or holds any entry that is not a `G-NNN` id, or a goal it names does not list it back in `kpis:` (a goal's `none: <reason>` exemption and proposed or retired KPIs keep the id-only check) |
 | G-4 | A goal with `status: active` has `kpis:` empty or missing, without `none: <reason>` |
 | G-5 | A `status:` value is outside its set, or a `dropped`, `achieved` or `retired` file still sits outside `archive/` after 30 days (advice, warning not error; the age counts from an optional `date:` or the file's modification time, as D-8 does) |
 

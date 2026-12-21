@@ -625,6 +625,15 @@ def _ids(value, letter):
     return re.findall(r'\b%s-\d{3}\b' % letter, value)
 
 
+def _id_list(value, letter):
+    """The ids of a whole `[X-NNN, ...]` value, or None when it is empty or any entry is not one id (T-1193)."""
+    inner = re.sub(r'^\[(.*)\]$', r'\1', value.strip())
+    items = [i.strip() for i in inner.split(',')]
+    if not all(re.fullmatch(r'%s-\d{3}' % letter, i) for i in items):
+        return None
+    return items
+
+
 def concept_rules(repo, kinds, today, add, on, root):
     """G-1 to G-5 over the goals and kpi homes (docs/specs/repo-onboarding/goals-and-kpi.md, Checks)."""
     homes = {'goals': [], 'kpi': []}
@@ -689,7 +698,21 @@ def concept_rules(repo, kinds, today, add, on, root):
             elif gid and gid not in _ids(_plain(meta[other], 'goals'), 'G'):
                 add('error', 'G-3', rel, 'kpis: %s does not list %s back in goals:' % (k, gid))
     for rel in homes['kpi']:
-        for g in _ids(_plain(meta[rel], 'goals'), 'G'):
+        kid = _plain(meta[rel], 'id')
+        value = _plain(meta[rel], 'goals')
+        if _plain(meta[rel], 'status') == 'active':
+            listed = _id_list(value, 'G')
+            if not listed:
+                add('error', 'G-3', rel, 'active KPI goals: must be a list of one or more G-NNN ids (found %r)' % value)
+                continue
+            for g in listed:
+                other = by_id['goals'].get(g)
+                if not other:
+                    add('error', 'G-3', rel, 'goals: %s has no file in goals/' % g)
+                elif kid and kid not in _ids(_plain(meta[other], 'kpis'), 'K'):
+                    add('error', 'G-3', rel, 'goals: %s does not list %s back in kpis:' % (g, kid))
+            continue
+        for g in _ids(value, 'G'):
             if g not in by_id['goals']:
                 add('error', 'G-3', rel, 'goals: %s has no file in goals/' % g)
 
@@ -1035,6 +1058,11 @@ def _cases():
         ('G-3', w('docs/goals/002-missing-kpi.md', _goal(2, kpis='[K-009]', status='proposed')), 'docs/goals/002-missing-kpi.md'),
         ('G-3', w('docs/kpi/002-missing-goal.md', _kpi(2, goals='[G-009]')), 'docs/kpi/002-missing-goal.md'),
         ('G-3', w('docs/goals/002-no-backlink.md', _goal(2, kpis='[K-001]', status='proposed')), 'docs/goals/002-no-backlink.md'),
+        ('G-3', w('docs/kpi/003-website.md', _kpi(3, goals='[]')), 'docs/kpi/003-website.md'),
+        ('G-3', w('docs/kpi/003-website.md', _kpi(3, goals='[oops]')), 'docs/kpi/003-website.md'),
+        ('G-3', w('docs/kpi/003-website.md', _kpi(3, goals='[G-001]')), 'docs/kpi/003-website.md'),
+        ('G-3', many(('docs/goals/001-first-goal.md', _goal(1, kpis='[K-001, K-003]')),
+                     ('docs/kpi/003-website.md', _kpi(3, goals='[G-001, oops]'))), 'docs/kpi/003-website.md'),
         ('G-4', w('docs/goals/002-wish.md', _goal(2, kpis='[]')), 'docs/goals/002-wish.md'),
         ('G-5', w('docs/goals/002-odd.md', _goal(2, kpis='none: later', status='wishful')), 'docs/goals/002-odd.md'),
         ('G-5', w('docs/goals/002-old.md', _goal(2, kpis='none: later', status='dropped', extra='date: 2026-01-01\n')),
@@ -1073,6 +1101,28 @@ def gate_rules(runner):
             got = [f for f in runner(tmp) if f.rule == rule and f.path == path]
             if not got:
                 raise GateFailure('%s: no finding for %s' % (rule, path))
+    reciprocal = [('docs/goals/001-first-goal.md', _goal(1, kpis='[K-001, K-003]'))]
+    clean = [
+        ('a reciprocal pair', reciprocal + [('docs/kpi/003-website.md', _kpi(3, goals='[G-001]'))]),
+        ('a reciprocal list with a comment', reciprocal + [('docs/kpi/003-website.md', _kpi(3, goals='[G-001]  # lead'))]),
+        ('an exempt goal', [('docs/goals/002-later.md', _goal(2, kpis='none: not measurable yet'))]),
+        ('a retired KPI with no goals', [('docs/kpi/003-old.md', _kpi(3, goals='[]', status='retired'))]),
+        ('an archived retired KPI', [('docs/archive/kpi-003.md', _kpi(3, goals='[]', status='retired'))]),
+    ]
+    for label, files in clean:
+        with tempfile.TemporaryDirectory() as tmp:
+            _clean(tmp)
+            for rel, text in files:
+                _write(tmp, rel, text)
+            got = [f.line() for f in runner(tmp) if f.rule == 'G-3']
+            if got:
+                raise GateFailure('G-3 reported %s: %r' % (label, got))
+    with tempfile.TemporaryDirectory() as tmp:
+        _clean(tmp)
+        _write(tmp, 'docs/kpi/003-website.md', _kpi(3, goals='[G-007]'))
+        _write(tmp, 'docs/archive/goal-007.md', _goal(7, kpis='[K-003]'))
+        if not any(f.rule == 'G-3' and f.path == 'docs/kpi/003-website.md' for f in runner(tmp)):
+            raise GateFailure('G-3: an archived goal alone satisfied a live KPI link')
 
 
 def gate_designs(runner):
