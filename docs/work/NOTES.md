@@ -1566,3 +1566,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `scripts/check-fixtures.mjs`, tile and slot batch output: several cases print `(retried once: Chrome printed an empty dump)`. The existing `dumpDom` retry absorbed it, and all cases still passed.
 - note: Firefox and WebKit were not run, as the solo report states; the plan asks for local Chromium only.
+
+## T-1202: design: G7 Preserve component review drafts and verify live preview state (2026-12-20)
+
+- note: the red-checkpoint deviation check (redck.py deviations) printed no `process deviation:` lines.
+- note: the browser half is not in `check-design-browser.sh` (AGENTS.md says so, plan does not name it).
