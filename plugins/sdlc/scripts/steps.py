@@ -3130,7 +3130,7 @@ def held_items(task, root=None):
             for c in results.criteria_states(w):
                 if c['k'] is not None:
                     states[f"{c['scope'] or default}#{c['k']}"] = (c['state'], c['who'])
-            if results.key_value(w, 'verifier') == 'pass':
+            if results.checked_verdict(w) == 'pass':  # T-1228: a pass its own Criteria contradict settles nothing
                 for scope, k in results.settled_refs(w):
                     states.setdefault(f'{scope}#{k}', ('pass', ''))
             for scope, k, owner in results.owner_settled(w):  # T-0684: the declared owner settled its deferred ref
@@ -8738,6 +8738,13 @@ def selftest():
         rc, out, err = run_main(['open', str(t)])
         check('held: control, a settling result that fails the ref leaves it out of open as an ordinary fail',
               rc == 0 and out == '')
+        # T-1228: the ref is settled only through ## Settles, and another criterion decides whether that pass counts
+        for state, want in (('pass', ''), ('fail', 'step-1#2\tdeferred\tintegration\n')):
+            t = held_task([B, ('verifier-L1.md', H_DEFER)], task_files=[('verifier-L2.md', SETTLE.replace(
+                '- #step-1#2 `test -f b`: pass.', f'- #step-1#3 `test -f c`: {state}.', 1))])
+            rc, out, err = run_main(['open', str(t)])
+            check(f'held: T-1228 a Verdict pass beside a criterion that is {state} '
+                  + ('settles its ## Settles refs' if not want else 'settles nothing'), rc == 0 and out == want)
         t = held_task([B, ('verifier-L1.md', H_UNMET)], t_status='done')
         rc, out, err = run_main(['open', '--explain', str(t)])
         check('held: open --explain names a stale unmet-dependency',

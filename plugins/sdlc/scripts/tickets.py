@@ -5127,7 +5127,7 @@ def cmd_inventory(root, into=(), days=7, as_json=False):
             return '-', '-', '-'
         mo = run_order.RESULT.match(os.path.basename(path))
         return (f'verifier-L{mo.group(2)}' if mo else os.path.basename(path)[:-3],
-                results.key_value(path, 'verifier') or '-', os.path.basename(path))
+                results.checked_verdict(path) or '-', os.path.basename(path))  # T-1228
 
     rows = []
     for name, meta in picked:
@@ -10704,6 +10704,10 @@ def selftest():
                pick('T-0002', '-') == {'landed': '-', 'verifier': 'verifier-L2', 'verdict': 'fail', 'file': 'verifier-L2.md'})
         expect(f'inventory: a ticket closed today is listed, one closed 30 days ago is not: {sorted(rows)!r}',
                ('T-0003', '-') in rows and not any(k[0] == 'T-0004' for k in rows))
+        (rec / 'verifier-L3-2.md').write_text('<!-- role=verifier level=L3 model=m effort=e -->\n## Verdict\npass\n\n'
+                                              '## Criteria\n- #1 x: fail. Evidence: exit 1\n', encoding='utf-8')
+        contra = [r['verdict'] for r in json.loads(run(inv, 'inventory', as_json=True)[1]) if r['branch'] == 'lane/T-0001-a']
+        expect(f'inventory: T-1228 a pass beside a failed criterion shows invalid: {contra}', contra == ['invalid'])
         rc_t, out_t, _ = run(inv, 'inventory')
         expect(f'inventory: the text form prints one row per ticket and branch: {out_t!r}',
                rc_t == 0 and len(out_t.splitlines()) == 4
