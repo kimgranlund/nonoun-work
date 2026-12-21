@@ -3,11 +3,12 @@ id: T-1242
 issue: 577
 title: "sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS"
 type: bug             # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
+claimed_by: nonoun-author 2026-12-20
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
