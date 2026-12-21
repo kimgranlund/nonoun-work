@@ -58,7 +58,9 @@ Apply phase 1 steps 4–8 of the [procedure](../SKILL.md). Preserve all UNMEASUR
 Keep `out_of_scope` reports visible as abstentions. They cannot supply quorum or vote.
 With fewer than two countable reports, stop before voting, panel synthesis or deliberation
 and follow step 5 for the output. For each required third vote use a separate `blind` call with
-`focus` and the original artifact and context. Keep votes separate from the full reports.
+`focus` and the original artifact and context. Omit `focus` outside a vote. The host requires
+one row per scoped vote. Check manually that the row rates the exact disputed defect in
+isolation, following `severity-and-voting.md`. Keep votes separate from the full reports.
 
 ## Deliberation
 

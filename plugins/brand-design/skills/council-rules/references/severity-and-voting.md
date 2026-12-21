@@ -33,10 +33,13 @@ sub-council, `roster-file-contract.md`) is never eligible either, neither as the
 being resolved nor as one of the three verdicts. Advisory informs a council's synthesis; it carries
 no adversarial vote weight (cited from the roster contract, not restated).
 
+Match the cited location **and the specific defect** before comparing tiers. Two defects can
+share a quote. Keep a combined rating verbatim as evidence of detection, but never assign its
+tier to an individual defect or count it as a vote for one. If no independent rating exists,
+report that severity as unmeasured. Keep stance disagreements as productive tension.
+
 When two critics in the SAME sub-council return genuinely conflicting severity for the SAME cited
-finding — the same quoted excerpt or claim, scored at materially different severity tiers, not a
-stance-level disagreement (that's `synthesis-shapes.md`'s productive tension, never resolved by a
-vote) — dispatch ONE more unnamed critic call: an eligible third persona with bearing on that
+defect, dispatch ONE more unnamed critic call: an eligible third persona with bearing on that
 specific point, scoped to just the one contested finding, with the same
 artifact/context. That's three independent severity verdicts on the one finding:
 

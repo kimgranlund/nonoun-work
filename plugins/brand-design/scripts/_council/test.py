@@ -13,7 +13,8 @@ import uuid
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from council_codex import blind, blind_messages, check_retry, command, dispatch, prepare, read_request, run, validate
+from council_codex import (blind, blind_messages, blind_rows, check_retry, command, dispatch,
+                                prepare, read_request, run, validate)
 
 
 class Launch(unittest.TestCase):
@@ -289,6 +290,25 @@ class Host(unittest.TestCase):
         del self.packet["participants"]["ink"]["report"]
         prompt, = blind_messages(self.packet, "Role").values()
         self.assertIn("Read line two only", prompt)
+
+    def test_independent_defects_on_one_line(self):
+        person = self.packet["participants"]["ink"]
+        self.packet["participants"] = {"ink": person}
+        report = person.pop("report")
+        two = report.replace("Verdict:", "| 2 | Low contrast | line 2 | Minor |\nVerdict:")
+        prompt, = blind_messages(self.packet, "Role").values()
+        self.assertIn("one independently fixable defect per row", prompt)
+        self.assertEqual(len(blind_rows(two, "ink", self.packet)), 2)
+        self.packet["focus"] = "The missing title on line two"
+        prompt, = blind_messages(self.packet, "Role").values()
+        self.assertIn("exactly one row", prompt)
+        self.assertNotIn("Low contrast", prompt)
+        self.assertEqual(len(blind_rows(report, "ink", self.packet)), 1)
+        with self.assertRaisesRegex(ValueError, "scoped vote"):
+            blind_rows(two, "ink", self.packet)
+        self.packet["focus"] = "   "
+        with self.assertRaises(ValueError):
+            blind_messages(self.packet, "Role")
 
     def test_advisor_cannot_supply_quorum(self):
         self.packet["participants"]["ink"]["role"] = "advisor"
