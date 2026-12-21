@@ -21,6 +21,7 @@ Contents: [Route](#route) · [Create a kit](#create-a-kit) · [Use a component](
 | React | `docs/specs/targets.md` | `create-kit.mjs --target react`; [Use a component](#use-a-component) |
 | Svelte 5 | `docs/specs/targets.md`, Svelte | `create-kit.mjs --target svelte`; [Use a component](#use-a-component) |
 | Panda CSS | `kit/panda/preset.js` | Add it to `presets`, and load `styles/kit.css` as it is |
+| A guide or component sheet whose examples stay true to the kit | `docs/specs/component-sheet.md` | Copy `examples/`, then `verify-kit.py sheet` |
 | Why something is the way it is | `docs/decisions.md` (D1 onwards) | |
 
 ## Create a kit
@@ -29,6 +30,24 @@ Contents: [Route](#route) · [Create a kit](#create-a-kit) · [Use a component](
 2. Copy: `node scripts/create-kit.mjs <project>/kit --components button,tabs,dialog` (omit `--components` for all; `--target react` for React). Add `--tokens used` to trim `tokens.css` to the custom properties the copied components reach (about a quarter of the file), and `--keep --colors-bg,--colors-fg*` for names the project's own CSS reads; leave it out when the project will style its own parts with the kit's colour ramps. The copy keeps this folder's layout, so imports resolve as they are. Without Node, copy this skill's whole `kit/` folder into the project instead: it is the same kit with every component and target, and loads as it is.
 3. In the page, link `kit/styles/kit.css` ahead of any script, then load each component's defining module: `<script type="module" src="kit/components/button/button.js">`. A component is styled before its script runs, and moves nothing when it does. Two rules for a project with CSS of its own: the kit's sheet comes before any other sheet that names cascade layers (Tailwind 4's among them), and a reset of the project's goes in a layer, `@import url(reset.css) layer(base);`, because an unlayered rule beats every recipe. A bundler tree-shakes the kit as it is (esbuild, Rollup, Rolldown and webpack were measured). If the project puts the kit in a package with a `sideEffects` field, it must be `["./components/*/*.js", "**/*.css"]` and never `false`, which drops every element's definition. `tokens.css` is required: the recipes read its tokens without fallbacks. `reset.css` is not: each recipe makes its own boxes border boxes.
 4. If the project has its own palette, density or font size, [restyle](#restyle).
+
+To render the kit inside a shadow root, with nothing loaded in the host page, put the stylesheet and two wrappers in the root:
+
+```html
+<div id="panel"></div>
+<script type="module">
+  const root = document.querySelector('#panel').attachShadow({ mode: 'open' });
+  root.innerHTML = `
+    <link rel="stylesheet" href="kit/styles/kit.css">
+    <div class="light" data-density="default">
+      <div data-density="compact">
+        <ui-button variant="primary">Test</ui-button>
+      </div>
+    </div>`;
+</script>
+```
+
+`:root` matches nothing inside a shadow tree, so the outer wrapper supplies what it would have: `.light` or `.dark` the whole palette, `data-density="default"` the whole base geometry. `compact` and `loose` hold only the lengths that differ, so they go on a descendant; `compact` alone leaves `--unit-scale-f` empty and the type at 16px. Keep the `<link>`, or build constructed sheets from the text of `tokens.css` and each recipe: `replaceSync` ignores `@import`, so `kit.css` adopted as it is brings no rules. This covers rendering only: the typeface still inherits from the host, and the example loads no component script and says nothing about focus, id references or popovers across the shadow boundary.
 
 Markup is the API: `<ui-button variant="primary">Save</ui-button>`. State is an attribute (`checked`, `open`, `disabled`), and the component keeps the ARIA attribute in step. Text entry is always the author's own `<input data-part="input">` inside the component.
 
@@ -40,7 +59,7 @@ In React the same manifest holds: `import { Tabs } from './kit/react/tabs/tabs.j
 
 ## Restyle
 
-Restyle the project's copy, never this skill's own kit: copy this skill's `scripts/` and `references/` beside the project's `kit/`, edit the project's `kit/styles/kit.config.json` (font size `n`, densities, the ui-colors request, the icon folder and names), then run `node scripts/tokens.mjs` and `node scripts/icons.mjs` from the kit's parent folder. The shape of the colour request is ui-colors' own. They read ui-colors, ui-geometry and ui-materials from `SKILLS_DIR` when set, else from the folder beside this skill, else from `~/.claude/skills`, and rewrite `tokens.css` and `icons.css`. Never edit those two files by hand. Dark mode, contrast modes and density are attributes or media queries the tokens already answer; a recipe never changes for them.
+Restyle the project's copy, never this skill's own kit: copy this skill's `scripts/` and `references/` beside the project's `kit/`, edit the project's `kit/styles/kit.config.json` (font size `n`, densities, the ui-colors request, the icon folder and names), then run `node scripts/tokens.mjs` and `node scripts/icons.mjs` from the kit's parent folder. The copied kit has the finished `icons.css` but not the SVG files it was made from, so a kit that keeps its icons needs nothing more. To run `icons.mjs` with the default library, first copy its sources and their `LICENSE` (MIT; it stays with the files) from this skill's folder, with `$out` the project: `mkdir -p "$out/kit/icons" && cp -R kit/icons/phosphor "$out/kit/icons/"`. With a library of your own, skip that and point `icons.source` at its folder; a file it names and lacks is reported by path. The shape of the colour request is ui-colors' own. They read ui-colors, ui-geometry and ui-materials from `SKILLS_DIR` when set, else from the folder beside this skill, else from `~/.claude/skills`, and rewrite `tokens.css` and `icons.css`. Never edit those two files by hand. Dark mode, contrast modes and density are attributes or media queries the tokens already answer; a recipe never changes for them.
 
 ## Extend
 
@@ -55,6 +74,7 @@ Run from the kit's parent folder (this folder, or a project that copied `scripts
 - `node scripts/props.mjs`: writes each `<id>.props.js` from its manifest.
 - `node scripts/tokens.mjs`, `node scripts/icons.mjs`: write `tokens.css` and `icons.css`.
 - `node scripts/targets.mjs`: writes the React recipes; `node scripts/panda.mjs`: writes the Panda preset.
+- `python3 scripts/verify-kit.py geometry|icons|shadow|sheet`, from this skill's folder: checks a disposable copied kit, regenerated and rendered. All but `icons` need `PW`, a folder whose `node_modules` has playwright and its Chromium.
 
 ## Files
 
@@ -63,7 +83,8 @@ Run from the kit's parent folder (this folder, or a project that copied `scripts
 - `kit/components/<id>/`: class, defining module, generated props, recipe, manifest.
 - `kit/react/<id>/`: the React component of every component, as a plain module with no build step. `kit/svelte/<id>/`: the Svelte 5 component of every component, as `.svelte` source for the project's compiler. `kit/panda/preset.js`: the Panda preset.
 - `kit/styles/`: `reset.css`, `tokens.css`, `icons.css`, `kit.css`, `kit.config.json`.
-- `docs/specs/`: vocabulary, state matrix, foundation, CSS contract, manifest, icons, patterns (the rules of every component, J1 onwards), targets. `docs/decisions.md`: why.
+- `docs/specs/`: vocabulary, state matrix, foundation, CSS contract, manifest, component sheet, icons, patterns (the rules of every component, J1 onwards), targets. `docs/decisions.md`: why.
+- `examples/component-sheet.mjs`: an optional guide and sheet over one shared composition.
 - `references/`: `manifest.schema.json`, `states.json`, `terms.json`.
 
 Browser floor: Chrome 129, Firefox 147, Safari 26.4.

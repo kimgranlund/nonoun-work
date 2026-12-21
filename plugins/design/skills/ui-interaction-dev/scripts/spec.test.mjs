@@ -67,7 +67,7 @@ test('spec.md drift is caught', () => {
 
 test('SKILL.md routes to every reference and script that exists', () => {
   const skill = readFileSync(join(ROOT, 'SKILL.md'), 'utf8')
-  for (const f of [...readdirSync(join(ROOT, 'references')).map((f) => `references/${f}`), 'scripts/spec.mjs'])
+  for (const f of [...readdirSync(join(ROOT, 'references')).map((f) => `references/${f}`), 'scripts/spec.mjs', 'scripts/check-inputs.mjs'])
     assert.ok(skill.includes(f), `SKILL.md does not name ${f}`)
   const desc = skill.match(/^description: (.+)$/m)?.[1] ?? ''
   assert.ok(desc.length > 200 && desc.length <= 1024, `description is ${desc.length} characters (200 to 1024)`)

@@ -128,7 +128,7 @@ The real 2026-12-19 run proposed 129 candidates where the hand-made page had 16;
 
 | Point | Default until decided |
 |---|---|
-| A week period: round 1 said the clock needs a day-by-day zoom; no week layout was tried | the clock becomes one row per day; unconfirmed |
+| A week period: round 1 said the clock needs a day-by-day zoom; no week layout was tried | one axis with its dates, and a date beside each release's time (T-1196); a row per day stays untried |
 | A day with one small release, or with no learnings | sections with nothing to show collapse to one line naming where the collector looked; unconfirmed |
 | Cost figures | shown with "estimated" while `cost_estimated` is true |
 

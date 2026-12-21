@@ -103,6 +103,31 @@ What goes where:
 | Panel | Live, used every time: fields, values, changed marks, check results, warnings. At most one short hint per group. |
 | Field tooltip | One line about that field |
 
+## Canvas probes
+
+`window.jig.probes` declares what the canvas must show when a constant moves. `check-jig.mjs` measures it around its own ArrowUp and reports each probe under `effects`, apart from the export.
+
+```js
+window.jig.probes = {
+  "/unit": [
+    { selector: ".button", property: "min-height", before: 32, after: 40 },
+    { selector: ".brand-icon", box: "width", before: 24, after: 24, context: { width: 360 } },
+  ],
+};
+```
+
+| Field | Meaning |
+|---|---|
+| `selector` | Looked up inside the canvas. Every element it matches must agree, and matching none is a failure. |
+| `property` or `box` | Exactly one: a computed CSS property, or `width` or `height` of the box in px |
+| `before`, `after` | The values at the base and after one ArrowUp, with any clamp or rounding applied: a number for px or a bare number, within 0.02, else the exact computed text |
+| `context` | Optional. The probe is measured only when the export's `context` has these values, and is `unchecked` otherwise. |
+
+- Read the property that takes the constant, not the box, where layout can hide a stale part: a flex row stretches a stale button to its neighbour's height.
+- Declare a part with its own size, such as a brand icon, with equal `before` and `after`. It fails if the constant starts to move it.
+- Measured values wait for the canvas's transitions to end, for up to 2 seconds.
+- The checker edits the first visible number constant only, so probes under another path are reported as `unchecked`.
+
 ## What the host's component library should supply
 
 A jig needs six controls.

@@ -71,6 +71,7 @@
   const refsOf = (o) => (o.refs || []).map((r) => ({ dictionary: r.dictionary, id: r.id, text: (ENTITY.get(r.dictionary + '/' + r.id) || {}).text || '' }));
   const keyOf = (rec, f) => rec.id + '/' + f.id;
   const isOpen = (f) => !f.status || f.status === 'open';
+  const OPEN = new Set(spec.records.flatMap((rec) => rec.fields.filter(isOpen).map((f) => keyOf(rec, f)))); // open fields' keys
   const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
   const REV = new Map(); // field key -> its revision: the spec's, else derived in a fixed order
   for (const rec of spec.records) for (const f of rec.fields) {
@@ -81,6 +82,7 @@
   const FIELDS = []; // { rec, f, ... } in page order, rebuilt by render()
   const stateOf = (k) => fb.draft.fields[k] || (fb.draft.fields[k] = { choice: null, from: null, text: '', refs: [], note: '', revision: REV.get(k) });
   const filled = (s) => !!s && !!(s.choice || s.text || s.note);
+  const blank = (s) => !(s.text || '').trim(); // "Write my own" with no text yet: still pending, never an answer
   // an option choice is kept only while the option still says what the reader chose
   const kept = (s, f) => !(s.choice && s.choice.startsWith('opt:')) || optsOf(f).some((o) => 'opt:' + o.id === s.choice && o.value === s.optValue);
 
@@ -152,8 +154,8 @@
     if (s.choice && s.choice.startsWith('opt:')) {
       const o = optsOf(f).find((x) => x.id === s.choice.slice(4));
       if (o) { decision = 'approve'; value = o.value; from = o.id; refs = refsOf(o); }
-    } else if (s.choice === 'own') {
-      value = s.text || ''; from = s.from || null; decision = from ? 'edit' : 'own';
+    } else if (s.choice === 'own' && !blank(s)) {
+      value = s.text; from = s.from || null; decision = from ? 'edit' : 'own';
       refs = (s.refs || []).filter((r) => r.text && value.includes(r.text)); // a ref whose text was deleted goes with it
     } else if (s.choice === 'unknown' || s.choice === 'drop') decision = s.choice;
     if (!decision && !note) return null;
@@ -169,15 +171,22 @@
     return out;
   }
   function summary(p) {
-    const fe = p.entries.filter((e) => e.field !== '*' && e.decision);
-    const open = spec.records.reduce((n, r) => n + r.fields.filter(isOpen).length, 0);
-    if (!fe.length && !p.entries.length) return 'Answer the fields above, then copy the JSON and paste it in the chat.';
+    // Only open fields count as progress. An answer to a settled field is named instead, also while that field is hidden.
+    const answered = p.entries.filter((e) => e.field !== '*' && e.decision);
+    const fe = answered.filter((e) => OPEN.has(e.record + '/' + e.field));
+    if (!p.entries.length) return 'Answer the fields above, then copy the JSON and paste it in the chat.';
     const count = (d) => fe.filter((e) => e.decision === d).length;
-    const parts = [['approve', 'approved'], ['edit', 'edited'], ['own', 'written'], ['unknown', 'not known yet'], ['drop', 'dropped']]
-      .filter(([d]) => count(d)).map(([d, l]) => `${count(d)} ${l}`);
-    const broken = fe.filter((e) => e.breaks.length).length;
+    const SAID = [['approve', 'approved'], ['edit', 'edited'], ['own', 'written'], ['unknown', 'not known yet'], ['drop', 'dropped']];
+    const parts = SAID.filter(([d]) => count(d)).map(([d, l]) => `${count(d)} ${l}`);
+    const settled = [];
+    for (const rec of spec.records) for (const f of rec.fields) {
+      const e = !isOpen(f) && answered.find((y) => y.record === rec.id && y.field === f.id);
+      if (e) settled.push(`${rec.label}, ${f.label} (${SAID.find(([d]) => d === e.decision)[1]})`);
+    }
+    const broken = answered.filter((e) => e.breaks.length).length;
     const flagged = p.entries.filter((e) => e.field === '*' && e.decision).length;
-    return `${fe.length} of ${open} open fields answered` + (parts.length ? ': ' + parts.join(', ') : '') + '.' +
+    return `${fe.length} of ${OPEN.size} open fields answered` + (parts.length ? ': ' + parts.join(', ') : '') + '.' +
+      (settled.length ? ` Settled fields with a new answer: ${settled.join('; ')}.` : '') +
       (broken ? ` ${broken} break a check.` : '') + (flagged ? ` ${flagged} record${flagged > 1 ? 's' : ''} flagged.` : '');
   }
 
@@ -214,7 +223,7 @@
     list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Matches from ' + names.map((n) => DICTS[n].label).join(', '));
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-controls', list.id);
-    let items = [], active = -1, frag = '';
+    let items = [], active = -1, match = null; // match: the text the items were found for, and the input's value then
     const close = () => { list.hidden = true; list.textContent = ''; items = []; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
     const mark = (i) => {
       active = i;
@@ -232,7 +241,7 @@
         const fr = before.slice(at), lo = fr.toLowerCase(), one = !/\s/.test(fr);
         if (fr.length < 2) continue;
         const hit = pool.filter((p) => p.keys.some((k) => k !== fr && (k.toLowerCase().startsWith(lo) || (one && k.toLowerCase().split(/\s+/).some((w) => w.startsWith(lo))))));
-        if (hit.length) { frag = fr; items = hit.slice(0, 8); return draw(); }
+        if (hit.length) { match = { start: at, end: caret, value: input.value }; items = hit.slice(0, 8); return draw(); }
       }
       close();
     }
@@ -248,8 +257,11 @@
       list.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
     }
     function pick(i) {
-      const it = items[i], caret = input.selectionStart == null ? input.value.length : input.selectionStart, start = caret - frag.length;
-      input.value = input.value.slice(0, start) + it.text + input.value.slice(caret);
+      // Replace the matched text wherever the caret is by now; a match for another value is out of date.
+      if (input.value !== match.value) return close();
+      const it = items[i];
+      const { start, end } = match;
+      input.value = input.value.slice(0, start) + it.text + input.value.slice(end);
       const at = start + it.text.length; input.setSelectionRange(at, at);
       const s = stateOf(x.key);
       s.text = input.value;
@@ -269,7 +281,9 @@
   }
 
   function renderField(rec, f) {
-    const key = keyOf(rec, f), name = 'fw-' + rec.id + '--' + f.id;
+    // The radio group's name, and the stem of the editor, listbox and option ids. An id never holds the key's "/", so
+    // two fields never share one.
+    const key = keyOf(rec, f), name = 'fw-field-' + key;
     const x = { rec, f, key };
     const fs = el('fieldset', 'fw-field');
     fs.dataset.record = rec.id; fs.dataset.field = f.id; fs.dataset.kind = f.kind; fs.dataset.revision = REV.get(key);
@@ -322,8 +336,9 @@
       const o = s.from && list.find((y) => y.id === s.from);
       origin.hidden = !o;
       origin.textContent = o ? `Edited from the ${o.type === 'seed' ? 'draft' : 'candidate'} “${o.value}”` : '';
-      if (checked(f)) showCheck(live, breaks(s.text, f), s.choice !== 'own' || !s.text);
-      fs.dataset.answered = entryOf(rec, f) ? 'true' : 'false';
+      const e = entryOf(rec, f), pending = s.choice !== 'own' || blank(s);
+      if (checked(f)) showCheck(live, pending ? [] : breaks(s.text, f), pending);
+      fs.dataset.answered = e && e.decision ? 'true' : 'false';
     };
     x.startFrom = (o) => {
       const s = stateOf(key);

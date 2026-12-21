@@ -135,7 +135,7 @@ Inspection must never edit. Make a real edit, export, change only the view (proo
 
 ## Checking a jig
 
-Every jig meets the jig contract, so a person, a script or another agent can check it. The contract is three attributes and two functions.
+Every jig meets the jig contract, so a person, a script or another agent can check it. The contract is three attributes and two functions, with two optional parts.
 
 | Part | Where | Meaning |
 |---|---|---|
@@ -145,11 +145,15 @@ Every jig meets the jig contract, so a person, a script or another agent can che
 | `data-jig-view="<name>"` | Optional: each control, or group of controls, that changes only the view | Using it moves the canvas, never the export apart from `createdAt` and `context` |
 | `window.jig.changeSet()` | Function | Returns the current change set. It is valid at all times and has no changes at load. |
 | `window.jig.importSet(text)` | Function | Takes the JSON, or a prompt that holds it in a fenced block. Returns an array of refusal reasons, empty when applied. A refusal applies nothing. |
+| `window.jig.probes` | Optional object | What the canvas must show when a constant moves, by path |
+
+An export and its effect are two claims: a jig can export a valid change while its canvas stays put. In `probes`, list under each constant's path the parts that must follow it and those that must not, as `{ selector, property or box, before, after, context? }`: a selector inside the canvas, a computed property or a box `width` or `height`, and its values around one ArrowUp from the base, after any clamp or rounding. The fields and an example are in [references/patterns.md](references/patterns.md#canvas-probes).
 
 Two scripts check a jig. Both paths are relative to the skill folder.
 
 ```
 node scripts/check-jig.mjs <page.html or http URL> [--save <file>]
+node scripts/check-jig.mjs --fixtures <round-trip | view | effects>
 node scripts/validate-changeset.mjs <file.json>
 ```
 
@@ -159,13 +163,13 @@ The verdict comes from running the script and reading its exit code. Reading the
 
 | Exit | Meaning | What to do |
 |---|---|---|
-| 0 | Nothing failed | Read the lines anyway. A `skip` line is a check that did not run. |
+| 0 | Nothing failed | Read the lines anyway. A `skip` line is a check that did not run; an `unchecked` line is a canvas effect nobody measured. |
 | 1 | A check failed | Fix the jig and run it again. Each `fail` line names the check. |
-| 2 | It could not run, and prints `cannot check: <reason>` | Walk the eight checks below by hand in a browser, and say in your report that the jig was not machine-checked. |
+| 2 | It could not run, and prints `cannot check: <reason>` | Walk the nine checks below by hand in a browser, and say in your report that the jig was not machine-checked. |
 
 `check-jig.mjs` needs Playwright, which the skill does not ship. It loads it from the folder you run the command in, then from the page's folder, so run it from a project that has Playwright installed.
 
-The eight checks, in order:
+The nine checks, in order:
 
 | Check | What passes |
 |---|---|
@@ -175,12 +179,13 @@ The eight checks, in order:
 | `edit` | ArrowUp in the first visible number constant gives exactly one change, with that control's path |
 | `refuse-base` | `importSet` refuses that change set once its base identity is altered, and applies nothing |
 | `refuse-from` | `importSet` refuses it once the first change's `from` is altered, and applies nothing |
-| `round-trip` | `importSet` takes the unaltered change set, and the export after it equals what was exported, apart from `createdAt` and `context` |
-| `view` | With the edit in place, each `data-jig-view` control and a 640 by 800 window change the canvas, and the export stays the same apart from `createdAt` (export time) and `context` (the viewpoint) |
+| `round-trip` | On a fresh, isolated load at its base, `importSet` takes the unaltered change set, and the export after it equals what was exported, apart from `createdAt` and `context` |
+| `view` | With the edit in place, each `data-jig-view` control and a 640 by 800 window change the canvas, and the export stays the same apart from `createdAt` (export time) and `context` (the viewpoint). A select is tried at every enabled option, then back at the one it started on |
+| `effects` | One line per probe for the edited path: every element it selects shows `before`, then `after` the edit. A missing element fails |
 
-The `edit` check looks for a control that is, or contains, `input[type=number]` or `[role=spinbutton]`. Give every jig at least one number constant of that shape, so `edit`, the three import checks and `view` run. With `--save`, the change set captured by `edit` is written to the file, ready for the validator.
+The `edit` check looks for a control that is, or contains, `input[type=number]` or `[role=spinbutton]`. Give every jig at least one number constant of that shape, so `edit`, the three import checks and `view` run. A path with no probe, or a probe for another context, prints `unchecked` and fails nothing. With `--save`, the change set captured by `edit` is written to the file, ready for the validator.
 
-A jig is done when the checker exits 0 with no `skip` line, the kind reference's Done when list holds, and the report names every gap.
+A jig is done when the checker exits 0 with no `skip` line, the kind reference's Done when list holds, and the report names every gap, `unchecked` effects included.
 
 ## Checking a token reference
 
@@ -191,4 +196,4 @@ node scripts/check-token-inventory.mjs <page.html or http URL>
 node scripts/check-token-inventory.mjs --fixtures
 ```
 
-The scope is every custom property in the `data-token-source` stylesheet (palette steps, aliases, theme overrides), minus the names in `data-token-exclude`. Rows (`data-token`) are counted, never deduplicated, and samples inside `data-token-example` never count. It fails a missing, duplicated or undeclared row, a row in the wrong group (from the source's `/* group: */` comments), a shown value that differs from the token resolved in each mounted theme, a copy that is not exactly `var(--name)`, and a component whose `data-token-requires` property does not move when its token does. The script's header lists the markers. [examples/token-reference/index.html](examples/token-reference/index.html) passes; `--fixtures` runs it and six defect cases from [scripts/fixtures/token-inventory.json](scripts/fixtures/token-inventory.json), each starting clean. Exit codes are those of `check-jig.mjs`.
+The scope is every custom property in the `data-token-source` stylesheet (palette steps, aliases, theme overrides), minus the names in `data-token-exclude`. Rows (`data-token`) are counted, never deduplicated, and samples inside `data-token-example` never count. It fails a missing, duplicated or undeclared row, a row in the wrong group (from the source's `/* group: */` comments), a shown value that differs from the token resolved in each mounted theme, a copy that is not exactly `var(--name)`, and a component whose `data-token-requires` property reads the same at two different values of its token. The script's header lists the markers. [examples/token-reference/index.html](examples/token-reference/index.html) passes; `--fixtures` runs it and its edited copies from [scripts/fixtures/token-inventory.json](scripts/fixtures/token-inventory.json), each starting clean. Exit codes are those of `check-jig.mjs`.

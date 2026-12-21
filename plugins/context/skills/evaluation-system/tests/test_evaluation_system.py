@@ -7,6 +7,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATE = ROOT / 'scripts' / 'validate_suite.py'
 RUN = ROOT / 'scripts' / 'run_suite.py'
@@ -37,6 +39,39 @@ def write_suite(folder, cases, slices='[]'):
     path.write_text('id: s\nversion: 1\ntarget: t\ntarget_spec: The target shall echo.\n'
                     f'graders: [{{id: g, kind: exact}}]\nslices: {slices}\ncases:\n' + cases)
     return path
+
+
+def run_first_gate(folder, change_case, keep=None, split='dev', **gate_changes):
+    """Run a temporary copy of the proposition fixtures under --strict, with only the first gate.
+
+    `change_case` edits each case; `keep` names the case ids to retain; a gate field set to None is removed.
+    Return (runner exit, the gate's result, its row in report.md, the validator's result, run.json).
+    """
+    folder = Path(folder)
+    folder.mkdir()
+    suite = yaml.safe_load((ROOT / 'fixtures' / 'proposition-suite.yaml').read_text())
+    suite['cases'] = [c for c in suite['cases'] if keep is None or c['id'] in keep]
+    for case in suite['cases']:
+        change_case(case)
+    gate = yaml.safe_load((ROOT / 'fixtures' / 'proposition-gates.yaml').read_text())['gates'][0]
+    gate = {k: v for k, v in {**gate, 'min_n': 4, 'min_coverage': 0.5, **gate_changes}.items() if v is not None}
+    (folder / 's.yaml').write_text(yaml.safe_dump(suite))
+    (folder / 'g.yaml').write_text(yaml.safe_dump({'gates': [gate]}))
+    inputs, out = (str(folder / 's.yaml'), '--gates', str(folder / 'g.yaml')), folder / 'out'
+    ran = run(RUN, *inputs, '--target', ECHO, '--target-version', 'model-2026-10', '--split', split, '--strict',
+              '--out', str(out))
+    data = json.loads((out / 'run.json').read_text())
+    row = next(line for line in (out / 'report.md').read_text().splitlines() if line.startswith(f"| {gate['id']} |"))
+    return ran.returncode, data['gates'][0], row, run(VALIDATE, *inputs, '--runs', str(out / 'run.json')), data
+
+
+def answer_gold(case, confidence=1.0):
+    """Make the echo target return the expected answer, with a confidence unless it is None."""
+    for key in ('abstain', 'confidence'):
+        case['input'].pop(key, None)
+    case['input']['answer'] = case['expected']['answer']
+    if confidence is not None:
+        case['input']['confidence'] = confidence
 
 
 class ValidateSuiteTests(unittest.TestCase):
@@ -155,6 +190,62 @@ class RunSuiteTests(unittest.TestCase):
             validated = run(VALIDATE, *PROPOSITION, '--runs', out)
             self.assertEqual(rules(validated.stdout), Counter(), validated.stdout)
             self.assertFalse((ROOT / 'fixtures' / 'holdout-runs.jsonl').exists())
+
+    def test_unanswered_direction(self):
+        def abstain_on_false(case):  # the issue's own edit: true cases keep their fixture answers
+            if case['id'] in ('p4', 'p5', 'p7', 'p8'):
+                case['input']['abstain'] = True
+
+        def abstain_on_true(case):
+            answer_gold(case)
+            if case['id'] in ('p1', 'p2', 'p3', 'p6'):
+                case['input']['abstain'] = True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for silent, answered, change in (('false', 'true', abstain_on_false), ('true', 'false', abstain_on_true)):
+                with self.subTest(silent=silent):
+                    code, gate, row, _, _ = run_first_gate(Path(tmp) / silent, change)
+                    note = f'direction with no answers: {silent}'
+                    self.assertEqual((code, gate['status'], gate['note']), (1, 'failed', note))
+                    self.assertIn(f'| `failed` ({note}) |', row)
+                    self.assertEqual((gate['n'], gate['coverage']), (4, 0.5))
+                    self.assertEqual({d: (m['n'], m['value']) for d, m in gate['directions'].items()},
+                                     {answered: (4, 1.0), silent: (0, None)})
+            with self.subTest('unanswered direction is named when coverage is also low'):
+                _, gate, _, _, _ = run_first_gate(Path(tmp) / 'low', abstain_on_false, min_coverage=0.8)
+                self.assertEqual((gate['status'], gate['note']), ('failed', 'direction with no answers: false'))
+            for name, keep, directions in (('both', None, {'true', 'false'}),
+                                           ('true-only', ('p1', 'p2', 'p3', 'p6'), {'true'})):
+                with self.subTest(control=name):
+                    code, gate, row, _, _ = run_first_gate(Path(tmp) / name, answer_gold, keep)
+                    self.assertEqual((code, gate['status'], gate['note']), (0, 'passed', ''))
+                    self.assertEqual(set(gate['directions']), directions)
+                    self.assertIn('| `passed` |', row)
+
+    def test_coverage_calibration(self):
+        def unconfident(case):
+            answer_gold(case, confidence=None)
+
+        def holdout(case):
+            answer_gold(case)
+            case['split'] = 'holdout'
+
+        note = 'min_coverage needs calibration, and no answered dev case returned a confidence'
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, change, split, changes, passes, calibrated in (
+                    ('no-confidence', unconfident, 'dev', {}, False, False),
+                    ('holdout-only', holdout, 'holdout', {}, False, False),
+                    ('dev-confidence', answer_gold, 'dev', {}, True, True),
+                    ('no-coverage-bar', unconfident, 'dev', {'min_coverage': None}, True, False)):
+                with self.subTest(name):
+                    code, gate, row, checked, data = run_first_gate(Path(tmp) / name, change, split=split, **changes)
+                    self.assertEqual((gate['n'], gate['value']), (8, 1.0))
+                    self.assertEqual('calibration' in data, calibrated)
+                    self.assertEqual(checked.returncode, 0 if passes else 1, checked.stdout + checked.stderr)
+                    self.assertEqual(rules(checked.stdout)['uncalibrated-gate'], 0 if passes else 1)
+                    self.assertEqual((code, gate['status'], gate['note']),
+                                     (0, 'passed', '') if passes else (1, 'failed', note))
+                    self.assertIn('| `passed` |' if passes else f'| `failed` ({note}) |', row)
 
     def test_stale_gate_fails_the_run_only_under_strict(self):
         with tempfile.TemporaryDirectory() as tmp:

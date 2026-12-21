@@ -34,7 +34,7 @@ try { req = JSON.parse(readFileSync(values.request, 'utf8')); } catch (e) { fail
 if (!req || typeof req !== 'object' || Array.isArray(req)) fail(2, 'request: must be a JSON object');
 
 // ── Request ───────────────────────────────────────────────────────────────────────────────────────────────
-const KEYS = ['apca', 'brightHues', 'neutrals', 'settings', 'roles', 'anchors', 'endpoints', 'scope', 'modes', 'extraModes', 'selectors', 'lightDark', 'p3Fallback', 'alpha', 'series', 'tonal', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'preset', 'familyNames', 'tonalRoles', 'showcase', 'emphasis', 'translucent', 'autoDark', 'brandExact', 'familyAnchors', 'hoverMin', 'compare', 'p3'];
+const KEYS = ['apca', 'brightHues', 'neutrals', 'settings', 'roles', 'anchors', 'endpoints', 'scope', 'modes', 'extraModes', 'selectors', 'lightDark', 'p3Fallback', 'alpha', 'series', 'tonal', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'preset', 'familyNames', 'tonalRoles', 'showcase', 'emphasis', 'translucent', 'autoDark', 'brandExact', 'familyAnchors', 'hoverMin', 'compare', 'p3', 'contrastPairs'];
 const unknown = Object.keys(req).filter((k) => !KEYS.includes(k));
 if (unknown.length) fail(2, 'request: unknown key(s) ' + unknown.join(', ') + ' (allowed: ' + KEYS.join(', ') + ')');
 for (const k of ['autoDark', 'brandExact', 'lightDark', 'p3Fallback', 'alpha', 'series', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'tonalRoles', 'showcase']) if (k in req && typeof req[k] !== 'boolean') fail(2, 'request: ' + k + ' must be true or false');
@@ -180,6 +180,42 @@ if ('translucent' in eff) {
   }
 }
 const translucent = eff.translucent && Object.keys(eff.translucent).length ? eff.translucent : null;
+// A scope may be a selector list: a marker or an exclusion goes on every top-level branch, since appended to the whole string it
+// would qualify only the last. A comma inside parentheses, brackets, a string, a comment or an escape is part of its branch.
+// Each branch ends at its last token, so a qualifier never lands behind a trailing space (a descendant combinator).
+function scopeBranches(scope) {
+  const out = [], open = []; let from = -1, to = 0;
+  const cut = () => { if (from < 0) fail(2, `request: scope has an empty selector in its list: ${scope}`); out.push(scope.slice(from, to)); from = -1; };
+  for (let i = 0; i < scope.length; i++) {
+    const c = scope[i], at = i;
+    if (scope.startsWith('/*', i)) { const e = scope.indexOf('*/', i + 2); if (e < 0) fail(2, `request: scope has an unclosed comment: ${scope}`); i = e + 1; continue; }
+    if (/\s/.test(c)) continue;
+    if (c === ',' && !open.length) { cut(); continue; }
+    if (c === '\\') i++;
+    else if (c === '"' || c === "'") { for (i++; i < scope.length && scope[i] !== c; i++) if (scope[i] === '\\') i++; if (i >= scope.length) fail(2, `request: scope has an unclosed string: ${scope}`); }
+    else if (c === '(' || c === '[') open.push(c === '(' ? ')' : ']');
+    else if ((c === ')' || c === ']') && open.pop() !== c) fail(2, `request: scope has an unmatched ${c}: ${scope}`);
+    if (from < 0) from = at;
+    to = i + 1;
+  }
+  if (open.length) fail(2, `request: scope has an unclosed bracket, missing ${open.pop()}: ${scope}`);
+  cut(); return out;
+}
+if (eff.scope && typeof eff.scope !== 'string') fail(2, 'request: scope must be a selector');
+const branches = eff.scope ? scopeBranches(eff.scope) : null;
+// Requested contrast pairs: [{ fg, bg, intent }], role names without --colors-. Shape, names and intents are checked here; that
+// every mode has both roles, in requestedPairs(), once the variables exist.
+const PAIR_KEYS = ['fg', 'bg', 'intent'], PAIR_INTENTS = ['text', 'hint', 'ui', 'label'];
+if ('contrastPairs' in eff) {
+  const P = eff.contrastPairs, w = 'request: contrastPairs';
+  if (!Array.isArray(P)) fail(2, w + ' must be a list of { fg, bg, intent }');
+  P.forEach((e, i) => {
+    if (!e || typeof e !== 'object' || Array.isArray(e)) fail(2, `${w}[${i}] must be an object of { fg, bg, intent }`);
+    const bad = Object.keys(e).filter((k) => !PAIR_KEYS.includes(k)); if (bad.length) fail(2, `${w}[${i}] has unknown key(s) ${bad.join(', ')} (allowed: ${PAIR_KEYS.join(', ')})`);
+    for (const k of ['fg', 'bg']) if (typeof e[k] !== 'string' || !/^[a-z][a-z0-9-]*$/.test(e[k])) fail(2, `${w}[${i}].${k} must be a role name without --colors- (such as fg or bg-muted)`);
+    if (!PAIR_INTENTS.includes(e.intent)) fail(2, `${w}[${i}].intent must be one of ${PAIR_INTENTS.join(', ')}`);
+  });
+}
 // hueBalance false by default: the seed is a 12-step solid the engine has already hue-balanced, and a second pass in the
 // source-palette recipe drifts dark yellows and oranges by up to ~11° away from the ramps (references/system-notice.md).
 const tonalOpt = { toneMin: 10, toneMax: 98, step: 50, hueBalance: false, ...(typeof eff.tonal === 'object' && eff.tonal ? eff.tonal : {}) };
@@ -997,8 +1033,12 @@ function contrastPairs() {
   // The inverse pair: its text on its fill, whichever steps or endpoints they are.
   p.push(['fg-inverse', 'bg-inverse', 'text']);
   p.push(['border-strong', 'bg', 'ui'], ...(neutrals ? ['bg', 'bg-subtle', 'surface', 'surface-subtle'] : ['bg']).map((b) => ['control-border', b, 'ui']), ['focus-ring', 'bg', 'ui']);
+  // The request's own pairs, after the built-in ones. One the matrix already holds at that intent keeps its one row.
+  const key = (x) => x.join('|'), seen = new Set(p.map(key));
+  for (const x of requestedPairs) if (!seen.has(key(x))) { seen.add(key(x)); p.push(x); }
   return p;
 }
+const requestedPairs = (eff.contrastPairs || []).map(({ fg, bg, intent }) => [fg, bg, intent]);
 const UNLEVELED = [['fg-disabled', 'bg-disabled', 'disabled'], ['fg-disabled', 'bg', 'disabled']];
 // One pair's |Lc| and WCAG luminances: a translucent colour is composited over its background, and that over the page.
 // `gamut` 'display-p3' measures the colours a P3 display shows (each clipped to P3, luminance by P3's own weights); the
@@ -1029,6 +1069,8 @@ function contrastOf(M) {
     summary: { pairs: rows.length, fail: fails.length, failures: fails.map((x) => `${x.fg} on ${x.bg} Lc ${x.lc} (${x.intent}, needs ${x.threshold})`),
       ...(wide ? { failP3: failsP3.length, failuresP3: failsP3.map((x) => `${x.fg} on ${x.bg} Lc ${x.lcP3} on Display P3 (${x.intent}, needs ${x.threshold})`) } : {}) } };
 }
+// A built-in pair skips a mode without its roles; a requested one is never dropped, so a missing role ends the run.
+for (const id of ids) for (const [fg, bg, intent] of requestedPairs) for (const k of [fg, bg]) if (!resolveRGBA(modes[id], V[id]['--colors-' + k], 0, 'srgb')) fail(2, `request: contrastPairs ${fg} on ${bg} (${intent}): mode ${id} has no colour --colors-${k}`);
 for (const id of ids) modes[id].contrastMatrix = contrastOf(modes[id]);
 // Hover steps: each rest fill against its hover, OKLab ΔE × 100, per mode. Under HOVER_MIN a hover can be told from its rest
 // fill side by side but is not seen under the pointer. A translucent fill is composited over its ground (in sRGB, as a browser
@@ -1061,15 +1103,18 @@ if (neutrals) for (const id of ids) { const M = modes[id], g = sw(M, 'ground', 1
     return { upper, lower, level, dE: r2(x), threshold, pass: threshold == null ? null : x >= threshold }; }); }
 
 // ── Selectors ─────────────────────────────────────────────────────────────────────────────────────────────
-const R = eff.scope || ':where(:root)', on = (s) => (eff.scope ? eff.scope + s : s);
-const forced = (id) => selectors === 'attribute' ? (id.endsWith('-contrast') ? on(`[data-color-mode=${id.replace(/-contrast$/, '')}][data-contrast=more]`) : on(`[data-color-mode=${id}]`)) : (id.endsWith('-contrast') ? on(`.${id.replace(/-contrast$/, '')}.contrast-more`) : on(`.${id}`));
+const R = eff.scope || ':where(:root)', each = (list, q) => list.map((b) => b + q).join(', ');
+// marker(id): what forces a mode, on its own; forced(id): the same on every branch of the scope.
+const marker = (id) => { const base = id.replace(/-contrast$/, ''), more = id.endsWith('-contrast'); return selectors === 'attribute' ? `[data-color-mode=${base}]${more ? '[data-contrast=more]' : ''}` : `.${base}${more ? '.contrast-more' : ''}`; };
+const forced = (id) => each(branches || [''], marker(id));
 const notForced = () => selectors === 'attribute' ? `:not([data-color-mode])` : `:not(.light):not(.dark)${[...ids].filter((x) => !['light', 'dark'].includes(x) && !x.endsWith('-contrast')).map((x) => `:not(.${x})`).join('')}`;
+const auto = () => each(branches || [R], notForced());
 function rulesFor(id, vars) {
   const M = modes[id], decl = { 'color-scheme': M.scheme, ...vars }, out = [];
   if (id === 'light') out.push({ sel: `${R}` }, { sel: forced('light') });
-  else if (id === 'dark') out.push(...(opt.autoDark ? [{ media: '(prefers-color-scheme: dark)', sel: R + notForced() }] : []), { sel: forced('dark') });
+  else if (id === 'dark') out.push(...(opt.autoDark ? [{ media: '(prefers-color-scheme: dark)', sel: auto() }] : []), { sel: forced('dark') });
   // A contrast mode follows its own scheme's preference, so a light contrast mode never repaints a dark-preferring page.
-  else if (M.contrast && (opt.autoDark || M.scheme === 'light')) out.push({ media: `(prefers-color-scheme: ${M.scheme}) and (prefers-contrast: more)`, sel: R + notForced() }, { sel: forced(id) });
+  else if (M.contrast && (opt.autoDark || M.scheme === 'light')) out.push({ media: `(prefers-color-scheme: ${M.scheme}) and (prefers-contrast: more)`, sel: auto() }, { sel: forced(id) });
   else out.push({ sel: forced(id) });
   return out.map((r) => ({ ...r, decl }));
 }
@@ -1086,7 +1131,9 @@ function parts(valueOf, onlyChanged, strip) {
     // Every key that changes in either scheme (P3 pass: a light-only P3 colour still needs its light-dark() pair).
     const keys = [...new Set([...Object.keys(vv.light), ...Object.keys(vv.dark)])].filter((k) => k in V.light && k in V.dark), ld = onlyChanged ? {} : { 'color-scheme': 'light dark' };
     for (const k of keys) { const a = valueOf(V.light[k]), b = valueOf(V.dark[k]); ld[k] = a === b ? a : `light-dark(${a}, ${b})`; }
-    out.ld = [Object.keys(ld).length ? block(R, ld) : '', onlyChanged ? '' : block(forced('light'), { 'color-scheme': 'light' }) + '\n' + block(forced('dark'), { 'color-scheme': 'dark' })].filter(Boolean).join('\n');
+    // The pairs go on the forced light and dark sections too: a custom property inherits, so inside a dim or contrast block, which
+    // holds plain values, a section that only set its color-scheme would keep the block's colours.
+    out.ld = [Object.keys(ld).length ? block([R, forced('light'), forced('dark')].join(', '), ld) : '', onlyChanged ? '' : block(forced('light'), { 'color-scheme': 'light' }) + '\n' + block(forced('dark'), { 'color-scheme': 'dark' })].filter(Boolean).join('\n');
   }
   for (const id of ids) if (!(opt.lightDark && (id === 'light' || id === 'dark'))) out.modes[id] = emit(rulesFor(id, vv[id]));
   const tv = Object.entries(tonalVars).filter(([, x]) => keep(x)); if (tv.length) out.tonal = block(R, Object.fromEntries(tv.map(([k, x]) => [k, valueOf(x)])));
@@ -1197,9 +1244,8 @@ const radixCell = (id, f) => { const r = json.modes[id].radix?.families[rampName
 
 // ── Preview ───────────────────────────────────────────────────────────────────────────────────────────────
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const pageSel = (id) => forced(id).replace(eff.scope || '', '').trim();
 const scopeCls = eff.scope && /^\.[\w-]+$/.test(eff.scope) ? eff.scope.slice(1) : '';
-const attrsFor = (id) => { const s = pageSel(id); if (selectors === 'attribute') return (scopeCls ? `class="${scopeCls}" ` : '') + [...s.matchAll(/\[([\w-]+)=([\w-]+)\]/g)].map((m) => `${m[1]}="${m[2]}"`).join(' '); return 'class="' + (scopeCls ? scopeCls + ' ' : '') + s.split('.').filter(Boolean).join(' ') + '"'; };
+const attrsFor = (id) => { const s = marker(id); if (selectors === 'attribute') return (scopeCls ? `class="${scopeCls}" ` : '') + [...s.matchAll(/\[([\w-]+)=([\w-]+)\]/g)].map((m) => `${m[1]}="${m[2]}"`).join(' '); return 'class="' + (scopeCls ? scopeCls + ' ' : '') + s.split('.').filter(Boolean).join(' ') + '"'; };
 const strip = (id) => fam.all.map((f) => `<div class="row"><code>${esc(rampName(f))}</code>${[...Array(12)].map((_, i) => `<span class="sw" style="background:var(${rampVar(f, i + 1)})"></span>`).join('')}${COMPARE ? radixCell(id, f) : ''}</div>`).join('');
 const rolesDemo = ['primary', 'secondary', 'critical', 'warning', 'success', 'info'].map((r) => `<span class="btn" style="background:var(--colors-${r}-solid);color:var(--colors-${r}-on-solid)">${r}</span><span class="chip" style="background:var(--colors-${r}-subtle);color:var(--colors-${r}-fg);box-shadow:inset 0 0 0 1px var(--colors-${r}-border)">${r} subtle</span>`).join('');
 const bars = (n, pre, h) => `<div class="bars${h ? '' : ' seq'}">${[...Array(n)].map((_, i) => `<span style="${h ? `height:${40 + i * 9}px;` : ''}background:var(--colors-${pre}${i + 1})"></span>`).join('')}</div>`;

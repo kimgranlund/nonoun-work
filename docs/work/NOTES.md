@@ -1497,3 +1497,119 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale.
 - decide: Real browser: `node plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs ../native-dom-charts` ran headless in Playwright 1.63 Chromium 153 in 3.8s and printed `result: pass`. A real valid export is still accepted by the stricter edge check: measuredCrop and download were `ok` at 1x (120x60) and 2x (240x120), clipboardPregranted was `ok` with bitmap and scale matching, the DPR control still showed the devicePixelRatio crop wrong at 1x bitmap, and the denial sentinel passed. The native permission prompt and the toolbar click remain unverified, as the script itself states.
 - decide: The `redck.py deviations` run printed no process deviation line.
+
+## T-1218: dev-tools: D2 Fix report-card output examples and summarize every semantic review (2026-12-20)
+
+- note: The builder report says `check.sh --changed` printed `nothing to check`, so no repo-wide gate covered this change. I did not run one, because the criteria name only the two focused tests.
+- note: The rendered page was verified with a strict Node DOM stub, not a browser. This matches the handoff's wording.
+
+## T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20)
+
+- decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:274: calls sweep.py `--each` and `--kill-list`, which still print the PID first and the suggested list. I did not run it, since it uses the real process table; the builder reports the same.
+- decide: `python3 -B scripts/check-packaging.py` PASS and `git diff --check 3d8f7ff53` exit 0, both run by me.
+
+## T-1211: context: C1 Check navigable guidance links and require files for runtime anchor checks (2026-12-20)
+
+- note: markdown-it-py is not installed and was not installed, so the step 2 `MarkdownIt().render` command did not run. Substitute: macOS Foundation `AttributedString(markdown:)` on the refreshed rows gave one anchor per file with the literal label and encoded href (`C#1.md` to `docs/C%231.md`, `C%231.md` to `docs/C%25231.md`, `Guide 1.md` to `docs/Guide%201.md`, `Quiz(1).md` to `docs/Quiz%281%29.md`, `[a].md` to `docs/%5Ba%5D.md`), and on base-style rows only `Quiz(1).md` became a link, `Guide 1.md` stayed plain text. Not CommonMark HTML output, so exact markdown-it rendering stays unverified.
+- note: whole-suite neighbors: all context-system tests, 144 OK, 1 skipped; `git diff --check` clean.
+- note: `plugins/context/skills/context-system/scripts/check_links.py` `visible_text` still counts text after a closing `-->` on the same line as a live link (the builder disclosed it, and the docstring says so).
+
+## T-1212: context: C2 Require complete read histories and attribute delivery limits per source (2026-12-20)
+
+- note: the whole skill suite (`python3 -B -m unittest discover -s plugins/context/skills/context-fog-of-war/tests`) ran 88 tests OK on the built tree.
+- note: the solo report says "uncommitted" but the build is commit c8b420063; the tree is clean.
+
+## T-1213: context: C3 Check resolver routes and require evidence for each promotion (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` lines, so no red-checkpoint deviation applies.
+- note: Step verifications `ValidatePipelineTests` (22 tests) and `ValidateQuestionsTests` (10 tests) pass. Whole files also pass (32 and 24 tests). `git diff --check` is clean. The only consumer of `load_gates` is `validate_pipeline.py`, so the gate dict shape change has no other dependents.
+- note: Behavior change the builder already flagged: existing suggester or voter sets now need `role_evidence` and an owner-basis gate. It is recorded in `plugins/context/CHANGELOG.md`.
+
+## T-1214: context: C4 Require answers in each represented direction and calibration for coverage (2026-12-20)
+
+- note: `evaluation-system/references/model.md` (min_coverage row) states that a `--split holdout` run can never pass a `min_coverage` gate, which conflicts with `decision-questions/references/growth.md`'s "passes on owner-tier holdout" promotion example. The builder flagged this and the ticket requires the behavior, so a follow-up ticket is the place for it.
+
+## T-1215: context: C5 Preserve capability evidence and enforce required tokens in atlas pages (2026-12-20)
+
+- note: `.sdlc/runtime/tasks/1215-sweep-c5-system-atlas/1215-solo-L2.md` says builder changes are uncommitted but HEAD 87f39a471 holds them; no effect on the verdict.
+- note: the builder's extra rules (repeated ids, tags outside the legend) go beyond the plan and are tested; accepted.
+
+## T-1216: context: C6 Align context guidance with source evidence and reader visibility (2026-12-20)
+
+- note: `redck.py deviations` printed no process deviation lines; the handoff has no `(red)` criteria.
+- note: other checks run by me: `python3 scripts/check-packaging.py` PASS, `git diff --check` clean, 0 added lines containing an em dash.
+- note: `plugins/context/skills/council-system/references/protocol.md` isolated-retry last bullet, "do not count it as a problem named on its own under convergent failures", is hard to parse; consider rewording.
+- note: not verified: whether a model follows the new guidance, and real host isolation on a retry; the replay is a local text-reading stub.
+
+## T-1197: design: G2 Keep worksheet answers consistent from field selection through approval (2026-12-20)
+
+- note: `redck.py deviations` printed nothing, so no red-checkpoint deviation applies.
+- note: `plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19` documents that a field re-asked under the same ids and texts still matches (the paste has no label or revision); SKILL.md tells the reader to raise the round.
+
+## T-1196: design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (2026-12-20)
+
+- note: status entering the revision means every draft saved before this change is set aside once at the first rebuild and offered for recovery (the builder reports this and the legacy-draft case is checked).
+- note: the sdlc fixture `digest-2026-12-19.json` cases only ran in the checkout, and the isolated run printed "skip fixture" as intended.
+
+## T-1198: design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (2026-12-20)
+
+- note: plugins/design/skills/wireframe-review/assets/app.mjs all-pages context line still says "Compare A, B and C in each row" regardless of counts (reported by the builder, outside this ticket).
+- note: a saved review refused on load is overwritten in localStorage by the next save (older behavior, builder-reported); more reviews can now be refused.
+- note: check-shell.mjs runs the draft case in Chromium only (the script's engine); the #422 and #423 checks run in all three engines.
+
+## T-1199: design: G4 Define which control, action and value each interaction owns (2026-12-20)
+
+- note: `plugins/design/skills/ui-interaction-dev/` the builder reports `ui-frameworks/kit/behaviours/dismiss.js` may dismiss per keydown without repeat handling; read only, untested, a possible follow-up ticket.
+- note: the failing-first order for #401 to #415 rests on the broken-variant controls in `check-inputs.mjs` (each seen caught in this run), not on a pre-edit run of the original guide; the plane negative against the base guide was not re-run here.
+
+## T-1208: design: G13 Check bento specimen content, scaling and face movement across modes (2026-12-20)
+
+- note: `scripts/check-fixtures.mjs`, tile and slot batch output: several cases print `(retried once: Chrome printed an empty dump)`. The existing `dumpDom` retry absorbed it, and all cases still passed.
+- note: Firefox and WebKit were not run, as the solo report states; the plan asks for local Chromium only.
+
+## T-1202: design: G7 Preserve component review drafts and verify live preview state (2026-12-20)
+
+- note: the red-checkpoint deviation check (redck.py deviations) printed no `process deviation:` lines.
+- note: the browser half is not in `check-design-browser.sh` (AGENTS.md says so, plan does not name it).
+
+## T-1205: design: G10 Preserve sign, pixel space and export meaning in UI copy (2026-12-20)
+
+- note: `plugins/design/skills/ui-content/scripts/check-examples-browser.mjs` is not run by `scripts/check-design-browser.sh`, so the browser checks are not gated. The builder says this in AGENTS.md and the plan did not ask for it.
+- note: Chromium here is 153.0.8010.12, not the 161 the ticket names. The failure and the checks behave the same.
+- note: no em dashes were added in the diff (grep count 0). `bash scripts/check-design.sh --changed 2f6f060ad...` exit 0, 30 checks 0 failed. `python3 scripts/check-packaging.py` PASS.
+
+## T-1200: design: G5 Fit rendered controls from their measured edges, slots and corners (2026-12-20)
+
+- note: `export SDLC_BASE_SHA=ce482eba... && bash scripts/check-design.sh --changed $SDLC_BASE_SHA` exited 0 (30 checks, 0 failed), as a neighbor check.
+- note: the 1200-solo-L2 report says nothing is committed, but commit 031a3e0cd holds the work.
+- decide: the desktop ArrowDown assertion in the compact check also passes when a native menu opens, so only the mobile-emulation line proves the selection change. The handoff criterion is met via that line.
+
+## T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20)
+
+- decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step.
+- decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket.
+
+## T-1210: design: G15 Check rendered material edges, shadow layers and inspected artwork (2026-12-20)
+
+- note: the red control for each case is the missing worked example in the base docs; the original paint failures are replayed only as broken variants inside each case, each caught by name (observed above).
+- note: `check-paint.mjs` is not in `scripts/check-design-browser.sh`; the builder recorded this as open in `plugins/design/AGENTS.md`.
+
+## T-1203: design: G8 Keep exploration previews, control checks and feedback decisions consistent (2026-12-20)
+
+- note: `plugins/design/skills/explore-variants/scripts/check.mjs:10` adds a long header comment line (over 120 characters) that breaks the file's wrapping; cosmetic only.
+
+## T-1209: design: G14 Keep scoped color modes independent and report requested contrast pairs (2026-12-20)
+
+- note: no gate runs `--browser-modes` (scripts/check-design-browser.sh would need a registration); the builder states this and plugins/design/AGENTS.md documents it.
+- note: neighbor checks green: ui-materials `node scripts/check.mjs` (31 passed) and `python3 scripts/check-packaging.py` PASS. redck reported no process deviation.
+
+## T-1204: design: G9 Verify jig imports, view choices and live consumers in the inspector (2026-12-20)
+
+- note: redck.py deviations printed no `process deviation:` line. No (red) criteria are tagged, so no red-checkpoint applies.
+- note: check-jig.mjs `--fixtures` is not wired into check-design-browser.sh (builder disclosed); radio view groups are not returned to their original choice (plan covers selects only).
+
+## T-1201: design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (2026-12-20)
+
+- note: `python3 scripts/check-packaging.py` passes on the built tree (skill size and links); no em dashes in the added lines.
+- note: the missing-token wording is matched against the stub's text only. No real ngrok ran, as the builder reported; unmatched wording fails safe to exit 3.
+- note: no red-checkpoint deviation was printed by `redck.py deviations`, and no criterion is marked `(red)`.
