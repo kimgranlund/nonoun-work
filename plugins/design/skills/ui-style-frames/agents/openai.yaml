@@ -1,4 +1,4 @@
 interface:
   display_name: "UI Style Frames"
-  short_description: "Compose portfolio visuals from UI and brand assets"
-  default_prompt: "Use $ui-style-frames to turn this design system into a sequence of six 16:9 portfolio frames with an overview and motion notes."
+  short_description: "Compose UI style frames, stills and animated square tiles"
+  default_prompt: "Use $ui-style-frames to turn this design system into a sequence of six 16:9 portfolio frames with matching still and animated 1:1 tiles."

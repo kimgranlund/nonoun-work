@@ -10,6 +10,8 @@ Watch the sequence as a whole. Where is the surprise? Where does the viewer need
 
 Describe the moment in ordinary language first. Let the idea suggest the timing and technique. The examples here are possibilities. The brief can call for a different rhythm, a different visual language or no movement at all.
 
+For examples of different rhythms, compare the recurring light in [Maison](maison/index.md) with the pulses and cables in [NOISE](noise/index.md). For a 1:1 deliverable, see [Square tiles](tiles.md).
+
 ## Preparing a sequence
 
 Use the following notes when the brief calls for a production handoff.

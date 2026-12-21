@@ -1,6 +1,6 @@
 ---
 name: ui-style-frames
-description: Compose standalone portfolio visuals and motion style frames from existing UI and brand artwork, or direct how those boards come to life. Use ui-showcase-bento for a single specimen sheet, explore-variants for competing directions and ui-interaction-dev for live UI behavior.
+description: Compose standalone portfolio visuals, still and animated 1:1 tiles, and motion style frames from existing UI and brand artwork, or direct how those boards come to life. Use ui-showcase-bento for a single specimen sheet, explore-variants for competing directions and ui-interaction-dev for live UI behavior.
 ---
 
 # UI style frames
@@ -8,6 +8,10 @@ description: Compose standalone portfolio visuals and motion style frames from e
 Choose what the viewer should remember when the sequence ends. Give every frame one visual claim that can be understood with the captions hidden.
 
 Match the deliverable to the brief. For a request about how existing frames could move, start with [Thinking in motion](references/motion.md#thinking-in-motion). A prose treatment can be the whole answer. For new visuals, work from the sources below.
+
+## Choose the outputs
+
+Honor the requested formats and count. For a portfolio series with open formats, pair each wide 16:9 composition with a 1:1 tile, both a still and a rendered loop. For square tiles alone, deliver the still and animation unless the user requests only one. A subject counts once across formats. For square work, read [Square tiles](references/tiles.md) for composition, export and review.
 
 ## Work from evidence
 
@@ -17,7 +21,11 @@ Match the deliverable to the brief. For a request about how existing frames coul
 
 ## Plan the edit
 
-For portfolio sequencing, paired art and poster layouts, or art-to-UI transitions, consult the [Element Capture boards](references/element-capture/index.md). Start with the relevant contact sheet. Apply the composition principle using the current project’s own assets.
+If a worked example helps, choose the closest reference. Start with its contact sheet and inspect only the relevant boards. These images are for study. Build the result from the current project's own artwork, voice and interface.
+
+- [Element Capture](references/element-capture/index.md) for graphic systems, paired posters and art-to-UI cuts.
+- [Maison](references/maison/index.md) for editorial type, narrative illustration and service journeys.
+- [NOISE](references/noise/index.md) for expressive marks, instrument controls, material changes and motion suggested by sound.
 
 Write a compact shot list. For each frame record the subject, source, job in the sequence, dominant silhouette, crop, shared anchor and intended transition. Pick one throughline, such as a selection moving from artwork to real UI, and vary scale, density or point of view. Avoid a run of interchangeable centered screens.
 
