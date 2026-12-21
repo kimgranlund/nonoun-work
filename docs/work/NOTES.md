@@ -1524,3 +1524,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `redck.py deviations` printed no `process deviation:` lines, so no red-checkpoint deviation applies.
 - note: Step verifications `ValidatePipelineTests` (22 tests) and `ValidateQuestionsTests` (10 tests) pass. Whole files also pass (32 and 24 tests). `git diff --check` is clean. The only consumer of `load_gates` is `validate_pipeline.py`, so the gate dict shape change has no other dependents.
 - note: Behavior change the builder already flagged: existing suggester or voter sets now need `role_evidence` and an owner-basis gate. It is recorded in `plugins/context/CHANGELOG.md`.
+
+## T-1214: context: C4 Require answers in each represented direction and calibration for coverage (2026-12-20)
+
+- note: `evaluation-system/references/model.md` (min_coverage row) states that a `--split holdout` run can never pass a `min_coverage` gate, which conflicts with `decision-questions/references/growth.md`'s "passes on owner-tier holdout" promotion example. The builder flagged this and the ticket requires the behavior, so a follow-up ticket is the place for it.
