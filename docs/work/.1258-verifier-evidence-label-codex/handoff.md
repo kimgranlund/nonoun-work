@@ -3,7 +3,7 @@ id: T-1258
 issue: 610
 title: "sdlc: a native Codex verifier leaves the Evidence label out and its report is refused"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -48,3 +48,14 @@ The form lives only in the role profile, and the agent dropped the label twice.
 
 - The failing test lands with the fix. No live Codex run: whether a real model now keeps the label is reported UNVERIFIED.
 - Do not loosen the parser and do not edit an agent's report for it.
+
+## Outcome
+
+2026-12-21 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 09166cc0b692
+- Changed: see commits
+- Commits: 33bd395 T-1258: record lane T-1258-t1258
+- Check: 1 verifier request states the line, an accepted example and a format check: pass
+- Check: 2 requests for other roles do not gain the text: pass
+- Check: 3 the parser is as strict as before: pass
+- Check: 4 named checks and CHANGELOG: pass
+- Follow-up: note: plugins/sdlc/scripts/results.py:225 whether a live Codex model now... -> notes.md

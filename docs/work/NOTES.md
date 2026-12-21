@@ -1762,3 +1762,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/skills/explore-variants/assets/feedback.css:60 WebKit keeps a stale header height (84px against 274px of content) when the window is resized from 1500px to 390px with Compare open; measured the same on base b0024ca89, so it predates this change, and a fresh open at 390px is correct.
 - note: plugins/design/skills/explore-variants/assets/feedback.js:471 a mirrored select carrying `hidden` or an inline `display:none` would likely leave its caret box visible; read from the code, not run.
+
+## T-1258: sdlc: a native Codex verifier leaves the Evidence label out and its report is refused (2026-12-21)
+
+- note: plugins/sdlc/scripts/results.py:225 whether a live Codex model now keeps the label is UNVERIFIED; the ticket allows no live run.

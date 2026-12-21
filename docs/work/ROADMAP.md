@@ -8,24 +8,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1252 | [1252-run-records-and-digest-truth](https://github.com/kimgranlund/nonoun-work/issues/592) | sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case | bug | L2 | P2 | none | 🟡 claimed |
 | T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed |
 | T-1257 | [1257-deliberation-scorer-and-fixture](https://github.com/kimgranlund/nonoun-work/issues/608) | brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map | bug | L2 | P2 | none | 🟡 claimed |
-| T-1258 | [1258-verifier-evidence-label-codex](https://github.com/kimgranlund/nonoun-work/issues/610) | sdlc: a native Codex verifier leaves the Evidence label out and its report is refused | bug | L1 | P2 | none | 🟡 claimed |
 | T-1259 | [1259-role-rm-hook-compound](https://github.com/kimgranlund/nonoun-work/issues/611) | sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1215 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1216 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 5
+- claimed: 4
   - T-1252 sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (1252-run-records-and-digest-truth), claimed by nonoun-author 2026-12-21
   - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21
   - T-1257 brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (1257-deliberation-scorer-and-fixture), claimed by nonoun-author 2026-12-21
-  - T-1258 sdlc: a native Codex verifier leaves the Evidence label out and its report is refused (1258-verifier-evidence-label-codex), claimed by nonoun-author 2026-12-21
   - T-1259 sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution (1259-role-rm-hook-compound), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1215
+- done: 1216
 - dropped: 31
 
 ## Open follow-ups
