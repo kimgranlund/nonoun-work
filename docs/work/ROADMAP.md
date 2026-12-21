@@ -5,20 +5,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1245 | [1245-worksheet-keep-multiline-references](https://github.com/kimgranlund/nonoun-work/issues/584) | fill-worksheet: Keep multiline edits and references consistent | bug | L2 | P2 | none | 🔵 ready |
-| T-1246 | [1246-worksheet-index-title-visibility](https://github.com/kimgranlund/nonoun-work/issues/585) | fill-worksheet: Keep index titles visible on hover and focus | bug | L2 | P2 | none | 🔵 ready |
-| T-1247 | [1247-worksheet-wrap-record-heading](https://github.com/kimgranlund/nonoun-work/issues/586) | fill-worksheet: Wrap long record titles on narrow screens | bug | L1 | P3 | none | 🔵 ready |
+| T-1245 | [1245-worksheet-keep-multiline-references](https://github.com/kimgranlund/nonoun-work/issues/584) | fill-worksheet: Keep multiline edits and references consistent | bug | L2 | P2 | none | 🟡 claimed |
+| T-1246 | [1246-worksheet-index-title-visibility](https://github.com/kimgranlund/nonoun-work/issues/585) | fill-worksheet: Keep index titles visible on hover and focus | bug | L2 | P2 | none | 🟡 claimed |
+| T-1247 | [1247-worksheet-wrap-record-heading](https://github.com/kimgranlund/nonoun-work/issues/586) | fill-worksheet: Wrap long record titles on narrow screens | bug | L1 | P3 | none | 🟡 claimed |
 
 Closed: 1205 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 3
-  - T-1245 fill-worksheet: Keep multiline edits and references consistent (1245-worksheet-keep-multiline-references)
-  - T-1246 fill-worksheet: Keep index titles visible on hover and focus (1246-worksheet-index-title-visibility)
-  - T-1247 fill-worksheet: Wrap long record titles on narrow screens (1247-worksheet-wrap-record-heading)
-- claimed: 0
+- ready: 0
+- claimed: 3
+  - T-1245 fill-worksheet: Keep multiline edits and references consistent (1245-worksheet-keep-multiline-references), claimed by nonoun-author 2026-12-21
+  - T-1246 fill-worksheet: Keep index titles visible on hover and focus (1246-worksheet-index-title-visibility), claimed by nonoun-author 2026-12-21
+  - T-1247 fill-worksheet: Wrap long record titles on narrow screens (1247-worksheet-wrap-record-heading), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1205
