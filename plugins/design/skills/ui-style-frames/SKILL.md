@@ -23,7 +23,7 @@ Honor the requested formats and count. For a portfolio series with open formats,
 
 If a worked example helps, choose the closest reference. Start with its contact sheet and inspect only the relevant boards. The stills and loops are for study. Build the result from the current project's own artwork, voice and interface.
 
-- [Element Capture](references/element-capture/index.md) for graphic systems, art-to-UI cuts and [six square stills and loops](references/element-capture/index.md#square-tiles).
+- [Element Capture](references/element-capture/index.md) for [12 portfolio studies](references/element-capture/index.md#portfolio-sequence) and [six visual territories](references/element-capture/index.md#six-visual-territories), each with stills and loops in both ratios.
 - [Maison](references/maison/index.md) for editorial type, narrative illustration and service journeys in four wide and square pairs.
 - [NOISE](references/noise/index.md) for expressive marks, instrument controls and sound-inspired motion in twelve wide and square pairs.
 
