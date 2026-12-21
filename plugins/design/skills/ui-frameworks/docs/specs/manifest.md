@@ -44,6 +44,8 @@ Three relations exist, and each permits only what its definition says.
 | H11 | A target marked `built` shall have its files. For the Web Components target those are the five files of D48, or for a style-only recipe its recipe and its manifest. | D48; a status states evidence | The checker |
 | H15 | A manifest of kind `recipe` shall name the native element it is written for, and shall have no tabindex, no behaviour, no form association and no attribute other than a variant. A manifest of kind `component` shall name no native element. | D91, D93: a style-only recipe has no script | The checker |
 
+A kit made by `create-kit.mjs` has one target, named in `kit/kit.json`. There H8, H11 and X10 ask for the files of that target only (a style-only recipe has its files in every target), the registry and `kit/styles/kit.css` name that target's files, and H10 accepts a used component listed under `notCopied`. The manifests are copied unchanged, so their `targets` still say what the library has. `scripts/verify-kit.py commands` holds this.
+
 A status is `planned` or `built`. `built` is a claim about evidence: the files exist and the target's tests pass. The checker holds the first half; the test suites hold the second.
 
 ## The registry

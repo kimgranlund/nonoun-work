@@ -3,14 +3,12 @@ id: T-1230
 issue: 565
 title: "bug: sdlc: a failed claim ref delete leaves release half done with a bare error"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1230-t1230
-worktree: ../nonoun-work.worktrees/T-1230-t1230
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -28,3 +26,17 @@ T-1185 (#495) gave follow-up id refs an exact outcome. Its verifier probed the c
 
 ## Constraints
 Local checks only, with fixtures in temporary folders. Never contact real GitHub.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 4c75011ed69d
+- Changed: see commits
+- Commits: 49371d5 T-1230: a refused or lost claim request says what to do next (#565); 2ee6589 T-1230: record lane T-1230-t1230
+- Check: 1 403, 404, unrelated 422, unapplied 502 and applied 502 on the claim DELETE each name the ref, the...: pass
+- Check: 2 After each refusal in `release`, a rerun of `release` finishes the job, or the printed command does: pass
+- Check: 3 The two unreproduced cases are reproduced and fixed, or shown not to happen: pass
+- Check: 4 `python3 plugins/sdlc/scripts/check.py` and `git diff --check` pass, and CHANGELOG Unreleased nam...: pass
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:5078: close with a failed claim... -> notes.md
+- Follow-up: decide: release with neither side claimed now exits 0 in the github store... -> notes.md
+- Follow-up: note: UNVERIFIED on real GitHub the constraint forbids it: the exact... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation: lines. -> notes.md

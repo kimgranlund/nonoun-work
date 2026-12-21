@@ -4,6 +4,11 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui-frameworks`: the commands `SKILL.md` names now pass in a kit made for one target. `create-kit.mjs` writes the kit's registry, `manifests.mjs` asks only for the files of the target `kit/kit.json` names and keeps that target's `kit.css`, and `targets.mjs` no longer fails or writes another target's recipes there. A held Escape closes one layer: `dismiss` consumes the repeats of the press that closed it, so a dialog around a menu stays open until the next press. `verify-kit.py commands` and `verify-kit.py escape` check both (T-1239, #574)
+- `ui-colors`: with `prefers-contrast: more`, every color variable keeps its contrast value on a Display P3 screen. The dark contrast rule in the P3 upgrade left out the variables whose contrast value fits sRGB, so the plain dark color won there; `check.mjs` and `check.mjs --browser-modes` now name a variable left out (T-1236, #571).
+
 ### Changed
 
 - `scripts/check-design-browser.sh` runs the eight browser checks that were run by hand (`check-inputs.mjs`, `check-examples-browser.mjs`, `check-fit-browser.mjs`, `verify-kit.py`, `check-paint.mjs`, `check-build.mjs` with a project, `check-jig.mjs --fixtures` and ui-colors' `--browser-modes`), and the All pages line of `wireframe-review` names the letters its page rows have (T-1240, #575).

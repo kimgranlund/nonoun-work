@@ -2295,12 +2295,15 @@ def unregistered_receiver(receiver, tree):
 
 
 def verdict_word(d, attempt):
-    """pass or fail from a verifier or plan-reviewer report; completed for a role with no verdict; failed or invalid when no usable report."""
+    """pass or fail from a verifier or plan-reviewer report; completed for a role with no verdict; failed or invalid when no usable report
+    or when a verifier pass is contradicted by its own Criteria."""
     code = attempt.get('exit_code')
     if code == 1:
         return 'failed'
     if code == 3:
         return 'invalid'
+    if d['role'] == 'verifier':  # T-1228: record accepts a legacy-format result, so its pass is checked against its Criteria here
+        return results.checked_verdict(d['result']) or 'completed'
     return results.key_value(d['result'], d['role']) or 'completed'
 
 
