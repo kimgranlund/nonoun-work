@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `brand-design`: filing a brand no longer skips inputs, overwrites files it does not own or publishes private notes. `brand_lint.py --tree` reads every Markdown file whatever its name, and an unreadable or empty selection exits 2 instead of 0; both reader builders leave private layers out and say `STOP` when the corpus root still holds them, with a clean handoff recipe; `file-brand-corpus` stores by canonical layer, and `corpus_migrate.py` names older export folders; `guidelines_ledger.py assemble` refuses to overwrite a hand-written `.elicited.md` file; a project stamp merges its own server into `.mcp.json`; a plugin, skill or MCP stamp refuses an existing output folder, and `verify` compares the package with its `INDEX.md` (T-1225, #446, #447, #448, #449, #452, #455).
+
 ## [1.0.75] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-75.md](docs/reports/2026-12-20-release-1-0-75.md)

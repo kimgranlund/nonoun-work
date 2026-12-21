@@ -13,6 +13,8 @@ cd <corpus-root> && python3 -m http.server      # then open http://localhost:800
 
 `--init` copies this reader (machinery only — never the bundled example) into `<corpus-root>/site/` and builds its sitemap, so the corpus root stays clean, shareable Markdown with the app tucked into `site/`. This is the single layout every plugin's `*-corpus-export` command produces. Re-run `--init` (or `build-sitemap.py ..` from inside `site/`) after editing the corpus.
 
+**Private paths stay out.** Critic name maps (`.name-map*`) and the `client-notes`, `private` and `notes` layers are never opened, listed, counted or inlined, in any mode. The rule is `_is_private` in the plugin's `scripts/brand_corpus_mcp.py`, the one retrieval uses; `--init` copies that file into `site/` for the copied generator, which refuses to run without it. The originals still sit in the corpus root, so when it holds any, `--init` and `--bake` print `STOP`: do not serve, zip or share that root. Copy the pages and assets you approve into a new directory outside the corpus, run the command there, and share that.
+
 **Standalone — the reader and corpus together:**
 
 ```sh
@@ -29,7 +31,7 @@ The served layouts use ES modules + `fetch()`, so they must be **served over HTT
 python3 build-sitemap.py --bake <corpus-root>   # writes <corpus-root>/reader.html (--out overrides)
 ```
 
-The bake inlines the sitemap, every page's raw markdown, the reader CSS (+ the per-corpus theme), and the component modules into a single `reader.html` — an inline `<script type="module">` executes on `file://`; only *fetched* modules don't. Rendering is the same code path (marked parses, DOMPurify sanitizes); the render libraries stay CDN-pinned + SRI (tags lifted verbatim from `index.html`, one source for the pins), so a fully offline open degrades prose to escaped text per the standard fallback. Because the content is inline, the sidebar search covers **full page text** in a baked file (served layouts search title/path/summary). Keep the file at the corpus root so relative images resolve; re-bake after edits (it's a snapshot).
+The bake inlines the sitemap, every page's raw markdown, the reader CSS (+ the per-corpus theme), and the component modules into a single `reader.html` — an inline `<script type="module">` executes on `file://`; only *fetched* modules don't. Rendering is the same code path (marked parses, DOMPurify sanitizes); the render libraries stay CDN-pinned + SRI (tags lifted verbatim from `index.html`, one source for the pins), so a fully offline open degrades prose to escaped text per the standard fallback. Because the content is inline, the sidebar search covers **full page text** in a baked file (served layouts search title/path/summary). Keep the file at the corpus root so relative images resolve; re-bake after edits (it's a snapshot). After a `STOP`, share a file baked from the clean copy, never the mixed root.
 
 ## Layout
 
@@ -50,6 +52,7 @@ The whole reader is a small custom-element tree — `<cr-shell>` loads `lib/site
 | `lib/corpus-reader.css` | one token layer (OKLCH hue + chroma axes → semantic tokens), light/dark by OS preference |
 | `lib/sitemap.json` | generated — the index the reader loads |
 | `build-sitemap.py` | the generator + `--init` scaffolder (Python 3.8+, stdlib only) |
+| `brand_corpus_mcp.py` | in a scaffolded `site/` only: the private-path rule the generator loads |
 
 ## Pointing at any corpus
 
