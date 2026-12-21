@@ -3,7 +3,7 @@ id: T-1195
 issue: 530
 title: "sdlc: S9 Honor the empty-gate override in fanout cover and settle"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -53,3 +53,11 @@ Run `PYTHONPATH=plugins/sdlc/scripts python3 -B -c 'import fanout as f; f.empty_
 Preserve existing empty detection, failure diagnostics, lock retries, ledger format and settle’s public 0 or 1 verdict. Stub all Git and gate execution. Do not start lanes or merge branches.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 25d1aa417079
+- Changed: see commits
+- Commits: 94ff606 T-1195: honor the empty-gate override in cover and forward settlement; 415fda9 T-1195: record lane T-1195-t1195
+- Check: 1 #520 `empty_gate_selftest()` covers allowed empty 0 and 5, refused empties, and genuine 1 and 7: pass
+- Follow-up: note: plugins/sdlc/scripts/fanout.py:2068 landing's use of gate_decision... -> notes.md

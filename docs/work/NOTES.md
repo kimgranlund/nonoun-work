@@ -1466,3 +1466,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/docs_check.py:151 `front_matter` reads one line per key, so a reciprocal active KPI with `goals:` as a multi-line YAML list (`- G-001` on its own line) is rejected. It already failed at base (exit 1: G-2 `front matter lacks goals`, and G-3 at the goal file); the change adds a third error, G-3 at the KPI file, `(found '')`. A multi-line flow list (`[` then ids on later lines) also failed at base and now adds `(found '[')`. No previously passing multi-line form breaks.
 - note: plugins/sdlc/scripts/docs_check.py:628 `_id_list` now rejects two reciprocal forms that are valid YAML and passed at base: quoted ids `["G-001"]` and a trailing comma `[G-001,]`. The documented template form is `[G-001]`, and no KPI in docs/kpi uses either form.
 - note: plugins/sdlc/scripts/docs_check.py:630 a bare `goals: G-001` without brackets passes for an active KPI when reciprocal, although the G-3 text in templates.md says "a whole list".
+
+## T-1195: sdlc: S9 Honor the empty-gate override in fanout cover and settle (2026-12-20)
+
+- note: plugins/sdlc/scripts/fanout.py:2068 landing's use of `gate_decision` is covered end to end only for an empty exit 0 (case_19, case_23); a landing pytest exit 5 is checked by reading only, where the accept and refuse branches match the base.
