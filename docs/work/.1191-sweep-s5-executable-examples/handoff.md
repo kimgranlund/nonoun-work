@@ -3,7 +3,7 @@ id: T-1191
 issue: 526
 title: "sdlc: S5 Check anchor examples and verify release fixtures against installed behavior"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -70,3 +70,15 @@ Run `python3 plugins/sdlc/scripts/release-fixture-selftest.py archive && python3
 Keep the anchor vocabulary and thresholds unchanged. Keep the release tool standard library only. Scope Playwright to the explicit local browser test. Distinguish simulated installs from observed Chromium behavior and leave untested hosts unverified.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: e3d4be154749
+- Changed: see commits
+- Commits: a80769e T-1191: score anchor examples and check release fixtures against installed behavior; 4bd25b4 T-1191: record lane T-1191-t1191
+- Check: 1 #516 `python3 plugins/sdlc/scripts/reply_lint.py selftest`: pass
+- Check: 2 #518 `python3 plugins/sdlc/scripts/release-fixture-selftest.py browser`: pass
+- Check: 3 #519 `python3 plugins/sdlc/scripts/release-fixture-selftest.py archive`: pass
+- Check: 4 Factory note: check.py and talk block: pass
+- Follow-up: note: release-fixture-selftest.py is not a check.sh job builder... -> notes.md
+- Follow-up: note: browser found Playwright through the npx offline cache; hosts... -> notes.md

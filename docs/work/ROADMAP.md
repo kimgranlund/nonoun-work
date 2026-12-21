@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🟡 claimed |
-| T-1191 | [1191-sweep-s5-executable-examples](https://github.com/kimgranlund/nonoun-work/issues/526) | sdlc: S5 Check anchor examples and verify release fixtures against installed behavior | bug | L2 | P2 | none | 🟡 claimed |
 | T-1192 | [1192-sweep-s6-setup-and-preflight](https://github.com/kimgranlund/nonoun-work/issues/527) | sdlc: S6 Protect edited routes and reject incomplete Codex agent packages | bug | L2 | P2 | none | 🟡 claimed |
 | T-1193 | [1193-sweep-s7-charter-links](https://github.com/kimgranlund/nonoun-work/issues/528) | sdlc: S7 Require valid reciprocal goal links for active KPIs | bug | L1 | P2 | none | 🟡 claimed |
 | T-1195 | [1195-sweep-s9-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/530) | sdlc: S9 Honor the empty-gate override in fanout cover and settle | bug | L1 | P3 | none | 🟡 claimed |
@@ -42,7 +41,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
 | T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
 
-Closed: 1152 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1153 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -79,15 +78,14 @@ Closed: 1152 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 5
+- claimed: 4
   - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
-  - T-1191 sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (1191-sweep-s5-executable-examples), claimed by nonoun-author 2026-12-20
   - T-1192 sdlc: S6 Protect edited routes and reject incomplete Codex agent packages (1192-sweep-s6-setup-and-preflight), claimed by nonoun-author 2026-12-20
   - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links), claimed by nonoun-author 2026-12-20
   - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1152
+- done: 1153
 - dropped: 31
 
 ## Open follow-ups

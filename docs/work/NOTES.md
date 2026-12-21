@@ -1448,3 +1448,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `check.sh --changed` was not run, because editing check.sh selects all jobs and no criterion names it. The land gate runs it.
 - note: `/sdlc:open-questions` still assumes results sit in the task dir, as the builder reported. It is outside this step.
 - note: sweep lists `step-2/builder-L1.md` with `-` as its key, since a builder result has no verdict field. That is harmless noise.
+
+## T-1191: sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (2026-12-20)
+
+- note: `release-fixture-selftest.py` is not a `check.sh` job (builder disclosed); `archive` needs no browser and could be a fast job.
+- note: `browser` found Playwright through the npx offline cache; hosts without it exit 2 `UNVERIFIED`. Only Chromium 145 on this host is observed.
