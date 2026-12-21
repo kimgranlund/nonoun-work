@@ -1652,3 +1652,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20)
 
 - decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases).
+
+## T-1229: bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (2026-12-20)
+
+- note: plugins/sdlc/scripts/results.py:297 indented wordings with `fail` after a plain space, a quote, a bracket, an arrow, a semicolon or a checkbox still read as evidence (`verdict fail`, `result: "fail"`, `#2 b (fail)`, `#2 b -> fail`, `exit 1; fail`, `[ ] fail`), as do `failed` and `fails`; the builder names `verdict fail` as an accepted gap, and I did not count these against criterion 2 because none uses the `: fail` state form.
+- note: plugins/sdlc/scripts/fanout.py:1223 dependents of `checked_verdict`: `steps.py selftest` and `board.py selftest` pass; `fanout.py selftest` did not finish inside the 590 s cap and I stopped it, and `tickets.py selftest` did not run, so both are unverified here.
