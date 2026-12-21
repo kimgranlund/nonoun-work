@@ -1625,3 +1625,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/brand-design/scripts/brand_lint.py` headings now split blocks, so a compact document with one value word under each of several headings is no longer flagged; the builder disclosed it and the "unrelated sections" criterion requires it.
 - note: `mark_alpha.py` still ignores `display`/`visibility`, and the ledger still string-coerces `brand`, `created`, deferral and `move` text (builder lists both as not done; outside these criteria).
 - note: `plugins/brand-design/skills/make-brand-guidelines/assets/calibration/README.md:31` describes the plugin `scripts/` pair as two files; the audit now also needs `brand_corpus_mcp.py` beside it (true in a plugin checkout, only matters for a copied pair).
+
+## T-1225: brand-design: B3 Protect brand corpus inputs and publish only intended documents (2026-12-20)
+
+- note: `CHANGELOG.md:7-9` adds an Unreleased `### Fixed` entry although the handoff names only `plugins/brand-design/AGENTS.md` as the record and leaves release work to the plugin wave. Harmless, but the wave may want to fold it.
+- note: `redck.py deviations` printed no process deviation lines for this task dir.
+- note: the builder's stated gap stays open (not a criterion): `project` still overwrites a hand-written `.claude/skills/ask-brand/SKILL.md` or `.claude/agents/brand-liaison.md`.

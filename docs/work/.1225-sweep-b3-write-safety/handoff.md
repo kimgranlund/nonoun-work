@@ -3,7 +3,7 @@ id: T-1225
 issue: 560
 title: "brand-design: B3 Protect brand corpus inputs and publish only intended documents"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1224]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -91,3 +91,19 @@ In `plugins/brand-design/scripts/brand_stamp.py` preflight JSON and server owner
 Use disposable local corpora and inspect generated files offline. Keep the retrieval rule authoritative, manifest validation distinct from layout migration, explicit --force behavior intact and style findings advisory. Record changes under Differs from source in `plugins/brand-design/AGENTS.md`.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 250f7cb813b9
+- Changed: see commits
+- Commits: 33e2b0c T-1225: Protect brand corpus inputs and publish only intended documents; 2656add T-1225: record lane T-1225-t1225
+- Check: 1 #446 build_sitemap selftest exits 0 and both builders, the copied site builder and the baked path...: pass
+- Check: 2 #447 brand_stamp selftest exits 0 and a project stamp merges only its own server: pass
+- Check: 3 #448 brand_stamp selftest exits 0 and a package folder is written once and verified against its i...: pass
+- Check: 4 #449 guidelines_ledger selftest exits 0 and a hand-written sibling blocks both preview and apply: pass
+- Check: 5 #452 corpus_migrate selftest exits 0 and the documented export example is parsed and run through ...: pass
+- Check: 6 #455 brand_lint selftest exits 0 and incomplete input is told apart from findings and clean reviews: pass
+- Check: 7 Step 1 verification: `rg -n "xargs|--tree|00-strategy|01-foundation|03-identity"` over the three ...: pass
+- Follow-up: note: CHANGELOG.md:7-9 adds an Unreleased ### Fixed entry although the... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation lines for this... -> notes.md
+- Follow-up: note: the builder's stated gap stays open not a criterion: project still... -> notes.md
