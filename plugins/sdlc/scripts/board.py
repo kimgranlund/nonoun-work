@@ -109,15 +109,21 @@ def live_step_dirs(task: pathlib.Path):
 
 
 def cost(d: pathlib.Path, est=None) -> float:
-    """Total cost_usd under a task's records dir; when est is a list, the cost_estimated part is appended to it."""
-    total = 0.0
+    """Total cost_usd under a task's records dir, a nonempty attempt_id counted once as report.py and budget.py do
+    and a row without one kept; when est is a list, the cost_estimated part is appended to it."""
+    total, seen = 0.0, set()
     rd = order.records_dir(d)
     # step-* on purpose: superseded dirs still count toward cost.
-    for f in [rd / 'runs.jsonl', *rd.glob('step-*/runs.jsonl')]:
+    for f in [rd / 'runs.jsonl', *sorted(rd.glob('step-*/runs.jsonl'))]:
         if f.exists():
             for line in f.read_text().splitlines():
                 try:
                     rec = json.loads(line)
+                    aid = rec.get('attempt_id')
+                    if isinstance(aid, str) and aid:
+                        if aid in seen:
+                            continue
+                        seen.add(aid)
                     c = rec.get('cost_usd') or 0
                     total += c
                     if est is not None and rec.get('cost_estimated') is True:
@@ -1013,6 +1019,17 @@ def selftest() -> int:
         got = summary(sup_root)
         expect(f'summary ignores builder-L5 in a superseded dir, got {got!r}', '⚠ L5' not in got)
         expect(f'cost includes the superseded dir, got {cost(sp)}', abs(cost(sp) - 1.25) < 1e-9)
+        # 5f. A repeated attempt_id counts once (same total as report.py and budget.py); rows without one all count.
+        rep = task_dir(sup_root, 'repeated-attempt', '## Goal\nx\n')
+        (rep / 'step-1').mkdir()
+        (rep / 'runs.jsonl').write_text('{"role":"builder","cost_usd":3.5,"attempt_id":"a1"}\n'
+                                        '{"role":"planner","cost_usd":1}\n{"role":"planner","cost_usd":1,"attempt_id":""}\n')
+        (rep / 'step-1' / 'runs.jsonl').write_text('{"role":"builder","cost_usd":3.5,"attempt_id":"a1"}\n'
+                                                   '{"role":"verifier","cost_usd":2,"attempt_id":"a2"}\n')
+        (rep / 'step-1.superseded-1').mkdir()
+        (rep / 'step-1.superseded-1' / 'runs.jsonl').write_text('{"role":"builder","cost_usd":0.25}\n')
+        expect(f'repeated attempt id counts once, rows without one all count, got {cost(rep)}', abs(cost(rep) - 7.75) < 1e-9)
+        expect(f'board.cost equals budget.spend, got {cost(rep)} vs {budget.spend(rep)[0]}', abs(cost(rep) - budget.spend(rep)[0]) < 1e-9)
         only_old = task_dir(sup_root, 'only-superseded', '## Goal\nx\n')
         (order.records_dir(only_old) / 'step-1.superseded-1').mkdir(parents=True)
         (order.records_dir(only_old) / 'step-1.superseded-1' / 'handoff.md').write_text('## Step 1: x\nlevel: L1\n')
