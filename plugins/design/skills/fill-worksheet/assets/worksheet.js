@@ -489,16 +489,32 @@
       count.dataset.done = String(!!total && done === total);
     }
   }
+  // The full titles that are open: tip -> its button. Each stands beside its button, moved up as far as the window's
+  // edge needs, and shows only while that button is in view. Only hover or focus opens one, never a scroll.
+  const TIPS = new Map(), EDGE = 8;
+  const closeTip = (tip) => { TIPS.delete(tip); tip.hidden = true; };
+  const closeTips = () => [...TIPS.keys()].forEach(closeTip);
+  function placeTips() {
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+    for (const [tip, b] of TIPS) {
+      const r = b.getBoundingClientRect(), index = b.closest('.fw-index').getBoundingClientRect();
+      tip.hidden = r.bottom <= Math.max(0, index.top) || r.top >= Math.min(H, index.bottom);
+      if (tip.hidden) continue;
+      tip.style.left = r.right + 'px';
+      const box = tip.getBoundingClientRect(); // its height depends on the room right of the button
+      tip.style.left = Math.max(EDGE, Math.min(r.right, W - EDGE - box.width)) + 'px';
+      tip.style.top = Math.max(EDGE, Math.min(r.top, H - EDGE - box.height)) + 'px';
+    }
+  }
   function indexButton(rec) {
     const li = el('li'), b = el('button', 'fw-index-item'), title = el('span', 'fw-index-title', rec.label), count = el('span', 'fw-count');
     b.type = 'button'; b.dataset.record = rec.id;
     // the full title beside the button on hover and focus, only while the button cuts it off; Escape takes it away
     const tip = el('span', 'fw-index-tip', rec.label); tip.setAttribute('aria-hidden', 'true'); tip.hidden = true;
-    const untip = () => { tip.hidden = true; };
+    const untip = () => closeTip(tip);
     const tell = () => {
       if (title.scrollHeight <= title.clientHeight + 1) return;
-      const r = b.getBoundingClientRect();
-      tip.style.left = r.right + 'px'; tip.style.top = r.top + 'px'; tip.hidden = false;
+      TIPS.set(tip, b); placeTips();
     };
     b.append(title, ' ', count, tip); li.append(b);
     b.addEventListener('mouseenter', tell); b.addEventListener('focus', tell);
@@ -527,9 +543,9 @@
       nav.append(box);
     });
     if (!OPEN.size) nav.dataset.fwDecided = 'all';
-    const untip = () => nav.querySelectorAll('.fw-index-tip').forEach((t) => { t.hidden = true; });
-    nav.addEventListener('scroll', untip); window.addEventListener('scroll', untip, { passive: true });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') untip(); });
+    const onScroll = placeTips;
+    nav.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTips(); });
     return nav;
   }
 

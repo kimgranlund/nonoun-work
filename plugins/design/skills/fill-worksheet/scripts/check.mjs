@@ -770,6 +770,74 @@ const CHECKS = [
       await show.check(); const stays = await on('p0'); await b('done').click(); const chosen = await on('done') && /Decided/.test(await b('done').textContent())
       await show.uncheck(); const moved = await on('p0')
       return whole && inField && back.value === SIX && skipped && stays && chosen && moved } },
+  // issue #583: the full title of a cut index button stays readable near the window's edge and through a scroll
+  ...(() => {
+    const listed = (n, at) => (s) => { s.view = 'by-item'; s.records = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, label: i === at ? LONG : 'Harbor ' + i, group: 'Projects',
+      fields: Array.from({ length: 8 }, (_, j) => ({ id: 'q' + j, label: 'Question ' + j, kind: 'fact', input: j < 4 ? 'short' : 'long' })) })) }
+    const button = (p, id) => p.locator(`.fw-index-item[data-record="${id}"]`)
+    // what a reader sees of a button's full title once the layout is still: 'shown', or the first thing wrong
+    const seen = async (p, id) => { await frames(p); return button(p, id).evaluate((b, full) => {
+      const tip = b.querySelector('.fw-index-tip'), cut = b.querySelector('.fw-index-title')
+      if (cut.scrollHeight <= cut.clientHeight + 1) return 'not cut'
+      if (!tip.getClientRects().length) return 'hidden'
+      if (tip.textContent !== full) return 'other text'
+      const text = tip.firstChild, last = document.createRange(), all = document.createRange(), box = tip.getBoundingClientRect()
+      const from = full.lastIndexOf('the ferry terminal'); last.setStart(text, from); last.setEnd(text, full.length); all.selectNodeContents(tip)
+      const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight
+      const inside = (r) => r.width > 0 && r.top >= Math.max(0, box.top) && r.bottom <= Math.min(H, box.bottom) && r.left >= Math.max(0, box.left) && r.right <= Math.min(W, box.right)
+      const onTop = (r) => tip.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2))
+      if (![...last.getClientRects()].every(inside)) return 'last line clipped'
+      if (![...all.getClientRects()].every((r) => inside(r) && onTop(r))) return 'a line clipped or covered'
+      return box.top >= 0 && box.left >= 0 && box.bottom <= H && box.right <= W ? 'shown' : 'tip outside the window'
+    }, LONG) }
+    const topOf = (p, id) => button(p, id).evaluate((b) => b.getBoundingClientRect().top)
+    const chosen = (p) => p.locator('.fw-index-item[aria-current="true"]').evaluateAll((xs) => xs.map((x) => x.dataset.record).join())
+    const focused = (p) => p.evaluate(() => document.activeElement.dataset.record)
+    // scrolls the index and then the window by real scrolls; false when the button did not move or left the window
+    const scrolled = async (p, id, by) => { const start = await topOf(p, id)
+      await p.locator('.fw-index').evaluate((n, y) => n.scrollBy(0, y), by); await frames(p); const inner = await topOf(p, id)
+      await p.evaluate((y) => window.scrollBy(0, y), by); await frames(p); const end = await topOf(p, id)
+      return inner !== start && end >= 0 && end < 900 }
+    return [
+      { name: 'index title at viewport edge: item 15 of 18 at 1440 × 768 shows every line of its title on hover and, apart from it, on focus; Escape hides it and moves neither the focus nor the selection',
+        strict: true, expect: 'last line clipped on hover and on focus', spec: interview(listed(18, 14)),
+        control: { js: (t) => edit(t, 'Math.max(EDGE, Math.min(r.top, H - EDGE - box.height))', 'r.top') },
+        fn: async (p) => {
+          await p.setViewportSize({ width: 1440, height: 768 })
+          await button(p, 'p14').hover(); const hover = await seen(p, 'p14')
+          await p.mouse.move(0, 0); if (await seen(p, 'p14') !== 'hidden') return 'open after the pointer left'
+          await button(p, 'p14').focus(); const focus = await seen(p, 'p14')
+          if (await p.evaluate(() => scrollY)) return 'the page scrolled'
+          if (hover === focus && hover !== 'shown') return `${hover} on hover and on focus`
+          if (hover !== 'shown' || focus !== 'shown') return `${hover} on hover, ${focus} on focus`
+          await p.keyboard.press('Escape'); if (await seen(p, 'p14') !== 'hidden') return 'open after Escape'
+          return await focused(p) === 'p14' && await chosen(p) === 'p0' ? true : 'Escape moved the focus or the selection' } },
+      { name: 'index title after keyboard scroll: Tab from item 18 of 30 to 19 at 1440 × 900 keeps the focus and the whole title in view, through a further scroll too; it leaves with its button, and once dismissed it stays hidden',
+        strict: true, expect: 'title hidden after a scroll', spec: interview(listed(30, 18)),
+        control: { js: (t) => edit(t, 'const onScroll = placeTips;', 'const onScroll = closeTips;') },
+        fn: async (p) => {
+          const tab = p.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab', index = p.locator('.fw-index')
+          await p.setViewportSize({ width: 1440, height: 900 })
+          await button(p, 'p17').focus(); await frames(p); await p.keyboard.press(tab)
+          const first = await seen(p, 'p18')
+          if (await focused(p) !== 'p18') return 'Tab did not reach item 19'
+          if (first !== 'shown') return first === 'hidden' ? 'title hidden after a scroll' : first
+          if (!await scrolled(p, 'p18', 60)) return 'no further scroll'
+          const further = await seen(p, 'p18')
+          if (further !== 'shown') return further === 'hidden' ? 'title hidden after a scroll' : further + ' after a further scroll'
+          const apart = await button(p, 'p18').evaluate((b) => Math.abs(b.getBoundingClientRect().top - b.querySelector('.fw-index-tip').getBoundingClientRect().top))
+          if (apart > 1) return 'title left behind by its button'
+          // out of the index's view and back, with the focus still there
+          const y = await index.evaluate((n) => { const at = n.scrollTop; n.scrollTop = 0; return at }); await p.evaluate(() => scrollTo(0, 0))
+          const away = await seen(p, 'p18'), out = await topOf(p, 'p18') >= await index.evaluate((n) => Math.min(innerHeight, n.getBoundingClientRect().bottom))
+          if (out && away !== 'hidden') return 'title without its button'
+          await index.evaluate((n, at) => { n.scrollTop = at }, y); if (await seen(p, 'p18') !== 'shown') return 'title did not come back with its button'
+          await p.keyboard.press('Escape'); if (await seen(p, 'p18') !== 'hidden') return 'open after Escape'
+          if (!await scrolled(p, 'p18', -20)) return 'no scroll after Escape'
+          if (await seen(p, 'p18') !== 'hidden') return 'reopened after Escape'
+          return await focused(p) === 'p18' && await chosen(p) === 'p0' ? true : 'the focus or the selection moved' } },
+    ]
+  })(),
   { name: 'by-item progress counts answers to open fields per record and group, through a reload: no blank, note, held or settled answer and no record flag; the demo stays flat',
     strict: true, expect: 'overstated', spec: items(oneMore),
     control: { js: (t) => edit(t, 'showProgress(fe);', 'showProgress(p.entries);') },
