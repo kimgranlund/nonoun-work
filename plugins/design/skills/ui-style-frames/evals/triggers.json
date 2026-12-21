@@ -1,0 +1,14 @@
+{
+  "$description": "Routing cases for a portfolio series and its motion direction. Use a fresh session for each prompt.",
+  "should_trigger": [
+    "Make square portfolio tiles for these product screens. I need a still and a looping animation of each.",
+    "Turn our existing product screens and brand art into six standalone 16:9 portfolio visuals.",
+    "Compose a sequence of style frames for our launch film from the dashboard and identity kit.",
+    "How could these portfolio boards come to life in motion? Give me creative direction in prose only."
+  ],
+  "should_not_trigger": [
+    { "prompt": "Pack all our labeled components onto a single specimen sheet.", "owner": "ui-showcase-bento" },
+    { "prompt": "Compare three different approaches to the navigation and let me vote.", "owner": "explore-variants" },
+    { "prompt": "Implement keyboard interaction and animations for the dropdown in our app.", "owner": "ui-interaction-dev" }
+  ]
+}
