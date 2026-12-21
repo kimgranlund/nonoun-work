@@ -27,6 +27,9 @@ import fixture  # noqa: E402
 BRIEF_ERRORS = {'threshold-on-proposition', 'compare-incomplete', 'unpinned-model', 'ungated-role',
                 'missing-question', 'missing-assemble', 'cnl'}
 MODEL = 'example-model-2026-11-01'
+PRESELECTION = {'ref': 'eval-runs/v3/run.json', 'split': 'holdout', 'act': 0.85}
+COMPARISON = {'ref': 'eval-runs/hard-v1/comparison.md', 'cases': 'hard', 'basis': ['owner'],
+              'judges': ['agent-majority'], 'result': 'improves'}
 TARGET = (f'{sys.executable} -B adapters/fixture.py --recordings fixtures/recorded-answers.yaml '
           '--question-set {qs}')
 
@@ -72,10 +75,11 @@ class ValidateQuestionsTests(unittest.TestCase):
         folder = tempfile.mkdtemp()
         qs = template()
         qs['role'], qs['gate_ids'] = 'suggester', ['g1']
+        qs['role_evidence'] = {'g1': {'preselection': PRESELECTION}}
         path = write(folder, 'qs.yaml', qs)
         gate = {'id': 'g1', 'suite_id': 'support-team-cases', 'question_id': 'team', 'metric': 'pass_rate',
                 'slice': 'team', 'threshold': 0.9, 'min_n': 100, 'pinned_target_version': MODEL,
-                'action': 'preselect the team', 'owner': 'support-ops', 'status': 'passed'}
+                'action': 'preselect the team', 'owner': 'support-ops', 'status': 'passed', 'basis': ['owner']}
         passed = write(folder, 'passed.yaml', {'gates': [gate]})
         stale = write(folder, 'stale.yaml', {'gates': [dict(gate, pinned_target_version='example-model-2026-09-01')]})
         other = write(folder, 'other.yaml', {'gates': [dict(gate, question_id='urgency')]})
@@ -84,6 +88,105 @@ class ValidateQuestionsTests(unittest.TestCase):
             result = run(VALIDATE, path, *(['--gates', gates] if gates else []))
             self.assertEqual(result.returncode, 1, gates)
             self.assertEqual(rules(result.stdout), Counter({'ungated-role': 1}), result.stdout)
+
+    def promote(self, role, evidence=None, gate=None, **fields):
+        """Validate the template at a role, with an owner-backed gate and one role_evidence entry, each adjustable."""
+        folder = tempfile.mkdtemp()
+        qs = dict(template(), role=role, gate_ids=['team-gate'])
+        if evidence is not None:
+            qs['role_evidence'] = {'team-gate': evidence}
+        qs.update(fields)
+        record = {'id': 'team-gate', 'question_id': 'team', 'pinned_target_version': MODEL, 'status': 'passed',
+                  'basis': ['owner'], 'suite_id': 'team-cases', 'action': 'flag for review', 'metric': 'pass_rate',
+                  'slice': 'all', 'min_n': 5, 'threshold': 0.8, 'owner': 'reviewer'}
+        record.update(gate or {})
+        record = {k: v for k, v in record.items() if v is not None}
+        # No --strict: missing evidence must be an error, since validate_pipeline.py runs this script without it.
+        return run(VALIDATE, write(folder, 'q.yaml', qs), '--gates', write(folder, 'g.yaml', {'gates': [record]}))
+
+    def test_role_evidence(self):
+        suggestion, vote = {'preselection': PRESELECTION}, {'comparison': COMPARISON}
+        convention = {'basis': ['convention']}
+        passing = [
+            ('checker', dict(role='checker', gate=convention)),
+            ('log-only checker', dict(role='checker', decisions=[], gate_ids=[])),
+            ('suggester', dict(role='suggester', evidence=suggestion)),
+            ('voter', dict(role='voter', evidence=vote)),
+            ('complementary voter', dict(role='voter', evidence={'comparison': dict(COMPARISON, result='complements')})),
+        ]
+        for name, options in passing:
+            with self.subTest(name):
+                result = self.promote(**options)
+                self.assertEqual((result.returncode, rules(result.stdout)), (0, Counter()), result.stdout)
+
+        def preselection(**change):
+            return dict(role='suggester', evidence={'preselection': dict(PRESELECTION, **change)})
+
+        def comparison(**change):
+            return dict(role='voter', evidence={'comparison': dict(COMPARISON, **change)})
+
+        failing = [
+            ('convention voter', dict(role='voter', gate=convention), 'incompatible'),
+            ('convention suggester', dict(role='suggester', gate=convention), 'incompatible'),
+            ('convention with evidence', dict(role='voter', evidence=vote, gate=convention), 'incompatible'),
+            ('mixed basis', dict(role='suggester', evidence=suggestion, gate={'basis': ['owner', 'judgment']}),
+             'incompatible'),
+            ('basis omitted', dict(role='suggester', evidence=suggestion, gate={'basis': None}), 'unverified'),
+            ('no proof, suggester', dict(role='suggester'), 'unverified'),
+            ('no proof, voter', dict(role='voter'), 'unverified'),
+            ('suggestion proof for a vote', dict(role='voter', evidence=suggestion), 'unverified'),
+            ('vote proof for a suggestion', dict(role='suggester', evidence=vote), 'unverified'),
+            ('stale', dict(role='voter', evidence=vote, gate={'status': 'stale'}), 'incompatible'),
+            ('open', dict(role='voter', evidence=vote, gate={'status': 'open'}), 'unverified'),
+            ('wrong model', dict(role='suggester', evidence=suggestion,
+                                 gate={'pinned_target_version': 'example-model-2026-09-01'}), 'incompatible'),
+            ('no matching gate', dict(role='suggester', evidence=suggestion, gate={'question_id': 'urgency'}),
+             'unverified'),
+            ('empty voter', dict(role='voter', decisions=[], gate_ids=[]), 'no decision reads a question'),
+            ('empty suggester', dict(role='suggester', evidence=suggestion, decisions=[]),
+             'no decision reads a question'),
+            ('another band', preselection(act=0.7), 'incompatible'),
+            ('dev split', preselection(split='dev'), 'incompatible'),
+            ('no reference', preselection(ref=''), 'unverified'),
+            ('easy cases', comparison(cases='all'), 'incompatible'),
+            ('comparison on convention', comparison(basis=['convention']), 'incompatible'),
+            ('no better than the judges', comparison(result='neither'), 'incompatible'),
+            ('no judges', comparison(judges=[]), 'unverified'),
+        ]
+        for name, options, wording in failing:
+            with self.subTest(name):
+                result = self.promote(**options)
+                self.assertEqual((result.returncode, rules(result.stdout)), (1, Counter({'ungated-role': 1})),
+                                 result.stdout)
+                self.assertIn(wording, result.stdout)
+
+    def test_role_evidence_covers_the_margin_and_the_rival(self):
+        folder = tempfile.mkdtemp()
+        base = load(ROOT / 'fixtures' / 'needs-human.question-set.yaml')
+        decision = base['decisions'][0]
+        ids = decision['inputs'] + [decision['rival']]
+        gates = write(folder, 'g.yaml', {'gates': [
+            {'id': f'{q}-gate', 'question_id': q, 'status': 'passed', 'basis': ['owner'],
+             'pinned_target_version': base['model']} for q in ids]})
+
+        def check(margin, covered):
+            entry = {'preselection': {'ref': 'run.json', 'split': 'holdout', 'margin': margin}}
+            qs = dict(base, role='suggester', gate_ids=[f'{q}-gate' for q in covered],
+                      role_evidence={f'{q}-gate': entry for q in covered})
+            return run(VALIDATE, write(folder, 'q.yaml', qs), '--gates', gates)
+
+        self.assertEqual(check(decision['margin'], ids).returncode, 0, check(decision['margin'], ids).stdout)
+        for margin, covered in ((decision['margin'] + 0.1, ids), (decision['margin'], ids[:1])):
+            result = check(margin, covered)
+            self.assertEqual(rules(result.stdout), Counter({'ungated-role': 1}), result.stdout)
+        self.assertIn(ids[1], result.stdout)
+
+    def test_role_evidence_shape_is_checked(self):
+        for evidence in ({'preselecton': PRESELECTION}, {'preselection': dict(PRESELECTION, band=0.85)}, ['x'],
+                         {'comparison': 'yes'}):
+            with self.subTest(evidence=evidence):
+                self.assertEqual(rules(self.promote('checker', evidence).stdout), Counter({'schema': 1}))
+        self.assertEqual(rules(self.promote('checker', role_evidence=['x']).stdout), Counter({'schema': 1}))
 
     def test_moving_alias_is_not_a_pin(self):
         folder = tempfile.mkdtemp()

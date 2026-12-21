@@ -25,10 +25,11 @@ Decision:           { id, mode: threshold|compare, inputs: [question_id],
                       outcome: act|review|defer|flag }
 QuestionSet:        { id, version, model: <pinned model version>, shape,
                       questions: [], decisions: [],
-                      role: checker|suggester|voter, gate_ids: [] }
+                      role: checker|suggester|voter, gate_ids: [],
+                      role_evidence?: {gate_id → { preselection?, comparison? }} }
 ```
 
-Any key not listed is a `schema` error, so a typo such as `gateIds` cannot silently drop a field. Peer fields keep their owners' names: an option key and `concept_id` are concept ids from `context-system`'s vocabulary layer, `excludes` is that skill's `{neighbor, statement}` list copied verbatim, and `gate_ids` name `evaluation-system` gates read by `id`, `question_id`, `status` and `pinned_target_version`.
+Any key not listed is a `schema` error, so a typo such as `gateIds` cannot silently drop a field. Peer fields keep their owners' names: an option key and `concept_id` are concept ids from `context-system`'s vocabulary layer, `excludes` is that skill's `{neighbor, statement}` list copied verbatim, and `gate_ids` name `evaluation-system` gates read by `id`, `question_id`, `status`, `pinned_target_version` and `basis`.
 
 ## QuestionSet
 
@@ -44,6 +45,20 @@ One YAML file per question set: questions, bands and margins in one reviewable f
 | `decisions` | list | yes | How answers become outcomes. May be empty at Stage 0, when answers are only logged. |
 | `role` | enum | yes | `checker`, `suggester` or `voter`: the most any outcome in this set may do. |
 | `gate_ids` | list of gate ids | no | The `evaluation-system` gates that back the role. |
+| `role_evidence` | mapping | above `checker` | Per gate id, what that gate's run showed for the role. |
+
+`role_evidence` records what a Gate does not: whether the evidence fits the role. An entry is keyed by a gate id and holds `preselection` (needed by `suggester`), `comparison` (needed by `voter`) or both. The values are copied from the runs; the validator checks them as recorded and never opens `ref`.
+
+| Entry | Field | Must be |
+|---|---|---|
+| `preselection` | `ref` | Where the holdout result is: a run or report path. |
+| | `split` | `holdout`. |
+| | `act` or `margin` | The number the evidence was measured at, equal to `bands.act` (threshold mode) or `margin` (compare mode) of every decision that reads the question. |
+| `comparison` | `ref` | Where the comparison is. |
+| | `cases` | `hard`: the disputed cases a vote would settle. |
+| | `basis` | `[owner]`. |
+| | `judges` | The existing judges scored on the same cases, by name. |
+| | `result` | `improves` or `complements`. Record `neither` when it does not; that blocks the vote. |
 
 ## Question
 
@@ -121,7 +136,7 @@ Standard library plus PyYAML, Python 3.9 or later, deterministic output. Each fi
 | `threshold-on-proposition` | error | A threshold decision reads a proposition. | Use compare mode with a rival and a margin. |
 | `compare-incomplete` | error | A compare decision has no `rival` or no `margin`. | Name the rival proposition and a margin tuned on dev. |
 | `unpinned-model` | error | `model` is missing, blank or a moving alias. | Pin the exact version the adapter reports. |
-| `ungated-role` | error | `role` is above `checker` and a question a decision reads has no passed gate in `gates.yaml` among `gate_ids`, with `question_id` naming it and `pinned_target_version` equal to `model`. | Run the per-question gate, or keep the role at `checker`. |
+| `ungated-role` | error | `role` is above `checker` and no decision reads a question, or a question a decision reads (as input or `rival`) is not qualified. A question is qualified by one gate among `gate_ids` with `question_id` naming it, `status: passed`, `pinned_target_version` equal to `model`, `basis: [owner]`, and the role's `role_evidence` entry. The message says `incompatible` for evidence that contradicts the role (a stale gate, a convention basis, another band) and `unverified` for evidence nobody recorded. | Run the per-question gate and record its evidence, or keep the role at `checker`. |
 | `missing-question` | error | A decision's `inputs` or `rival` names a question the set does not define. | Correct the id or add the question. |
 | `missing-assemble` | error | A decision reads more than one input with no `assemble` validator. | Name the code validator that enforces the label grammar. |
 | `cnl` | error or warning | `lint_cnl.py` reports a finding on governed text; the message carries the lint rule and the offending field. | Rewrite the sentence to a decision-question pattern. |

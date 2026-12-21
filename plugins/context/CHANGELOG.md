@@ -4,6 +4,11 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `classify-and-resolve` `validate_pipeline.py` checks each resolver's `accepts` against the active classes and every route, the unclassified fallback included (`unknown-class`, `class-not-accepted`), and counts a passed gate only for the one class its `slice` names (`gate-scope`), so a gate on another class, on `all` or with no slice no longer permits a promotion (T-1213; #471, #472).
+- `decision-questions` `validate_questions.py` qualifies a `suggester` or `voter` only on owner-only gates with matching `role_evidence` (a holdout result at the decision's band or margin to suggest, a favorable hard-case comparison to vote), tells incompatible from unverified evidence, and rejects a promoted set whose decisions read nothing. Promoted sets must add `role_evidence` (T-1213; #473).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added
