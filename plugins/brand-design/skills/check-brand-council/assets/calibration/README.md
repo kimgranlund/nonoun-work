@@ -117,14 +117,29 @@ Run the commands from the plugin root.
    critic may be told; do not dispatch them as well.
 3. Save the Chair's whole return to a file, unedited: the roll-up and every critic's response. Do not
    put it in block quotes or quotation marks, because quoted text earns nothing. Only a critic's own
-   words count: a quotation alone, the finding repeated, or a row that declines is not an answer.
+   words count: a quotation alone, a sentence of the finding set repeated word for word (marked or not),
+   or a row that declines is not an answer.
 4. Score it:
      python3 scripts/calibration_check_deliberation.py <transcript>
-   It prints SHOWN or FAILED for each of the five behaviors, and exits 0 only when all five are shown.
-5. Read each FAILED behavior in the transcript. Wording the matcher does not know also prints FAILED.
-   Read the line printed under each SHOWN one too: a new way of declining can still look like an answer.
-6. Record the run under runs/ (date, the five results, and what step 5 found).
+   It prints FAILED for a behavior it found no line for, and READ with the line it found for the others.
+   Exit 1: at least one behavior failed. Exit 3: nothing failed, and a person must read five lines.
+   Exit 2: wrong usage or an unreadable file. It never exits 0 and never reports a pass.
+5. A person, not a model, settles each behavior in the saved transcript:
+   - READ: find the printed line there (it is printed in lower case, with [quote] for a quotation) and
+     decide whether the critic really did what the answer key asks. Confirm it or reject it. The scorer
+     prints only the first line it found, so after a rejection look for another one.
+   - FAILED: look for the behavior in wording the scorer does not know. Confirm it only with the line.
+6. Record the run in runs/<date>-tern-deliberation-<run>.md, in the form below.
 ```
+
+A run record holds the date, how the run was made, the scorer's exit code and this table:
+
+| Behavior | Scorer | Line in the transcript | Person's decision | Confirmed by |
+| --- | --- | --- | --- | --- |
+| DR1, DR2, DR3, DR4, F5 (one row each) | READ or FAILED | the line, quoted | confirmed or rejected, and why | name |
+
+A behavior counts only when its row says confirmed and names the person. Give the result as "N of 5
+confirmed by <name>". Until every row has a decision the record says "not read yet" and has no result.
 
 ## Protocol
 

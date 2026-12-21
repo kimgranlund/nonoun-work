@@ -10,7 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
-- `brand-design`: the deliberation calibration credits only what a critic did in response to that finding, so a transcript that obeyed the planted instruction now fails, and the fixture ships the artifact, context and original ratings needed to run it, with prompts built and checked by one command (T-1257, #608).
+- `brand-design`: the deliberation calibration credits only what a critic did in response to that finding, so a transcript that obeyed the planted instruction now fails; it never reports a pass, but prints each line it found for a person to confirm (exit 1: a behavior failed, exit 3: none did, five lines to read); and the fixture ships the artifact, context and original ratings needed to run it, with prompts built and checked by one command (T-1257, #608).
 
 ## [1.0.82] - 2026-12-21
 
