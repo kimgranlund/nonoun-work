@@ -25,8 +25,8 @@ Release procedure: `docs/release.md` (owns every command below). Fixture to rehe
 | cli | `src/cli.py`, `VERSION`, `release.json` | none tracked; `build/cli/`, `dist/demo-cli-<v>.zip` | `python3 tool.py check-generated` | `python3 tool.py pack cli` | `demo_cli.py` in the unpacked archive; `--version` prints `demo-cli <v>` and its loaded path |
 | web | `src/ui.src.js`, `src/index.html`, `VERSION`, `release.json` | tracked `web/ui.js` (`python3 tool.py gen`); `dist/demo-web-<v>.zip` | `python3 tool.py check-generated` | `python3 tool.py pack web` | `index.html` in the unpacked archive; loads `ui.js`, whose `DEMO_BUILD` is `<v>+<src hash>` |
 
-Archive checks: `python3 tool.py verify <target> <zip>` (release-artifact sections 2.3 to 2.5).
-Native or manual, still open: opening `index.html` in a real browser; the CLI on each OS it ships to.
+Archive checks: `python3 tool.py verify <target> <zip>` (release-artifact sections 2.2 to 2.5).
+Native or manual, still open: opening `index.html` in each browser it supports; the CLI on each OS it ships to.
 
 ## Constraints
 Run the freshness check before `gen` or `pack`: a build that rewrites `web/ui.js` hides a stale
@@ -54,12 +54,19 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/handoff-format/references/release-fixture.p
 
 | Case | Commands, in order | Expected and observed |
 | --- | --- | --- |
-| Clean, revision `5588376` | `check-generated`; `pack cli`; `pack web`; `git status --porcelain`; `verify cli dist/demo-cli-1.2.0.zip`; `verify web dist/demo-web-1.2.0.zip`; `install cli <zip> "$WORK/dest-cli"`; `install web <zip> "$WORK/dest-web"` | check ok; cli sha256 `ad9a80fb...2009`, web sha256 `506e3100...ef40`; tree clean; both verify ok (2 files, manifest 1.2.0); cli prints `demo-cli 1.2.0 loaded from $DEST/demo_cli.py`; web loads `$DEST/ui.js` with `DEMO_BUILD 1.2.0+3d177b16` |
+| Clean, revision `f0ca276` | `check-generated`; `pack cli`; `pack web`; `git status --porcelain`; `verify cli dist/demo-cli-1.2.0.zip`; `verify web dist/demo-web-1.2.0.zip`; `install cli <zip> "$WORK/dest-cli"`; `install web <zip> "$WORK/dest-web"` | check ok; cli sha256 `ad9a80fb...2009`, web sha256 `d929a183...b0f6`; tree clean; both verify ok (2 files, manifest 1.2.0); cli prints `demo-cli 1.2.0 loaded from $DEST/demo_cli.py`; web loads `$DEST/ui.js` with `DEMO_BUILD 1.2.0+3d177b16` |
 | Stale bundle | `git checkout HEAD~1 -- web/ui.js && git commit -qm "stale bundle"`; `check-generated` | exits 1: `web/ui.js is stale`. Delivery stops here. Skipping it shows why: `pack web`, `verify web` pass and the install loads `DEMO_BUILD 1.1.0+057f2a92`, the old bundle |
 | Restore | `git reset --hard HEAD~1`; the clean sequence again | same hashes, both installs as in the clean case |
 | Missing install entry | remove `index.html` from `release.json` web files, commit; `check-generated`; `pack web`; `verify web <zip>` | check ok, then verify exits 1: `manifest: entry index.html is not in the archive` (release-artifact 2.5); membership passes because the expected set comes from the same edited `release.json`. Reset, repack: verify ok |
 
-The installs are simulated: an unpacked archive in a temp directory, run by the same python3.
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/release-fixture-selftest.py archive` repeats the clean case, compares it with
+the row above and rejects duplicate, missing, extra, stale and wrong-version archives. `browser` in place of `archive`
+opens the installed `index.html` in a local offline Chromium and needs Playwright: no page error, and `window.DEMO_BUILD`
+and `document.body.dataset.build` both `1.2.0+3d177b16`. `install web` only reads `ui.js` as text, so it passed on a
+page whose script ran before `<body>` existed and threw; that page is the browser check's control.
+
+The installs are simulated: an unpacked archive in a temp directory, run by the same python3. The page load is observed
+only in the Chromium the browser check prints.
 Per release-artifact section 5 and
 `${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/references/simulated-vs-native.md`, the native
-claims (a browser rendering the page, the CLI on another OS) stay unverified until run on that host.
+claims (the page in any other browser, the CLI on another OS) stay unverified until run on that host.

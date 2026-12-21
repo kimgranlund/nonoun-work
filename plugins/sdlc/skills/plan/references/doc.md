@@ -1,6 +1,6 @@
 # Plan doc format
 
-One Markdown file, normally `.sdlc/<plan-slug>/plan-doc.md`, beside the run records it causes (attempt files, `plan-state.json`). Goals and KPIs stay in `docs/goals/` and `docs/kpi/` and are cited by id; the plan doc holds only execution. `plan_check.py plan` lints it and `plan_done.py` reads it through the same parser (`plan_doc.py`), so the two cannot disagree on what a step is.
+One Markdown file, normally `.sdlc/<plan-slug>/plan-doc.md`, beside the run records it causes (attempt files, `plan-state.<plan file name>.json`). Goals and KPIs stay in `docs/goals/` and `docs/kpi/` and are cited by id; the plan doc holds only execution. `plan_check.py plan` lints it and `plan_done.py` reads it through the same parser (`plan_doc.py`), so the two cannot disagree on what a step is.
 
 ## Front matter
 
