@@ -3,7 +3,7 @@ id: T-1190
 issue: 525
 title: "sdlc: S4 Validate full handoffs and resolve task paths for ask and dig"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -79,3 +79,17 @@ For #517 add `dig` to `plugins/sdlc/scripts/task_paths.py` using the same roots.
 Reuse existing layout and ordering rules. Keep blockers semantics, legacy in-place records, text questions and one-line clarify modes. Use local disposable fixtures only and never launch a role during verification.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: abaeff4b1be8
+- Changed: see commits
+- Commits: fd9a51e T-1190: validate full clarify handoffs and resolve task paths for ask and dig; 83490fb T-1190: record lane T-1190-t1190
+- Check: 1 #505 `python3 plugins/sdlc/scripts/plan_check.py selftest` exits 0, each missing or empty field a...: pass
+- Check: 2 #507 `python3 plugins/sdlc/scripts/task_paths.py selftest ask` exits 0, default and custom fixtur...: pass
+- Check: 3 #517 `python3 plugins/sdlc/scripts/task_paths.py selftest dig` exits 0, with default and custom r...: pass
+- Check: 4 Factory note: sweep and dig write nothing: pass
+- Check: 5 Factory note: check.py, prompt_lint.py and check_select.py selftest exit 0: pass
+- Follow-up: note: check.sh --changed was not run, because editing check.sh selects... -> notes.md
+- Follow-up: note: /sdlc:open-questions still assumes results sit in the task dir, as... -> notes.md
+- Follow-up: note: sweep lists step-2/builder-L1.md with - as its key, since a builder... -> notes.md

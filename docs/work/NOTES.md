@@ -1442,3 +1442,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/fleet_doctor.py findings now record only the program name in `cmd` (and the ci query gains an end date); beyond the plan and the live GitHub query form is unchecked, as the builder said.
 - note: the new #510 `created=<start>..<end>` query was exercised only through a stubbed gh, not live GitHub (not contacted by instruction).
+
+## T-1190: sdlc: S4 Validate full handoffs and resolve task paths for ask and dig (2026-12-20)
+
+- note: `check.sh --changed` was not run, because editing check.sh selects all jobs and no criterion names it. The land gate runs it.
+- note: `/sdlc:open-questions` still assumes results sit in the task dir, as the builder reported. It is outside this step.
+- note: sweep lists `step-2/builder-L1.md` with `-` as its key, since a builder result has no verdict field. That is harmless noise.
