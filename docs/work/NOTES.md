@@ -1485,3 +1485,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: validate_cross_harness.py `parse_frontmatter` keeps an inline comment on `disable-model-invocation: true # note`, so the Claude side can misread it. The builder reported this and left it out of scope.
 - note: running the validator on the other plugins still prints errors (the Claude-only token in brand-design, design and sdlc, and the sdlc hooks parity error). None concerns policy or agents, so I judged them pre-existing and did not re-diff them against the base.
+
+## T-1219: dev-tools: D3 Verify cloud setup dependencies and portable skill links (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` line, and no `(red)` criteria exist.
+- note: the solo report's stated limits stand: no real `npm ci`, Chromium launch or root `--with-deps` branch was run, which the ticket forbids. The tests use real node with a fake `playwright` package and logging npm and npx stubs; the plan named a node stub, but real node is a stronger check of the dependency probe.
+- note: `scripts/test_templates.py` is not wired into `check.sh`; the plan did not require it.
