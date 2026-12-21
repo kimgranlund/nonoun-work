@@ -3,7 +3,7 @@ id: T-1221
 issue: 556
 title: "dev-tools: D5 Check browser extension crop edges and every clipboard measurement"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -66,3 +66,14 @@ Run `node --test --test-name-pattern=summary plugins/dev-tools/skills/browser-ex
 Keep the example extension unchanged. Use the same validators in the verifier and offline tests. Exercise no live browser, clipboard or network in the tests. Predicate checks supply no native permission evidence.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ccf1edd6ff33
+- Changed: see commits
+- Commits: b251c74 T-1221: browser-extension-verify checks crop edges and every clipboard measurement; 8290d2f T-1221: record lane T-1221-t1221
+- Check: 1 #480 crop check: pass
+- Check: 2 #481 summary check: pass
+- Follow-up: decide: CHANGELOG.md Unreleased, Fixed entry: note: the entry says the... -> notes.md
+- Follow-up: decide: Real browser: node... -> notes.md
+- Follow-up: decide: The redck.py deviations run printed no process deviation line. -> notes.md

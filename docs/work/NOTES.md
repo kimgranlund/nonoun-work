@@ -1491,3 +1491,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `redck.py deviations` printed no `process deviation:` line, and no `(red)` criteria exist.
 - note: the solo report's stated limits stand: no real `npm ci`, Chromium launch or root `--with-deps` branch was run, which the ticket forbids. The tests use real node with a fake `playwright` package and logging npm and npx stubs; the plan named a node stub, but real node is a stronger check of the dependency probe.
 - note: `scripts/test_templates.py` is not wired into `check.sh`; the plan did not require it.
+
+## T-1221: dev-tools: D5 Check browser extension crop edges and every clipboard measurement (2026-12-20)
+
+- decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale.
+- decide: Real browser: `node plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs ../native-dom-charts` ran headless in Playwright 1.63 Chromium 153 in 3.8s and printed `result: pass`. A real valid export is still accepted by the stricter edge check: measuredCrop and download were `ok` at 1x (120x60) and 2x (240x120), clipboardPregranted was `ok` with bitmap and scale matching, the DPR control still showed the devicePixelRatio crop wrong at 1x bitmap, and the denial sentinel passed. The native permission prompt and the toolbar click remain unverified, as the script itself states.
+- decide: The `redck.py deviations` run printed no process deviation line.
