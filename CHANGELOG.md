@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `dev-tools`: `browser-extension-verify` now rejects a displaced export and a wrong clipboard summary: the crop verdict compares every pixel of the target out to all four edges, with one pixel of rounding allowed only where the scale is fractional, and the clipboard verdict checks the bitmap width and height and the x and y scales against the measured ones. Both live in `scripts/export-checks.mjs` with an offline test (T-1221, #480, #481).
+
 ## [1.0.73] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
