@@ -1,6 +1,6 @@
 {
   "name": "design",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "UI construction, UI geometry, UI colors, UI materials, content, interactions, UI kits, variant exploration, fill-in worksheets, ship digests, bento showcases, portfolio style frames, inspector jigs, component variants, wireframe review, design critique, twelve designer agents and five data-visualization director agents (Claude Code only).",
   "author": {
     "name": "Kim Granlund"

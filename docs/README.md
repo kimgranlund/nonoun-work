@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.82](reports/2026-12-21-release-1-0-82.md): worksheets for interviews; short and long answers, visible length limits, optional record actions and a by-item view with progress; the new `ui-style-frames` skill; `design` 0.19.0.
 - [Release 1.0.81](reports/2026-12-21-release-1-0-81.md): one context follow-up; the decision-questions growth guide asks for a promotion run the evaluator can pass; `context` 0.13.0.
 - [Release 1.0.80](reports/2026-12-21-release-1-0-80.md): two brand-design follow-ups; every copy of the evidence rules agrees, and a project stamp keeps handwritten skills and agents; `brand-design` 0.20.0.
 - [Release 1.0.79](reports/2026-12-20-release-1-0-79.md): three design follow-ups; increased contrast holds on P3 screens, kits for one framework pass their own commands, and the browser suite runs the newer checks; `design` 0.18.0.

@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.82] - 2026-12-21
+
+Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)
+
+Marketplace release: `design` 0.19.0; `sdlc` 1.15.0, `context` 0.13.0, `dev-tools` 0.7.0, `brand-design` 0.20.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Worksheets now suit interviews: a field asks for a short or a long answer, its length limit shows beside the label, whole-record actions are optional, and a by-item view shows progress per record and group (T-1243, T-1244). The new `ui-style-frames` skill composes portfolio frames and square tiles.
+
 ## [1.0.81] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-81.md](docs/reports/2026-12-21-release-1-0-81.md)

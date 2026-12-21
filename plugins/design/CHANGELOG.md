@@ -4,8 +4,11 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-21
+
 ### Added
 
+- New skill `ui-style-frames`: composes portfolio frames, still and animated square tiles, and motion direction from existing UI and brand artwork, with Element Capture, Maison and NOISE as reference sets.
 - `fill-worksheet`: a field's `input` (`short` or `long`) sets the size of its editor apart from its kind, and `placeholder` puts a hint in it. A long answer grows to show all its text, and a text with line breaks keeps them in a one-line field; without the options the editors stay as they were (T-1243, #578).
 - `fill-worksheet`: a record with `flags: false` has no whole-record controls. Feedback saved on it earlier stays in the draft, is named on the record and is not copied (T-1244, #580).
 - `fill-worksheet`: `view: "by-item"` shows one record at a time beside an index that lists the records under their `group`, with the open fields answered per record and per group. Short fields share a row, and the flat page stays the default (T-1244, #581).
