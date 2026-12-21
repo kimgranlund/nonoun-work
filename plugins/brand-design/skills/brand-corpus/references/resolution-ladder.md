@@ -40,6 +40,14 @@ part only:
   `04-expression--tokens.css`), plus `01-foundation/tokens.json`. It returns the first one found.
 - Private layers are never served, and no tool says that one was skipped.
 
+**"Not configured" is not an empty brand.** That error means the server searched no corpus, so it says
+nothing about the brand. It is the normal answer in Codex until the project is bound, because the
+plugin's server starts in the plugin's folder and cannot learn which project is open. Go to rung 2: look
+in the open project for the folder that holds `00-meta/corpus.json` or `00-meta--corpus.json` (often
+`brand/`), read it directly, and pass on the setup step from the answer ([mcp-wiring.md](mcp-wiring.md)
+§ Codex). An answer with a `Binding:` line comes from an explicit override: confirm that its corpus
+belongs to the open project before using it, and otherwise use rung 2.
+
 So query tokens on their own call, never infer them from the document list. After a miss, look for
 the file at rung 2 when a filesystem is available, or ask where it lives. If neither settles it,
 report "not found at the paths searched", not "missing".

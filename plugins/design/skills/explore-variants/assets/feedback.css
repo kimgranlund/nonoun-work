@@ -57,10 +57,22 @@
 .fb-cmp-head h2 { margin: 0; font-size: 17px; }
 .fb-cmp-head label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fb-muted, var(--muted)); }
 .fb-cmp-head select { font: inherit; font-size: 13px; line-height: 28px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+/* Header controls, ui-geometry standard at 13px: an 18px slot between two 5px insets is 28px high, text starts at two
+   insets. A dropdown's caret and its end padding both come from --fb-caret-inset, so they move together. In WebKit a long value
+   widens the header's scroll area unless the select hides its overflow. */
+.fb-cmp-head { --fb-slot: 18px; --fb-inset: 5px; --fb-control: calc(var(--fb-slot) + 2 * var(--fb-inset)); --fb-text-edge: calc(2 * var(--fb-inset)); }
+.fb-cmp-head button { line-height: var(--fb-control); padding-inline: var(--fb-text-edge); }
+.fb-cmp-tools label { min-width: 0; max-width: 100%; }
+.fb-cmp-select { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.fb-cmp-select select { appearance: none; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; height: var(--fb-control); line-height: var(--fb-slot); overflow: hidden; text-overflow: ellipsis; padding: 0; padding-inline-start: var(--fb-text-edge); padding-inline-end: calc(var(--fb-caret-inset, var(--fb-inset)) + var(--fb-slot) + var(--fb-inset)); }
+.fb-cmp-select svg { position: absolute; pointer-events: none; inset-block-start: var(--fb-inset); inset-inline-end: var(--fb-caret-inset, var(--fb-inset)); width: var(--fb-slot); height: var(--fb-slot); color: var(--fb-ink, var(--ink)); }
+/* [disabled], not :disabled: WebKit keeps the old caret when a select is disabled after the dialog opens. */
+.fb-cmp-select select[disabled] + svg { opacity: 0.5; }
+@media (forced-colors: active) { .fb-cmp-select select { appearance: auto; padding-inline-end: var(--fb-inset); } .fb-cmp-select svg { display: none; } }
 .fb-cmp-head input[type=range] { width: 140px; accent-color: var(--fb-focus, var(--focus)); }
 .fb-cmp-controls { display: contents; }
 .fb-cmp-group { display: inline-flex; gap: 4px; }
-.fb-cmp-head .fb-cmp-close { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; }
+.fb-cmp-head .fb-cmp-close { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: var(--fb-control); height: var(--fb-control); padding: 0; }
 .fb-cmp-count { margin: 0; max-width: none; padding: 0 16px 8px; font-size: 13px; color: var(--fb-muted, var(--muted)); }
 .fb-cmp-track { display: flex; align-items: flex-start; gap: 16px; overflow: auto; padding: 4px 16px 16px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; overscroll-behavior: contain; }
 .fb-cmp-card { flex: 0 0 auto; display: grid; gap: 8px; max-width: calc(100vw - 64px); scroll-snap-align: start; }
