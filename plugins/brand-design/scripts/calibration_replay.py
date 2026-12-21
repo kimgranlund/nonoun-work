@@ -254,7 +254,7 @@ ASSET_OK = "guidelines-walkthrough: OK"
 def _asset_tree(root, layout):
     """A disposable copy of the asset (replay.py + ledger) under `root`, laid out like the plugin
     (`skills/make-brand-guidelines/assets/calibration`), with the tools in `layout`: "scripts" (the
-    plugin's two scripts), "bin" (shims for the stamped pair, over a poisoned scripts/ so only bin can
+    plugin's two scripts and the sibling the audit loads), "bin" (shims for the stamped pair, over a poisoned scripts/ so only bin can
     win), or "none". Returns the path of the copied replay.py. Simulated: no real stamp is built."""
     cal = os.path.join(root, "skills", "make-brand-guidelines", "assets", "calibration")
     os.makedirs(cal)
@@ -263,7 +263,7 @@ def _asset_tree(root, layout):
     scripts = os.path.join(root, "scripts")
     if layout == "scripts":
         os.makedirs(scripts)
-        for n in ("guidelines_ledger.py", "corpus_provenance.py"):
+        for n in ("guidelines_ledger.py", "corpus_provenance.py", "brand_corpus_mcp.py"):
             shutil.copy(os.path.join(HERE, n), scripts)
     elif layout == "bin":
         os.makedirs(scripts)

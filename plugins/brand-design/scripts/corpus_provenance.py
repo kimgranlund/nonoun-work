@@ -16,6 +16,7 @@ Usage:
 Stdlib only; Python 3.8+. Detects both conventions — flat (NN-layer--name.md) and folder (NN-layer/name.md) —
 and resolves a `sources:` ref across the two (a flat-style ref still resolves in a folder corpus, and back).
 """
+import importlib.util
 import os
 import re
 import sys
@@ -45,31 +46,18 @@ def _layer_of(rel):
     return seg if seg in LAYERS else None
 
 
-def _frontmatter(full):
-    try:
-        head = open(full, encoding="utf-8", errors="replace").read(8000)
-    except OSError:
-        return None
-    if not head.startswith("---"):
-        return None
-    end = head.find("\n---", 3)
-    return head[3:end] if end != -1 else None
+def _load_mcp():
+    """Load the sibling brand_corpus_mcp.py by path (works under `python3 -I`, which drops the script dir)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_corpus_mcp.py")
+    spec = importlib.util.spec_from_file_location("brand_corpus_mcp", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def _provenance(fm):
-    """(contributors:list[str], sources:list[str]) from a frontmatter block — the same tolerant parse
-    the brand-corpus MCP uses, no yaml dependency."""
-    if not fm:
-        return [], []
-    who = [w.strip() for w in re.findall(r'who:\s*["\']?([^"\',}\n]+)', fm) if w.strip()]
-    inline = re.search(r'sources:\s*\[([^\]]*)\]', fm)
-    if inline:
-        src = [s.strip().strip('"\'') for s in inline.group(1).split(",") if s.strip()]
-    else:
-        block = re.search(r'sources:\s*\n((?:[ \t]*-[ \t]*.+\n?)+)', fm)
-        src = ([re.sub(r'^[ \t]*-[ \t]*', '', ln).strip().strip('"\'')
-                for ln in block.group(1).splitlines() if ln.strip()] if block else [])
-    return who, [s for s in src if s]
+# The frontmatter parse has one home, the corpus MCP server (a single file that ships into stamped artifacts), so
+# this audit and the server's document listing read the same `contributors` and `sources`.
+_provenance = _load_mcp()._provenance
 
 
 def _resolve_source(root, ref):
@@ -94,7 +82,7 @@ def _resolve_source(root, ref):
 def audit(root, out=print):
     hard, warn = [], []
     for rel in _docs(root):
-        who, srcs = _provenance(_frontmatter(os.path.join(root, rel)))
+        who, srcs = _provenance(os.path.join(root, rel))
         layer = _layer_of(rel)
         for ref in srcs:
             exists, under = _resolve_source(root, ref)
@@ -139,6 +127,23 @@ def selftest():
         open(broken, "w").write('---\nsources: [00-sources/missing.md]\n---\n# Broken\n')
         expect(audit(d, out=lambda *_: None) == 1, "a dangling source ref was not failed")
         os.remove(broken)
+        # a broken trace is found whatever the header holds beside it: a `resources` field, a nested `sources`,
+        # or more text than a fixed-size read would take; inline and block lists alike
+        missing = "00-sources/missing.md"
+        for form in (f"sources: [{missing}]\n", f"sources:\n  - {missing}\n"):
+            for before in ("", "resources: [00-sources/interview.md]\n", "meta:\n  sources: [00-sources/interview.md]\n",
+                           "description: " + "a" * 8000 + "\n"):
+                with open(broken, "w") as fh:
+                    fh.write(f"---\n{before}{form}---\n# Broken\n")
+                said = []
+                rc = audit(d, out=said.append)
+                expect(rc == 1 and any("broken.md" in x and missing in x for x in said),
+                       f"a missing source after {before[:30]!r} in the form {form!r} was not failed: {said}")
+        # other fields are not sources: a missing `resources` or nested ref is no trace
+        with open(broken, "w") as fh:
+            fh.write(f"---\nresources: [{missing}]\nmeta:\n  sources: [{missing}]\n---\n# Not a trace\n")
+        expect(audit(d, out=lambda *_: None) == 0, "a `resources` or nested `sources` field was read as a source trace")
+        os.remove(broken)
         # missing attribution on a 01 doc → advisory WARN, still exit 0
         noattr = os.path.join(d, "01-foundation", "noattr.md")
         open(noattr, "w").write("# no frontmatter at all\n")
@@ -151,6 +156,17 @@ def selftest():
             '---\ncontributors:\n  - {who: "X", role: author, date: 2026-06-20}\n'
             'sources: [00-sources--interview.md]\n---\n# X\n')
         expect(audit(d, out=lambda *_: None) == 0, "a cross-convention (flat-style) source ref did not resolve")
+        # and back: a folder-style source ref resolves to the flat file
+        flat = os.path.join(d, "flat")
+        os.makedirs(flat)
+        for name, body in (("00-sources--call.md", "# Call\n"),
+                           ("03-identity--logo.md", "---\nsources:\n  - 00-sources/call.md\n---\n# Logo\n")):
+            with open(os.path.join(flat, name), "w") as fh:
+                fh.write(body)
+        said = []
+        expect(audit(flat, out=said.append) == 0 and not any("WARN" in x for x in said),
+               f"a folder-style source ref did not resolve in a flat corpus: {said}")
+        shutil.rmtree(flat)
         # a source ref outside 00-sources → advisory WARN (not a hard fail)
         open(os.path.join(d, "01-foundation", "wronglayer.md"), "w").write(
             '---\ncontributors:\n  - {who: "Y", role: author, date: 2026-06-20}\n'
@@ -170,7 +186,8 @@ def selftest():
         for m in fails:
             sys.stderr.write(f"  - {m}\n")
         return 1
-    print("corpus-provenance selftest: OK (clean passes; a dangling source ref FAILs; missing attribution + "
+    print("corpus-provenance selftest: OK (clean passes; a dangling source ref FAILs, also beside a `resources` "
+          "field, a nested `sources` or a long header, in inline and block lists; missing attribution + "
           "out-of-layer refs WARN but pass; flat⟷folder refs resolve; a traversal ref is a broken trace)")
     return 0
 

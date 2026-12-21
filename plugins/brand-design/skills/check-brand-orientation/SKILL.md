@@ -26,6 +26,8 @@ Optional focus: `$ARGUMENTS`
    layout → Claude Project knowledge, queried fresh, never from memory) — strategy docs,
    positioning, the Foundation Canon, expression system, voice guidance, tokens, prior identity
    work. List what's found by pipeline stage (`research → strategy → expression → stewardship`).
+   Look up tokens on their own (`get_brand_tokens`): the document list holds prose only. A miss
+   covers only the paths it names, so check the filesystem or ask before listing tokens as Missing.
 2. **Read the state.** Using the `brand-methodology-rules` skill as the yardstick, assess the
    corpus on three axes:
    - **Working** — solid, grounded, load-bearing.
