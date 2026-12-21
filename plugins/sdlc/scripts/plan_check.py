@@ -244,7 +244,12 @@ UNIT = {'s': 1, 'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1, 'm': 60, 'min': 
 # A fixed-interval prompt that watches running work: the role's completion notification is the wake, not a clock. The subject
 # decides (a lane, a role or sub-agent, a driver action), never a status word, so a check of an outside review status passes.
 STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(lanes?|solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?|sub-?agents?|roles?|'
-                            r'land(?:s|ed|ing)?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
+                            r'land(?:s|ed|ing(?!\s+pages?\b))?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
+# A subject alone is not polling (`Review the landing page copy`, `Summarize new builder job listings`): the prompt also has to
+# check, watch or ask the state of that work. The lint fires only when both match.
+POLL_CUE_RE = re.compile(r'(?i)(?<![\w-])(check(?:s|ed|ing)?|poll(?:s|ed|ing)?|watch(?:es|ed|ing)?|monitor(?:s|ed|ing)?|status|statuses|'
+                         r'wait(?:s|ed|ing)?|running|active|in-flight|progress|finish(?:es|ed)?|complete[sd]?|pending|remain(?:s|ed|ing)?|'
+                         r'alive|stuck|health)(?![\w-])')
 
 
 def parse_loop(text):
@@ -273,7 +278,7 @@ def check_loop(text):
     if not prompt.strip():
         fails.append(('prompt-empty', 'the loop prompt is empty'))
     if secs is not None:
-        if STATUS_LOOP_RE.search(prompt):
+        if STATUS_LOOP_RE.search(prompt) and POLL_CUE_RE.search(prompt):
             fails.append(('status-polls-running-work', f'a fixed-interval loop over running work (`{STATUS_LOOP_RE.search(prompt).group(0)}`) wakes on a clock: '
                           'end the turn and let the role\'s completion notification wake you; for a plan doc use the driver '
                           'turn in skills/run-plan/SKILL.md (run plan_done.py, dispatch in the background, end the turn)'))
@@ -2063,6 +2068,11 @@ def _selftest():
         expect(f'plan: #503 loop: "{p[9:35]}" with no interval passes', not check_loop(p.replace(' 1h', ''))[0])
     expect('plan: #503 loop: a fixed-interval check on a running verifier is flagged',
            [r for r, _ in check_loop(f'/loop 20m check whether the verifier finished{tail}it reports')[0]] == ['status-polls-running-work'])
+    # T-1232 (#567): a prompt that only names a role or a lane, and polls nothing, passes
+    for p in (f'/loop 1h Review the landing page copy{tail}it ships', f'/loop 1h Summarize new builder job listings{tail}the list is empty'):
+        expect(f'plan: #567 loop: "{p[9:40]}" at 1h passes', check_loop(p) == ([], []))
+    expect('plan: #567 loop: polling the landing of lanes is still flagged',
+           [r for r, _ in check_loop(f'/loop 1h Check whether the lanes landed{tail}none remain')[0]] == ['status-polls-running-work'])
     expect('loop: "upland" is not a status word', not check_loop('/loop 1h rotate logs on the upland host; stop when done')[0])
     with tempfile.TemporaryDirectory() as d:
         root = os.path.join(d, '.sdlc')
