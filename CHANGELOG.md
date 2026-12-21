@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `docs_check.py` G-3 now requires an active KPI's `goals:` to be a whole list of one or more `G-NNN` ids and each named goal to list the KPI back in `kpis:`; an empty list, a malformed entry or a one-way link is an error at the KPI file (T-1193, #528, #506).
 - `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
 - `sdlc`: `lanes.py finish` now runs the T-0872 conflict-marker guard on a ticketed lane too: a marker in the staged change stops the commit step, and a marker added by any commit in `<into>..<branch>` (a merge of main resolved with markers included) stops the land step, with nothing committed or merged (T-1186, #521).
 
