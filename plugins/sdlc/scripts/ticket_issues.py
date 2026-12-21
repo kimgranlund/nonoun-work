@@ -375,6 +375,17 @@ if arm and ((arm['on'] == 'issue-get' and method == 'GET' and m)
         if arm['do'] == 'edit':
             issues[0]['body'] += arm['text']
             save('issues.json', issues)
+        elif arm['do'] == 'refuse':  # T-1184: a refused POST; with peer, another worktree swaps the local ref first
+            if arm.get('peer'):
+                import subprocess
+                genv = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+                g = ['git', '-C', arm['peer']]
+                subprocess.run(g + ['update-ref', '-d', body['ref']], env=genv, check=True)
+                blob = subprocess.run(g + ['hash-object', '-w', '--stdin'], env=genv, input='worker B\n',
+                                      capture_output=True, text=True, check=True).stdout.strip()
+                subprocess.run(g + ['update-ref', body['ref'], blob, ''], env=genv, check=True)
+                save('peer-blob', blob)
+            die('gh: refused (HTTP 403)')
         else:
             save('fail-issue-get', 1)
 if m and method == 'GET' and os.path.exists(os.path.join(d, 'fail-issue-get')):
@@ -433,6 +444,39 @@ else:
     die('fake gh: unexpected ' + ' '.join(a), 3)
 '''
 
+# T-1184: reference-transaction hooks for the close cases (@DATA@ is the fake gh dir, @PEER@ the peer worktree).
+# PEER_HOOK: right after a delete of refs/sdlc/ids/T-0002 commits, the peer worktree reserves it (create only).
+PEER_HOOK = r'''import os, subprocess, sys
+from pathlib import Path
+d, ref = Path(r'@DATA@'), 'refs/sdlc/ids/T-0002'
+lines = sys.stdin.read().splitlines()
+if sys.argv[1] == 'committed':
+    for line in lines:
+        old, new, key = line.split()
+        if key != ref or new.strip('0'):
+            continue
+        with (d / 'events').open('a') as f:
+            print('deleted', old, file=f)
+        if not (d / 'reacquired').exists():
+            env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+            peer = ['git', '-C', r'@PEER@']
+            blob = subprocess.run(peer + ['hash-object', '-w', '--stdin'], env=env, input='worker B\n',
+                                  capture_output=True, text=True, check=True).stdout.strip()
+            (d / 'reacquired').write_text(blob)
+            subprocess.run(peer + ['update-ref', ref, blob, ''], env=env, check=True)
+'''
+# REFUSE_HOOK: while a refuse-delete file exists, every delete of refs/sdlc/ids/T-0002 fails (prepared, exit 1).
+REFUSE_HOOK = r'''import sys
+from pathlib import Path
+d, ref = Path(r'@DATA@'), 'refs/sdlc/ids/T-0002'
+rows = [ln.split() for ln in sys.stdin.read().splitlines()]
+if sys.argv[1] == 'prepared' and (d / 'refuse-delete').exists() and any(
+        k == ref and not new.strip('0') for _, new, k in rows):
+    with (d / 'events').open('a') as f:
+        print('refused', file=f)
+    sys.exit(1)
+'''
+
 # Observed red: (name, file, live text, mutated text). The ticket_issues.py texts are built from two parts so this
 # table never holds the live text it replaces.
 MUTANTS = [
@@ -452,12 +496,17 @@ MUTANTS = [
      'if False:  # final read disabled'),
     ('cloud-refuse', 'ticket_issues.py', "if method != 'GET' and os.path.exists(os.path.join(d, " + "'cloud')):",
      "if False:"),
+    ('close-peer-reacquire', 'tickets.py', "p = git('update-ref', '-d', ref, " + "oid)",
+     "p = git('update-ref', '-d', ref)"),  # T-1184: a delete by name drops the peer's replacement
+    ('close-release-fail', 'tickets.py', 'if left:  # T-1184: advance only ' + 'after a confirmed release',
+     'if False:  # advance after a failed release'),
 ]
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
          'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
-         'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit')
+         'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit',
+         'close-peer-reacquire', 'close-release-fail')
 
 
 def run_cases(here, emit):
@@ -1185,6 +1234,98 @@ def run_cases(here, emit):
             need(rmap.get(other) == 'another-worker' and 'refs/sdlc/ids/T-0003' in rmap
                  and 'refs/sdlc/claims/T-0001' not in rmap, rmap)
         case('close-reservation-edit', c_close_reservation_edit)
+
+        def peer_lane(name, hook=None):
+            """T-1184: a claimed T-0001 with a follow-up, a peer worktree of the same repo, an optional
+            reference-transaction hook, and the close digest: (root, run, rows, gh dir, handoff, peer, git, digest)."""
+            P, tp, prows, pdir, h = plan_side(name, follow='Split the plan loader in two')
+            peer = tmp / (name + '-peer')
+
+            def g(*a):
+                return subprocess.run(['git', *a], cwd=str(P.parent), env=env, capture_output=True, text=True)
+            g('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'base', '--allow-empty')
+            need(g('worktree', 'add', '--quiet', '--detach', str(peer), 'HEAD').returncode == 0, 'worktree add')
+            if hook:
+                hooks = tmp / (name + '-hooks')
+                hooks.mkdir()
+                f = hooks / 'reference-transaction'
+                f.write_text(f'#!{sys.executable}\n' + hook.replace('@DATA@', str(pdir)).replace('@PEER@', str(peer)))
+                f.chmod(0o755)
+                g('config', 'core.hooksPath', str(hooks))
+            rc, out, err = tp(P, 'close', h.parent.name, '--dry-run', '--reason', 'selftest work finished here')
+            need(rc == 0 and out.strip().splitlines()[-1].startswith('expect '), ('dry run', rc, out, err))
+            (pdir / 'calls.log').write_text('')
+            return P, tp, prows, pdir, h, peer, g, out.strip().splitlines()[-1].split(' ', 1)[1]
+
+        def close_with(tp, P, h, digest, pdir, arm=None):
+            if arm:
+                (pdir / 'arm.json').write_text(json.dumps(arm))
+            try:
+                return tp(P, 'close', h.parent.name, '--reason', 'selftest work finished here', '--ticket', '1',
+                          '--expect', digest)
+            finally:
+                (pdir / 'arm.json').unlink(missing_ok=True)
+
+        def parent_kept(prows, pdir):
+            bad = [c for c in writes(pdir) if '/issues' in c[c.index('-X') + 2]]
+            need(not bad, ('a parent PATCH or child issue POST ran', bad))
+            rows = prows()
+            need(len(rows) == 1 and rows[0]['state'] == 'open' and 'status:claimed' in label_names(rows[0])
+                 and '\n## Outcome' not in rows[0]['body'], ('the parent changed', rows))
+            need('refs/sdlc/claims/T-0001' in json.loads((pdir / 'refs.json').read_text()), 'the claim ref went')
+
+        def c_close_peer_reacquire():  # T-1184: a failed close never deletes a replacement another worktree made
+            ref = 'refs/sdlc/ids/T-0002'
+            # the issue's interleaving: the peer reacquires right after close's one local delete commits
+            P, tp, prows, pdir, h, peer, g, digest = peer_lane('pa', PEER_HOOK)
+            rc, out, err = close_with(tp, P, h, digest, pdir, {'on': 'ids-post', 'do': 'refuse'})
+            need(rc == 1 and 'refused (HTTP 403)' in err and 'left open and claimed' in err, (rc, out, err))
+            parent_kept(prows, pdir)
+            events = (pdir / 'events').read_text().splitlines()
+            blob = (pdir / 'reacquired').read_text()
+            got = g('rev-parse', '--verify', '-q', ref).stdout.strip()
+            need(len(events) == 1 and got == blob, ('deletions', events, 'peer wrote', blob, 'ref holds', got))
+            # the ref swapped to the peer's object before close releases it: a delete by name would drop the peer's
+            P, tp, prows, pdir, h, peer, g, digest = peer_lane('pb')
+            rc, out, err = close_with(tp, P, h, digest, pdir, {'on': 'ids-post', 'do': 'refuse', 'peer': str(peer)})
+            need(rc == 1 and 'refused (HTTP 403)' in err, (rc, out, err))
+            parent_kept(prows, pdir)
+            blob = json.loads((pdir / 'peer-blob').read_text())
+            got = g('rev-parse', '--verify', '-q', ref).stdout.strip()
+            need(got == blob, ('peer wrote', blob, 'ref holds', got or 'missing'))
+        case('close-peer-reacquire', c_close_peer_reacquire)
+
+        def c_close_release_fail():  # T-1184: a failed local release on a collision stops before the next id
+            ref = 'refs/sdlc/ids/T-0002'
+            P, tp, prows, pdir, h, peer, g, digest = peer_lane('rf', REFUSE_HOOK)
+            held = json.loads((pdir / 'refs.json').read_text())
+            held[ref] = 'another-worker'  # the next remote id is a peer's: close collides on it
+            (pdir / 'refs.json').write_text(json.dumps(held))
+            (pdir / 'refuse-delete').touch()
+            rc, out, err = close_with(tp, P, h, digest, pdir)
+            oid = g('rev-parse', '--verify', '-q', ref).stdout.strip()
+            need(rc == 1 and oid and f'git update-ref -d {ref} {oid}' in err and f'git rev-parse {ref}' in err
+                 and 'before reserving another id' in err and 'left open and claimed' in err, (rc, out, err))
+            parent_kept(prows, pdir)
+            rmap = json.loads((pdir / 'refs.json').read_text())
+            need(rmap.get(ref) == 'another-worker' and 'refs/sdlc/ids/T-0003' not in rmap, ('remote refs', rmap))
+            need(not [c for c in writes(pdir) if c[c.index('-X') + 1] == 'DELETE'], ('a remote delete ran',
+                                                                                       writes(pdir)))
+            got = g('for-each-ref', '--format=%(refname)', 'refs/sdlc/ids').stdout.split()
+            need(got == ['refs/sdlc/ids/T-0001', ref], ('local id refs', got))
+            need((pdir / 'events').read_text().splitlines() == ['refused'], 'the failed release was retried')
+            # control: the printed recovery, then an ordinary retry makes one follow-up and one Outcome
+            (pdir / 'refuse-delete').unlink()
+            need(g('update-ref', '-d', ref, oid).returncode == 0, 'the printed recovery failed')
+            rc, out, err = tp(P, 'close', h.parent.name, '--dry-run', '--reason', 'selftest work finished here')
+            need(rc == 0, ('dry run', rc, out, err))
+            digest = out.strip().splitlines()[-1].split(' ', 1)[1]
+            rc, out, err = close_with(tp, P, h, digest, pdir)
+            need(rc == 0, ('retry', rc, out, err))
+            rows = prows()
+            need(len(rows) == 2 and issue_id(rows[1]) == 'T-0003' and rows[0]['state'] == 'closed'
+                 and rows[0]['body'].count('\n## Outcome') == 1, rows)
+        case('close-release-fail', c_close_release_fail)
     return fails
 
 
