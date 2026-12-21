@@ -66,6 +66,8 @@ There are two transports over the same runner. Standalone terminal automation us
 
 Headless factories prepare the managed project agents before entering their sandbox and use native subagent exchange for role steps. This avoids needing sandbox write access to Codex's private runtime state. Generated agent files have a narrow project-local ignore file, preventing runtime setup from becoming unrelated implementation changes. User-edited managed files, symlinks, or an unrelated existing ignore file cause refusal rather than overwrite.
 
+`codex_roles.py` checks the package before the project (T-1192). `check_package` compares `adapters/codex/agents/*.toml` with `definitions()`, alternates included; `generate --check`, `install` and `install --check` raise its first difference (a missing, altered or orphaned file) with exit 2 before anything is written, and `preflight` reports it as a `package:` problem beside, not instead of, the project's `definitions:` problem and the catalog check.
+
 Project-factory setup preflights the TOML and managed agents before writing. Malformed config, a non-string `developer_instructions`, or an edited managed block causes refusal. The opt-in TOML editor is a pinned, vendored `tomlkit` 0.13.3 under `scripts/_vendor` so it can preserve arbitrary valid TOML without requiring a package install; ordinary agent setup does not import it. A filesystem write failure may leave refreshed agents with factory guidance unapplied; rerun the same command after resolving the error.
 
 Native agent format and inheritance: [official Codex subagent documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents).

@@ -26,7 +26,8 @@ gives factory), else --mode with --init outside Codex; factory keeps the templat
 .sdlc/config, setup --init creates it as `work_root: docs/tickets`, and the blocks name docs/tickets/ (T-0857);
 an existing .sdlc/config is never changed.
 setup --dry-run prints a unified diff of every change on stdout and nothing else, and writes
-nothing. setup writes the same changes; --force also replaces a managed block edited by hand.
+nothing. setup writes the same changes; --force also replaces a managed block or the root AGENTS.md routes block edited
+by hand, which setup without it, --yes included, reports and leaves unchanged.
 Folder contracts (T-0920, docs/specs/repo-onboarding/icm-layout.md): a repo whose docs/layout.md declares
 `## Folder contracts` with `- CONTEXT.md` is declared and gets the v2 template set (the root block links
 docs/CONTEXT.md, and each docs/ hub or working folder gets a CONTEXT.md with no CLAUDE.md stub beside it); an undeclared
@@ -1510,6 +1511,16 @@ def _find_routes(text):
     return 'block', (starts[0], ends[0])
 
 
+ROUTES_HASH = re.compile(r'sha256:([0-9a-f]{12}) -->\Z')
+
+
+def routes_edited(lines, at):
+    """True when the routes block at line indexes at (_find_routes) no longer matches the hash on its start marker, or
+    the marker holds none: someone edited it by hand. A block whose route inputs changed still matches."""
+    m = ROUTES_HASH.search(lines[at[0]].rstrip())
+    return not m or digest(''.join(lines[at[0] + 1:at[1]])) != m.group(1)
+
+
 def routes_links(text):
     """The link targets inside the routes block of text, in order; [] with no well-formed block. The hash is not
     checked: docs_check.py D-16 and D-17 read what the block says."""
@@ -1520,9 +1531,10 @@ def routes_links(text):
     return [m.group(1) for line in lines for m in LINK.finditer(line)]
 
 
-def routes_change(root, text, planned=(), render=None):
+def routes_change(root, text, planned=(), render=None, force=False, edited=routes_edited):
     """The routes block as a RoutesChange to text (the root AGENTS.md as this run leaves it; None when missing):
-    create or append (label missing), replace (stale), none (current), or report (malformed)."""
+    create or append (label missing), replace (stale, or edited with force), none (current), or report (malformed, or
+    edited by hand without force). edited exists only for the selftest's defective variant."""
     region = (render or render_routes)(root, planned)
     if text is None:
         return RoutesChange(ROUTES_PATH, None, 'create', 'missing', None, region, [])
@@ -1533,16 +1545,25 @@ def routes_change(root, text, planned=(), render=None):
     if status == 'none':
         return RoutesChange(ROUTES_PATH, None, 'append', 'missing', text,
                             _append_region(text, ('\n' if text.strip() else '') + region), [])
-    old = ''.join(_split_keep(text)[at[0]:at[1] + 1]).replace('\r\n', '\n')
-    if old == region:
+    lines = _split_keep(text)
+    if ''.join(lines[at[0]:at[1] + 1]).replace('\r\n', '\n') == region:
         return RoutesChange(ROUTES_PATH, None, 'none', 'current', text, None, [])
-    return RoutesChange(ROUTES_PATH, None, 'replace', 'stale', text,
-                        _replace_region(text, Block(at[0], at[1], None, None, None), region), [])
+    label, notes = 'stale', []
+    if edited(lines, at):
+        label = 'edited'
+        if not force:
+            return RoutesChange(ROUTES_PATH, None, 'report', label, text, text,
+                                ['edited %s routes block: edited by hand; left unchanged (onboard.py setup --force '
+                                 'replaces it)' % ROUTES_PATH])
+        notes = ['edited %s routes block: replaced a block edited by hand (--force)' % ROUTES_PATH]
+    return RoutesChange(ROUTES_PATH, None, 'replace', label, text,
+                        _replace_region(text, Block(at[0], at[1], None, None, None), region), notes)
 
 
-def _routes_for(root, todo, render=None):
+def _routes_for(root, todo, render=None, force=False, edited=routes_edited):
     """The routes RoutesChange for a run that writes todo, or None outside a typed repo (the layout on disk, or the
-    one todo creates) or when the root AGENTS.md is a symbolic link. It is chained on the AGENTS.md text todo leaves."""
+    one todo creates) or when the root AGENTS.md is a symbolic link. It is chained on the AGENTS.md text todo leaves.
+    force replaces a block edited by hand; only setup --force passes it."""
     import roots
     layout = next((c for c in todo if c.path == LAYOUT_PATH and c.new is not None), None)
     if not (roots.typed_declared_text(layout.new) if layout else roots.typed_declared(root)):
@@ -1553,13 +1574,16 @@ def _routes_for(root, todo, render=None):
         return None
     base = entry.new if entry else (_read(full) if os.path.isfile(full) else None)
     planned = [c.path for c in todo if c.old is None and c.new is not None]
-    return routes_change(root, base, planned, render)
+    return routes_change(root, base, planned, render, force, edited)
 
 
-def refresh_routes(root):
-    """Create the routes block (appended at the end of the root AGENTS.md) or replace it when stale. A no-op
-    outside a typed repo. True when it wrote."""
+def refresh_routes(root, err=None):
+    """Create the routes block (appended at the end of the root AGENTS.md) or replace it when stale. A malformed block,
+    or one edited by hand, is reported on err (default stderr) and left unchanged. A no-op outside a typed repo. True
+    when it wrote."""
     c = _routes_for(root, [])
+    for note in c.notes if c else ():
+        (err or sys.stderr).write(note + '\n')
     if c is None or c.action not in ('create', 'append', 'replace') or not _changed(c):
         return False
     _write(root, ROUTES_PATH, c.new)
@@ -1567,7 +1591,8 @@ def refresh_routes(root):
 
 
 Impl = collections.namedtuple('Impl', 'render wrap rows find_block labels preflight refresh settings ticket_root '
-                              'contracts legacy hint routes', defaults=(True, legacy_tree, legacy_hint, render_routes))
+                              'contracts legacy hint routes routes_edited',
+                              defaults=(True, legacy_tree, legacy_hint, render_routes, routes_edited))
 REAL = Impl(render_templates, wrap_block, ROWS, find_block, LABELS, True, is_refresh, settings_change,
             ticket_root_change)
 
@@ -1815,7 +1840,8 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     In a new repo with no .sdlc/config init creates it as `work_root: docs/tickets` (T-0857) and the blocks name
     docs/tickets/; without init stderr lists it as `--init would set work_root: docs/tickets in .sdlc/config`.
     An existing .sdlc/config is never changed. In a typed repo the routes block is a change of its own, chained on the
-    root AGENTS.md text this run leaves: created or appended with init, refreshed without it when it exists (T-0996).
+    root AGENTS.md text this run leaves: created or appended with init, refreshed without it when it exists (T-0996),
+    reported and kept when edited by hand unless force (T-1192).
     A typed repo that has, or is getting, .sdlc/config also gets its missing .sdlc/ router files, work root entry and
     mailbox entry files (_sdlc_changes) as creates, and the docs set and routes block are planned with them.
     mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write. The
@@ -1857,7 +1883,8 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
                 err.write('--init would %s %s\n' % ('create' if c.old is None else 'append a block to', c.path))
         todo = [c for c in todo if impl.refresh(c)]
     # after the filter: chained on what this run writes (T-0996); a config init creates plans the mailbox entry
-    routes = _routes_for(root, todo + ([config] if init and _changed(config) else []), impl.routes)
+    routes = _routes_for(root, todo + ([config] if init and _changed(config) else []), impl.routes,
+                         force, impl.routes_edited)
     if routes is not None:
         for note in routes.notes:
             err.write(note + '\n')
@@ -1936,7 +1963,7 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     """check: one `<label> <path>` line per file; 1 unless all are current or present. The session-agent
     line (current, other, malformed, or missing), route warnings (route_warnings, on stderr) and the legacy layout
     hint (impl.hint, one stderr line in an undeclared repo) never change the exit status. A typed repo adds
-    `<label> AGENTS.md routes block` (current, stale, missing or malformed), which counts like a managed block.
+    `<label> AGENTS.md routes block` (current, stale, edited, missing or malformed), which counts like a managed block.
     T-1183: in a typed repo stderr names the root block's mode (`block: mode <mode> in AGENTS.md`) and, when it differs
     from session_mode, adds a mismatch line; neither changes the exit status. The v1 and v2 blocks have no mode."""
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
@@ -1952,7 +1979,7 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
         for note in c.notes + ([size] if size else []):
             err.write(note + '\n')
         out.write('%s %s\n' % (c.label, c.path))
-    routes = _routes_for(root, [], impl.routes)
+    routes = _routes_for(root, [], impl.routes, edited=impl.routes_edited)
     if routes is not None:
         for note in routes.notes:
             err.write(note + '\n')
@@ -2792,7 +2819,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
                 if (is_refresh(c) or typed_new) and _changed(c):
                     _write(root, c.path, c.new)
                     out.write('%s %s\n' % ('created' if c.old is None else 'updated', c.path))
-            if refresh_routes(root):
+            if refresh_routes(root, err):
                 out.write('updated %s: %s\n' % (ROUTES_PATH, ROUTES_HEADING))
     except LayoutError as e:
         err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
@@ -2839,9 +2866,6 @@ def _remove_paths(root):
     return [p for p in keep if p not in ignored]
 
 
-ROUTES_HASH = re.compile(r'sha256:([0-9a-f]{12}) -->\Z')
-
-
 def _strip_blocks(text, separator=True, force=False, check_hash=True):
     """('none', text), ('strip', the text without its sdlc managed block and routes block), ('malformed', reason) or
     ('edited', reason), the markers read as setup reads them (find_block, _find_routes: whole lines outside code
@@ -2858,11 +2882,8 @@ def _strip_blocks(text, separator=True, force=False, check_hash=True):
     if check_hash and not force:
         if found.status == 'block' and digest(found.block.text) != found.block.digest:
             return 'edited', 'the managed block was edited by hand'
-        if status == 'block':
-            m = ROUTES_HASH.search(lines[at[0]].rstrip())
-            body = ''.join(lines[at[0] + 1:at[1]])
-            if not m or digest(body) != m.group(1):
-                return 'edited', 'the routes block was edited by hand'
+        if status == 'block' and routes_edited(lines, at):
+            return 'edited', 'the routes block was edited by hand'
 
     if found.status == 'block':
         drop.update(range(found.block.start, found.block.end + 1))
@@ -3470,6 +3491,58 @@ def gate_routes(impl):
                'a v2 repo got a routes block')
         rc, out, err = _call(run_check, root, impl)
         expect(rc == 0 and 'routes block' not in out, 'a v2 repo: check printed %r' % out)
+    _gate_routes_edited(impl)
+
+
+def _gate_routes_edited(impl):
+    """#514 (T-1192): a routes block edited by hand is reported and kept byte for byte by check, the preview, remove,
+    setup, setup --yes and refresh_routes, with and without a new route input; only --force replaces it. An untouched
+    block still refreshes when docs/INSTRUCTIONS.md appears."""
+    manual = '- manual task route\n'
+    with _fixture() as root:
+        _call(run_setup, root, impl, init=True)
+        clean = _text(root, ROUTES_PATH)
+        edited = clean.replace(ROUTES_HEADING + '\n', ROUTES_HEADING + '\n' + manual)
+        expect(edited != clean, 'the fixture edit changed nothing')
+        _put(root, ROUTES_PATH, edited)
+        for step in ('same inputs', 'a new typed file'):
+            if step != 'same inputs':
+                _put(root, 'docs/INSTRUCTIONS.md', '# rules\n')
+            rc, out, err = _call(run_check, root, impl)
+            expect(rc == 1 and 'edited AGENTS.md routes block' in out.splitlines()
+                   and 'edited AGENTS.md routes block' in err, '%s: check gave %d %r %r' % (step, rc, out, err))
+            out, err = io.StringIO(), io.StringIO()
+            rc = run_remove(root, out=out, err=err)
+            expect(rc == 1 and 'edited AGENTS.md: the routes block' in err.getvalue(), '%s: remove gave %d %r'
+                   % (step, rc, err.getvalue()))
+            rc, out, err = _call(run_setup, root, impl, dry_run=True)
+            expect(rc == 0 and '-' + manual not in out and '--force' in err, '%s: the preview gave %d %r %r'
+                   % (step, rc, out, err))
+            rc, out, err = _call(run_setup, root, impl)
+            expect(rc == 0 and 'edited AGENTS.md routes block' in err and _text(root, ROUTES_PATH) == edited,
+                   '%s: setup changed the edited block: %d %r' % (step, rc, err))
+            r = subprocess.run([sys.executable, '-B', os.path.abspath(__file__), 'setup', '--yes'], cwd=root,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               universal_newlines=True)
+            expect(r.returncode == 0 and 'edited AGENTS.md routes block' in r.stderr
+                   and _text(root, ROUTES_PATH) == edited, '%s: setup --yes changed the edited block: %d %r'
+                   % (step, r.returncode, r.stderr))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                wrote = refresh_routes(root)
+            expect(not wrote and 'edited AGENTS.md routes block' in err.getvalue() and _text(root, ROUTES_PATH) == edited,
+                   '%s: refresh_routes changed the edited block: %r' % (step, err.getvalue()))
+        rc, out, err = _call(run_setup, root, impl, force=True)
+        text = _text(root, ROUTES_PATH)
+        expect(rc == 0 and manual not in text and text.endswith(render_routes(root)) and '(docs/INSTRUCTIONS.md)' in text,
+               '--force did not restore the generated block: %d %r' % (rc, text[-400:]))
+        for refresh in (lambda: _call(run_setup, root, impl), lambda: refresh_routes(root)):
+            _put(root, ROUTES_PATH, clean)  # an untouched block, its input list one file behind
+            refresh()
+            expect(_text(root, ROUTES_PATH) == text, 'an untouched block did not refresh after docs/INSTRUCTIONS.md')
+        _put(root, ROUTES_PATH, clean.replace('\n', '\r\n'))
+        rc, out, err = _call(run_check, root, impl)
+        expect('stale AGENTS.md routes block' in out.splitlines(), 'an untouched CRLF block: check printed %r' % out)
 
 
 NESTED_DOCS = {
@@ -5133,6 +5206,7 @@ GATES = [
         ('declares only files on disk', REAL._replace(routes=lambda root, planned=(): render_routes(root))),
         ('declares the per-checkout folders', REAL._replace(routes=_render_routes_unfiltered)),
         ('declares the nested folders', REAL._replace(routes=_render_routes_nested)),
+        ('overwrites a routes block edited by hand', REAL._replace(routes_edited=lambda lines, at: False)),
     ]),
     ('nested-entries', gate_nested_entries, REAL, [
         ('creates no entry for a home or a topic under a home', REAL._replace(render=_render_without_nested)),
@@ -5278,7 +5352,7 @@ def main(argv=None):
     sub.required = True
     sp = sub.add_parser('setup', help='create or update the managed files')
     sp.add_argument('--dry-run', action='store_true', help='print the diff of every change and write nothing')
-    sp.add_argument('--force', action='store_true', help='replace a managed block edited by hand')
+    sp.add_argument('--force', action='store_true', help='replace a managed block or the routes block edited by hand')
     sp.add_argument('--init', action='store_true',
                     help='also create missing entry files and docs/layout.md and append a block to an unmanaged file '
                          '(without it, setup refreshes existing managed blocks only)')

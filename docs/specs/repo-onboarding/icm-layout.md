@@ -272,6 +272,8 @@ Source set: the typed files that `git ls-files -co --exclude-standard` lists und
 
 One fixed entry is added on top: `.sdlc/messages/CONTEXT.md`, declared in every typed repo that has `.sdlc/config`, whether or not the file is on disk. Declaring the mailbox by rule rather than from disk keeps the block identical in the main checkout and in a lane, which has no mailbox. The mailbox's stage folders and `.sdlc/supervisor/` are reached through their own `CONTEXT.md` files, not the root block.
 
+The hash on the start marker is of the body as written. A body that no longer matches it was edited by hand: check labels the block `edited`, and setup, `setup --yes` and the refresh in `tickets.py roadmap` report it and leave it byte for byte. Only `setup --force` replaces it. A body that still matches and differs from a fresh render is `stale` and is refreshed (T-1192).
+
 ### Checks
 
 Typed repos only, in `docs_check.py`, over the same source set:
