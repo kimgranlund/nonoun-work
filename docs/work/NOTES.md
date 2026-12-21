@@ -1470,3 +1470,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1195: sdlc: S9 Honor the empty-gate override in fanout cover and settle (2026-12-20)
 
 - note: plugins/sdlc/scripts/fanout.py:2068 landing's use of `gate_decision` is covered end to end only for an empty exit 0 (case_19, case_23); a landing pytest exit 5 is checked by reading only, where the accept and refuse branches match the base.
+
+## T-1187: sdlc: S1 Require current, valid verification before advancing or reporting a pass (2026-12-20)
+
+- note: plugins/sdlc/scripts/results.py:294 `CRITERION_BULLET_RE` accepts leading whitespace, so a valid `- #1 a: pass. Evidence: ok` followed by an indented sub-bullet (`  - cmd: foo`) makes validate refuse the pass (`beside the unparsed ## Criteria line "- cmd: foo"`; probed). It breaks no handoff criterion and matches the old `owner_settled_hold` regex. Recommendation: match only column-0 bullets, or skip bullets indented under a parsed criterion, since nested evidence is the natural way to attach command output. The builder reports 56 of 655 historic passes refused.
+- note: plugins/sdlc/scripts/lanes.py:1621, 1729, 1734 and 2655 still read the raw headline through `results.key_value`, as the builder reported. plugins/sdlc/scripts/dispatch.py:1968, 2489, plugins/sdlc/scripts/plan_done.py:103, plugins/sdlc/scripts/board.py:550 (ticket display) and plugins/sdlc/scripts/steps.py:3133 also read the raw headline. The plan did not name them; file a follow-up.
+- note: selftests of the changed scripts all pass: results, steps, board, tickets, dispatch (8 of 8 cases) and fanout (60 of 60 cases) each exit 0 with PASS.

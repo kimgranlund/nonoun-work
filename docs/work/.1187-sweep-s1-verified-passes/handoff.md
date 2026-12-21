@@ -3,7 +3,7 @@ id: T-1187
 issue: 522
 title: "sdlc: S1 Require current, valid verification before advancing or reporting a pass"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -87,3 +87,17 @@ For #499 replace both prefix checks in `plugins/sdlc/scripts/board.py::step_row`
 Keep schema ownership in results.py and ordering in order.py, including unrecorded and legacy headerless reads where supported. Preserve explicit waivers, inherited failures, batch scope, owner matching and benchmark table columns. Use local fixtures only, with no live dispatch, merge or remote ticket writes.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: acde3fab24a3
+- Changed: see commits
+- Commits: 5ce008e T-1187: keep the ticket skill under the packaging size limit; 75a66c0 T-1187: require a current, valid verification before a pass counts; c931f87 T-1187: record lane T-1187-t1187
+- Check: 496 test_close passes for both layouts, stale and fresh-fail refuse, a new pass allows: pass
+- Check: 497 test_criteria passes, both bad lines fail validation and block step, solo, batch, fanout and bran...: pass
+- Check: 498 test_review passes, four refusals with rc 2 and unchanged bytes, valid pass and non-review eviden...: pass
+- Check: 499 test_board passes, malformed values request rerun at 50%, two unknowns stop, exact pass 100%, fai...: pass
+- Check: 500 test_bench passes, counts 1, 0, 1, 0 with distinct stale and invalid diagnostics, hidden, attempt...: pass
+- Follow-up: note: plugins/sdlc/scripts/results.py:294 CRITERION_BULLET_RE accepts... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:1621, 1729, 1734 and 2655 still read... -> notes.md
+- Follow-up: note: selftests of the changed scripts all pass: results, steps, board... -> notes.md
