@@ -14,6 +14,15 @@ from typing import Any
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TOP_LEVEL_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):(?:\s*(.*))?$")
+# One "key:" or "key: value" line of a block mapping, with a plain or simply quoted key.
+YAML_KEY_RE = re.compile(
+    r"""^(?P<key>"[^"\\]*"|'[^']*'|[A-Za-z0-9_][^:#"']*?)\s*:(?:\s+(?P<value>.*))?$"""
+)
+YAML_BOOLEANS = {
+    "true": True, "True": True, "TRUE": True,
+    "false": False, "False": False, "FALSE": False,
+}
+IMPLICIT_KEY = "allow_implicit_invocation"
 CLAUDE_TOKEN_RE = re.compile(r"\$\{CLAUDE_[A-Z0-9_]+\}|\$ARGUMENTS")
 CLAUDE_ONLY_SKILL_FIELDS = {
     "argument-hint",
@@ -139,24 +148,115 @@ def check_manifest_pair(
             "Codex manifest must omit unsupported 'hooks'; keep hooks/hooks.json for convention discovery"
         )
 
+    if "agents" in claude:
+        report.error(
+            "Claude manifest must omit 'agents': the pinned target, CLI 2.1.250, rejects the field "
+            "in any form and discovers agents only from the plugin's root agents/ directory "
+            "(see the Agent adapter section of references/claude-code.md)"
+        )
+
     for label, manifest in (("Claude", claude), ("Codex", codex)):
         skills = manifest_path(root, manifest, "skills") or root / "skills"
         if not skills.is_dir():
             report.error(f"{label} skills path does not exist: {skills}")
         for key in ("hooks", "mcpServers", "agents", "commands"):
+            if label == "Claude" and key == "agents":
+                continue  # Rejected above whether or not the path exists.
             path = manifest_path(root, manifest, key)
             if path is not None and not path.exists():
                 report.error(f"{label} manifest {key} path does not exist: {path}")
 
 
-def bool_in_openai_yaml(path: Path, key: str) -> bool | None:
+def read_implicit_policy(path: Path) -> tuple[bool | None, str | None]:
+    """Read the boolean at policy.allow_implicit_invocation as (value, problem).
+
+    (None, None) means the policy is absent. A problem means the file is ambiguous
+    or uses YAML this bounded reader does not support, so the value is unknown.
+    Only block mappings are read: top-level keys, then the direct children of policy.
+    """
     if not path.is_file():
-        return None
-    text = path.read_text(encoding="utf-8")
-    match = re.search(rf"^\s*{re.escape(key)}:\s*(true|false)\s*$", text, re.MULTILINE | re.IGNORECASE)
-    if not match:
-        return None
-    return match.group(1).lower() == "true"
+        return None, None
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        return None, f"cannot read file: {exc}"
+
+    section: str | None = None
+    policy_seen = policy_open = False
+    child_indent: int | None = None
+    child: str | None = None
+    value: bool | None = None
+    for lineno, line in enumerate(re.split(r"\r\n|\r|\n", text), start=1):
+        content = line.strip()
+        if not content or content.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if indent == 0 and not line.startswith("\t"):
+            if content == "---" and section is None:
+                continue
+            if section is not None and section != "policy" and re.match(r"-(\s|$)", content):
+                continue  # YAML allows a block sequence at its parent key's indent.
+            match = YAML_KEY_RE.match(content)
+            if not match:
+                return None, f"line {lineno}: unsupported top-level syntax {content!r}"
+            section = match.group("key").strip("\"'")
+            if section == "policy":
+                if policy_seen:
+                    return None, f"line {lineno}: duplicate 'policy' section"
+                policy_seen = True
+                raw = yaml_plain_value(match.group("value"))
+                if raw not in {"", "~", "null", "Null", "NULL"}:
+                    return None, f"line {lineno}: 'policy' is not a block mapping: {raw!r}"
+                policy_open = raw == ""
+            continue
+        if section is None:
+            return None, f"line {lineno}: indented content before the first top-level key"
+        if section != "policy":
+            continue
+        if not policy_open or line[indent] == "\t":
+            return None, f"line {lineno}: unsupported indentation under 'policy'"
+        if child_indent is None:
+            child_indent = indent
+        if indent > child_indent:
+            if child == IMPLICIT_KEY:
+                return None, f"line {lineno}: {IMPLICIT_KEY} is not a single-line boolean"
+            continue  # Nested under another policy key, so not the documented setting.
+        if indent < child_indent:
+            return None, f"line {lineno}: inconsistent indentation under 'policy'"
+        if child not in {None, IMPLICIT_KEY} and re.match(r"-(\s|$)", content):
+            continue
+        match = YAML_KEY_RE.match(content)
+        if not match:
+            return None, f"line {lineno}: unsupported syntax under 'policy': {content!r}"
+        child = match.group("key").strip("\"'")
+        if child != IMPLICIT_KEY:
+            continue
+        if value is not None:
+            return None, f"line {lineno}: duplicate {IMPLICIT_KEY}"
+        raw = yaml_plain_value(match.group("value"))
+        if raw not in YAML_BOOLEANS:
+            return None, f"line {lineno}: {IMPLICIT_KEY} is not a boolean: {raw!r}"
+        value = YAML_BOOLEANS[raw]
+    return value, None
+
+
+def yaml_plain_value(raw: str | None) -> str:
+    """Drop a trailing comment; YAML starts one only at the value start or after a space."""
+    return re.sub(r"(^|\s)#.*$", "", raw or "").strip()
+
+
+def check_invocation_parity(skill: str, human_only: bool, policy_file: Path, report: Report) -> None:
+    implicit, problem = read_implicit_policy(policy_file)
+    if problem is not None:
+        report.error(f"{skill}: cannot establish Codex invocation policy from {policy_file}: {problem}")
+        return
+    if human_only and implicit is not False:
+        report.error(
+            f"{skill}: Claude is human-only but Codex "
+            "agents/openai.yaml does not set policy.allow_implicit_invocation: false"
+        )
+    if not human_only and implicit is False:
+        report.error(f"{skill}: Codex is explicit-only while Claude permits model invocation")
 
 
 def scan_portability_tokens(path: Path, text: str, report: Report) -> None:
@@ -223,7 +323,7 @@ def check_skills(root: Path, claude: dict[str, Any] | None, codex: dict[str, Any
             )
 
         scan_portability_tokens(skill_file, body, report)
-        implicit = bool_in_openai_yaml(skill_dir / "agents" / "openai.yaml", "allow_implicit_invocation")
+        policy_file = skill_dir / "agents" / "openai.yaml"
         if using_claude_adapter:
             adapter_dir = claude_skills / skill_dir.name
             adapter_file = adapter_dir / "SKILL.md"
@@ -240,15 +340,7 @@ def check_skills(root: Path, claude: dict[str, Any] | None, codex: dict[str, Any
             check_skill_resources(skill_dir, adapter_dir, report)
 
             human_only = adapter_meta.get("disable-model-invocation") is True
-            if human_only and implicit is not False:
-                report.error(
-                    f"{skill_dir.name}: Claude is human-only but Codex "
-                    "agents/openai.yaml does not set allow_implicit_invocation: false"
-                )
-            if not human_only and implicit is False:
-                report.error(
-                    f"{skill_dir.name}: Codex is explicit-only while Claude permits model invocation"
-                )
+            check_invocation_parity(skill_dir.name, human_only, policy_file, report)
             if adapter_meta.get("user-invocable") is False:
                 report.warn(
                     f"{skill_dir.name}: Claude model-only visibility has no exact Codex equivalent; "
@@ -264,15 +356,7 @@ def check_skills(root: Path, claude: dict[str, Any] | None, codex: dict[str, Any
             # Claude-only invocation keys live in the shared SKILL.md and Codex reads
             # them through agents/openai.yaml; no adapter twin exists to compare.
             human_only = meta.get("disable-model-invocation") is True
-            if human_only and implicit is not False:
-                report.error(
-                    f"{skill_dir.name}: Claude is human-only but Codex "
-                    "agents/openai.yaml does not set allow_implicit_invocation: false"
-                )
-            if not human_only and implicit is False:
-                report.error(
-                    f"{skill_dir.name}: Codex is explicit-only while Claude permits model invocation"
-                )
+            check_invocation_parity(skill_dir.name, human_only, policy_file, report)
             if meta.get("user-invocable") is False:
                 report.warn(
                     f"{skill_dir.name}: Claude model-only visibility has no exact Codex equivalent; "
@@ -471,6 +555,77 @@ def print_report(root: Path, report: Report) -> None:
         print(f"WARN: {message}")
 
 
+HUMAN_ONLY_GAP = "does not set policy.allow_implicit_invocation"
+EXPLICIT_ONLY_GAP = "explicit-only while Claude permits"
+# (case, openai.yaml text after the interface name, expected error or None)
+HUMAN_ONLY_CASES = (
+    ("plain false", "policy:\n  allow_implicit_invocation: false\n", None),
+    ("commented false", "policy: # Codex\n  allow_implicit_invocation: false # explicit only\n", None),
+    ("missing policy", "", HUMAN_ONLY_GAP),
+    ("unrelated false alone", "  allow_implicit_invocation: false\n", HUMAN_ONLY_GAP),
+    ("policy true masked by unrelated false",
+     "  allow_implicit_invocation: false\npolicy:\n  allow_implicit_invocation: true\n", HUMAN_ONLY_GAP),
+    ("false nested below another policy key",
+     "policy:\n  other:\n    allow_implicit_invocation: false\n", HUMAN_ONLY_GAP),
+    ("conflicting duplicate keys",
+     "policy:\n  allow_implicit_invocation: false\n  allow_implicit_invocation: true\n",
+     "duplicate allow_implicit_invocation"),
+    ("conflicting duplicate sections",
+     "policy:\n  allow_implicit_invocation: false\npolicy:\n  allow_implicit_invocation: true\n",
+     "duplicate 'policy' section"),
+    ("quoted false", 'policy:\n  allow_implicit_invocation: "false"\n', "is not a boolean"),
+    ("hash without a space", "policy:\n  allow_implicit_invocation: false#x\n", "is not a boolean"),
+    ("multi-line value", "policy:\n  allow_implicit_invocation: false\n    more\n",
+     "is not a single-line boolean"),
+    ("flow mapping", "policy: {allow_implicit_invocation: false}\n", "is not a block mapping"),
+    ("merge key", "policy:\n  <<: *base\n  allow_implicit_invocation: false\n",
+     "unsupported syntax under 'policy'"),
+)
+IMPLICIT_CASES = (
+    ("omitted policy", "", None),
+    ("policy true", "policy:\n  allow_implicit_invocation: true\n", None),
+    ("policy false", "policy:\n  allow_implicit_invocation: false\n", EXPLICIT_ONLY_GAP),
+    ("conflicting duplicate keys",
+     "policy:\n  allow_implicit_invocation: true\n  allow_implicit_invocation: false\n",
+     "duplicate allow_implicit_invocation"),
+)
+
+
+def expect(root: Path, case: str, needle: str | None) -> bool:
+    """Require a clean report, or exactly one error that contains needle."""
+    report = validate(root)
+    if needle is None:
+        ok = not report.errors
+    else:
+        ok = len(report.errors) == 1 and needle in report.errors[0]
+    if not ok:
+        print_report(root, report)
+        print(f"selftest: {case}: expected {'no errors' if needle is None else repr(needle)}")
+    return ok
+
+
+def selftest_policy(root: Path, layout: str, claude_skill: Path, policy_file: Path) -> bool:
+    """Run every policy case with claude_skill human-only and implicit; restore both files."""
+    saved_skill = claude_skill.read_text(encoding="utf-8")
+    saved_policy = policy_file.read_text(encoding="utf-8")
+    base = saved_skill.replace("disable-model-invocation: true\n", "")
+    human_only = base.replace("\n---\n", "\ndisable-model-invocation: true\n---\n", 1)
+    ok = True
+    for mode, text, cases in (
+        ("human-only", human_only, HUMAN_ONLY_CASES),
+        ("implicit", base, IMPLICIT_CASES),
+    ):
+        claude_skill.write_text(text, encoding="utf-8")
+        for case, tail, needle in cases:
+            policy_file.write_text(
+                'interface:\n  display_name: "Demo Skill"\n' + tail, encoding="utf-8"
+            )
+            ok = expect(root, f"{layout} layout, {mode} Claude, {case}", needle) and ok
+    claude_skill.write_text(saved_skill, encoding="utf-8")
+    policy_file.write_text(saved_policy, encoding="utf-8")
+    return ok
+
+
 def selftest() -> int:
     with tempfile.TemporaryDirectory(prefix="cross-harness-validator-") as tmp:
         root = Path(tmp) / "demo-plugin"
@@ -502,6 +657,9 @@ def selftest() -> int:
         if clean.errors:
             print_report(root, clean)
             print("selftest: expected clean fixture to pass")
+            return 1
+        policy_file = skill / "agents" / "openai.yaml"
+        if not selftest_policy(root, "shared", skill / "SKILL.md", policy_file):
             return 1
 
         # Add representative skill, agent, command, hook, and MCP adapters.
@@ -603,29 +761,28 @@ def selftest() -> int:
             print("selftest: expected root hooks.json to fail")
             return 1
 
-        # Negative controls: the invocation-policy parity checks — the script's most
-        # behaviorally load-bearing branch (behavioral-fidelity.md rule 1). A human-only Claude
-        # adapter whose Codex openai.yaml lacks allow_implicit_invocation: false must error;
-        # the inverse (Codex explicit-only while Claude permits model invocation) must too.
-        policy_yaml = (skill / "agents" / "openai.yaml")
-        with_policy = policy_yaml.read_text(encoding="utf-8")
-        policy_yaml.write_text('interface:\n  display_name: "Demo Skill"\n', encoding="utf-8")
-        missing_policy = validate(root)
-        if not any("does not set allow_implicit_invocation" in e for e in missing_policy.errors):
-            print_report(root, missing_policy)
-            print("selftest: expected human-only-without-Codex-policy to fail")
+        # The invocation-policy parity checks are the script's most behaviorally load-bearing
+        # branch (behavioral-fidelity.md rule 1), so they run in the adapter layout too.
+        if not selftest_policy(root, "adapter", claude_skills / "SKILL.md", policy_file):
             return 1
-        policy_yaml.write_text(with_policy, encoding="utf-8")
-        adapter_sm = claude_skills / "SKILL.md"
-        with_dmi = adapter_sm.read_text(encoding="utf-8")
-        adapter_sm.write_text(with_dmi.replace(
-            "disable-model-invocation: true", "disable-model-invocation: false"), encoding="utf-8")
-        inverse_policy = validate(root)
-        if not any("explicit-only while Claude permits" in e for e in inverse_policy.errors):
-            print_report(root, inverse_policy)
-            print("selftest: expected Codex-explicit-only-while-Claude-permits to fail")
+
+        # Negative controls: Claude CLI 2.1.250 rejects a manifest agents key in every form.
+        # complex_clean above is the positive case: a framed root reviewer without the key.
+        claude_file = root / ".claude-plugin" / "plugin.json"
+        ok = True
+        for value in ("./agents/", ["./agents/"], "./missing/"):
+            claude_file.write_text(json.dumps({**claude_manifest, "agents": value}), encoding="utf-8")
+            ok = expect(root, f"Claude manifest agents {value!r}",
+                        "must omit 'agents': the pinned target, CLI 2.1.250") and ok
+        # A supported field still gets the path check.
+        claude_file.write_text(
+            json.dumps({**claude_manifest, "commands": "./missing/"}), encoding="utf-8"
+        )
+        ok = expect(root, "Claude manifest missing commands path",
+                    "Claude manifest commands path does not exist") and ok
+        claude_file.write_text(json.dumps(claude_manifest), encoding="utf-8")
+        if not ok:
             return 1
-        adapter_sm.write_text(with_dmi, encoding="utf-8")
 
         # Negative control: an adapters/claude/agents/ tree can never be read by Claude
         # Code (no manifest field exists to relocate agents) — this must always error.
