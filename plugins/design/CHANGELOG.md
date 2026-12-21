@@ -8,6 +8,11 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 - `ui-style-frames`: silent loops for the six wide Element Capture artworks, and all twelve Element Capture portfolio boards as stills and loops in wide and square formats. The plugin download grows from 62 MB to 115 MB.
 
+### Fixed
+
+- `fill-worksheet`: in the by-item index the full title of a cut item stays inside the window on hover and focus, near the bottom edge too (T-1246, #581, #585).
+- `fill-worksheet`: that title follows its button through a scroll instead of closing, so it stays readable when Tab scrolls the index; once dismissed, a scroll does not reopen it (T-1246, #583, #585).
+
 ## [0.19.0] - 2026-12-21
 
 ### Added
