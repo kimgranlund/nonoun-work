@@ -3,14 +3,12 @@ id: T-1213
 issue: 548
 title: "context: C3 Check resolver routes and require evidence for each promotion"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1213-t1213
-worktree: ../nonoun-work.worktrees/T-1213-t1213
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -70,3 +68,15 @@ In `plugins/context/skills/decision-questions/scripts/validate_questions.py`, re
 Keep the existing evaluation gate schema, status authority and scalar promotion_gate. Validate recorded evidence locally without interpreting free-text actions as proof, recomputing metrics, dispatching a resolver or invoking a model.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 71c3bc082067
+- Changed: see commits
+- Commits: 8935b1f T-1213: check resolver routes and require evidence for each promotion; ab16775 T-1213: record lane T-1213-t1213
+- Check: 1 #471 test_promotion_scope asserts exit 1 for foreign, aggregate, missing and open evidence, exit ...: pass
+- Check: 2 #472 test_route_acceptance asserts exit 1 naming billing/on-call, unclassified/billing-desk and u...: pass
+- Check: 3 #473 test_role_evidence asserts exit 1 for both convention-only promotions, absent proof, stale s...: pass
+- Follow-up: note: redck.py deviations printed no process deviation: lines, so no... -> notes.md
+- Follow-up: note: Step verifications ValidatePipelineTests 22 tests and... -> notes.md
+- Follow-up: note: Behavior change the builder already flagged: existing suggester or... -> notes.md

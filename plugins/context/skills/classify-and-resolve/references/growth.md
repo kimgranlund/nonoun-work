@@ -11,7 +11,7 @@ A stage is left only when its exit evidence exists. Autonomy never rises without
 | 0 Manual | A KOS scheme with 3 to 5 defined classes; a pipeline with one `human` step, every resolver `manual`, an `unclassified_route`; a JSONL log of every decision | The log shows one class with a high-volume signal a rule can state without exceptions |
 | 1 Rules | A `rule` step first in the cascade, written as CNL statements that abstain on anything else, then any `observed` step that reads real data; a suite from `logs_to_cases.py`, run on every rule change | Rules and observed evidence leave a large abstained remainder, and the suite has `holdout` cases |
 | 2 Model | A `model` step backed by a `decision-questions` question set, bands tuned on `dev` cases only; a `rule_repair_route` for disagreements; resolvers may be `suggest` once the set reaches role `suggester` | A resolver's slice has enough cases for a gate's `min_n` |
-| 3 Automate | A gate in `gates.yaml` per promoted resolver; `review_sample_rate` on `irreversible` + `auto` | Stays at 3; each further resolver promotes on its own gate |
+| 3 Automate | A gate in `gates.yaml` per promoted resolver, on the slice of its one class; `review_sample_rate` on `irreversible` + `auto` | Stays at 3; each further resolver promotes on its own gate |
 
 Changes at any stage:
 

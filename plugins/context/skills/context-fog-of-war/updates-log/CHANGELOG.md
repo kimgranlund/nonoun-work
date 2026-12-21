@@ -4,6 +4,7 @@ Newest first. Each row links to its change set's folder; the folder's `changelog
 
 | Date | Change set | Verification |
 |---|---|---|
+| 2026-12-20 | [complete read histories and per-source bounds](20261220-read-completeness-and-bounds/changelog.md) | 88 unittest methods pass; the new cases fail against the previous scripts |
 | 2026-12-18 | [generated bundle and opaque payload reads](20261218-generated-reads/changelog.md) | 84 unittest methods pass; the two-trace test fails when task intent is ignored |
 | 2026-12-11 | [typed folder files as guidance](20261211-typed-folder-files/changelog.md) | 76 unittest methods pass |
 | 2026-12-02 | [CONTEXT.md as guidance](20261202-context-md-guidance/changelog.md) | 74 unittest methods pass; both new cases fail with the change reverted |

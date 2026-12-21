@@ -211,19 +211,24 @@ def calibration(cases, outcomes, confidence):
     return {'bands': bands, 'ece': round(ece, 4), 'n': len(scored)}
 
 
-def gate_status(gate, metric, directions, target_version, suite_version):
-    """Return (status, note) for one gate; earlier checks win."""
+def gate_status(gate, metric, directions, calibrated, target_version, suite_version):
+    """Return (status, note) for one gate; earlier checks win. `calibrated`: the run has dev calibration."""
     if 'suite_version' in gate and str(gate['suite_version']) != str(suite_version):
         return 'open', f"pinned to suite version {gate['suite_version']}"
     if target_version is not None and str(gate['pinned_target_version']) != str(target_version):
         return 'stale', f"pinned to target version {gate['pinned_target_version']}; re-pin after review"
     if metric['n'] < gate['min_n']:
         return 'insufficient_n', f"n {metric['n']} is below min_n {gate['min_n']}"
+    silent = [d for d, m in directions.items() if not m['n']]
+    if silent:
+        return 'failed', f"direction with no answers: {', '.join(silent)}"
     if 'min_coverage' in gate and metric['coverage'] < gate['min_coverage']:
         return 'failed', f"coverage {fmt(metric['coverage'])} is below min_coverage {gate['min_coverage']}"
+    if 'min_coverage' in gate and not calibrated:
+        return 'failed', 'min_coverage needs calibration, and no answered dev case returned a confidence'
     if metric['value'] < gate['threshold']:
         return 'failed', ''
-    weak = [f"{d} {fmt(m['value'])}" for d, m in directions.items() if m['n'] and m['value'] < gate['threshold']]
+    weak = [f"{d} {fmt(m['value'])}" for d, m in directions.items() if m['value'] < gate['threshold']]
     if weak:
         return 'failed', f"direction below threshold: {', '.join(weak)}"
     return 'passed', ''
@@ -275,11 +280,12 @@ def evaluate(suite, gates, args, vocabulary):
         directions = by_direction(members, outcomes)
         if directions:
             metrics[slice_id]['directions'] = directions
+    calibrated = calibration(cases, outcomes, confidence)
     gate_results = []
     for gate in gates:
         members = suite.gate_cases(gate, cases)
         metric, directions = measure(members, outcomes), by_direction(members, outcomes)
-        status, note = gate_status(gate, metric, directions, args.target_version, suite.version)
+        status, note = gate_status(gate, metric, directions, bool(calibrated), args.target_version, suite.version)
         gate_results.append(dict(gate, status=status, value=metric['value'], n=metric['n'],
                                  coverage=metric['coverage'], directions=directions, note=note))
     run = {'id': f"{suite.id}-{started:%Y%m%dT%H%M%SZ}", 'suite_id': suite.id, 'suite_version': suite.version,
@@ -290,7 +296,6 @@ def evaluate(suite, gates, args, vocabulary):
     if any(c['basis'] for c in cases):
         run['by_basis'] = {b: measure([c for c in cases if c['basis'] == b], outcomes)
                            for b in vs.BASES if b == 'owner' or any(c['basis'] == b for c in cases)}
-    calibrated = calibration(cases, outcomes, confidence)
     if calibrated:
         run['calibration'] = calibrated
     if args.traffic:

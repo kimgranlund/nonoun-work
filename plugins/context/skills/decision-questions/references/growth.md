@@ -23,14 +23,14 @@ Many questions never reach Stage 3, and that is the expected outcome, not a fail
 | `suggester` | Preselect an answer in a review UI; it never approves | A passed per-question gate on owner-tier cases, at the band used for preselection |
 | `voter` | Count as one vote among judges in a merge or tie-break | A passed gate showing it beats or adds information to the existing judges on hard cases |
 
-- **Per question.** A role belongs to a question set, so promote one question by moving it into its own set. `validate_questions.py` requires a passed gate for every question a decision reads (`ungated-role`), with `question_id` naming it and `pinned_target_version` equal to `model`.
+- **Per question.** A role belongs to a question set, so promote one question by moving it into its own set. `validate_questions.py` requires a qualifying gate for every question a decision reads (`ungated-role`), rivals included; a set above `checker` whose decisions read nothing fails too.
 - **Autonomy is not granted here.** Acting without a person (`auto` in `classify-and-resolve`'s autonomy matrix) is granted by that matrix, on top of a role.
 - **Untrusted state caps the role.** A decision driven by state that may be adversarial never goes past `suggester` for an irreversible action.
 - **Demote without a gate.** When a gate fails, goes `stale` after a model change, or a review finds harm, drop the role to `checker` in the same change.
 
 ## Gates
 
-Gates live in `evaluation-system`'s `gates.yaml`. A question set names them in `gate_ids` and never computes a metric.
+Gates live in `evaluation-system`'s `gates.yaml`. A question set names them in `gate_ids`, records what they showed in `role_evidence`, and never computes a metric.
 
 ```yaml
 gates:
@@ -41,6 +41,38 @@ gates:
 ```
 
 `min_coverage` makes the gate read the band: a question right 93% of the time on the 40% of messages above `act` passes; one that only gets there by abstaining on almost everything does not.
+
+A passed gate that names the question is a reference, not yet a qualification. It qualifies a role when it is pinned to the set's `model`, reads owner-tier cases only (`basis: [owner]`), and has the role's entry in `role_evidence`, keyed by gate id:
+
+```yaml
+role: suggester
+gate_ids: [support-team-suggest]
+role_evidence:
+  support-team-suggest:
+    preselection: {ref: eval-runs/v3/run.json, split: holdout, act: 0.85}   # the decision's act band
+```
+
+A vote needs a different proof, a comparison with the judges it would join:
+
+```yaml
+role: voter
+gate_ids: [support-team-vote]
+role_evidence:
+  support-team-vote:
+    comparison: {ref: eval-runs/hard-v1/comparison.md, cases: hard, basis: [owner],
+                 judges: [agent-majority], result: improves}
+```
+
+| Recorded | `suggester` | `voter` |
+|---|---|---|
+| A passed gate with `basis: [convention]` | incompatible | incompatible |
+| An owner-only gate with no `role_evidence` | unverified | unverified |
+| That gate with the `preselection` entry above, decision at `act: 0.85` | qualified | unverified: preselecting well says nothing about hard cases |
+| The same entry after the band moved to 0.7 | incompatible: re-measure at the new band | unverified |
+| An owner-only gate with the `comparison` entry above | unverified | qualified |
+| That comparison with `result: neither` | unverified | incompatible |
+
+Both words block the promotion. `incompatible` means the evidence says no; `unverified` means nobody recorded it. A gate's free-text `action` is never read as proof. Field rules are in [model.md](model.md).
 
 ## Model changes
 
