@@ -6,6 +6,10 @@ Recompose from source. A landscape split might become a stack, a tight detail or
 
 Let the still be the strongest moment of the loop. Let the motion reveal something about the subject. A quiet loop can carry more information than a fast one. See [Thinking in motion](motion.md#thinking-in-motion). Check the sequence as a grid so neighboring tiles can breathe.
 
+Compare the [Element Capture square pairs](element-capture/index.md#square-tiles) with their wide counterparts. Watch how Reflow keeps one piece selected as the grid changes shape.
+
+See [Maison 04](maison/index.md) for a wide sequence that turns into a series of cuts in a square. Compare [NOISE 09](noise/index.md) for a dense interface where a moving cable guides the eye.
+
 ## Delivering the pair
 
 For each requested pair, deliver a square PNG and a matching silent looping MP4 with a shared numbered stem. Default to 1080 × 1080 pixels and 30 fps. Adapt size, duration, frame rate and format to the brief. Preserve a separate wide composition when delivering both ratios. Never stretch a widescreen export to make a square.
