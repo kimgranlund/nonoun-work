@@ -6,7 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
-- `sdlc`: `plan_check.py loop` flags a fixed-interval prompt only when it names a lane, role or driver action and also checks or asks its state, so `Review the landing page copy` and `Summarize new builder job listings` pass while polling of lanes and roles still fails (T-1232, #567).
+- `sdlc`: `plan_check.py loop` flags a fixed-interval prompt that runs a driver action, or names a lane or role and checks its state in the task text before the stop clause, so `Review the landing page copy` and `Summarize new builder job listings` pass while polling of lanes, roles and driver actions still fails (T-1232, #567).
 
 ## [1.0.77] - 2026-12-20
 

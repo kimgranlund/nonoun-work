@@ -245,11 +245,24 @@ UNIT = {'s': 1, 'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1, 'm': 60, 'min': 
 # decides (a lane, a role or sub-agent, a driver action), never a status word, so a check of an outside review status passes.
 STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(lanes?|solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?|sub-?agents?|roles?|'
                             r'land(?:s|ed|ing(?!\s+pages?\b))?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
-# A subject alone is not polling (`Review the landing page copy`, `Summarize new builder job listings`): the prompt also has to
-# check, watch or ask the state of that work. The lint fires only when both match.
-POLL_CUE_RE = re.compile(r'(?i)(?<![\w-])(check(?:s|ed|ing)?|poll(?:s|ed|ing)?|watch(?:es|ed|ing)?|monitor(?:s|ed|ing)?|status|statuses|'
-                         r'wait(?:s|ed|ing)?|running|active|in-flight|progress|finish(?:es|ed)?|complete[sd]?|pending|remain(?:s|ed|ing)?|'
-                         r'alive|stuck|health)(?![\w-])')
+# A role or lane noun alone is not polling (`Review the landing page copy`, `Summarize new builder job listings`): the task text,
+# the prompt before its stop clause, must also check, watch or ask the state of that work. A driver action (dispatch, fanout,
+# plan_done, run-plan, landing a lane) is the poll by itself and needs no cue.
+POLL_CUE_RE = re.compile(r'(?i)(?<![\w-])(check(?:s|ed|ing)?|poll(?:s|ed|ing)?|watch(?:es|ed|ing)?|monitor(?:s|ed|ing)?|status(?:es)?|state|'
+                         r'wait(?:s|ed|ing)?|running|active|ongoing|current|in-flight|progress|finish(?:es|ed)?|complete[sd]?|done|reported|returned|'
+                         r'landed|open|pending|queued?|remain(?:s|ed|ing)?|alive|idle|busy|ready|blocked|failed|stuck|health|updates?|list|yet|report(?:s|ed)? on)(?![\w-])')
+DRIVER_RE = re.compile(r'(?i)(?<![\w-])(dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan|'
+                       r'land(?:s|ing)?\s+(?:(?:the|each|every|all|next)\s+)*(?:lanes?|steps?|items?|tickets?|branch(?:es)?))(?![\w-])')
+STOP_CLAUSE_RE = re.compile(r'(?i);|(?<![\w-])(?:stop|until|no-op|ends? the loop|cancel)(?![\w-])')
+
+
+def polls_running_work(prompt):
+    """The matched subject when a fixed-interval prompt polls runs, else None: a driver action, or a role or lane noun in a task that checks it."""
+    m = DRIVER_RE.search(prompt)
+    if m:
+        return m.group(0)
+    task = STOP_CLAUSE_RE.split(prompt, maxsplit=1)[0]
+    return STATUS_LOOP_RE.search(prompt).group(0) if STATUS_LOOP_RE.search(prompt) and POLL_CUE_RE.search(task) else None
 
 
 def parse_loop(text):
@@ -278,8 +291,8 @@ def check_loop(text):
     if not prompt.strip():
         fails.append(('prompt-empty', 'the loop prompt is empty'))
     if secs is not None:
-        if STATUS_LOOP_RE.search(prompt) and POLL_CUE_RE.search(prompt):
-            fails.append(('status-polls-running-work', f'a fixed-interval loop over running work (`{STATUS_LOOP_RE.search(prompt).group(0)}`) wakes on a clock: '
+        if polls_running_work(prompt):
+            fails.append(('status-polls-running-work', f'a fixed-interval loop over running work (`{polls_running_work(prompt)}`) wakes on a clock: '
                           'end the turn and let the role\'s completion notification wake you; for a plan doc use the driver '
                           'turn in skills/run-plan/SKILL.md (run plan_done.py, dispatch in the background, end the turn)'))
         if not re.search(r'(?i)\b(stop|no-op|ends? the loop|until|cancel)\b', prompt):
@@ -2073,6 +2086,14 @@ def _selftest():
         expect(f'plan: #567 loop: "{p[9:40]}" at 1h passes', check_loop(p) == ([], []))
     expect('plan: #567 loop: polling the landing of lanes is still flagged',
            [r for r, _ in check_loop(f'/loop 1h Check whether the lanes landed{tail}none remain')[0]] == ['status-polls-running-work'])
+    for body in ('Run plan_done.py and dispatch the next open item', 'Land the next lane'):
+        expect(f'plan: #567 loop: the driver action "{body[:30]}" at 1h is flagged without a cue word',
+               [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
+    for body in ('Is the builder done', 'Has the solo reported back', 'Which roles are still running'):
+        expect(f'plan: #567 loop: the state question "{body}" at 1h is flagged',
+               [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
+    expect('plan: #567 loop: a done in the stop clause is not a cue',
+           check_loop(f'/loop 1h Summarize new builder job listings{tail}it is done') == ([], []))
     expect('loop: "upland" is not a status word', not check_loop('/loop 1h rotate logs on the upland host; stop when done')[0])
     with tempfile.TemporaryDirectory() as d:
         root = os.path.join(d, '.sdlc')
