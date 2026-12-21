@@ -6,6 +6,7 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ### Fixed
 
+- `context-fog-of-war`: `scripts/generated_reads.py` measures and flags only a ledger whose `readsComplete` is the literal `true`; any other value gives a gap, no detour finding and null `not-measurable` totals on either side of a comparison. `scripts/delivery.py` ties a `head`, `tail`, `cut` or `sed -n` bound to the source its reader names, so a comment or a bounded read of another file no longer fails a complete read, `tail -n` counts as a bound, and a bound it cannot attribute is a coverage gap with state `unknown` (T-1212; #467, #468).
 - `context-system`: strict checks accept only usable evidence. `check_links.py --routes` ignores links inside backtick or tilde fences, inline code and HTML comments, on one line or several, and keeps a live link beside them; `refresh_inventory.py` escapes Markdown syntax in labels and percent-encodes each path segment, and the link, route, fragment and unreferenced-file checks cut fragment and query first and decode the path once, so an inventory with raw special characters reads as stale until refreshed; `--fragments` takes only a file, not a directory, as a page's runtime check, and its note says to run that check separately (T-1211; #464, #465, #466).
 
 ## [0.11.0] - 2026-12-19
