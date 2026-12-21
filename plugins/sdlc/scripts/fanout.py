@@ -749,6 +749,15 @@ def gate_vacuous(rc, text, gate=''):
     return rc in (0, 5) and bool(VACUOUS_GATE.search(text) or (rc == 5 and 'pytest' in gate))
 
 
+def gate_decision(rc, text, gate='', allow=False):
+    """(vacuous, effective rc) of one finished gate (T-1195, #520): the one rule landing, cover and settle --forward apply.
+    A recognized empty gate (gate_vacuous) counts as 0 when allow (--allow-empty-gate) and as `rc or 1` when not; any
+    other code, a genuine failure included, comes back unchanged."""
+    if not gate_vacuous(rc, text, gate):
+        return False, rc
+    return True, 0 if allow else (rc or 1)
+
+
 def solo_command(handoff_rel, size, backend=None):
     """The shell command that starts the solo agent for one ticket at its size's level, or raises Refuse.
 
@@ -2056,8 +2065,9 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
                     return f'gate waited {waited} s for a slot, not run: {gate}', cell
                 say(ctx, lane, t.id, f'gate waited {waited} s for a slot, not run: {gate} (retrying once)')
                 n += 1
-            if gate_vacuous(rc, logtext, gate):
-                if not ctx.get('allow_empty_gate'):
+            vacuous, eff = gate_decision(rc, logtext, gate, ctx.get('allow_empty_gate'))
+            if vacuous:
+                if eff:
                     git_out(integ, 'reset', '-q', '--hard', before)
                     return f'gate vacuous: {gate} ran no tests (--allow-empty-gate accepts it)', cell
                 say(ctx, lane, t.id, f'gate vacuous accepted (--allow-empty-gate): {gate}')
@@ -3634,9 +3644,9 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
         rc = run_logged(gate_argv(ctx, who, types.SimpleNamespace(id=to[:7]), gate), str(wt),
                         dict(ENV, FANOUT_RUN_ID=ctx['run_id']), glog, ctx['run_id'])
         text = log_tail(glog) if rc in (0, 5) else ''
-        if gate_vacuous(rc, text, gate) and not a.allow_empty_gate:
+        vacuous, rc = gate_decision(rc, text, gate, a.allow_empty_gate)
+        if vacuous and rc:
             print(f'gate vacuous: {gate} ran no tests (--allow-empty-gate accepts it)')
-            rc = rc or 1
         if rc:
             print(f'red: {gate} rc={rc}')
             break
@@ -3869,6 +3879,72 @@ if [ "$FANOUT_TICKET" = T-0002 ]; then
   mv shared.txt.tmp shared.txt
 fi
 '''
+
+
+def empty_gate_selftest():
+    """T-1195 (#520): the empty-gate override reaches cover and settle --forward as it reaches landing. Runs cover_at and
+    settle_forward with git and gate execution stubbed (one temp ledger and log dir per case) and raises AssertionError
+    on the first case whose gates, exit code, ledger rc or logs differ."""
+    scripts = {'empty0': (0, 'Ran 0 tests in 0.000s\nOK\n'), 'empty5': (5, 'collected 0 items\n'),
+               'ok': (0, 'Ran 3 tests in 0.1s\nOK\n'), 'red1': (1, 'FAIL: genuine\n'), 'red7': (7, 'boom\n'),
+               'plain5': (5, 'exit 5 from a tool that is not pytest\n')}
+    # (gates, allow, returned verdict, ledger rc, gates run)
+    cases = (
+        (('empty0', 'empty5', 'ok'), True, 0, 0, 3), (('empty5', 'ok'), True, 0, 0, 2), (('empty5',), True, 0, 0, 1),
+        (('empty5', 'red7'), True, 1, 7, 2), (('ok', 'red1'), True, 1, 1, 2), (('ok', 'red7'), True, 1, 7, 2),
+        (('plain5',), True, 1, 5, 1),
+        (('empty0', 'ok'), False, 1, 1, 1), (('empty5', 'ok'), False, 1, 5, 1), (('ok', 'red1'), False, 1, 1, 2),
+        (('ok', 'red7'), False, 1, 7, 2), (('plain5',), False, 1, 5, 1))
+    import io
+    saved = {k: globals()[k] for k in ('git', 'git_out', 'run_logged', 'ledger_rel', 'merge_into_integration')}
+    calls = []
+
+    def fake_run(argv, cwd, env, log, run_id):
+        calls.append(argv[2])
+        rc, text = scripts[argv[2]]
+        pathlib.Path(log).write_text(text, encoding='utf-8')
+        return rc
+
+    def fake_git_out(cwd, *args):
+        return 'a' * 40 if args[:1] == ('rev-parse',) else ''
+
+    def fake_merge(a, cwd, head, label, subject, then=None):
+        return then(a.wt, a.wt)
+
+    try:
+        globals().update(git=lambda cwd, *args: types.SimpleNamespace(returncode=1, stdout='base'), git_out=fake_git_out,
+                         run_logged=fake_run, merge_into_integration=fake_merge)
+        for via in ('cover', 'settle'):
+            for n, (gates, allow, want_ret, want_rc, want_run) in enumerate(cases):
+                with tempfile.TemporaryDirectory() as td:
+                    d = pathlib.Path(td)
+                    a = types.SimpleNamespace(gate=list(gates), allow_empty_gate=allow, integration='int', root='.sdlc',
+                                              lanes_dir=None, no_gate_lock=True, wt=d, gate_need=[])
+                    globals()['ledger_rel'] = lambda cwd, root: ('ledger', d)
+                    calls.clear()
+                    label = f'{via} {gates} allow={allow}'
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        if via == 'cover':
+                            logs = d / 'logs'
+                            logs.mkdir()
+                            rc = cover_at(a, d, d, 'ledger', logs, {'run_id': 'r', 'gate_lock': False})[0]
+                            ret = 1 if rc else 0
+                        else:
+                            ret = settle_forward(a, d, 'HEAD')
+                            logs = d / 'logs'
+                    rows = read_ledger((d / 'ledger').read_text(encoding='utf-8'))
+                    assert len(rows) == 1, f'{label}: want one ledger row, got {len(rows)}'
+                    assert ret == want_ret, f'{label}: returned {ret}, want {want_ret}'
+                    assert rows[0]['rc'] == want_rc, f'{label}: ledger rc {rows[0]["rc"]}, want {want_rc}'
+                    assert calls == list(gates[:want_run]), f'{label}: ran {calls}, want {list(gates[:want_run])}'
+                    last = f'-{want_run}.log'
+                    assert rows[0]['log'].endswith(last), f'{label}: ledger log {rows[0]["log"]!r} does not end {last}'
+                    made = sorted(p.name for p in logs.iterdir()) if logs.is_dir() else []
+                    assert len(made) == want_run, f'{label}: want {want_run} log file(s), got {made}'
+                    text = scripts[gates[want_run - 1]][1]
+                    assert text in (logs / made[-1]).read_text(encoding='utf-8'), f'{label}: last log lost its output'
+    finally:
+        globals().update(saved)
 
 
 def selftest(spec=None, listing=False):
@@ -5118,6 +5194,10 @@ def selftest(spec=None, listing=False):
             got = solo_model_label(tier, be)
             expect(f'case 19 model label: {be} level {tier} is {want!r}, got {got!r}', got == want)
         expect('case 19 codex label is not the Claude model', 'sonnet' not in solo_model_label('L1', 'codex'))
+        try:  # T-1195 (#520): cover and settle --forward honor --allow-empty-gate as landing does
+            empty_gate_selftest()
+        except AssertionError as e:
+            expect(f'case 19 empty gate (T-1195): {e}', False)
         for rc, text, gate, want in ((0, 'Ran 0 tests in 0.000s\nOK', 'x', True), (5, '', 'python -m pytest', True),
                                      (0, '=== no tests ran in 0.01s ===', 'x', True), (0, 'Ran 3 tests in 0.1s\nOK', 'x', False),
                                      (1, 'Ran 0 tests', 'x', False), (0, '', 'true', False)):
