@@ -219,8 +219,69 @@ const UNMARKED = (s) => edit(BUILT(s), '<style data-fb-system>', '<style>')
 const builtCheck = (p, want, text) => p.waitForFunction(([w, t]) => { const e = document.querySelector('section[data-variant="t-b"] [data-fb-built]'), n = document.querySelector('section[data-variant="t-b"] .fb-built-check')
   return !!e && e.dataset.fbBuiltCheck === w && (t ? !!n && n.getClientRects().length > 0 && n.textContent.includes(t) : !n && Number(e.dataset.fbBuiltMeasured) > 0) }, [want, text], { timeout: 2000 }).then(() => true, () => false)
 
+// Issue #605: a page with a Width select to mirror, one long option in it, and a select of the variant's own in a stage.
+const SELECTS = (s) => edit(edit(s, '<div class="control">', '<label for="device">Width</label><select id="device" data-fb-control="device"><option>390 px</option><option>768 px</option><option>A very long preview width, longer than a narrow header has room for</option></select><div class="control">'),
+  '<span class="ink">A</span></div>', '<span class="ink">A</span><select class="own"><option>One</option></select></div>')
+const LONG = 'A very long preview width, longer than a narrow header has room for'
+// each header select as drawn: its box, its caret's place from the trailing edge, and whether a press on the caret reaches it
+const carets = (p, dir, inset) => p.evaluate(([dir, inset]) => {
+  const head = document.querySelector('.fb-cmp-head'); head.dir = dir
+  if (inset) head.style.setProperty('--fb-caret-inset', inset + 'px'); else head.style.removeProperty('--fb-caret-inset')
+  return { fits: head.scrollWidth <= head.clientWidth && document.querySelector('dialog.fb-cmp').scrollWidth <= document.querySelector('dialog.fb-cmp').clientWidth,
+    rows: new Set([...head.querySelectorAll('select')].map((s) => s.getBoundingClientRect().top)).size,
+    selects: [...head.querySelectorAll('select')].map((s) => {
+      const i = s.nextElementSibling, c = getComputedStyle(s), a = s.getBoundingClientRect(), b = i ? i.getBoundingClientRect() : a, x = b.x + b.width / 2, y = b.y + b.height / 2
+      return { height: a.height, slot: b.width, top: b.top - a.top, centre: Math.round((dir === 'rtl' ? x - a.left : a.right - x) * 10) / 10,
+        start: parseFloat(c.paddingInlineStart), end: parseFloat(c.paddingInlineEnd), radius: c.borderTopLeftRadius, type: c.fontSize, hit: document.elementFromPoint(x, y) === s, labelled: s.labels.length === 1, hidden: !!i && i.getAttribute('aria-hidden') === 'true' }
+    }) }
+}, [dir, inset])
+const caretsAt = (r, inset) => r.fits && r.selects.length === 4 && r.selects.every((s) => s.height === 28 && s.slot === 18 && s.top === 5 && s.centre === inset + 9 && s.start === 10 && s.end === inset + 23)
+
 // name, what the control removes, and fn(page, errors) -> true when the behaviour is there
 const CHECKS = [
+  { name: 'Compare selects (issue #605): 28px high, text at 10px, caret centre and end padding move together with one inset, level with Fit to width',
+    page: SELECTS, control: { css: (s) => edit(s, 'padding-inline-end: calc(var(--fb-caret-inset, var(--fb-inset)) + var(--fb-slot) + var(--fb-inset))', 'padding-inline-end: 28px') },
+    fn: async (p) => { await p.setViewportSize({ width: 1500, height: 900 }); await p.locator('.fb-cmp-open').click()
+      const at5 = await carets(p, 'ltr'), at8 = await carets(p, 'ltr', 8)
+      const level = await p.evaluate(() => { const b = document.querySelector('.fb-cmp-fit'), c = getComputedStyle(b), r = b.getBoundingClientRect(), v = document.querySelector('.fb-cmp-verdict').getBoundingClientRect()
+        return r.height === 28 && r.top === v.top && c.paddingInlineStart === '10px' && c.paddingInlineEnd === '10px' })
+      return caretsAt(at5, 5) && caretsAt(at8, 8) && level && at5.selects.every((s) => s.radius === '8px' && s.type === '13px') } },
+  { name: 'Compare selects: at 390px short and long values clear the caret in both directions, and the header wraps without overflow',
+    page: SELECTS, control: { css: (s) => edit(s, 'inset-inline-end: var(--fb-caret-inset, var(--fb-inset))', 'right: var(--fb-caret-inset, var(--fb-inset))') },
+    fn: async (p) => { await p.setViewportSize({ width: 390, height: 844 }); await p.locator('.fb-cmp-open').click()
+      for (const value of ['390 px', LONG]) { await p.locator('.fb-cmp-controls select').selectOption(value)
+        for (const dir of ['ltr', 'rtl']) for (const inset of [5, 8]) { const r = await carets(p, dir, inset); if (!caretsAt(r, inset) || r.rows < 2) return false } }
+      return true } },
+  { name: 'Compare selects: the caret passes presses to its labelled select; focus, disabled, filters, the mirrored value, Escape and one forced-colours indicator hold',
+    page: SELECTS, control: { css: (s) => edit(s, 'position: absolute; pointer-events: none;', 'position: absolute; pointer-events: auto;') },
+    fn: async (p, errors) => { await p.locator('.fb-cmp-open').focus(); await p.keyboard.press('Enter')
+      const d = p.locator('dialog.fb-cmp'), width = d.getByLabel('Width').and(d.locator('select')), r = await carets(p, 'ltr')
+      if (!r.selects.every((s) => s.hit && s.labelled && s.hidden)) return false
+      await width.selectOption('768 px')
+      const mirrored = await p.locator('#device').inputValue() === '768 px'
+      await d.locator('.fb-cmp-round').selectOption('1'); await d.locator('.fb-cmp-moment').selectOption('tally')
+      const filtered = await p.evaluate(() => [...document.querySelectorAll('.fb-cmp-card:not([hidden])')].map((c) => c.getAttribute('aria-label')))
+      await width.focus()
+      const ring = await width.evaluate((s) => s === document.activeElement && getComputedStyle(s).outlineStyle === 'solid')
+      await width.evaluate((s) => { s.disabled = true })
+      const off = await width.isDisabled() && await width.evaluate((s) => getComputedStyle(s.nextElementSibling).opacity) === '0.5'
+      await width.evaluate((s) => { s.disabled = false })
+      const looks = () => width.evaluate((s) => [getComputedStyle(s).appearance, getComputedStyle(s.nextElementSibling).display !== 'none', matchMedia('(forced-colors: active)').matches])
+      const [look, caret] = await looks(); await p.emulateMedia({ forcedColors: 'active' }); const [flook, fcaret, forced] = await looks()
+      await p.keyboard.press('Escape')
+      const back = await until(p, () => !document.querySelector('dialog.fb-cmp').open && document.activeElement === document.querySelector('.fb-cmp-open'))
+      return errors.length === 0 && mirrored && eq(filtered, ['Old A']) && ring && off && look === 'none' && caret && (!forced || (flook !== 'none' && !fcaret)) && back && (await json(p)).controls.device === '768 px' } },
+  { name: 'Compare selects: the page’s own select and one inside a variant keep the browser’s look and place, and opening Compare leaves the JSON alone',
+    page: SELECTS, control: { js: (s) => edit(s, "dlg.querySelectorAll('.fb-cmp-tools select')", "document.querySelectorAll('select')") },
+    fn: async (p) => { const answers = async () => { const { capturedAt, ...j } = await json(p); return j }, before = await answers()
+      const own = () => p.evaluate(() => { const look = (s) => { const c = getComputedStyle(s); return [c.appearance, c.paddingInlineStart, c.paddingInlineEnd, c.height].join() }
+        const plain = document.body.appendChild(document.createElement('select')), device = document.querySelector('#device'), mine = document.querySelector('select.own')
+        plain.innerHTML = '<option>One</option>'; const want = look(plain); plain.remove()
+        return look(device) === want && look(mine) === want && device.parentNode.tagName === 'MAIN' && mine.parentNode.className === 'stage' && !document.querySelector('main .fb-cmp-select, .fb-cmp-body .fb-cmp-select') })
+      const page = await own(); await p.locator('.fb-cmp-open').click(); const open = await own()
+      const drawn = await p.locator('.fb-cmp-tools .fb-cmp-select').count()
+      await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold'))
+      return page && open && drawn === 4 && await own() && eq(before, await answers()) } },
   { name: 'two reviews titled alike on one origin (issue #307): neither shows or exports the other’s draft, and clearing one keeps the other',
     control: { js: (s) => edit(s, "const KEY = 'explore-variants:' + ID + ':' + ROUND;", 'const KEY = OLD_KEY;') },
     fn: async (p, errors, site) => {
