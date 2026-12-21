@@ -243,26 +243,18 @@ UNIT = {'s': 1, 'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1, 'm': 60, 'min': 
         'days': 86400}
 # A fixed-interval prompt that watches running work: the role's completion notification is the wake, not a clock. The subject
 # decides (a lane, a role or sub-agent, a driver action), never a status word, so a check of an outside review status passes.
-STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(lanes?|solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?|sub-?agents?|roles?|'
-                            r'land(?:s|ed|ing(?!\s+pages?\b))?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
-# A role or lane noun alone is not polling (`Review the landing page copy`, `Summarize new builder job listings`): the task text,
-# the prompt before its stop clause, must also check, watch or ask the state of that work. A driver action (dispatch, fanout,
-# plan_done, run-plan, landing a lane) is the poll by itself and needs no cue.
-POLL_CUE_RE = re.compile(r'(?i)(?<![\w-])(check(?:s|ed|ing)?|poll(?:s|ed|ing)?|watch(?:es|ed|ing)?|monitor(?:s|ed|ing)?|status(?:es)?|state|'
-                         r'wait(?:s|ed|ing)?|running|active|ongoing|current|in-flight|progress|finish(?:es|ed)?|complete[sd]?|done|reported|returned|'
-                         r'landed|open|pending|queued?|remain(?:s|ed|ing)?|alive|idle|busy|ready|blocked|failed|stuck|health|updates?|list|yet|report(?:s|ed)? on)(?![\w-])')
-DRIVER_RE = re.compile(r'(?i)(?<![\w-])(dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan|'
-                       r'land(?:s|ing)?\s+(?:(?:the|each|every|all|next)\s+)*(?:lanes?|steps?|items?|tickets?|branch(?:es)?))(?![\w-])')
-STOP_CLAUSE_RE = re.compile(r'(?i);|(?<![\w-])(?:stop|until|no-op|ends? the loop|cancel)(?![\w-])')
+_ROLE_WORDS = r'lanes?|solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?|sub-?agents?|roles?'
+STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(' + _ROLE_WORDS + r'|land(?:s|ed|ing)?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
+# A role or lane word that only describes another noun is not the work being watched (T-1232, #567): `landing page` and
+# `<role> job / job listings / listings / position / vacancy`. These phrases are blanked before the match, so a prompt that
+# names a role elsewhere (`check the builder and the landing page`) is still flagged.
+DESCRIBES_NOUN_RE = re.compile(r'(?i)(?<![\w-])(?:landing\s+pages?|(?:' + _ROLE_WORDS + r')\s+(?:jobs?(?:\s+listings?)?|listings?|positions?|vacanc(?:y|ies)))(?![\w-])')
 
 
 def polls_running_work(prompt):
-    """The matched subject when a fixed-interval prompt polls runs, else None: a driver action, or a role or lane noun in a task that checks it."""
-    m = DRIVER_RE.search(prompt)
-    if m:
-        return m.group(0)
-    task = STOP_CLAUSE_RE.split(prompt, maxsplit=1)[0]
-    return STATUS_LOOP_RE.search(prompt).group(0) if STATUS_LOOP_RE.search(prompt) and POLL_CUE_RE.search(task) else None
+    """The matched subject (a lane, a role or sub-agent, a driver action) when a fixed-interval prompt polls running work, else None."""
+    m = STATUS_LOOP_RE.search(DESCRIBES_NOUN_RE.sub(' ', prompt))
+    return m.group(0) if m else None
 
 
 def parse_loop(text):
@@ -2092,7 +2084,11 @@ def _selftest():
     for body in ('Is the builder done', 'Has the solo reported back', 'Which roles are still running'):
         expect(f'plan: #567 loop: the state question "{body}" at 1h is flagged',
                [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
-    expect('plan: #567 loop: a done in the stop clause is not a cue',
+    for body in ('How is the verifier doing', 'Track the lanes', 'Did the lane merge', 'Land T-1188', 'Check the builder and the landing page'):
+        expect(f'plan: #567 loop: "{body}" at 1h is flagged', [r for r, _ in check_loop(f'/loop 1h {body}{tail}it ships')[0]] == ['status-polls-running-work'])
+    expect('plan: #567 loop: waiting on the verifier with `until` is flagged',
+           [r for r, _ in check_loop('/loop 10m keep looking until the verifier finishes')[0]] == ['status-polls-running-work'])
+    expect('plan: #567 loop: a done in the stop clause is no reason to flag',
            check_loop(f'/loop 1h Summarize new builder job listings{tail}it is done') == ([], []))
     expect('loop: "upland" is not a status word', not check_loop('/loop 1h rotate logs on the upland host; stop when done')[0])
     with tempfile.TemporaryDirectory() as d:
