@@ -13,7 +13,18 @@ import uuid
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from council_codex import blind, blind_messages, check_retry, dispatch, prepare, read_request, run, validate
+from council_codex import blind, blind_messages, check_retry, command, dispatch, prepare, read_request, run, validate
+
+
+class Launch(unittest.TestCase):
+    def test_ephemeral_sessions_disable_shell_snapshots(self):
+        for sandbox in ("read-only", "workspace-write"):
+            with self.subTest(sandbox=sandbox):
+                args = command(sandbox)
+                self.assertIn("--ephemeral", args)
+                self.assertIn("--ignore-user-config", args)
+                self.assertEqual(args[args.index("--sandbox") + 1], sandbox)
+                self.assertIn(("--disable", "shell_snapshot"), list(zip(args, args[1:])))
 
 
 def participant(handle, finding):

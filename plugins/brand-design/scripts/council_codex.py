@@ -178,8 +178,8 @@ def check_retry(first, slots):
 
 
 def command(sandbox):
-    return ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--sandbox', sandbox,
-            '--skip-git-repo-check', '--json', '-']
+    return ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--disable', 'shell_snapshot',
+            '--sandbox', sandbox, '--skip-git-repo-check', '--json', '-']
 
 
 def judge(slot, prompt, handle, check, log):

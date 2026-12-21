@@ -13,8 +13,11 @@ Check for Python 3, a signed-in Codex CLI, permission and capacity for one concu
 session per selected critic plus a Chair, and private temporary storage outside Git.
 A live round uses model calls. Use the isolated route only when the host permits it.
 
-The runner uses `codex exec --ephemeral --ignore-user-config --sandbox read-only
---skip-git-repo-check --json -` for critics. It uses the CLI defaults without user config.
+The runner uses `codex exec --ephemeral --ignore-user-config --disable shell_snapshot
+--sandbox read-only --skip-git-repo-check --json -` for critics. It disables shell
+snapshots for each critic and Chair session because concurrent ephemeral sessions can
+[delete a peer's active snapshot](https://github.com/openai/codex/issues/69948).
+The flag applies only to these calls. The CLI ignores user config for these sessions.
 Check that this is appropriate for the account and its required controls. Each critic
 starts in a fresh empty directory. Read-only permits reads. The runner rejects observed
 critic tool events. Only the Chair needs `workspace-write` in a disposable directory.
