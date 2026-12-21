@@ -1597,3 +1597,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1203: design: G8 Keep exploration previews, control checks and feedback decisions consistent (2026-12-20)
 
 - note: `plugins/design/skills/explore-variants/scripts/check.mjs:10` adds a long header comment line (over 120 characters) that breaks the file's wrapping; cosmetic only.
+
+## T-1209: design: G14 Keep scoped color modes independent and report requested contrast pairs (2026-12-20)
+
+- note: no gate runs `--browser-modes` (scripts/check-design-browser.sh would need a registration); the builder states this and plugins/design/AGENTS.md documents it.
+- note: neighbor checks green: ui-materials `node scripts/check.mjs` (31 passed) and `python3 scripts/check-packaging.py` PASS. redck reported no process deviation.

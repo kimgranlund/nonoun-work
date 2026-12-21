@@ -3,7 +3,7 @@ id: T-1209
 issue: 544
 title: "design: G14 Keep scoped color modes independent and report requested contrast pairs"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -79,3 +79,14 @@ For #413 add optional contrastPairs to scripts/system.mjs. Validate array entrie
 Keep default output byte-identical and preserve existing APCA thresholds, selectors and split load order. Reporting must never adjust generated colors. Keep the normal headless check independent of Playwright and use local browser fixtures only.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5d62c0ca0866
+- Changed: see commits
+- Commits: e6c5bcf T-1209: Keep scoped color modes independent and report requested contrast pairs; 6fc3e96 T-1209: record lane T-1209-t1209
+- Check: 1 #396 `node scripts/check.mjs --browser-modes "$PW"`: pass
+- Check: 2 #397 `node scripts/check.mjs --browser-modes "$PW"`: pass
+- Check: 3 #413 `node scripts/check.mjs`: pass
+- Follow-up: note: no gate runs --browser-modes scripts/check-design-browser.sh would... -> notes.md
+- Follow-up: note: neighbor checks green: ui-materials node scripts/check.mjs 31... -> notes.md
