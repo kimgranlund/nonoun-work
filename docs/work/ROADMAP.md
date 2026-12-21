@@ -5,16 +5,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1185 | [1185-report-uncertain-remote-cleanup](https://github.com/kimgranlund/nonoun-work/issues/495) | bug: sdlc: report failed or uncertain remote reservation cleanup accurately | bug | L2 | P3 | none | 🟡 claimed |
 | T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🟡 claimed |
 | T-1188 | [1188-sweep-s2-plan-validation](https://github.com/kimgranlund/nonoun-work/issues/523) | sdlc: S2 Validate plan completion, loop subjects and per-plan stop records | bug | L2 | P2 | none | 🟡 claimed |
 | T-1189 | [1189-sweep-s3-fleet-and-traces](https://github.com/kimgranlund/nonoun-work/issues/524) | sdlc: S3 Verify process identity and keep fleet and trace reports in scope | bug | L2 | P2 | none | 🟡 claimed |
 | T-1190 | [1190-sweep-s4-handoff-paths](https://github.com/kimgranlund/nonoun-work/issues/525) | sdlc: S4 Validate full handoffs and resolve task paths for ask and dig | bug | L2 | P2 | none | 🟡 claimed |
 | T-1191 | [1191-sweep-s5-executable-examples](https://github.com/kimgranlund/nonoun-work/issues/526) | sdlc: S5 Check anchor examples and verify release fixtures against installed behavior | bug | L2 | P2 | none | 🟡 claimed |
-| T-1192 | [1192-sweep-s6-setup-and-preflight](https://github.com/kimgranlund/nonoun-work/issues/527) | sdlc: S6 Protect edited routes and reject incomplete Codex agent packages | bug | L2 | P2 | none | 🔵 ready |
-| T-1193 | [1193-sweep-s7-charter-links](https://github.com/kimgranlund/nonoun-work/issues/528) | sdlc: S7 Require valid reciprocal goal links for active KPIs | bug | L1 | P2 | none | 🔵 ready |
-| T-1194 | [1194-sweep-s8-report-replans](https://github.com/kimgranlund/nonoun-work/issues/529) | sdlc: S8 Include superseded runs in task report totals after replanning | bug | L1 | P2 | none | 🔵 ready |
-| T-1195 | [1195-sweep-s9-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/530) | sdlc: S9 Honor the empty-gate override in fanout cover and settle | bug | L1 | P3 | none | 🔵 ready |
+| T-1192 | [1192-sweep-s6-setup-and-preflight](https://github.com/kimgranlund/nonoun-work/issues/527) | sdlc: S6 Protect edited routes and reject incomplete Codex agent packages | bug | L2 | P2 | none | 🟡 claimed |
+| T-1193 | [1193-sweep-s7-charter-links](https://github.com/kimgranlund/nonoun-work/issues/528) | sdlc: S7 Require valid reciprocal goal links for active KPIs | bug | L1 | P2 | none | 🟡 claimed |
+| T-1194 | [1194-sweep-s8-report-replans](https://github.com/kimgranlund/nonoun-work/issues/529) | sdlc: S8 Include superseded runs in task report totals after replanning | bug | L1 | P2 | none | 🟡 claimed |
+| T-1195 | [1195-sweep-s9-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/530) | sdlc: S9 Honor the empty-gate override in fanout cover and settle | bug | L1 | P3 | none | 🟡 claimed |
 | T-1196 | [1196-sweep-g1-ship-digest](https://github.com/kimgranlund/nonoun-work/issues/531) | design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild | bug | L2 | P2 | none | 🔵 ready |
 | T-1197 | [1197-sweep-g2-fill-worksheet](https://github.com/kimgranlund/nonoun-work/issues/532) | design: G2 Keep worksheet answers consistent from field selection through approval | bug | L2 | P2 | none | 🔵 ready |
 | T-1198 | [1198-sweep-g3-wireframe-review](https://github.com/kimgranlund/nonoun-work/issues/533) | design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast | bug | L2 | P2 | none | 🔵 ready |
@@ -47,16 +46,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
 | T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
 
-Closed: 1146 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1148 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 35
-  - T-1192 sdlc: S6 Protect edited routes and reject incomplete Codex agent packages (1192-sweep-s6-setup-and-preflight)
-  - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links)
-  - T-1194 sdlc: S8 Include superseded runs in task report totals after replanning (1194-sweep-s8-report-replans)
-  - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate)
+- ready: 31
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest)
   - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet)
   - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review)
@@ -88,16 +83,19 @@ Closed: 1146 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 6
-  - T-1185 bug: sdlc: report failed or uncertain remote reservation cleanup accurately (1185-report-uncertain-remote-cleanup), claimed by nonoun-author 2026-12-20
+- claimed: 9
   - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
   - T-1188 sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (1188-sweep-s2-plan-validation), claimed by nonoun-author 2026-12-20
   - T-1189 sdlc: S3 Verify process identity and keep fleet and trace reports in scope (1189-sweep-s3-fleet-and-traces), claimed by nonoun-author 2026-12-20
   - T-1190 sdlc: S4 Validate full handoffs and resolve task paths for ask and dig (1190-sweep-s4-handoff-paths), claimed by nonoun-author 2026-12-20
   - T-1191 sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (1191-sweep-s5-executable-examples), claimed by nonoun-author 2026-12-20
+  - T-1192 sdlc: S6 Protect edited routes and reject incomplete Codex agent packages (1192-sweep-s6-setup-and-preflight), claimed by nonoun-author 2026-12-20
+  - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links), claimed by nonoun-author 2026-12-20
+  - T-1194 sdlc: S8 Include superseded runs in task report totals after replanning (1194-sweep-s8-report-replans), claimed by nonoun-author 2026-12-20
+  - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1146
+- done: 1148
 - dropped: 31
 
 ## Open follow-ups
@@ -107,3 +105,7 @@ Closed: 1146 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion. (from T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20))
 - decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory. (from T-1183: sdlc: onboard writes a root block that matches the session mode (2026-12-20))
 - decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no settings file, `setup --init --mode live` writes a factory block, because Codex writes no settings and the block has no other mode source (documented in the builder report). (from T-1183: sdlc: onboard writes a root block that matches the session mode (2026-12-20))
+- decide: `plugins/sdlc/scripts/tickets.py:2720`: claim DELETE probe on `release` with the fake gh. A 404 or an unapplied 502 raises the bare `gh: Not Found (HTTP 404)` or `gh: Bad Gateway (HTTP 502)`, naming neither the ref nor that the issue was already published as `status:ready` and the local handoff released. State left: remote `refs/sdlc/claims/T-0001` stays; a `release` rerun says `not claimed; nothing written`; `claim` says `already claimed (remote refs/sdlc/claims/T-0001)`. Only `claim --handover --reason` recovers it. A 502 whose DELETE was applied also exits 1 and falsely suggests failure, but leaves no ref and re-claims cleanly. The 404 case is new in this diff (base swallowed it); the 502 case is old. A 422 `Reference does not exist` with the ref gone passes. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))
+- decide: `plugins/sdlc/scripts/tickets.py:5010`: the same probe on the last step of `close` (parent with no follow-up) behaves better. A 404, an unapplied 502 and an applied 502 each leave the issue closed, the claim ref held (or gone if applied), the local handoff still `claimed` and unarchived, with a bare gh error. A `close --dry-run` plus rerun then finishes: ref removed, folder archived. A 422 `Reference does not exist` with the ref gone closes in one run. Nothing is stranded here, but the message does not name the ref or say the issue is already closed. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))
+- decide: `decide:` give `release` and the last close step the same ref-naming, outcome-aware message as the id refs, and cover the claim DELETE with a case; the solo report already lists this as open and the handoff criteria do not name it. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))
+- decide: `decide:` the solo report also lists `create_ref` reading any 422 as "held by another" and a lost claim POST leaving a claim ref behind; both are outside the handoff's criteria. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))

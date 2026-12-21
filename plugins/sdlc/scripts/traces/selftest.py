@@ -5,10 +5,11 @@ per case, then "traces selftest: PASS" (exit 0), or the misses and "traces selft
 stderr (exit 1). No matching case: "traces selftest: no selftest case matches <family>" (exit 1).
 Each case builds its fixtures in a tempfile dir and never writes into the repo.
 """
-import contextlib, json, os, sys, tempfile
+import contextlib, json, os, re, subprocess, sys, tempfile
 
 from . import table
 
+_PLUGIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CASES = []
 
 
@@ -2471,3 +2472,63 @@ def _():
         _write(repo, '.sdlc/side/handoff.md', '## Goal\nx\n')
         got = ingest.task_dirs(os.path.join(repo, '.sdlc'))
         assert got == ['side', 'tickets'], got
+
+
+def _review_commands(target, max_n):
+    """The argv lists of the traces.py commands the review-traces skill documents, filled in for one review."""
+    skill = os.path.join(_PLUGIN, 'skills', 'review-traces', 'SKILL.md')
+    with open(skill, encoding='utf-8') as f:
+        text = f.read()
+    stage = text.split('## 1. Ingest and detect', 1)[1].split('\n## ', 1)[0]
+    got = re.findall(r'`python3 \$\{CLAUDE_PLUGIN_ROOT\}/scripts/traces\.py ([^`]+)`', stage)
+    fill = {'<target>': target, '<repo>': target, 'N': str(max_n)}
+    return [[fill.get(w, w) for w in re.sub(r'\s*\[[^]]*\](\.\.\.)?', '', c).split()] for c in got]
+
+
+@case('review_target: the documented sequence stays on the reviewed repo, whatever store the caller has')
+def _():
+    from . import store
+    traces = os.path.join(_PLUGIN, 'scripts', 'traces.py')
+
+    def contents(out):
+        return {n: open(os.path.join(out, n), 'rb').read() for n in sorted(os.listdir(out))}
+
+    def seed(out, fid):
+        _write(out, 'findings.jsonl', json.dumps({'id': fid, 'severity': 2}) + '\n')
+
+    def run_traces(cwd, args):
+        return subprocess.run([sys.executable, traces] + args, cwd=cwd, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True)
+
+    for seeded in (False, True):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            caller, other = os.path.join(tmp, 'caller'), os.path.join(tmp, 'other')
+            for repo in (caller, other):
+                os.makedirs(os.path.join(repo, '.sdlc'))
+            root = os.path.join(caller, '.sdlc', 'runtime', 'traces')
+            mine, theirs = (os.path.join(root, store.repo_key(p)) for p in (caller, other))
+            if seeded:
+                for args in (['ingest', caller], ['detect', '--repo', caller]):
+                    r = run_traces(caller, args)
+                    assert r.returncode == 0, r.stderr
+                seed(mine, 'caller-only')
+            before = contents(mine) if seeded else None
+            commands = _review_commands(other, 1)
+            assert [c[0] for c in commands] == ['ingest', 'detect', 'clusters'], commands
+            for args in commands:
+                if args[0] == 'clusters':
+                    seed(theirs, 'other-only')   # after detect, which marks a finding it did not make stale
+                r = run_traces(caller, args)
+                assert r.returncode == 0, (seeded, args, r.stderr)
+            got = json.loads(r.stdout)
+            assert [c['ids'] for c in got] == [['other-only']], (seeded, got)
+            explicit = run_traces(caller, ['clusters', '--max', '1', '--repo', other])
+            assert r.stdout == explicit.stdout, (seeded, explicit.stdout)
+            if seeded:
+                assert contents(mine) == before, 'the caller store changed'
+                # Negative control: without --repo the caller's own store answers, so the two stores do differ.
+                r = run_traces(caller, ['clusters', '--max', '1'])
+                assert [c['ids'] for c in json.loads(r.stdout)] == [['caller-only']], r.stdout
+            else:
+                assert os.listdir(root) == [os.path.basename(theirs)], os.listdir(root)

@@ -8,7 +8,7 @@ script into the project as `tool.py`, which then serves as the project's release
   python3 tool.py check-generated        freshness check; run it before any build
   python3 tool.py gen                    regenerate web/ui.js from src/ui.src.js and VERSION
   python3 tool.py pack <cli|web>         build/<target>/ from release.json, then dist/<archive>.zip
-  python3 tool.py verify <cli|web> <zip> membership, SHA-256 and manifest checks
+  python3 tool.py verify <cli|web> <zip> raw member names before extraction, then SHA-256 and manifest
   python3 tool.py install <cli|web> <zip> <empty dest>   unpack, run the entry, print the loaded path
 
 Every name in it is synthetic. Standard library only; archives are byte-reproducible.
@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections import Counter
 
 STAMP = (2020, 1, 1, 0, 0, 0)
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -34,7 +35,7 @@ if sys.argv[1:] == ["--version"]:
 '''
 UI_SRC_V1 = 'document.title = "demo-web";\n'
 UI_SRC_V2 = 'document.title = "demo-web";\ndocument.body.dataset.build = window.DEMO_BUILD;\n'
-INDEX = '<!doctype html><title>demo-web</title><script src="ui.js"></script>\n'
+INDEX = '<!doctype html><title>demo-web</title><body><script src="ui.js"></script>\n'
 RELEASE = {
     'cli': {'archive': 'demo-cli', 'entry': 'demo_cli.py',
             'files': {'demo_cli.py': 'src/cli.py', 'VERSION': 'VERSION'}},
@@ -131,14 +132,20 @@ def pack(target):
 def verify(target, archive):
     spec, _, want = expected(target)
     version = (ROOT / 'VERSION').read_text().strip()
+    if set(want) != set(spec['files']):
+        print(f'verify {target}: FAIL membership: build output {sorted(want)} expected {sorted(spec["files"])}')
+        sys.exit(1)
     failed = []
-    with tempfile.TemporaryDirectory() as tmp:
-        zipfile.ZipFile(archive).extractall(tmp)
-        got = {p.relative_to(tmp).as_posix(): sha(p) for p in pathlib.Path(tmp).rglob('*') if p.is_file()}
-        got.pop('manifest.json', None)
-        if set(got) != set(spec['files']) or set(want) != set(spec['files']):
-            failed.append(f'membership: archive {sorted(got)} expected {sorted(spec["files"])}')
-        failed += [f'bytes: {n} differs from build output' for n in want if n in got and got[n] != want[n]]
+    with zipfile.ZipFile(archive) as z, tempfile.TemporaryDirectory() as tmp:
+        # Raw names, repeats kept: extraction collapses duplicate members into one path, so compare first.
+        names = Counter(z.namelist())
+        if names != Counter([*spec['files'], 'manifest.json']):
+            print(f'verify {target}: FAIL membership: archive {sorted(names.elements())} '
+                  f'expected {sorted([*spec["files"], "manifest.json"])}, each once')
+            sys.exit(1)
+        z.extractall(tmp)
+        got = {n: sha(pathlib.Path(tmp) / n) for n in spec['files']}
+        failed += [f'bytes: {n} differs from build output' for n in want if got[n] != want[n]]
         manifest = json.loads((pathlib.Path(tmp) / 'manifest.json').read_text())
         if not (pathlib.Path(tmp) / manifest['entry']).is_file():
             failed.append(f'manifest: entry {manifest["entry"]} is not in the archive')
