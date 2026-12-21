@@ -7,6 +7,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Fixed
 
 - `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
+- `sdlc`: `tickets.py close --ticket` and `new` report a remote follow-up id ref as released only after a confirmed delete or GitHub's `Reference does not exist`; any other refused delete, an unrelated HTTP 422 or a 404 included, names the ref it kept, and a reservation whose response was lost reads `remote outcome unknown` with a read-only lookup and is never deleted (T-1185, #495).
 
 ## [1.0.71] - 2026-12-20
 
