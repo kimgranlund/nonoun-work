@@ -75,6 +75,9 @@ messages from the same rows. It masks participating handles and their standard
 first-name and last-initial display forms. Review for incidental names, nonstandard
 aliases and ordinary words that match handles. Each in-scope critic must address every
 one of their own finding IDs. An unchanged tier annotation must match all cited findings.
+For a medium exclusion, phase 2 requires an empty table, a single `Abstention: ` line
+explaining the mismatch and the exact footer `Joint finding proposed: none`. A malformed
+reply gets one retry, then UNMEASURED. Check the reason against the persona during review.
 The Chair receives the full
 [sealed inputs](../../../agents/council-chair-agent.md). Its mailbox carries only slot
 requests and responses. The host accepts the complete initial group and one retry batch

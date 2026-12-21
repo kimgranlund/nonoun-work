@@ -331,6 +331,44 @@ class Host(unittest.TestCase):
         self.assertEqual(len(sealed["anonymous_claims"].splitlines()), 2)
         self.assertEqual(sealed["participants_by_handle"]["audio"]["own"], [])
         self.assertIn("Outside your medium", prompts["s03"])
+        self.assertIn("Abstention: ", prompts["s03"])
+
+    def test_abstention_requires_one_reason_and_no_proposal(self):
+        self.packet["participants"]["audio"] = excluded_participant("audio")
+        sealed, _ = prepare(self.packet, "Role")
+        reason = "Abstention: This is a printed page, outside my spoken-word lens."
+        valid = abstention(reason)
+        validate(valid, "audio", sealed)
+        with self.assertRaises(ValueError):
+            validate(valid.replace("audio", "ink"), "ink", sealed)
+        for bad in ("", "Abstention:   ", "Abstention: none", "Abstention: <medium mismatch>",
+                    "Abstention: —", "Unrelated text", reason + "\n" + reason,
+                    "Abstention: Verdict: approve", reason + " Joint finding proposed: remove title",
+                    reason + "\n| F001 | defend | line 2 | unchanged |",
+                    reason + "\nVerdict: approve"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate(abstention(bad), "audio", sealed)
+        with self.assertRaises(ValueError):
+            validate(valid.replace("proposed: none", "proposed: change the title"), "audio", sealed)
+
+    def test_missing_abstention_reason_retries_only_that_seat(self):
+        self.packet["participants"]["audio"] = excluded_participant("audio")
+        for scenario in ("recover-reason", "omit-reason"):
+            with self.subTest(scenario=scenario):
+                self.scenario = scenario
+                dest = self.root / scenario
+                dest.mkdir()
+                with patch.dict(os.environ, {"AUDIO_ATTEMPT": str(dest / "audio-attempt")}):
+                    run(self.packet, self.root, dest)
+                self.assertEqual(json.loads((dest / "chair/retry.request").read_text()), ["s03"])
+                report = (dest / "chair.md").read_text()
+                self.assertNotIn(abstention("").strip(), report)
+                if scenario == "recover-reason":
+                    self.assertEqual(report.count("Abstention: Written page outside my lens."), 1)
+                    self.assertEqual(report.count("Severity (original -> revised)"), 1)
+                    self.assertNotIn("UNMEASURED: audio", report)
+                else:
+                    self.assertIn("Slots UNMEASURED: audio", report)
 
     def test_advisory_quorum_requires_two_in_scope_advisors(self):
         self.packet["scope"] = "advisory"
@@ -403,6 +441,14 @@ class Host(unittest.TestCase):
                     self.assertTrue((dest / attempt / "chair.md").is_file())
 
 
+def abstention(reason):
+    return f"""Critic: audio · Deliberation round
+| Finding | Response type | Evidence | Severity (original -> revised) |
+|---|---|---|---|
+{reason}
+Joint finding proposed: none"""
+
+
 def stub(mode, scenario):
     def panel(*args):
         subprocess.run([sys.executable, "panel.py", *args], check=True, stdout=subprocess.DEVNULL)
@@ -413,9 +459,11 @@ def stub(mode, scenario):
     if mode == "workspace-write":
         panel("start")
         panel("collect")
-        panel("retry", "s02")
+        retry = "s03" if scenario.endswith("-reason") else "s02"
+        panel("retry", retry)
         panel("collect", "retry")
-        Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=["s02"])))
+        missing = [] if scenario == "recover-reason" else [retry]
+        Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=missing)))
         panel("rollup")
         if scenario == "alter-both" or (scenario == "alter-first" and Path.cwd().name == "chair"):
             Path("chair.md").write_text("tampered")
@@ -443,11 +491,21 @@ def stub(mode, scenario):
     else:
         if mode != "read-only" or list(Path.cwd().iterdir()):
             raise ValueError("judge requires an empty workspace and read-only session")
-        if ("Private lens for ink" in prompt) == ("Private lens for scale" in prompt):
+        if sum("Private lens for " + h in prompt for h in ("ink", "scale", "audio")) != 1:
             raise ValueError("expected one persona")
         if "Blind phase only" in prompt:
             handle = "ink" if "Private lens for ink" in prompt else "scale"
             text = participant(handle, hashlib.sha256(data).hexdigest())["report"]
+        elif scenario.endswith("-reason"):
+            if "Private lens for audio" in prompt:
+                marker = Path(os.environ["AUDIO_ATTEMPT"])
+                recover = marker.exists() and scenario == "recover-reason"
+                marker.touch()
+                text = abstention("Abstention: Written page outside my lens." if recover else "")
+            else:
+                handle = "ink" if "Private lens for ink" in prompt else "scale"
+                own = prompt.split("Your own phase-one claims only:\n")[1].split()[0]
+                text = response(handle, "unchanged", own)
         else:
             # The second critic fails twice. Only the first belongs in the report.
             own = prompt.split("Your own phase-one claims only:\n")[1].split()[0]

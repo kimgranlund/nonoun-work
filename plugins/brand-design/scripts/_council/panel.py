@@ -80,11 +80,11 @@ def render(seats, results, notes) -> str:
         if not isinstance(text, str) or not text.strip():
             raise ValueError(f"{slot} has no response text")
         changes = []
-        for line in text.splitlines():
-            if line.lstrip().startswith("|"):
-                severity = line.strip().rstrip("|").rsplit("|", 1)[-1].strip()
-                if "→" in severity or "->" in severity:
-                    changes.append(severity)
+        table = [line.strip() for line in text.splitlines() if line.lstrip().startswith("|")]
+        for line in table[2:]:  # A column label can itself contain an example arrow.
+            severity = line.rstrip("|").rsplit("|", 1)[-1].strip()
+            if "→" in severity or "->" in severity:
+                changes.append(severity)
         joint = text.rpartition("Joint finding proposed:")[2].strip()
         change = " / ".join(changes) or "See response"
         rows.append(f"| {handle} | [Full response](#{slot}) | {cell(change)} | {cell(joint)} |")

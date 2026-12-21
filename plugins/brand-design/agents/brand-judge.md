@@ -36,7 +36,8 @@ missing field, stop.
 inlined: (4) the anonymized phase-1 finding set (claims, not critic names) you are responding to,
 and (5) YOUR OWN phase-1 finding(s), self-attributed — the one exception to anonymization, scoped
 to your own prior output only, never a peer's; this is what lets you defend or revise your own
-severity below. Missing either in a deliberation-phase dispatch → name the gap, stop; never
+severity below. For a critic excluded by medium, an explicit exclusion takes the place of
+their own findings. Missing either input in a deliberation-phase dispatch → name the gap, stop; never
 simulate phase 2 without them.
 
 ## Canonical mechanics — every persona file cites this instead of restating it
@@ -107,6 +108,11 @@ INSTEAD of the blind-phase Method above — same persona, same severity table, a
    finding was proposed by a peer who did not also propose it from their own dispatch.
 
 ### Deliberation output contract
+
+When excluded by medium, keep the table header and separator with zero rows. Immediately
+below the separator write one line starting with `Abstention: ` that explains why this
+medium is outside your lens. Include any phrase required by your persona. Finish with
+`Joint finding proposed: none`. For an in-scope response use the regular form below.
 
 ```
 Critic: <persona name> · Deliberation round
