@@ -28,7 +28,8 @@ convene:
 3. Otherwise, fan the domain's critic-shell agent out — unnamed, same-turn, inlined persona per
    dispatch (`blind-fanout-mechanics.md`, cited not restated) — over every seated active handle in
    ITS OWN sub-council only.
-4. Count the valid independent reports. Zero → report UNMEASURED and stop; one → relay it as a single
+4. Count only valid independent reports from in-scope critics. Preserve medium abstentions separately.
+   Zero → report UNMEASURED and stop. One → relay it as a single
    critic's read, never a council verdict, and stop; two or more → go on, on the valid reports only
    (the instance states its minimum: `blind-fanout-mechanics.md` § Bounded rejection).
 5. Resolve any contested finding via 2-of-3 voting, scoped to a third persona from the SAME

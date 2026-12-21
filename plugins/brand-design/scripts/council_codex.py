@@ -70,11 +70,17 @@ def blind_rows(text, handle, packet):
     return rows
 
 
+def countable(person, advisory=False):
+    """An explicit medium abstention stays visible but supplies no assessment."""
+    roles = ('advisor',) if advisory else ('lead', 'member')
+    return not person.get('out_of_scope', False) and person['role'] in roles
+
+
 def prepare(packet, judge_body):
     """Derive anonymous claims and private ownership from the same validated rows."""
     roster = participants(packet)
-    eligible = sum(p['role'] != 'advisor' or packet.get('scope') == 'advisory'
-                   for p in roster.values())
+    advisory = packet.get('scope') == 'advisory'
+    eligible = sum(countable(person, advisory) for person in roster.values())
     require(eligible >= 2, 'need at least two countable critics')
     require(judge_body.strip(), 'missing judge role')
     people, rows = {}, []
@@ -230,6 +236,9 @@ def blind_messages(packet, judge_body):
             'a scoped vote requires exactly one critic')
     for n, (handle, person) in enumerate(roster.items(), 1):
         require('report' not in person, 'exclude prior reports from blind input')
+        if focus:
+            require(packet.get('scope') != 'advisory' and countable(person),
+                    'a scoped vote requires an in-scope lead or member')
         scope = ('This medium is outside your lens. Give an empty table and explain in the verdict.'
                  if person.get('out_of_scope') else 'Give a numbered row for each finding.')
         messages[f's{n:02}'] = f"""You are an isolated brand-design:brand-judge. Blind phase only.

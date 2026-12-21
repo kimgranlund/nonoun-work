@@ -88,7 +88,7 @@ agent family.
    for" ambiguity `brand-judge`'s own exception already rejected for critic shells).
 3. Keep the Method's SHAPE verbatim: resolve the roster, empty/VACANT-bench clean stop, unnamed
    same-turn fan-out to the new critic-shell agent (never a different domain's), bounded rejection,
-   verbatim collection, the count of valid reports (0, 1, or 2 and more), 2-of-3 voting scoped to
+   verbatim collection, the count of valid in-scope reports (0, 1, or 2 and more), 2-of-3 voting scoped to
    the SAME sub-council, the five synthesis shapes scoped to this lens, phase-1-only (deliberation stays the convening skill's own job).
 4. **Never mint one for `full` or `advisory`** — `role-agents.md`'s reserved-name rule, mechanically
    enforced by `roster_check.py` on the `## Role agents` section too.

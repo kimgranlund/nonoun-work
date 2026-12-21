@@ -55,8 +55,9 @@ participant's verbatim `report` and lists failed handles under `unmeasured`. Che
 A malformed or missing return gets one fresh retry with the same input.
 
 Apply phase 1 steps 4–8 of the [procedure](../SKILL.md). Preserve all UNMEASURED slots.
-One critic stops after the labeled report. Fewer than two countable reports cannot
-produce a panel verdict. For each required third vote use a separate `blind` call with
+Keep `out_of_scope` reports visible as abstentions. They cannot supply quorum or vote.
+With fewer than two countable reports, stop before voting, panel synthesis or deliberation
+and follow step 5 for the output. For each required third vote use a separate `blind` call with
 `focus` and the original artifact and context. Keep votes separate from the full reports.
 
 ## Deliberation

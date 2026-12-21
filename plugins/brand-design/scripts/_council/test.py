@@ -36,6 +36,14 @@ def participant(handle, finding):
 Verdict: Private verdict for {handle}.""")
 
 
+def excluded_participant(handle):
+    return dict(persona=f"Private lens for {handle}", panel="design", role="member",
+                out_of_scope=True, report=f"""Critic: {handle} · Artifact: sample
+| # | Finding | Evidence | Severity |
+|---|---|---|---|
+Verdict: Outside my medium.""")
+
+
 class Preparation(unittest.TestCase):
     def setUp(self):
         self.people = {"ink": participant("ink", "Missing title"),
@@ -286,6 +294,44 @@ class Host(unittest.TestCase):
         self.packet["participants"]["ink"]["role"] = "advisor"
         with self.assertRaises(ValueError):
             prepare(self.packet, "Role")
+
+    def test_excluded_seat_cannot_start_deliberation(self):
+        self.packet["participants"]["scale"] = excluded_participant("scale")
+        with patch("council_codex.moderate", return_value="unexpected report") as chair:
+            with self.assertRaisesRegex(ValueError, "two countable critics"):
+                run(self.packet, self.root, self.root)
+            chair.assert_not_called()
+        self.assertFalse((self.root / "manifest.json").exists())
+
+    def test_excluded_seat_stays_visible_with_quorum(self):
+        people = self.packet["participants"]
+        people["ink"]["role"] = "lead"
+        people["audio"] = excluded_participant("audio")
+        sealed, prompts = prepare(self.packet, "Role")
+        self.assertEqual(len(sealed["anonymous_claims"].splitlines()), 2)
+        self.assertEqual(sealed["participants_by_handle"]["audio"]["own"], [])
+        self.assertIn("Outside your medium", prompts["s03"])
+
+    def test_advisory_quorum_requires_two_in_scope_advisors(self):
+        self.packet["scope"] = "advisory"
+        people = self.packet["participants"]
+        people["ink"].update(role="advisor", panel="advisory")
+        people["audio"] = dict(excluded_participant("audio"), role="advisor", panel="advisory")
+        with self.assertRaisesRegex(ValueError, "two countable critics"):
+            prepare(self.packet, "Role")
+        del people["scale"]
+        with self.assertRaisesRegex(ValueError, "two countable critics"):
+            prepare(self.packet, "Role")
+        people["scale"] = dict(participant("scale", "Low contrast"), role="advisor", panel="advisory")
+        self.assertEqual(len(prepare(self.packet, "Role")[1]), 3)
+
+    def test_scoped_vote_rejects_excluded_critics_and_advisors(self):
+        self.packet["focus"] = "Read line two only"
+        for seat in (excluded_participant("ink"), dict(participant("ink", "Title"), role="advisor")):
+            del seat["report"]
+            self.packet["participants"] = {"ink": seat}
+            with self.assertRaisesRegex(ValueError, "in-scope"):
+                blind_messages(self.packet, "Role")
 
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)

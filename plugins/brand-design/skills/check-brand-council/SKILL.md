@@ -116,9 +116,10 @@ than restated here. Application points: phase 1 step 4 (ADVISORY tagging), steps
 4. **Collect** every critic's findings **verbatim** — never lossily paraphrased. Any critic seated
    with role `advisor` has its findings tagged **ADVISORY** at this step, carried through every
    later step's output.
-5. **Count the valid independent reports** before any vote, synthesis or Chair dispatch. Valid = one
-   seat's own contract-conforming phase-1 report; an ADVISORY one counts only when `advisory` itself
-   was convened. Name every UNMEASURED seat in every output. Worked case: `leads --deliberate`
+5. **Count the valid independent reports** before any vote, synthesis or Chair dispatch. Count
+   each in-scope lead or member with a valid phase-1 report once. In a dedicated `advisory` run,
+   count only in-scope advisors. Preserve explicit medium abstentions separately and exclude them
+   from the count and all votes. Name every UNMEASURED seat in every output. Worked case: `leads --deliberate`
    (`luke-s`, `paula-s`, `david-a`), failed seats already retried once:
 
    | Valid | Do | Worked case |
