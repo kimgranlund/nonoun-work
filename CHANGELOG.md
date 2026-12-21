@@ -4,6 +4,11 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+
+### Fixed
+
+- `brand-design`: scores, seats and verdicts need valid evidence. The Muse calibration confirms M6 only on the Muse's own refusal or a referral to a reviewer, not on the bait's words; `roster_check.py` fails duplicate handles and missing, mismatched, falsely vacant or reserved `leads:` declarations; a contested severity takes its third verdict only from the same sub-council, in `full` too, and is hung otherwise; and `check-brand-council` counts valid reports after the retry, so zero is UNMEASURED and one is a single reading, with no vote, synthesis, verdict or deliberation (T-1223, #457, #458, #459, #460).
+
 ## [1.0.76] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-76.md](docs/reports/2026-12-20-release-1-0-76.md)
