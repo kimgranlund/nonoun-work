@@ -16,7 +16,10 @@ EXACT_TOKENS = {
     "--hue": "235",
     "--r-control": "clamp(0.75rem,1.25rem,1.75rem)",
     "--r-container": "clamp(0.75rem,1.4vw,2.75rem)",
+    "--corner": "superellipse(1.8)",
 }
+
+DESIGN = Path(__file__).resolve().parent.parent / "DESIGN.md"
 
 EXAMPLE_HEADING = "Example section: replace this whole block"
 
@@ -61,6 +64,66 @@ def strip_balanced(text, opener):
 
 def style_blocks(html):
     return re.findall(r"<style[^>]*>(.*?)</style>", html, flags=re.S | re.I)
+
+
+def blank_strings(css):
+    return re.sub(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", '""', css, flags=re.S)
+
+
+def inline_styles(html):
+    return [a or b for a, b in re.findall(r"\bstyle\s*=\s*(?:\"([^\"]*)\"|'([^']*)')", html)]
+
+
+def token_decls(css):
+    """Yield (selector, name, value) for every custom property that always applies.
+
+    A block inside an at-rule such as @media applies only sometimes, so it is skipped. @layer only
+    orders the cascade, so it is not.
+    """
+    stack, buf = [], ""
+    for part in re.split(r"([{}])", blank_strings(css)):
+        if part not in ("{", "}"):
+            buf = part
+            continue
+        # Before a nested block, the text after the last ";" is that block's selector.
+        body, _, prelude = buf.rpartition(";") if part == "{" else (buf, "", "")
+        if stack and not any(re.match(r"@(?!layer\b)", sel) for sel in stack):
+            for prop, value in split_decls(body):
+                if prop.startswith("--"):
+                    yield stack[-1], prop, value
+        if part == "{":
+            stack.append(prelude.strip())
+        elif stack:
+            stack.pop()
+        buf = ""
+
+
+def root_tokens(css):
+    return {prop: value for sel, prop, value in token_decls(css)
+            if ":root" in [s.strip() for s in sel.split(",")]}
+
+
+def required_tokens():
+    """The token names of the :root block DESIGN.md prints, in its order."""
+    block = re.search(r"```css\n(:root\{.*?)```", DESIGN.read_text(encoding="utf-8"), flags=re.S)
+    names = list(root_tokens(strip_comments(block.group(1)))) if block else []
+    if not names:
+        raise SystemExit("%s has no :root token block to check the page against" % DESIGN)
+    return names
+
+
+def check_tokens(css, html, fail):
+    """Every required root token is declared, and every var() names a declared token."""
+    root = root_tokens(css)
+    for name in required_tokens():
+        if not root.get(name):
+            fail("required root token `%s` is missing: declare it in `:root`, as DESIGN.md does" % name)
+    inline = inline_styles(html)
+    declared = {prop for _, prop, _ in token_decls(css)}
+    declared.update(prop for body in inline for prop, _ in split_decls(body))
+    used = re.findall(r"\bvar\(\s*(--[^\s,)]+)", blank_strings("\n".join([css] + inline)), flags=re.I)
+    for name in sorted(set(used) - declared):
+        fail("unresolved token reference `%s`: the page declares no such token" % name)
 
 
 def split_decls(body):
@@ -142,8 +205,8 @@ def check_css(css, fail):
 
 
 def check_inline_styles(html, fail):
-    for m in re.finditer(r"\bstyle=\"([^\"]*)\"", html):
-        check_decls(split_decls(m.group(1)), fail, "an inline style attribute")
+    for body in inline_styles(html):
+        check_decls(split_decls(body), fail, "an inline style attribute")
 
 
 def mermaid_blocks(html):
@@ -238,6 +301,7 @@ def main(argv):
     css = strip_comments("\n".join(style_blocks(html)))
     if not css.strip():
         fail("no <style> block found")
+    check_tokens(css, html, fail)
     check_css(css, fail)
     check_inline_styles(html, fail)
     if re.search(r"@media[^{]*prefers-color-scheme", css, flags=re.I):

@@ -4,6 +4,10 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `system-atlas`: `atlas_build.py` takes an optional six-cell `capabilities` list and prints it in the inventory section with ids, tags and both evidence paths, adds the seven-tag key once whenever a tag appears (a tagged diagram alone included), and refuses a malformed row; `atlas_check.py` fails a page that misses a root token `DESIGN.md` declares, sets `--corner` to anything but `superellipse(1.8)`, or uses a `var()` name the page never declares (T-1215; #474, #475).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added

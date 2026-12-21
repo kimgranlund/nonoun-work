@@ -64,7 +64,8 @@ markers and the reader and size rules.
    When the system mixes maturity (shipped, source-only, simulated demos, experiments, plans,
    retired parts), tag each capability with the optional legend and worked example in
    `references/capability-maturity.md`: maturity and simulated execution are recorded apart, and
-   each claim shows only the strongest state its evidence supports.
+   each claim shows only the strongest state its evidence supports. The tagged rows go in the
+   optional `capabilities` list at step 5, never in the machinery inventory.
 1. Harvest as many concepts as the chosen size, 5 to 12, each worth a canvas. Read README, agent and skill files, scripts, hooks,
    config. Each concept needs two independent evidence paths (`references/evidence-rules.md`).
    Fan scouts out per area when the system is large; they return paths and facts, you decide.
@@ -86,12 +87,16 @@ markers and the reader and size rules.
    code. Generated pages embed the pinned Mermaid renderer and work offline, including `file://`.
    Before publishing, open the result in a browser and confirm every diagram becomes SVG and
    the viewer opens and restores it. The structural checker cannot prove browser execution.
-   Do not rely on an artifact host to render Mermaid. `assets/atlas.example.json` is the input shape;
+   Do not rely on an artifact host to render Mermaid. `assets/atlas.example.json` is the input shape.
+   To carry a typed capability inventory, add `capabilities`, a list of six plain-text cells per
+   row (ID, Capability, Tags, Path 1, Path 2, Kind). The assembler escapes the cells, puts the
+   table under the machinery inventory, and adds the seven-tag key once when any tag is used,
+   in a diagram alone included.
    `assets/section-block.html` and `assets/table-section.html` are what it emits, and are read
    only when the contract itself needs changing. The assembler refuses, before writing anything,
-   a perspective that is not Outside-in or Inside-out, a section without exactly 3 rules, and a
-   sections count that disagrees with `scope.size`. Fix every failure it names, then publish with
-   the Artifact tool. On a rerun, find the prior artifact with the Artifact tool's list action,
+   a perspective that is not Outside-in or Inside-out, a section without exactly 3 rules, a
+   sections count that disagrees with `scope.size`, and a malformed capability row. Fix every
+   failure it names, then publish with the Artifact tool. On a rerun, find the prior artifact with the Artifact tool's list action,
    matched by title, and publish to that URL instead of making a second one. Obey `DESIGN.md` for
    every visual decision and `references/mermaid-class-map.md` for the diagram theming.
 6. Staleness. The atlas is stale the moment any source path it cites changes past the footer sha.
@@ -141,5 +146,5 @@ Read each when its step comes up, not before.
 | `assets/atlas.example.json` | At step 5, to see the input shape `atlas_build.py` takes. |
 | `assets/page-template.html` | Only to change the visual contract. `atlas_build.py` fills it. |
 | `assets/section-block.html` | The concept section the assembler emits. Read it to change that shape. |
-| `assets/table-section.html` | The three table sections (inventory, matrix, findings) and their fixed header rows. |
+| `assets/table-section.html` | The three table sections (inventory, matrix, findings) and their fixed header rows, with the optional capability table and tag key. |
 | `assets/viewer.js` | Only if the inlined viewer in the template needs repair. |

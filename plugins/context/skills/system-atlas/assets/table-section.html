@@ -5,7 +5,11 @@
      Each is a normal <section>, so the eyebrow must still name a perspective. All three are
      Inside-out: they describe what the system owns, not what an actor touches. The table
      styles live in page-template.html (.tablewrap, table, th, td) and use page tokens only.
-     Header rows are fixed: changing one changes what a reader can compare across atlases. -->
+     Header rows are fixed: changing one changes what a reader can compare across atlases.
+
+     The inventory section carries up to two more .tablewrap tables after its own: the capability
+     table, when atlas.json has `capabilities`, and the maturity tag key, once, when any tag is
+     used (references/capability-maturity.md). -->
 
 <section id="inventory">
   <div class="head">
@@ -15,6 +19,16 @@
   <div class="tablewrap"><table>
     <thead><tr><th>Kind</th><th>Count</th><th>Items</th><th>Evidence</th></tr></thead>
     <tbody><tr><td>{{Kind}}</td><td>{{Count}}</td><td>{{Items}}</td><td>{{Evidence path}}</td></tr></tbody>
+  </table></div>
+  <!-- optional: capabilities -->
+  <div class="tablewrap"><table>
+    <thead><tr><th>ID</th><th>Capability</th><th>Tags</th><th>Path 1</th><th>Path 2</th><th>Kind</th></tr></thead>
+    <tbody><tr><td>{{C1}}</td><td>{{Capability}}</td><td>{{[IMPL][SIM]}}</td><td>{{Evidence path}}</td><td>{{Evidence path}}</td><td>{{Observed|Intended}}</td></tr></tbody>
+  </table></div>
+  <!-- optional: tag key, one row per tag -->
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tag</th><th>State</th><th>Evidence the claim needs (both paths)</th><th>It does not claim</th></tr></thead>
+    <tbody><tr><td>{{[IMPL]}}</td><td>{{State}}</td><td>{{Evidence}}</td><td>{{Limit}}</td></tr></tbody>
   </table></div>
 </section>
 
