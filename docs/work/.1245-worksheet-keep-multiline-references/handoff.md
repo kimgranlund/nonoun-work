@@ -3,14 +3,12 @@ id: T-1245
 issue: 584
 title: "fill-worksheet: Keep multiline edits and references consistent"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1245-t1245
-worktree: ../nonoun-work.worktrees/T-1245-t1245
 from: T-1243
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
@@ -98,3 +96,18 @@ Run from the repository root with `PW` set to a local Playwright project with Ch
 
 ## Constraints
 Keep verification local with synthetic records and the existing clipboard stub. Use distinct named cases in `scripts/check.mjs` and preserve the other follow-ups’ cases when integrating. No release or external account is required.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5bbe038eb3a3
+- Changed: see commits
+- Commits: 22500ac T-1245: worksheet edits, references and the caret agree when a source uses Windows line endings (#584); 4c82675 T-1245: record lane T-1245-t1245
+- Check: 1 #579 CRLF editor case (short copy, max 11, Harbor/Hill; Edit, x, Backspace, reload; raw Edit assi...: pass
+- Check: 2 #578 CRLF reference case (source and id kept, dropped with Hill, raw substring control, Approve e...: pass
+- Check: 3 #578 CRLF completion case (caret after Ha, ArrowDown+Enter, focus in textarea at 11, X gives Hill...: pass
+- Follow-up: decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:39: note... -> notes.md
+- Follow-up: decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:286: note... -> notes.md
+- Follow-up: note: the builder's claim that autocomplete still matches raw CRLF names... -> notes.md
+- Follow-up: note: plan checks all green: grep for the three CRLF names found them... -> notes.md
+- Follow-up: note: Firefox 1 px allowance is justified: the unchanged tree at... -> notes.md
+- Follow-up: note: own breaks chromium, scratch copy all caught: draft-restore lf... -> notes.md

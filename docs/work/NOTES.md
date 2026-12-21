@@ -1709,3 +1709,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `node --test plugins/design/skills/fill-worksheet/scripts/reconcile.test.mjs` ran 14 pass, 0 fail (a handoff constraint, not a criterion).
 - note: `redck.py deviations` printed no `process deviation:` line, so no `(red)` ordering deviation applies; the criteria carry no `(red)` tag.
 - note: `plugins/design/skills/fill-worksheet/assets/worksheet.js` the solo report says WebKit still shows the legend across the top edge of the panel (predates T-1243); I did not check it, no criterion names it.
+
+## T-1245: fill-worksheet: Keep multiline edits and references consistent (2026-12-21)
+
+- decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:39: note: lf() converts lone CR as the Do says, but no case uses a lone CR; changing `/\r\n?/g` to `/\r\n/g` leaves check.mjs green (chromium, exit 0).
+- decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:286: note: splicing the raw `it.text` instead of `name` in the pick leaves check.mjs green because the textarea normalises on put and the caret math is unchanged; an equivalent mutant, not a gap in the criteria.
+- note: the builder's claim that autocomplete still matches raw CRLF names is unrun by me; it is outside the three criteria.
+- note: plan checks all green: grep for the three CRLF names found them, reconcile.test.mjs 14 of 14 pass, `git diff --check` exit 0.
+- note: Firefox 1 px allowance is justified: the unchanged tree at 5bbe038eb already fails "a long answer is as tall as its text" in Firefox with "edited height"; with the allowance a box set to scrollHeight-1 still fails that case (saw: clipped) and five more, because every other step still requires need <= height exactly.
+- note: own breaks (chromium, scratch copy) all caught: draft-restore lf removed gives BAD "wrong from an older draft" in CRLF editor; holds() removed from the first-mention test gives BAD "still asks for the first mention" in CRLF refs; holds comparing lf(value) to raw text gives BAD in CRLF refs and CRLF completion; addFirst without lf gives BAD in CRLF refs. Two mutants survived, see the next lines.
