@@ -35,25 +35,39 @@ test('artwork and titled posters share the same territory numbers and names', ()
   assert.deepEqual(names('artwork'), names('posters'))
 })
 
-test('Element Capture pairs every territory with a square still and loop', () => {
-  const dir = new URL('../references/element-capture/', import.meta.url)
-  const index = readFileSync(new URL('index.md', dir), 'utf8')
-  const links = new Set(Array.from(index.matchAll(/\]\(([^)]+)\)/g), match => match[1]))
-  assert.ok(links.has('squares.png'))
-  assert.equal(readFileSync(new URL('squares.png', dir)).toString('ascii', 1, 4), 'PNG')
-  const stems = readdirSync(new URL('artwork/', dir)).filter(n => n.endsWith('.webp')).map(n => n.slice(0, -5))
-  const pairs = stems.flatMap(stem => [stem + '.png', stem + '.mp4'])
-  assert.deepEqual(readdirSync(new URL('squares/', dir)).filter(n => !n.startsWith('.')).sort(), pairs.sort())
-  for (const file of pairs) {
-    const path = 'squares/' + file
-    assert.ok(links.has(path), path)
-    const data = readFileSync(new URL(path, dir))
-    if (file.endsWith('.png')) {
-      assert.equal(data.toString('ascii', 1, 4), 'PNG', path)
-      assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20)], [1080, 1080], path)
-    } else {
-      assert.equal(data.toString('ascii', 4, 8), 'ftyp', path)
-      assert.ok(data.includes('moov') && data.includes('mdat'), path)
+for (const [project, source, squareFormat] of [
+  ['element-capture', 'artwork', 'png'],
+  ['maison', 'portfolio', 'png'],
+  ['noise', 'portfolio', 'webp']
+]) {
+  test(project + ' pairs stills with the matching loops and links each file', () => {
+    const dir = new URL('../references/' + project + '/', import.meta.url)
+    const index = readFileSync(new URL('index.md', dir), 'utf8')
+    const links = new Set(Array.from(index.matchAll(/\]\(([^)]+)\)/g), match => match[1]))
+    assert.ok(links.has('squares.png'))
+    assert.equal(readFileSync(new URL('squares.png', dir)).toString('ascii', 1, 4), 'PNG')
+    const stems = readdirSync(new URL(source + '/', dir)).filter(n => n.endsWith('.webp')).map(n => n.slice(0, -5))
+    const formats = { squares: squareFormat }
+    if (source === 'portfolio') formats.portfolio = 'webp'
+    for (const [edition, ext] of Object.entries(formats)) {
+      const folder = new URL(edition + '/', dir)
+      const pairs = stems.flatMap(stem => [stem + '.' + ext, stem + '.mp4'])
+      assert.deepEqual(readdirSync(folder).filter(n => !n.startsWith('.')).sort(), pairs.sort())
+      for (const file of pairs) {
+        const path = edition + '/' + file
+        assert.ok(links.has(path), path)
+        const data = readFileSync(new URL(path, dir))
+        if (file.endsWith('.png')) {
+          assert.equal(data.toString('ascii', 1, 4), 'PNG', path)
+          assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20)], [1080, 1080], path)
+        } else if (file.endsWith('.webp')) {
+          assert.equal(data.toString('ascii', 8, 12), 'WEBP', path)
+          assert.equal(data.readUInt32LE(4) + 8, data.length, path)
+        } else {
+          assert.equal(data.toString('ascii', 4, 8), 'ftyp', path)
+          assert.ok(data.includes('moov') && data.includes('mdat'), path)
+        }
+      }
     }
-  }
-})
+  })
+}

@@ -21,11 +21,11 @@ Honor the requested formats and count. For a portfolio series with open formats,
 
 ## Plan the edit
 
-If a worked example helps, choose the closest reference. Start with its contact sheet and inspect only the relevant boards. These images are for study. Build the result from the current project's own artwork, voice and interface.
+If a worked example helps, choose the closest reference. Start with its contact sheet and inspect only the relevant boards. The stills and loops are for study. Build the result from the current project's own artwork, voice and interface.
 
 - [Element Capture](references/element-capture/index.md) for graphic systems, art-to-UI cuts and [six square stills and loops](references/element-capture/index.md#square-tiles).
-- [Maison](references/maison/index.md) for editorial type, narrative illustration and service journeys.
-- [NOISE](references/noise/index.md) for expressive marks, instrument controls, material changes and motion suggested by sound.
+- [Maison](references/maison/index.md) for editorial type, narrative illustration and service journeys in four wide and square pairs.
+- [NOISE](references/noise/index.md) for expressive marks, instrument controls and sound-inspired motion in twelve wide and square pairs.
 
 Write a compact shot list. For each frame record the subject, source, job in the sequence, dominant silhouette, crop, shared anchor and intended transition. Pick one throughline, such as a selection moving from artwork to real UI, and vary scale, density or point of view. Avoid a run of interchangeable centered screens.
 
