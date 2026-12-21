@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Added
+
+- `design-crit`: three optional worked examples that separate visible evidence from behavior still to verify: Compare modes in `references/02-experience.md`, First-use handoff in the reverse integration pass of `SKILL.md`, and Live reading in `references/04-clarity.md`, with a signal change as an optional trace trigger (T-1207, #426, #427, #438).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
