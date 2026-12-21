@@ -78,6 +78,7 @@ ship-digest|.|node scripts/check.mjs
 SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
 explore-variants/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 fill-worksheet/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-interaction-dev/scripts/check-inputs.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a page and Playwright
 ui-kit-inspector/scripts/check-token-inventory.mjs|checks a token reference page in Chromium: needs a page and Playwright'
 

@@ -4,7 +4,7 @@ How to build a pointer drag that meets [spec.md](spec.md) (`drag.*`, `alternativ
 brackets are the obligations; this page is the construction. Framework-neutral: plain DOM, custom elements or any
 framework's effect hooks.
 
-Contents: [Choose](#choose) · [The state machine](#the-state-machine) · [Parameters](#parameters) · [During the drag](#during-the-drag) · [The alternative](#the-alternative) · [Announcements](#announcements) · [Tests](#tests) · [Pitfalls](#pitfalls)
+Contents: [Choose](#choose) · [The state machine](#the-state-machine) · [Parameters](#parameters) · [During the drag](#during-the-drag) · [The alternative](#the-alternative) · [A value on two axes](#a-value-on-two-axes) · [Announcements](#announcements) · [Tests](#tests) · [Pitfalls](#pitfalls)
 
 ## Choose
 
@@ -67,7 +67,9 @@ The numbers are defaults that tests here passed with, not laws: change one only 
 
 ## The alternative
 
-Required, not optional [alternative.single-pointer]. The pattern that satisfies 2.5.7 and keyboard users at once:
+Required, not optional [alternative.single-pointer]. Which one depends on what the drag changes. A drag that sets a
+value has no destination, so it takes no Move menu: see [A value on two axes](#a-value-on-two-axes). For a drag that
+moves an item to a destination, this pattern satisfies 2.5.7 and keyboard users at once:
 
 1. A **Move** control on the item under the pointer or with focus, named "Move <item>" [alternative.trigger], placed
    on the item's first line at its trailing edge, and reachable by Tab from the item (in a one-stop composite it is
@@ -78,6 +80,42 @@ Required, not optional [alternative.single-pointer]. The pattern that satisfies 
 
 A keyboard drag mode (Space picks up, arrows carry, Space drops, Escape cancels) may sit beside it
 [alternative.keyboard-drag]; it never replaces it.
+
+## A value on two axes
+
+A drag on a plane (cutoff by resonance, chroma by lightness) sets a pair of values. A thumb is drawn on pixels but its
+values usually sit between them, so a handler that reads both values back from the pointer rewrites the axis nobody
+moved: on a 100 by 96px plane, 850 became 834 on a straight drag up [drag.untouched-axis]. Keep the starting values and
+apply the movement to them. `scripts/check-inputs.mjs` runs this block as it is printed here:
+
+<!-- check-inputs: plane -->
+```js
+// axis: { toUnit, fromUnit, snap }. toUnit maps a value to 0..1 of the travel (a log taper goes here), snap is the step.
+function moveAxis(axis, start, delta) {
+  if (delta === 0) return start // not moved: the exact starting value, never a round trip through pixels or snap
+  return axis.snap(axis.fromUnit(Math.min(1, Math.max(0, axis.toUnit(start) + delta))))
+}
+
+// start: the pair when the press landed. from: the pointer at that moment, wherever on the thumb it was.
+function dragPair(axes, start, from, box) {
+  return (to) => ({
+    x: moveAxis(axes.x, start.x, (to.x - from.x) / box.width),
+    y: moveAxis(axes.y, start.y, (from.y - to.y) / box.height), // up is more
+  })
+}
+```
+
+- **Press.** On the thumb: nothing changes, and the grab offset takes care of itself, since only movement counts
+  [drag.grab-part]. On the bare plane: place both values at the pointer, then drag from there.
+- **Snap last.** Add the movement in 0..1 of the travel at full precision, then snap once. An axis that did not move is not
+  snapped either, so a stored value between two steps survives.
+- **Live and commit.** Each move updates the pair live. The release commits the pair once, as one undo step, and only if it
+  changed [drag.commit].
+- **Cancel.** Escape and pointercancel put back both values from before the press, also after a press on the bare plane,
+  and commit nothing [drag.cancel].
+- **Without a drag.** One named range input per axis for the arrows [alternative.plane-sliders], and a number field per axis
+  for an exact value [alternative.channel-field]. A key or a field changes its own axis and leaves the other as stored.
+- **Linked axes** (an aspect lock, a constrained path) are a different control: say what moves with what.
 
 ## Announcements
 
@@ -110,11 +148,16 @@ Real input only [testing.real-input], and each check run once against the code w
 | The click after a drop is swallowed | count capturing document clicks |
 | The Move key: shown on the pointed or focused item, named, its menu moves the item, focus returns | click and keyboard paths |
 | Announcements | wait for the region's text [testing.announcer-queue] |
+| A plane: a straight drag, an arrow or a field keeps the other axis exact | compare the model, the display and the slider's value, starting between two pixels |
 
 ## Pitfalls
 
 - In shadow DOM, `document.activeElement` is the outer host: a menu rendered there ignores its keys
-  [shadow.active-element]. Find the pressed part with `composedPath()[0]` [shadow.composed-target].
+  [shadow.active-element].
+- `composedPath()[0]` is where the event began, often an icon inside the button, and from outside a closed root it is the
+  host. Find the control inside the component that owns it, walking the path no further than its own root, or bind the
+  control directly; tell the outside with an event of the component's own [shadow.composed-target].
+- Reading both values of a plane from the pointer's pixels changes the axis that did not move [drag.untouched-axis].
 - A custom element whose constructor sets attributes cannot be made with `createElement` [shadow.create-element].
 - `touch-action` set during a press does nothing [drag.touch-scroll].
 - A container's `::slotted()` rules cannot give slotted items a hit area or a pseudo-element [target.slotted].
