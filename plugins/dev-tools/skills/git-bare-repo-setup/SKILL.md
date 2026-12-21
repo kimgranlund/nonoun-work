@@ -36,7 +36,24 @@ paid for so far. Update this file when a new lesson lands — stale context is a
   repo's own wrapper, e.g. gen-ui-kit's `scripts/dev/add-branch-worktree.mjs <branch>
   [--base <ref>]`, runnable from anywhere in the layout).
 - List everything: `git worktree list` from any sibling — shows the whole estate.
-- Remove: `git worktree remove <path>` then `git branch -d <branch>`.
+- Remove: only after the branch is proven to be in the integration branch as it is now. Name
+  that branch first (here `main` on `origin`; if you are not sure which one it is, stop and
+  ask, see pitfall 5). Check with `git worktree list` that the path holds the branch you mean,
+  and with `git status --ignored` in it that nothing ignored is lost (pitfall 2). Then, from an
+  up-to-date `main` sibling, as one chain so that any failure stops it:
+
+  ```sh
+  git fetch origin +refs/heads/main:refs/remotes/origin/main &&
+    git merge-base --is-ancestor feature origin/main &&
+    git worktree remove ../feature &&
+    git branch -d feature
+  ```
+
+  The explicit refspec makes the fetch fail when `main` is gone from `origin`; a plain
+  `git fetch origin` succeeds and leaves the old `origin/main` to be tested. `merge-base` exits
+  1 when the branch is not merged and 128 when a ref is missing. A squash or rebase merge also
+  exits 1. In each case keep the worktree and the branch and ask. If `git worktree remove` or
+  `git branch -d` refuses, report the refusal and stop: no `--force`, no `-D`.
 - Dev servers: one per worktree, foreground, each on its own port. A "live view of main"
   is the `main` sibling running dev on its reserved port; feature worktrees pick other
   ports. Never share a server across worktrees.
@@ -49,12 +66,17 @@ paid for so far. Update this file when a new lesson lands — stale context is a
 
 ## Pitfalls (each one was paid for — do not relearn)
 
-1. **`git branch -d` checks ancestry against HEAD, not origin/main.** A branch fully
-   merged into `origin/main` still gets "not fully merged" if your current checkout sits
-   behind (or off) main. Seen live in gen-ui-kit (repo-cleaner firing 2026-08-31: primary
-   was on a stale PR branch, `main-latest` refused; returned to main → `-d` cleared).
-   Under the bare layout this bites whenever the worktree you run from is behind — verify
-   with `git merge-base --is-ancestor <branch> origin/main` before escalating to `-D`.
+1. **`git branch -d` does not prove integration.** It checks the branch against its configured
+   upstream, and against HEAD only when no upstream is set or the upstream ref is gone. It
+   never looks at `origin/main` unless that is the upstream. So it is wrong in both directions:
+   a pushed `feature` that tracks `origin/feature` is deleted with only a warning although it
+   is not merged, and a branch without an upstream that is merged into `origin/main` is refused
+   as "not fully merged" while your checkout sits behind (or off) main. The second was seen
+   live in gen-ui-kit (repo-cleaner firing 2026-08-31: primary was on a stale PR branch,
+   `main-latest` refused; returned to main → `-d` cleared). Test integration on its own, with
+   the fetch and `git merge-base --is-ancestor` of the Remove step. When that passes and `-d`
+   still refuses, bring the `main` sibling up to date and run `-d` there; never escalate to
+   `-D` on your own.
 2. **Gitignored files are invisible to `git status --porcelain`.** A migration/cleanup
    script that gates on a "clean tree" via porcelain alone will silently delete untracked
    ignored files (`.env`, local configs) in its sweep. Check `git status --ignored` too

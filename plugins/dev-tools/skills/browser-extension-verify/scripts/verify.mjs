@@ -14,7 +14,9 @@
 // shadow root through CDP, presses them with real pointer and keyboard input, reads the downloaded PNG and the
 // clipboard, and crops a known target from the raw capture twice: with scale = devicePixelRatio (the assumption)
 // and with scale measured from the decoded bitmap on each axis. It exits 0 when every measured crop and export
-// matches the target and at least one configuration shows the DPR crop wrong (the negative control), 1 otherwise.
+// matches the target out to its edges, the clipboard summary holds the measured numbers and at least one
+// configuration shows the DPR crop wrong (the negative control), 1 otherwise. The crop and clipboard verdicts live in
+// export-checks.mjs and are tested offline by export-checks.test.mjs.
 // --inject-failure throws after the worker is ready, to show that the profile and downloads are removed on failure.
 import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
@@ -25,6 +27,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
+import { TARGET, crop, judge, validateSummary } from './export-checks.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -66,8 +69,7 @@ for (const k of ['host_permissions', 'optional_host_permissions'])
   for (const h of manifest[k] || []) if (/<all_urls>|localhost|127\.0\.0\.1|\*:\/\/\*\//.test(h)) overrides.push(`${k}: ${h}`)
 if (manifest.externally_connectable) overrides.push('externally_connectable')
 
-// ---- fixture server, PNG decoding, crop judging --------------------------------------------------------------
-const TARGET = { x: 100, y: 80, width: 120, height: 60, left: [0xd0, 0x02, 0x1b], right: [0x00, 0x47, 0xab] }
+// ---- fixture server, PNG decoding ----------------------------------------------------------------------------
 const FIXTURE = `<!doctype html><meta charset="utf-8"><title>Synthetic fixture</title>
 <style>html, body { margin: 0; background: #f4f4f4; overflow: hidden }
 #t { position: absolute; left: ${TARGET.x}px; top: ${TARGET.y}px; width: ${TARGET.width}px; height: ${TARGET.height}px; display: flex }
@@ -100,22 +102,6 @@ function decodePng(buf) {
     cur.copy(prev)
   }
   return { width, height, at: (x, y) => [...px.subarray((y * width + x) * 4, (y * width + x) * 4 + 3)] }
-}
-
-const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 16)
-// A crop matches when it has the expected size and its left and right quarters show the target's two colours.
-function judge(img, expect) {
-  if (img.width !== expect.width || img.height !== expect.height) return `size ${img.width}x${img.height}, expected ${expect.width}x${expect.height}`
-  const y = img.height >> 1, l = img.at(img.width >> 2, y), r = img.at((img.width * 3) >> 2, y)
-  if (!near(l, TARGET.left) || !near(r, TARGET.right)) return `colours ${l} | ${r}, expected ${TARGET.left} | ${TARGET.right}`
-  return 'ok'
-}
-function crop(img, sx, sy) {
-  const x = Math.round(TARGET.x * sx), y = Math.round(TARGET.y * sy), width = Math.round(TARGET.width * sx), height = Math.round(TARGET.height * sy)
-  const rect = `${x},${y} ${width}x${height}`
-  if (x + width > img.width || y + height > img.height) return { rect, verdict: `out of bounds of ${img.width}x${img.height}` }
-  const view = { width, height, at: (cx, cy) => img.at(x + cx, y + cy) }
-  return { rect, verdict: judge(view, { width, height }) }
 }
 
 // ---- CDP helpers for the closed shadow root ------------------------------------------------------------------
@@ -213,17 +199,16 @@ async function run(config, origin) {
     const dprCrop = crop(full, css.dpr, css.dpr), measuredCrop = crop(full, sx, sy)
     rec.dprCrop = `${dprCrop.rect}: ${dprCrop.verdict}`
     rec.measuredCrop = `${measuredCrop.rect}: ${measuredCrop.verdict}`
-    rec.download = `${saved.replace(downloads, '<downloads>')} ${exported.width}x${exported.height}: ${judge(exported, { width: Math.round(TARGET.width * sx), height: Math.round(TARGET.height * sy) })}`
+    rec.download = `${saved.replace(downloads, '<downloads>')} ${exported.width}x${exported.height}: ${judge(exported, sx, sy)}`
 
     // Copy with real keys: focus is on Export after the click, Tab moves to Copy inside the shadow root, Enter presses it.
     await page.keyboard.press('Tab')
     await page.keyboard.press('Enter')
     ui = await until(async () => { const p = await panel(cdp); return p.status !== ui.status && p }, 'the copy status')
     const text = await page.evaluate(() => navigator.clipboard.readText())
-    let copied = null
-    try { copied = JSON.parse(text) } catch {}
-    rec.clipboardPregranted = ui.status === 'copied' && copied?.kind === 'synthetic-crop' && copied.bitmap?.width === full.width
-      ? `ok: pre-granted clipboard-read and clipboard-write for ${origin}; read back ${text}` : `FAIL: status ${ui.status}, read back ${text}`
+    const summary = validateSummary({ status: ui.status, text, bitmap: full, css })
+    rec.clipboardPregranted = summary === 'ok'
+      ? `ok: pre-granted clipboard-read and clipboard-write for ${origin}; read back ${text}` : `FAIL: ${summary}; status ${ui.status}, read back ${text}`
 
     // Simulated denial: CDP Browser.setPermission denies the write for this origin; the panel must report it and
     // the clipboard must keep a sentinel written just before (the denied Copy would write a different summary).

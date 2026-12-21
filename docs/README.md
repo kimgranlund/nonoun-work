@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.74](reports/2026-12-20-release-1-0-74.md): issue sweep Wave 4, six dev-tools bundles; stale writes, short secrets, look-alike symlinks and reused process ids no longer pass; `dev-tools` 0.7.0.
 - [Release 1.0.73](reports/2026-12-20-release-1-0-73.md): issue sweep Wave 1, nine bundles and 25 issues; a verifier pass must agree with its own criteria and be newer than the build; `sdlc` 1.14.0.
 - [Release 1.0.72](reports/2026-12-20-release-1-0-72.md): follow-up id refs are released only when owned and confirmed; `lanes.py finish` refuses conflict markers on ticketed lanes; `sdlc` 1.13.1.
 - [Release 1.0.71](reports/2026-12-20-release-1-0-71.md): onboard writes a root block that matches the declared live, hybrid or factory mode; `sdlc` 1.13.0.
