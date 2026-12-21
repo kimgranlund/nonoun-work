@@ -8,6 +8,10 @@
 // feedback.js keeps; entries() turns them into the JSON's entries. Spec text is only ever set as textContent.
 // A field's `input` (short or long) sets the size of its editor, apart from its kind; a long answer grows with its text.
 // The legend shows the smallest length limit that applies, and the kind only when the spec sets `showKind`.
+// A record with `flags: false` has no whole-record controls, and feedback saved on it earlier stays in the draft, is
+// named on the record and is never copied. The spec's `view: "by-item"` shows one record at a time beside an index of
+// buttons, listed under each record's `group`, with the open fields answered per record and per group. The default is
+// the flat page. The index counts what the summary line counts.
 // Field revisions (issue #323): a field's revision is its `revision`, else a hash of its kind, label and option ids
 // and values. Each answer is saved with it, and an option choice with the option's text. Before the first render a
 // saved answer for another revision, from a draft saved before revisions, or whose chosen option's text changed, is
@@ -82,6 +86,8 @@
   const keyOf = (rec, f) => rec.id + '/' + f.id;
   const isOpen = (f) => !f.status || f.status === 'open';
   const OPEN = new Set(spec.records.flatMap((rec) => rec.fields.filter(isOpen).map((f) => keyOf(rec, f)))); // open fields' keys
+  const takesFlags = (rec) => rec.flags !== false; // the whole-record choice and note
+  const byItem = spec.view === 'by-item';
   const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
   const REV = new Map(); // field key -> its revision: the spec's, else derived in a fixed order
   for (const rec of spec.records) for (const f of rec.fields) {
@@ -174,7 +180,7 @@
   function entries() {
     const out = [];
     for (const rec of spec.records) {
-      const r = fb.draft.records[rec.id];
+      const r = takesFlags(rec) ? fb.draft.records[rec.id] : null;
       if (r && (r.flag || r.note)) out.push({ record: rec.id, field: '*', decision: r.flag || null, note: r.note || '' });
       for (const f of rec.fields) { const e = entryOf(rec, f); if (e) out.push(e); }
     }
@@ -184,6 +190,7 @@
     // Only open fields count as progress. An answer to a settled field is named instead, also while that field is hidden.
     const answered = p.entries.filter((e) => e.field !== '*' && e.decision);
     const fe = answered.filter((e) => OPEN.has(e.record + '/' + e.field));
+    showProgress(fe);
     if (!p.entries.length) return 'Answer the fields above, then copy the JSON and paste it in the chat.';
     const count = (d) => fe.filter((e) => e.decision === d).length;
     const SAID = [['approve', 'approved'], ['edit', 'edited'], ['own', 'written'], ['unknown', 'not known yet'], ['drop', 'dropped']];
@@ -333,6 +340,7 @@
     const box = el('div', 'fw-combo');
     // The editor's size: the spec's `input`, else a one-line input for a fact and a two-row textarea for copy.
     const size = f.input || (f.kind === 'copy' ? 'copy' : 'short');
+    fs.dataset.size = size; // the by-item grid sets short fields side by side
     function mount(area) {
       const input = el(area ? 'textarea' : 'input');
       if (area) input.rows = { long: 4, copy: 2, short: 1 }[size]; else input.type = 'text';
@@ -419,6 +427,18 @@
     h.id = 'fw-rec-' + rec.id; sec.setAttribute('aria-labelledby', h.id);
     head.append(h);
     if (rec.about) head.append(el('p', 'fw-about', rec.about));
+    sec.append(head);
+    if (takesFlags(rec)) head.append(flagsOf(rec)); else if (hasFlags(rec)) head.append(suppressed(rec));
+    for (const f of rec.fields) sec.append(renderField(rec, f));
+    if (!rec.fields.some(isOpen)) sec.dataset.fwDecided = 'all';
+    return sec;
+  }
+  const hasFlags = (rec) => { const r = fb.draft.records[rec.id]; return !!r && !!(r.flag || r.note); };
+  function suppressed(rec) {
+    const r = fb.draft.records[rec.id], said = [r.flag === 'merge' && 'merge into another', r.flag === 'drop' && 'drop the record', r.note && `note “${r.note}”`].filter(Boolean);
+    return el('p', 'fw-held fw-flag-kept', `Earlier feedback on the whole record is kept in this browser and not copied: ${said.join('; ')}.`);
+  }
+  function flagsOf(rec) {
     const r = fb.draft.records[rec.id] || { flag: null, note: '' };
     const flagRow = el('div', 'fw-flag'), set = el('div', 'fb-set'), name = 'fw-' + rec.id + '--*'; // "*" is never a field id, so no field's group shares this name
     set.setAttribute('role', 'radiogroup'); set.setAttribute('aria-label', 'Whole record: ' + rec.label);
@@ -428,14 +448,84 @@
     const note = el('input'); note.type = 'text'; note.className = 'fw-flag-note'; note.value = r.note || '';
     note.placeholder = 'Merge into which record, or why'; note.setAttribute('aria-label', 'Note on the whole record: ' + rec.label);
     flagRow.append(el('span', 'fw-flag-l', 'Whole record'), set, note);
-    head.append(flagRow);
     const keep = () => (fb.draft.records[rec.id] = fb.draft.records[rec.id] || { flag: null, note: '' });
     set.addEventListener('change', (e) => { keep().flag = e.target.value || null; fb.save(); });
     note.addEventListener('input', () => { keep().note = note.value; fb.save(); });
-    sec.append(head);
-    for (const f of rec.fields) sec.append(renderField(rec, f));
-    if (!rec.fields.some(isOpen)) sec.dataset.fwDecided = 'all';
-    return sec;
+    return flagRow;
+  }
+
+  // The by-item view: an index of records under their groups, and the one that is shown.
+  const ITEMS = []; // { recs, node, count } per index row, a record's or a group's
+  let shown = null; // the id of the record shown, never saved with the draft
+  const openOnly = () => root.classList.contains('fw-open-only');
+  const visible = (rec) => !openOnly() || rec.fields.some(isOpen);
+  // Records without a group first, then each group where its first record stands.
+  function indexOrder() {
+    const by = new Map([['', []]]);
+    for (const rec of spec.records) { const g = rec.group || ''; if (!by.has(g)) by.set(g, []); by.get(g).push(rec); }
+    return [...by].filter(([, recs]) => recs.length);
+  }
+  // show(id) shows that record, or the first one that is not hidden when it is hidden or there is none.
+  function show(id) {
+    if (!byItem) return;
+    const list = indexOrder().flatMap(([, recs]) => recs).filter(visible);
+    const rec = list.find((r) => r.id === id) || list[0];
+    shown = rec ? rec.id : null;
+    for (const sec of records.children) sec.hidden = sec.dataset.record !== shown;
+    for (const { recs, node } of ITEMS) if (node.tagName === 'BUTTON') { if (recs[0].id === shown) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current'); }
+  }
+  // answers: the entries that answer an open field, the ones the summary line counts
+  function showProgress(answers) {
+    for (const { recs, count } of ITEMS) {
+      const ids = new Set(recs.map((r) => r.id)), done = answers.filter((e) => ids.has(e.record)).length;
+      const total = recs.reduce((n, r) => n + r.fields.filter(isOpen).length, 0);
+      count.replaceChildren(...(total ? [el('span', null, `${done}/${total}`), el('span', 'fw-sr', `${done} of ${total} answered`)] : [el('span', null, 'Decided')]));
+      count.firstChild.setAttribute('aria-hidden', String(!!total));
+      count.dataset.done = String(!!total && done === total);
+    }
+  }
+  function indexButton(rec) {
+    const li = el('li'), b = el('button', 'fw-index-item'), title = el('span', 'fw-index-title', rec.label), count = el('span', 'fw-count');
+    b.type = 'button'; b.dataset.record = rec.id;
+    // the full title beside the button on hover and focus, only while the button cuts it off; Escape takes it away
+    const tip = el('span', 'fw-index-tip', rec.label); tip.setAttribute('aria-hidden', 'true'); tip.hidden = true;
+    const untip = () => { tip.hidden = true; };
+    const tell = () => {
+      if (title.scrollHeight <= title.clientHeight + 1) return;
+      const r = b.getBoundingClientRect();
+      tip.style.left = r.right + 'px'; tip.style.top = r.top + 'px'; tip.hidden = false;
+    };
+    b.append(title, ' ', count, tip); li.append(b);
+    b.addEventListener('mouseenter', tell); b.addEventListener('focus', tell);
+    b.addEventListener('mouseleave', untip); b.addEventListener('blur', untip);
+    b.addEventListener('click', (e) => {
+      show(rec.id);
+      // bring the record's top into view when it is above the window, or when a pointer chose it from a stacked index
+      const top = records.getBoundingClientRect().top;
+      if (top < 0 || (e.detail && top > innerHeight / 2)) records.scrollIntoView({ block: 'start' });
+    });
+    if (!rec.fields.some(isOpen)) li.dataset.fwDecided = 'all';
+    ITEMS.push({ recs: [rec], node: b, count });
+    return li;
+  }
+  function renderIndex() {
+    const nav = el('nav', 'fw-index'); nav.setAttribute('aria-label', 'Items');
+    indexOrder().forEach(([label, recs], i) => {
+      const box = el('div', 'fw-index-group'), ul = el('ul');
+      if (label) {
+        const h = el('p', 'fw-index-group-label'), name = el('span', null, label), count = el('span', 'fw-count');
+        name.id = 'fw-index-group-' + i; ul.setAttribute('aria-labelledby', name.id);
+        h.append(name, ' ', count); box.append(h); ITEMS.push({ recs, node: h, count });
+      }
+      ul.append(...recs.map(indexButton)); box.append(ul);
+      if (!recs.some((r) => r.fields.some(isOpen))) box.dataset.fwDecided = 'all';
+      nav.append(box);
+    });
+    if (!OPEN.size) nav.dataset.fwDecided = 'all';
+    const untip = () => nav.querySelectorAll('.fw-index-tip').forEach((t) => { t.hidden = true; });
+    nav.addEventListener('scroll', untip); window.addEventListener('scroll', untip, { passive: true });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') untip(); });
+    return nav;
   }
 
   // The page
@@ -449,17 +539,20 @@
     // decided fields stay on the page, hidden until asked for
     const l = el('label', 'fw-show'), c = el('input'); c.type = 'checkbox';
     l.append(c, el('span', null, `Show decided fields (${decided})`));
-    c.addEventListener('change', () => root.classList.toggle('fw-open-only', !c.checked));
+    c.addEventListener('change', () => { root.classList.toggle('fw-open-only', !c.checked); show(shown); });
     root.classList.add('fw-open-only');
     root.append(l);
   }
   const records = el('div', 'fw-records');
-  root.append(records);
+  if (byItem) {
+    root.classList.add('fw-by-item');
+    const layout = el('div', 'fw-layout'); layout.append(renderIndex(), records); root.append(layout);
+  } else root.append(records);
   // render(key, told) after Recover or Discard: focus goes back into that field, with what happened said there.
   function render(key, told) {
     FIELDS.length = 0; records.textContent = '';
     for (const rec of spec.records) records.append(renderRecord(rec));
-    FIELDS.forEach((x) => x.sync()); firstMentions(); fb.refresh();
+    show(shown); FIELDS.forEach((x) => x.sync()); firstMentions(); fb.refresh();
     const x = key && FIELDS.find((y) => y.key === key);
     if (!x) return;
     const fs = x.first.closest('fieldset'), done = el('p', 'fw-held-done', told);
