@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `fill-worksheet`: worksheet answers stay the reader's own from choice to write-back. Blank custom text is pending, not a written answer; a dictionary pick replaces only the text it matched, wherever the caret is; two record and field ids never share a radio group or element id; progress counts open fields only and names answers to settled fields; and the new `scripts/reconcile.mjs` holds a pasted approval whose worksheet, round, field or option text changed since the copy (T-1197, #428, #429, #430, #431, #440).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added

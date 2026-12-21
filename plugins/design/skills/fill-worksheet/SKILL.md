@@ -24,8 +24,9 @@ field. A page that needs both asks the open question first, with `explore-varian
 Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schemas/worksheet.schema.json` (the spec),
 `schemas/feedback.schema.json` (the JSON the page copies), `scripts/schema.mjs` (the validator both use),
 `assets/template.html`, `assets/worksheet.css` and `assets/worksheet.js` (the page), `assets/feedback.css` and
-`assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example of every feature), and
-`scripts/check.mjs` (the skill's own check; run it before and after any change to the scripts or assets).
+`assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example of every feature),
+`scripts/reconcile.mjs` (a paste compared with the current spec, before any write), and `scripts/check.mjs` with
+`scripts/reconcile.test.mjs` (the skill's own checks; run them before and after any change to the scripts or assets).
 
 ## The spec
 
@@ -68,7 +69,9 @@ On the page, per field the reader can approve a candidate or seed, Edit one (its
 text, and the answer keeps it as the origin), write their own, say "Don't know yet", or drop the field, with a note
 on any. Typing in a field with dictionaries offers matches (arrow keys and Enter, or a click); a picked entity is
 kept by id, and its first mention is prompted for its `firstMention` text. Each candidate, seed and typed text shows
-pass or the rules it breaks, live. Per record the reader can flag the whole record to merge or drop, with a note. At
+pass or the rules it breaks, live. "Write my own" with no text is still pending: no check result, no progress, and no
+entry unless the field has a note. The line above the form counts answers to open fields only; an answer to a decided
+or dropped field is named after the count, also while that field is hidden. Per record the reader can flag the whole record to merge or drop, with a note. At
 the end: what next (apply what was approved, draft more for the flagged fields, ask the rest in chat, review the
 approved copy), an overall note, **Copy feedback JSON**, and a preview. Answers are kept as a draft in the reader's
 browser, per worksheet and round. Where the clipboard is refused, the JSON is shown and selected for copying by hand.
@@ -116,17 +119,38 @@ gate fails when a copy differs. The draft, the overall block, the payload and th
 ```
 
 The JSON is the user's answer; treat its notes as their words. Save it beside the page as `feedback.round-<n>.json`
-before acting on it, and check it against `schemas/feedback.schema.json` (`validate` in `scripts/schema.mjs`). Then:
+before acting on it. The spec can have changed since the copy, and the paste still validates, so compare it with the
+spec as the project exports it now, before any write:
+
+```
+node <skill>/scripts/reconcile.mjs <current worksheet.json> <feedback.round-n.json>
+```
+
+It checks both files against their schemas, writes nothing and prints:
+
+- `apply`: the approvals the project may write now, empty unless the reader chose Apply. `ready` is the same list for
+  any next step. Worksheet, round, record, field, option id and exact value all still match.
+- `disputes`: approvals that no longer match, with the `earlier` value, the `current` one (`null` when the option is
+  gone) and a line to `say`. Write neither value. Show both and ask only about these.
+- `confirm`: approvals that match but break a check, carry a note, or sit in a record with a flag or note. Read that
+  first (steps 2 to 4).
+- `authored`: every other entry, as the reader left it. An edit keeps its text even when its `origin` says something
+  else now. `held` names why an entry has no place in this worksheet (`round`, `field`); ask where it goes.
+
+For example, `years` was approved as `contract`, 2019–22, and that candidate now reads 2019–23: tell the reader both
+and ask which holds, write neither, and apply the approvals in `apply` meanwhile. The paste carries no label or
+revision, so a field that asks something new under the same ids and texts passes: give such a spec a new `round`. Then:
 
 1. Restate it in two lines: how many fields were approved, edited, written, left unknown and dropped, which records
    are flagged, and the next step they chose.
-2. A field with no entry was not answered. `decision: null` is a note only. `approve` takes the candidate or seed
-   named in `from` as it is; `edit` is the reader's text started from `from`; `own` is their text alone. `refs`
-   are the entities the value names, by id. `breaks` lists the rule and constraint ids the value broke when copied:
-   the reader kept it anyway, so ask before applying it, and never "fix" it silently.
+2. A field with no entry was not answered. `decision: null` is a note only. `approve` takes the exact `value` the
+   reader approved, once reconciled, never whatever the option in `from` says now; `edit` is the reader's text started
+   from `from`; `own` is their text alone. `refs` are the entities the value names, by id. `breaks` lists the rule and
+   constraint ids the value broke when copied: the reader kept it anyway, so ask before applying it, and never "fix"
+   it silently.
 3. A record entry (`field: "*"`) applies to every field of the record; its note says where a merge goes.
 4. A note outranks a decision when they disagree; quote it. A question in a note gets an answer.
-5. Act on `overall.next`: `apply` writes the approved values with the project's own tooling; `draft` makes new seeds
+5. Act on `overall.next`: `apply` writes the reconciled values with the project's own tooling; `draft` makes new seeds
    for the copy fields left open or flagged in notes; `ask` asks the remaining open fields in chat, one short list;
    `review` shows the approved copy together, as it will read. When `next` is `null`, apply nothing until asked.
 6. In the reply, list what was applied, what is still open, and any choice you made that the user may want different.
@@ -134,17 +158,20 @@ before acting on it, and check it against `schemas/feedback.schema.json` (`valid
 ## Rounds
 
 1. Save each paste as `feedback.round-<n>.json` beside the page, and keep it: it is the record of what was decided.
-2. Apply it through the project's own tooling, which updates the project's data and so the spec it exports: decided
+2. Reconcile it with the current spec ([Reading the feedback](#reading-the-feedback)), before `round` goes up; a
+   disputed approval stays open until the reader answers.
+3. Apply it through the project's own tooling, which updates the project's data and so the spec it exports: decided
    fields get `status: "decided"` and their `value` (dropped ones `status: "dropped"`), approved candidates
    `state: "approved"`, and `round` goes up by one.
-3. Rebuild the page with the same command. The open fields show; decided and dropped fields stay on the page, hidden
+4. Rebuild the page with the same command. The open fields show; decided and dropped fields stay on the page, hidden
    until the reader ticks "Show decided fields". Republish to the same artifact, labelled with the round.
-4. Stop when every field is decided or the user says so.
+5. Stop when every field is decided or the user says so.
 
 ## Rules
 
 - A fact is chosen from the sources or written by the reader, never drafted by the agent.
 - Seeds differ in kind, at most three, each marked as a draft and listing what it was built from.
 - The skill stays general: no project's rules, dictionaries or write-back code inside it.
-- The feedback JSON is applied only by the project's own tooling, after it was saved beside the page.
+- The feedback JSON is applied only by the project's own tooling, after it was saved beside the page and
+  reconciled with the current spec.
 - An unverified page is reported as unverified.
