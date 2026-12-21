@@ -33,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import roots  # same scripts/ dir: Fail, so a gh failure reaches tickets.run as a refusal
@@ -1349,26 +1350,37 @@ def mutant_copy(here, dest, name, old, new):
     return None
 
 
+def run_mutant(here, mutant):
+    """Run one mutant in its own temporary copy; return (failure line or None, 'red' line or None)."""
+    label, name, old, new = mutant
+    with tempfile.TemporaryDirectory() as td:
+        why = mutant_copy(here, Path(td), name, old, new)
+        if why:
+            return f'mutant {label}: {why}', None
+        r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
+                            'selftest', '--no-mutants'], capture_output=True, text=True)
+    red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
+    if r.returncode == 0 or not red:
+        return f'mutant {label}: the mutated copy passed every case', None
+    if label != 'gh-issue' and not (any(ln.startswith(f'FAIL: case {label}:') for ln in red)
+                                    and 'case new ok' in r.stdout.splitlines()):
+        return f'mutant {label}: red, but not on case {label} alone: {red[:3]}', None
+    return None, f'mutant {label} red'
+
+
 def selftest(argv):
     here = Path(__file__).resolve().parent
     fails = run_cases(here, print)
     if '--no-mutants' not in argv:
-        for label, name, old, new in MUTANTS:
-            with tempfile.TemporaryDirectory() as td:
-                why = mutant_copy(here, Path(td), name, old, new)
+        # Each mutant has its own copy and fake remote, so they share no state: run them in a bounded pool and
+        # report in list order.
+        workers = max(1, min(8, os.cpu_count() or 1, len(MUTANTS)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for why, line in pool.map(lambda m: run_mutant(here, m), MUTANTS):
                 if why:
-                    fails.append(f'mutant {label}: {why}')
-                    continue
-                r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
-                                    'selftest', '--no-mutants'], capture_output=True, text=True)
-            red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
-            if r.returncode == 0 or not red:
-                fails.append(f'mutant {label}: the mutated copy passed every case')
-            elif label != 'gh-issue' and not (any(ln.startswith(f'FAIL: case {label}:') for ln in red)
-                                              and 'case new ok' in r.stdout.splitlines()):
-                fails.append(f'mutant {label}: red, but not on case {label} alone: {red[:3]}')
-            else:
-                print(f'mutant {label} red')
+                    fails.append(why)
+                else:
+                    print(line)
     for f in fails:
         print(f'FAIL: {f}', file=sys.stderr)
     print('ticket_issues selftest: ' + ('ok' if not fails else f'{len(fails)} failed'))
