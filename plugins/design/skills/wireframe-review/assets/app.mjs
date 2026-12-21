@@ -29,7 +29,7 @@ function save(){
 try{const saved=localStorage.getItem(storageKey);if(saved)review=validateReview(JSON.parse(saved),FEEDBACK_SCHEMA,MANIFEST);}
 catch(e){message(`Saved review could not be loaded: ${e.message}. Import a valid backup or continue with this new review.`,true);}
 $('project-title').textContent=MANIFEST.title;document.title=`${MANIFEST.title} · Wireframe review`;
-$('revision').textContent=`${MANIFEST.projectId} / ${MANIFEST.revision} · Three proposals per decision`;
+$('revision').textContent=`${MANIFEST.projectId} / ${MANIFEST.revision}`;
 function options(select,items,value){select.replaceChildren(...items.map(([id,label])=>{const o=el('option',label);o.value=id;return o;}));select.value=value??'';}
 function availableUnits(){
   if(!pageId)return MANIFEST.units;
@@ -305,17 +305,23 @@ function applyPanelLayout(){
   });
   document.querySelectorAll('[data-panel-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panelTab===panelTab)));
 }
-const noteDrafts=new Map();
+// New notes are drafted per target, edits per saved comment ID: one target can hold several comments.
+const newDrafts=new Map(),editDrafts=new Map();
+let editingSaved=false;
 const draftKey=t=>JSON.stringify(t);
+const newCommentId=()=>`comment-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}`;
+const dropDraft=()=>editingSaved?editDrafts.delete(editing.id):newDrafts.delete(draftKey(editing.target));
+function resetDrafts(){newDrafts.clear();editDrafts.clear();editing=null;}
 function openNote(scope,u=null,v=null){
   openComment({scope,pageId:scope==='site'?null:pageId,unitId:['unit','decision'].includes(scope)?(u||currentUnitId()):null,variantId:scope==='unit'?(v||preview):null,elementId:null,viewport:'all',position:null},'');
 }
 function openComment(target,quote){
-  if(noteDrafts.has(draftKey(target))){editing=clone(noteDrafts.get(draftKey(target)));showEditor(false);return;}
-  editing={id:`comment-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}`,revision:MANIFEST.revision,target,quote,category:'other',priority:'suggestion',text:'',status:'open',createdAt:now(),updatedAt:now(),response:null,migration:null};showEditor(false);
+  const draft=newDrafts.get(draftKey(target));
+  editing=draft?clone(draft):{id:newCommentId(),revision:MANIFEST.revision,target,quote,category:'other',priority:'suggestion',text:'',status:'open',createdAt:now(),updatedAt:now(),response:null,migration:null};showEditor(false);
 }
-function editComment(id){const saved=review.comments.find(c=>c.id===id);editing=clone(noteDrafts.get(draftKey(saved.target))?.id===id?noteDrafts.get(draftKey(saved.target)):saved);showEditor(true);}
+function editComment(id){const saved=review.comments.find(c=>c.id===id);editing=clone(editDrafts.get(id)||saved);showEditor(true);}
 function showEditor(existing){
+  editingSaved=existing;
   $('comment-heading').textContent=existing?'Edit feedback':'Add feedback';$('comment-target').textContent=commentTarget(editing.target);
   $('comment-quote').textContent=editing.quote;$('comment-text').value=editing.text;$('category').value=editing.category;$('priority').value=editing.priority;$('status').value=editing.status;
   $('response').textContent=editing.response?`${editing.response.disposition}: ${editing.response.message}`:'';$('delete-comment').hidden=!existing;$('comment-dialog').showModal();$('comment-text').focus();
@@ -323,13 +329,16 @@ function showEditor(existing){
 $('comment-form').addEventListener('submit',event=>{
   event.preventDefault();const text=$('comment-text').value.trim();if(!text)return;
   Object.assign(editing,{text,category:$('category').value,priority:$('priority').value,status:$('status').value,updatedAt:now()});
-  const candidate=clone(review),index=candidate.comments.findIndex(c=>c.id===editing.id);if(index<0)candidate.comments.push(editing);else candidate.comments[index]=editing;
-  try{validateReview(candidate,FEEDBACK_SCHEMA,MANIFEST);review=candidate;noteDrafts.delete(draftKey(editing.target));save();$('comment-dialog').close();render();}catch(e){message(e.message,true);}
+  const candidate=clone(review),index=candidate.comments.findIndex(c=>c.id===editing.id);
+  try{
+    if(editingSaved){if(index<0)throw new Error('This comment is no longer in the review.');candidate.comments[index]=editing;}
+    else{if(index>=0)editing.id=newCommentId();candidate.comments.push(editing);}
+    validateReview(candidate,FEEDBACK_SCHEMA,MANIFEST);review=candidate;dropDraft();save();$('comment-dialog').close();render();}catch(e){message(e.message,true);}
 });
-function retainDraft(){if(editing){Object.assign(editing,{text:$('comment-text').value,category:$('category').value,priority:$('priority').value,status:$('status').value});noteDrafts.set(draftKey(editing.target),clone(editing));message('Draft kept in this tab. Reopen the same note to continue; save it before closing the tab.');}}
+function retainDraft(){if(editing){Object.assign(editing,{text:$('comment-text').value,category:$('category').value,priority:$('priority').value,status:$('status').value});if(editingSaved)editDrafts.set(editing.id,clone(editing));else newDrafts.set(draftKey(editing.target),clone(editing));message('Draft kept in this tab. Reopen the same note to continue; save it before closing the tab.');}}
 $('cancel-comment').onclick=()=>{retainDraft();$('comment-dialog').close();};
 $('comment-dialog').addEventListener('cancel',retainDraft);
-$('delete-comment').onclick=()=>{if(confirm('Delete this comment?')){review.comments=review.comments.filter(c=>c.id!==editing.id);save();$('comment-dialog').close();render();}};
+$('delete-comment').onclick=()=>{if(confirm('Delete this comment?')){review.comments=review.comments.filter(c=>c.id!==editing.id);dropDraft();save();$('comment-dialog').close();render();}};
 function exportJSON(){review.schemaVersion='1.1';review.context=reviewContext(MANIFEST);validateReview(review,FEEDBACK_SCHEMA,MANIFEST);return JSON.stringify(review,null,2);}
 
 
@@ -340,7 +349,7 @@ $('import-file').onchange=async event=>{
   const file=event.target.files[0];event.target.value='';if(!file)return;
   try{if(file.size>5*1024*1024)throw new Error('Review exceeds the 5 MB import limit. Split it with your agent.');const incoming=validateReview(JSON.parse(await file.text()),FEEDBACK_SCHEMA,MANIFEST);
     if(!confirm('Replace the current review with this JSON? Download your current review first if you need both.'))return;
-    review=clone(incoming);save();render();message('Imported validated review.');
+    review=clone(incoming);resetDrafts();save();render();message('Imported validated review.');
   }catch(e){message(`Import refused: ${e.message}`,true);}
 };
 

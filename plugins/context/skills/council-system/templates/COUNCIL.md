@@ -31,7 +31,7 @@ PROTOCOL NAME AND STEPS. Visibility matrix:
 | Moderator | | | | | |
 | Chair | | | | | |
 
-Retry rule: one re-dispatch with the error, then the seat is dropped and named unmeasured.
+Retry rule: one re-dispatch in a fresh context holding only the frozen input, the seat's role and its own error, then the seat is dropped and named unmeasured. Record the isolation evidence; without it the seat's blindness is reported lost or unverified.
 
 ## Convergence and verdict
 

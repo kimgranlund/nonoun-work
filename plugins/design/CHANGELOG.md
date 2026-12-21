@@ -4,13 +4,17 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
-### Added
-
-- `ui-interaction-dev`: rules for who owns the Copy shortcut (`mode.copy-owner`), what a failed copy leaves to save (`async.prepared-result`) and the axis a drag did not move (`drag.untouched-axis`), a two-axis value section in `references/drag-and-drop.md`, and `scripts/check-inputs.mjs`, which proves these and the rules below with real browser input and broken variants that must fail (T-1199, #403, #404, #415).
-
 ### Fixed
 
 - `ui-interaction-dev`: `shadow.composed-target` resolves the pressed control inside the component that owns it instead of from `composedPath()[0]` at the host; the Escape rules give one physical press one dismissal or one reverted draft, repeats consumed; a Move menu is asked of drags to a destination, not of values (T-1199, #401, #402).
+- `wireframe-review`: feedback stays tied to real proposals and saved comments, and acceptance reports what a reviewer sees. A note on a proposal its unit does not have is refused by the CLI, a saved review and an import; the header shows only project and revision; Add feedback always appends, and a dismissed edit resumes only from its own comment; the menu check sends Escape to the focused control and asserts dismissal and focus return separately; the contrast check reports hidden targets and opacity or filters on any ancestor as unsupported (T-1198, #422, #423, #424, #425, #439).
+- `ship-digest`: tickets and issues the collector could not read show as unknown and make the totals partial, never "0 tickets" or "no issues"; a week's release rows and clock carry their dates; an answer held across rebuilds comes back when its learning does, and a newer one is never overwritten; a changed status sets a saved answer aside until confirmed; a ticket listed twice in one release is refused; `scripts/check.mjs` tests wrapping with a truly unbroken token in each theme, without the sdlc fixture (T-1196, #432, #433, #434, #435, #436, #441).
+- `fill-worksheet`: worksheet answers stay the reader's own from choice to write-back. Blank custom text is pending, not a written answer; a dictionary pick replaces only the text it matched, wherever the caret is; two record and field ids never share a radio group or element id; progress counts open fields only and names answers to settled fields; and the new `scripts/reconcile.mjs` holds a pasted approval whose worksheet, round, field or option text changed since the copy (T-1197, #428, #429, #430, #431, #440).
+
+### Added
+
+- `ui-interaction-dev`: rules for who owns the Copy shortcut (`mode.copy-owner`), what a failed copy leaves to save (`async.prepared-result`) and the axis a drag did not move (`drag.untouched-axis`), a two-axis value section in `references/drag-and-drop.md`, and `scripts/check-inputs.mjs`, which proves these and the rules below with real browser input and broken variants that must fail (T-1199, #403, #404, #415).
+- `design-crit`: three optional worked examples that separate visible evidence from behavior still to verify: Compare modes in `references/02-experience.md`, First-use handoff in the reverse integration pass of `SKILL.md`, and Live reading in `references/04-clarity.md`, with a signal change as an optional trace trigger (T-1207, #426, #427, #438).
 
 ## [0.16.0] - 2026-12-19
 

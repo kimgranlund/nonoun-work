@@ -8,9 +8,9 @@
 // where it must fail (the negative control). An edit whose pattern no longer matches is reported BAD, so a control can
 // never silently remove nothing. Build checks run once in Node; page checks run in each engine on a page built from
 // assets/demo.worksheet.json, with real clicks and keys, and read the JSON the page hands to the clipboard.
-// A strict check (the field revision cases) rebuilds its page at the same file URL in the same browser context, so the
-// draft is really there, and its control must show what the removed behaviour lets through (`expect`): a false result,
-// a timeout, a throw or a page error in a strict control is an invalid control, reported BAD.
+// A strict check's control must show what the removed behaviour lets through (`expect`): a false result, a timeout, a
+// throw or a page error in a strict control is an invalid control, reported BAD. The field revision cases also rebuild
+// their page at the same file URL in the same browser context, so the draft is really there.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -109,6 +109,48 @@ const relabel = (rec, f, label, more = {}) => (s) => { Object.assign(fieldOf(s, 
 const preview = (p) => p.locator('.fb-json textarea').inputValue()
 const clearAll = async (p) => { await p.locator('.fb-clear').click(); await p.locator('.fb-clear').click() }
 const OLD = 'Lights on the quay'
+const noted = (p, rec, f, text) => p.locator(`${field(rec, f)} .fw-note input`).fill(text)
+const sumOf = (p) => p.locator('.fb-sum').textContent()
+// what the preview and the clipboard hold for one field; false when they disagree
+const both = async (p, rec, f) => { const j = await copied(p), a = entry(j, rec, f), b = entry(JSON.parse(await preview(p)), rec, f)
+  return eq(a, b) && validate(FEEDBACK, j).length === 0 ? a || null : false }
+// issue #430: two field ids that joined with "--" to one name; the second id is a parameter
+const pairSpec = (second, more = {}) => ({ schema: 1, worksheet: 'listing-' + second, round: 1, title: 'Listing', dictionaries: clone(DEMO.dictionaries), records: [
+  { id: 'store--en', label: 'English', fields: [{ id: 'title', label: 'Title', kind: 'fact', dictionaries: ['organisations'], ...more }] },
+  { id: 'store', label: 'Store', fields: [{ id: second, label: 'English title', kind: 'fact', dictionaries: ['organisations'], ...more }] },
+] })
+// issue #431: Status settled as `status`, in the whole demo or alone; its own worksheet id, so no draft is shared
+const settledSpec = (status, alone) => (s) => { fieldOf(s, 'harbour-lights', 'status').status = status; s.worksheet = `settled-${status}-${alone ? 'alone' : 'mixed'}`
+  if (alone) { s.records = [s.records[0]]; s.records[0].fields = s.records[0].fields.filter((f) => f.id === 'status') } return s }
+const TIDE = [{ dictionary: 'organisations', id: 'org-tidewater', text: 'Tidewater Port Authority' }]
+// Client holds "Client Ti today" with the caret after "Ti" and the list open on its first match
+const midText = async (p) => { await choose(p, 'harbour-lights', 'client', 'own'); const i = p.locator(`${field('harbour-lights', 'client')} .fw-input`)
+  await i.fill('Client Ti today'); await i.evaluate((e) => { e.focus(); e.setSelectionRange(9, 9) }); await p.keyboard.press('ArrowDown'); return i }
+
+// issue #428: Years with a constraint the text "2" breaks as `broken`. Blank text is no answer in any place that shows one.
+async function blankAnswer(p, broken) {
+  const at = ['harbour-lights', 'years'], fs = p.locator(field(...at)), i = fs.locator('.fw-input'), live = fs.locator('.fw-live')
+  const state = async () => ({ e: await both(p, ...at), live: await live.getAttribute('data-state'), breaks: await live.getAttribute('data-breaks'), said: await live.textContent(), answered: await fs.getAttribute('data-answered'), sum: await sumOf(p) })
+  const pending = (x) => x.e === null && x.live === '' && x.breaks === '' && x.said === '' && x.answered === 'false' && /^Answer the fields above/.test(x.sum)
+  await choose(p, ...at, 'own')
+  const opened = await state()
+  if (opened.e && opened.e.decision === 'own') return 'empty write'
+  await i.pressSequentially('2'); const two = await state()
+  await i.fill('2024'); const year = await state()
+  await i.evaluate((e) => { e.focus(); e.setSelectionRange(4, 4) }); for (let k = 0; k < 4; k++) await i.press('Backspace')
+  const cleared = await state()
+  await i.fill('    '); const spaces = await state()
+  await i.fill(''); await noted(p, ...at, 'not in the contract')
+  await p.reload()
+  const note = await state()
+  await noted(p, ...at, ''); await choose(p, ...at, 'unknown'); const unknown = await state()
+  await choose(p, ...at, 'drop'); const drop = await state()
+  return [opened, cleared, spaces].every(pending) &&
+    two.e.decision === 'own' && two.e.value === '2' && eq(two.e.breaks, [broken]) && two.live === 'fail' && two.breaks === broken && /^1 of 7 open fields answered: 1 written\. 1 break a check\.$/.test(two.sum) &&
+    year.e.decision === 'own' && year.e.value === '2024' && eq(year.e.breaks, []) && year.live === 'pass' && year.answered === 'true' &&
+    eq(note.e, { record: at[0], field: at[1], decision: null, value: null, from: null, refs: [], breaks: [], note: 'not in the contract' }) && note.live === '' && note.answered === 'false' && /^0 of 7 open fields answered\.$/.test(note.sum) &&
+    unknown.e.decision === 'unknown' && unknown.e.value === null && drop.e.decision === 'drop' && drop.e.value === null
+}
 
 // name, the spec or asset edits the check needs, what the control removes, and fn(page, ctx) -> true when it holds
 const CHECKS = [
@@ -297,6 +339,86 @@ const CHECKS = [
       const back = await seen(p, 'harbour-lights', 'years')
       return two.held === 0 && one.choice === 'opt:contract' && oneH.held === 1 && cleared === 0 && cy.choice === null && cj.entries.length === 0 &&
         still === 0 && sy.choice === null && back.choice === 'opt:old-site' && back.held === 0 } },
+  { name: 'a blank custom answer stays pending (pattern): no decision, pass message or progress; a note alone copies with a null decision',
+    strict: true, expect: 'empty write',
+    control: { js: (t) => edit(t, "s.choice === 'own' && !blank(s)", "s.choice === 'own'") },
+    fn: (p) => blankAnswer(p, 'constraint:pattern') },
+  { name: 'a blank custom answer stays pending (minimum length): no decision, pass message or progress; a note alone copies with a null decision',
+    strict: true, expect: 'empty write',
+    spec: (s) => { fieldOf(s, 'harbour-lights', 'years').constraints = { minLength: 4 }; return s },
+    control: { js: (t) => edit(t, "s.choice === 'own' && !blank(s)", "s.choice === 'own'") },
+    fn: (p) => blankAnswer(p, 'constraint:minLength') },
+  { name: 'a dictionary pick replaces only the text it matched, by Enter after the caret moved or a click after the selection changed',
+    strict: true, expect: 'corrupted',
+    control: { js: (t) => edit(t, 'const { start, end } = match;', 'const end = input.selectionStart, start = end - (match.end - match.start);') },
+    fn: async (p) => {
+      const want = 'Client Tidewater Port Authority today', got = async () => { const e = await both(p, 'harbour-lights', 'client'); return e && { value: e.value, refs: e.refs } }
+      let i = await midText(p); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Enter')
+      if (await i.inputValue() !== want) return 'corrupted'
+      const byEnter = await got()
+      await clearAll(p); i = await midText(p); await i.evaluate((e) => e.setSelectionRange(0, 3))
+      await p.locator(`${field('harbour-lights', 'client')} [role=option]`).first().click()
+      const byClick = await got()
+      await clearAll(p); await midText(p); await p.keyboard.press('Enter')
+      const still = await got()
+      await clearAll(p); await own(p, 'harbour-lights', 'client', 'Client Ti'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Enter')
+      const atEnd = await got()
+      await clearAll(p); i = await midText(p); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('Escape')
+      const escaped = await got(), closed = await p.locator(`${field('harbour-lights', 'client')} [role=listbox]`).isHidden()
+      return [byEnter, byClick, still].every((x) => eq(x, { value: want, refs: TIDE })) && eq(atEnd, { value: 'Client Tidewater Port Authority', refs: TIDE }) &&
+        eq(escaped, { value: 'Client Ti today', refs: [] }) && closed } },
+  { name: 'a suggestion found for text that has since changed closes and writes nothing',
+    strict: true, expect: 'stale write',
+    control: { js: (t) => edit(t, 'if (input.value !== match.value) return close();', '') },
+    fn: async (p) => { const i = await midText(p); await i.evaluate((e) => { e.value = 'Another client' }); await p.keyboard.press('Enter')
+      if (await i.inputValue() !== 'Another client') return 'stale write'
+      const e = await both(p, 'harbour-lights', 'client')
+      return eq(e.refs, []) && await p.locator(`${field('harbour-lights', 'client')} [role=listbox]`).isHidden() } },
+  ...['en--title', 'en-title'].map((second) => (
+  { name: `store--en/title and store/${second} keep separate radio groups, editor, listbox and option ids, through a reload`,
+    strict: true, expect: 'shared', spec: () => pairSpec(second),
+    // the old join; en-title never collided under it, so its control drops the record from the name
+    control: { js: (t) => edit(t, "name = 'fw-field-' + key;", second === 'en--title' ? "name = 'fw-' + rec.id + '--' + f.id;" : "name = 'fw-field';") },
+    fn: async (p) => {
+      const A1 = ['store--en', 'title'], B1 = ['store', second], picks = async () => [(await seen(p, ...A1)).choice, (await seen(p, ...B1)).choice]
+      const ids = (sel) => p.locator(sel).evaluateAll((xs) => xs.map((x) => x.id))
+      await choose(p, ...A1, 'unknown'); await choose(p, ...B1, 'unknown')
+      if (!eq(await picks(), ['unknown', 'unknown'])) return 'shared'
+      await p.reload()
+      const back = await picks(), pairs = (await copied(p)).entries.map((e) => [e.record, e.field, e.decision])
+      await p.locator(`${field(...A1)} input[value="unknown"]`).focus(); await p.keyboard.press('ArrowDown')
+      const moved = await picks(), pairs2 = (await copied(p)).entries.map((e) => [e.record, e.field, e.decision])
+      const editors = await ids('.fw-input'), lists = await ids('[role=listbox]'), options = []
+      let wired = true
+      for (const f of [A1, B1]) { await own(p, ...f, 'Ti'); options.push(...await ids(`${field(...f)} [role=option]`)); await p.keyboard.press('ArrowDown')
+        wired = wired && await p.locator(`${field(...f)} .fw-input`).evaluate((e) => { const l = document.getElementById(e.getAttribute('aria-controls')), o = document.getElementById(e.getAttribute('aria-activedescendant'))
+          return !!l && !!o && l.contains(o) && l.closest('fieldset') === e.closest('fieldset') }) }
+      const all = [...editors, ...lists, ...options], live = await ids('[id]')
+      return eq(back, ['unknown', 'unknown']) && eq(pairs, [[...A1, 'unknown'], [...B1, 'unknown']]) && eq(moved, ['drop', 'unknown']) &&
+        eq(pairs2, [[...A1, 'drop'], [...B1, 'unknown']]) && editors.length === 2 && lists.length === 2 && options.length >= 2 && all.every(Boolean) &&
+        new Set(all).size === all.length && new Set(live).size === live.length && wired } })),
+  ...['decided', 'dropped'].flatMap((status) => [false, true].map((alone) => (
+  { name: `an answer to a ${status} field (${alone ? 'the only field' : 'in the demo'}) is named apart from open progress, shown, hidden and reloaded`,
+    strict: true, expect: 'overcounted', spec: settledSpec(status, alone),
+    control: { js: (t) => edit(t, 'const fe = answered.filter((e) => OPEN.has(e.record + \'/\' + e.field));', 'const fe = answered;') },
+    fn: async (p) => {
+      const show = p.getByLabel('Show decided fields (1)'), total = alone ? 0 : 7
+      const want = `0 of ${total} open fields answered. Settled fields with a new answer: Harbour Lights, Status (dropped).`
+      await show.check(); await choose(p, 'harbour-lights', 'status', 'drop')
+      const shown = await sumOf(p)
+      if (shown.startsWith('1 of')) return 'overcounted'
+      await show.uncheck()
+      const hidden = await sumOf(p), gone = !await p.locator(field('harbour-lights', 'status')).isVisible(), e = await both(p, 'harbour-lights', 'status')
+      await p.reload()
+      const again = await sumOf(p), e2 = await both(p, 'harbour-lights', 'status')
+      if (![shown, hidden, again].every((x) => x === want) || !gone || !eq(e, e2) || e.decision !== 'drop') return `said: ${shown} | ${hidden} | ${again}`
+      if (alone) return true
+      await noted(p, 'harbour-lights', 'heading', 'ask first')
+      await p.locator('section.fw-record[data-record="fjord-archive"] .fw-flag input[value="merge"]').check()
+      const extra = await sumOf(p)
+      await choose(p, 'harbour-lights', 'years', 'opt:contract')
+      const one = await sumOf(p)
+      return extra === want + ' 1 record flagged.' && one === want.replace('0 of 7 open fields answered.', '1 of 7 open fields answered: 1 approved.') + ' 1 record flagged.' } }))),
 ]
 
 for (const name of engines) {

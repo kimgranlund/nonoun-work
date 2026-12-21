@@ -111,7 +111,7 @@ JSONL, one record per line, shaped by `templates/log.schema.json`. Every record 
 `python3 scripts/validate_pipeline.py PIPELINE [PIPELINE ...] [--vocabulary FILE] [--gates FILE] [--question-set FILE ...] [--log FILE ...] [--window-days N] [--max-unclassified-share X] [--today YYYY-MM-DD] [--strict]`
 
 - `--vocabulary`: the `context-system` vocabulary. The classes are the active concepts whose `scheme` is the pipeline's `scheme`.
-- `--gates`: the `evaluation-system` gate registry. A gate's `status` there is read as recorded; this skill never computes a metric.
+- `--gates`: the `evaluation-system` gate registry. A gate's `status` and `slice` there are read as recorded; this skill never computes a metric.
 - `--question-set`: a `decision-questions` question set, once per set a `model` step names. Each is checked by that skill's `validate_questions.py`, run as a subprocess by path (with `--gates` passed on), and its `role` and bands are read from the file.
 - `--log`: JSONL logs, which enable the three volume warnings over the last `--window-days` (default 30) ending `--today`. `--max-unclassified-share` defaults to 0.2.
 
@@ -124,11 +124,14 @@ Each finding is one line, `SEVERITY RULE SUBJECT FIELD: problem. Fix: fix.`, sor
 | `unknown-resolver` | error | A route, `unclassified_route` or `rule_repair_route` names an undeclared resolver. | Declare it, or correct the id. |
 | `unresolved-route` | error | A route key is not a concept id in the scheme, or is deprecated. | Use the concept id, or the `replacedBy` concept. |
 | `missing-unclassified-route` | error | The pipeline has no `unclassified_route`. | Route abstentions to a manual human or deferred queue. |
+| `unknown-class` | error | A resolver's `accepts` names something that is neither an active class of the pipeline nor `unclassified`. | Use the active class id, or remove the entry. |
+| `class-not-accepted` | error | A class is routed to a resolver whose `accepts` does not list it, or `unclassified_route` names one that does not accept `unclassified`. | Route it to a resolver that accepts it, or extend `accepts` once that resolver can handle it. |
 | `auto-unclassified` | error | `unclassified_route` leads to a resolver with `autonomy: auto`. | Send unclassified items to a resolver a human works. |
 | `no-fallthrough` | error | The final cascade step is a `model` that never abstains: no `abstain_below` above 0 and, when its question set was given, no review band or margin above 0. | End with a `human` step, or give the question set a review band. |
 | `autonomy-matrix` | error | A resolver sits in a matrix cell without a `promotion_gate`, or is irreversible and `auto` without `review_sample_rate` above 0. | Lower the autonomy, or add what the cell requires. |
 | `unknown-gate` | error | A `promotion_gate` is not in the gate registry. | Add the gate through `evaluation-system`, or correct the id. |
 | `gate-not-passed` | error | A resolver above the free cells names a gate whose status is not `passed` (or no registry was given). | Keep it at `manual` until the gate passes. |
+| `gate-scope` | error | A resolver above the free cells names a passed gate whose `slice` is not the class assigned to it: another class, `all`, or no slice. One gate covers one class, so a resolver with several assigned classes always fails here. A resolver no route reaches is checked against its `accepts`. | Name the gate on that class's slice; split a gated shared handler into one resolver id and gate per class. |
 | `abstain-range` | error | `abstain_below` is outside [0, 1]. | Write a confidence between 0 and 1. |
 | `model-question-set` | error | A `model` step names no `question_set`, or (with `--question-set`) its set is not among the files or fails `validate_questions.py`. | Write the question in `decision-questions` and fix what its validator reports. |
 | `question-set-role` | error | A model step's question set role is below what its routed resolvers need: `suggester` once any is `suggest` or `auto`. | Keep the resolvers at `manual` until `decision-questions` promotes the set. |
