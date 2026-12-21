@@ -25,9 +25,30 @@ in [terms.json](terms.json) › `tokens`):
 | lit + line | line rings plus casts; no face shading, bevels or recess shadows |
 | line + frosted / clear | translucent body with a strong line instead of a rim |
 | mono + lit | lamps keep their inset shading but lose the coloured glow |
-| mono + transmission | unchanged: the glass body is neutral already; media under it is greyscaled |
+| mono + transmission | unchanged: the glass body is neutral already; ordinary media under it is greyscaled, artwork under colour inspection is not |
 | reduced transparency | transmission forced to `opaque`, whatever the preset says |
-| forced colors | delineation forced to `line`, lighting to `none`, transmission to `opaque`, chroma to the system colours |
+| forced colors | delineation forced to `line`, lighting to `none`, transmission to `opaque`, chroma to the system colours; every shadow is dropped, so an edge that must stay is a border or a pseudo-element in a system colour ([line-and-mono.md](line-and-mono.md) › Edges in forced colours) |
+
+## Review on the actual ground
+
+Paint that reads on the page can vanish in a panel: a #888 track is plain on white and gone on a #888 panel. Review each part where it is
+used, at its intended size.
+
+1. Capture the part at device scale 1 on every ground it can sit on, the page and the inside of a panel at least, in both
+   schemes and every state it supports (for a jack: empty, armed, connected, disabled). An enlarged view separates layers
+   that merge at the intended size.
+2. List the pairs that touch: track and panel, fill and empty track, and each neighbouring layer of a compound part (nut,
+   sleeve, hole). Read both composited colours from the capture, not from the declarations.
+3. Judge a pair that carries information (an operable boundary, a value, a live or connected state) by ui-colors'
+   criteria: `apca.ui` for non-text, `apca.series` for data. ui-colors gives disabled pairs no threshold. The filled part
+   of a meter must stand out more than its empty part, or a rising level reads as a falling one.
+4. Judge decorative relief by eye from the crop. It takes no threshold, but two neighbours with the same colour are one
+   shape.
+5. Record a miss by pair, ground, scheme and state. A pass on the page says nothing about the panel. Move the face off
+   its ground before making a shadow stronger.
+
+`node scripts/check-paint.mjs <project-with-playwright> layers` runs this review on two generic parts and writes the crops
+and the pair report; its broken track is the example above.
 
 ## CSS layout
 
