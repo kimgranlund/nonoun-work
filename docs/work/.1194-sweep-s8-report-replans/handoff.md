@@ -3,7 +3,7 @@ id: T-1194
 issue: 529
 title: "sdlc: S8 Include superseded runs in task report totals after replanning"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -53,3 +53,12 @@ Run `python3 plugins/sdlc/scripts/report.py selftest`. Check the $5.75 and $7.50
 Keep the report schema and existing unpriced and unreadable data behavior. Use temporary repositories and the local budget script. Leave board, budget and replan behavior unchanged.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 378a2fce9d7f
+- Changed: see commits
+- Commits: 1132952 T-1194: include superseded runs in task report totals; c04420f T-1194: record lane T-1194-t1194
+- Check: 1 #512 `python3 plugins/sdlc/scripts/report.py selftest`, original and both layout fixtures, archiv...: pass
+- Follow-up: note: plugins/sdlc/scripts/board.py:110 cost does not dedupe attempt ids... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/report.py _cost_runs_active is module-level... -> notes.md

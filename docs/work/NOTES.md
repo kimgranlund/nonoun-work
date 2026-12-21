@@ -1426,3 +1426,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: `plugins/sdlc/scripts/tickets.py:5010`: the same probe on the last step of `close` (parent with no follow-up) behaves better. A 404, an unapplied 502 and an applied 502 each leave the issue closed, the claim ref held (or gone if applied), the local handoff still `claimed` and unarchived, with a bare gh error. A `close --dry-run` plus rerun then finishes: ref removed, folder archived. A 422 `Reference does not exist` with the ref gone closes in one run. Nothing is stranded here, but the message does not name the ref or say the issue is already closed.
 - decide: `decide:` give `release` and the last close step the same ref-naming, outcome-aware message as the id refs, and cover the claim DELETE with a case; the solo report already lists this as open and the handoff criteria do not name it.
 - decide: `decide:` the solo report also lists `create_ref` reading any 422 as "held by another" and a lost claim POST leaving a claim ref behind; both are outside the handoff's criteria.
+
+## T-1194: sdlc: S8 Include superseded runs in task report totals after replanning (2026-12-20)
+
+- note: plugins/sdlc/scripts/board.py:110 `cost` does not dedupe attempt ids, so with a repeated id the board shows 13.75 where report and budget show 10.25; this predates the change, and the ticket leaves board behavior alone.
+- note: plugins/sdlc/scripts/report.py `_cost_runs_active` is module-level code used only by the selftest control.
