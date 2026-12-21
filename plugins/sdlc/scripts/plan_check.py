@@ -252,7 +252,7 @@ STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(' + _ROLE_WORDS + r'|land(?:s|ed|in
 # that names a role elsewhere (`check the builder and the landing page`) is still flagged, and `<role> job(s)` alone is flagged.
 _ROLE_NAMES = r'(?:solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?)'
 _JOB_KIND = r'(?:listings?|postings?|openings?|ads?)'
-DESCRIBES_NOUN_RE = re.compile(r'(?i)(?<![\w-])(?:landing\s+(?:pages?|heroe?s?|copy|copies)|' + _ROLE_NAMES + r'\s+jobs?\s+' + _JOB_KIND +
+DESCRIBES_NOUN_RE = re.compile(r'(?i)(?<![\w-])(?:landing\s+(?:pages?|heroe?s?|copy|copies)|' + _ROLE_NAMES + r'\s+jobs?\s+' + _JOB_KIND + r'(?:\s+for\s+' + _ROLE_NAMES + r')?' +
                                r'|jobs?\s+' + _JOB_KIND + r'\s+for\s+' + _ROLE_NAMES + r')(?![\w-])')
 
 
@@ -2093,6 +2093,8 @@ def _selftest():
                  'Summarize new scout job ads', 'Summarize new job listings for builders', 'Summarize new job postings for planner',
                  'Summarize new job ads for verifiers'):
         expect(f'plan: #567 loop: "{body}" at 1h passes (a named phrase)', check_loop(f'/loop 1h {body}{tail}it ships') == ([], []))
+    for body in ('Summarize new solo job listings for builders', 'Summarize new builder job ads for planner'):
+        expect(f'plan: #567 loop: "{body}" at 1h passes (two named phrases overlap)', check_loop(f'/loop 1h {body}{tail}it ships') == ([], []))
     for body in ('Check the builder jobs', 'Check the lane positions', 'Summarize new builder vacancies', 'Check the job listings and the builder',
                  'Summarize new lane job listings', 'Summarize new job listings for lanes', 'Monitor job openings for planner roles'):
         expect(f'plan: #567 loop: "{body}" at 1h is flagged (outside the named phrases)',
