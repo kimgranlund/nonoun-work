@@ -3,7 +3,7 @@ id: T-1193
 issue: 528
 title: "sdlc: S7 Require valid reciprocal goal links for active KPIs"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -53,3 +53,13 @@ In `plugins/sdlc/scripts/docs_check.py` extend `_cases` and `gate_rules` with te
 Keep existing checks on proposed and retired KPIs, goal-to-KPI checks, G-4 and archive exclusions. Use synthetic files only and never run a KPI measure.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: fbaa35c077e1
+- Changed: see commits
+- Commits: d716e76 T-1193: require valid reciprocal goal links for active KPIs; acc3662 T-1193: record lane T-1193-t1193
+- Check: 1 #506 gate_rules exits 0, invalid and mixed lists yield G-3 at docs/kpi/003-website.md, reciprocal...: pass
+- Follow-up: note: plugins/sdlc/scripts/docs_check.py:151 front_matter reads one line... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/docs_check.py:628 _id_list now rejects two... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/docs_check.py:630 a bare goals: G-001 without... -> notes.md

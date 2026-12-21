@@ -1460,3 +1460,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: factory probe (b) passed. An edited block is kept byte for byte by plain setup and `setup --yes`, and replaced only by `--force`.
 - note: install equivalence passed. `codex_roles.py install` into a fresh temp git project at HEAD and at base both write 31 agents plus `.gitignore` and the receipt. After normalising the plugin path, the `.toml` files and `.gitignore` are identical. Only the receipt digests differ, because they hash text containing each tree's own path. `install --check` exit 0 on the current install. `~/.codex` was not touched.
 - note: the `redck.py deviations` run printed no `process deviation:` lines.
+
+## T-1193: sdlc: S7 Require valid reciprocal goal links for active KPIs (2026-12-20)
+
+- note: plugins/sdlc/scripts/docs_check.py:151 `front_matter` reads one line per key, so a reciprocal active KPI with `goals:` as a multi-line YAML list (`- G-001` on its own line) is rejected. It already failed at base (exit 1: G-2 `front matter lacks goals`, and G-3 at the goal file); the change adds a third error, G-3 at the KPI file, `(found '')`. A multi-line flow list (`[` then ids on later lines) also failed at base and now adds `(found '[')`. No previously passing multi-line form breaks.
+- note: plugins/sdlc/scripts/docs_check.py:628 `_id_list` now rejects two reciprocal forms that are valid YAML and passed at base: quoted ids `["G-001"]` and a trailing comma `[G-001,]`. The documented template form is `[G-001]`, and no KPI in docs/kpi uses either form.
+- note: plugins/sdlc/scripts/docs_check.py:630 a bare `goals: G-001` without brackets passes for an active KPI when reciprocal, although the G-3 text in templates.md says "a whole list".

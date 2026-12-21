@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🟡 claimed |
-| T-1193 | [1193-sweep-s7-charter-links](https://github.com/kimgranlund/nonoun-work/issues/528) | sdlc: S7 Require valid reciprocal goal links for active KPIs | bug | L1 | P2 | none | 🟡 claimed |
 | T-1195 | [1195-sweep-s9-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/530) | sdlc: S9 Honor the empty-gate override in fanout cover and settle | bug | L1 | P3 | none | 🟡 claimed |
 | T-1196 | [1196-sweep-g1-ship-digest](https://github.com/kimgranlund/nonoun-work/issues/531) | design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild | bug | L2 | P2 | none | 🔵 ready |
 | T-1197 | [1197-sweep-g2-fill-worksheet](https://github.com/kimgranlund/nonoun-work/issues/532) | design: G2 Keep worksheet answers consistent from field selection through approval | bug | L2 | P2 | none | 🔵 ready |
@@ -40,7 +39,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
 | T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
 
-Closed: 1154 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1155 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -77,13 +76,12 @@ Closed: 1154 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 3
+- claimed: 2
   - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
-  - T-1193 sdlc: S7 Require valid reciprocal goal links for active KPIs (1193-sweep-s7-charter-links), claimed by nonoun-author 2026-12-20
   - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1154
+- done: 1155
 - dropped: 31
 
 ## Open follow-ups
