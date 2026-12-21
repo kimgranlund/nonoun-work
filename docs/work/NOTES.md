@@ -1648,3 +1648,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1232: bug: sdlc: the loop lint flags a prompt for naming a role (2026-12-20)
 
 - note: plugins/sdlc/scripts/plan_check.py:253 `<role>` is read as the six role names, so `subagent job listings` and `lane job listings` stay flagged as on the base; the handoff does not define `<role>`, and I accept this reading because the code and docs list sub-agents apart from roles.
+
+## T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20)
+
+- decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases).

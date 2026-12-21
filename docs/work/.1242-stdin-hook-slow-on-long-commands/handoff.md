@@ -3,7 +3,7 @@ id: T-1242
 issue: 577
 title: "sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,15 @@ Found 2026-12-20 while building T-1230 and T-1238. `plugins/sdlc/hooks/close-rol
 
 ## Constraints
 Local checks only.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: a28e59bbba29
+- Changed: see commits
+- Commits: 6f8da3a T-1242: the stdin hook tests for a blank command in no time (#577); 0be682d T-1242: record lane T-1242-t1242
+- Check: 1 20 KB heredoc leaves `close-role-stdin.sh` in under 2 seconds, wrapped and unchanged; the base do...: pass
+- Check: 2 Blank-only command gives no output; text after 20 KB of blanks is wrapped: pass
+- Check: 3 The speed test covers every Bash hook in `hooks.json` and fails naming an unlisted one: pass
+- Check: 4 No other hook uses a character-class pattern replace: pass
+- Check: 5 Checks pass and CHANGELOG Unreleased names the change: pass
+- Follow-up: decide: plugins/sdlc/hooks/block-role-rm.sh: an rm -rf /etc/x on the line... -> notes.md

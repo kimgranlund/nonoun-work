@@ -15,15 +15,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | 🟡 claimed |
 | T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | 🟡 claimed |
 | T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | 🟡 claimed |
-| T-1242 | [1242-stdin-hook-slow-on-long-commands](https://github.com/kimgranlund/nonoun-work/issues/577) | sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS | bug | L1 | P1 | none | 🟡 claimed |
 
-Closed: 1192 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1193 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 11
+- claimed: 10
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers), claimed by nonoun-author 2026-12-20
   - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence), claimed by nonoun-author 2026-12-20
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors), claimed by nonoun-author 2026-12-20
@@ -34,10 +33,9 @@ Closed: 1192 done, 31 dropped (git log or .NNNN-* folders)
   - T-1239 design: a one-target kit fails its own manifest check, and a held Escape may close two layers (1239-ui-frameworks-escape-and-one-target), claimed by nonoun-author 2026-12-20
   - T-1240 design: run the new hand-run browser checks in the design browser suite (1240-design-browser-suite-new-checks), claimed by nonoun-author 2026-12-20
   - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide), claimed by nonoun-author 2026-12-20
-  - T-1242 sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (1242-stdin-hook-slow-on-long-commands), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1192
+- done: 1193
 - dropped: 31
 
 ## Open follow-ups
@@ -63,3 +61,4 @@ Closed: 1192 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460). (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))
 - decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6. (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))
 - decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build. (from T-1235: bug: sdlc: the release digest reports negative job seconds for a CI run in progress (2026-12-20))
+- decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases). (from T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20))
