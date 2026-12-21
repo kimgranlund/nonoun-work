@@ -15,7 +15,8 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    `Marketplace release:` line (before the first `;` changed, after it unchanged) and its
                    Contents table (Ticket and Source columns)
   releases[].ci    `gh run list --branch <tag>` picks the run, `gh run view <id> --json` fills it; job seconds
-                   are completedAt - startedAt, finished_at the last job's completedAt
+                   are completedAt - startedAt, finished_at the last job's completedAt; a job with no completedAt
+                   (gh's 0001-01-01 for one still running) has null seconds and leaves finished_at null
   local_checks[]   the report's Verification table: name (Check), result (Result, verbatim), seconds (the one
                    `<n> s` in the result), sha (the first backticked hex)
   tickets[]        every ticket of those releases: the handoff (<work root>/[.]<n>-<slug>/handoff.md) gives
@@ -80,7 +81,8 @@ def iso(s):
         dt = datetime.datetime.fromisoformat(s.replace('Z', '+00:00'))
     except ValueError:
         return None
-    return dt if dt.tzinfo else None
+    # gh gives an unfinished job the zero time 0001-01-01: that is no time, so unknown
+    return dt if dt.tzinfo and dt.year > 1 else None
 
 
 def gh_url(remote):
@@ -175,7 +177,7 @@ def ci_run(gh, repo, tag):
         jobs.append({'name': j.get('name'), 'seconds': int((b - a).total_seconds()) if a and b else None,
                      'conclusion': j.get('conclusion') or None})
     return {'run_id': v.get('databaseId'), 'url': v.get('url'), 'conclusion': v.get('conclusion') or None,
-            'started_at': v.get('startedAt'), 'finished_at': max(ends).isoformat().replace('+00:00', 'Z') if ends else None,
+            'started_at': v.get('startedAt'), 'finished_at': max(ends).isoformat().replace('+00:00', 'Z') if ends and len(ends) == len(jobs) else None,
             'jobs': jobs, '_raw': v}, None  # collect pops _raw: the learnings read job urls, times and attempt from it
 
 
@@ -1094,6 +1096,15 @@ def selftest(fixture=None):
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]
               and ci.get('finished_at') == '2026-01-05T13:05:00Z', ci)
+        run_gh = os.path.join(tmp, 'gh-running')
+        with open(run_gh, 'w', encoding='utf-8') as f:
+            f.write(FAKE_GH.replace('"completedAt": "2026-01-05T13:05:00Z"', '"completedAt": "0001-01-01T00:00:00Z"'))
+        os.chmod(run_gh, 0o755)
+        rn = collect(top, day1, day1, gh=run_gh, tz=utc)
+        rc = (rn['releases'][0] if rn['releases'] else {}).get('ci') or {}
+        check('(h2) a job gh reports with a zero completedAt is unknown: seconds and finished_at null and named, never a negative number',
+              [j['seconds'] for j in rc.get('jobs', [])] == [120, None] and rc.get('finished_at') is None
+              and {'releases[v1.0.2].ci.jobs[1].seconds', 'releases[v1.0.2].ci.finished_at'} <= set(rn['unknown']), (rc, rn['unknown']))
         lc = r.get('local_checks') or []
         check('(i) local checks from the Verification table: seconds and sha read, absent ones unknown',
               len(lc) == 2 and lc[0]['seconds'] == 471.0 and lc[0]['sha'] == 'abcdef123' and lc[1]['seconds'] is None
