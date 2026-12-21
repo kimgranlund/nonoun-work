@@ -1588,3 +1588,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step.
 - decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket.
+
+## T-1210: design: G15 Check rendered material edges, shadow layers and inspected artwork (2026-12-20)
+
+- note: the red control for each case is the missing worked example in the base docs; the original paint failures are replayed only as broken variants inside each case, each caught by name (observed above).
+- note: `check-paint.mjs` is not in `scripts/check-design-browser.sh`; the builder recorded this as open in `plugins/design/AGENTS.md`.

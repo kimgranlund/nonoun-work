@@ -9,7 +9,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🟡 claimed |
 | T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🟡 claimed |
 | T-1209 | [1209-sweep-g14-ui-colors](https://github.com/kimgranlund/nonoun-work/issues/544) | design: G14 Keep scoped color modes independent and report requested contrast pairs | bug | L2 | P2 | none | 🟡 claimed |
-| T-1210 | [1210-sweep-g15-ui-materials](https://github.com/kimgranlund/nonoun-work/issues/545) | design: G15 Check rendered material edges, shadow layers and inspected artwork | bug | L2 | P2 | none | 🟡 claimed |
 | T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🟡 claimed |
 | T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🟡 claimed |
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🟡 claimed |
@@ -23,7 +22,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1179 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1180 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -37,19 +36,18 @@ Closed: 1179 done, 31 dropped (git log or .NNNN-* folders)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
 - ready: 0
-- claimed: 9
+- claimed: 8
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector), claimed by nonoun-author 2026-12-20
   - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants), claimed by nonoun-author 2026-12-20
   - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector), claimed by nonoun-author 2026-12-20
   - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors), claimed by nonoun-author 2026-12-20
-  - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials), claimed by nonoun-author 2026-12-20
   - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts), claimed by nonoun-author 2026-12-20
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory), claimed by nonoun-author 2026-12-20
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety), claimed by nonoun-author 2026-12-20
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1179
+- done: 1180
 - dropped: 31
 
 ## Open follow-ups
