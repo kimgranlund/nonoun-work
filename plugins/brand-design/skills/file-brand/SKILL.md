@@ -73,14 +73,16 @@ project`). There is no default form.
    `project` merges its `brand-corpus` server into the repo's `.mcp.json`, keeps every other server and
    key, and can be repeated; it refuses, before writing anything, a file it cannot parse, a
    `mcpServers` that is not an object, a `brand-corpus` entry it did not write, or a file at one of its
-   skill or agent paths that it did not write or that was edited since. Show the user the paths it names; never
+   own paths (skills, agent, `.claude/scripts/brand-corpus-mcp.py`, `.claude/PROVENANCE.json`, the
+   `.claude/corpus/` snapshot) that it did not write or that was edited since. Show the user the paths it names; never
    move or delete one without their call.
    Every form also writes one provenance record, `PROVENANCE.json`, at the output root (`project`:
    `<repo_root>/.claude/PROVENANCE.json`): `authored_by` (`plugin: brand-design` and its
    `version`), `stamped_with` (`skill: file-brand`, the `form` and its `flags`, such as
    `--linked`), `stamped_at` (UTC date), and `corpus_stage` (the step 2 stage: its `number` and table
    `name`, such as `{"number": 1, "name": "Seed"}`). `--stage` is required for every form; a missing
-   or out-of-range value exits 2. It is static data; the output never needs
+   or out-of-range value exits 2. The `project` record also holds `files` and `record_sha256`, the hashes
+   the next stamp reads to tell an edited file (`stamping.md`). Otherwise it is static data; the output never needs
    brand-design to run, and a newer kit reaches it only through a re-stamp.
 5. **Verify the output.** `plugin`/`skill`/`mcp`: `python3
    "${CLAUDE_PLUGIN_ROOT}/scripts/brand_stamp.py" verify "<out>/<form>/<brand>-brand" --form

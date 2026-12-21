@@ -1729,3 +1729,19 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/design/skills/fill-worksheet/assets/worksheet.js` placeTips: the horizontal clamp `Math.max(EDGE, Math.min(r.right, W - EDGE - box.width))` is untested; replacing it with `r.right` in a scratch copy passes the check. It is dead in practice: the index only truncates from 800 px up, where the 360 px tip fits, and narrower windows wrap the title (no tip, checked at 600, 390 and 320 px).
 - note: `plugins/design/skills/fill-worksheet/assets/worksheet.js` placeTips: a window shorter than the tip plus 16 px (for example 60 px) cannot keep the bottom inside, since the top clamp wins. Not reachable with a real window; the builder's open note about resize not repositioning an open tip is also unchanged.
 - note: breaking the fix in scratch copies, chromium only: dropping the window scroll listener is caught (`title left behind by its button`), and not deleting a dismissed tip from the open set is caught (`reopened after Escape`).
+
+## T-1248: brand-design: the project stamp replaces three kinds of file without checking who wrote them (2026-12-21)
+
+- fix-now: plugins/brand-design/skills/brand-corpus/references/stamping.md:72 has an uncommitted one-character edit ("surface —" to "surface:") made after commit f8e016d51. Commit it or drop it before land.
+- decide: plugins/brand-design/scripts/brand_stamp.py:726 refuses every snapshot stamped by any release to date (0.20.0 and older) once its corpus changed, even when nobody edited it (observed rc=1 for old stamps from `v1.0.23`, `v1.0.24`, `v1.0.27`, `v1.0.82` and base; base code restamped such output). Those records hold no hashes, and CHANGELOG and stamping.md tell the user to move `.claude/corpus/` away once.
+- note: plugins/brand-design/scripts/brand_stamp.py:330 accepts a record without hashes when its shape is one the old writer produced, so a changed date or stage in such a record is not detected. This follows from reading the code and was not run.
+
+## T-1250: sdlc: the role delete guard misses an rm that is not on the first line of a command (2026-12-21)
+
+- decide: plugins/sdlc/hooks/block-role-rm.sh:72 an escaped quote in `$'...'` (`echo $'it\'s'` then `rm /etc/x`) makes shlex fail, so the hook allows the command. Base and lane both exit 0, on one line or two, so it is older than this ticket and not a line-break defect.
+- decide: plugins/sdlc/hooks/block-role-rm.sh:217 an `rm` after `then`, `do` or `{` on the same line, or inside a double-quoted `$(...)`, is not examined. Base and lane both exit 0, on any line; the builder disclosed all but the `{` form.
+- note: plugins/sdlc/hooks/warn-risky-change.sh:57 a heredoc apostrophe that leaves a quote open makes the split return no commands, so the advisory reminder is skipped (read, not run). It never blocks.
+
+## T-1249: ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (2026-12-21)
+
+- note: scripts/check-design-browser.sh:40 its comment says the other checks run in Chromium; `check-paint` now also starts Firefox. The setup lines 5 and 11 already ask for Firefox, so nothing breaks (read, the browser gate was not run).
