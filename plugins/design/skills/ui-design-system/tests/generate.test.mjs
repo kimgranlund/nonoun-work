@@ -1,0 +1,149 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, existsSync, symlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { generate } from '../scripts/generate.mjs';
+
+const base = fileURLToPath(new URL('../', import.meta.url));
+const read = (p) => readFileSync(p, 'utf8');
+const json = (p) => JSON.parse(read(p));
+const fixture = () => JSON.parse(execFileSync(process.execPath, [join(base, 'scripts/example.mjs')]));
+const source = join(base, 'assets/example');
+function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'sheets-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return { dir, out: join(dir, 'review'), data: fixture() };
+}
+test('adapter routes aliases, examples and both directions of composition', (t) => {
+  const { out, data } = setup(t);
+  const m = generate(data, source, out, { linkExamples: true });
+  assert.equal(m.lexicon['fix selection'], 'repair-selection');
+  assert.equal(m.registry.repair.family, 'actions');
+  assert.deepEqual(json(join(out, m.registry.repair.record)).usedBy, ['repair-selection']);
+  assert.deepEqual(json(join(out, 'component-repair-selection.json')).children, [
+    'selection',
+    'repair',
+    'result',
+  ]);
+  assert.match(read(join(out, m.registry.repair.sheet)), /href="[^"]+example\/index.html"/);
+  assert.equal(json(join(out, m.coverage)).comparison, null);
+  assert.ok(json(join(out, m.coverage)).missingFields.repair.includes('geometry'));
+  assert.match(json(join(out, m.sources))['controls.css'], /^[a-f0-9]{64}$/);
+  assert.throws(() => generate(data, source, out), /EEXIST/);
+});
+test('a distinct discovery pass reports both missing directions, including no discoveries', (t) => {
+  const { dir, out, data } = setup(t);
+  data.discovered = ['repair', 'result', 'extra'];
+  generate(data, source, out);
+  const diff = json(join(out, 'coverage.json')).comparison;
+  assert.deepEqual(diff.onlyDiscovered, ['extra']);
+  assert.deepEqual(diff.onlyDeclared, ['repair-selection', 'selection']);
+  const other = join(dir, 'empty');
+  generate({ ...data, discovered: [] }, source, other);
+  assert.equal(json(join(other, 'coverage.json')).comparison.onlyDeclared.length, 4);
+});
+test('every taxonomy entry builds an addressable sheet and typed record', (t) => {
+  const { out, data } = setup(t);
+  const tax = json(join(base, 'assets/taxonomy.json'));
+  const kinds = Object.values(tax.families).flatMap((group) => Object.keys(group.types));
+  data.components = kinds.map((id) => ({ ...data.components[0], id, name: id, type: id }));
+  const m = generate(data, source, out);
+  assert.equal(Object.keys(m.registry).length, kinds.length);
+  const patterns = new Set(),
+    templates = new Set();
+  for (const [id, entry] of Object.entries(m.registry)) {
+    const record = json(join(out, entry.record));
+    assert.equal(record.type, id);
+    assert.ok(record.intent);
+    templates.add(record.template);
+    if (record.apg) patterns.add(record.apg);
+    assert.match(read(join(out, entry.sheet)), /<h1>/);
+    assert.ok(read(join(out, 'index.html')).includes(entry.sheet));
+  }
+  assert.equal(patterns.size, 30);
+  assert.equal(templates.size, 4);
+});
+test('inventory fields and prompts are discoverable in the TypeScript contract', () => {
+  const types = read(join(base, 'assets/inventory.d.ts'));
+  for (const name of ['common', 'control', 'composite', 'reference', 'workflow']) {
+    for (const field of Object.keys(json(join(base, 'assets/templates/' + name + '.json'))))
+      assert.ok(types.includes(field + '?: Detail;'), field);
+  }
+});
+test('portable mode escapes untrusted text, preserves provenance and repeats exactly', (t) => {
+  const { data, out, dir } = setup(t);
+  data.components[0].name = '<script>alert(1)</script>';
+  data.components[0].aliases = ['__proto__'];
+  data.components[0].keyboard = 'No focus when disabled';
+  const m = generate(data, source, out);
+  const other = join(dir, 'repeat');
+  generate(data, source, other);
+  const html = read(join(out, m.registry.repair.sheet));
+  assert.ok(
+    !html.includes('<script>') && !html.includes('href="index.html#repair') && !html.includes(source),
+  );
+  assert.ok(html.includes('&lt;script&gt;') && html.includes('simulation'));
+  assert.equal(json(join(out, 'manifest.json')).lexicon.__proto__, 'repair');
+  for (const path of [
+    'manifest.json',
+    'component-repair.json',
+    'component-repair.html',
+    'index.html',
+    'sources.json',
+    'coverage.json',
+  ])
+    assert.equal(read(join(out, path)), read(join(other, path)));
+});
+test('reject a symlink leaving the source root', (t) => {
+  const { data, dir, out } = setup(t);
+  const file = join(dir, 'source.html');
+  writeFileSync(file, 'example');
+  symlinkSync(join(source, 'controls.css'), join(dir, 'escape.css'));
+  data.components = [{ ...data.components[0], sources: ['escape.css'], example: 'source.html' }];
+  assert.throws(() => generate(data, dir, out), /Outside root/);
+  assert.ok(!existsSync(out));
+});
+for (const [name, edit, why] of [
+  ['unknown type', (c) => (c[0].type = 'unknown'), /unknown type/],
+  ['unknown template', (c) => (c[0].template = 'constructor'), /Unknown template/],
+  ['duplicate ID', (c) => (c[1].id = c[0].id), /Duplicate component/],
+  ['ambiguous alias', (c) => (c[0].aliases = ['FIX   selection']), /Ambiguous term/],
+  ['missing child', (c) => (c[0].children = ['nonexistent']), /Missing child/],
+  ['cycle', (c) => (c[0].children = ['repair-selection']), /cycle/],
+  ['path in ID', (c) => (c[0].id = '../escape'), /Invalid/],
+  ['external source', (c) => (c[0].sources = ['../system.schema.json']), /Unsafe source/],
+  ['missing source', (c) => (c[0].sources = ['missing.css']), /ENOENT/],
+  ['external example', (c) => (c[0].example = 'https://example.com/unsafe.html'), /Unsafe source/],
+  ['typo', (c) => (c[0].staets = ['rest']), /Unknown field/],
+  ['unsupported release claim', (c) => (c[0].status = 'shipped'), /Invalid identity/],
+  ['blank detail', (c) => (c[0].states = [' ']), /Invalid/],
+])
+  test('reject ' + name + ' before writing any pages', (t) => {
+    const { data, out } = setup(t);
+    edit(data.components);
+    assert.throws(() => generate(data, source, out), why);
+    assert.ok(!existsSync(out));
+  });
+
+test('CLI follows symlinks to the skill and resolves sibling links from the real output', (t) => {
+  const { dir, data } = setup(t);
+  const alias = join(dir, 'plugin');
+  symlinkSync(base, alias, 'dir');
+  const scratch = join(dir, 'scratch');
+  symlinkSync(dir, scratch, 'dir');
+  const file = join(dir, 'inventory.json');
+  writeFileSync(file, JSON.stringify(data));
+  execFileSync(process.execPath, [
+    join(alias, 'scripts/generate.mjs'),
+    file,
+    source,
+    join(scratch, 'guide'),
+    '--link-examples',
+  ]);
+  const page = join(dir, 'guide/component-repair.html');
+  const href = read(page).match(/href="([^"]+example\/index.html)"/)[1];
+  assert.equal(read(join(dir, 'guide', decodeURIComponent(href))), read(join(source, 'index.html')));
+});

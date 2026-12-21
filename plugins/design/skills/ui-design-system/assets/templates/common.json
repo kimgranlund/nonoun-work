@@ -1,0 +1,13 @@
+{
+  "anatomy": "Name the parts, slots and optional children in reading order.",
+  "geometry": "Record dimensions, alignment, spacing, corners and hit areas at actual size.",
+  "tokens": "Trace type, colour, edge, shape and motion to the owning roles.",
+  "variants": "Which combinations of appearance, tier, density and host are supported?",
+  "states": "Describe visible changes and precedence when conditions overlap.",
+  "accessibility": "Identify semantics, accessible name, value, reading order and non-visual equivalents.",
+  "content": "Give realistic copy, translation, wrapping, truncation and empty-value rules.",
+  "responsive": "Show the smallest host, zoom, touch, overflow and direction changes.",
+  "motion": "Specify trigger, duration, interruption, settling and reduced motion.",
+  "alternatives": "When should the author choose a different pattern?",
+  "verification": "Record the revision, environment, action and observed result or an explicit gap."
+}
