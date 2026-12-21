@@ -72,7 +72,9 @@ project`). There is no default form.
    `<out>/2026-12-20`, with a higher `--version` for `plugin`) and keep the old one as the record.
    `project` merges its `brand-corpus` server into the repo's `.mcp.json`, keeps every other server and
    key, and can be repeated; it refuses, before writing anything, a file it cannot parse, a
-   `mcpServers` that is not an object, or a `brand-corpus` entry it did not write.
+   `mcpServers` that is not an object, a `brand-corpus` entry it did not write, or a file at one of its
+   skill or agent paths that it did not write or that was edited since. Show the user the paths it names; never
+   move or delete one without their call.
    Every form also writes one provenance record, `PROVENANCE.json`, at the output root (`project`:
    `<repo_root>/.claude/PROVENANCE.json`): `authored_by` (`plugin: brand-design` and its
    `version`), `stamped_with` (`skill: file-brand`, the `form` and its `flags`, such as

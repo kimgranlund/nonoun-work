@@ -20,7 +20,7 @@ rule is `_is_private` in brand_corpus_mcp.py, the one retrieval uses. It is appl
 is entered or a file is opened, so no private title, count or body is derived. `--init` copies that file into
 `site/`, so the copied builder applies it too; a builder that cannot find it stops. The originals still sit in
 a mixed corpus root, so that root is not shareable: both forms then print a STOP with the way to a clean
-handoff directory.
+handoff directory and exit 1; the reader they built is for local use only.
 
 The `--bake` form emits **one self-contained `reader.html`** that works on `file://`
 (double-click — no server): the sitemap, every page's raw markdown, the reader CSS (+
@@ -116,15 +116,18 @@ def scan_corpus(corpus_abs):
     return pages, sorted(held)
 
 
-def sharing_advice(corpus_abs, share):
-    """What to do with the finished reader: `share` when the corpus root is all public, else a STOP."""
+def advise(corpus_abs, share):
+    """Print what to do with the finished reader and return the exit code: `share` and 0 when the corpus root is
+    all public, else a STOP and 1, so a script sees the stop too."""
     held = scan_corpus(corpus_abs)[1]
     if not held:
-        return share
-    return ("STOP: do not serve, zip or share %s. It still holds %d path(s) kept out of the reader:\n%s\n"
-            "To share: copy only the pages and assets you approve into a new, empty directory outside this corpus, "
-            "then run --init (or --bake) on that directory and share it instead."
-            % (corpus_abs, len(held), "\n".join("  " + h for h in held)))
+        print(share)
+        return 0
+    print("STOP: do not serve, zip or share %s. It still holds %d path(s) kept out of the reader:\n%s\n"
+          "To share: copy only the pages and assets you approve into a new, empty directory outside this corpus, "
+          "then run --init (or --bake) on that directory and share it instead."
+          % (corpus_abs, len(held), "\n".join("  " + h for h in held)))
+    return 1
 
 
 def find_corpus(root):
@@ -474,7 +477,7 @@ def bake(corpus_root, out_arg, title_override=None):
         fh.write(html)
     print("baked %s — %d page(s), %d section(s), %d bytes; double-click to open (file:// works)"
           % (out_path, len(pages), len(sitemap["sections"]), len(html)))
-    print(sharing_advice(corpus_abs, "share the file, or the corpus root with it"))
+    return advise(corpus_abs, "share the file, or the corpus root with it")
 
 
 def _is_redirect(path):
@@ -526,7 +529,7 @@ def scaffold_site(corpus_root):
             fh.write(REDIRECT % title.replace("<", "&lt;"))
         print("wrote %s (redirect → site/)" % root_index)
     print("scaffolded %s/site/" % corpus_root)
-    print(sharing_advice(corpus_root, "serve the corpus root and open /site/"))
+    return advise(corpus_root, "serve the corpus root and open /site/")
 
 
 def main():
@@ -541,11 +544,9 @@ def main():
     args = ap.parse_args()
 
     if args.init is not None:
-        scaffold_site(args.init)
-        return
+        return scaffold_site(args.init)
     if args.bake is not None:
-        bake(args.bake, args.out, args.title)
-        return
+        return bake(args.bake, args.out, args.title)
 
     corpus = args.corpus
     if not corpus:
@@ -573,7 +574,8 @@ def main():
 
     pages = len(root_pages) + sum(len(s["pages"]) for s in section_list)
     print("wrote %s — %d page(s), %d section(s), title=%r" % (args.out, pages, len(section_list), title))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
