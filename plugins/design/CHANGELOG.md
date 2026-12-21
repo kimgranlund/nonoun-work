@@ -7,6 +7,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 ### Fixed
 
 - `fill-worksheet`: worksheet answers stay the reader's own from choice to write-back. Blank custom text is pending, not a written answer; a dictionary pick replaces only the text it matched, wherever the caret is; two record and field ids never share a radio group or element id; progress counts open fields only and names answers to settled fields; and the new `scripts/reconcile.mjs` holds a pasted approval whose worksheet, round, field or option text changed since the copy (T-1197, #428, #429, #430, #431, #440).
+- `ui-showcase-bento`: the final check rejects missing examples, scaled controls and moving faces, and names the specimen. Scale is measured on both axes, for `scale`, `transform` and `zoom` alike, under every axis combination; a standalone `data-face` is compared across invariant axes like any other part; a specimen with no slot, two slots or an unfilled one is a draft warning and a final error; and the scaffold treats a fragment file of only whitespace and comments as unfilled (T-1208, #408, #409, #417).
 
 ### Added
 
