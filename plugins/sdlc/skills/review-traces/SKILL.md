@@ -23,11 +23,11 @@ Create a review task dir `.sdlc/<review task>/` from the arguments per `${CLAUDE
 
 ## 1. Ingest and detect
 
-These commands spend no model call.
+These commands spend no model call. Resolve `<repo>` once to its absolute path, `<target>` below, and run all three from the same working directory: the store sits under the directory you run them in, keyed by the repo, and `detect` and `clusters` read that directory's own repo when `--repo` is left out.
 
-1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py ingest <repo> [--lanes-dir DIR]...`, passing each `--lanes-dir` from the arguments.
-2. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py detect`.
-3. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py clusters --max N`, with N from `--max` (default 5).
+1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py ingest <target> [--lanes-dir DIR]...`, passing each `--lanes-dir` from the arguments.
+2. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py detect --repo <target>`.
+3. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/traces.py clusters --max N --repo <target>`, with N from `--max` (default 5).
 
 If no clusters come back, report that and stop.
 

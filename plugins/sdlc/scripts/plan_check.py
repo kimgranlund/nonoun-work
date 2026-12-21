@@ -153,9 +153,7 @@ def check_goal(text, root='.sdlc'):
     fails.extend(f2)
     warns.extend(w2)
     if measure and 'done' in sec:
-        ids, cmds, target = measure
-        d = re.sub(r'\s+', ' ', sec['done'])
-        if not (any(i in d for i in ids) or any(c in d for c in cmds) or (target and target in d)):
+        if not done_measured(sec['done'], measure):
             fails.append(('done-measured', 'Done when must name the Measured by id or command, or its target, so closing tickets alone cannot end the goal'))
     warns.extend(kpi_unresolved(text, root))
     warns.extend(language_goal(text))
@@ -213,6 +211,23 @@ def check_outcome(text):
     return fails, warns, measure
 
 
+MEASURE_CLAUSE = r'(?i)\b(?:reads?|measures?|measured|measurement)\b\s*(?::\s*|\b(?:at|as)\s+)?'
+
+
+def done_measured(done, measure):
+    """True when a Done when text (the goal line left out) names the measure: a whole id (K-002, never K-0021), a code span equal
+    to the Measured by command once whitespace is normalized, or the target right after a measurement word (`reads 0`, never an
+    incidental `exits 0`). The one matcher of the goal and plan modes."""
+    ids, cmds, target = measure
+    d = re.sub(r'\s+', ' ', done or '')
+    if any(re.search(rf'(?<![\w-]){re.escape(i)}(?!\w)', d) for i in ids):
+        return True
+    spans = {re.sub(r'\s+', ' ', c).strip() for c in re.findall(r'`([^`]+)`', d)}
+    if any(c.strip() in spans for c in cmds):
+        return True
+    return bool(target) and re.search(MEASURE_CLAUSE + re.escape(target) + r'(?![\w.,]\w|\w)', d) is not None
+
+
 def kpi_unresolved(text, root):
     """Advice only: a cited K-NNN with no docs/kpi/NNN-*.md, when the repository (the parent of --root) keeps a docs/kpi folder."""
     kpi = pathlib.Path(root).resolve().parent / 'docs' / 'kpi'
@@ -226,8 +241,10 @@ def kpi_unresolved(text, root):
 UNIT = {'s': 1, 'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1, 'm': 60, 'min': 60, 'mins': 60, 'minute': 60,
         'minutes': 60, 'h': 3600, 'hr': 3600, 'hrs': 3600, 'hour': 3600, 'hours': 3600, 'd': 86400, 'day': 86400,
         'days': 86400}
-# A fixed-interval prompt that watches running work: the role's completion notification is the wake, not a clock.
-STATUS_LOOP_RE = re.compile(r'(?i)\b(status|board|progress|moved|waiting on|land(?:s|ed|ing)?|dispatch(?:es|ed|ing)?)\b')
+# A fixed-interval prompt that watches running work: the role's completion notification is the wake, not a clock. The subject
+# decides (a lane, a role or sub-agent, a driver action), never a status word, so a check of an outside review status passes.
+STATUS_LOOP_RE = re.compile(r'(?i)(?<![\w-])(lanes?|solos?|builders?|verifiers?|planners?|plan-reviewers?|scouts?|sub-?agents?|roles?|'
+                            r'land(?:s|ed|ing)?|dispatch(?:es|ed|ing)?|fanout(?:\.py)?|plan_done(?:\.py)?|run-plan)(?![\w-])')
 
 
 def parse_loop(text):
@@ -257,7 +274,7 @@ def check_loop(text):
         fails.append(('prompt-empty', 'the loop prompt is empty'))
     if secs is not None:
         if STATUS_LOOP_RE.search(prompt):
-            fails.append(('status-polls-running-work', 'a fixed-interval status or driver loop wakes on a clock while work runs: '
+            fails.append(('status-polls-running-work', f'a fixed-interval loop over running work (`{STATUS_LOOP_RE.search(prompt).group(0)}`) wakes on a clock: '
                           'end the turn and let the role\'s completion notification wake you; for a plan doc use the driver '
                           'turn in skills/run-plan/SKILL.md (run plan_done.py, dispatch in the background, end the turn)'))
         if not re.search(r'(?i)\b(stop|no-op|ends? the loop|until|cancel)\b', prompt):
@@ -625,9 +642,7 @@ def check_plan(text, root='.sdlc', run=False, path=None):
     done = sec('Done when')
     goal_text, done_rest = plan_doc.goal_line(done)
     if measure and done is not None:
-        ids, cmds, target = measure
-        d = re.sub(r'\s+', ' ', done_rest)
-        if not (any(i in d for i in ids) or any(c in d for c in cmds) or (target and target in d)):
+        if not done_measured(done_rest, measure):
             bad('done-measured', 'Done when must name the Measured by id or command, or its target, so closing tickets alone cannot end the plan')
     # measure-row, measure-safe
     mrows = []
@@ -649,7 +664,10 @@ def check_plan(text, root='.sdlc', run=False, path=None):
                 bad('measure-row', f'Measures row {who}: the command must be one backticked span')
             if r.get('direction') and r['direction'] not in ('up', 'down', 'hold'):
                 bad('measure-row', f'Measures row {who}: direction must be up, down or hold')
-            if not r.get('when') or r['when'] == 'now':
+            timing = plan_doc.measure_timing(r.get('when'))
+            if timing is None:
+                bad('measure-row', f'Measures row {who}: when must be `now` or `later: <owner>, <date or event>`, found `{r.get("when")}`')
+            if not timing or timing[0] == 'now':
                 cmd = r.get('command', '').strip('`')
                 hit = UNSAFE_NOW.search(cmd)
                 if hit or writes_file(cmd):
@@ -1461,6 +1479,26 @@ def plan_selftest(expect):
         expect('plan: done-measured accepts an M- measure id named in Done when', not check_plan(pm, root=root)[0])
         expect('plan: done-measured control: the M- plan with Done when naming no id still fails',
                any(r == 'done-measured' for r, _ in check_plan(pm.replace('Measure: M-002 reads below its limit.', 'All step tickets are closed.'), root=root)[0]))
+        # T-1188 (#502): one Done when matcher for goal and plan: whole ids, exact code spans, a target only in a measurement clause
+        M = 'Measure: K-002 reads <= 15 by the Measured by command.'
+        FC = '`python3 plugins/sdlc/scripts/fleet_collect.py collect . --since 7d`'
+        for why, text in (('an incidental exit 0 at target 0', swap(M, 'All step tickets are closed.').replace('target: <= 15', 'target: 0')),
+                          ('an id with an extra digit (K-0021)', swap(M, 'Measure: K-0021 reads below its limit.')),
+                          ('the measured command extended by --extra', swap(M, f'Measure: {FC[:-1]} --extra` reads low.')),
+                          ('a target 0 read as 0.5 in a measurement clause', swap(M, 'Measured result reads 0.5.').replace('target: <= 15', 'target: 0'))):
+            mutant('done-measured', f'#502 {why}', text)
+        expect('plan: #502 done-measured accepts the exact command span in Done when', not check_plan(swap(M, f'Measure: {FC} reads low.'), root=root)[0])
+        expect('plan: #502 done-measured accepts `Measured result reads 0` at target 0',
+               not check_plan(swap(M, 'Measured result reads 0.').replace('target: <= 15', 'target: 0'), root=root)[0])
+        # T-1188 (#501): a measure's when is literal `now` or a complete `later: <owner>, <trigger>`; anything else fails preflight
+        for w in ('Now', 'nwo', '', 'later', 'later: reviewer', 'later: , release'):
+            for run in (False, True):
+                t = swap('| <= 15 | down | 34.3 | now |', f'| <= 15 | down | 34.3 | {w} |')
+                got = check_plan(t, root=root, run=run, path=GOOD_PLAN_PATH)[0]
+                expect(f'plan: #501 when `{w}`{" with --run" if run else ""} is flagged as exactly measure-row naming K-002',
+                       sorted({r for r, _ in got}) == ['measure-row'] and all('K-002' in why for _, why in got))
+        expect('plan: #501 when `later: reviewer, release` passes',
+               not check_plan(swap('| <= 15 | down | 34.3 | now |', '| <= 15 | down | 34.3 | later: reviewer, release |'), root=root)[0])
         # measure-row, measure-safe
         mutant('measure-row', 'target cell emptied', swap('| runs.interrupted.lost_min_median | <= 15 |', '| runs.interrupted.lost_min_median |  |'))
         mutant('measure-row', 'command unquoted', swap('| K-002 | `python3 plugins/sdlc/scripts/fleet_collect.py collect . --since 7d` |', '| K-002 | python3 plugins/sdlc/scripts/fleet_collect.py collect . --since 7d |'))
@@ -1933,6 +1971,21 @@ def _selftest():
     expect('goal: a Done when naming a different K id is flagged as done-measured', [r for r, _ in f] == ['done-measured'])
     f, _ = check_goal(GOOD_GOAL.replace('Done when: K-001 reads <= 5 (the Measured by command)', 'Done when: `python3 plugins/sdlc/scripts/fleet_collect.py collect . --since 7d` reads 5 or below'))
     expect('goal: a Done when naming the Measured by command passes', not f)
+    # T-1188 (#502): the goal mode shares the plan's Done when matcher
+    gd, fc = 'K-001 reads <= 5 (the Measured by command), ', '`python3 plugins/sdlc/scripts/fleet_collect.py collect . --since 7d`'
+    assert gd in GOOD_GOAL and 'target: <= 5' in GOOD_GOAL
+    for why, text in (('a missing measurement', GOOD_GOAL.replace(gd, '')),
+                      ('an incidental exit 0 at target 0', GOOD_GOAL.replace(gd, '').replace('target: <= 5', 'target: 0')),
+                      ('an id with an extra digit (K-0011)', GOOD_GOAL.replace(gd, 'K-0011 reads low, ')),
+                      ('the measured command extended by --extra', GOOD_GOAL.replace(gd, f'{fc[:-1]} --extra` reads low, '))):
+        f, _ = check_goal(text)
+        expect(f'plan: #502 goal: {why} is flagged as done-measured', 'done-measured' in [r for r, _ in f])
+    f, _ = check_goal(GOOD_GOAL.replace(gd, f'{fc} reads low, '))
+    expect('plan: #502 goal: the exact command span passes done-measured', 'done-measured' not in [r for r, _ in f])
+    f, _ = check_goal(GOOD_GOAL.replace(gd, 'Measured result reads 0, ').replace('target: <= 5', 'target: 0'))
+    expect('plan: #502 goal: `Measured result reads 0` at target 0 passes done-measured', 'done-measured' not in [r for r, _ in f])
+    f, _ = check_goal(GOOD_GOAL)
+    expect('plan: #502 goal: the exact id K-001 passes done-measured', 'done-measured' not in [r for r, _ in f])
     f, w = check_goal(GOOD_GOAL.replace('before: 8.3', 'before: unmeasured: the collector has not run here'))
     expect('goal: an unmeasured before value passes with a before-unmeasured warning', not f and [r for r, _ in w] == ['before-unmeasured'])
     nm = re.sub(r'(?m)^Measured by:.*$', 'Measured by: none: no metric exists yet', GOOD_GOAL)
@@ -1999,6 +2052,17 @@ def _selftest():
     status_loop = '/loop 10m status update since the last run; stop when all lanes landed'
     expect('loop: a fixed-interval status loop is flagged', any(r == 'status-polls-running-work' for r, _ in check_loop(status_loop)[0]))
     expect('loop: the same status prompt with no interval passes', not check_loop(status_loop.replace(' 10m', ''))[0])
+    # T-1188 (#503): the subject decides, not a status word: external review checks pass, fixed polling of lanes or roles fails
+    tail = ' and report what changed since the last run; stop when '
+    for p in (f'/loop 1h Check the store review status{tail}it is approved', f'/loop 1h Check the store review state{tail}it is approved'):
+        expect(f'plan: #503 loop: "{p[9:40]}" at 1h passes', check_loop(p) == ([], []))
+    for p in (f'/loop 1h Check active lanes{tail}none remain', f'/loop 1h Check active lane status{tail}none remain'):
+        f, _ = check_loop(p)
+        expect(f'plan: #503 loop: "{p[9:35]}" at 1h is flagged status-polls-running-work with the completion notification advice',
+               [r for r, _ in f] == ['status-polls-running-work'] and 'completion notification' in f[0][1] and 'run-plan' in f[0][1])
+        expect(f'plan: #503 loop: "{p[9:35]}" with no interval passes', not check_loop(p.replace(' 1h', ''))[0])
+    expect('plan: #503 loop: a fixed-interval check on a running verifier is flagged',
+           [r for r, _ in check_loop(f'/loop 20m check whether the verifier finished{tail}it reports')[0]] == ['status-polls-running-work'])
     expect('loop: "upland" is not a status word', not check_loop('/loop 1h rotate logs on the upland host; stop when done')[0])
     with tempfile.TemporaryDirectory() as d:
         root = os.path.join(d, '.sdlc')

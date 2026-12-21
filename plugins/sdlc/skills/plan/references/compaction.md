@@ -43,7 +43,7 @@ GOAL, RULES and DECISIONS come from the conversation. STATE, OPEN, NEXT and POIN
 | STATE | `git status`, the open PRs (`gh api -X GET 'repos/{owner}/{repo}/pulls?state=open'`, REST, so it works in a cloud thread too), `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/dispatch.py status <step dir>`, the path and status of the open ticket |
 | OPEN | the last unanswered question of the transcript, held items, user-only actions |
 | NEXT | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py next <step dir>` and the `depends:` order of the ticket |
-| POINT | the path of the ticket `handoff.md`, of the plan doc, and of its `plan-state.json` |
+| POINT | the path of the ticket `handoff.md`, of the plan doc, and of its `plan-state.<plan file name>.json` |
 
 When the report record exists, read it with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/report.py render` and skip the commands it covers. Keep the command, never its output: a plan doc and a ticket folder survive a compaction, so the prompt points to them and copies nothing from them.
 
