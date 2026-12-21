@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `/open-questions` finds builder, verifier and filer results in the records dir in every layout. Its collect step now runs `task_paths.py sweep --scope <task dir>` instead of scanning the task dir, and a selftest control fails the skill without that command (T-1234, #569).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
