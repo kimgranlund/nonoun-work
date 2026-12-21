@@ -108,7 +108,41 @@ class CheckFragments(unittest.TestCase):
         r = self.run_check('--strict')
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn('NOTE runtime-fragment ENTRY.md:3:', r.stdout)
-        self.assertIn('tests/anchors.spec.js covers dynamic anchors', r.stdout)
+        self.assertIn('declares the runtime check tests/anchors.spec.js for its dynamic anchors', r.stdout)
+        self.assertIn('not run here', r.stdout)
+        self.assertIn('run tests/anchors.spec.js separately', r.stdout)
+
+    def test_only_a_file_supports_a_runtime_declaration(self):
+        self.edit('docs/guide.html', '<section id="apply">', '<section id="send">')
+        self.edit('docs/guide.html', '<html>', '<html><head><meta name="check-links:runtime-anchors" content="tests/check.js"></head>')
+
+        def outcome():
+            r = self.run_check('--strict', '--orphans', '.')  # the orphan rule reads no HTML, so it would not see the declaration
+            rules = {rule for rule in ('unverified-fragment', 'runtime-fragment') if f' {rule} ENTRY.md:3:' in r.stdout}
+            return r.returncode, rules, r.stdout
+
+        unverified, note = (1, {'unverified-fragment'}), (0, {'runtime-fragment'})
+        self.assertEqual(outcome()[:2], unverified)  # absent
+        beside_page, at_root = self.dir / 'docs/tests/check.js', self.dir / 'tests/check.js'
+        beside_page.mkdir(parents=True)
+        code, rules, out = outcome()
+        self.assertEqual((code, rules), unverified, out)  # a directory beside the page
+        self.assertIn('names no file', out)
+        at_root.parent.mkdir()
+        at_root.write_text('// check\n', encoding='utf-8')
+        code, rules, out = outcome()
+        self.assertEqual((code, rules), note, out)  # the directory is passed over for the root's file
+        self.assertIn('run tests/check.js separately', out)
+        beside_page.rmdir()
+        self.assertEqual(outcome()[:2], note)  # root only
+        beside_page.write_text('// check\n', encoding='utf-8')
+        at_root.unlink()
+        code, rules, out = outcome()
+        self.assertEqual((code, rules), note, out)  # page folder only
+        self.assertIn('run docs/tests/check.js separately', out)
+        beside_page.unlink()
+        at_root.mkdir()
+        self.assertEqual(outcome()[:2], unverified)  # a directory at the root
 
     def test_unsupported_target_is_unverified(self):
         (self.dir / 'docs' / 'tool.py').write_text('x = 1\n', encoding='utf-8')
