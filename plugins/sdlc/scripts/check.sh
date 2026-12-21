@@ -8,7 +8,8 @@
 # never runs here), the check_pool.py selftest, the wtroot.py selftest (worktree root, owner markers, crash sweep) and the
 # migrate-worktrees.sh selftest (the legacy .worktrees/ and .claude/worktrees/ to sibling-root migration on a fixture repo), the skill proofs
 # (checks-that-bite rollback_proof.py and cache_probe.py gate, architect resource_budget_example.py --self-test, and in this repository the
-# dev-tools app-as-cli recording_proof.py and stale_target_proof.py), a shellcheck pass,
+# dev-tools app-as-cli recording_proof.py and stale_target_proof.py), the fleet_doctor.py selftest, the release fixture archive selftest
+# (release-fixture-selftest.py), and in this repository scripts/check-packaging.py, a shellcheck pass,
 # plugin manifest validation.
 # Usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
@@ -136,6 +137,15 @@ if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fa
 # The context-review probe gate (T-1174): every model-invocable skill has 2 positive and 1 near-miss probe in
 # scripts/context_review_probes.json (this repository only; an installed sdlc plugin has no repo-level scripts/ beside it).
 if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; then job fast context_review python3 "$root/../../scripts/context_review.py" selftest; fi
+# The packaging gate (T-1233): the marketplace catalogs, manifests, skill size and description limits (this repository only;
+# an installed sdlc plugin has no repo-level scripts/ beside it, so the job is skipped there and the run says so).
+if [ -f "$root/../../scripts/check-packaging.py" ] && [ -e "$root/../../.git" ]; then
+  job fast packaging python3 "$root/../../scripts/check-packaging.py"
+else
+  echo "skip: packaging (no scripts/check-packaging.py beside the plugin; repository checkout only)"
+fi
+job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
+job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then
   job fast shellcheck shellcheck --severity=warning "$root"/scripts/*.sh "$root"/hooks/*.sh
 else

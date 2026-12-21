@@ -5,45 +5,33 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1228 | [1228-headline-verdict-readers](https://github.com/kimgranlund/nonoun-work/issues/563) | bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict | bug | L2 | P2 | none | 🟡 claimed |
-| T-1229 | [1229-indented-criterion-evidence](https://github.com/kimgranlund/nonoun-work/issues/564) | bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed | bug | L1 | P2 | none | 🟡 claimed |
-| T-1230 | [1230-claim-ref-release-errors](https://github.com/kimgranlund/nonoun-work/issues/565) | bug: sdlc: a failed claim ref delete leaves release half done with a bare error | bug | L2 | P2 | none | 🟡 claimed |
-| T-1231 | [1231-board-cost-repeated-attempts](https://github.com/kimgranlund/nonoun-work/issues/566) | bug: sdlc: board.py counts a repeated attempt id twice in cost | bug | L1 | P3 | none | 🟡 claimed |
-| T-1232 | [1232-loop-lint-bare-role-words](https://github.com/kimgranlund/nonoun-work/issues/567) | bug: sdlc: the loop lint flags a prompt for naming a role | bug | L1 | P3 | none | 🟡 claimed |
-| T-1233 | [1233-check-jobs-for-orphan-suites](https://github.com/kimgranlund/nonoun-work/issues/568) | chore: sdlc: run the packaging check and two orphan selftests in check.sh | chore | L1 | P2 | none | 🟡 claimed |
-| T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | 🟡 claimed |
-| T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | 🟡 claimed |
-| T-1236 | [1236-ui-colors-p3-contrast](https://github.com/kimgranlund/nonoun-work/issues/571) | design: a P3 screen with increased contrast falls back to plain dark colors | bug | L2 | P2 | none | ⏳ proposed |
-| T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | ⏳ proposed |
-| T-1238 | [1238-brand-filing-remaining-gaps](https://github.com/kimgranlund/nonoun-work/issues/573) | brand-design: a project stamp can still overwrite a handwritten skill or agent | bug | L2 | P2 | none | ⏳ proposed |
-| T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | ⏳ proposed |
-| T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | ⏳ proposed |
-| T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | ⏳ proposed |
+| T-1236 | [1236-ui-colors-p3-contrast](https://github.com/kimgranlund/nonoun-work/issues/571) | design: a P3 screen with increased contrast falls back to plain dark colors | bug | L2 | P2 | none | 🟡 claimed |
+| T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | 🟡 claimed |
+| T-1238 | [1238-brand-filing-remaining-gaps](https://github.com/kimgranlund/nonoun-work/issues/573) | brand-design: a project stamp can still overwrite a handwritten skill or agent | bug | L2 | P2 | none | 🟡 claimed |
+| T-1239 | [1239-ui-frameworks-escape-and-one-target](https://github.com/kimgranlund/nonoun-work/issues/574) | design: a one-target kit fails its own manifest check, and a held Escape may close two layers | bug | L2 | P3 | none | 🟡 claimed |
+| T-1240 | [1240-design-browser-suite-new-checks](https://github.com/kimgranlund/nonoun-work/issues/575) | design: run the new hand-run browser checks in the design browser suite | chore | L2 | P3 | none | 🟡 claimed |
+| T-1241 | [1241-decision-questions-holdout-guide](https://github.com/kimgranlund/nonoun-work/issues/576) | context: the decision-questions growth guide asks for a promotion run the evaluator refuses | bug | L1 | P3 | none | 🟡 claimed |
+| T-1243 | [1243-worksheet-answer-editors-and-limits](https://github.com/kimgranlund/nonoun-work/issues/582) | fill-worksheet: F1 Size answer editors and show useful field limits | feature | L2 | P2 | none | 🔵 ready |
+| T-1244 | [1244-worksheet-record-actions-and-progress](https://github.com/kimgranlund/nonoun-work/issues/583) | fill-worksheet: F2 Make record actions optional and add by-item progress | feature | L2 | P2 | T-1243 | 🔵 ready |
 
-Closed: 1188 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1197 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 6
-  - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast)
-  - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies)
-  - T-1238 brand-design: a project stamp can still overwrite a handwritten skill or agent (1238-brand-filing-remaining-gaps)
-  - T-1239 design: a one-target kit fails its own manifest check, and a held Escape may close two layers (1239-ui-frameworks-escape-and-one-target)
-  - T-1240 design: run the new hand-run browser checks in the design browser suite (1240-design-browser-suite-new-checks)
-  - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide)
-- ready: 0
-- claimed: 8
-  - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers), claimed by nonoun-author 2026-12-20
-  - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence), claimed by nonoun-author 2026-12-20
-  - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors), claimed by nonoun-author 2026-12-20
-  - T-1231 bug: sdlc: board.py counts a repeated attempt id twice in cost (1231-board-cost-repeated-attempts), claimed by nonoun-author 2026-12-20
-  - T-1232 bug: sdlc: the loop lint flags a prompt for naming a role (1232-loop-lint-bare-role-words), claimed by nonoun-author 2026-12-20
-  - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites), claimed by nonoun-author 2026-12-20
-  - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir), claimed by nonoun-author 2026-12-20
-  - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds), claimed by nonoun-author 2026-12-20
+- proposed: 0
+- ready: 2
+  - T-1243 fill-worksheet: F1 Size answer editors and show useful field limits (1243-worksheet-answer-editors-and-limits)
+  - T-1244 fill-worksheet: F2 Make record actions optional and add by-item progress (1244-worksheet-record-actions-and-progress)
+- claimed: 6
+  - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast), claimed by nonoun-author 2026-12-20
+  - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies), claimed by nonoun-author 2026-12-20
+  - T-1238 brand-design: a project stamp can still overwrite a handwritten skill or agent (1238-brand-filing-remaining-gaps), claimed by nonoun-author 2026-12-20
+  - T-1239 design: a one-target kit fails its own manifest check, and a held Escape may close two layers (1239-ui-frameworks-escape-and-one-target), claimed by nonoun-author 2026-12-20
+  - T-1240 design: run the new hand-run browser checks in the design browser suite (1240-design-browser-suite-new-checks), claimed by nonoun-author 2026-12-20
+  - T-1241 context: the decision-questions growth guide asks for a promotion run the evaluator refuses (1241-decision-questions-holdout-guide), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1188
+- done: 1197
 - dropped: 31
 
 ## Open follow-ups
@@ -68,3 +56,7 @@ Closed: 1188 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket. (from T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20))
 - decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460). (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))
 - decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6. (from T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20))
+- decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build. (from T-1235: bug: sdlc: the release digest reports negative job seconds for a CI run in progress (2026-12-20))
+- decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases). (from T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20))
+- decide: plugins/sdlc/scripts/tickets.py:5078: `close` with a failed claim DELETE now exits 0 with a `warning:` (the builder declared it). Dependents run and green: `tickets.py selftest` PASS, `lanes.py selftest --shard 8/8` ok (the `issue_store_claim_finish` case holds the warning relay), `ticket_issues.py selftest --no-mutants` ok. I did not run the `fanout.py` selftest or the full `check.sh --changed` (the builder reports 26 jobs, 824 s, exit 0). I did not verify the `fanout.py` `merge_gate_close` warning relay itself. (from T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20))
+- decide: `release` with neither side claimed now exits 0 in the github store (was 1); the file store still refuses. Documented in work-items.md; confirm that is wanted. (from T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20))
