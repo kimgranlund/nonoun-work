@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Changed
+
+- `scripts/check-design-browser.sh` runs the eight browser checks that were run by hand (`check-inputs.mjs`, `check-examples-browser.mjs`, `check-fit-browser.mjs`, `verify-kit.py`, `check-paint.mjs`, `check-build.mjs` with a project, `check-jig.mjs --fixtures` and ui-colors' `--browser-modes`), and the All pages line of `wireframe-review` names the letters its page rows have (T-1240, #575).
+
 ## [0.17.0] - 2026-12-20
 
 ### Fixed
