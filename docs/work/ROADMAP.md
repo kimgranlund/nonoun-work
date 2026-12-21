@@ -31,7 +31,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1219 | [1219-sweep-d3-claude-code-projects](https://github.com/kimgranlund/nonoun-work/issues/554) | dev-tools: D3 Verify cloud setup dependencies and portable skill links | bug | L2 | P2 | none | 🟡 claimed |
 | T-1220 | [1220-sweep-d4-app-as-cli](https://github.com/kimgranlund/nonoun-work/issues/555) | dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs | bug | L2 | P2 | none | 🟡 claimed |
 | T-1221 | [1221-sweep-d5-browser-extension-verify](https://github.com/kimgranlund/nonoun-work/issues/556) | dev-tools: D5 Check browser extension crop edges and every clipboard measurement | bug | L2 | P2 | none | 🟡 claimed |
-| T-1222 | [1222-sweep-d6-local-tooling](https://github.com/kimgranlund/nonoun-work/issues/557) | dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks | bug | L2 | P2 | none | 🔵 ready |
+| T-1222 | [1222-sweep-d6-local-tooling](https://github.com/kimgranlund/nonoun-work/issues/557) | dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks | bug | L2 | P2 | none | 🟡 claimed |
 | T-1223 | [1223-sweep-b1-council-verdicts](https://github.com/kimgranlund/nonoun-work/issues/558) | brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts | bug | L2 | P2 | none | 🔵 ready |
 | T-1224 | [1224-sweep-b2-proof-and-inventory](https://github.com/kimgranlund/nonoun-work/issues/559) | brand-design: B2 Catch false passes and missed evidence in local brand checks | bug | L2 | P2 | none | 🔵 ready |
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
@@ -58,7 +58,7 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
-- ready: 20
+- ready: 19
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest)
   - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet)
   - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review)
@@ -74,12 +74,11 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento)
   - T-1209 design: G14 Keep scoped color modes independent and report requested contrast pairs (1209-sweep-g14-ui-colors)
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
-  - T-1222 dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (1222-sweep-d6-local-tooling)
   - T-1223 brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (1223-sweep-b1-council-verdicts)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 11
+- claimed: 12
   - T-1211 context: C1 Check navigable guidance links and require files for runtime anchor checks (1211-sweep-c1-context-system), claimed by nonoun-author 2026-12-20
   - T-1212 context: C2 Require complete read histories and attribute delivery limits per source (1212-sweep-c2-context-fog-of-war), claimed by nonoun-author 2026-12-20
   - T-1213 context: C3 Check resolver routes and require evidence for each promotion (1213-sweep-c3-decision-gates), claimed by nonoun-author 2026-12-20
@@ -91,6 +90,7 @@ Closed: 1157 done, 31 dropped (git log or .NNNN-* folders)
   - T-1219 dev-tools: D3 Verify cloud setup dependencies and portable skill links (1219-sweep-d3-claude-code-projects), claimed by nonoun-author 2026-12-20
   - T-1220 dev-tools: D4 Reject stale writes and protect short values in app-as-cli proofs (1220-sweep-d4-app-as-cli), claimed by nonoun-author 2026-12-20
   - T-1221 dev-tools: D5 Check browser extension crop edges and every clipboard measurement (1221-sweep-d5-browser-extension-verify), claimed by nonoun-author 2026-12-20
+  - T-1222 dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (1222-sweep-d6-local-tooling), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
 - done: 1157
