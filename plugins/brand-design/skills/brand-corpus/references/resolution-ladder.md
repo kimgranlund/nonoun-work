@@ -23,12 +23,26 @@ runs, in priority order, so behavior degrades predictably instead of failing sil
    Cowork with no MCP wired, or the MCP unreachable): read the corpus directly with `Read`/`ls`,
    search with `Grep`, against the eight numbered layers and the naming convention in force (flat
    or folder). Every MCP tool is a convenience wrapper over exactly this — nothing it returns is
-   reachable only through the MCP.
+   reachable only through the MCP. The reverse does not hold: see "What an MCP miss covers" below.
 3. **Claude Project knowledge** — no MCP and no filesystem (a Claude Project's single-context
    chat): the corpus exists only as whatever the user has uploaded to the Project's knowledge as
    flat, double-hyphen-named files (`01-foundation--the-position.md`). Resolve by searching the
    Project's own uploaded knowledge for the layer/topic in question — there is no directory to
    `ls`, so orientation depends on what was actually shared into this Project (below).
+
+**What an MCP miss covers.** Each tool sees part of the corpus, so an empty answer is about that
+part only:
+
+- `list_brand_documents` and `search_brand` cover prose files (`.md`, `.mdx`, `.txt`). Token files
+  and artwork never appear in them.
+- `get_brand_tokens` tries a fixed set of paths: `tokens.json`, `design-tokens.json` and
+  `tokens.css` at the corpus root and in `04-expression` (folder `04-expression/tokens.css` or flat
+  `04-expression--tokens.css`), plus `01-foundation/tokens.json`. It returns the first one found.
+- Private layers are never served, and no tool says that one was skipped.
+
+So query tokens on their own call, never infer them from the document list. After a miss, look for
+the file at rung 2 when a filesystem is available, or ask where it lives. If neither settles it,
+report "not found at the paths searched", not "missing".
 
 **Retrieval-before-claim.** At every rung, query before asserting. Never state what a corpus
 "has" or "lacks" from memory or from a prior turn — re-resolve through whichever rung is live
@@ -37,9 +51,9 @@ a defect the same as a wrong one.
 
 ## Orientation: "absent from the uploaded set" vs. "missing from the brand"
 
-Rung 3 (Project knowledge) introduces a distinction the other two rungs don't need, because a
-filesystem or a live MCP sees the corpus's actual total contents — a Project only sees what was
-uploaded to IT. When a procedure (`check-brand-orientation` above all) can't find something at
+Rung 3 (Project knowledge) introduces a distinction the filesystem rung doesn't need: a filesystem
+shows the corpus's actual total contents, while a Project only sees what was uploaded to IT. (An
+MCP sits between the two: it reads the real corpus, within the limits above.) When a procedure (`check-brand-orientation` above all) can't find something at
 rung 3, it names which of two different findings that is, never collapsing them into one
 "missing":
 

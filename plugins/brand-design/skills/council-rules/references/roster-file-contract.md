@@ -18,7 +18,7 @@ new critic becomes a row appended to `roster.md`, a data edit, never a SKILL.md 
 
 - **`handle`** — the persona's roster handle. Must satisfy the bijection: a roster row's handle
   has a matching `references/critics/critic-<handle>.md` file, and every persona file in that
-  directory has a matching roster row. No orphan file, no phantom row.
+  directory has a matching roster row. No orphan file, no phantom row. One row per handle.
 - **`sub-councils`** — comma-separated sub-council names this handle sits in (e.g. `strategy`, or
   `strategy,voice` for a handle spanning two). **Never empty** — every seated handle sits in at
   least one sub-council. **`full` is RESERVED** and never appears as a value in this column: it is
@@ -51,6 +51,11 @@ literal `VACANT` when the seat is unfilled:
 
 A group entry resolves only to handles already present in the table (or the literal `VACANT`) —
 never a bare sub-council name, never an invented handle not seated in the table above.
+
+Every ordinary sub-council named in the table, by an active or a retired row, has exactly one
+`leads:` declaration. It names the active row that carries `role: lead` in that sub-council, or
+`VACANT` when no active row does; a member, another sub-council's critic, or `VACANT` over a seated
+lead is a mismatch. `full` and `advisory` have no lead and are never `leads:` keys.
 
 ## Reserved: `advisory` and the `advisor` role
 
@@ -122,11 +127,14 @@ invariant for bundled scripts) is the exit-code proof — invoked as
 section against that instance's own `agents/` directory (the council skill's plugin root, e.g.
 `brand-design/agents/`):
 
-- handle ↔ persona-file bijection (both directions),
+- handles are unique, and handle ↔ persona-file bijection holds (both directions),
 - every row's `sub-councils` cell is non-empty,
 - `full` never appears as a literal value in the `sub-councils` column,
 - every `## Groups` entry resolves to a seated, active handle or the literal `VACANT` — a dangling
   handle fails,
+- every ordinary sub-council in the table has one `leads:` declaration matching its active lead, or
+  `VACANT` when it has none; a missing, mismatched, falsely vacant, repeated, incomplete or reserved
+  (`full`, `advisory`) declaration fails,
 - `role` and `status` values are drawn from their fixed enums (`lead`/`member`/`advisor`,
   `active`/`retired`),
 - the `advisory`↔`advisor` pairing holds exactly: a row naming `advisory` in `sub-councils` but not

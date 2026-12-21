@@ -44,6 +44,15 @@
   }
   return { hct, wcag, apca }
 })()
+  // The rendered radius of the top-left corner on both axes, percentages of the element's own border box (the same
+  // resolver is in collect.js: each file is evaluated on its own). `r` is the smaller axis; an unreadable value is 0.
+  const cornerAxes = (cs, box) => {
+    const part = (v, side) => (/^[\d.e+-]+px$/.test(v) || v === '0' ? parseFloat(v) : /^[\d.e+-]+%$/.test(v) ? (parseFloat(v) / 100) * side : NaN)
+    const [x, y = x] = (cs.borderTopLeftRadius || '0px').trim().split(/\s+(?![^(]*\))/), rx = part(x, box.width), ry = part(y, box.height)
+    if (Number.isNaN(rx) || Number.isNaN(ry)) return { axes: null, r: 0 }
+    const fit = Math.min(1, rx > 0 ? box.width / 2 / rx : 1, ry > 0 ? box.height / 2 / ry : 1)
+    return { axes: [rx * fit, ry * fit], r: Math.min(rx, ry) * fit }
+  }
   const PART = {
     base: (() => {
   const W = innerWidth, H = innerHeight, maxY = 3 * H
@@ -83,7 +92,7 @@
     const bw = num(c.borderTopWidth), boxed = !clear(c.backgroundColor) || (bw > 0 && c.borderTopStyle !== 'none' && !clear(c.borderTopColor))
     if (e.tagName === 'A' && !boxed) continue
     const txt = (e.innerText || e.value || e.placeholder || '').trim()
-    ctl.push({ h: b.height, w: b.width, fs: num(c.fontSize), pad: num(c.paddingLeft) + bw, r: Math.min(num(c.borderTopLeftRadius), b.height / 2), bw, boxed, txt: txt.length > 0, up: c.textTransform === 'uppercase', ls: num(c.letterSpacing) / num(c.fontSize), wt: +c.fontWeight })
+    ctl.push({ h: b.height, w: b.width, fs: num(c.fontSize), pad: num(c.paddingLeft) + bw, r: cornerAxes(c, b).r, bw, boxed, txt: txt.length > 0, up: c.textTransform === 'uppercase', ls: num(c.letterSpacing) / num(c.fontSize), wt: +c.fontWeight })
   }
   const tc = ctl.filter((x) => x.txt && x.boxed), ic = ctl.filter((x) => !x.txt)
   // icons
@@ -114,7 +123,7 @@
     const bw = Math.max(num(c.borderTopWidth), num(c.borderBottomWidth), num(c.borderLeftWidth))
     const hasB = bw > 0 && [c.borderTopStyle, c.borderBottomStyle, c.borderLeftStyle].some((s) => s !== 'none') && ![c.borderTopColor, c.borderBottomColor, c.borderLeftColor].every(clear)
     if (hasB) { bordered++; bws.push(bw) }
-    if ((hasB || !clear(c.backgroundColor)) && b.width > 40 && b.height > 24 && b.width < W * 0.98) { surf++; radii.push(Math.min(num(c.borderTopLeftRadius), b.height / 2, b.width / 2) / Math.min(b.height, b.width) * 2) }
+    if ((hasB || !clear(c.backgroundColor)) && b.width > 40 && b.height > 24 && b.width < W * 0.98) { surf++; radii.push(cornerAxes(c, b).r / Math.min(b.height, b.width) * 2) }
   }
   const L = q(lefts, 0.03), R = q(rights, 0.97)
   return JSON.stringify({
@@ -163,7 +172,7 @@
     let fs = num(ec.fontSize); const leaf = [...e.querySelectorAll('*')].find((k) => k.childElementCount === 0 && k.textContent.trim()); if (leaf) fs = num(getComputedStyle(leaf).fontSize)
     const sh = f.c.boxShadow !== 'none' ? f.c.boxShadow.split(/,(?![^(]*\))/).filter((l) => !/inset/.test(l)).map((l) => l.replace(/rgba?\([^)]*\)|#\w+|[a-z]+\([^)]*\)/g, '').trim().split(/\s+/).map(num)) : []
     const hard = sh.some((l) => Math.abs(l[1]) >= 2 && (l[2] || 0) <= 1) || num(f.c.borderBottomWidth) >= num(f.c.borderTopWidth) + 2
-    btn.push({ h: f.b.height, fs, k: Math.min(num(f.c.borderTopLeftRadius), f.b.height / 2) / (f.b.height / 2), hard, w: +(leaf ? getComputedStyle(leaf).fontWeight : ec.fontWeight) || 400 })
+    btn.push({ h: f.b.height, fs, k: cornerAxes(f.c, f.b).r / (Math.min(f.b.width, f.b.height) / 2), hard, w: +(leaf ? getComputedStyle(leaf).fontWeight : ec.fontWeight) || 400 })
   }
   return JSON.stringify({ monoShare: r2(mono / (total || 1)), heavyShare: r2(heavy / (total || 1)), meanWeight: Math.round(wsum / (total || 1)), bodyVh: r2(body / H * 100), displayVh: r2(display / H * 100),
     buttons: btn.length, loft2: r2(med(btn.map((x) => x.h / x.fs))), btnToBody: r2(med(btn.map((x) => x.h)) / body), kappa2: r2(med(btn.map((x) => x.k))), hardShare: r2(btn.filter((x) => x.hard).length / (btn.length || 1)), btnWeight: med(btn.map((x) => x.w)) })
@@ -353,7 +362,7 @@
   }
   const multi = [...groups.values()].filter((G) => G.kids >= 2)
   // surfaces: shape of every painted box
-  const surf = []; let cornerShape = 0, clipped = 0, s2 = 0
+  const surf = [], uneven = new Set(), unread = new Set(); let cornerShape = 0, clipped = 0, s2 = 0
   for (const e of document.body.querySelectorAll('*')) {
     if (s2 > 6000) break
     const v = box(e); if (!v.ok || v.b.width < 16 || v.b.height < 16 || banner(e)) continue
@@ -361,7 +370,9 @@
     if (cs.clipPath && cs.clipPath !== 'none') clipped++
     if (!painted || v.b.width >= W * 0.98) continue
     s2++
-    const short = Math.min(v.b.width, v.b.height), r = Math.min(num(cs.borderTopLeftRadius), short / 2)
+    const short = Math.min(v.b.width, v.b.height), at = cornerAxes(cs, v.b), r = at.r
+    if (at.axes && Math.abs(at.axes[0] - at.axes[1]) > 0.01) uneven.add(at.axes.map(r2).join(' × '))
+    if (!at.axes) unread.add(cs.borderTopLeftRadius)
     if (cs.cornerShape && !/^round/.test(cs.cornerShape)) cornerShape++
     surf.push({ r, short, aspect: Math.max(v.b.width, v.b.height) / short, full: r >= short / 2 - 0.5 })
   }
@@ -376,7 +387,7 @@
     regionShare: multi.length ? r2(multi.filter((G) => G.region).length / multi.length) : null, uniformShare: uniform.length ? r2(uniform.reduce((s, x) => s + x, 0) / uniform.length) : null,
     gaps: gaps.length, gapMedian: med(gaps), gapEm: r2(med(gaps) / body), gridShare4: gaps.length ? r2(gaps.filter((g) => g % 4 === 0).length / gaps.length) : null, gridShare8: gaps.length ? r2(gaps.filter((g) => g % 8 === 0).length / gaps.length) : null, nGaps: gaps.length ? nGaps : null, topGaps: gapRank.slice(0, 6).map(([g]) => +g),
     surfaces: surf.length, circleShare: surf.length ? r2(surf.filter((s) => s.full && s.aspect <= 1.1).length / surf.length) : null, pillShare2: surf.length ? r2(surf.filter((s) => s.full && s.aspect > 1.1).length / surf.length) : null, squareShare2: surf.length ? r2(surf.filter((s) => s.r === 0).length / surf.length) : null,
-    nRadii: radii.length, radii, cornerShape, clipped,
+    nRadii: radii.length, radii, unevenRadii: [...uneven].slice(0, 6), unreadRadii: [...unread].slice(0, 6), cornerShape, clipped,
     centeredShare: chars ? r2(centred / chars) : null, edgeTop3Share: chars ? r2(edgeRank.slice(0, 3).reduce((s, x) => s + x, 0) / chars) : null, nEdges: (() => { let a = 0, n = 0; for (const x of edgeRank) { a += x; n++; if (a >= chars * 0.8) break } return n })(),
   }
 },
@@ -464,7 +475,7 @@
       maxCols: l.maxCols, marginShare: l.marginShare, gutterRatio: l.colSets ? l.gutterRatio : null, regularity: l.items >= 8 ? l.regularity : null, elements1: l.elements1, pagesLong: l.pages,
     }
     for (const k of observe.KEYS) if (!(k in o)) o[k] = null
-    return { viewport: [innerWidth, innerHeight], observables: o, notMeasured: observe.RUNNER_KEYS, detail: { bodyFace: b ?? null, displayFace: d ?? null, radii: s.radii, topGaps: s.topGaps, sizes: t?.sizes ?? null, pageBg: c.pageBg } }
+    return { viewport: [innerWidth, innerHeight], observables: o, notMeasured: observe.RUNNER_KEYS, detail: { bodyFace: b ?? null, displayFace: d ?? null, radii: s.radii, unevenRadii: s.unevenRadii, unreadRadii: s.unreadRadii, topGaps: s.topGaps, sizes: t?.sizes ?? null, pageBg: c.pageBg } }
   }
   /** Observables one evaluation gives. */
   observe.KEYS = ['body', 'contrast', 'nSizes', 'upperShare', 'ctlTracking', 'ctlUpperShare', 'textCov', 'imgCov', 'occupancy', 'measure', 'loft', 'labelToBody', 'iconOnlyShare', 'iconToBody', 'borderShare', 'bwMax', 'kappaSurface', 'squareShare', 'pillShare', 'monoShare', 'heavyShare', 'meanWeight', 'displayVh', 'kappa2',

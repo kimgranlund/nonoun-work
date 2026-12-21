@@ -90,7 +90,7 @@ Casts use **ui-geometry's elevation levels**: controls `raised`, resting cards a
 | **lighting** | `none` · `lit` | `lit` adds one light from above: face shading, bevels, casts, inward recess shadows. `none` is colour only. |
 | **transmission** | `opaque` · `frosted` · `clear` | What overlay bodies and cover panes do with what's behind them: hide it, soften it (an 8px blur), or keep it legible (a 3px blur, plus the lens where it runs). |
 | **delineation** | `fill` · `line` | `line` replaces every fill with an even 1px line inside each box. Line and text weight carry state. |
-| **chroma** | `colour` · `mono` | `mono` maps the primary solid, emissive faces, data and media to one neutral ink. |
+| **chroma** | `colour` · `mono` | `mono` maps the primary solid, emissive faces, data and ordinary media to neutrals; inspected artwork keeps its colours. |
 
 **The lens is not a material.** It is refraction added to `clear`: an SVG displacement map in `backdrop-filter`, which only
 Chromium applies. Where it doesn't run, `clear` stays clear and never becomes `frosted`, unless the system offers the lens
@@ -120,7 +120,7 @@ list stays the materials in use (a judgement: no check holds it).
 | lighting | every neutral and solid face (shading), every raised part (bevel + cast), every recessed part (inward shadow), emissive faces (glow) and holes |
 | transmission | **overlay** bodies with a neutral face (a glass body), and, when lit, **display** faces (a cover pane over a screen). Never ground, raised, solid or emissive faces, and never a neutral recess: a field, well, track or tray stays cut into its ground (a cover pane on it reads as a raised glass panel). |
 | delineation | every face (fill → the base ground's colour) and every shadow (→ an even line ring). A solid face becomes a heavier ring in its ink. |
-| chroma | the primary solid, solid and emissive colours, data marks, media. Neutral greys stay. |
+| chroma | the primary solid, solid and emissive colours, data marks, ordinary media. Neutral greys stay. |
 
 The settings compose in five passes, in a fixed order: **fills → delineation → lighting → transmission → chroma**. Each pass
 rewrites only the tokens it owns ([composition.md](references/composition.md); owners per token in [terms.json](references/terms.json) › `tokens`).
@@ -191,7 +191,7 @@ Each names its check. "Render" means the verification matrix in [showcase.md](re
 | Every material preset uses only declared setting values, and every copy of the sets matches terms.json. | `check.mjs`: `presets`, `paintPasses`, `bento`, `bentoWords` |
 | Without lighting, adjacent reliefs separate by fill or line, operable boundaries meet ui-colors' APCA threshold for non-text (`apca.ui`), and lines are even rings on all sides, because an unlit material has no light direction. This skill states no contrast ratio of its own. | ui-colors' contrast report (`system.json` › `contrast`), render, judgement; `check.mjs`: `ratios` |
 | Text over a transmissive body meets its contrast target over the worst backdrop it can sit on. | Render, judgement |
-| `prefers-reduced-transparency` makes transmission `opaque`; `forced-colors` and `prefers-contrast: more` switch to `line` (ui-colors' contrast modes apply as well). | Render with the media emulated |
+| `prefers-reduced-transparency` makes transmission `opaque`; `forced-colors` and `prefers-contrast: more` switch to `line` (ui-colors' contrast modes apply as well); forced colours drop shadows, so a needed edge is a border or pseudo-element. | `check-paint.mjs`: `edges`; render with the media emulated |
 | Marks are drawn identically in every material apart from chroma, and never take a shadow. | Render, judgement |
 | One word, one meaning: no avoided word or hedge in a rule doc, no alias that names another concept, a value or a sibling's word, and every word listed as a sibling's is in that sibling's vocabulary. | `check.mjs`: `words`, `hedges`, `aliases`, `foreign` |
 | A sibling's value is cited, never copied: no doc here states a canvas size. | `check.mjs`: `canvas` |
@@ -203,6 +203,7 @@ Run from this skill's folder:
 
 ```sh
 node scripts/check.mjs     # every check above, then its negative controls; exits 1 on any failure
+node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]   # rendered layers, edges, artwork (Chromium)
 node scripts/request.mjs   # the ui-colors request fragment for the paint roles; its header lists the options
 ```
 

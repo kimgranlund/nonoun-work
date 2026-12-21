@@ -1,5 +1,5 @@
 {
-  "about": "Cases for check-token-inventory.mjs --fixtures. Each starts from a clean copy of the example, applies its edits (each must match exactly once) and must fail exactly the ids in expect. The unedited example is the valid neighbour: it has a dark theme override, repeated samples and an excluded name, and must pass with no skip.",
+  "about": "Cases for check-token-inventory.mjs --fixtures. Each starts from a clean copy of the example, applies its edits (each must match exactly once) and must fail exactly the ids in expect; each text in lines must be in a printed line, and none in absent may be. The unedited example is the valid neighbour: it has a dark theme override, repeated samples and an excluded name, and must pass with no skip.",
   "example": "../../examples/token-reference",
   "page": "index.html",
   "cases": [
@@ -95,6 +95,111 @@
           "file": "components.css",
           "from": "background-color: var(--surface-raised);",
           "to": "background-color: #f1f1f3;"
+        }
+      ]
+    },
+    {
+      "name": "fixed-at-probe-value",
+      "why": "#407: a literal equal to one probe value",
+      "expect": [
+        "usage"
+      ],
+      "lines": [
+        "\"Draft\" padding-left does not follow --gap in light (reads 37px with --gap at 37px and at 18px)",
+        "\"Draft\" padding-left does not follow --gap in dark (reads 37px with --gap at 37px and at 18px)"
+      ],
+      "edits": [
+        {
+          "file": "components.css",
+          "from": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n",
+          "to": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n  padding-left: 37px;\n"
+        }
+      ]
+    },
+    {
+      "name": "fixed-elsewhere",
+      "expect": [
+        "usage"
+      ],
+      "lines": [
+        "\"Draft\" padding-left does not follow --gap in light (reads 36px with --gap at 37px and at 18px)",
+        "\"Draft\" padding-left does not follow --gap in dark (reads 36px with --gap at 37px and at 18px)"
+      ],
+      "edits": [
+        {
+          "file": "components.css",
+          "from": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n",
+          "to": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n  padding-left: 36px;\n"
+        }
+      ]
+    },
+    {
+      "name": "calculated-from-token",
+      "why": "twice the token follows it",
+      "expect": [],
+      "lines": [
+        "pass usage 12 required properties followed their token"
+      ],
+      "edits": [
+        {
+          "file": "components.css",
+          "from": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n",
+          "to": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n  padding-left: calc(var(--gap) * 2);\n"
+        }
+      ]
+    },
+    {
+      "name": "direct-token",
+      "expect": [],
+      "lines": [
+        "pass usage 12 required properties followed their token"
+      ],
+      "edits": [
+        {
+          "file": "components.css",
+          "from": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n",
+          "to": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n  padding-left: var(--gap);\n"
+        }
+      ]
+    },
+    {
+      "name": "inline-important-token",
+      "why": "a component that sets the token inline as important gets it back; the other had none and gets none",
+      "expect": [],
+      "lines": [
+        "pass usage 12 required properties followed their token",
+        "each inline token restored"
+      ],
+      "edits": [
+        {
+          "file": "index.html",
+          "from": "padding-left:--gap\">Draft",
+          "to": "padding-left:--gap\" style=\"--gap: 20px !important\">Draft"
+        }
+      ]
+    },
+    {
+      "name": "probe-does-not-take",
+      "why": "a long transition holds the token at its old value, so the probe says nothing about the property",
+      "expect": [
+        "usage"
+      ],
+      "lines": [
+        "--gap in light could not be probed: it stays 12px"
+      ],
+      "absent": [
+        "does not follow"
+      ],
+      "edits": [
+        {
+          "file": "components.css",
+          "from": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n",
+          "to": ".chip {\n  display: inline-block;\n  padding: var(--unit) var(--gap);\n  padding-left: var(--gap);\n  transition: --gap 60s;\n"
+        },
+        {
+          "file": "tokens.css",
+          "from": ":root {\n",
+          "to": "@property --gap { syntax: \"<length>\"; inherits: true; initial-value: 0px; }\n:root {\n"
         }
       ]
     }

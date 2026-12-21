@@ -3,12 +3,15 @@
 // Runs system.mjs on {}, a light-dark/split/Figma request, two showcase requests and an APCA-override anchored request in a temporary directory, verifies the outputs, then runs
 // negative controls: each mutates a copy of the output (or the fixture) and must make its check fail.
 // Usage: node check.mjs [--keep]   (--keep leaves the temporary directory and prints its path)
+//        node check.mjs --browser-modes <playwright> [--keep]   only the rendered mode checks, in Chromium through an installed
+//        Playwright: its package folder, or a project that has it (the run without the flag needs no browser)
 // Exit codes: 0 all checks pass and every negative control bites; 1 otherwise.
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, rmSync, cpSync, unlinkSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve as resolvePath } from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { apcaLc, generateSpectrum, normalizeSpectrum, spectrumOverrides } from './system/index.js';
 import { clampChroma, shapeKeys } from './system/anchors.js';
@@ -33,10 +36,25 @@ const dE = (p, q) => { const a = lab(p), b = lab(q); return 100 * Math.hypot(a[0
 const nums = (s) => (s.match(/-?[\d.]+/g) || []).map(Number);
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
-function runSystem(request, out) {
+function runSystem(request, out, script = here + 'system.mjs') {
   const rq = out + '.request.json'; writeFileSync(rq, JSON.stringify(request));
-  return execFileSync(process.execPath, [here + 'system.mjs', '--request', rq, '--out', out], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync(process.execPath, [script, '--request', rq, '--out', out], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
+
+// A copy of scripts/ whose system.mjs has one piece of source replaced: a negative control on the generator itself. Throws when
+// the source is not there exactly once, so a control can't pass by changing nothing.
+function mutantSystem(name, from, to) {
+  const d = join(tmp, 'mutant-' + name), p = join(d, 'system.mjs'), src = readFileSync(here + 'system.mjs', 'utf8');
+  if (src.split(from).length !== 2) throw new Error(`mutant ${name}: "${from}" is not in system.mjs exactly once`);
+  cpSync(here, d, { recursive: true }); writeFileSync(p, src.replace(from, () => to)); return p;
+}
+const MUTANTS = {
+  lastBranch: ['last-branch', 'list.map((b) => b + q).join(\', \')', 'list.join(\', \') + q'],
+  schemeOnly: ['scheme-only', "block([R, forced('light'), forced('dark')].join(', '), ld)", 'block(R, ld)'],
+  p3Root: ['p3-root', "block([R, forced('light'), forced('dark')].join(', '), ld)", "block(onlyChanged ? R : [R, forced('light'), forced('dark')].join(', '), ld)"],
+  dropPair: ['drop-pair', 'if (!seen.has(key(x)))', 'if (false)'],
+  opaqueFg: ['opaque-fg', 'v * F.a + bgc[i] * (1 - F.a)', 'v'],
+};
 
 // ── Checks: each returns a list of failures ─────────────────────────────────────────────────────────────
 // 1. Fixture. fixtures/hct-default.json records the raw engine ramps (before solids are solved and the control border is held)
@@ -215,18 +233,33 @@ function checkCss(text, label = 'css') {
 // blocks set its own scheme, and the P3 upgrade re-declares every variable whose light or dark value leaves sRGB.
 function blocksOf(text) { const out = []; const re = /([^{}]+)\{([^{}]*)\}/g; let m; while ((m = re.exec(text))) out.push({ sel: m[1].trim().split('\n').pop().trim(), body: m[2], at: m.index }); return out; }
 function checkLightDark(css, j) {
+  const onRoot = (b) => b.sel.split(', ')[0] === ':where(:root)';
   const f = [], p3At = css.indexOf('@media (color-gamut: p3)'), srgb = p3At < 0 ? css : css.slice(0, p3At), p3 = p3At < 0 ? '' : css.slice(p3At);
   const scheme = (b) => (/color-scheme:\s*([^;]+);/.exec(b.body) || [])[1];
-  const bs = blocksOf(srgb), root = bs.find((b) => b.sel === ':where(:root)' && /light-dark\(/.test(b.body));
+  const bs = blocksOf(srgb), root = bs.find((b) => onRoot(b) && /light-dark\(/.test(b.body));
   if (!root) f.push('no :where(:root) block with light-dark() values'); else if (scheme(root) !== 'light dark') f.push(`root color-scheme is "${scheme(root)}", not "light dark"`);
   for (const [sel, want] of [['.light', 'light'], ['.dark', 'dark']]) { const b = bs.find((x) => x.sel === sel); if (!b) f.push('no forced ' + sel + ' block'); else if (scheme(b) !== want) f.push(`${sel} color-scheme "${scheme(b)}" ≠ ${want}`); }
   for (const [id, M] of Object.entries(j.modes)) { if (id === 'light' || id === 'dark') continue;
     const sel = id.endsWith('-contrast') ? `.${id.replace(/-contrast$/, '')}.contrast-more` : '.' + id, mine = bs.filter((b) => b.sel === sel || (M.contrastMode && b.sel.startsWith(':where(:root):not(') && new RegExp(`prefers-color-scheme: ${M.scheme}\\) and \\(prefers-contrast`).test(srgb.slice(Math.max(0, b.at - 80), b.at + 1))));
     if (!mine.length) f.push(`mode ${id}: no override block`);
     for (const b of mine) if (scheme(b) !== M.scheme) f.push(`mode ${id} (${b.sel}): color-scheme "${scheme(b)}" ≠ ${M.scheme}`); }
-  if (p3At >= 0) { const p3root = blocksOf(p3).find((b) => b.sel === ':where(:root)' && /light-dark\(/.test(b.body)); const have = new Set(p3root ? [...p3root.body.matchAll(/(--[\w-]+):/g)].map((m) => m[1]) : []);
+  if (p3At >= 0) { const p3root = blocksOf(p3).find((b) => onRoot(b) && /light-dark\(/.test(b.body)); const have = new Set(p3root ? [...p3root.body.matchAll(/(--[\w-]+):/g)].map((m) => m[1]) : []);
     const leaves = (v) => [...String(v).matchAll(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/g)].some((m) => clampChroma(+m[1], +m[2], +m[3], 'srgb') < +m[2] - 1e-6);
     for (const k of Object.keys(j.modes.light.variables)) if ((leaves(j.modes.light.variables[k]) || leaves(j.modes.dark.variables[k])) && !have.has(k)) f.push(`P3 light-dark block lacks ${k}`); }
+  // Inside a dim or contrast block, which holds plain values, .light and .dark need the pairs again, in both gamuts.
+  for (const [gamut, text] of [['sRGB', srgb], ['P3', p3]]) { const list = blocksOf(text), all = list.find((b) => onRoot(b) && /light-dark\(/.test(b.body)); if (!all) continue;
+    const decls = (b) => [...b.body.matchAll(/(--[\w-]+: [^;]+);/g)].map((m) => m[1]);
+    for (const sel of ['.light', '.dark']) { const have = new Set(list.filter((b) => b.sel.split(', ').includes(sel)).flatMap(decls)), miss = decls(all).filter((d) => !have.has(d)); if (miss.length) f.push(`${sel} (${gamut}) does not redeclare ${miss.length} of the root's values, ${miss[0].split(':')[0]} first`); } }
+  return f;
+}
+// 6b. A selector list in scope: the stylesheet is the single-scope one with every marker and exclusion on each branch.
+const LIST_SCOPE = { scope: '.toolbar, [data-region="a,b"]/* c, d */ , .esc\\,x, :is(.panel, .card)', branches: ['.toolbar', '[data-region="a,b"]', '.esc\\,x', ':is(.panel, .card)'] };
+const SCOPE_BASE = { alpha: false, tonal: false, series: false, dtcg: false };
+const BAD_SCOPES = ['.a,', ', .a', '.a, , .b', ':is(.a, .b', '.a)', '[x="a, .b', '.a /* b', ['.a']].map((scope) => ({ scope }));
+function checkScopeList(css, single, { scope, branches }) {
+  const want = single.replace(/^([^@\n/ }][^\n]*) \{$/gm, (_, sel) => sel.split(', ').map((s) => (s === '.brand' ? scope : branches.map((b) => b + s.slice('.brand'.length)).join(', '))).join(', ') + ' {').split('\n'), got = css.split('\n'), f = [];
+  if (!want.some((l) => l.includes(branches[0] + ':not('))) f.push('the single-scope stylesheet has no automatic exclusion to compare');
+  for (let i = 0; i < Math.max(want.length, got.length); i++) if (want[i] !== got[i]) f.push(`line ${i + 1}: "${got[i]}", not "${want[i]}"`);
   return f;
 }
 // 7. Split files declare everything system.css declares, and parse as one stylesheet in load order.
@@ -282,6 +315,37 @@ function checkContrast(j) {
     if (wide && c.summary.failP3 !== c.pairs.filter((p) => !p.passP3).length) f.push(`${id}: summary.failP3 disagrees with the pairs`);
   }
   return f;
+}
+// 9a. Requested contrast pairs (request key contrastPairs): one row each after the built-in ones, which stay as they were;
+// Lc recomputed here by compositing the variables in gamma-encoded sRGB and Display P3; the misses in both totals and lists.
+// Nothing but the report changes: the stylesheet and variables equal the run without the key.
+const PAIR = { fg: 'prompt-ink', bg: 'bg', intent: 'hint' }, promptAt = (o) => ({ preset: 'minimal', dtcg: false, translucent: { 'prompt-ink': { of: 'fg', alpha: 0.01, ...o } } });
+const BAD_PAIRS = [{}, null, 'fg', ['fg'], [{ fg: 'fg', bg: 'bg' }], [{ fg: 'fg', bg: 'bg', intent: 'loud' }], [{ fg: 'fg', bg: 'bg', intent: 'toString' }], [{ bg: 'bg', intent: 'text' }], [{ fg: '--colors-fg', bg: 'bg', intent: 'text' }], [{ fg: 'fg', bg: 'bg', intent: 'text', level: 45 }], [{ fg: 'nope', bg: 'bg', intent: 'text' }], [{ fg: 'fg', bg: 'nope', intent: 'text' }]].map((contrastPairs) => ({ contrastPairs }));
+function checkRequestedPairs(j, css, plain, plainCss, pairs) {
+  const f = [], wide = j.target === 'display-p3', tone = (y) => (y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y), clip = (v) => Math.min(1, Math.max(0, v));
+  const toP3 = ([r, g, b]) => [0.8224621 * r + 0.177538 * g, 0.0331941 * r + 0.9668058 * g, 0.0170827 * r + 0.0723974 * g + 0.9105199 * b];
+  if (css !== plainCss) f.push('system.css differs from the run without the key');
+  for (const [id, M] of Object.entries(j.modes)) {
+    const base = plain.modes[id].contrast.pairs, rows = M.contrast.pairs, sum = M.contrast.summary, T = thrOf(j, M);
+    if (JSON.stringify(M.variables) !== JSON.stringify(plain.modes[id].variables)) f.push(`${id}: a variable changed`);
+    if (rows.length !== base.length + pairs.length || sum.pairs !== rows.length) f.push(`${id}: ${rows.length} rows (summary ${sum.pairs}), not ${base.length} + ${pairs.length}`);
+    if (JSON.stringify(rows.slice(0, base.length)) !== JSON.stringify(base)) f.push(`${id}: a built-in row changed`);
+    const of = (name) => { const n = nums(resolveVar(M.variables, M.variables['--colors-' + name])); return { rgb: linRaw(n), a: n[3] ?? 1 }; };
+    const lcOver = (p, p3) => { const enc = (x) => (p3 ? toP3(x.rgb) : x.rgb).map((v) => encS(clip(v))), F = of(p.fg), B = of(p.bg), w = p3 ? [0.2289746, 0.6917385, 0.0792869] : [0.2126, 0.7152, 0.0722], b = enc(B), c = enc(F).map((v, i) => v * F.a + b[i] * (1 - F.a));
+      const Y = (v) => tone(v.reduce((s, x, i) => s + w[i] * decS(x), 0)); return apcaLc(Y(c), Y(b)); };
+    for (const p of pairs) { const name = `${id} ${p.fg} on ${p.bg}`, hit = rows.filter((r) => r.fg === p.fg && r.bg === p.bg && r.intent === p.intent); if (hit.length !== 1) { f.push(`${name}: ${hit.length} rows, not 1`); continue; }
+      const r = hit[0], need = p.intent === 'label' ? T.solid : T[p.intent]; if (r.threshold !== need) f.push(`${name}: threshold ${r.threshold}, not ${need}`);
+      for (const [lc, pass, list, p3] of [['lc', 'pass', 'failures', false], ...(wide ? [['lcP3', 'passP3', 'failuresP3', true]] : [])]) { const v = lcOver(p, p3);
+        if (!(Math.abs(r[lc] - v) <= 0.1)) f.push(`${name}: ${lc} ${r[lc]}, composited ${v.toFixed(2)}`);
+        if (r[pass] !== v >= need) f.push(`${name}: ${pass} ${r[pass]} at Lc ${v.toFixed(2)}, needs ${need}`);
+        if (sum[list].some((x) => x.startsWith(`${p.fg} on ${p.bg} Lc `)) === r[pass]) f.push(`${name}: ${list} ${r[pass] ? 'lists a pass' : 'leaves out the miss'}`); } }
+    if (sum.fail !== rows.filter((r) => !r.pass).length || (wide && sum.failP3 !== rows.filter((r) => !r.passP3).length)) f.push(`${id}: a failure total disagrees with the rows`);
+  }
+  return f;
+}
+const pairTotals = (j, want) => Object.entries(want).flatMap(([id, [rows, fail]]) => { const s = j.modes[id].contrast.summary; return s.pairs === rows && s.fail === fail && s.failP3 === fail ? [] : [`${id}: ${s.pairs} rows, ${s.fail} and ${s.failP3} (P3) fail; expected ${rows} and ${fail}`]; });
+function checkMissingRoleMessage() {
+  try { runSystem({ ...promptAt({}), contrastPairs: [{ fg: 'nope', bg: 'bg', intent: 'hint' }] }, join(tmp, 'pair-missing')); return ['a missing role was accepted']; } catch (e) { const m = String(e.stderr); return e.status === 2 && /nope on bg \(hint\).*mode light/.test(m) ? [] : [`exit ${e.status}: ${m.trim()}`]; }
 }
 // 9b. The apca and brightHues request keys: each bad value exits 2 (and nothing else does).
 const BAD_REQUESTS = [{ solid: 'x' }, { solid: -1 }, { text: 109 }, { tint: 30 }, { contrast: 5 }, { contrast: { hint: 200 } }, [], { contrast: { foo: 1 } }].map((apca) => ({ apca }))
@@ -1145,6 +1209,71 @@ function checkNamedHct(doc) {
   return want.some((v, i) => Math.abs(v - h[i]) > 0.05) ? [`red HCT ${h.join(', ')}, published ${want.join(', ')}`] : [];
 }
 
+// ── Rendered modes (--browser-modes) ──────────────────────────────────────────────────────────────────────
+// What a section paints, read with getComputedStyle where the tokens are used, under each OS scheme, contrast and gamut.
+// Scope: each region of a selector-list system paints as that region alone does, wherever a marker sits.
+// Light-dark: each nesting paints as in the regular stylesheet, combined and split. The used scheme stands for `light dark`.
+const MARKS = { none: '', light: 'light', dark: 'dark', dim: 'dim', 'light-contrast': 'light contrast-more', 'dark-contrast': 'dark contrast-more' };
+const markOf = (selectors, id) => (selectors === 'attribute' ? { cls: '', attr: MARKS[id] && ` data-color-mode="${MARKS[id].split(' ')[0]}"${/contrast/.test(id) ? ' data-contrast="more"' : ''}` } : { cls: MARKS[id], attr: '' });
+const sectionOf = (id, cls, attr, inner = '') => `<section data-id="${id}" class="${cls}"${attr}><b>solid</b>${inner}</section>`;
+const CONSUMER = 'section { color: var(--colors-fg); background-color: var(--colors-bg) } section > b { color: var(--colors-primary-on-solid); background-color: var(--colors-primary-solid) }';
+const MEDIA = ['light', 'dark'].flatMap((scheme) => ['no-preference', 'more'].flatMap((contrast) => ['srgb', 'p3'].map((gamut) => ({ scheme, contrast, gamut }))));
+async function paintOf(page, cdp, css, body, root = '') {
+  await page.setContent(`<!doctype html><html${root}><head><style>${css}</style><style>${CONSUMER}</style></head><body>${body}</body></html>`);
+  const out = {};
+  for (const m of MEDIA) {
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: m.scheme }, { name: 'prefers-contrast', value: m.contrast }, { name: 'color-gamut', value: m.gamut }] });
+    const r = await page.evaluate((w) => ({ ok: matchMedia(`(prefers-color-scheme: ${w.scheme}) and (prefers-contrast: ${w.contrast})`).matches && matchMedia('(color-gamut: p3)').matches === (w.gamut === 'p3'),
+      rows: [...document.querySelectorAll('section')].map((e) => { const s = getComputedStyle(e), b = getComputedStyle(e.querySelector('b')); return [e.dataset.id, { scheme: s.colorScheme === 'light dark' ? w.scheme : s.colorScheme, fg: s.color, bg: s.backgroundColor, 'primary-on-solid': b.color, 'primary-solid': b.backgroundColor }]; }) }), m);
+    if (!r.ok) throw new Error('Chromium did not apply ' + JSON.stringify(m));
+    for (const [id, v] of r.rows) out[`${id} [${m.scheme}, contrast ${m.contrast}, ${m.gamut}]`] = v;
+  }
+  return out;
+}
+// Equal paint: the sRGB fallback is written with a rounder hue than its P3 value, so numbers may differ by that rounding (0.01° of
+// hue, 1e-4 elsewhere), far under anything visible; the rest of the text must be the same.
+const samePaint = (a, b) => a === b || (!!a && a.replace(/[\d.]+/g, '#') === b.replace(/[\d.]+/g, '#') && nums(a).every((x, i) => Math.abs(x - nums(b)[i]) <= (i === 2 ? 0.01 : 1e-4)));
+const diffPaint = (got, want, only = () => true) => { const keys = Object.keys(want).filter(only); return keys.length ? keys.flatMap((k) => Object.keys(want[k]).filter((p) => !samePaint(got[k]?.[p], want[k][p])).map((p) => `${k} ${p}: ${got[k]?.[p]}, not ${want[k][p]}`)) : ['nothing compared']; };
+async function browserModes(from) {
+  const { chromium } = createRequire(join(resolvePath(from), 'check.js'))('playwright'), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage(), cdp = await page.context().newCDPSession(page), RQ = { ...SCOPE_BASE, roles: { primary: 'cyan' } }; // the default cyan solid leaves sRGB, so a lost P3 upgrade shows
+    console.log('Chromium ' + browser.version());
+    let n = 0; const cssOf = (rq, script, files = ['system.css']) => { const o = join(tmp, 'browser-' + n++); runSystem({ ...RQ, ...rq }, o, script); const read = (l) => l.map((x) => readFileSync(join(o, x), 'utf8')).join('\n'); return rq.split ? [read(files), read(['system.base.css', 'system.dim.css', 'system.light-contrast.css', 'system.dark-contrast.css'])] : read(files); };
+    const bites = (name, f) => { console.log(`${f.length ? 'bites' : 'DOES NOT BITE'}  ${name}${f.length ? ': ' + f[0] : ''}`); if (!f.length) record('control: ' + name, ['the check passes without the fix']); };
+    const SCOPES = [['.toolbar, .panel'], [':is(.toolbar, .panel)'], [':is(.toolbar, .nope), .panel'], ['[data-region="a,b"]/* c, d */ , .x\\,y'], ['.toolbar, .panel', { lightDark: true }]];
+    const mutant = Object.fromEntries(['lastBranch', 'schemeOnly', 'p3Root'].map((m) => [m, mutantSystem(...MUTANTS[m])]));
+    for (const selectors of ['class', 'attribute']) {
+      // Regions: a marker on neither, on one region, or on the unrelated sibling, which stays unstyled throughout.
+      const region = { toolbar: ['toolbar', ' data-region="a,b"'], panel: ['panel x,y', ''], other: ['other', ''] };
+      const body = ['none', 'toolbar', 'panel', 'other'].flatMap((at) => (at === 'none' ? ['none'] : Object.keys(MARKS).slice(1)).flatMap((id) => Object.entries(region).map(([r, [cls, attr]]) => { const m = markOf(selectors, r === at ? id : 'none'); return sectionOf(`${r}: ${id} on ${at}`, `${cls} ${m.cls}`, attr + m.attr); }))).join('');
+      const alone = {}; for (const r of ['toolbar', 'panel']) alone[r] = await paintOf(page, cdp, cssOf({ selectors, scope: '.' + r }), body);
+      const against = (got) => [...diffPaint(got, alone.toolbar, (k) => k.startsWith('toolbar:')), ...diffPaint(got, alone.panel, (k) => k.startsWith('panel:')), ...Object.entries(got).filter(([k, v]) => k.startsWith('other:') && !(v.scheme === 'normal' && v.fg === 'rgb(0, 0, 0)' && v.bg === 'rgba(0, 0, 0, 0)')).map(([k, v]) => `${k}: styled (${JSON.stringify(v)})`)];
+      // The controls themselves: an unmarked region follows the preference, a marked one its marker.
+      record(`${selectors}: single scopes follow the preference and their own marker`, ['toolbar', 'panel'].flatMap((r) => Object.entries(alone[r]).filter(([k]) => k.startsWith(r + ':')).flatMap(([k, v]) => { const [, id, at, pref] = /: (\S+) on (\S+) \[(\w+)/.exec(k), want = at !== r ? pref : id === 'dim' ? 'dark' : id.split('-')[0]; return v.scheme === want && (nums(v.bg)[0] > 0.5) === (want === 'light') ? [] : [`${k}: ${v.scheme} on ${v.bg}, not ${want}`]; })));
+      for (const [scope, extra] of SCOPES) record(`${selectors}: scope ${scope}${extra ? ' with lightDark' : ''} paints each region as its single scope`, against(await paintOf(page, cdp, cssOf({ selectors, scope, ...extra }), body)));
+      bites(`${selectors}: only the last branch qualified`, against(await paintOf(page, cdp, cssOf({ selectors, scope: SCOPES[0][0] }, mutant.lastBranch), body)));
+      // Sections in sections: every marker (and none, which keeps its parent's palette) inside every marker, under four roots.
+      const nest = Object.keys(MARKS).map((p) => { const a = markOf(selectors, p); return sectionOf(p, a.cls, a.attr, Object.keys(MARKS).map((c) => { const b = markOf(selectors, c); return sectionOf(`${c} in ${p}`, b.cls, b.attr); }).join('')); }).join('');
+      const roots = ['none', 'light', 'dim', 'dark-contrast'].map((id) => { const m = markOf(selectors, id); return [id, `${m.cls ? ` class="${m.cls}"` : ''}${m.attr}`]; });
+      const nested = async (css) => { const out = {}; for (const [id, root] of roots) for (const [k, v] of Object.entries(await paintOf(page, cdp, css, nest, root))) out[`root ${id}: ${k}`] = v; return out; };
+      const regular = await nested(cssOf({ selectors })), LD = { selectors, lightDark: true, split: true }, [whole, split] = cssOf(LD), schemes = (f) => f.filter((x) => / scheme: /.test(x));
+      record(`${selectors}: lightDark paints every nested section as the regular CSS`, diffPaint(await nested(whole), regular));
+      record(`${selectors}: lightDark split (base first) paints every nested section as the regular CSS`, diffPaint(await nested(split), regular));
+      const only = diffPaint(await nested(cssOf(LD, mutant.schemeOnly)[1]), regular);
+      bites(`${selectors}: forced light and dark that set only their scheme (every scheme still right)`, schemes(only).length ? [] : only.filter((x) => /light in dim \[light, contrast no-preference, srgb\] bg/.test(x)));
+      bites(`${selectors}: the pairs redeclared in sRGB only`, diffPaint(await nested(cssOf(LD, mutant.p3Root)[0]), regular).filter((x) => /, p3\]/.test(x)));
+    }
+  } finally { await browser.close(); }
+}
+if (process.argv.includes('--browser-modes')) {
+  const from = process.argv[process.argv.indexOf('--browser-modes') + 1]; let bad = true;
+  try { if (!from || from.startsWith('--')) throw new Error('--browser-modes needs the folder of an installed Playwright package, or of a project that has one');
+    await browserModes(from); bad = results.some((r) => r.failures.length); console.log(`\n${results.filter((r) => !r.failures.length).length}/${results.length} rendered mode checks pass${bad ? ', FAILED' : ', ok'}`);
+  } catch (e) { console.error('browser check failed to run: ' + (e.stderr ? String(e.stderr) : e.message)); } finally { if (keep) console.log('kept ' + tmp); else rmSync(tmp, { recursive: true, force: true }); }
+  process.exit(bad ? 1 : 0);
+}
+
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────────────────
 let failed = false;
 try {
@@ -1167,6 +1296,15 @@ try {
   // Requested translucent roles: a role with a dark base and alpha, a given colour, and a list that falls back (surface is split-only).
   const outT = join(tmp, 'translucent'), TR = { tonal: false, series: false, translucent: { 'veil-a': { of: 'neutral-12', alpha: 0.12, darkOf: '#000000', darkAlpha: 0.36 }, 'veil-b': { of: '#ffffff', alpha: 0.5, darkAlpha: 0.125 }, 'veil-c': { of: ['surface', 'bg'], alpha: 0.62 } } };
   runSystem(TR, outT);
+  // Requested contrast pairs, and a selector list in scope against the single scope it must match.
+  const pairRun = (name, rq, script) => { const o = join(tmp, 'pairs-' + name); runSystem(rq, o, script); return [readJson(join(o, 'system.json')), readFileSync(join(o, 'system.css'), 'utf8')]; };
+  const PAIRS2 = [PAIR, { ...PAIR, bg: 'bg-muted' }], [pr0, pr0Css] = pairRun('none', promptAt({})), [pr1, pr1Css] = pairRun('hint', { ...promptAt({}), contrastPairs: [PAIR] }), [prA0, prA0Css] = pairRun('opaque-none', promptAt({ alpha: 1 })), [prA, prACss] = pairRun('opaque', { ...promptAt({ alpha: 1 }), contrastPairs: [PAIR] });
+  const TWO = { ...promptAt({ alpha: 0.6, darkAlpha: 1 }), extraModes: [{ id: 'light-contrast', scheme: 'light', contrast: true }] }, [pr20, pr20Css] = pairRun('two-none', TWO), [pr2, pr2Css] = pairRun('two', { ...TWO, contrastPairs: PAIRS2 });
+  const [prD0, prD0Css] = pairRun('dark-none', promptAt({ darkAlpha: 1 })), [prD, prDCss] = pairRun('dark', { ...promptAt({ darkAlpha: 1 }), contrastPairs: [PAIR] });
+  const mutantPair = (m) => pairRun(MUTANTS[m][0], { ...promptAt({}), contrastPairs: [PAIR] }, mutantSystem(...MUTANTS[m])), [prM1, prM1Css] = mutantPair('dropPair'), [prM2, prM2Css] = mutantPair('opaqueFg');
+  const scopeRun = (name, rq, script) => { const o = join(tmp, 'scope-' + name); runSystem({ ...SCOPE_BASE, ...rq }, o, script); return readFileSync(join(o, 'system.css'), 'utf8'); };
+  const scS = scopeRun('single', { scope: '.brand' }), scL = scopeRun('list', { scope: LIST_SCOPE.scope }), scM = scopeRun('mutant', { scope: LIST_SCOPE.scope }, mutantSystem(...MUTANTS.lastBranch));
+  const scSld = scopeRun('single-ld', { scope: '.brand', selectors: 'attribute', lightDark: true }), scLld = scopeRun('list-ld', { scope: LIST_SCOPE.scope, selectors: 'attribute', lightDark: true });
   // Endpoints: both pure (the inverse pair follows them), and white alone (only that side follows).
   const outE = join(tmp, 'endpoints'), outE2 = join(tmp, 'endpoints-white'); runSystem({ extraModes: false, tonal: false, endpoints: { white: 'pure', black: 'pure' } }, outE); runSystem({ extraModes: false, tonal: false, endpoints: { white: 'pure' } }, outE2);
   const jE = readJson(join(outE, 'system.json')), jE2 = readJson(join(outE2, 'system.json'));
@@ -1240,7 +1378,9 @@ try {
     'css: system.css parses, every var() declared (default)': () => checkCss(css1),
     'css: system.css parses, every var() declared (light-dark)': () => checkCss(css2),
     'css: preview.html stylesheet parses': () => checkCss(/<style>([\s\S]*?)<\/style>/.exec(readFileSync(join(out1, 'preview.html'), 'utf8'))[1], 'preview'),
-    'light-dark: color-scheme per block, P3 light-dark complete': () => checkLightDark(css2, j2),
+    'light-dark: color-scheme per block, P3 light-dark complete, forced light and dark carry the pairs': () => checkLightDark(css2, j2),
+    'scope: a selector list takes every marker and exclusion on each branch (class, attribute with light-dark)': () => [...checkScopeList(scL, scS, LIST_SCOPE), ...checkScopeList(scLld, scSld, LIST_SCOPE)],
+    'scope: an empty branch, an unclosed bracket, string or comment and a non-string exit 2': () => checkBadRequests(BAD_SCOPES),
     'split: base + per-mode files cover system.css': () => checkSplit(out2, j2),
     'figma: aliases resolve to their target colour': () => checkFigma(fg2),
     'host contrast: light and dark host by light and dark panel, plus a host override; painted, every pair holds (default, light-dark)': () => [...checkHostContrast(j1, true), ...checkHostContrast(j2, true)],
@@ -1289,6 +1429,10 @@ try {
     'neutrals: bad values exit 2': () => checkBadRequests(BAD_NEUTRALS),
     'translucent: requested roles emitted in every mode at the requested alpha and base; none without the key': () => checkTranslucent(jT, cssT, TR.translucent, j1),
     'alpha: light a1 to a8 translucent and rising, each over white its solid step': () => { const o = join(tmp, 'light-alpha'); runSystem({ tonal: false, series: false, dtcg: false, settings: { hueSet: 'radix' } }, o); return checkLightAlpha(readJson(join(o, 'system.json'))); },
+    'contrastPairs: a 1% hint adds one failed row per mode in both gamuts (58), the same hint opaque passes': () => [...checkRequestedPairs(pr1, pr1Css, pr0, pr0Css, [PAIR]), ...pairTotals(pr1, { light: [58, 1], dark: [58, 1] }), ...checkRequestedPairs(prA, prACss, prA0, prA0Css, [PAIR]), ...pairTotals(prA, { light: [58, 0], dark: [58, 0] })],
+    'contrastPairs: darkAlpha 1 changes only the dark row': () => [...checkRequestedPairs(prD, prDCss, prD0, prD0Css, [PAIR]), ...pairTotals(prD, { light: [58, 1], dark: [58, 0] }), ...(JSON.stringify(prD.modes.light.contrast) === JSON.stringify(pr1.modes.light.contrast) ? [] : ['light: the report changed with darkAlpha'])],
+    'contrastPairs: a second ground is measured on its own, a contrast mode at its own threshold': () => [...checkRequestedPairs(pr2, pr2Css, pr20, pr20Css, PAIRS2), ...checkContrast(pr2), ...Object.entries(pr2.modes).filter(([, M]) => new Set(M.contrast.pairs.filter((p) => p.fg === PAIR.fg).map((p) => p.lc)).size !== 2).map(([id]) => `${id}: both grounds report one Lc`)],
+    'contrastPairs: bad shapes, names and intents exit 2; a missing role names the pair and the mode': () => [...checkBadRequests(BAD_PAIRS), ...checkMissingRoleMessage()],
     'translucent: bad values exit 2': () => checkBadRequests(BAD_TRANSLUCENT),
     'brand colours: accents exact at step 9 in every mode (brandExact), no auto-dark block, no data roles, a renamed family, anchored families off the cusp': () => checkBrand(jB, cssB, jBL),
     'brand colours: bad roles, anchor steps, autoDark and familyNames exit 2': () => checkBadRequests(BAD_BRAND),
@@ -1445,6 +1589,13 @@ try {
   control('the P3 light-dark block missing a wide-gamut variable', () => { const at = css2.indexOf('@media (color-gamut: p3)'), V = j2.modes.light.variables;
     const k = Object.keys(V).find((x) => [...String(V[x]).matchAll(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/g)].some((m) => clampChroma(+m[1], +m[2], +m[3], 'srgb') < +m[2] - 1e-3));
     return checkLightDark(css2.slice(0, at) + css2.slice(at).replace(new RegExp('\\n  ' + k + ': [^\\n]*'), ''), j2); });
+  for (const [gamut, on] of [['sRGB', (at) => at === 0], ['P3', (at) => at > 0]]) control(`light-dark: forced light and dark without the pairs (${gamut})`, () => { let n = 0; return checkLightDark(css2.replace(/^:where\(:root\), \.light, \.dark \{$/gm, (m) => (on(n++) ? ':where(:root) {' : m)), j2); });
+  control('scope: only the last branch qualified (system.mjs)', () => checkScopeList(scM, scS, LIST_SCOPE));
+  control('scope: a valid list in the bad list', () => checkBadRequests([{ scope: LIST_SCOPE.scope }]));
+  control('contrastPairs: the requested row dropped (system.mjs)', () => checkRequestedPairs(prM1, prM1Css, pr0, pr0Css, [PAIR]));
+  control('contrastPairs: the opaque foreground measured (system.mjs)', () => checkRequestedPairs(prM2, prM2Css, pr0, pr0Css, [PAIR]).filter((x) => /composited/.test(x)));
+  control('contrastPairs: a requested miss left out of the totals', () => { const x = clone(pr1); x.modes.dark.contrast.summary.failP3 = 0; return checkRequestedPairs(x, pr1Css, pr0, pr0Css, [PAIR]); });
+  control('contrastPairs: a valid pair in the bad list', () => checkBadRequests([{ contrastPairs: [{ fg: 'fg', bg: 'bg', intent: 'text' }] }]));
   control('a split mode file missing a role variable', () => { const d = join(tmp, 'neg-split'); cpSync(out2, d, { recursive: true }); const p = join(d, 'system.dim.css'); writeFileSync(p, readFileSync(p, 'utf8').replace(/\n  --colors-primary-solid: [^\n]*/g, '')); return checkSplit(d, j2); });
   control('a Figma alias pointed at the wrong step', () => { const x = clone(fg2); const v = x.collections[0].variables.find((y) => y.valuesByMode.light?.type === 'VARIABLE_ALIAS'); v.valuesByMode.light.id = v.valuesByMode.light.id.replace(/\/(\d+)$/, (_, n) => '/' + (n === '1' ? 2 : 1)); return checkFigma(x); });
   control('an APCA Lc misreported', () => { const x = clone(j1); x.modes.light.contrast.pairs[0].lc += 1; return checkContrast(x); });

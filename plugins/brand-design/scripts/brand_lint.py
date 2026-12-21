@@ -8,7 +8,8 @@ word-clouds, and values stated without trade-offs. It does NOT judge cultural au
 the council. A clean brand-lint says "no structural tells," never "this brand is good."
 
 Usage:
-  brand-lint <file.md>...     # lint files; exit 1 if any smell found, else 0
+  brand-lint <file.md>...     # lint files (put `--` before a name that starts with a dash)
+  brand-lint --tree <dir>     # lint every .md file under a directory, whatever its name holds
   brand-lint -                # lint stdin
   brand-lint --hook           # PostToolUse hook mode: read event JSON on stdin, lint the
                               #   written .md/.txt file, print advisory findings, ALWAYS exit 0
@@ -16,6 +17,11 @@ Usage:
                               # scaffold step: write the corpus manifest (00-meta), keep an existing one
   brand-lint --corpus <corpus-dir>
                               # check the corpus manifest; exit 1 if it is missing or malformed
+
+Exit codes of the lint forms: 0 = every selected file was read and none has a finding; 1 = every selected file
+was read and at least one has a finding (advisory: the caller decides); 2 = the review is incomplete (a path or
+directory could not be read, or nothing was selected) or the usage is wrong. 2 outranks 1, and the findings of
+the files that could be read are still printed. Each failed path is named on stderr.
 
 The corpus manifest is one small JSON file in the 00-meta layer: 00-meta/corpus.json (folder) or
 00-meta--corpus.json (flat). It records the corpus layout version, its convention, and the
@@ -55,6 +61,80 @@ TRADEOFF_MARKERS = (" over ", " instead of ", "we choose", "even when", "at the 
                     "rather than", " never ", " refuse", " sacrifice", " trade ")
 
 
+BULLET = re.compile(r"^(\s*)([-*•+]|\d+[.)])\s+\S")
+RULE = re.compile(r"^\s*([-*_])(?:\s*\1){2,}\s*$")  # a thematic break such as `* * *` is not a bullet
+HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+VMV_TITLE = re.compile(r"^(?:\d+[.)]\s+)?(?:our\s+)?(?:core\s+)?(vision|mission|values)\s*:?$", re.I)
+
+
+def _marker(line):
+    """A bullet's marker kind (`-`, `*`, `.` for `1.`), or None when the line is no bullet."""
+    m = BULLET.match(line)
+    return m.group(2)[-1] if m and not RULE.match(line) else None
+
+
+def _blocks(lines):
+    """The text blocks as [(first line number, lines)]. A blank line or a heading starts a new block, but a list
+    stays one block across blank lines: its sibling bullets, their indented text, and an intro line that ends in
+    a colon. So a loose list and a compact one read the same."""
+    blocks, cur, start, marker, gap = [], [], 0, None, False
+    for i, line in enumerate(lines, 1):
+        if not line.strip():
+            gap = bool(cur)
+            continue
+        kind = _marker(line)
+        if cur and HEADING.match(line):
+            joins = False
+        elif not gap:
+            joins = True
+        elif marker:
+            joins = kind == marker or bool(re.match(r" {2,}|\t", line))
+        else:
+            joins = bool(kind) and cur[-1].rstrip().rstrip("*_").endswith(":")
+        if cur and not joins:
+            blocks.append((start, cur))
+            cur, marker = [], None
+        if not cur:
+            start = i
+        elif gap:
+            cur.append("")
+        cur.append(line)
+        marker = marker or kind
+        gap = False
+    if cur:
+        blocks.append((start, cur))
+    return blocks
+
+
+def _vmv_headings(lines):
+    """The first of three consecutive sibling headings titled Vision, Mission and Values, in any order, as
+    (line number, line), or None. Siblings share a level and a parent section; deeper headings do not separate
+    them, and headings inside a code fence do not count."""
+    runs, fence = {}, None  # level -> [(title or None, line number)] in the current parent section
+    for i, line in enumerate(lines, 1):
+        f = FENCE.match(line)
+        if f and fence is None:
+            fence = f.group(1)
+            continue
+        if fence is not None:
+            if f and f.group(1).startswith(fence) and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        h = HEADING.match(line)
+        if not h:
+            continue
+        level = len(h.group(1))
+        runs = {lv: run for lv, run in runs.items() if lv <= level}
+        title = VMV_TITLE.match(h.group(2).strip("*_ "))
+        run = runs.setdefault(level, [])
+        run.append((title.group(1).lower() if title else None, i))
+        if {t for t, _ in run[-3:]} == {"vision", "mission", "values"}:
+            first = run[-3][1]
+            return first, lines[first - 1]
+    return None
+
+
 def lint_text(text):
     findings = []
     lines = text.splitlines()
@@ -64,15 +144,23 @@ def lint_text(text):
             if m:
                 snippet = line.strip()[:90]
                 findings.append((name, i, snippet, why))
+    # doc-level: the same template spread over three sibling headings
+    vmv = _vmv_headings(lines)
+    if vmv:
+        name, _, why = next(s for s in SMELLS if s[0] == "VMV-TEMPLATE")
+        findings.append((name, vmv[0], vmv[1].strip()[:90] + " (sibling vision, mission and values headings)", why))
     # doc-level: a VALUES LIST stated without trade-offs. Localized to a single block (not scattered
     # across unrelated prose) AND only when the block reads like a values list — so ordinary use of
     # "quality"/"excellence"/"innovation" in unrelated sentences doesn't trip it (Scott W. N1).
-    for blk in re.split(r"\n\s*\n", text):
+    for start, blk_lines in _blocks(lines):
+        blk = "\n".join(blk_lines)
         blow = blk.lower()
         present = {v for v in EMPTY_VALUES if re.search(r"\b" + re.escape(v) + r"\b", blow)}
         looks_like_values = ("value" in blow) or bool(re.search(r"(?m)^\s*[-*•\d]", blk))
         if len(present) >= 3 and looks_like_values and not any(mk in blow for mk in TRADEOFF_MARKERS):
-            findings.append(("VALUES-WITHOUT-TRADEOFFS", 0,
+            at = next(n for n, ln in enumerate(lines[start - 1:], start)
+                      if any(re.search(r"\b" + v + r"\b", ln.lower()) for v in present))
+            findings.append(("VALUES-WITHOUT-TRADEOFFS", at,
                              "values: " + ", ".join(sorted(present)[:6]),
                              "values that exclude nothing are not values — a real value names what the brand gives up for it"))
             break
@@ -184,10 +272,52 @@ def lint_corpus(corpus):
 def _render(path, findings):
     out = [f"brand-lint: {len(findings)} structural smell(s) in {path}"]
     for name, ln, snip, why in findings:
-        loc = f"line {ln}" if ln else "document"
-        out.append(f"  [{name}] {loc}: {snip}")
+        out.append(f"  [{name}] line {ln}: {snip}")
         out.append(f"      → {why}")
     return "\n".join(out)
+
+
+def _tree_files(root):
+    """(files, errors): every .md file under root, sorted, and (path, reason) for each directory that could not
+    be listed. A linked directory is walked once; `.git` is skipped."""
+    files, errors, seen = [], [], set()
+
+    def failed(e):
+        errors.append((e.filename or root, e.strerror or str(e)))
+
+    for dp, dirs, names in os.walk(root, onerror=failed, followlinks=True):
+        real = os.path.realpath(dp)
+        if real in seen:
+            dirs[:] = []
+            continue
+        seen.add(real)
+        dirs[:] = sorted(d for d in dirs if d != ".git")
+        files += [os.path.join(dp, n) for n in names if n.lower().endswith(".md")]
+    return sorted(files), errors
+
+
+def _lint_files(paths, errors=()):
+    """Lint every path and return the exit code: 2 when any path failed, else 1 on a finding, else 0."""
+    failed, any_found = list(errors), False
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+        except (OSError, UnicodeDecodeError) as e:
+            failed.append((path, e))
+            continue
+        findings = lint_text(text)
+        if findings:
+            any_found = True
+            print(_render(path, findings))
+        else:
+            print(f"brand-lint: clean — {path}")
+    for path, why in failed:
+        print(f"brand-lint: cannot read {path}: {why}", file=sys.stderr)
+    if failed:
+        print(f"brand-lint: INCOMPLETE: {len(failed)} path(s) not reviewed; this is not a clean result", file=sys.stderr)
+        return 2
+    return 1 if any_found else 0
 
 
 def _hook():
@@ -252,6 +382,54 @@ def selftest():
     expect(not any(f[0] == "VALUES-WITHOUT-TRADEOFFS" for f in lint_text(incidental)),
            "incidental prose (not a values list) was wrongly flagged as VALUES-WITHOUT-TRADEOFFS")
 
+    # equivalent Markdown: a loose list reads like the compact one, at the line of its first empty value
+    def at(code, text):
+        return [f[1] for f in lint_text(text) if f[0] == code]
+
+    def loose(text):
+        return text.replace("\n", "\n\n")
+
+    vals, vmv = "VALUES-WITHOUT-TRADEOFFS", "VMV-TEMPLATE"
+    for label, text, want in (
+            ("compact list", values_no_tradeoff, [2]), ("loose list", loose(values_no_tradeoff), [3]),
+            ("blank line only after the intro", values_no_tradeoff.replace(":\n", ":\n\n"), [3]),
+            ("list under a heading", "## Values\n\n* integrity\n\n* excellence\n\n* innovation\n", [3]),
+            ("loose numbered list", "1. integrity\n\n2. excellence\n\n3. innovation\n", [1]),
+            ("item text between bullets", "- integrity\n\n  We keep our word.\n\n- excellence\n\n- innovation\n", [1]),
+            ("compact trade-off", values_with_tradeoff, []), ("loose trade-off", loose(values_with_tradeoff), []),
+            ("trade-off in item text", "- integrity\n\n  chosen over speed\n\n- excellence\n\n- innovation\n", []),
+            ("trade-off in the intro", "Our values, chosen over speed:\n\n- integrity\n\n- excellence\n\n- innovation\n", []),
+            ("an unrelated trade-off before the list", "Red over blue.\n\n- integrity\n\n- excellence\n\n- innovation\n", [3]),
+            ("unrelated sections", "## Hiring\n\n- integrity\n\n## Build\n\n- excellence\n\n## Lab\n\n- innovation\n", []),
+            ("unrelated compact sections", "## Hiring\n- integrity\n## Build\n- excellence\n## Lab\n- innovation\n", []),
+            ("lists split by a paragraph", "- integrity\n\nThe build:\n\n- excellence\n\nThe lab.\n\n- innovation\n", []),
+            ("incidental prose", loose(incidental.replace(". ", ".\n")), [])):
+        expect(at(vals, text) == want, f"{label}: {vals} at {at(vals, text)}, want {want}")
+    headings = "## Vision\nOur future is open.\n## Mission\nServe teams.\n## Values\nOpenness.\n"
+    for label, text, want in (
+            ("one line", "Intro.\n\nVision, mission and values\n", [3]), ("sibling headings", headings, [1]),
+            ("loose sibling headings", "# Brand\n\n" + loose(headings), [3]),
+            ("another order and level", "# B\n### Our Mission\n#### Why\n### Our Vision\n### Core Values ###\n", [2]),
+            ("mixed levels", headings.replace("## Mission", "### Mission"), []),
+            ("an unrelated sibling between", headings.replace("## Mission", "## Team\nUs.\n## Mission"), []),
+            ("different parent sections", "# A\n## Vision\n## Mission\n# B\n## Values\n", []),
+            ("longer titles", "## Vision tests\n## Mission control\n## Values in JSON\n", []),
+            ("a code fence", "```md\n" + headings + "```\n", []),
+            ("incidental words", "The mission was long.\n\nHer vision is sharp.\n\nThe values are integers.\n", [])):
+        expect(at(vmv, text) == want, f"{label}: {vmv} at {at(vmv, text)}, want {want}")
+
+    # _hook(): the equivalent forms are reported from the event content and still exit 0
+    old_stdin, old_stdout = sys.stdin, sys.stdout
+    sys.stdin = io.StringIO(json.dumps({"tool_input": {"file_path": "brand.md",
+                                                       "content": headings + "\n" + loose(values_no_tradeoff)}}))
+    sys.stdout = io.StringIO()
+    try:
+        rc_eq, eq_out = _hook(), sys.stdout.getvalue()
+    finally:
+        sys.stdin, sys.stdout = old_stdin, old_stdout
+    expect(rc_eq == 0 and vals in eq_out and vmv in eq_out,
+           f"--hook on loose values and sibling headings: exit {rc_eq}, {eq_out!r}")
+
     # _hook(): advisory only — a smelly write is reported but NEVER blocks (always exit 0)
     with tempfile.TemporaryDirectory() as td:
         smelly = os.path.join(td, "brand.md")
@@ -297,16 +475,64 @@ def selftest():
         try:
             rc_bad = main([bad])
             rc_good = main([good])
-            # negative control: an unreadable path must not crash — reported, not a false-clean silent pass
-            missing = os.path.join(td, "does-not-exist.md")
-            rc4 = main([missing])
-            err = sys.stderr.getvalue()
         finally:
             sys.stdout, sys.stderr = old_stdout, old_stderr
         expect(rc_bad == 1, "main() did not exit 1 on a file with a real structural smell")
         expect(rc_good == 0, "main() did not exit 0 on a clean file")
-        expect(rc4 == 0, "an unreadable file alone should not itself count as a finding")
-        expect("cannot read" in err, "an unreadable file did not report a cannot-read error")
+
+    # file selection and the 0/1/2 contract (issue #455), as a caller runs it; a real process, so an
+    # unwanted stdin read is visible: the sentinel on stdin holds a smell and must never be reported
+    import subprocess
+
+    def cli(cwd, *argv):
+        r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), *argv], cwd=cwd, text=True,
+                           encoding="utf-8", input=cases["BRAND-DNA"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        expect("<stdin>" not in r.stdout, f"{argv} read stdin")
+        return r.returncode, r.stdout, r.stderr
+
+    with tempfile.TemporaryDirectory() as td:
+        def put(rel, text):
+            path = os.path.join(td, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            return path
+
+        smelly = put("corpus/01-foundation/Brand Values.md", "Our values: integrity, excellence, innovation.\n")
+        plain = put("clean/lamps.md", "We sell lamps.\n")
+        put("none/notes.txt", "not Markdown\n")
+        for argv, want, found, failed in (
+                (["--tree", "corpus"], 1, True, None), (["--tree", "clean"], 0, False, None),
+                (["--tree", "none"], 2, False, "none"), (["--tree", "absent"], 2, False, "absent"),
+                (["--tree"], 2, False, None), ([], 2, False, None), (["--nope", plain], 2, False, "--nope"),
+                ([smelly], 1, True, None), ([plain, smelly], 1, True, None), ([plain], 0, False, None),
+                (["missing.md"], 2, False, "missing.md"), (["missing.md", plain], 2, False, "missing.md"),
+                (["missing.md", smelly], 2, True, "missing.md"), ([smelly, "missing.md"], 2, True, "missing.md")):
+            code, out, err = cli(td, *argv)
+            expect(code == want, f"{argv}: exit {code}, want {want}")
+            expect((vals in out) == found, f"{argv}: finding {'lost' if found else 'invented'}: {out!r}")
+            expect(failed is None or failed in err, f"{argv}: stderr does not name {failed}: {err!r}")
+            expect("Traceback" not in err, f"{argv}: crashed: {err!r}")
+        expect("lamps.md" in cli(td, "missing.md", plain)[1], "a missing path hid the readable file's result")
+        # more names and failures: a newline and a leading dash survive; a file that is not UTF-8 is a failed read
+        put("odd/a\nb.md", cases["PERSONA"])
+        put("odd/-x.md", "We sell lamps.\n")
+        code, out, _ = cli(os.path.join(td, "odd"), "--tree", ".")
+        expect(code == 1 and "PERSONA" in out and "-x.md" in out, f"--tree lost an odd name: {code} {out!r}")
+        expect(cli(os.path.join(td, "odd"), "--", "-x.md")[0] == 0, "`--` did not pass a dash-led name")
+        with open(os.path.join(td, "odd", "latin.md"), "wb") as fh:
+            fh.write(b"caf\xe9\n")
+        code, out, err = cli(td, "--tree", "odd")
+        expect(code == 2 and "PERSONA" in out and "latin.md" in err, f"a non-UTF-8 file: {code} {out!r} {err!r}")
+        locked = os.path.join(td, "clean", "locked")
+        os.makedirs(locked)
+        os.chmod(locked, 0)
+        try:
+            if not os.access(locked, os.R_OK):  # root can list it anyway
+                code, _, err = cli(td, "--tree", "clean")
+                expect(code == 2 and "locked" in err, f"an unlistable directory passed: {code} {err!r}")
+        finally:
+            os.chmod(locked, 0o700)
 
     # corpus manifest (00-meta): present, missing, malformed, with the main() exit codes
     with tempfile.TemporaryDirectory() as td:
@@ -378,8 +604,11 @@ def selftest():
         return 1
     print("brand-lint selftest: OK (clean prose passes; archetype/VMV/persona/brand-DNA each caught; "
           "values-without-trade-offs flagged, trade-off language + incidental word use both clear it; "
+          "loose lists and sibling vision/mission/values headings read like the compact forms, with unrelated "
+          "sections, mixed heading levels and code fences clean; "
           "--hook mode is always advisory (exit 0) on smelly/clean/non-prose/malformed input; "
-          "main() file mode exits 1/0 correctly and survives an unreadable path; "
+          "file and --tree modes read every selected path intact and exit 0 clean, 1 on a finding, 2 on a missing, "
+          "unreadable or empty selection with readable findings kept and stdin unread; "
           "corpus manifest: corpus-init writes one that lints clean and keeps an existing one, "
           "missing and eleven malformed cases (five of them a bad include) each flagged with exit 1, "
           "a good include lints clean)")
@@ -416,27 +645,31 @@ def main(argv):
         for code, rel, msg in findings:
             print(f"  [{code}] {rel}: {msg}")
         return 1
-    args = [a for a in argv if not a.startswith("-")]
-    if not args or argv == ["-"]:
+    if argv == ["-"]:
         text = sys.stdin.read()
+        if not text.strip():
+            print("brand-lint: nothing to review on stdin", file=sys.stderr)
+            return 2
         findings = lint_text(text)
         print(_render("<stdin>", findings) if findings else "brand-lint: clean (no structural smells)")
         return 1 if findings else 0
-    any_found = False
-    for path in args:
-        try:
-            with open(path, encoding="utf-8") as fh:
-                text = fh.read()
-        except OSError as e:
-            print(f"brand-lint: cannot read {path}: {e}", file=sys.stderr)
-            continue
-        findings = lint_text(text)
-        if findings:
-            any_found = True
-            print(_render(path, findings))
-        else:
-            print(f"brand-lint: clean — {path}")
-    return 1 if any_found else 0
+    if argv and argv[0] == "--tree":
+        if len(argv) != 2:
+            print("usage: brand-lint --tree <dir>", file=sys.stderr)
+            return 2
+        files, errors = _tree_files(argv[1])
+        if not files and not errors:
+            print(f"brand-lint: no Markdown files under {argv[1]}; nothing was reviewed", file=sys.stderr)
+            return 2
+        return _lint_files(files, errors)
+    cut = argv.index("--") if "--" in argv else len(argv)
+    unknown = [a for a in argv[:cut] if a.startswith("-")]
+    paths = argv[:cut] + argv[cut + 1:]
+    if unknown or not paths:
+        print(f"brand-lint: {'unknown option ' + unknown[0] if unknown else 'no file selected'} "
+              "(usage: brand-lint <file.md>... | --tree <dir> | -)", file=sys.stderr)
+        return 2
+    return _lint_files(paths)
 
 
 if __name__ == "__main__":

@@ -36,14 +36,13 @@ finalizing the split.
 
 `council-rules` fixes no number, by design (it is domain configuration). As a floor:
 
-- Each sub-council needs at least 2 members to run at all, and ideally 3 to make a same-sub-council
-  2-of-3 contested-finding vote possible without borrowing a third critic from outside the lens
-  (`council-rules`' `references/severity-and-voting.md`).
-- A sub-council with exactly 2 members needs a documented fallback for a contested finding (borrow
-  a third opinion from an adjacent sub-council, or log `hung` more often — state which, don't leave
-  it implicit).
-- `full` (the union of every sub-council) needs no separate minimum — it inherits whatever the sum
-  of the sub-councils already is.
+- Each sub-council needs at least 2 members to run at all, and ideally 3 active critics, so that a
+  2-of-3 contested-finding vote has an eligible third (`council-rules`'
+  `references/severity-and-voting.md`, Eligibility: always the same sub-council, never an advisor).
+- A sub-council with exactly 2 members logs every contested severity as **hung**, with both readings
+  preserved. State that consequence in the intake summary; there is no other fallback.
+- `full` (the union of every sub-council) needs no separate minimum, and it does not cure a short
+  sub-council: a two-member lens still has no eligible third when `full` is convened.
 
 ## 4. Is a sub-council split earned at all?
 

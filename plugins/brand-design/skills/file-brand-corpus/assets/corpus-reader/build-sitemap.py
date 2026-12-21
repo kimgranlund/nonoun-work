@@ -13,7 +13,14 @@ example.
 The `--init` form is the **common `<corpus>/site/` convention**: it copies this reader
 (machinery only — never a bundled example corpus) into `<CORPUS_ROOT>/site/` and builds
 the sitemap there. Every plugin that generates a corpus site calls it, so the layout is
-identical everywhere: serve the corpus root, open `/site/`.
+identical everywhere: open `/site/` under the corpus root.
+
+Private paths (critic name maps and the client-notes, private and notes layers) never enter a reader: the
+rule is `_is_private` in brand_corpus_mcp.py, the one retrieval uses. It is applied to names before a folder
+is entered or a file is opened, so no private title, count or body is derived. `--init` copies that file into
+`site/`, so the copied builder applies it too; a builder that cannot find it stops. The originals still sit in
+a mixed corpus root, so that root is not shareable: both forms then print a STOP with the way to a clean
+handoff directory.
 
 The `--bake` form emits **one self-contained `reader.html`** that works on `file://`
 (double-click — no server): the sitemap, every page's raw markdown, the reader CSS (+
@@ -35,6 +42,7 @@ corpus changes. An optional `<corpus>/reader.config.json` —
 + per-section card descriptions without touching the reader. Python 3.8+, stdlib only.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -44,6 +52,79 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {"lib", ".git", "node_modules"}
+RULE_FILE = "brand_corpus_mcp.py"
+
+
+def _load_private_rule():
+    """`_is_private` from brand_corpus_mcp.py, loaded by path (works under `python3 -I`): beside this file (the
+    plugin's scripts/ and every scaffolded site/), else the plugin's scripts/ when this is the bundled reader.
+    Returns (rule, path). A missing rule stops the build: it never runs unfiltered."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(here, RULE_FILE)
+    bundled = os.path.join("skills", "file-brand-corpus", "assets", "corpus-reader")
+    if not os.path.isfile(path) and here.endswith(os.sep + bundled):
+        path = os.path.join(here[:-len(bundled)], "scripts", RULE_FILE)
+    if not os.path.isfile(path):
+        sys.exit("error: %s (the private-path rule) is not beside %s; re-run --init from the plugin" % (RULE_FILE, here))
+    spec = importlib.util.spec_from_file_location("brand_corpus_mcp", path)
+    mod = importlib.util.module_from_spec(spec)
+    keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # no __pycache__ in a site/ that gets shared
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = keep
+    return mod._is_private, path
+
+
+_is_private, RULE_PATH = _load_private_rule()
+
+
+def _is_public(corpus_abs, full):
+    """True when `full` is inside the corpus and no path segment below the root is private, both as named and
+    as resolved, so a link cannot bring a private or outside file in. Decided without opening the file."""
+    for base, path in ((os.path.normpath(corpus_abs), os.path.normpath(full)),
+                       (os.path.realpath(corpus_abs), os.path.realpath(full))):
+        rel = os.path.relpath(path, base)
+        if rel.split(os.sep)[0] == os.pardir or any(_is_private(seg) for seg in rel.split(os.sep)):
+            return False
+    return True
+
+
+def scan_corpus(corpus_abs):
+    """(pages, held_back): the absolute paths of the public .md files, and the corpus-relative paths kept out
+    (a private folder is named once and never entered)."""
+    pages, held = [], []
+    for dirpath, dirnames, filenames in os.walk(corpus_abs):
+        hidden = any(seg.startswith(".") for seg in os.path.relpath(dirpath, corpus_abs).split(os.sep)
+                     if seg not in (os.curdir, os.pardir))
+        keep = []
+        for d in dirnames:
+            full = os.path.join(dirpath, d)
+            if d in (".git", "node_modules") or os.path.realpath(full) == os.path.realpath(ROOT):
+                continue
+            if _is_public(corpus_abs, full):
+                keep.append(d)
+            else:
+                held.append(os.path.relpath(full, corpus_abs))
+        dirnames[:] = keep
+        for fname in filenames:
+            full = os.path.join(dirpath, fname)
+            if not _is_public(corpus_abs, full):
+                held.append(os.path.relpath(full, corpus_abs))
+            elif fname.endswith(".md") and not fname.startswith(".") and not hidden:
+                pages.append(full)
+    return pages, sorted(held)
+
+
+def sharing_advice(corpus_abs, share):
+    """What to do with the finished reader: `share` when the corpus root is all public, else a STOP."""
+    held = scan_corpus(corpus_abs)[1]
+    if not held:
+        return share
+    return ("STOP: do not serve, zip or share %s. It still holds %d path(s) kept out of the reader:\n%s\n"
+            "To share: copy only the pages and assets you approve into a new, empty directory outside this corpus, "
+            "then run --init (or --bake) on that directory and share it instead."
+            % (corpus_abs, len(held), "\n".join("  " + h for h in held)))
 
 
 def find_corpus(root):
@@ -51,12 +132,10 @@ def find_corpus(root):
     found = []
     for name in sorted(os.listdir(root)):
         path = os.path.join(root, name)
-        if not os.path.isdir(path) or name in SKIP_DIRS or name.startswith("."):
+        if not os.path.isdir(path) or name in SKIP_DIRS or name.startswith(".") or _is_private(name):
             continue
-        for _dirpath, _dirnames, files in os.walk(path):
-            if any(f.endswith(".md") for f in files):
-                found.append(name)
-                break
+        if scan_corpus(path)[0]:
+            found.append(name)
     return found
 
 
@@ -201,7 +280,7 @@ def collect_sitemap(corpus_label, corpus_abs, path_base, title_override=None):
     # descriptions, from <corpus>/reader.config.json — the reader is unchanged without it.
     cfg = {}
     cfg_path = os.path.join(corpus_abs, "reader.config.json")
-    if os.path.isfile(cfg_path):
+    if os.path.isfile(cfg_path) and _is_public(corpus_abs, cfg_path):
         try:
             with open(cfg_path, encoding="utf-8") as fh:
                 cfg = json.load(fh)
@@ -210,18 +289,13 @@ def collect_sitemap(corpus_label, corpus_abs, path_base, title_override=None):
     cfg_sections = cfg.get("sections") or {}
 
     entries = []
-    for dirpath, dirnames, filenames in os.walk(corpus_abs):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and os.path.join(dirpath, d) != ROOT]
-        for fname in filenames:
-            if not fname.endswith(".md") or fname.startswith("."):
-                continue
-            full = os.path.join(dirpath, fname)
-            rel_path = os.path.relpath(full, path_base).replace(os.sep, "/")
-            rel_corpus = os.path.relpath(full, corpus_abs).replace(os.sep, "/")
-            entries.append((rel_path, rel_corpus, full))
+    for full in scan_corpus(corpus_abs)[0]:
+        rel_path = os.path.relpath(full, path_base).replace(os.sep, "/")
+        rel_corpus = os.path.relpath(full, corpus_abs).replace(os.sep, "/")
+        entries.append((rel_path, rel_corpus, full))
 
     if not entries:
-        sys.exit("error: no .md files under %s" % corpus_label)
+        sys.exit("error: no .md files under %s (private paths are never read)" % corpus_label)
 
     sections = {}
     root_pages = []
@@ -290,11 +364,11 @@ def collect_sitemap(corpus_label, corpus_abs, path_base, title_override=None):
     if cfg.get("theme"):
         corpus_norm = os.path.normpath(corpus_abs)  # corpus may be "..": normalize before containment
         cand = os.path.normpath(os.path.join(corpus_norm, cfg["theme"]))
-        if os.path.isfile(cand) and cand.startswith(corpus_norm + os.sep):
+        if os.path.isfile(cand) and _is_public(corpus_norm, cand):
             theme_abs = cand
             theme_rel = os.path.relpath(cand, path_base).replace(os.sep, "/")
         else:
-            print("warning: reader.config.json theme not found in the corpus: %s" % cfg["theme"],
+            print("warning: reader.config.json theme not found among the public files of the corpus: %s" % cfg["theme"],
                   file=sys.stderr)
 
     mode = "provenance" if sum(tot_prov.values()) else ("status" if sum(tot_status.values()) else "none")
@@ -400,6 +474,23 @@ def bake(corpus_root, out_arg, title_override=None):
         fh.write(html)
     print("baked %s — %d page(s), %d section(s), %d bytes; double-click to open (file:// works)"
           % (out_path, len(pages), len(sitemap["sections"]), len(html)))
+    print(sharing_advice(corpus_abs, "share the file, or the corpus root with it"))
+
+
+def _is_redirect(path):
+    """True when `path` is the root redirect --init wrote, whatever its title."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, ValueError):
+        return False
+    return re.sub(r"(?s)<title>.*?</title>", "<title></title>", text, count=1) == REDIRECT % ""
+
+
+REDIRECT = ('<!doctype html>\n<meta charset="utf-8">\n<title>%s</title>\n'
+            '<meta http-equiv="refresh" content="0; url=site/">\n'
+            '<script>location.replace("site/");</script>\n'
+            '<p>Redirecting to the <a href="site/">corpus reader</a>…</p>\n')
 
 
 def scaffold_site(corpus_root):
@@ -409,32 +500,33 @@ def scaffold_site(corpus_root):
     corpus_root = os.path.abspath(corpus_root.rstrip("/"))
     if not os.path.isdir(corpus_root):
         sys.exit("error: not a directory: %s" % corpus_root)
+    if not scan_corpus(corpus_root)[0]:  # refuse before anything is written
+        sys.exit("error: no .md files under %s (private paths are never read)" % corpus_root)
     site = os.path.join(corpus_root, "site")
     os.makedirs(site, exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "index.html"), os.path.join(site, "index.html"))
     shutil.copy2(os.path.join(ROOT, "build-sitemap.py"), os.path.join(site, "build-sitemap.py"))
+    shutil.copy2(RULE_PATH, os.path.join(site, RULE_FILE))  # the copied builder loads the same private-path rule
     lib_dst = os.path.join(site, "lib")
     if os.path.isdir(lib_dst):
         shutil.rmtree(lib_dst)
     shutil.copytree(os.path.join(ROOT, "lib"), lib_dst, ignore=shutil.ignore_patterns("sitemap.json"))
-    subprocess.run([sys.executable, "build-sitemap.py", ".."], cwd=site, check=True)
+    subprocess.run([sys.executable, "-I", "build-sitemap.py", ".."], cwd=site, check=True)
     # Drop a redirect at the corpus root (only if nothing is there), so serving the root
-    # and opening / lands in the reader instead of a 404 — never overwrites a user's file.
+    # and opening / lands in the reader instead of a 404 — never overwrites a user's file. Our own earlier
+    # redirect is rewritten: it holds the title of an earlier build, which may have come from a private page.
     root_index = os.path.join(corpus_root, "index.html")
-    if not os.path.exists(root_index):
+    if not os.path.lexists(root_index) or _is_redirect(root_index):
         try:
             with open(os.path.join(site, "lib", "sitemap.json"), encoding="utf-8") as fh:
                 title = json.load(fh).get("title", "Corpus")
         except (OSError, ValueError):
             title = "Corpus"
         with open(root_index, "w", encoding="utf-8") as fh:
-            fh.write('<!doctype html>\n<meta charset="utf-8">\n<title>%s</title>\n'
-                     '<meta http-equiv="refresh" content="0; url=site/">\n'
-                     '<script>location.replace("site/");</script>\n'
-                     '<p>Redirecting to the <a href="site/">corpus reader</a>…</p>\n'
-                     % title.replace("<", "&lt;"))
+            fh.write(REDIRECT % title.replace("<", "&lt;"))
         print("wrote %s (redirect → site/)" % root_index)
-    print("scaffolded %s/site/ — serve the corpus root and open /site/" % corpus_root)
+    print("scaffolded %s/site/" % corpus_root)
+    print(sharing_advice(corpus_root, "serve the corpus root and open /site/"))
 
 
 def main():

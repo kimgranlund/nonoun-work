@@ -59,7 +59,7 @@ Every key is optional; `{}` is the default system. Unknown keys reject.
 | `selectors` | `class` | `class`: `.light`, `.dark`, `.dim`, `.light.contrast-more`, `.dark.contrast-more`. `attribute`: `[data-color-mode=light\|dark\|dim]`, plus `[data-contrast=more]` |
 | `lightDark` | false | Light and dark as one block of `light-dark()` values that follow `color-scheme`; extra modes stay override blocks (Light-dark) |
 | `split` | false | Also write `system.base.css` and one `system.<mode>.css` per mode (Split CSS) |
-| `scope` | none | A selector; every variable is declared on it (and its forced variants) instead of `:root` |
+| `scope` | none | A selector; every variable is declared on it (and its forced variants) instead of `:root`. A list (`.toolbar, .panel`) works: each region keeps its own mode (Scope lists). A malformed one exits 2 |
 | `p3Fallback` | true | With `target: display-p3`: sRGB first, P3 upgrade under `@media (color-gamut: p3)`. `false` emits P3 values only |
 | `alpha` | true | `--colors-<family>-a1…a12` per mode |
 | `series` | true | `--colors-data-1…6`, `--colors-data-seq-1…7` per mode; `false` removes both, the `data-1…6` roles included |
@@ -74,6 +74,7 @@ Every key is optional; `{}` is the default system. Unknown keys reject.
 | `showcase` | false | Write `showcase.html` (Showcase). With `scope`, the scope must be classes and/or attributes (`.brand`, `[data-theme=brand]`), or the request exits 2 |
 | `emphasis` | 1 | Strength of the selection fills, 0–2: 0 quiet (neutral 3), 1 balanced (neutral 1, or surface 4 with `neutrals`), 2 loud (primary 3); dark runs neutral 4 → `bg-inverse` → the primary solid, with `fg-selected` following its fill, so the primary enters only above 1 in both schemes. Resolved at generation: a whole number is an alias to its step, a value between is the generated OKLCH mix |
 | `translucent` | none | Requested translucent roles: `{ name: { of, alpha, darkOf?, darkAlpha? } }`, each emitted as `--colors-<name>` in every mode (Requested translucent roles). A bad name, alpha or base exits 2 |
+| `contrastPairs` | none | Your own rows in the contrast matrix: `[{ fg, bg, intent }]`, role names without `--colors-`, `intent` one of `text`, `hint`, `ui`, `label` (Requested contrast pairs). Reported only: no colour moves. A bad shape, name or intent, or a role a mode lacks, exits 2 |
 
 Booleans must be `true` or `false` (exit 2 otherwise).
 
@@ -91,9 +92,15 @@ Every mode block sets `color-scheme`, so form controls and scrollbars follow.
 
 **Dark as a section, not a mode.** Custom properties inherit, so a forced class on any element repaints only that element and its contents. For a brand whose dark colour is for some sections (a hero, a footer) rather than a dark mode, set `"autoDark": false` and add a forced-only mode named after the class, for example `"extraModes": [{ "id": "on-ink", "scheme": "dark" }]`. Then `<section class="on-ink">` gets the dark scheme and the page ignores the OS preference.
 
+### Scope lists
+
+With a selector list in `scope`, every forced marker and every automatic exclusion goes on each top-level branch: `.toolbar, .panel` gives `.toolbar.dark, .panel.dark`, so a marker on one region leaves the other following the OS preference. A comma inside parentheses, an attribute's brackets, a string, a comment or an escape belongs to its branch, so `:is(.toolbar, .panel)` stays one branch. An empty branch, or an unclosed bracket, string or comment, exits 2. Each branch must be a selector a class or attribute can be appended to (no pseudo-element at its end).
+
 ### Light-dark
 
-With `lightDark: true`, light and dark become one `:root` block whose differing values are `light-dark(<light>, <dark>)` and whose `color-scheme` is `light dark`; the browser picks by the page's used color scheme, and `.light` / `.dark` (or the attribute selectors) only set `color-scheme: light` / `dark`. The P3 upgrade re-declares every variable that changes in either scheme, still as `light-dark()` pairs.
+With `lightDark: true`, light and dark become one `:root` block whose differing values are `light-dark(<light>, <dark>)` and whose `color-scheme` is `light dark`; the browser picks by the page's used color scheme, and `.light` / `.dark` (or the attribute selectors) set `color-scheme: light` / `dark`. The P3 upgrade re-declares every variable that changes in either scheme, still as `light-dark()` pairs.
+
+The pairs and the aliases are declared on `.light` and `.dark` as well as the root (one rule, three selectors, in both gamuts and in `system.base.css`). Custom properties inherit, so inside a dim or contrast block, which holds plain values, a section that set only its `color-scheme` would report the right scheme and keep the wrong palette. A `.light` preview in a `.dim` panel, or under `prefers-contrast: more`, therefore paints as in the regular stylesheet; `.light.contrast-more` is more specific and still wins, and an unmarked section keeps its parent's palette.
 
 Extra modes can't be one more argument of `light-dark()`, so they stay **override blocks**: each one declares every variable with plain values and sets its own `color-scheme` (`.dim` → `dark`, `.light.contrast-more` → `light`). A contrast mode's automatic block applies only under its own scheme's preference (`(prefers-color-scheme: light) and (prefers-contrast: more)` for a light one), so it never repaints a page that prefers the other scheme. `scripts/check.mjs` checks every block's `color-scheme` and the P3 pairs.
 
@@ -235,9 +242,30 @@ A consumer that needs a color at a fixed alpha asks for it in the request, so th
 - The request owns the names and the alphas; the system defines none. Without the key nothing is emitted, and the default system stays byte-identical.
 - Exits 2: a name that is not lowercase letters, digits and hyphens, or that is already a variable of the system; an alpha outside 0–1; a base that is unreadable, is itself translucent, or that no listed variable provides; an unknown field.
 
-`system.json › modes.<id>.translucent` lists each role's resolved base and alpha. `tokens.dtcg.json` carries a `translucent` group per mode, and the Tailwind and Figma adapters take these variables as they take every other. They enter no contrast pair. ui-materials uses the key for its lit paint: its `scripts/request.mjs` prints the request fragment.
+`system.json › modes.<id>.translucent` lists each role's resolved base and alpha. `tokens.dtcg.json` carries a `translucent` group per mode, and the Tailwind and Figma adapters take these variables as they take every other. They enter the contrast matrix only through `contrastPairs` (next section), so a clean summary says nothing about a role you did not ask for. ui-materials uses the key for its lit paint: its `scripts/request.mjs` prints the request fragment.
 
 **A solve is only as current as its base.** Every run re-solves the system's own alpha steps and requested translucent roles, but a value solved outside it (an alpha copied into a stylesheet, a glass or frosted tint measured over a face) is tied to the steps it was measured on. Changing one of them (a ground, surface or ink anchor, `neutrals`, a mode's settings, or which step a layer reads) invalidates it: regenerate, then re-measure the text over every translucent layer against its worst backdrop, white and black. In a measured case a dark face moved one step lighter, and muted text through its frosted tint fell from over 45 to Lc 41.8 over a white backdrop until the tint's alpha was raised.
+
+## Requested contrast pairs
+
+The system can't know which ground a requested role sits on or what it is for, so the request says. Each entry of `contrastPairs` adds one row to `modes.<id>.contrast.pairs` in every mode: the foreground composited over that ground, |Lc| against the mode's own threshold for the intent, on sRGB and, where the system has the upgrade, Display P3. A miss counts in `summary`, on the CLI line and in the preview like any other. Reported, never fixed: the colours are those of the same request without the key.
+
+```json
+{ "preset": "minimal",
+  "translucent": {
+    "prompt-ink": { "of": "fg", "alpha": 0.78, "darkAlpha": 0.9 },
+    "spectrum": { "of": "primary-solid", "alpha": 0.12 } },
+  "contrastPairs": [
+    { "fg": "prompt-ink", "bg": "bg", "intent": "hint" },
+    { "fg": "prompt-ink", "bg": "bg-muted", "intent": "hint" }] }
+```
+
+- **A second ground** is a second entry. The prompt above is measured on `bg` and on `bg-muted`, each against its own colour.
+- **`darkAlpha`** changes only the rows of dark modes; the light rows stay as they were.
+- **A decorative role stays out.** `spectrum`, a quiet fill under a waveform, carries no information, so no pair names it and it takes no threshold.
+- `intent` is `text`, `hint`, `ui` or `label` (the last held to `apca.solid`). `fg` and `bg` name any colour variable of the system: a role, a requested translucent role or a family step (`gray-12`).
+- A pair the matrix already holds at the same intent, or named twice, keeps one row.
+- Exits 2: anything but a list, an unknown field, a name written with `--colors-`, another intent, and a role a mode does not have; that message names the pair and the mode.
 
 ## Contrast model (APCA)
 
@@ -509,7 +537,10 @@ For the Variables REST API, create the variables with these ids as temporary ids
 
 ```sh
 node /absolute/path/to/ui-colors/scripts/check.mjs [--keep]
+node /absolute/path/to/ui-colors/scripts/check.mjs --browser-modes <playwright> [--keep]
 ```
+
+The first needs no browser. The second runs only the rendered mode checks, in Chromium through an installed Playwright (its package folder, or a project that has it), under both OS schemes, normal and increased contrast, and both gamuts, for class and attribute selectors: each region of a scope list against the same region as a single scope, with a marker on either region or on an unrelated sibling, which stays unstyled; and every mode nested in every mode under `lightDark`, combined and split, against the regular stylesheet, comparing the used scheme, `bg`, `fg`, `primary-solid` and `primary-on-solid`. Its controls run a copy of `system.mjs` that qualifies only the last branch, one that sets only the scheme on forced sections, and one that repeats the pairs only in sRGB; each must fail.
 
 Runs `system.mjs` on `{}`, on a light-dark request (`brightHues: false`, `lightDark`, `split`, `figma`, `tonalRoles`, `showcase`, dim and both contrast modes), on `{ "showcase": true }`, on a scoped attribute-selector sRGB showcase request with an out-of-order and a clipped anchor, on an APCA-override request with anchors at step 9 (both schemes) and 11, and on three neutrals requests (Sand ground and Slate surface crossed, with the showcase; generated tinted ground, surface and ink with `lightDark`, `split`, `figma` and dim; ground, ink and surface anchors whose card is too close to the page), and on a brand-colours request (generic page, card, text, dark-section, accent and low-chroma label anchors with `brandExact`, `autoDark: false`, `series: false`, a forced `on-dark` mode and a `familyNames` map) plus the same without `brandExact` or a dark colour, in a temporary directory, then checks, with its own color maths (APCA through the vendored `apcaLc`):
 - **fixture**: `scripts/system/fixtures/hct-default.json` holds the raw engine ramps (before the solid and border solves) at the targets it was made with, which predate today's defaults (light `7.3 … 85.7`, dark `3.4 … 77.1`). The check measures those targets from the fixture's neutral, regenerates the raw engine ramps at them and compares all 12 steps of all 13 families, light and dark: ΔE OKLab × 100 ≤ 0.1. (The post-solve default output differs from the fixture by design; it is covered by the next two checks.)
@@ -522,7 +553,9 @@ Runs `system.mjs` on `{}`, on a light-dark request (`brightHues: false`, `lightD
 - **brand colours**: with `brandExact`, every accent anchor is its family's step 9 in every mode (ΔE ≤ 0.5); no `prefers-color-scheme` block with `autoDark: false`; no `--colors-data-N` with `series: false`; the `familyNames` map's name emitted and the hue name gone; without `brandExact`, no anchored family at its cusp or marked bright in any mode; bad role names and hues, a `step` on `ink`, a non-step `step`, a bad `autoDark` and bad `familyNames` maps exit 2;
 - **key run**: page Lc of steps 9–12 recomputed and equal to `keyRun.lc`; every step between fixed points (9, 12, anchored 10–12 from the anchor report, each recorded deviation) within ±0.5 Lc of even spacing — the solver bisects lightness to ~1e-9 with the same tone maths, so the only slack is JSON's 6-decimal rounding (measured 0.000 Lc); 0.5 is a third of a just-visible 1.5 Lc step; lightness monotonic; steps 11–12 ≥ `text` on the page and on step 3; every deviation real (not evenly spaced) and at its own floor;
 - **files** exist; **CSS** (system.css, the preview's stylesheet, the split files together) has balanced braces, `;`-terminated declarations and no `var()` without a declaration;
-- **light-dark**: root `color-scheme: light dark`, forced light/dark and every extra mode's blocks with their own scheme, a P3 `light-dark()` pair for every variable that leaves sRGB in either scheme;
+- **light-dark**: root `color-scheme: light dark`, forced light/dark and every extra mode's blocks with their own scheme, a P3 `light-dark()` pair for every variable that leaves sRGB in either scheme, and every pair and alias on forced light and dark in both gamuts;
+- **scope lists**: a four-branch scope (a quoted comma, a comment, an escaped comma, `:is()`) gives the single-scope stylesheet with each selector repeated per branch, regular and with `lightDark`; eight malformed scopes exit 2; a copy of `system.mjs` that qualifies only the last branch fails;
+- **requested contrast pairs**: a 1% hint adds one failed row per mode in both gamuts (58 rows with `minimal`), the opaque one passes, `darkAlpha: 1` changes only dark, a second ground and a contrast mode are measured on their own, every row recomputed by compositing the variables, and the stylesheet and built-in rows equal the run without the key; bad values exit 2. Copies of `system.mjs` that drop the row or measure the opaque foreground fail;
 - **split** files declare everything `system.css` does, and each mode file re-declares every `var()` role;
 - **Figma**: every alias names a variable in the file whose resolved color equals the alias's own;
 - **contrast** pairs recomputed from the ramps (Lc ±0.1, informational ratio ±0.02), each threshold the intent's, `pass` consistent; **pressed solid**: `side` on step 11 exactly where the label clears `apca.solid` there, else a back step at `max(Lc9 − (Lc10 − Lc9), apca.ui)` on the page with `clamped` consistent, the label at `apca.solid` on it, `lc` and `lcOnPage` recomputed, each role's variable that alias or colour; **hover** pairs and the neutral's steps 1–6 recomputed from the variables and ramps (ΔE ±0.05, a translucent fill composited over its ground), threshold 4, `pass` and `summary` consistent, every pair present; **series CVD** unsimulated minimum recomputed; **tonal** agreement and map present;

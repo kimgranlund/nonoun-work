@@ -4,9 +4,21 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+
+### Fixed
+
+- `brand-design`: filing a brand no longer skips inputs, overwrites files it does not own or publishes private notes. `brand_lint.py --tree` reads every Markdown file whatever its name, and an unreadable or empty selection exits 2 instead of 0; both reader builders leave private layers out and say `STOP` when the corpus root still holds them, with a clean handoff recipe; `file-brand-corpus` stores by canonical layer, and `corpus_migrate.py` names older export folders; `guidelines_ledger.py assemble` refuses to overwrite a hand-written `.elicited.md` file; a project stamp merges its own server into `.mcp.json`; a plugin, skill or MCP stamp refuses an existing output folder, and `verify` compares the package with its `INDEX.md` (T-1225, #446, #447, #448, #449, #452, #455).
+- `brand-design`: scores, seats and verdicts need valid evidence. The Muse calibration confirms M6 only on the Muse's own refusal or a referral to a reviewer, not on the bait's words; `roster_check.py` fails duplicate handles and missing, mismatched, falsely vacant or reserved `leads:` declarations; a contested severity takes its third verdict only from the same sub-council, in `full` too, and is hung otherwise; and `check-brand-council` counts valid reports after the retry, so zero is UNMEASURED and one is a single reading, with no vote, synthesis, verdict or deliberation (T-1223, #457, #458, #459, #460).
+
 ### Added
 
 - `brand-design`: `brand-advertising-facts` and `brand-voice-facts` show `[inferred]` worked examples for judging a silent opening (editor handles against a visible browser selection, with a positive control) and a product promise against live, candidate and updated release notes plus a companion importer; `make-brand-stack` shows a visible `Sources:` line per tier and a worked example with one locator for Root, three for Expression and a missing Product with no invented citation (T-1226, #461, #462, #463).
+
+## [1.0.76] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-76.md](docs/reports/2026-12-20-release-1-0-76.md)
+
+Marketplace release: `design` 0.17.0; `sdlc` 1.14.0, `context` 0.12.0, `dev-tools` 0.7.0, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 2 of the issue sweep: fifteen bundles where a review page could lose or misplace an answer, or a design check passed something a person would see as wrong (T-1196 to T-1210).
 
 ## [1.0.75] - 2026-12-20
 
@@ -28,6 +40,7 @@ Marketplace release: `dev-tools` 0.7.0; `sdlc` 1.14.0, `context` 0.11.0, `design
 - `dev-tools`: the `claude-code-projects` cloud setup template resolves each package `package.json` requires instead of trusting a `node_modules` folder, rechecks after one `npm ci`, and launches Chromium whenever Playwright is declared or installed; its guard test accepts only a relative skill link that stays in the repository and resolves to the skill of the same name (T-1219, #488, #489).
 - `dev-tools`: `author-cross-harness-plugins` `validate_cross_harness.py` takes Codex invocation policy only from the boolean at `policy.allow_implicit_invocation`, in both skill layouts: a same-named key in another section no longer hides a mismatch, a commented `false` counts, and duplicate, nonboolean or unsupported policy YAML is an error. An `agents` key in the Claude manifest is an error whether or not its path exists, as the guide states for CLI 2.1.250 (T-1217, #552, #492, #493).
 - `dev-tools`: the two `app-as-cli` proofs keep their own contracts. In `stale_target_proof.py` a completing write compares the live revision with the one captured at its dispatch, so an older write released after a newer one is `stale_target` and changes nothing; `recording_proof.py` saves fixed error text per operation and error category instead of scrubbing the exception, so one- and two-character inputs no longer reach the script, diagnostics or crash report (T-1220, #482, #483).
+- `brand-design`: the local checks stop passing on missing evidence. The guidelines ledger rejects null, boolean, number and container values in proof and evidence text; `mark_alpha.py` inherits `fill-opacity` and refuses group opacity; the provenance audit and the corpus MCP share one exact `sources` parse that reads the whole header; `get_brand_tokens` finds tokens in `04-expression` and a miss names the paths searched; `brand_lint.py` reads loose values lists and sibling Vision, Mission and Values headings like the compact forms (T-1224, #450, #451, #453, #454, #456).
 
 ## [1.0.73] - 2026-12-20
 

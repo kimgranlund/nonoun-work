@@ -10,7 +10,7 @@
     { "id": "lifted", "term": "lifted", "definition": "The paint of an item being carried: raised, offset up, following the pointer. Not a box change.", "avoid": ["grabbed, which echoes the deprecated aria-grabbed"] },
     { "id": "drop-indicator", "term": "drop indicator", "definition": "The 2px line, with a terminal ring, that marks where a dragged item will land." },
     { "id": "target-tint", "term": "target tint", "definition": "The hover tint over a container that would take the dragged item, when it is not the item's own." },
-    { "id": "single-pointer-alternative", "term": "single-pointer alternative", "definition": "A way to reach every drag outcome with taps or clicks and no path (WCAG 2.5.7), such as the Move menu.", "avoid": ["keyboard alternative, which is a separate requirement"] },
+    { "id": "single-pointer-alternative", "term": "single-pointer alternative", "definition": "A way to reach every drag outcome with taps or clicks and no path (WCAG 2.5.7), such as the Move menu for a destination, or a press on the track or a field for a value.", "avoid": ["keyboard alternative, which is a separate requirement"] },
     { "id": "move-control", "term": "Move control", "definition": "The control on an item, named Move <item>, that opens the menu of where it can go." },
     { "id": "hit-area", "term": "hit area", "definition": "The region that takes the pointer for a part: its box, or a transparent ::before around a smaller part.", "avoid": ["target size, when the painted box is meant"] },
     { "id": "face", "term": "face", "definition": "A part's paint (fill, gradient, text colour) as distinct from its box; hover changes the face only." },
