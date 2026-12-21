@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `sdlc`: `fanout.py cover` and `settle --forward` now honor `--allow-empty-gate` as landing does, through one `gate_decision`: an allowed empty gate (a `Ran 0 tests` exit 0 or a pytest exit 5) counts as passed and the next gate runs, without the flag it stops with a nonzero ledger code, and a genuine failure keeps its code and log (T-1195, #530, #520).
 - `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
 - `sdlc`: `lanes.py finish` now runs the T-0872 conflict-marker guard on a ticketed lane too: a marker in the staged change stops the commit step, and a marker added by any commit in `<into>..<branch>` (a merge of main resolved with markers included) stops the land step, with nothing committed or merged (T-1186, #521).
 
