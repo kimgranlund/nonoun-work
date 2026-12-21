@@ -20,7 +20,11 @@
 # A line break outside quotes ends a command (T-1250), a backslash continuation joins lines, and comments and
 # heredoc bodies are cut first, except a body whose own line names a shell or evaluator (bash <<EOF, cat <<EOF | sh)
 # and the $(...) and backtick substitutions of an unquoted-delimiter body, which are judged as commands.
-# Fails open when python3 is missing or the command cannot be tokenized (an unterminated quote).
+# T-1259: a command is also read after a shell keyword (if, then, elif, else, while, until, do, !), after time and
+# after an opening brace, and so are the commands inside a $(...) or backticks, in double quotes too. $'...' is one word.
+# Text stays text: single quotes, double quotes without a substitution, comments, arguments.
+# A command the hook cannot read (an unclosed quote, backtick or "$( ) is denied when it holds rm, unlink or rmdir
+# where a command could start, and passes without one. Fails open when python3 is missing.
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
 input=$(cat)
@@ -49,7 +53,62 @@ import posixpath, re, shlex, sys
 SHELL_WORD = re.compile(r'(?:^|[\s;&|(`{/])(?:bash|sh|zsh|dash|ksh|fish|eval|ssh|su|source)(?=$|[\s;&|)`}<>])')
 QUOTED = re.compile(r"\$'(?:\\.|[^'\\])*'|'[^']*'", re.S)
 DELIM = re.compile(r"""(?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|<>()'"\\])+""")
-heredocs = []
+BACKTICK = re.compile(r'`((?:\\.|[^`\\])*)`', re.S)
+CASE = re.compile(r'(?:case|esac)(?![\w-])')
+SUB = re.compile('\\$\0([0-9]+)\0')
+BEFORE = re.compile(r'(?:^|[;&|()]|(?:^|[\s;&|()])(?:then|do|else|elif|if|while|until|!|\{))\s*$')
+WRAP = {'sudo', 'command', 'env', 'nohup', 'exec', 'time', 'nice'}
+KEYWORD = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{'}
+RM = {'rm', 'unlink', 'rmdir'}
+heredocs, subs, rows, unread = [], [], {}, []
+
+
+class Unclosed(ValueError):
+    """A quote or substitution that opens at index at has no end."""
+
+    def __init__(self, at):
+        super().__init__(at)
+        self.at = at
+
+
+def head(words):
+    """Drop the shell keywords, wrappers and assignments before a command word; return them and the rest."""
+    k = 0
+    while k < len(words):
+        w = words[k]
+        if w == 'function':
+            k += 1  # and its name
+        elif not (w in KEYWORD or w in WRAP or (w == '-p' and k and words[k - 1] == 'time')
+                  or ('=' in w and not w.startswith(('/', '.', '-')))):
+            break
+        k += 1
+    return words[:k], words[k:]
+
+
+def may_run(text):
+    """Whether text whose quotes cannot be paired holds rm, unlink or rmdir where a command starts."""
+    text = text.replace('\\\n', '').replace('\\', '')
+    for quote in ('\n', ''):  # an unpaired quote may end a word or sit inside one
+        for part in re.split(r'[\n;&|()`]+', re.sub('[\'"]', quote, text)):
+            rest = head(part.split())[1]
+            if rest and posixpath.basename(rest[0]) in RM:
+                return True
+    return False
+
+
+def hold(code):
+    """Keep the commands of a substitution aside; the word that holds it gets a mark that still reads as $."""
+    subs.append(''.join(code))
+    return f'$\0{len(subs) - 1}\0'
+
+
+def backtick(s, i, quoted):
+    m = BACKTICK.match(s, i)
+    if not m:
+        raise Unclosed(i)
+    code = []
+    scan(re.sub(r'\\([`$"\\])' if quoted else r'\\([`$\\])', r'\1', m.group(1)), 0, False, code)
+    return hold(code), m.end()
 
 
 def tokens(text):
@@ -61,30 +120,42 @@ def tokens(text):
 
 def scan(s, i, stop, out):
     """Copy s from i as shell code into out: an unquoted line break becomes ' ; ', comments and heredoc bodies
-    are cut. With stop, return the index of the ) that closes a $( ."""
-    n, depth, arith, line, pending, tick = len(s), 0, 0, len(out), [], False
+    are cut. With stop, return the index of the ) that closes a $( . Raise Unclosed, with out holding what came
+    before it, at a quote or substitution that does not end."""
+    n, nest, arith, line, pending = len(s), [], 0, len(out), []
+    if stop and s.startswith('((', i - 1):
+        arith = max(s.find('))', i), 0)
     while i < n:
         c = s[i]
         if c == '\\':
-            if s[i + 1:i + 2] != '\n':
+            if s[i + 1:i + 2] not in ('\n', ''):
                 out.append(s[i:i + 2])
             i += 2
             continue
         if c == "'" or s.startswith("$'", i):
             m = QUOTED.match(s, i)
-            out.append(m.group() if m else s[i:])
-            i = m.end() if m else n
+            if not m:
+                raise Unclosed(i)
+            # shlex does not know $'...': drop its escaped quotes, keep the $ so an operand stays unreadable
+            out.append(m.group() if c == "'" else re.sub(r"\\(.)", lambda e: '' if e[1] == "'" else e[0], m.group(), flags=re.S))
+            i = m.end()
             continue
-        if c == '"':
-            i = dquote(s, i + 1, out)
+        if c in '"`':
+            mark = len(out)
+            try:
+                if c == '"':
+                    i = dquote(s, i + 1, out)
+                else:
+                    word, i = backtick(s, i, False)
+                    out.append(word)
+            except Unclosed:
+                del out[mark:]
+                raise Unclosed(i) from None
             continue
         if c == '#' and (i == 0 or s[i - 1] in ' \t\n;&|()<>'):
             j = s.find('\n', i)
-            j = n if j < 0 else j
-            k = s.find('`', i, j) if tick else -1  # inside backticks a comment ends at the closing one
-            i = j if k < 0 else k
+            i = n if j < 0 else j
             continue
-        tick ^= c == '`'
         if s.startswith('<<<', i):
             out.append('<<<')
             i += 3
@@ -112,13 +183,21 @@ def scan(s, i, stop, out):
             pending, line = [], len(out)
             continue
         if stop and c == '(':
-            depth += 1
+            nest.append(c)
         elif stop and c == ')':
-            if depth == 0:
+            if not nest:
                 return i
-            depth -= 1
+            if nest[-1] == '(':  # else it ends a case pattern
+                nest.pop()
+        elif stop and c in 'ce' and (m := CASE.match(s, i)) and BEFORE.search(''.join(out[-12:])):
+            if c == 'c':
+                nest.append(c)
+            elif nest and nest[-1] == 'c':
+                nest.pop()
         out.append(c)
         i += 1
+    if stop:
+        raise Unclosed(n)
     return n
 
 
@@ -132,19 +211,31 @@ def dquote(s, i, out):
                 out.append(s[i:i + 2])
             i += 2
         elif s.startswith('$(', i):
-            out.append('$(')
-            i = scan(s, i + 2, True, out)
+            code = []
+            i = scan(s, i + 2, True, code) + 1
+            out.append(hold(code))
+        elif c == '`':
+            word, i = backtick(s, i, True)
+            out.append(word)
         else:
             out.append(c)
             i += 1
             if c == '"':
                 return i
-    return n
+    raise Unclosed(n)
 
 
 def bodies(s, i, pending, owner, out):
     """Skip each pending heredoc body and its terminator line. With no terminator the lines stay commands."""
+    if pending and s not in rows:  # the last line that can end each heredoc, so a missing end costs no search
+        last, j = {}, 0
+        for row in s.split('\n'):
+            last[row] = last[row.lstrip('\t')] = j
+            j += len(row) + 1
+        rows[s] = last
     for word, strip, quoted in pending:
+        if rows[s].get(word, -1) < i:
+            continue
         j = i
         while j < len(s):
             end = s.find('\n', j)
@@ -172,20 +263,23 @@ def substitutions(body):
         elif t == ')' and stack:
             start = stack.pop()
             if start is not None:
-                found.append(body[start:m.start()])
+                while found and found[-1][0] > start:  # judged as part of this one
+                    found.pop()
+                found.append((start, body[start:m.start()]))
         elif t.startswith('`'):
-            found.append(t[1:-1])
-    return found
+            found.append((m.start(), t[1:-1]))
+    return [code for _, code in found]
 
 
 def splice(code, out):
-    """Append code that a heredoc body runs. Code that does not tokenize is left out, so it cannot open the rest."""
+    """Append code that a heredoc body runs. Code that cannot be read is left out, so it cannot open the rest."""
     part = []
-    scan(code, 0, False, part)
-    part = ''.join(part)
     try:
+        scan(code, 0, False, part)
+        part = ''.join(part)
         tokens(part)
     except ValueError:
+        unread.append(may_run(code))
         return
     out.append(part + ' ; ')
 
@@ -193,70 +287,97 @@ def splice(code, out):
 cmd, prefix, cwd, varset = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == '1'
 prefixes = [p.rstrip('/') for p in prefix.split('\n') if p.strip('/')]
 prefix = prefixes[0] if prefixes else ''
-try:
-    parts = []
-    scan(cmd, 0, False, parts)
-    toks = tokens(''.join(parts))
-except (ValueError, RecursionError):
-    print('open')
-    sys.exit(0)
-SEP = {';', '&', '&&', '|', '||', '(', ')'}
-WRAP = {'sudo', 'command', 'env', 'nohup', 'exec', 'time', 'nice'}
-RM = {'rm', 'unlink', 'rmdir'}
-cmds, cur = [], []
-for t in toks:
-    if t and set(t) <= set(';&|()'):
-        if cur:
-            cmds.append(cur)
-        cur = []
-    else:
-        cur.append(t)
-if cur:
-    cmds.append(cur)
-reasons, only_rm_cd, cwd_known = [], not heredocs, True
-for words in cmds:
-    while words and (words[0] in WRAP or ('=' in words[0] and not words[0].startswith(('/', '.', '-')))):
-        words = words[1:]
-    if not words:
-        continue
-    name = posixpath.basename(words[0])
-    if name == 'cd' and len(words) == 2 and words[1].startswith('/') and '$' not in words[1]:
-        cwd = posixpath.normpath(words[1])
-        continue
-    if name == 'cd':
-        cwd_known = False
-        continue
-    if name not in RM:
-        only_rm_cd = False
-        continue
-    paths, end = [], False
-    for w in words[1:]:
-        if not end and w == '--':
-            end = True
-        elif end or not w.startswith('-'):
-            paths.append(w)
-    for p in paths:
-        # the shell expands the variable from its own environment: substitute only when it is set here too
-        q = p.replace('${SDLC_TMP_WORKTREES}', prefix).replace('$SDLC_TMP_WORKTREES', prefix) if varset else p
-        if not varset and '$SDLC_TMP_WORKTREES' in p.replace('${SDLC_TMP_WORKTREES}', '$SDLC_TMP_WORKTREES'):
-            reasons.append(f'{p} ($SDLC_TMP_WORKTREES is unset where the shell runs it and expands to an empty string; write the literal prefix from the brief)')
-        elif not prefix:
-            reasons.append(f'{p} (no throwaway prefix is known)')
-        elif '$' in q or q.startswith('~') or '`' in q:
-            reasons.append(f'{p} (the hook cannot read the expansion)')
-        elif '..' in q.split('/'):
-            reasons.append(f'{p} (a .. segment)')
-        elif not q.startswith('/') and not cwd_known:
-            reasons.append(f'{p} (relative after a cd to a place the hook cannot read)')
+reasons, only_rm_cd, saw_rm = [], True, False
+
+
+def judge(text, cwd, known):
+    """Judge each command of text, and the substitutions in its words first, from the folder it runs in."""
+    global only_rm_cd, saw_rm
+    cmds, cur = [], []
+    for t in tokens(text):
+        if t and set(t) <= set(';&|()'):
+            if cur:
+                cmds.append(cur)
+            cur = []
         else:
-            full = posixpath.normpath(q if q.startswith('/') else posixpath.join(cwd, q))
-            if not any((full + '/').startswith(x + '/') and full != x for x in prefixes):
-                reasons.append(f'{p} (outside the prefix)')
+            cur.append(t)
+    if cur:
+        cmds.append(cur)
+    branch = unsure = False  # a cd inside a then, do or else part: after that part the folder is not sure
+    for words in cmds:
+        for w in words:
+            for m in SUB.finditer(w):
+                judge(subs[int(m.group(1))], cwd, known and not unsure)
+        lead, words = head(words)
+        if not KEYWORD.isdisjoint(lead):
+            only_rm_cd = False
+        if branch and (words[:1] in (['fi'], ['done']) or not {'else', 'elif'}.isdisjoint(lead)):
+            branch, unsure = False, True
+        if not words:
+            continue
+        name = posixpath.basename(words[0])
+        if name == 'cd':
+            maybe = not {'then', 'do', 'else', 'elif'}.isdisjoint(lead)
+            branch |= maybe
+            if len(words) == 2 and words[1].startswith('/') and '$' not in words[1]:
+                cwd, unsure = posixpath.normpath(words[1]), False
+            else:
+                known = False
+            continue
+        if name not in RM:
+            only_rm_cd = False
+            continue
+        saw_rm = True
+        paths, end = [], False
+        for w in words[1:]:
+            if not end and w == '--':
+                end = True
+            elif end or not w.startswith('-'):
+                paths.append(w)
+        for p in paths:
+            # the shell expands the variable from its own environment: substitute only when it is set here too
+            q = p.replace('${SDLC_TMP_WORKTREES}', prefix).replace('$SDLC_TMP_WORKTREES', prefix) if varset else p
+            if not varset and '$SDLC_TMP_WORKTREES' in p.replace('${SDLC_TMP_WORKTREES}', '$SDLC_TMP_WORKTREES'):
+                reasons.append(f'{p} ($SDLC_TMP_WORKTREES is unset where the shell runs it and expands to an empty string; write the literal prefix from the brief)')
+            elif not prefix:
+                reasons.append(f'{p} (no throwaway prefix is known)')
+            elif '$' in q or q.startswith('~') or '`' in q:
+                reasons.append(f'{p} (the hook cannot read the expansion)')
+            elif '..' in q.split('/'):
+                reasons.append(f'{p} (a .. segment)')
+            elif not q.startswith('/') and (not known or unsure):
+                reasons.append(f'{p} (relative after a cd to a place the hook cannot read)')
+            else:
+                full = posixpath.normpath(q if q.startswith('/') else posixpath.join(cwd, q))
+                if not any((full + '/').startswith(x + '/') and full != x for x in prefixes):
+                    reasons.append(f'{p} (outside the prefix)')
+
+
+parts, closed = [], True
+try:
+    try:
+        scan(cmd, 0, False, parts)
+    except Unclosed as e:
+        closed = False
+        unread.append(may_run(cmd[e.at:]))
+    judge(''.join(parts), cwd, True)
+except (ValueError, RecursionError):
+    closed = False
+    unread.append(may_run(cmd))
+if any(unread) or (not closed and saw_rm):
+    print('unread')
+    sys.exit(0)
+only_rm_cd = only_rm_cd and closed and not heredocs
+reasons = [SUB.sub('$(...)', r) for r in reasons]
 print('deny ' + '; '.join(reasons) if reasons else ('allow' if only_rm_cd else 'open'))
 PY
 if ! command -v python3 >/dev/null 2>&1; then exit 0; fi
 verdict=$(python3 -c "$checker" "$cmd" "$prefix" "$cwd" "${SDLC_TMP_WORKTREES:+1}" 2>/dev/null) || exit 0
 case "$verdict" in
+  unread)
+    echo "Blocked for sdlc role '$role': the hook cannot read this command (a quote, backtick or \$( that is not closed, or nesting too deep) and it holds an rm, unlink or rmdir that could run. Close the quote, or run the removal as its own command." >&2
+    exit 2
+    ;;
   deny*)
     shown=${prefix//$'\n'/ or the scratch dir }
     echo "Blocked for sdlc role '$role': rm of ${verdict#deny }. A read-only role removes only scratch it wrote under its throwaway prefix (${shown:-unset}); give the full path under it${SDLC_TMP_WORKTREES:+, or \$SDLC_TMP_WORKTREES/<name>}, with no other variable, ~, or .. in it." >&2

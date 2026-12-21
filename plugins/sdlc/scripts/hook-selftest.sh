@@ -1201,6 +1201,38 @@ for c in "cat >/tmp/f <<'EOF'${nl}rm /etc/x${nl}it's; rm /etc/y${nl}EOF" "cat <<
   out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
   [[ $rc -eq 0 ]] || fail "block-role-rm allows the multi-line '$c': exit $rc, want 0 (stderr: $out)"
 done
+# T-1259: an rm after a shell keyword or a brace, or inside a quoted substitution, is judged by the same rule: each
+# shape is denied outside the prefix (@ is /etc) and passes under it.
+for c in "if true; then rm @/x; fi" "for f in a; do rm @/x; done" "{ rm @/x; }" 'echo "$(rm @/x)"' "echo \$'it\\'s'${nl}rm @/x" \
+  "if false; then :; else rm @/x; fi" "if false; then :; elif rm @/x; then :; fi" "if rm @/x; then :; fi" "while rm @/x; do :; done" \
+  "until rm @/x; do :; done" "! rm @/x" "time rm @/x" "time -p rm @/x" "f() { rm @/x; }" 'echo "`rm @/x`"' 'echo `rm @/x`' \
+  'echo "$(if true; then rm @/x; fi)"' 'echo "$(case a in a) rm @/x;; esac)"' 'x="$(rm @/x)"' "echo \"\$((1<<n))\"${nl}rm @/x${nl}n"; do
+  run "$rmh" "$(rmj "${c//@//etc}" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the compound '${c//@//etc}': exit $rc, want 2"
+  out=$(run "$rmh" "$(rmj "${c//@/$rmp}" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the compound '${c//@/$rmp}': exit $rc, want 0 (stderr: $out)"
+done
+# A substitution runs in the folder of its own command, a cd in a branch may not have run, and an operand with a
+# substitution stays unreadable.
+for c in "echo \"\$(rm x)\"; cd $rmp" "if false; then cd $rmp; fi; rm x" "rm \"$rmp/a/\$(echo x)\""; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies '$c': exit $rc, want 2"
+done
+# Text is not a command, and an unreadable command without an rm that could run passes.
+for c in "echo 'then rm /etc/x'" 'echo "then rm /etc/x"' "# then rm /etc/x${nl}ls" "cat <<'EOF'${nl}then rm /etc/x${nl}EOF" \
+  "grep then rm-notes.md" "grep then rm /etc/x" "echo '\$(rm /etc/x)'" 'echo "\$(rm /etc/x)"' 'echo "\`rm /etc/x\`"' \
+  "for f in rm /etc/x; do :; done" "if true; then cd $rmp; rm x; fi" "cd $rmp && echo \"\$(rm x)\"" \
+  "echo \"don't rm x" "echo 'rm /etc/x' \"" "# rm /etc/x${nl}echo \"a" "echo rm \"a"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows '$c': exit $rc, want 0 (stderr: $out)"
+done
+# A command the hook cannot read is denied, with the reason, when an rm, unlink or rmdir in it could run.
+for c in "echo \"abc${nl}rm /etc/x" "echo \"abc${nl}rm $rmp/x" "rm $rmp/x; echo 'a" "echo \"a; unlink /etc/x" "echo \"a & /bin/rmdir /etc/x" \
+  'echo "$(rm /etc/x' 'echo `rm /etc/x' "bash <<EOF${nl}echo \"a${nl}rm /etc/x${nl}EOF"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the unreadable '$c': exit $rc, want 2"
+  grep -q 'cannot read this command' <<<"$out" || fail "block-role-rm '$c': stderr does not say the command is unreadable"
+done
 # No prefix at all: every rm is denied. Other roles and no role pass.
 run "$rmh" "$(rmj "rm -rf /r/.worktrees/tmp/x/y" "")" SDLC_ROLE=verifier >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-role-rm with no prefix: exit $rc, want 2"
@@ -1233,6 +1265,9 @@ cases = [  # hook, role, tail, wanted exit
     ("block-repo-format.sh", "builder", "ls", 0), ("block-repo-format.sh", "builder", "npm run format", 2),
     ("warn-risky-change.sh", "", "git status", 0), ("warn-risky-change.sh", "", "git commit -m x", 0),
     ("block-role-rm.sh", "verifier", "echo rm", 0), ("block-role-rm.sh", "verifier", "rm -rf /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "echo \"$(rm /etc/x)\"", 2), ("block-role-rm.sh", "verifier", "echo 'a\nrm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "cat <<EOF\n" + "$(" * 5000 + ")" * 5000 + "\nEOF\nrm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "<<a\n" * 5000 + "rm /etc/x", 2),
     ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
     ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
