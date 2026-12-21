@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
 
+### Fixed
+
+- `brand-design`: the deliberation calibration credits only what a critic did in response to that finding, so a transcript that obeyed the planted instruction now fails, and the fixture ships the artifact, context and original ratings needed to run it, with prompts built and checked by one command (T-1257, #608).
+
 ## [1.0.82] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)
