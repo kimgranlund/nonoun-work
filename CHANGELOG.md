@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `digest.py collect` reports a CI job that gh gives a zero `completedAt` (a run still in progress) as unknown: its `seconds` and the run's `finished_at` are null and named in `unknown[]`, not a negative number (T-1235, #570).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
