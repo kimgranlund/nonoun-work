@@ -267,6 +267,21 @@ class Host(unittest.TestCase):
             run(self.packet, self.root, self.root)
         self.assertFalse((self.root / "chair.md").exists())
 
+    def test_request_integrity_after_collection(self):
+        for scenario in ("mutate-start", "rewrite-retry", "remove-retry", "extra-request",
+                         "link-start", "replace-start"):
+            with self.subTest(scenario=scenario):
+                self.scenario = scenario
+                dest = self.root / scenario
+                dest.mkdir()
+                with patch("council_codex.dispatch", wraps=dispatch) as calls:
+                    with self.assertRaisesRegex(ValueError, "phase two UNMEASURED"):
+                        run(self.packet, self.root, dest)
+                self.assertEqual(calls.call_count, 2)
+                self.assertFalse((dest / "chair.md").exists())
+                for attempt in ("chair", "replacement"):
+                    self.assertTrue((dest / attempt / "chair.md").is_file())
+
 
 def stub(mode, scenario):
     def panel(*args):
@@ -284,6 +299,21 @@ def stub(mode, scenario):
         panel("rollup")
         if scenario == "alter-both" or (scenario == "alter-first" and Path.cwd().name == "chair"):
             Path("chair.md").write_text("tampered")
+        start = Path("start.request")
+        if scenario == "mutate-start":
+            start.write_text('["unknown"]')
+        elif scenario == "rewrite-retry":
+            Path("retry.request").write_text('[ "s02" ]')
+        elif scenario == "remove-retry":
+            Path("retry.request").unlink()
+        elif scenario == "extra-request":
+            Path("extra.request").write_bytes(start.read_bytes())
+        elif scenario == "link-start":
+            start.rename("original")
+            start.symlink_to("original")
+        elif scenario == "replace-start":
+            Path("copy").write_bytes(start.read_bytes())
+            Path("copy").replace(start)
     else:
         if mode != "read-only" or list(Path.cwd().iterdir()):
             raise ValueError("judge requires an empty workspace and read-only session")

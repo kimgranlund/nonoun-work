@@ -71,8 +71,10 @@ requests and responses. The host accepts the complete initial group and one retr
 containing exactly the failed slots. A replacement Chair gets the same inputs and
 replays completed batches. It cannot grant extra critic attempts.
 
-Read only the top-level `chair.md` after success. The host reconstructs it from the original
-replies and checks byte equality. A second malformed Chair return leaves phase two
+Read only the top-level `chair.md` after success. When the Chair exits, the host checks
+the request files against the ones it accepted for dispatch. An added, missing, replaced
+or edited request invalidates that attempt. The host also reconstructs the report from
+the original replies and checks byte equality. A second malformed Chair return leaves phase two
 UNMEASURED. Preserve the blind results and disclose the failure. Keep unconfirmed joint
 proposals separate. Apply step 11 and Output in the procedure, including unresolved
 challenges, ownership and causes for changed ratings. The Chair never votes.

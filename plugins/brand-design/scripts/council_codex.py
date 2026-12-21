@@ -7,6 +7,7 @@ from pathlib import Path
 import random
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -282,6 +283,16 @@ def receive(path):
     return path.read_bytes()
 
 
+def read_request(path):
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode), f'invalid {path.name}')
+    with path.open('rb') as stream:
+        data = stream.read(4096)
+    require(len(data) < 4096, 'oversized request')
+    # panel.py unlinks its temporary hard link after publication, changing ctime.
+    return data, info.st_dev, info.st_ino, info.st_mtime_ns
+
+
 def run(packet, plugin, dest):
     sealed, messages = prepare(packet, role(plugin, 'brand-judge'))
     seats = dict(zip(messages, sealed['participants_by_handle']))
@@ -311,6 +322,7 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
     shutil.copyfile(panel.__file__, work / 'panel.py')
     (work / 'roster.json').write_text(json.dumps(seats))
     batches = {}
+    requests = {}
     with (dest / f'{attempt}.jsonl').open('wb') as out, (dest / f'{attempt}.err').open('wb') as err:
         with subprocess.Popen(command('workspace-write'), cwd=work, stdin=subprocess.PIPE,
                               stdout=out, stderr=err) as chair:
@@ -324,13 +336,14 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
                         request = work / (batch + '.request')
                         if batch in batches or not request.exists():
                             continue
-                        require(request.stat().st_size < 4096, 'oversized request')
-                        slots = json.loads(receive(request))
+                        snapshot = read_request(request)
+                        slots = json.loads(snapshot[0])
                         panel.check_slots(slots, seats)
                         require(slots and (set(slots) == set(seats) if batch == 'start'
                                           else 'start' in batches), 'invalid batch')
                         if batch == 'retry':
                             check_retry(batches['start'], slots)
+                        requests[request.name] = snapshot
                         if batch not in cache:
                             cache[batch] = dispatch(slots, seats, messages,
                                                     lambda text, h: validate(text, h, sealed),
@@ -349,6 +362,11 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
     require(all(e['item']['type'] in ('agent_message', 'reasoning', 'command_execution',
                                       'file_change') for e in events if 'item' in e),
             'unexpected Chair tool')
+    # Only accept the exact requests that authorized these batches, even on replay.
+    require({p.name for p in work.iterdir() if p.name.endswith('.request')} == requests.keys(),
+            'missing or unexpected request')
+    for name, snapshot in requests.items():
+        require(read_request(work / name) == snapshot, f'altered {name}')
     threads = [events[0]['thread_id']]
     for batch, results in batches.items():
         require(json.loads(receive(work / (batch + '.reply'))) == results, 'altered reply')
