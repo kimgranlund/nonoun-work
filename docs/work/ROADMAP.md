@@ -5,23 +5,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1245 | [1245-worksheet-keep-multiline-references](https://github.com/kimgranlund/nonoun-work/issues/584) | fill-worksheet: Keep multiline edits and references consistent | bug | L2 | P2 | none | 🟡 claimed |
 | T-1246 | [1246-worksheet-index-title-visibility](https://github.com/kimgranlund/nonoun-work/issues/585) | fill-worksheet: Keep index titles visible on hover and focus | bug | L2 | P2 | none | 🟡 claimed |
 | T-1247 | [1247-worksheet-wrap-record-heading](https://github.com/kimgranlund/nonoun-work/issues/586) | fill-worksheet: Wrap long record titles on narrow screens | bug | L1 | P3 | none | 🟡 claimed |
 
-Closed: 1205 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1206 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 3
-  - T-1245 fill-worksheet: Keep multiline edits and references consistent (1245-worksheet-keep-multiline-references), claimed by nonoun-author 2026-12-21
+- claimed: 2
   - T-1246 fill-worksheet: Keep index titles visible on hover and focus (1246-worksheet-index-title-visibility), claimed by nonoun-author 2026-12-21
   - T-1247 fill-worksheet: Wrap long record titles on narrow screens (1247-worksheet-wrap-record-heading), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1205
+- done: 1206
 - dropped: 31
 
 ## Open follow-ups
@@ -50,3 +48,5 @@ Closed: 1205 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases). (from T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20))
 - decide: plugins/sdlc/scripts/tickets.py:5078: `close` with a failed claim DELETE now exits 0 with a `warning:` (the builder declared it). Dependents run and green: `tickets.py selftest` PASS, `lanes.py selftest --shard 8/8` ok (the `issue_store_claim_finish` case holds the warning relay), `ticket_issues.py selftest --no-mutants` ok. I did not run the `fanout.py` selftest or the full `check.sh --changed` (the builder reports 26 jobs, 824 s, exit 0). I did not verify the `fanout.py` `merge_gate_close` warning relay itself. (from T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20))
 - decide: `release` with neither side claimed now exits 0 in the github store (was 1); the file store still refuses. Documented in work-items.md; confirm that is wanted. (from T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20))
+- decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:39: note: lf() converts lone CR as the Do says, but no case uses a lone CR; changing `/\r\n?/g` to `/\r\n/g` leaves check.mjs green (chromium, exit 0). (from T-1245: fill-worksheet: Keep multiline edits and references consistent (2026-12-21))
+- decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:286: note: splicing the raw `it.text` instead of `name` in the pick leaves check.mjs green because the textarea normalises on put and the caret math is unchanged; an equivalent mutant, not a gap in the criteria. (from T-1245: fill-worksheet: Keep multiline edits and references consistent (2026-12-21))
