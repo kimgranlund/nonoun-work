@@ -225,10 +225,14 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
               CLAUDE.md) in the lane, committed or not, that no scope line of the ticket's handoff (Do, Scope, Files) names (the path or a folder
               of it below the top one) stops it: `scope: stopped: host-loaded root files ...` naming each (T-0938).
+              The marker guard (below) covers a ticketed lane too (T-1186): a conflict marker in the staged change stops
+              here, `commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`.
   4. land     fanout.py land <branch> --ticket <id> --integration finish/<lane> --lanes-dir <lanes root>/finish/<lane>
               --base <into> --rewrite-refs (--lane solo for a solo lane, --gate <land_gate:> when .sdlc/config sets it,
               default none): the merge with its conflict rules, the record carry, the gate and the ticket close stay
-              fanout's. Skipped when the branch is already in into or in finish/<lane>.
+              fanout's. Skipped when the branch is already in into or in finish/<lane>. Before the merge the marker
+              guard reads <into>..<branch> (T-1186): a conflict marker any commit added stops it, `land: stopped:
+              conflict marker in <path> at <sha7> <subject>: <line>; nothing merged`.
   5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
               integration tree closes; the per-lane lanes dir goes. Skipped when finish/<lane> does not exist. With no
               gate and into moved past finish/<lane> (a rerun after a stop), finish first merges into into it in its
@@ -252,7 +256,7 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
     stray root (T-0942)  a ticketless lane has no handoff to name a host-loaded root path (HOST_ROOT), so a new or changed one
                   stops before the commit step (`scope: stopped: host-loaded root files ...; nothing committed or merged`)
                   unless --allow-root is given.
-    marker guard  a line `<<<<<<< ` or `>>>>>>> ` (MARKER_RE, agents/planner.md's pattern: `^\\+\\+?(<<<<<<<|>>>>>>>)( |$)`
+    marker guard  (ticketed lanes too, T-1186: steps 3 and 4 above) a line `<<<<<<< ` or `>>>>>>> ` (MARKER_RE, agents/planner.md's pattern: `^\\+\\+?(<<<<<<<|>>>>>>>)( |$)`
                   over a diff; a bare ======= alone is a setext heading, not a marker) added by the staged change stops
                   the commit step (`commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`), and
                   one added by any commit in <into>..<branch> (git log --cc, so a merge resolved with markers counts)
@@ -1632,8 +1636,13 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     if porcelain(tree):
         r = git(tree, 'add', '-A', '--', '.', ':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock',
                 ':(exclude,glob)**/*.running')
-        if r.returncode or git(tree, 'commit', '-q', '-m', f'{tid}: {title}').returncode:
-            return stop('commit', err(r) if r.returncode else 'git commit failed')
+        if r.returncode:
+            return stop('commit', err(r))
+        hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))  # MARKER-T-STAGED
+        if hit:  # T-1186: the T-0872 guard, as finish --no-ticket runs it
+            return stop('commit', f'conflict marker in {hit[1]} (staged): {hit[2]}; nothing committed')
+        if git(tree, 'commit', '-q', '-m', f'{tid}: {title}').returncode:
+            return stop('commit', 'git commit failed')
         say(f'commit: {out(tree, "rev-parse", "--short=7", "HEAD")} {tid}: {title}')
     else:
         say('commit: clean')
@@ -1651,6 +1660,13 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     elif has_ref(top, f'refs/heads/{integ}') and git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{integ}').returncode == 0:
         say(f'land: skipped ({b} is in {integ})')
     else:
+        # T-1186 (#521): a marker any lane commit added (a merge of main resolved with one) never reaches into
+        log = git_text(top, 'log', '--reverse', '--cc', *DIFF_FLAGS, '--format=%x00%h %s', f'refs/heads/{into}..refs/heads/{b}')
+        if log is None:
+            return stop('land', f'cannot read the commits {into}..{b}; nothing merged')
+        hit = diff_markers(log)  # MARKER-T-RANGE
+        if hit:
+            return stop('land', f'conflict marker in {hit[1]} at {hit[0]}: {hit[2]}; nothing merged')
         argv = [str(HERE / 'fanout.py'), 'land', b, '--ticket', tid, '--integration', integ, '--lanes-dir', str(ldir),
                 '--base', f'refs/heads/{into}', '--rewrite-refs']
         argv += ['--lane', 'solo'] if d['kind'] == 'solo' else []
@@ -5065,6 +5081,44 @@ def case_finish_markers(script, base):
     return fails
 
 
+def case_finish_markers_ticketed(script, base):
+    """T-1186 (#521): a ticketed finish refuses a staged conflict marker at the commit step, and a merge commit of the lane
+    that added one (resolved with the markers kept) at the land step, main unmoved and the lane open; a clean lane lands."""
+    fails = []
+    t, leaf, tree, b = finish_fixture(script, base, 'fin-t-staged')
+    t.write({'m.txt': CONFLICTED}, cwd=tree)
+    main0, tip0 = t.g('rev-parse', 'main'), t.g('rev-parse', f'refs/heads/{b}')
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if t.g('rev-parse', f'refs/heads/{b}') != tip0:
+        fails.append(f'ticketed staged marker committed: the lane branch moved, got {rc}: {o}')
+    if rc != 1 or 'commit: stopped: conflict marker in m.txt (staged)' not in o or 'nothing committed' not in o:
+        fails.append(f'ticketed staged marker: want exit 1 naming m.txt, got {rc}: {o}')
+    if t.g('rev-parse', 'main') != main0 or finish_state(t, b, leaf) != ('claimed', True, True, False):
+        fails.append(f'ticketed staged marker: main moved or the lane was closed: {finish_state(t, b, leaf)}')
+    t, leaf, tree, b = finish_fixture(script, base, 'fin-t-range')
+    t.work(tree, {'c.txt': 'base\n'})
+    t.g('checkout', '-q', '-b', 'side', cwd=tree)
+    t.commit('side edit', {'c.txt': 'side\n'}, cwd=tree)
+    t.g('checkout', '-q', b, cwd=tree)
+    t.commit('lane edit', {'c.txt': 'lane\n'}, cwd=tree)
+    if t.ok('merge', '-q', '-m', 'Merge side', 'side', cwd=tree):
+        fails.append('ticketed range fixture: the merge did not conflict')
+    t.g('add', 'c.txt', cwd=tree)  # the resolve that kept the markers
+    t.g('commit', '-q', '-m', 'Merge side', cwd=tree)
+    bad = t.g('rev-parse', '--short=7', 'HEAD', cwd=tree)
+    main0 = t.g('rev-parse', 'main')
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if t.g('rev-parse', 'main') != main0 or finish_state(t, b, leaf) != ('claimed', True, True, False):
+        fails.append(f'ticketed range marker landed: main moved or the lane was closed {finish_state(t, b, leaf)}, got {rc}: {o}')
+    if rc != 1 or f'land: stopped: conflict marker in c.txt at {bad} Merge side' not in o or 'nothing merged' not in o:
+        fails.append(f'ticketed range marker: want exit 1 naming c.txt at {bad}, got {rc}: {o}')
+    t, leaf, tree, b = finish_fixture(script, base, 'fin-t-clean')
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or f'finish: {leaf} done' not in o or finish_state(t, b, leaf) != ('done', False, False, False):
+        fails.append(f'ticketed clean lane: want it landed, got {rc} {finish_state(t, b, leaf)}: {o}')
+    return fails
+
+
 def case_finish_generated(script, base):
     """T-0872 (#92): a scratch-merge conflict only in lane_generated: paths takes into's side, runs lane_regenerate and
     lands the regenerated content; a conflict in any other path stops with nothing merged."""
@@ -5479,6 +5533,12 @@ MUTANTS = (
      case_claims_check, 'claims ready', 'without the claims check ready pins a lane changing a path another lane owns'),
     ('MARKER-RANGE', 'hit = diff_markers(log)' + '  # MARKER-RANGE', 'hit = None  # MARKER-RANGE', case_finish_markers,
      'range marker landed', 'without the range marker guard a lane commit holding a conflict marker lands'),
+    ('MARKER-T-STAGED', "hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))" + '  # MARKER-T-STAGED',
+     'hit = None  # MARKER-T-STAGED', case_finish_markers_ticketed, 'ticketed staged marker committed',
+     'without the staged marker guard a ticketed finish commits a conflict marker in the lane (T-1186)'),
+    ('MARKER-T-RANGE', 'hit = diff_markers(log)' + '  # MARKER-T-RANGE', 'hit = None  # MARKER-T-RANGE',
+     case_finish_markers_ticketed, 'ticketed range marker: want exit 1 naming c.txt',
+     'without the range marker guard a ticketed lane merge holding a conflict marker lands (T-1186)'),
     ('STRAY-ROOT', "stray = stray_root(tree, into, folder / 'handoff.md')" + '  # STRAY-ROOT', 'stray = []  # STRAY-ROOT',
      case_finish_stray_root, 'stray root: want exit 1', 'without the scope guard finish commits and lands an unnamed .mcp.json'),
     ('STRAY-ROOT-NT', "stray = [] if allow_root else stray_root(tree, into, None)" + '  # STRAY-ROOT-NT',
@@ -6211,6 +6271,9 @@ def run_selftest(script, src, base, cases):
         need('finish chain skip', case_finish_chain_skip(script, base),
              'a chain step with no verifier result but a ## Skipped verifier entry passes the verdict gate as tickets.py close '
              'does; without the entry it stops at verdict (T-1004)')
+        need('finish markers ticketed', case_finish_markers_ticketed(script, base),
+             'a ticketed finish refuses a staged conflict marker and a lane merge commit holding one, nothing committed or '
+             'merged, the lane open; a clean lane lands (T-1186)')
         need('finish stray root', case_finish_stray_root(script, base),
              'an unnamed host-loaded root file (.mcp.json uncommitted, AGENTS.md committed) stops finish at scope naming '
              'each, nothing committed or merged; named in the handoff, the lane lands (T-0938)')

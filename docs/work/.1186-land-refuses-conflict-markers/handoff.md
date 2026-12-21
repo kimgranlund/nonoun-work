@@ -3,14 +3,12 @@ id: T-1186
 issue: 521
 title: "bug: sdlc: lanes.py finish lands a merge that still holds conflict markers"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1186-t1186
-worktree: ../nonoun-work.worktrees/T-1186-t1186
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -35,3 +33,14 @@ Defect seen 2026-12-20: landing T-1181, the factory merged main into the lane, a
 
 ## Constraints
 Local checks only, in temporary repositories. Do not change the ticketless path's behavior or messages.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 2acaca99e407
+- Changed: see commits
+- Commits: 150271d T-1186: bug: sdlc: lanes.py finish lands a merge that still holds conflict markers; 4bdd245 T-1186: lanes.py finish refuses conflict markers on ticketed lanes; c4f2677 T-1186: record lane T-1186-t1186
+- Check: 1 `python3 -B plugins/sdlc/scripts/lanes.py selftest` passes with the new ticketed case (staged mar...: pass
+- Check: 2 Removing the new guard call from `finish_steps` in a disposable copy turns the case red: pass
+- Check: 3 check.py, `check.sh --changed`, `git diff --check`, finish docstring, CHANGELOG: pass
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:5051 case_finish_markers, the... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:5088 with the staged guard removed... -> notes.md

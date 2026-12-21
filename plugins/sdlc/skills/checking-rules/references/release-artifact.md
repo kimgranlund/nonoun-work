@@ -32,8 +32,12 @@ archive equals itself.
 
 1. Expected set: from the release inputs (the packaging manifest, the `files` list, the include
    globs), resolved against the build output. Record each path and its SHA-256.
-2. Unpack the archive into an empty temp dir.
-3. Membership: the unpacked path list equals the expected list. Any extra or missing path fails.
+2. Raw names: before unpacking, read the member names stored in the archive and keep repeats
+   (Python: `Counter(ZipFile(path).namelist())`). A ZIP can hold one path twice; unpacking keeps
+   one copy, so an unpacked tree cannot show the other.
+3. Membership: the raw names equal the expected list plus the manifest, each exactly once. Any
+   extra, missing or repeated name fails, even when the copies are identical. Stop there; unpack
+   into an empty temp dir only when this passes.
 4. Bytes: each unpacked file's SHA-256 equals the build output's. A name match is not a content
    match.
 5. Metadata: the manifest parses, its entry point names a file that exists in the archive, and
@@ -41,13 +45,16 @@ archive equals itself.
 
 ## 3. Fixtures: each defect and the check that catches it
 
-Build each fixture from a good archive, then run checks 1 to 3 of section 2 against it. Each
+Build each fixture from a good archive, then run checks 2 to 5 of section 2 against it. Each
 fixture must turn exactly the named check red; a fixture no check catches is a gap in the
 verification, reported as such.
 
 | Fixture | How it is made | Caught by | Not caught by |
 | --- | --- | --- | --- |
 | Extra file | Add `debug.log` to the good archive | Membership (2.3): path not in the expected list | Byte compare alone, which walks only expected paths |
+| Duplicate, old copy first | Write the previous release's `ui/ui.js`, then every member of the good archive | Membership (2.3): `ui/ui.js` appears twice | Any check on the unpacked tree: the good copy overwrote the old one |
+| Duplicate, old copy last | Append the previous release's `ui/ui.js` to the good archive | Membership (2.3), before any unpacking | A path list of the unpacked tree, which shows one `ui/ui.js` |
+| Duplicate, identical or manifest | Append a second copy of `ui/ui.js`, or of the manifest | Membership (2.3): a name appears twice | Byte compare and metadata, which both pass |
 | Older bundle, correct name | Replace `ui/ui.js` with the previous release's `ui/ui.js` | Bytes (2.4): SHA-256 differs from the build output | Membership and a file-name or count check, which both pass |
 
 ## 4. One user-visible action from a clean install

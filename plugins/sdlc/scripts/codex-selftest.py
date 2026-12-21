@@ -265,6 +265,37 @@ class CodexTests(unittest.TestCase):
         listing=self.base/'catalog.txt';listing.write_text('\n'.join(sorted(self.catalog())))
         ok=run('--catalog-file',str(listing));self.assertEqual(ok.returncode,0,ok.stderr);self.assertIn('ready: sdlc-solo-l2',ok.stdout)
 
+    def test_package_integrity(self):
+        """#515 (T-1192): a missing or orphaned packaged definition stops install, install --check and preflight with nothing written."""
+        import shutil
+        plugin=self.base/'plugin';shutil.copytree(ROOT,plugin,ignore=shutil.ignore_patterns('__pycache__'))
+        agents=plugin/'adapters/codex/agents';role='sdlc-builder-l2';packaged=agents/(role+'.toml');source=packaged.read_text()
+        fresh=self.base/'fresh';fresh.mkdir()
+        run=lambda *a:subprocess.run(['python3','-B',str(plugin/'scripts/codex_roles.py'),*map(str,a)],capture_output=True,text=True,timeout=DEADLINE)
+        ready=lambda catalog=role:run('preflight',self.repo,role,'--catalog',catalog)
+        snap=lambda root:{str(p.relative_to(root)):p.read_bytes() if p.is_file() else None for p in root.rglob('*') if '.git' not in p.parts}
+        def complete():
+            for p in (run('generate','--check'),run('install',self.repo),run('install',self.repo,'--check'),ready()):self.assertEqual(p.returncode,0,p.stderr)
+            p=ready('sdlc-builder-l1');self.assertEqual(p.returncode,2);self.assertIn('Fresh session required',p.stderr);self.assertNotIn('package:',p.stderr)
+        def rejected(name):
+            p=run('generate','--check');self.assertEqual(p.returncode,2);self.assertIn(name,p.stderr)
+            for project in (self.repo,fresh):
+                before=snap(project)
+                for args in (('install',project),('install',project,'--factory'),('install',project,'--check'),('preflight',project,role,'--catalog',role)):
+                    p=run(*args)
+                    with self.subTest(package=name,project=project.name,command=args[0],flag=args[-1]):
+                        self.assertEqual(p.returncode,2,p.stdout+p.stderr);self.assertEqual(p.stdout,'');self.assertIn(name,p.stderr)
+                        self.assertEqual(snap(project),before)
+        complete()
+        installed=self.repo/'.codex/agents'/(role+'.toml');installed.unlink()
+        p=ready();self.assertEqual(p.returncode,2);self.assertIn('Generation required',p.stderr);self.assertNotIn('package:',p.stderr)
+        packaged.unlink();rejected(role+'.toml')
+        packaged.write_text(source);complete()
+        for orphan in ('sdlc-orphan','other-orphan'):
+            path=agents/(orphan+'.toml');path.write_text(source.replace('"'+role+'"','"'+orphan+'"'));rejected(orphan+'.toml');path.unlink()
+        packaged.write_text(source+'# drift\n');rejected(role+'.toml')
+        packaged.write_text(source);complete()
+
     def test_project_factory_preserves_existing_config_and_removes_only_its_block(self):
         config=self.repo/'.codex/config.toml';config.parent.mkdir()
         original='''# keep this project comment

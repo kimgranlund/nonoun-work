@@ -1409,3 +1409,20 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory.
 - decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no settings file, `setup --init --mode live` writes a factory block, because Codex writes no settings and the block has no other mode source (documented in the builder report).
+
+## T-1184: bug: sdlc: preserve another worktree’s ID when close rolls back (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` line; no `(red)` criterion exists in the handoff.
+- note: Both selftests ran in parallel and each took over 590 s of wall clock under load before finishing; the results above are from those completed runs.
+
+## T-1186: bug: sdlc: lanes.py finish lands a merge that still holds conflict markers (2026-12-20)
+
+- note: plugins/sdlc/scripts/lanes.py:5051 `case_finish_markers`, the ticketless case, has a byte-identical body against base 2acaca99e. No `-` lines in the diff touch the ticketless guard path.
+- note: plugins/sdlc/scripts/lanes.py:5088 with the staged guard removed, the ticketed case fails through a fixture exception, not its own assertion message, because the unguarded finish closes the lane. It still goes red.
+
+## T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20)
+
+- decide: `plugins/sdlc/scripts/tickets.py:2720`: claim DELETE probe on `release` with the fake gh. A 404 or an unapplied 502 raises the bare `gh: Not Found (HTTP 404)` or `gh: Bad Gateway (HTTP 502)`, naming neither the ref nor that the issue was already published as `status:ready` and the local handoff released. State left: remote `refs/sdlc/claims/T-0001` stays; a `release` rerun says `not claimed; nothing written`; `claim` says `already claimed (remote refs/sdlc/claims/T-0001)`. Only `claim --handover --reason` recovers it. A 502 whose DELETE was applied also exits 1 and falsely suggests failure, but leaves no ref and re-claims cleanly. The 404 case is new in this diff (base swallowed it); the 502 case is old. A 422 `Reference does not exist` with the ref gone passes.
+- decide: `plugins/sdlc/scripts/tickets.py:5010`: the same probe on the last step of `close` (parent with no follow-up) behaves better. A 404, an unapplied 502 and an applied 502 each leave the issue closed, the claim ref held (or gone if applied), the local handoff still `claimed` and unarchived, with a bare gh error. A `close --dry-run` plus rerun then finishes: ref removed, folder archived. A 422 `Reference does not exist` with the ref gone closes in one run. Nothing is stranded here, but the message does not name the ref or say the issue is already closed.
+- decide: `decide:` give `release` and the last close step the same ref-naming, outcome-aware message as the id refs, and cover the claim DELETE with a case; the solo report already lists this as open and the handoff criteria do not name it.
+- decide: `decide:` the solo report also lists `create_ref` reading any 422 as "held by another" and a lost claim POST leaving a claim ref behind; both are outside the handoff's criteria.

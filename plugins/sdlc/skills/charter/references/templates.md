@@ -8,7 +8,7 @@ The formats `docs_check.py` rules G-1 to G-5 check and `plan-verification` and `
 |---|---|
 | G-1 | The file is `NNN-<slug>.md` directly in `docs/goals/` or `docs/kpi/` (three digits, lowercase kebab-case), its `id` is `G-NNN` or `K-NNN` with the same number, and no number repeats |
 | G-2 | A goal has `id`, `title`, `status`, `owner`, `created`, `kpis`; a KPI has `id`, `title`, `status`, `owner`, `created`, `unit`, `direction`, `target`, `measure`, `goals` |
-| G-3 | Every id in `kpis:` has a file in `docs/kpi/` that lists the goal back in `goals:`, and every id in `goals:` has a file in `docs/goals/` |
+| G-3 | Every id in `kpis:` has a file in `docs/kpi/` that lists the goal back in `goals:`, and every id in `goals:` has a file in `docs/goals/`. An `active` KPI's `goals:` is a whole list of one or more `G-NNN` ids (no other entry), and each named goal lists the KPI back in `kpis:` |
 | G-4 | An `active` goal lists at least one KPI id, or `kpis: none: <reason>` |
 | G-5 | Goal status is `proposed`, `active`, `achieved` or `dropped`; KPI status is `proposed`, `active` or `retired` |
 

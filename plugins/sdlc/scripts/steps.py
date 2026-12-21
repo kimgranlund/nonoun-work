@@ -516,7 +516,7 @@ Usage: steps.py {split <planner.md | task dir> [--only N ...] [--guard-timeout S
               F  grep -vxF -e <word>...      each path is appended as -e <path> after the last -e arg
               E  grep -vxE "<pattern>"       |<path> is appended inside the quotes
               A  grep -vE "^(...)$" (or grep -E -v)   |<path> is inserted before )$
-            In E and A the path is ERE-escaped (a backslash before each of .^$*+?()[]{}|\).
+            In E and A the path is ERE-escaped (a backslash before each of .^$*+?()[]{}|\\).
             A deny-path guard is also accepted: a span with git diff --name-only, no grep -v, and
             exactly one run of ':(exclude)<path>' pathspecs; each path is appended as another
             ':(exclude)<path>' after that run, in its quote style (a span with several runs refuses).

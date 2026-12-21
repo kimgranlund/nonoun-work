@@ -13,6 +13,7 @@ level line must match steps.LEVEL_RE, and its criteria are steps.criteria_lines.
     doc.section(t)   the body of the section titled t (case-insensitive), else None
     doc.steps        {n: Step}; Step has n, title, text, keys, level, criteria, spans
     table(body)      (header cells, [row cells]); cells split outside backtick spans, so a `|` inside a command stays whole
+    measure_timing(w)  ('now', None), ('later', (owner, trigger)) or None (malformed) for a Measures `when` cell
 """
 import pathlib, re, subprocess, sys, tempfile
 
@@ -161,6 +162,17 @@ def rows_as_dicts(body):
     return head, [dict(zip(head, r + [''] * (len(head) - len(r)))) for r in rows]
 
 
+def measure_timing(value):
+    """('now', None), ('later', (owner, trigger)) or None for a Measures row's `when` cell. Only the literal `now` and a complete
+    `later: <owner>, <date or event>` with both parts nonempty are valid; None (the table has no `when` column) reads as `now`."""
+    if value is None or value == 'now':
+        return 'now', None
+    m = re.fullmatch(r'later:\s*([^,]*?)\s*,\s*(.*?)\s*', value)
+    if m and m.group(1) and m.group(2):
+        return 'later', (m.group(1), m.group(2))
+    return None
+
+
 def goal_line(done_body):
     """(goal line text or None, the Done when text with the Goal line and its fence left out)."""
     lines = (done_body or '').splitlines()
@@ -223,6 +235,10 @@ def selftest():
         expect('plan_doc: steps.py rejects the same step number twice, as the parser keeps the first',
                subprocess.run([sys.executable, str(HERE / 'steps.py'), 'lint', str(p)], capture_output=True, text=True).returncode != 0
                and parse(twice).steps[1].title == doc.steps[1].title)
+    expect('plan_doc: measure_timing accepts only `now` and a complete `later: owner, trigger`',
+           measure_timing('now') == ('now', None) and measure_timing(None) == ('now', None)
+           and measure_timing('later: reviewer, release') == ('later', ('reviewer', 'release'))
+           and all(measure_timing(w) is None for w in ('Now', 'nwo', '', 'later', 'later:', 'later: reviewer', 'later: , release', 'later: a,')))
     print(f'plan_doc selftest: {"FAIL" if bad else "PASS"} ({n[0]} checks)')
     return 1 if bad else 0
 

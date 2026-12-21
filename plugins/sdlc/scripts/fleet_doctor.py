@@ -19,6 +19,7 @@ dir default: .sdlc/runtime/fleet-doctor under this repo. Snapshot keys:
             child_change_age_s (age of the youngest descendant, else the role's own age),
             children[] {pid, ppid, cpu, age_s, stat, cmd, work: browser|test|null}
   loose[]   processes outside every role tree at 50% CPU or more: pid, cpu, age_s, cmd
+            (roles, children and loose also carry start and cmd_sha256, the identity resolve checks)
   checks[]  running check.sh: pid, age_s; check_median_s, check_samples (finished check.sh durations this tool
             observed, kept in <state-dir>/checks.json; a median needs 3)
   durations {repo: {role: {median_s, count}}} and tickets[] {repo, task, plan_s, total_s} from each repo's
@@ -37,11 +38,12 @@ detect rules (one finding per hit; --json prints JSON lines, else a text table; 
   replan-cost   planner and plan-reviewer time above --replan-share (0.4) of a ticket's run time (10 min or more), for
                 a ticket that was replanned (two planner runs or more) and built (a builder or solo run)
 
-resolve acts only on the last findings file: --kill PID needs a finding that names that pid, and the pid must still
-run the command the finding recorded; --restart NAME needs NAME in DAEMONS (daemons the OS respawns) and a
-runaway-proc finding for it. Anything else exits 2 and touches nothing.
+resolve acts only on the last findings file: --kill PID needs a finding that names that pid, and the pid must still be
+the process the finding recorded: the same start time and the same whole command, compared by its sha256 because the
+snapshot's `cmd` is cut for display. A finding or a process that lacks either is refused. --restart NAME needs NAME in
+DAEMONS (daemons the OS respawns) and a runaway-proc finding for it. Anything else exits 2 and touches nothing.
 """
-import json, os, re, signal, statistics, subprocess, sys, tempfile, time
+import hashlib, json, os, re, signal, statistics, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -92,18 +94,35 @@ class DoctorError(Exception):
 # --- collect -----------------------------------------------------------------
 
 def ps_rows():
-    """[{pid, ppid, cpu, age_s, stat, cmd}] from one ps call. This process is left out."""
-    r = fleet_collect.run_bounded([PS_CMD, '-axo', 'pid=,ppid=,pcpu=,etime=,stat=,command='], PROBE_TIMEOUT)
-    if not r.ok:
-        raise DoctorError('ps failed: %s' % (r.err or r.out).strip()[:200])
+    """[{pid, ppid, cpu, age_s, start, stat, cmd}] from one ps call, cmd whole. This process is left out."""
+    # a fixed time locale and zone, so a start time reads the same at collect and at resolve
+    r = fleet_collect.run_bounded(['env', '-u', 'LC_ALL', 'LC_TIME=C', 'TZ=UTC0', PS_CMD, '-ww', '-axo',
+                                   'pid=,ppid=,pcpu=,etime=,lstart=,stat=,command='], PROBE_TIMEOUT)
+    if not r.ok:   # stdout holds other processes' arguments: never quote it
+        raise DoctorError('ps failed: %s' % ('timed out' if r.timed_out else r.err.strip()[:200] or 'no message'))
     me, out = os.getpid(), []
-    for line in r.out.splitlines():
-        m = re.match(r'^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(\S+)\s+(\S+)\s+(.*)$', line)
+    for line in r.out.split('\n'):
+        m = re.match(r'^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(\S+)\s+(\S+(?:\s+\S+){4})\s+(\S+)\s+(.*)$', line)
         if not m or int(m.group(1)) == me:
             continue
         out.append({'pid': int(m.group(1)), 'ppid': int(m.group(2)), 'cpu': float(m.group(3)),
-                    'age_s': fleet_collect.parse_etime(m.group(4)) or 0, 'stat': m.group(5), 'cmd': m.group(6)})
+                    'age_s': fleet_collect.parse_etime(m.group(4)) or 0,
+                    'start': ' '.join(m.group(5).split()), 'stat': m.group(6), 'cmd': m.group(7)})
     return out
+
+
+def identity(row):
+    """{start, cmd_sha256} of a ps row: what tells its process from another one with the same pid. Both None when
+    either is unknown."""
+    start, cmd = row.get('start'), row.get('cmd')
+    if not start or not cmd:
+        return {'start': None, 'cmd_sha256': None}
+    return {'start': start, 'cmd_sha256': hashlib.sha256(cmd.encode('utf-8', 'surrogateescape')).hexdigest()}
+
+
+def recorded(rec):
+    """The identity fields a snapshot record carries, for its finding."""
+    return {'start': rec.get('start'), 'cmd_sha256': rec.get('cmd_sha256')}
 
 
 def cwds(pids):
@@ -305,11 +324,11 @@ def collect(repos, state_dir, now=None):
         in_tree.add(r['pid'])
         in_tree.update(k['pid'] for k in kids)
         c = cwd.get(r['pid'])
-        roles.append({'pid': r['pid'], 'kind': role_kind(r['cmd'], c), 'cwd': c, 'repo': repo_of(c),
+        roles.append({'pid': r['pid'], **identity(r), 'kind': role_kind(r['cmd'], c), 'cwd': c, 'repo': repo_of(c),
                       'age_s': r['age_s'], 'cmd': r['cmd'][:200], 'transcript_age_s': transcript_age(c, now),
                       'child_change_age_s': min([k['age_s'] for k in kids] or [r['age_s']]),
-                      'children': [{'pid': k['pid'], 'ppid': k['ppid'], 'cpu': k['cpu'], 'age_s': k['age_s'],
-                                    'stat': k['stat'], 'cmd': k['cmd'][:200], 'work': work_kind(k['cmd'])}
+                      'children': [{'pid': k['pid'], **identity(k), 'ppid': k['ppid'], 'cpu': k['cpu'],
+                                    'age_s': k['age_s'], 'stat': k['stat'], 'cmd': k['cmd'][:200], 'work': work_kind(k['cmd'])}
                                    for k in kids]})
     checks = [{'pid': r['pid'], 'age_s': r['age_s'], 'cmd': r['cmd'][:200]} for r in rows
               if re.search(r'(^|[\s/])check\.sh(\s|$)', r['cmd']) and re.match(r'^\S*\b(ba|z)?sh\s', r['cmd'])]
@@ -324,8 +343,8 @@ def collect(repos, state_dir, now=None):
             'top': [{'pid': r['pid'], 'cpu': r['cpu'], 'age_s': r['age_s'], 'cmd': r['cmd'][:120]}
                     for r in sorted(rows, key=lambda r: -r['cpu'])[:10]],
             'roles': roles,
-            'loose': [{'pid': r['pid'], 'cpu': r['cpu'], 'age_s': r['age_s'], 'cmd': r['cmd'][:200]} for r in rows
-                      if r['pid'] not in in_tree and r['cpu'] >= LOOSE_CPU],
+            'loose': [{'pid': r['pid'], **identity(r), 'cpu': r['cpu'], 'age_s': r['age_s'], 'cmd': r['cmd'][:200]}
+                      for r in rows if r['pid'] not in in_tree and r['cpu'] >= LOOSE_CPU],
             'checks': checks, 'check_median_s': median, 'check_samples': samples,
             'durations': durations, 'tickets': tickets}
 
@@ -367,9 +386,9 @@ def detect(snap, th=None):
             reader = exe(k['cmd']) in STDIN_READERS and all(t.startswith('-') or t == '-' for t in toks[1:])
             if reader and k['cpu'] < 1.0 and k['age_s'] > th['stdin_wait_min'] * 60:
                 out.append(finding('stdin-wait', 'pid %d `%s` idle %s under role pid %d (%s)'
-                                   % (k['pid'], k['cmd'][:60], mins(k['age_s']), role['pid'], role.get('cwd')),
-                                   k['age_s'], th['stdin_wait_min'] * 60, pid=k['pid'], cmd=k['cmd'],
-                                   role_pid=role['pid']))
+                                   % (k['pid'], exe(k['cmd']), mins(k['age_s']), role['pid'], role.get('cwd')),
+                                   k['age_s'], th['stdin_wait_min'] * 60, pid=k['pid'], cmd=exe(k['cmd']),
+                                   role_pid=role['pid'], **recorded(k)))
         if role.get('kind') in ('headless', 'lane'):
             ta, ca = role.get('transcript_age_s'), role.get('child_change_age_s') or 0
             quiet = min(x for x in (ta, ca) if x is not None)
@@ -378,13 +397,13 @@ def detect(snap, th=None):
                 out.append(finding('stalled', 'role pid %d (%s, %s) transcript %s, last child change %s ago'
                                    % (role['pid'], role['kind'], role.get('cwd'),
                                       'none' if ta is None else mins(ta) + ' ago', mins(ca)),
-                                   quiet, lim, pid=role['pid'], cmd=role.get('cmd', '')))
+                                   quiet, lim, pid=role['pid'], cmd=exe(role.get('cmd', '')), **recorded(role)))
     med = snap.get('check_median_s')
     for c in snap.get('checks', []):
         if med and c['age_s'] > th['check_factor'] * med:
             out.append(finding('slow-check', 'check.sh pid %d running %s, median %s over %d runs'
                                % (c['pid'], mins(c['age_s']), mins(med), snap.get('check_samples', 0)),
-                               c['age_s'], th['check_factor'] * med, pid=c['pid'], cmd=c.get('cmd', '')))
+                               c['age_s'], th['check_factor'] * med, pid=c['pid'], cmd=exe(c.get('cmd', ''))))
     load, cores = snap.get('load1', 0), snap.get('cores') or 1
     if load > th['load_factor'] * cores:
         busy = ', '.join('%d %s %.0f%%' % (p['pid'], exe(p['cmd']), p['cpu']) for p in snap.get('top', [])[:3])
@@ -396,7 +415,7 @@ def detect(snap, th=None):
             out.append(finding('runaway-proc', 'pid %d %s at %.0f%% CPU for %s%s'
                                % (p['pid'], name, p['cpu'], mins(p['age_s']),
                                   ' (OS respawns it)' if name in DAEMONS else ''),
-                               p['cpu'], th['runaway_cpu'], pid=p['pid'], name=name, cmd=p['cmd']))
+                               p['cpu'], th['runaway_cpu'], pid=p['pid'], name=name, cmd=name, **recorded(p)))
     peers = {}
     for role in snap.get('roles', []):
         if not role.get('repo') or role.get('repo') == snap.get('this_repo'):
@@ -446,22 +465,20 @@ def read_findings(path):
     return out
 
 
-def current_cmd(pid):
-    for r in ps_rows():
-        if r['pid'] == pid:
-            return r['cmd']
-    return None
-
-
 def resolve_kill(findings, pid, kill=os.kill):
     hit = [f for f in findings if f.get('pid') == pid and f['rule'] in ('stdin-wait', 'stalled', 'runaway-proc')]
     if not hit:
         raise DoctorError('pid %d is in no finding; nothing killed' % pid)
-    cmd = current_cmd(pid)
-    if cmd is None:
+    want = [recorded(f) for f in hit]
+    if not all(all(w.values()) for w in want):
+        raise DoctorError('the finding for pid %d records no start time and command fingerprint: run collect and '
+                          'detect again; nothing killed' % pid)
+    row = next((r for r in ps_rows() if r['pid'] == pid), None)
+    if row is None:
         raise DoctorError('pid %d is gone; nothing killed' % pid)
-    if hit[0].get('cmd') and cmd[:200] != hit[0]['cmd'][:200]:
-        raise DoctorError('pid %d now runs `%s`, not the finding\'s command; nothing killed' % (pid, cmd[:60]))
+    if any(w != identity(row) for w in want):
+        raise DoctorError('pid %d is no longer the process the finding recorded (its start time or command '
+                          'differs); nothing killed' % pid)
     kill(pid, signal.SIGTERM)
     return 'killed pid %d (%s, SIGTERM)' % (pid, hit[0]['rule'])
 
@@ -716,31 +733,80 @@ def selftest():
     finally:
         ps_rows, cwds, LOAD_FN, CORES_FN, PROJECTS_DIR = saved
 
-    # resolve: acts only on what a finding names
-    procs = [subprocess.Popen(['sleep', '60']) for _ in range(2)]
+    # ps parsing: the whole command and the start time come from one row, whatever the command's length
+    long_cmd = 'node ' + 'x' * 300 + ' --name  two'
+    canned = ('  501     1  12.5 01-02:03:04 Tue Dec  1 09:08:07 2026     Ss   %s\n'
+              '  502   501   0.0      05:00 Tue Dec  1 09:08:07 2026     S    cat\n' % long_cmd)
+    saved_run, asked = fleet_collect.run_bounded, []
     try:
-        target, sibling = procs
-        cmd = current_cmd(target.pid)
-        findings = [{'rule': 'stdin-wait', 'pid': target.pid, 'cmd': cmd}]
-        for bad, why in ((sibling.pid, 'a pid in no finding'),):
-            try:
-                resolve_kill(findings, bad)
-                check('resolve refuses %s' % why, False)
-            except DoctorError:
-                check('resolve refuses %s' % why, sibling.poll() is None)
+        fleet_collect.run_bounded = lambda cmd, timeout, cwd=None: asked.append(cmd) or fleet_collect.Ran(0, canned)
+        got = ps_rows()
+        check('ps: a long command is kept whole beside its start time',
+              [(r['pid'], r['ppid'], r['age_s'], r['stat'], r.get('start'), r['cmd']) for r in got]
+              == [(501, 1, 93784, 'Ss', 'Tue Dec 1 09:08:07 2026', long_cmd),
+                  (502, 501, 300, 'S', 'Tue Dec 1 09:08:07 2026', 'cat')])
+        check('ps: asks for untruncated rows', '-ww' in asked[0])
+        fleet_collect.run_bounded = lambda cmd, timeout, cwd=None: fleet_collect.Ran(1, 'node --token raw-arg-marker')
         try:
-            resolve_kill([{'rule': 'stdin-wait', 'pid': target.pid, 'cmd': 'something else'}], target.pid)
-            check('resolve refuses a reused pid', False)
-        except DoctorError:
-            check('resolve refuses a reused pid', target.poll() is None)
-        resolve_kill(findings, target.pid)
-        target.wait(timeout=5)
-        check('resolve kills the named pid only', target.returncode is not None and sibling.poll() is None)
+            ps_rows()
+            check('ps: a failed ps is an error that repeats no process row', False)
+        except DoctorError as e:
+            check('ps: a failed ps is an error that repeats no process row', 'raw-arg-marker' not in str(e))
     finally:
-        for p in procs:
-            if p.poll() is None:
-                p.kill()
-                p.wait()
+        fleet_collect.run_bounded = saved_run
+
+    # resolve: collect, detect and resolve over planted ps rows; the recorder stands in for os.kill
+    mark, start = 'raw-arg-marker', 'Tue Dec 1 09:08:07 2026'
+    planted = {'stalled': (10, 1, 0.0, 'claude -p %s %s one' % (mark, 'x' * 200)),
+               'stdin-wait': (12, 10, 0.0, 'cat -%s %s-one' % (mark, '-u ' * 70)),
+               'runaway-proc': (20, 1, 101.0, '/usr/bin/node %s %s one' % (mark, 'x' * 200))}
+    rows = [{'pid': pid, 'ppid': ppid, 'cpu': cpu, 'age_s': 90000, 'stat': 'S', 'start': start, 'cmd': cmd}
+            for pid, ppid, cpu, cmd in planted.values()]
+    saved, said = (ps_rows, cwds, LOAD_FN), []
+    d = tempfile.mkdtemp()
+
+    def attempt(findings, pid, now_rows):
+        """The signals resolve_kill sends for pid while ps shows now_rows."""
+        global ps_rows
+        sent, ps_rows = [], lambda: now_rows
+        try:
+            said.append(resolve_kill(findings, pid, kill=lambda *a: sent.append(a)))
+        except DoctorError as e:
+            said.append(str(e))
+        return sent
+
+    try:
+        ps_rows, cwds, LOAD_FN = (lambda: rows), (lambda pids: {}), (lambda: (0.0, 0.0, 0.0))
+        found = detect(json.loads(json.dumps(collect([d], os.path.join(d, 'state')))))
+        found = [json.loads(json.dumps(x)) for x in found]
+        check('resolve: the planted rows give one finding per killable rule',
+              sorted(x['rule'] for x in found) == sorted(planted))
+        said += [render(found), json.dumps(found)]
+        for rule, (pid, _pp, _cpu, cmd) in planted.items():
+            def now(**kw):
+                return [dict(r, **kw) if r['pid'] == pid else r for r in rows]
+
+            def without(*keys):
+                return [{k: v for k, v in x.items() if k not in keys} for x in found]
+            check('resolve %s: an unchanged process gets one SIGTERM' % rule,
+                  attempt(found, pid, rows) == [(pid, signal.SIGTERM)])
+            for why, fs, seen in (
+                    ('a suffix changed after character 200', found, now(cmd=cmd[:-3] + 'two')),
+                    ('a changed prefix', found, now(cmd='other ' + cmd)),
+                    ('a reused pid with the same command', found, now(start='Tue Dec 1 09:08:08 2026')),
+                    ('a finding with no identity', without('start', 'cmd_sha256'), rows),
+                    ('a finding with no start', without('start'), rows),
+                    ('a finding with no fingerprint', without('cmd_sha256'), rows),
+                    ('a process whose start is unknown', found, now(start=None)),
+                    ('a process whose command is unknown', found, now(cmd='')),
+                    ('neither side having an identity', without('start', 'cmd_sha256'), now(start=None, cmd='')),
+                    ('a vanished process', found, [r for r in rows if r['pid'] != pid])):
+                check('resolve %s: refuses %s' % (rule, why), attempt(fs, pid, seen) == [])
+            check('resolve %s: refuses a pid in no finding' % rule,
+                  attempt([x for x in found if x['pid'] != pid], pid, rows) == [])
+        check('resolve: no raw argument in a finding, message or error', not [x for x in said if mark in x])
+    finally:
+        ps_rows, cwds, LOAD_FN = saved
     ran = []
     for name, fs, why in (('Finder', [{'rule': 'runaway-proc', 'name': 'Finder'}], 'a name not in DAEMONS'),
                           ('fontd', [], 'a daemon with no runaway-proc finding')):
