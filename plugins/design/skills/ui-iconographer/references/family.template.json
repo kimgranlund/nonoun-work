@@ -21,6 +21,8 @@
   "defaults": {
     "box": [],
     "step": null,
+    "cells": [],
+    "origin": [],
     "keylines": {},
     "alignment": "",
     "type": "",

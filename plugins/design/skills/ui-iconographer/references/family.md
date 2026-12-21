@@ -10,7 +10,7 @@ Classify each use independently. Choose the size bands from real placements, inc
 
 | Decision | Options | What to fix across the set |
 |---|---|---|
-| Role and detail | state symbol, inline glyph, action or object icon, explanatory pictogram, editorial spot illustration | what survives at the smallest size, how many parts or relationships are necessary |
+| Role and detail | [micro symbol, symbol, glyph, icon, detailed icon, pictogram, spot illustration, editorial illustration](grid-and-size.md) | what survives at the smallest size, how many parts or relationships are necessary |
 | Mark | monoline, modulated line art, solid, reversed or knockout, mixed | nominal stem, terminal cut, dot size, join, positive and negative versions |
 | Colour and layers | one ink, duotone, layered vector | foreground and secondary roles, overlaps, layer order, monochrome fallback |
 | Projection | frontal, angled, oblique 2.5D, isometric, perspective | axes, foreshortening, camera, extrusion depth, projected circles |
@@ -49,6 +49,7 @@ Start with the family defaults. Apply the role, use size, state and documented i
 Use the [brief template](brief.template.md) for a handoff. For a structured record, copy `entryTemplate` into the project registry under the drawing's ID. Leave the template blank. Retain unknowns as open questions and label assumptions. The JSON is a starting point for projects without an existing schema.
 
 - Record stable drawing IDs in `referenceRow`. A drawing can exercise more than one feature. Leave unavailable anchors empty.
+- Put the common box, step and keylines in `defaults`. For each optical master specify cell counts, exact sizes or ranges, overrides, the critical gap and a failure test. Derive cells from box / step only when both axes divide exactly. Keep [platform app icons](apple-app-icons.md) on their own templates.
 - List the family's permitted choices in `taxonomy`. Use `roles` for recurring combinations and `masters` for source drawings at specific sizes. Record supported ranges or discrete choices in `axes`. Declare units for each.
 - In `defaults.sizing` describe the comparison size, stroke units, selection rule, dot sizes and fallback. List actual SVG dimensions in `slotPx`, hit area in `targetPx` and other display sizes in `reusePx`. In `opticalOverrides` record the affected part, size, value, unit and reason. Pin a before/after reference. Track each consumer’s revision and verification separately in `adoption`.
 - In `exceptions` name the affected drawing, the rule it departs from and why. Keep proof evidence and the decision status with each change. When the family revision changes, revisit any entry that inherits a changed rule.

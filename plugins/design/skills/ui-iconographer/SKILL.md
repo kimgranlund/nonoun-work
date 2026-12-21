@@ -1,6 +1,6 @@
 ---
 name: ui-iconographer
-description: Draw, refine, audit and document custom UI icons as a coherent family. Use for icon family specifications, authoring briefs, detail scales, SVG glyphs, toolbar or navigation symbols, optical sizing, uneven weight, fuzzy small icons, Bézier construction, spacing against type, icon proof sheets and design-system icon registries. Route logo strategy, stock icon lookup and button behaviour alone elsewhere.
+description: Draw, refine, audit and document custom UI icons as a coherent family. Use for icon family specifications, authoring briefs, construction grids, detail tiers from micro symbols to editorial illustrations, Apple app icons, Icon Composer layers, SVG glyphs, toolbar or navigation symbols, optical sizing, uneven weight, fuzzy small icons, Bézier construction, spacing against type, icon proof sheets and design-system icon registries. Route logo strategy, stock icon lookup and button behaviour alone elsewhere.
 ---
 
 # UI Iconographer
@@ -13,6 +13,8 @@ Load the current family record, reference drawings and decisions before drawing.
 
 ## Choose the job
 
+- **Grids and optical sizes.** Use [Grid and optical sizing](references/grid-and-size.md) to choose a construction grid, fit keylines and set size-specific redraws. For a visual example, run `node scripts/grid-study.mjs > /tmp/radio.html` from this directory and open it at 100% zoom. Compare all eight drawings of the same radio.
+- **Apple app icon.** Use [Drawing Apple app icons](references/apple-app-icons.md) for platform canvases, system masks, layer preparation, appearances and handoff. Verify the current Apple templates and test on the requested targets. Keep platform assets separate from command glyphs.
 - **One glyph.** Use two trusted neighbours when available. If only one exists, state that limit. Sketch the distinguishing gesture, make the SVG and prove it in its slot. Keep the rest of the set intact.
 - **Family audit.** Inventory live uses and sources. Sort by apparent weight, size and meaning. Trace an outlier from its rendered pixels back to its source before redrawing anything.
 - **New set.** Establish a small reference group first. Include a straight, a round, a diagonal, an open curve, a dense symbol and a solid if needed. Agree on these before extending the vocabulary.

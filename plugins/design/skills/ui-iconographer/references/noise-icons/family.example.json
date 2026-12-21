@@ -28,6 +28,8 @@
       256
     ],
     "step": 16,
+    "cells": [16, 16],
+    "origin": [0, 0],
     "keylines": {
       "connectorOuterDiameter": 224,
       "action": [
@@ -156,6 +158,8 @@
     },
     {
       "id": "solid-16",
+      "step": 1,
+      "cells": [16, 16],
       "sizePx": 16,
       "box": [
         16,

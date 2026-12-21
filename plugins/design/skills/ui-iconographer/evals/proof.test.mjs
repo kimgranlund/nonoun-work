@@ -182,3 +182,45 @@ test('rejects invalid size, fitted strokes on fills and non-numeric keylines', t
     assert.equal(result.stdout,'')
   }
 })
+
+function gridStudy(...args) {
+  const result = spawnSync(process.execPath, [join(skill, 'scripts/grid-study.mjs'), ...args], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  return result.stdout
+}
+
+test('eight radio tiers resolve to the documented grids, keylines and sizes', () => {
+  const rows = JSON.parse(gridStudy('--json'))
+  const guide = readFileSync(join(skill, 'references/grid-and-size.md'), 'utf8')
+  assert.deepEqual(rows.map(t => t.px), [8, 12, 16, 24, 32, 64, 128, 256])
+  assert.deepEqual(rows.map(t => t.cells), [8, 16, 16, 32, 64, 64, 128, 256])
+  for (const { name, cells, master, step, px, cabinet } of rows) {
+    assert.equal(cells * step, master)
+    assert.ok(guide.includes(`| ${name} | ${cells} × ${cells} | ${master} × ${master} | ${step} | ${px} |`), name)
+    const [x, y, w, h] = cabinet
+    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= px && y + h <= px, name)
+  }
+})
+
+test('the published plate matches the generator and the inspector preserves fitted sizes', () => {
+  const sheet = gridStudy('--sheet')
+  assert.equal(sheet, readFileSync(join(skill, 'references/radio.svg'), 'utf8'))
+  const html = gridStudy()
+  const drawings = new Set()
+  const articles = html.match(/<article [\s\S]*?<\/article>/g)
+  assert.equal(articles.length, 8)
+  JSON.parse(gridStudy('--json')).forEach(({ px, master, cells }, i) => {
+    const article = articles[i]
+    const native = `width="${px}" height="${px}" viewBox="0 0 ${master} ${master}"`
+    assert.equal(article.split(native).length - 1, 2)
+    const art = article.match(/<g transform="scale\([^)]+\)">.*?<\/g>(?=<g class="grid")/)[0]
+    assert.ok(sheet.includes(art))
+    drawings.add(art)
+    assert.equal(article.split('class="grid"')[1].split('</g>')[0].split('<path ').length, cells + 2)
+    assert.ok(article.includes('class="keyline"'))
+  })
+  assert.equal(drawings.size, 8)
+  assert.equal(html.match(/<canvas /g).length, 6)
+  assert.equal(html.match(/aria-label="App icon sketch of a radio"/g).length, 4)
+  assert.doesNotMatch(html, /<script[^>]+src=|<image |\b(?:NaN|Infinity|undefined)\b/)
+})
