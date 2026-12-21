@@ -38,3 +38,26 @@ Each test is [verified] as a specific, repeatable prompt drawn from a persona fi
 underlying discipline — respect for the reader's intelligence — from two directions: David A.'s
 targets condescension in TONE, Tim D.'s targets condescension in AUDIENCE ASSUMPTION. Running
 both surfaces cases either alone would miss.
+
+## Worked example: product promises against availability
+
+[inferred] Not one of the 14 attributed tests above. It extends test 3 (legally true) and test 13
+(product truth) to a claim that is true in development and not yet true for someone installing the
+product. Use only the records supplied; where a record is missing, availability is unknown, not
+assumed. The product, notes and importer below are fictional.
+
+Supplied records: the **live** release note for Tallyframe 4.2 says "Export as image (PNG, SVG).
+Paste a canvas into other apps as an image." The **candidate** note for 4.3-rc1 says "Export scoped
+HTML (testers only). Paste editable layers; requires the Layerport importer."
+
+| Copy | Audience | Evidence | Ruling |
+| --- | --- | --- | --- |
+| "Export scoped HTML now" (public headline) | Anyone installing today | Live 4.2 note lists image export only; HTML appears only in the candidate note | Fails. Not available to the public today. Reject until the live note lists HTML. |
+| "Preview: scoped HTML export in the 4.3 candidate, for testers" | Testers on the candidate build | Candidate note | Passes. The qualifiers (preview, testers, candidate) match the only record. |
+| "Export scoped HTML now" after the live 4.3 note lists "Export scoped HTML" | Anyone installing 4.3 | Updated live note | Passes, once the live note names it. |
+| "Export scoped HTML now" with the notes removed | Unknown | None supplied | Unknown. No record supports it; do not rule it true or false. |
+| "Paste your canvas as an image" | Anyone installing today | Live 4.2 note | Passes. Direct image paste needs no importer. |
+| "Paste editable layers" | Candidate testers | Candidate note | Passes only if the copy names the Layerport importer. Without it, it fails: the prerequisite is essential. |
+
+Qualifiers that must survive editing the same copy before and after release: the audience
+("testers"), the build ("candidate"), and any required companion tool ("Layerport importer").
