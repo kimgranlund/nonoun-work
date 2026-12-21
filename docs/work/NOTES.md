@@ -1741,3 +1741,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/hooks/block-role-rm.sh:72 an escaped quote in `$'...'` (`echo $'it\'s'` then `rm /etc/x`) makes shlex fail, so the hook allows the command. Base and lane both exit 0, on one line or two, so it is older than this ticket and not a line-break defect.
 - decide: plugins/sdlc/hooks/block-role-rm.sh:217 an `rm` after `then`, `do` or `{` on the same line, or inside a double-quoted `$(...)`, is not examined. Base and lane both exit 0, on any line; the builder disclosed all but the `{` form.
 - note: plugins/sdlc/hooks/warn-risky-change.sh:57 a heredoc apostrophe that leaves a quote open makes the split return no commands, so the advisory reminder is skipped (read, not run). It never blocks.
+
+## T-1249: ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (2026-12-21)
+
+- note: scripts/check-design-browser.sh:40 its comment says the other checks run in Chromium; `check-paint` now also starts Firefox. The setup lines 5 and 11 already ask for Firefox, so nothing breaks (read, the browser gate was not run).
