@@ -8,6 +8,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 - `ui-style-frames`: silent loops for the six wide Element Capture artworks, and all twelve Element Capture portfolio boards as stills and loops in wide and square formats. The plugin download grows from 62 MB to 115 MB.
 
+### Fixed
+
+- `fill-worksheet`: in the by-item view a selected record whose title is one long word wraps across lines at 360 px and no longer widens the page (T-1247, #586, #581).
+
 ## [0.19.0] - 2026-12-21
 
 ### Added

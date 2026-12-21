@@ -64,6 +64,7 @@ textarea.fw-grow { resize: none; } /* worksheet.js keeps it as tall as its text 
 .fw-by-item .fw-record { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 .fw-by-item .fw-record[hidden] { display: none; }
 .fw-by-item .fw-record-head, .fw-by-item .fw-field:not([data-size="short"]) { grid-column: 1 / -1; }
+.fw-by-item .fw-record-head { overflow-wrap: anywhere; }
 .fw-by-item .fw-field { align-content: start; }
 .fw-by-item .fw-records { min-width: 0; scroll-margin-top: 16px; }
 .fw-by-item .fb-overall { max-width: 860px; }

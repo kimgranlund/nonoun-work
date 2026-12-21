@@ -726,7 +726,28 @@ const CHECKS = [
       if (!held || !back || !done || !cleared) return `held ${held}, recovered ${back}, completed ${done}, cleared ${cleared}`
       await cx.rebuild((s) => s)
       return await p.locator('.fw-index, .fw-layout').count() === 0 && await p.locator('section.fw-record:visible').count() === DEMO.records.length && await p.locator('.fw-page').evaluate((e) => e.offsetWidth) === 860 } },
+  // issue #581 (T-1247): the selected record's heading wraps an unbroken word at 360 px
+  { name: 'by-item at 360 px: a selected record whose title is one long word shows it whole across lines, and the document stays within the viewport',
+    strict: true, expect: 'selected heading overflow', spec: items((s) => { s.records[1].label = WRAP_WORD }),
+    control: { css: (t) => edit(t, '.fw-by-item .fw-record-head { overflow-wrap: anywhere; }', '.fw-by-item .fw-record-head { overflow-wrap: normal; }') },
+    fn: async (p, cx) => {
+      await p.setViewportSize({ width: 360, height: 800 })
+      await p.locator('.fw-index-item[data-record="p1"]').click()
+      const head = (word) => p.locator('section[data-record="p1"] .fw-record-head').evaluate((hd, w) => {
+        const h2 = hd.querySelector('h2'), box = hd.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(h2)
+        const lines = [...rg.getClientRects()].filter((r) => r.width > 0)
+        return { text: h2.textContent, shown: h2.offsetWidth > 0 && h2.getClientRects().length > 0, lines: lines.length,
+          inside: lines.every((r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5),
+          over: document.documentElement.scrollWidth - innerWidth, box: box.right <= innerWidth + 0.5 && box.left >= 0 } }, word)
+      const long = await head()
+      if (long.over > 0 || !long.inside || !long.box) return 'selected heading overflow'
+      if (long.text !== WRAP_WORD || !long.shown || long.lines < 2) return 'heading not whole: ' + JSON.stringify(long)
+      await cx.rebuild(items((s) => { s.records[1].label = WRAP_SPACED }))
+      await p.locator('.fw-index-item[data-record="p1"]').click()
+      const spaced = await head()
+      return spaced.over <= 0 && spaced.inside && spaced.text === WRAP_SPACED && long.over <= 0 } },
 ]
+const WRAP_WORD = 'HarborWaterfrontRestorationAndRedevelopment', WRAP_SPACED = 'Harbor Waterfront Restoration And Redevelopment'
 
 for (const name of engines) {
   const browser = await pw[name].launch()
