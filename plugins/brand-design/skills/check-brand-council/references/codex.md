@@ -65,8 +65,11 @@ python3 -I "$BRAND_DESIGN/scripts/council_codex.py" deliberate < "$BLIND_DIR/bli
 ```
 
 The host builds the shuffled claim set, per-critic ownership lists and complete judge
-messages from the same rows. It masks participating handles in the claims. Review for
-incidental names and ordinary words that match handles. The Chair receives the full
+messages from the same rows. It masks participating handles and their standard
+first-name and last-initial display forms. Review for incidental names, nonstandard
+aliases and ordinary words that match handles. Each in-scope critic must address every
+one of their own finding IDs. An unchanged tier annotation must match all cited findings.
+The Chair receives the full
 [sealed inputs](../../../agents/council-chair-agent.md). Its mailbox carries only slot
 requests and responses. The host accepts the complete initial group and one retry batch
 containing exactly the failed slots. A replacement Chair gets the same inputs and

@@ -85,7 +85,13 @@ def prepare(packet, judge_body):
         rows.extend(blind_rows(person['report'], handle, packet))
 
     require(rows, 'no findings for deliberation')
-    names = re.compile(r'(?<![\w-])(?:' + '|'.join(map(re.escape, people)) + r')(?![\w-])', re.I)
+    aliases = [re.escape(handle) for handle in people]
+    # The roster displays first-name/initial handles as "First I.".
+    for handle in people:
+        first, _, initial = handle.rpartition('-')
+        if first and len(initial) == 1:
+            aliases.append(re.escape(first) + r'\s+' + re.escape(initial) + r'\.?')
+    names = re.compile(r'(?<![\w-])(?:' + '|'.join(aliases) + r')(?![\w-])', re.I)
     random.SystemRandom().shuffle(rows)
     claims = []
     for n, (handle, row) in enumerate(rows, 1):
@@ -115,7 +121,8 @@ Your own phase-one claims only:
 {own}
 Return only the phase-two report. Start with Critic: {handle} · Deliberation round
 Use a four-column Markdown table with a header and separator. Cite F IDs in column one.
-Group related IDs. Use cross-examine, defend or ideate in column two. Give evidence in column three.
+Include every one of your own IDs. Group related IDs. Use cross-examine, defend or ideate
+in column two. Give evidence in column three.
 In column four write the single word unchanged, without a tier or explanation.
 Only these IDs are yours to revise: {allowed}. To revise one, put that ID alone in column one
 and write Original -> Revised because <cause> in column four using actual tiers.
@@ -137,24 +144,32 @@ def validate(text, handle, sealed):
         require(len(table) == 2, 'outside medium')
         return
     require(len(table) > 2 and len(table) == len(lines) - 2, 'missing or malformed rows')
-    ids = {line.split(' | ')[0] for line in sealed['anonymous_claims'].splitlines()}
-    own = {line.split(' | ')[0]: line.rsplit('|', 1)[1].strip(' *') for line in person['own']}
+    tiers = {line.split(' | ')[0]: line.rsplit('|', 1)[1].strip(' *')
+             for line in sealed['anonymous_claims'].splitlines()}
+    own = {line.split(' | ')[0] for line in person['own']}
+    covered = set()
     revised = set()
     for row in table[2:]:
         cells = [cell.strip() for cell in row.strip('|').split('|')]
         require(len(cells) == 4 and all(cells), 'bad columns')
         finding, kind, _, severity = cells
-        refs = set(re.findall(r'F\d+', finding))
-        require(refs and refs <= ids, 'unknown finding')
+        refs = set(re.findall(r'\bF\d+\b', finding))
+        require(refs and refs <= tiers.keys(), 'unknown finding')
+        covered.update(refs)
         require(kind.lower() in ('cross-examine', 'defend', 'ideate'), 'unknown type')
         # The role permits annotations such as "Major unchanged" and "unchanged (Major)".
-        if re.fullmatch(r'(?:critical |major |minor |noise )?unchanged(?:[: ]+[(]?(?:critical|major|minor|noise)[)]?)?', severity, re.I):
+        same = re.fullmatch(r'(?:(\w+) )?unchanged(?:[: ]+(\w+)| \((\w+)\))?', severity, re.I)
+        if same:
+            annotations = [t.lower() for t in same.groups() if t]
+            require(not annotations or (len(annotations) == 1 and
+                    all(tiers[ref].lower() == annotations[0] for ref in refs)), 'wrong unchanged tier')
             continue
         change = re.fullmatch(r'(\w+)\s*(?:->|→)\s*(\w+)\s+because\s+(.+)', severity)
         require(change and len(refs) == 1 and refs.isdisjoint(revised)
-                and own.get(next(iter(refs))) == change[1] and change[2] in TIERS
+                and refs <= own and tiers[next(iter(refs))] == change[1] and change[2] in TIERS
                 and change[2] != change[1], 'invalid severity change')
         revised.update(refs)
+    require(own <= covered, 'missing own finding')
 
 
 def check_retry(first, slots):

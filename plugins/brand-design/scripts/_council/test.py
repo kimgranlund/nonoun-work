@@ -62,6 +62,28 @@ class Preparation(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(response("scale", change, claim), "scale", sealed)
 
+    def test_each_own_finding_requires_a_response(self):
+        self.people["ink"]["report"] = self.people["ink"]["report"].replace(
+            "Verdict:", "| 2 | Another concern | line 4 | Minor |\nVerdict:")
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        people = sealed["participants_by_handle"]
+        first, second = [row.split()[0] for row in people["ink"]["own"]]
+        peer = people["scale"]["own"][0].split()[0]
+        for partial in (peer, first, second, f"{first}, {peer}"):
+            with self.assertRaises(ValueError):
+                validate(response("ink", "unchanged", partial), "ink", sealed)
+        validate(response("ink", "unchanged", f"{first}, {second}"), "ink", sealed)
+
+    def test_unchanged_tier_matches_every_referenced_finding(self):
+        self.people["scale"]["report"] = self.people["scale"]["report"].replace("Major", "Minor")
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        claim = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
+        for severity in ("Critical unchanged", "unchanged (Minor)", "unchanged: Noise"):
+            with self.assertRaises(ValueError):
+                validate(response("ink", severity, claim), "ink", sealed)
+        with self.assertRaises(ValueError):
+            validate(response("ink", "Major unchanged", "F001, F002"), "ink", sealed)
+
     def test_severity_annotations_and_conflicting_revisions(self):
         sealed, _ = prepare(self.packet, "Judge instructions")
         claim = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
@@ -103,6 +125,14 @@ class Preparation(unittest.TestCase):
         claims = sealed["anonymous_claims"]
         self.assertNotRegex(claims, r"(?i)\bscale\b")
         self.assertRegex(claims, r"As .+ noted")
+
+    def test_display_name_leak(self):
+        self.people["sam-q"] = participant("sam-q", "Sam Q. found this")
+        self.people["ink"] = participant("ink", "SAM  Q and sam-q agree with Sam Quinn")
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        claims = sealed["anonymous_claims"]
+        self.assertEqual(claims.count("[redacted]"), 3)
+        self.assertIn("Sam Quinn", claims)
 
 
 def response(handle, change, claim="F001"):
@@ -249,7 +279,9 @@ class Host(unittest.TestCase):
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
         report = (self.root / "chair.md").read_text(encoding="utf-8")
-        self.assertEqual(report.count(response("ink", "unchanged")), 1)
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        claim, = manifest["ownership"]["ink"]
+        self.assertEqual(report.count(response("ink", "unchanged", claim)), 1)
         self.assertNotIn("malformed", report)
         self.assertIn("Slots UNMEASURED: scale", report)
         self.assertEqual(len(list(self.root.glob("retry-*.jsonl"))), 1)
@@ -341,7 +373,8 @@ def stub(mode, scenario):
             text = participant(handle, hashlib.sha256(data).hexdigest())["report"]
         else:
             # The second critic fails twice. Only the first belongs in the report.
-            text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged")
+            own = prompt.split("Your own phase-one claims only:\n")[1].split()[0]
+            text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged", own)
         print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text=text))))
     print(json.dumps(dict(type="turn.completed")))
 
