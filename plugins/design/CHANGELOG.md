@@ -10,6 +10,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Fixed
 
+- `fill-worksheet`: autocomplete replaces a whole multi-line name or alias once whatever its line endings, an open index title stays whole after a resize and when it is one long word, and field labels sit inside their panels in WebKit (T-1253, #593).
 - `ui-materials`: `check-paint.mjs edges` now fails when any one line of the forced-colours recipe is removed; it also reads the field's edge and focus ring colours, and needs Playwright's Firefox as well as Chromium (T-1249, #589).
 - `fill-worksheet`: that title follows its button through a scroll instead of closing, so it stays readable when Tab scrolls the index; once dismissed, a scroll does not reopen it (T-1246, #583, #585).
 - `fill-worksheet`: in the by-item index the full title of a cut item stays inside the window on hover and focus, near the bottom edge too (T-1246, #581, #585).
