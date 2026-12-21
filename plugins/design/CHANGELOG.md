@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `ship-digest`: tickets and issues the collector could not read show as unknown and make the totals partial, never "0 tickets" or "no issues"; a week's release rows and clock carry their dates; an answer held across rebuilds comes back when its learning does, and a newer one is never overwritten; a changed status sets a saved answer aside until confirmed; a ticket listed twice in one release is refused; `scripts/check.mjs` tests wrapping with a truly unbroken token in each theme, without the sdlc fixture (T-1196, #432, #433, #434, #435, #436, #441).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
