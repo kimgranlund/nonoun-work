@@ -6,6 +6,8 @@ A manifest is the source of one component's contract (D13). This spec says what 
 
 The shape is in `references/manifest.schema.json`, a JSON Schema that carries a description of every field. This spec does not repeat it. `node scripts/manifests.mjs` checks every manifest and writes the registry; with `--check` it writes nothing and fails on a broken rule or a stale registry.
 
+A project that shows its components in a guide can hold those examples to the manifests with an optional [component sheet](component-sheet.md). It adds no field here.
+
 ## What a manifest holds
 
 One file per component, `kit/components/<id>/<id>.manifest.json`. Its fields fall into six groups, in reading order.

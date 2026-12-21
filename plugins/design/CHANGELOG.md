@@ -6,6 +6,8 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Fixed
 
+- `ui-frameworks`: `SKILL.md` gives the step that copies the default icon sources and their license into a project, so `icons.mjs` runs there (T-1206, #387).
+- `ui-frameworks`: regenerating `tokens.css` in a React or Svelte kit keeps the control heights, type size and other lengths its recipes read, and with `--tokens used` the colour `reset.css` reads in every target (T-1206, #386).
 - `ui-geometry`: fitting agrees with rendered controls. The collector reads the label inset on a side that ends on text, in either direction, and resolves percentage radii on each box's own axes, as the observer now does; the fitter checks each host at its measured outer depth, accepts the documented superellipse opt-in and asks for visual review where a number cannot settle a corner; `references/fit.md` gains a compact fit on a fixed page grid, and `scripts/check-fit-browser.mjs` checks all of it in Chromium (T-1200, #383, #389, #390, #391, #392).
 - `ui-content`: a signed value prints U+2212 after a locale's direction mark, and a field keeps either minus from draft to commit; dimension readouts name their pixel space, and copy and save labels say what the recipient gets. Worked examples in `scripts/values.mjs`, checked by `scripts/check.mjs` and, in Chromium, `scripts/check-examples-browser.mjs` (T-1205, #398, #399, #400, #414).
 - `component-variants`: review feedback matches what the reviewer did and saw. The whole saved draft is restored before any field takes edits, so a note typed while a preview loads, or after one fails, no longer erases the others; an open export refreshes after the component has handled the action; `Set` and `Map` facts keep their contents, and an unsupported fact is named by variant and field without losing the note; and `checkPopupVisibility` measures rendering instead of trusting `hidden`. `scripts/check-build.mjs <project-with-playwright>` checks each in Chromium with a negative control (T-1202, #419, #420, #421, #437).
@@ -17,6 +19,8 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Added
 
+- `ui-frameworks`: `SKILL.md` shows how to render the kit in a shadow root, with the theme and default density on an outer wrapper and a density override inside it (T-1206, #388).
+- `ui-frameworks`: an optional component sheet, `docs/specs/component-sheet.md` with `examples/component-sheet.mjs`, whose guide and sheet mount one composition of the shipped modules; `scripts/verify-kit.py sheet` operates each live example and reports a missing, empty, renamed or unsupported one by id and target, and `geometry`, `icons` and `shadow` check a copied kit (T-1206, #385).
 - `ui-interaction-dev`: rules for who owns the Copy shortcut (`mode.copy-owner`), what a failed copy leaves to save (`async.prepared-result`) and the axis a drag did not move (`drag.untouched-axis`), a two-axis value section in `references/drag-and-drop.md`, and `scripts/check-inputs.mjs`, which proves these and the rules below with real browser input and broken variants that must fail (T-1199, #403, #404, #415).
 - `design-crit`: three optional worked examples that separate visible evidence from behavior still to verify: Compare modes in `references/02-experience.md`, First-use handoff in the reverse integration pass of `SKILL.md`, and Live reading in `references/04-clarity.md`, with a signal change as an optional trace trigger (T-1207, #426, #427, #438).
 
