@@ -4,6 +4,14 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Added
+
+- `ui-interaction-dev`: rules for who owns the Copy shortcut (`mode.copy-owner`), what a failed copy leaves to save (`async.prepared-result`) and the axis a drag did not move (`drag.untouched-axis`), a two-axis value section in `references/drag-and-drop.md`, and `scripts/check-inputs.mjs`, which proves these and the rules below with real browser input and broken variants that must fail (T-1199, #403, #404, #415).
+
+### Fixed
+
+- `ui-interaction-dev`: `shadow.composed-target` resolves the pressed control inside the component that owns it instead of from `composedPath()[0]` at the host; the Escape rules give one physical press one dismissal or one reverted draft, repeats consumed; a Move menu is asked of drags to a destination, not of values (T-1199, #401, #402).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
