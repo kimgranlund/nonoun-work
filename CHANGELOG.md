@@ -12,6 +12,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - `brand-design`: in Codex the `brand-corpus` server no longer searches from the plugin cache, where it could miss the open project or serve another one. Until the project is bound it returns an error with the exact setup step and the file fallback, never an empty brand, and an answer from a `BRAND_CORPUS_DIR` outside the open project says so. T-1256 (#607)
 - SDLC: a read-only role's delete guard now judges an `rm` on any line of a command, also after a heredoc; heredoc text, quoted line breaks and backslash continuations are not read as commands (T-1250, #590).
+- SDLC: a native Codex verifier request now states the exact criterion line with one accepted example and asks the agent to check its report before it returns, so it is less likely to leave out `Evidence:`; the parser is unchanged (T-1258, #610).
 - Filing a brand into a project no longer replaces an MCP server file, `PROVENANCE.json` or snapshot document that the stamp did not write or that was edited since: it stops before writing and names each path. A snapshot made by brand-design 0.20.0 or older must be moved away once if its corpus has changed since (T-1248, #588).
 - `scripts/check-packaging.py` now fails a model-invocable skill without its 2 positive and 1 near-miss routing probes, so a pull request catches it before the release (T-1251, #591).
 
