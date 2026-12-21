@@ -1703,3 +1703,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1243: fill-worksheet: F1 Size answer editors and show useful field limits (2026-12-21)
 
 - note: plugins/design/skills/fill-worksheet/assets/demo.worksheet.json: fjord-archive `descriptor` changed from a one-line descriptor to a long Description, so its derived revision changed; ids and counts are the same, as the builder reported.
+
+## T-1244: fill-worksheet: F2 Make record actions optional and add by-item progress (2026-12-21)
+
+- note: `node --test plugins/design/skills/fill-worksheet/scripts/reconcile.test.mjs` ran 14 pass, 0 fail (a handoff constraint, not a criterion).
+- note: `redck.py deviations` printed no `process deviation:` line, so no `(red)` ordering deviation applies; the criteria carry no `(red)` tag.
+- note: `plugins/design/skills/fill-worksheet/assets/worksheet.js` the solo report says WebKit still shows the legend across the top edge of the panel (predates T-1243); I did not check it, no criterion names it.

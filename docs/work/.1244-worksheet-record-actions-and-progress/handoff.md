@@ -3,7 +3,7 @@ id: T-1244
 issue: 583
 title: "fill-worksheet: F2 Make record actions optional and add by-item progress"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1243]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -90,3 +90,16 @@ Run `node plugins/design/skills/fill-worksheet/scripts/check.mjs "$PW" chromium,
 Keep feedback v1, revision keys and shared feedback assets unchanged. No automatic group collapse. Use local pages and stub clipboard only.
 
 Use temporary local pages, a stub clipboard and synthetic input only. Verify each source independently. Record the failing baseline or precise mutation result, the corrected behavior in both browsers and the commit. A timeout or unrelated exception cannot satisfy a negative control. Run `node --test plugins/design/skills/fill-worksheet/scripts/reconcile.test.mjs` to check approval handling. Preserve schema v1 feedback, draft keys and held answers. Keep project write-back and release work out of this ticket.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 4a1d8875be0c
+- Changed: see commits
+- Commits: 45df318 T-1244: record actions are optional and a by-item view shows progress (#583); 146a364 T-1244: record lane T-1244-t1244
+- Check: 1 (#580 controls) flags false has no whole-record controls or empty disclosure; about shows; omitte...: pass
+- Check: 2 (#580 export) merge and note saved, rebuild at same URL with flags false, reload: preview and cli...: pass
+- Check: 3 (#581 layout, keys, Recover) at 1440 px index at most a quarter, panel wider than 860, 2 to 3 sho...: pass
+- Check: 4 (#581 progress) Harbor and Summit with eight open fields, one answer each, reload: 1/8 each, 2/16...: pass
+- Follow-up: note: node --test... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation: line, so no red... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/assets/worksheet.js the solo... -> notes.md
