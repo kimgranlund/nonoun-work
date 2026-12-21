@@ -126,7 +126,7 @@ than restated here. Application points: phase 1 step 4 (ADVISORY tagging), steps
    |---|---|---|
    | 0 | Output "UNMEASURED: no valid report"; stop | All three named missing |
    | 1 | Output that report verbatim under the One-critic label (Output); stop | Luke S.'s report; `paula-s`, `david-a` missing |
-   | 2+ | Steps 6 on, valid reports only | `luke-s`, `paula-s` proceed, Chair included; `david-a` missing |
+   | 2+ | Step 6 on, valid reports only | `luke-s`, `paula-s` proceed, Chair included; `david-a` missing |
 
    At 0 or 1: no vote, no B-S1 to B-S5, no convergence claim, no verdict, no Chair, even with
    `--deliberate`; relay any uncounted ADVISORY report verbatim.

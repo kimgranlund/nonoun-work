@@ -48,7 +48,7 @@ likely action and the likely stage, each with the cue that led to it. The pairs 
 and make no claim about measured audience recognition; they show how a reader would read, not how
 a measured audience did.
 
-The headline in every pair is **"Select the total in your browser"**, paired with a still of a
+The headline in pairs A and B is **"Select the total in your browser"**; pair C changes it. Each is paired with a still of a
 poster opening.
 
 | Pair | Image | Likely app, action, stage, with the cue | Ruling |
