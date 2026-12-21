@@ -8,6 +8,8 @@ Imported in T-0897 from `kimgranlund/claude-plugins` at `5f9819b86b4dc77934fd362
 
 Differs from source:
 
+- Codex council collection (#598, #604). `scripts/council_codex.py` and its helpers in `scripts/_council/` run blind reviews and an explicit Chair mailbox. `check-brand-council` owns the Codex input guide. `make-council` points compatible project councils there. The Chair and the two `council-rules` dispatch references scope named teammate routing to Claude. The README lists the entry point.
+
 - The generated overlays for other harnesses are left out: `plugin.yaml`, `__init__.py`, `hermes-mcp.yaml`, `package.json` and `HARNESS-NOTES.md`. Their generator (`harness_emit.py`) is not in this repository, they embed the version, and nothing in `skills/`, `agents/` or `scripts/` reads them.
 - `.provenance/` (a dated evidence tree) is left out; no skill cites it. This section cites the source SHA instead. The verbatim `README.md` still lists three `.provenance/` entries in its file table and names the overlays in its version history; those files are not shipped here.
 - `make-council` (step 9, Run modes, and both checker lines in `references/roster-and-chair-wiring.md`) and `make-critic` (step 7, Run modes), T-0900: when `harness` is not installed, the checker step dispatches an unnamed, fresh-context general sub-agent with a short check brief; self-review stays only for Project single-context mode. The `harness`-installed path is unchanged.
@@ -42,7 +44,7 @@ Repo-only files: this `AGENTS.md`, `CLAUDE.md`, `.codex-mcp.json` (above), and `
 | Procedures | `make-brand`, `make-brand-muse`, `make-brand-guidelines`, `make-brand-stack`, `make-critic`, `make-council`, `check-brand-orientation`, `check-brand-rubric`, `check-brand-council`, `file-brand`, `file-brand-corpus` |
 | Knowledge skills | `brand-methodology-rules`, `brand-rubrics`, `brand-corpus`, `brand-guidelines`, `council-rules`, `brand-strategy-facts`, `brand-identity-facts`, `brand-voice-facts`, `brand-advertising-facts` |
 | Agents (Claude Code only, `brand-design:<name>`) | `brand-writer` (`model: opus`), `brand-judge` (`model: fable`), `council-chair-agent`, `muse-agent`, `strategy-convener`, `design-convener`, `creative-convener`, `voice-convener` (`model: sonnet`) |
-| Scripts | 17 standard-library Python scripts in `scripts/`, each with a `selftest`; six more `.py` helpers ship as skill assets (`check-brand-council/assets/calibration/`, `make-brand-guidelines/assets/calibration/`, `file-brand-corpus/assets/corpus-reader/`) |
+| Scripts | 18 standard-library Python entry points in `scripts/`, each with a `selftest`; six more `.py` helpers ship as skill assets (`check-brand-council/assets/calibration/`, `make-brand-guidelines/assets/calibration/`, `file-brand-corpus/assets/corpus-reader/`) |
 | MCP | `brand-corpus`. Claude Code reads `.mcp.json`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/brand_corpus_mcp.py`, with the corpus discovered from the project (`CLAUDE_PROJECT_DIR` or the working directory, walking up to a `00-meta` manifest, also under `brand/`) and `BRAND_CORPUS_DIR` from the optional `userConfig.corpus_dir` as an override. Codex reads `.codex-mcp.json`: `python3 scripts/brand_corpus_mcp.py` from the plugin root, with `BRAND_CORPUS_DIR` from the environment. With no corpus found, the server still starts and its tools say what was searched |
 
 The 20 skills all set `user-invocable: true`. The `model:` lines in the agents are user decisions; keep them.
@@ -50,7 +52,7 @@ The 20 skills all set `user-invocable: true`. The `model:` lines in the agents a
 ## Host scope
 
 - Claude Code: skills, agents and the `brand-corpus` MCP.
-- Codex: skills through `skills: ./skills/` and the `brand-corpus` MCP through `.codex-mcp.json`. [V] Codex CLI 0.166.0 starts it from the installed plugin and it answers `tools/list` and a tool call (T-0903, evidence in [plugin compatibility](../../docs/references/plugin-compatibility.md)). To give it a corpus, set `BRAND_CORPUS_DIR` in the environment Codex starts from; Codex has no `userConfig` prompt, and project discovery does not apply there because `.codex-mcp.json` starts the server from the plugin root and passes no `CLAUDE_PROJECT_DIR` (inferred from the config, not observed). Codex has no brand-design agents.
+- Codex: skills through `skills: ./skills/` and the `brand-corpus` MCP through `.codex-mcp.json`. [V] Codex CLI 0.166.0 starts it from the installed plugin and it answers `tools/list` and a tool call (T-0903, evidence in [plugin compatibility](../../docs/references/plugin-compatibility.md)). To give it a corpus, set `BRAND_CORPUS_DIR` in the environment Codex starts from; Codex has no `userConfig` prompt, and project discovery does not apply there because `.codex-mcp.json` starts the server from the plugin root and passes no `CLAUDE_PROJECT_DIR` (inferred from the config, not observed). Codex has no registered brand-design agents. The council CLI reads the judge and Chair role bodies directly.
 - Skill bodies use `${CLAUDE_PLUGIN_ROOT}` for script paths and `$ARGUMENTS` for the invocation text. Claude Code expands both. Under Codex, literal pass-through of `${CLAUDE_PLUGIN_ROOT}` was observed in an MCP config (T-0901) and expansion in hooks (T-0901, T-0904); how Codex treats either token in a skill body is not observed. Each skill that uses either token carries a `**Codex host:**` line under its title saying what the token stands for, so it reads correctly either way, T-1086.
 
 ## Known limitation
@@ -69,7 +71,7 @@ The source names skills from plugins this marketplace does not ship, and the imp
 
 ## Checks
 
-From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, and the links inside `skills/`). Inside `plugins/brand-design`: `python3 -I scripts/<name>.py selftest` for each of the 17 scripts; `check.sh` runs no job for them.
+From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, and the links inside `skills/`). Inside `plugins/brand-design`: `python3 -I scripts/<name>.py selftest` for each of the 18 top-level scripts; `check.sh` runs no job for them.
 
 `python3 plugins/dev-tools/skills/author-cross-harness-plugins/scripts/validate_cross_harness.py plugins/brand-design` exits 1 with 48 expected errors, all Claude-only tokens: 34 `${CLAUDE_PLUGIN_ROOT}` and 14 `$ARGUMENTS` in shared `SKILL.md` files; 9 of the `${CLAUDE_PLUGIN_ROOT}` ones are in the `**Codex host:**` lines that explain it (T-1086). The Codex manifest reads `.codex-mcp.json`, which has no Claude-only token. A new finding of another kind is a regression.
 

@@ -25,13 +25,12 @@ configuration; the fan-out mechanics, severity taxonomy, 2-of-3 voting, synthesi
 two-phase model are `council-rules`' machinery, cited throughout rather than restated. Read
 `council-rules` first for the mechanism; this file states only what's brand-specific.
 
-**Phase 1 (blind) IS the orchestrator, host-side — no separate agent.** The fan-out below runs
-directly as this skill's own steps, never through an intermediate coordinating agent
-(`council-rules`' `references/blind-fanout-mechanics.md` states why: a further-nested dispatch
-completes to the ROOT session, not the dispatching agent, and can silently stall). Every phase-1
-dispatch below is an **unnamed, synchronous** `Agent`-tool call to `brand-judge`. **Phase 2
-(deliberation)**, when run, is delegated to `council-chair-agent` via ONE unnamed dispatch — the Chair, not a second orchestrator,
-per `council-rules`' `references/two-phase-model.md`.
+**Choose the host before dispatch.** The orchestrator runs phase 1 directly. One isolated
+Chair runs phase 2 when requested. In Codex read [the CLI collection protocol](references/codex.md)
+before convening. It implements the dispatches below for both phases, one critic and scoped
+votes. In Claude Code use unnamed synchronous `Agent` calls. The `Agent` syntax and
+unnamed-dispatch requirement below apply to Claude Code. The input, voting, retry and
+synthesis rules apply to both hosts.
 
 ## Parse the request
 
@@ -166,12 +165,13 @@ least two critics; name a sub-council or group") and stop before dispatching.
     (`brand-judge`) plus its deliberation-round output contract — an incomplete seal trips the
     Chair's missing-field stop branch (`agents/council-chair-agent.md`), so nothing on this list
     trims. The Chair internally fans `brand-judge` back out (unnamed, same-turn) per critic, collects
-    through a channel that returns to it — never a named dispatch (`council-rules`'
+    through a channel that returns to it (`council-rules`'
     `references/two-phase-model.md`) — and returns ONE roll-up.
 11. **Fold the roll-up into synthesis.** The Chair's roll-up (revisions with stated cause, joint
     findings, unresolved cross-examinations, any UNMEASURED slots) is additional synthesis input —
     re-run B-S1–B-S5 (below) against the COMBINED phase-1 + phase-2 material, never phase-1 alone
-    once deliberation ran. A joint finding the Chair's roll-up reports becomes its own row in the
+    once deliberation ran. Keep unilateral proposals unconfirmed. Only a joint finding with
+    matching proposals from both critics becomes its own row in the
     per-critic findings output (attributed to both proposing critics); a revised severity with
     stated cause supersedes that finding's phase-1 severity in the synthesis, with the revision
     and its cause both stated, never silently swapped.
@@ -204,10 +204,13 @@ earns a clean pass (citing the standard it meets).
 
 ## Run modes
 
+**Full in Codex** uses the [CLI protocol](references/codex.md). Select the disclosed
+single-context mode before dispatch if isolated CLI sessions are unavailable.
+
 **Full** (Claude Code / Cowork) — the whole procedure above: phase 1's `Agent`-tool fan-out to
 `brand-judge`, and — on `--deliberate` — phase 2's dispatch to `council-chair-agent`, which itself
-fans `brand-judge` back out for the deliberation round. **Project single-context** — no `Agent`
-tool reachable: both phases run as **sequential persona simulation** (`council-rules`'
+fans `brand-judge` back out for the deliberation round. **Project single-context** — no isolated
+transport available: both phases run as **sequential persona simulation** (`council-rules`'
 `references/two-phase-model.md`) — the model embodies each critic in turn, in-context, never
 letting an earlier persona's read leak into a later one's. On `--deliberate` at this rung, the
 Chair is an in-context role, not a dispatched agent — the model narrates routing/collection/roll-up
@@ -250,7 +253,7 @@ One-critic mode is done when its one report is relayed verbatim (or UNMEASURED) 
 panel with 0 or 1 valid reports, when step 5's terminal output is given. Otherwise, done when every
 selected critic's typed verdict was collected (or UNMEASURED), every contested severity finding was
 resolved 2-of-3 or logged hung, and B-S1–B-S5 ran against the actual collected findings (including
-phase-2 material when `--deliberate` ran). Never: a critic dispatched named instead of unnamed, a
+phase-2 material when `--deliberate` ran). Never: a critic routed through a root-only return channel, a
 malformed return hand-patched instead of re-dispatched or flagged UNMEASURED, a contested finding
 resolved by guess instead of a third verdict, a verdict on fewer than two valid reports, or the
 council run without corpus context.

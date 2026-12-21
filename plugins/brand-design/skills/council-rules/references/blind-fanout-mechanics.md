@@ -1,6 +1,13 @@
 # Blind fan-out mechanics
 
-## The dispatch shape: unnamed, synchronous, inlined
+## The dispatch shape by host
+
+Use concurrent, isolated critics and collect each reply in the dispatching context.
+In Codex the host can pipe complete prompts to fresh CLI processes and collect the
+verbatim final messages. The brand procedure describes the [Codex protocol](../../check-brand-council/references/codex.md).
+A local slot ID associates each request with its reply.
+
+### Claude Code
 
 Every critic dispatch in the blind phase is an **unnamed** `Agent`-tool call to the domain's
 critic-shell agent (brand's is `brand-judge`) — no `name:` field. A named (teammate-mode) dispatch
@@ -10,6 +17,8 @@ structurally never arrives (`teamwork:fleet-rules` orchestration-rubric-a2, A2-R
 mechanical fact `teamwork:dispatch-ticket`'s own no-nested-wait section documents for build
 dispatches). An unnamed dispatch has no such failure mode: its own synchronous tool-result IS the
 return value the orchestrating procedure reads directly, in the same turn.
+
+## Inputs on both hosts
 
 The sealed prompt for each dispatch carries, inlined — never a path the critic reads itself:
 

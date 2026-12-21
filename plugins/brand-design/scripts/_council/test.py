@@ -1,0 +1,306 @@
+"""Offline regression tests for the Codex council. Live model calls are replaced by a local stub."""
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from council_codex import blind, blind_messages, check_retry, dispatch, prepare, run, validate
+
+
+def participant(handle, finding):
+    return dict(persona=f"Private lens for {handle}", panel="design", role="member",
+                report=f"""Critic: {handle} · Artifact: sample
+| # | Finding | Evidence | Severity |
+|---|---|---|---|
+| 1 | {finding} | line 2 | Major |
+Verdict: Private verdict for {handle}.""")
+
+
+class Preparation(unittest.TestCase):
+    def setUp(self):
+        self.people = {"ink": participant("ink", "Missing title"),
+                       "scale": participant("scale", "Low contrast")}
+        self.packet = dict(artifact="Sample text", label="sample", context="Shared context",
+                           participants=self.people)
+
+    def test_separation(self):
+        sealed, messages = prepare(self.packet, "Judge instructions")
+        self.assertEqual(set(messages), {"s01", "s02"})
+        claims = sealed["anonymous_claims"]
+        self.assertNotRegex(claims, r"(?i)\b(ink|scale)\b")
+        self.assertEqual(len({row.split()[0] for row in claims.splitlines()}), 2)
+        for handle, peer in (("ink", "scale"), ("scale", "ink")):
+            person = sealed["participants_by_handle"][handle]
+            for key in ("persona", "role", "panel"):
+                self.assertEqual(person[key], self.people[handle][key])
+            own, = person["own"]
+            self.assertRegex(own, r"^F\d{3} \| ")
+            self.assertIn(own, claims.splitlines())
+            self.assertIn(own.split(" | ", 1)[1], self.people[handle]["report"])
+            message, = (m for m in messages.values() if person["persona"] in m)
+            for part in ("Judge instructions", self.packet["artifact"], self.packet["context"], claims):
+                self.assertIn(part, message)
+            self.assertNotIn(self.people[peer]["persona"], message)
+            self.assertNotIn("Private verdict", message)
+            self.assertEqual(message.count(own), 2)
+            self.assertEqual(message.count(sealed["participants_by_handle"][peer]["own"][0]), 1)
+
+    def test_only_the_owner_can_revise_a_severity(self):
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        claim = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
+        change = "Major → Minor because the heading repeats"
+        validate(response("ink", change, claim), "ink", sealed)
+        with self.assertRaises(ValueError):
+            validate(response("scale", change, claim), "scale", sealed)
+
+    def test_severity_annotations_and_conflicting_revisions(self):
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        claim = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
+        for value in ("Major unchanged", "Unchanged: Major", "unchanged (Major)"):
+            validate(response("ink", value, claim), "ink", sealed)
+        first = response("ink", "Major -> Minor because the title repeats", claim)
+        second = response("ink", "Major -> Critical because the whole page is blank", claim)
+        with self.assertRaises(ValueError):
+            validate(first.split("Joint finding")[0] + second.splitlines()[3] +
+                     "\nJoint finding proposed: none", "ink", sealed)
+        for bad in ("Major -> Minor", "unchanged Major -> Minor", "Noise -> Major because evidence"):
+            with self.assertRaises(ValueError):
+                validate(response("ink", bad, claim), "ink", sealed)
+
+    def test_blind_table_cannot_silently_lose_rows(self):
+        lines = self.people["ink"]["report"].splitlines()
+        for altered in (lines[:1] + [lines[3]] * 3 + lines[-1:], lines[:-1] + ["Verdict:"]):
+            self.people["ink"]["report"] = "\n".join(altered)
+            with self.assertRaises(ValueError):
+                prepare(self.packet, "Judge instructions")
+
+    def test_retry_only_failures(self):
+        first = {"s01": {"status": "ok"}, "s02": {"status": "invalid severity change"}}
+        check_retry(first, ["s02"])
+        for wrong in ([], ["s01"], ["s01", "s02"]):
+            with self.assertRaises(ValueError):
+                check_retry(first, wrong)
+        with self.assertRaises(ValueError):
+            check_retry({"s02": {"status": "ok"}}, ["s02"])
+
+    def test_missing_persona(self):
+        del self.people["ink"]["persona"]
+        with self.assertRaises(ValueError):
+            prepare(self.packet, "Judge instructions")
+
+    def test_handle_leak(self):
+        self.people["ink"] = participant("ink", "As SCALE noted")
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        claims = sealed["anonymous_claims"]
+        self.assertNotRegex(claims, r"(?i)\bscale\b")
+        self.assertRegex(claims, r"As .+ noted")
+
+
+def response(handle, change, claim="F001"):
+    return f"""Critic: {handle} · Deliberation round
+| Finding | Response type | Evidence | Severity |
+|---|---|---|---|
+| {claim} | defend | line 2 | {change} |
+Joint finding proposed: none"""
+
+
+class Mailbox(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cwd = Path(tmp.name)
+        shutil.copyfile(Path(__file__).with_name("panel.py"), self.cwd / "panel.py")
+        self.write("roster.json", {"s01": "ink", "s02": "scale"})
+        self.change = "Major → Minor because the heading repeats"
+        self.first = response("ink", self.change)
+        self.bad = dict(status="bad columns", text="malformed")
+        self.panel("start")
+        self.write("start.reply", {"s01": dict(status="ok", text=self.first), "s02": self.bad})
+
+    def write(self, name, data):
+        (self.cwd / name).write_text(json.dumps(data), encoding="utf-8")
+
+    def panel(self, *args, reject=False):
+        run = subprocess.run([sys.executable, "panel.py", *args], cwd=self.cwd, timeout=5,
+                             capture_output=True, encoding="utf-8")
+        self.assertEqual(run.returncode, 1 if reject else 0, (args, run.stdout, run.stderr))
+        if reject:
+            self.assertTrue(run.stderr.startswith("panel:"), run.stderr)
+        return run.stdout
+
+    def test_retry_and_rollup(self):
+        second = response("scale", "unchanged")
+        self.panel("start", reject=True)
+        self.assertEqual(json.loads((self.cwd / "start.request").read_text()), ["s01", "s02"])
+        collected = self.panel("collect")
+        self.assertIn("s01 ink ok", collected)
+        self.assertIn("s02 scale bad columns", collected)
+        self.assertIn(self.first, self.panel("show", "s01"))
+        self.assertIn("malformed", self.panel("show", "s02"))
+        self.panel("retry", "s99", reject=True)
+        self.panel("retry", "s02", "s02", reject=True)
+        self.panel("retry", "s02")
+        self.assertEqual(json.loads((self.cwd / "retry.request").read_text()), ["s02"])
+        self.write("retry.reply", {"s02": dict(status="ok", text=second)})
+        self.assertIn("s02 scale ok", self.panel("collect", "retry"))
+        self.assertIn(second, self.panel("show", "s02"))
+        self.panel("retry", "s02", reject=True)
+        self.write("notes.json", dict(unresolved="none", unmeasured=[]))
+        self.panel("rollup")
+        self.assertEqual((self.cwd / "chair.md").read_text(encoding="utf-8"), f"""# Chair roll-up — deliberation round
+
+| Critic | Response to finding(s) | Severity changes and causes | Joint finding proposed? |
+|---|---|---|---|
+| ink | [Full response](#s01) | {self.change} | none |
+| scale | [Full response](#s02) | See response | none |
+
+Unresolved cross-examinations: none
+
+Slots UNMEASURED: none
+
+## s01
+
+{self.first}
+
+## s02
+
+{second}
+""")
+
+    def test_failed_retry(self):
+        self.panel("retry", "s02")
+        self.write("retry.reply", {"s02": self.bad})
+        self.panel("retry", "s02", reject=True)
+        self.write("notes.json", dict(unresolved="none", unmeasured=[]))
+        self.panel("rollup", reject=True)
+        self.write("notes.json", dict(unresolved="none", unmeasured=["s02"]))
+        self.panel("rollup")
+        report = (self.cwd / "chair.md").read_text(encoding="utf-8")
+        self.assertIn("| scale | UNMEASURED |", report)
+        self.assertIn("Slots UNMEASURED: scale", report)
+        self.assertIn(self.first, report)
+        self.assertNotIn("malformed", report)
+
+
+class Host(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        roles = self.root / "agents"
+        roles.mkdir()
+        for name in ("brand-judge", "council-chair-agent"):
+            (roles / (name + ".md")).write_text("Synthetic role")
+        self.packet = dict(artifact="sample", label="sample", context="Shared context",
+                           participants={"ink": participant("ink", "Missing title"),
+                                         "scale": participant("scale", "Low contrast")})
+        self.scenario = "normal"
+        stub_cli = [sys.executable, "-I", str(Path(__file__).resolve()), "--stub"]
+        cli = patch("council_codex.command", lambda mode: [*stub_cli, mode, self.scenario])
+        cli.start()
+        self.addCleanup(cli.stop)
+
+    def test_large_blind_exchange(self):
+        self.packet["context"] = "UTF-8 sample • " * 6000
+        for person in self.packet["participants"].values():
+            del person["report"]
+        prompts = blind_messages(self.packet, "Synthetic role")
+        for text in prompts.values():
+            self.assertIn(self.packet["context"], text)
+            self.assertNotIn("Private verdict", text)
+            self.assertNotIn("Anonymous phase-one claims", text)
+        blind(self.packet, self.root, self.root)
+        attempts = json.loads((self.root / "attempts.json").read_text())
+        self.assertEqual(list(attempts), ["start"])
+        for slot, row in attempts["start"].items():
+            # The stub computes its digest on the receiving side of stdin.
+            expected = hashlib.sha256(prompts[slot].encode()).hexdigest()
+            self.assertEqual(row["sha256"], expected)
+            self.assertIn(expected, row["text"])
+        reports = json.loads((self.root / "blind.json").read_text())
+        self.assertFalse(reports["unmeasured"])
+        self.assertEqual(len(prepare(reports, "Synthetic role")[1]), 2)
+
+    def test_scoped_vote(self):
+        self.packet["focus"] = "Read line two only"
+        with self.assertRaises(ValueError):
+            blind_messages(self.packet, "Role")
+        del self.packet["participants"]["scale"]
+        with self.assertRaises(ValueError):
+            blind_messages(self.packet, "Role")  # still carries a prior report
+        del self.packet["participants"]["ink"]["report"]
+        prompt, = blind_messages(self.packet, "Role").values()
+        self.assertIn("Read line two only", prompt)
+
+    def test_advisor_cannot_supply_quorum(self):
+        self.packet["participants"]["ink"]["role"] = "advisor"
+        with self.assertRaises(ValueError):
+            prepare(self.packet, "Role")
+
+    def test_full_exchange(self):
+        run(self.packet, self.root, self.root)
+        report = (self.root / "chair.md").read_text(encoding="utf-8")
+        self.assertEqual(report.count(response("ink", "unchanged")), 1)
+        self.assertNotIn("malformed", report)
+        self.assertIn("Slots UNMEASURED: scale", report)
+        self.assertEqual(len(list(self.root.glob("retry-*.jsonl"))), 1)
+
+    def test_chair_replacement_reuses_completed_batches(self):
+        self.scenario = "alter-first"
+        with patch("council_codex.dispatch", wraps=dispatch) as calls:
+            run(self.packet, self.root, self.root)
+        self.assertEqual(calls.call_count, 2)
+        self.assertTrue((self.root / "replacement.jsonl").exists())
+        self.assertNotIn("tampered", (self.root / "chair.md").read_text())
+
+    def test_second_bad_chair_fails_closed(self):
+        self.scenario = "alter-both"
+        with self.assertRaisesRegex(ValueError, "phase two UNMEASURED"):
+            run(self.packet, self.root, self.root)
+        self.assertFalse((self.root / "chair.md").exists())
+
+
+def stub(mode, scenario):
+    def panel(*args):
+        subprocess.run([sys.executable, "panel.py", *args], check=True, stdout=subprocess.DEVNULL)
+
+    data = sys.stdin.buffer.read()
+    prompt = data.decode()
+    print(json.dumps(dict(type="thread.started", thread_id=str(uuid.uuid4()))))
+    if mode == "workspace-write":
+        panel("start")
+        panel("collect")
+        panel("retry", "s02")
+        panel("collect", "retry")
+        Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=["s02"])))
+        panel("rollup")
+        if scenario == "alter-both" or (scenario == "alter-first" and Path.cwd().name == "chair"):
+            Path("chair.md").write_text("tampered")
+    else:
+        if mode != "read-only" or list(Path.cwd().iterdir()):
+            raise ValueError("judge requires an empty workspace and read-only session")
+        if ("Private lens for ink" in prompt) == ("Private lens for scale" in prompt):
+            raise ValueError("expected one persona")
+        if "Blind phase only" in prompt:
+            handle = "ink" if "Private lens for ink" in prompt else "scale"
+            text = participant(handle, hashlib.sha256(data).hexdigest())["report"]
+        else:
+            # The second critic fails twice. Only the first belongs in the report.
+            text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged")
+        print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text=text))))
+    print(json.dumps(dict(type="turn.completed")))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--stub"]:
+        stub(sys.argv[2], sys.argv[3])
+    else:
+        unittest.main()
