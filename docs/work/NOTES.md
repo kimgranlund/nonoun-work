@@ -1718,3 +1718,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plan checks all green: grep for the three CRLF names found them, reconcile.test.mjs 14 of 14 pass, `git diff --check` exit 0.
 - note: Firefox 1 px allowance is justified: the unchanged tree at 5bbe038eb already fails "a long answer is as tall as its text" in Firefox with "edited height"; with the allowance a box set to scrollHeight-1 still fails that case (saw: clipped) and five more, because every other step still requires need <= height exactly.
 - note: own breaks (chromium, scratch copy) all caught: draft-restore lf removed gives BAD "wrong from an older draft" in CRLF editor; holds() removed from the first-mention test gives BAD "still asks for the first mention" in CRLF refs; holds comparing lf(value) to raw text gives BAD in CRLF refs and CRLF completion; addFirst without lf gives BAD in CRLF refs. Two mutants survived, see the next lines.
+
+## T-1247: fill-worksheet: Wrap long record titles on narrow screens (2026-12-21)
+
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:803 the `word` parameter of `head` is never passed or read; harmless dead code.

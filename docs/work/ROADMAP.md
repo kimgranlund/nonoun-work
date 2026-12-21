@@ -6,20 +6,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1246 | [1246-worksheet-index-title-visibility](https://github.com/kimgranlund/nonoun-work/issues/585) | fill-worksheet: Keep index titles visible on hover and focus | bug | L2 | P2 | none | 🟡 claimed |
-| T-1247 | [1247-worksheet-wrap-record-heading](https://github.com/kimgranlund/nonoun-work/issues/586) | fill-worksheet: Wrap long record titles on narrow screens | bug | L1 | P3 | none | 🟡 claimed |
 
-Closed: 1206 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1207 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1246 fill-worksheet: Keep index titles visible on hover and focus (1246-worksheet-index-title-visibility), claimed by nonoun-author 2026-12-21
-  - T-1247 fill-worksheet: Wrap long record titles on narrow screens (1247-worksheet-wrap-record-heading), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1206
+- done: 1207
 - dropped: 31
 
 ## Open follow-ups

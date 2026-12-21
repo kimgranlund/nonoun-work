@@ -3,14 +3,12 @@ id: T-1247
 issue: 586
 title: "fill-worksheet: Wrap long record titles on narrow screens"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1247-t1247
-worktree: ../nonoun-work.worktrees/T-1247-t1247
 from: T-1244
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
@@ -85,3 +83,12 @@ Run from the repository root with `PW` set to a local Playwright project with Ch
 
 ## Constraints
 Keep verification local with synthetic records and the existing clipboard stub. Use distinct named cases in `scripts/check.mjs` and preserve the other follow-ups’ cases when integrating. No release or external account is required.
+
+## Outcome
+
+2026-12-21 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: d00936b083a7
+- Changed: see commits
+- Commits: bf3a550 T-1247: a long word in the selected record's heading wraps (#586)
+- Check: 1 #581 long word heading wraps at 360 px in all three engines, with controls: pass
+- Check: 2 #581 flat demo and 1440 px by-item case unchanged: pass
+- Follow-up: note: plugins/design/skills/fill-worksheet/scripts/check.mjs:803 the word... -> notes.md
