@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `dev-tools`: the two `app-as-cli` proofs keep their own contracts. In `stale_target_proof.py` a completing write compares the live revision with the one captured at its dispatch, so an older write released after a newer one is `stale_target` and changes nothing; `recording_proof.py` saves fixed error text per operation and error category instead of scrubbing the exception, so one- and two-character inputs no longer reach the script, diagnostics or crash report (T-1220, #482, #483).
+
 ## [1.0.73] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
