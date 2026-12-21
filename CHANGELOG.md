@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- `brand-design`: `brand-advertising-facts` and `brand-voice-facts` show `[inferred]` worked examples for judging a silent opening (editor handles against a visible browser selection, with a positive control) and a product promise against live, candidate and updated release notes plus a companion importer; `make-brand-stack` shows a visible `Sources:` line per tier and a worked example with one locator for Root, three for Expression and a missing Product with no invented citation (T-1226, #461, #462, #463).
+
 ## [1.0.75] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-75.md](docs/reports/2026-12-20-release-1-0-75.md)

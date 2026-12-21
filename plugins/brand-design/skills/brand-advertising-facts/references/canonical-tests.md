@@ -38,3 +38,25 @@ Each test is [verified] as a specific, repeatable prompt drawn from a persona fi
 scan) both look for the SAME missing thing — a real, low-cost creative act embedded in what the
 brand does rather than only in what it says — from adjacent angles; a work item failing both
 usually has one root cause, not two.
+
+## Worked example: the combined first-frame check
+
+[inferred] Not one of the 12 attributed tests above. It adds the step test 2 stops short of: after
+covering each half alone, uncover both at the intended crop and record what a first-time viewer
+would infer, using only the first frame (no narration, no later frames). Record the likely app, the
+likely action and the likely stage, each with the cue that led to it. The pairs below are fictional
+and make no claim about measured audience recognition; they show how a reader would read, not how
+a measured audience did.
+
+The headline in every pair is **"Select the total in your browser"**, paired with a still of a
+poster opening.
+
+| Pair | Image | Likely app, action, stage, with the cue | Ruling |
+| --- | --- | --- | --- |
+| A | A finished poster in a design editor, selection handles on the total | App: the design editor (window chrome, handles). Action: editing the total (handles mean the object is being changed). Stage: the finished result, so the work is already done. | Fails. The line says to select in a browser, the image shows editing in an editor. They do not express the same thought. |
+| B | A web page with the total visibly highlighted by a browser selection | App: the browser (address bar, page chrome). Action: selecting the total (highlight on page text). Stage: the start, with the source still on the page. | Passes. Line and image agree. |
+| C | The same finished editor view as A, headline changed to **"Edit the total in your design file."** | App: the design editor. Action: editing the total (handles). Stage: working in a file. | Passes. Positive control: the editor image is unchanged, so the cue that changed the reading is the line. |
+
+Pair A against pair B shows which cue moves the reading: with the same line, handles on a finished
+result in an editor point to editing an outcome, while a browser selection points to starting from
+the page. Pair A against pair C holds the image fixed and changes only the line.
