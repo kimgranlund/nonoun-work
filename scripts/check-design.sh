@@ -69,6 +69,7 @@ wireframe-review|.|node scripts/check-implementation-ownership.mjs
 wireframe-review|.|node scripts/check-review-patterns.mjs
 component-variants|.|node scripts/check-build.mjs
 ship-digest|.|node scripts/check.mjs
+make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @repo|.|bash scripts/test-design-browser.sh
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check
 @digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check'

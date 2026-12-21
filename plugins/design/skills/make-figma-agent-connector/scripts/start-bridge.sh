@@ -6,8 +6,12 @@
 # Env: FIGMA_BRIDGE_DIR (default <git root>/tools/figma-bridge), FIGMA_BRIDGE_PORT (8934),
 #      FIGMA_BRIDGE_TOKEN (pins the token across restarts), FIGMA_BRIDGE_TUNNEL_DOMAIN
 #      (a reserved ngrok domain; without it the hostname changes on every tunnel restart).
-# Exit: 0 ready; 2 ngrok account/authtoken not configured; 3 bridge dir/tooling missing;
-#       4 server or tunnel did not come up within the wait window.
+# Exit: 0 ready
+#       2 ngrok says it has no authtoken: the account step is the human's
+#       3 a prerequisite is missing or unusable: bridge dir, a tool, or an ngrok configuration that fails its check
+#       4 the server or tunnel did not come up, or the tunnel is not the requested one
+#       5 preparation failed: TLS certificates (npm run setup-tls) or dependencies (npm ci)
+# Every nonzero exit prints its reason on stderr and no connector values. 2, 3 and 5 happen before any launch.
 set -euo pipefail
 
 PORT="${FIGMA_BRIDGE_PORT:-8934}"
@@ -19,6 +23,7 @@ TUNNEL_LOG="$STATE/tunnel.log"
 fail() { echo "start-bridge: $2" >&2; exit "$1"; }
 # Run a long-lived process in its own session (setsid), fully detached from this script.
 detach() { perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die "exec: $!"' -- "$@" & }
+said() { printf '%s\n' "$CHECK" | LC_ALL=C grep -Ei "$1" >/dev/null; }
 
 # 1. Locate the bridge.
 if [ -z "${FIGMA_BRIDGE_DIR:-}" ]; then
@@ -29,8 +34,14 @@ fi
 command -v node >/dev/null || fail 3 "node is not on PATH"
 command -v ngrok >/dev/null || fail 3 "ngrok is not on PATH (brew install ngrok)"
 
-# 2. ngrok account: a human step, never scripted around.
-if ! ngrok config check >/dev/null 2>&1; then
+# 2. ngrok account: a human step, never scripted around. The check's own output can quote the configuration, so it
+# is matched here and never printed. Only an explicit missing-token message means signup; a syntax, permission or
+# unknown failure leaves the account status unknown.
+if ! CHECK="$(ngrok config check 2>&1)"; then
+  if ! said 'ERR_NGROK_4018|(no|missing) authtoken|authtoken( is| was)? (missing|required|not (set|found|configured))' ||
+    said 'syntax|pars(e|ing)|yaml:|permission|denied'; then
+    fail 3 "ngrok could not validate its configuration, so the account status is unknown. Run 'ngrok config check' in your own terminal, fix the file it names, then re-run (its output is not shown here because it can hold credentials)"
+  fi
   cat >&2 <<'MSG'
 start-bridge: ngrok has no authtoken configured. One-time human step:
   1. Sign up at https://dashboard.ngrok.com/signup (free tier is enough).
@@ -41,17 +52,28 @@ MSG
   exit 2
 fi
 
-# 3. TLS certs (mkcert) and dependencies.
-if [ ! -f "$FIGMA_BRIDGE_DIR/certs/cert.pem" ] || [ ! -f "$FIGMA_BRIDGE_DIR/certs/key.pem" ]; then
+# 3. TLS certs (mkcert) and dependencies. npm is needed only to prepare or to start a server, never for reuse.
+CERTS="" DEPS="" SERVER=""
+[ -f "$FIGMA_BRIDGE_DIR/certs/cert.pem" ] && [ -f "$FIGMA_BRIDGE_DIR/certs/key.pem" ] && CERTS=1
+[ -d "$FIGMA_BRIDGE_DIR/node_modules" ] && DEPS=1
+lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && SERVER=1
+if [ -z "$CERTS" ] || [ -z "$DEPS" ] || [ -z "$SERVER" ]; then
+  command -v npm >/dev/null || fail 3 "npm is not on PATH (it ships with Node.js; reinstall Node.js or fix PATH), needed to prepare or start the bridge"
+fi
+if [ -z "$CERTS" ]; then
   command -v mkcert >/dev/null || fail 3 "mkcert is not on PATH (brew install mkcert), needed to issue certs"
   echo "start-bridge: issuing mkcert certs..."
-  (cd "$FIGMA_BRIDGE_DIR" && npm run --silent setup-tls)
+  (cd "$FIGMA_BRIDGE_DIR" && npm run --silent setup-tls) ||
+    fail 5 "TLS certificate setup failed; run 'npm run setup-tls' in $FIGMA_BRIDGE_DIR to see the error, fix it, then re-run"
 fi
-[ -d "$FIGMA_BRIDGE_DIR/node_modules" ] || (cd "$FIGMA_BRIDGE_DIR" && npm ci --silent)
+if [ -z "$DEPS" ]; then
+  (cd "$FIGMA_BRIDGE_DIR" && npm ci --silent) ||
+    fail 5 "dependency install failed; run 'npm ci' in $FIGMA_BRIDGE_DIR to see the error, fix it, then re-run"
+fi
 
 # 4. Server: reuse if the port is bound, else start and wait for the AUTH TOKEN line.
 TOKEN=""
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+if [ -n "$SERVER" ]; then
   echo "start-bridge: bridge already listening on 127.0.0.1:$PORT, reusing it"
   TOKEN="${FIGMA_BRIDGE_TOKEN:-$(grep -o 'AUTH TOKEN (required on every request): [0-9a-f]*' "$SERVER_LOG" 2>/dev/null | tail -1 | awk '{print $NF}' || true)}"
   [ -n "$TOKEN" ] || fail 4 "server is up but its token is not recoverable from $SERVER_LOG; stop it and re-run, or set FIGMA_BRIDGE_TOKEN"
@@ -72,32 +94,46 @@ fi
 
 # 5. Tunnel: reuse an ngrok tunnel already forwarding to this port, else start one.
 API="http://127.0.0.1:4040/api/tunnels"
-# The public_url of the tunnel whose OWN addr is this port (a real JSON parse: a second,
-# unrelated ngrok tunnel must never have its URL handed to Figma as this bridge's).
+DOMAIN="${FIGMA_BRIDGE_TUNNEL_DOMAIN:-}"
+# One read of the tunnel list, one answer: "url <https origin>" for the tunnel whose OWN addr is this port and whose
+# host is the requested domain (any host when none is requested), "other <host>" when this port is only forwarded
+# under another host, nothing when it is not forwarded. A real JSON and URL parse: a second, unrelated ngrok tunnel
+# must never have its URL handed to Figma as this bridge's. Callers keep the answer; a second read could differ.
 find_url() {
   curl -s --max-time 5 "$API" 2>/dev/null | node -e '
+    const [port,domain]=process.argv.slice(1);
     let d=""; process.stdin.on("data",c=>d+=c).on("end",()=>{
-      try { const t=(JSON.parse(d).tunnels||[]).find(t=>t.proto==="https"&&t.config&&t.config.addr==="https://127.0.0.1:"+process.argv[1]);
-            if(t) process.stdout.write(t.public_url); } catch(e){} });' "$PORT"
+      let list=[]; try { list=JSON.parse(d).tunnels||[]; } catch(e){}
+      const urls=list.filter(t=>t.config&&t.config.addr==="https://127.0.0.1:"+port)
+        .map(t=>{ try { return new URL(t.public_url); } catch(e){ return null; } }).filter(u=>u&&u.protocol==="https:");
+      const hit=urls.find(u=>!domain||u.hostname===domain.toLowerCase());
+      if(hit) process.stdout.write("url "+hit.origin); else if(urls[0]) process.stdout.write("other "+urls[0].hostname); });' "$PORT" "$DOMAIN" || true
 }
-addr_ok() { [ -n "$(find_url)" ]; }
-URL=""
-if addr_ok; then
-  URL="$(find_url)"
-  echo "start-bridge: ngrok tunnel already forwarding to :$PORT, reusing it"
-else
-  : > "$TUNNEL_LOG"
-  if [ -n "${FIGMA_BRIDGE_TUNNEL_DOMAIN:-}" ]; then
-    detach ngrok http --domain="$FIGMA_BRIDGE_TUNNEL_DOMAIN" "https://127.0.0.1:$PORT" --verify-upstream-tls=false --log=stdout <"/dev/null" >"$TUNNEL_LOG" 2>&1
-  else
-    detach ngrok http "https://127.0.0.1:$PORT" --verify-upstream-tls=false --log=stdout <"/dev/null" >"$TUNNEL_LOG" 2>&1
-  fi
-  for _ in $(seq 1 40); do
-    if addr_ok; then URL="$(find_url)"; [ -n "$URL" ] && break; fi
-    sleep 0.5
-  done
-  [ -n "$URL" ] || fail 4 "ngrok reported no tunnel within 20s, see $TUNNEL_LOG"
-fi
+mismatch() { fail 4 "the ngrok tunnel to :$PORT is ${FOUND#other }, not the requested $DOMAIN; stop that tunnel and re-run, or re-run without the domain to use it"; }
+FOUND="$(find_url)"
+case $FOUND in
+  "url "*) echo "start-bridge: ngrok tunnel already forwarding to :$PORT, reusing it" ;;
+  # A second agent would serve its list on another API port, where this script cannot see it: start nothing.
+  "other "*) mismatch ;;
+  *)
+    : > "$TUNNEL_LOG"
+    if [ -n "$DOMAIN" ]; then
+      detach ngrok http --domain="$DOMAIN" "https://127.0.0.1:$PORT" --verify-upstream-tls=false --log=stdout <"/dev/null" >"$TUNNEL_LOG" 2>&1
+    else
+      detach ngrok http "https://127.0.0.1:$PORT" --verify-upstream-tls=false --log=stdout <"/dev/null" >"$TUNNEL_LOG" 2>&1
+    fi
+    for _ in $(seq 1 40); do
+      FOUND="$(find_url)"
+      case $FOUND in "url "*) break ;; esac
+      sleep 0.5
+    done
+    case $FOUND in
+      "url "*) ;;
+      "other "*) mismatch ;;
+      *) fail 4 "ngrok reported no matching tunnel to :$PORT within 20s, see $TUNNEL_LOG" ;;
+    esac ;;
+esac
+URL="${FOUND#url }"
 
 # 6. Prove the path: tunnel -> bridge -> auth. Unauthenticated /mcp must be 401.
 CODE="$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$URL/mcp" -H 'content-type: application/json' -d '{}' || echo 000)"
@@ -114,5 +150,5 @@ Header value:        Bearer $TOKEN
 Monitor({ ws: { url: "wss://127.0.0.1:$PORT/events", protocols: ["bridge-token.$TOKEN"] } })
 
 Logs: $SERVER_LOG, $TUNNEL_LOG
-$( [ -z "${FIGMA_BRIDGE_TUNNEL_DOMAIN:-}" ] && echo "Note: unreserved ngrok hostname; a tunnel restart changes the URL and Figma's connector must be recreated (set FIGMA_BRIDGE_TUNNEL_DOMAIN to a reserved domain to avoid this)." )
+$( [ -z "$DOMAIN" ] && echo "Note: unreserved ngrok hostname; a tunnel restart changes the URL and Figma's connector must be recreated (set FIGMA_BRIDGE_TUNNEL_DOMAIN to a reserved domain to avoid this)." )
 OUT

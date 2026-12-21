@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Fixed
+
+- `make-figma-agent-connector`: it starts only in a session that can hold the live feed, and reports what it verified. The skill checks for a WebSocket `Monitor` in the current session before any setup and calls only an open feed there connected. `start-bridge.sh` picks the tunnel by upstream and requested host from one read and refuses another host with exit 4; keeps exit 2 and the signup steps for an explicit missing authtoken, with exit 3 for any other failed configuration check; checks npm before the steps that need it; and names a failed `npm ci` or `setup-tls` with the new exit 5. `scripts/bridge.test.mjs` checks it all offline and is a row of `scripts/check-design.sh` (T-1201, #536, #442, #443, #444, #445).
+
 ## [0.16.0] - 2026-12-19
 
 ### Added
