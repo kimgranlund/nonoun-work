@@ -1644,3 +1644,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1234: bug: sdlc: /open-questions looks for role results in the task folder (2026-12-20)
 
 - fix-now: plugins/sdlc/skills/open-questions/SKILL.md:22 says to drop `--scope` with no task dir, but line 10 says empty means the current task; the unscoped sweep listed a second open task in my fixture, so items from other tasks can enter the round. Pass the current task's dir as the scope instead.
+
+## T-1232: bug: sdlc: the loop lint flags a prompt for naming a role (2026-12-20)
+
+- note: plugins/sdlc/scripts/plan_check.py:253 `<role>` is read as the six role names, so `subagent job listings` and `lane job listings` stay flagged as on the base; the handoff does not define `<role>`, and I accept this reading because the code and docs list sub-agents apart from roles.
