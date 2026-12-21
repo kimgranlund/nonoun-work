@@ -1540,3 +1540,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: other checks run by me: `python3 scripts/check-packaging.py` PASS, `git diff --check` clean, 0 added lines containing an em dash.
 - note: `plugins/context/skills/council-system/references/protocol.md` isolated-retry last bullet, "do not count it as a problem named on its own under convergent failures", is hard to parse; consider rewording.
 - note: not verified: whether a model follows the new guidance, and real host isolation on a retry; the replay is a local text-reading stub.
+
+## T-1197: design: G2 Keep worksheet answers consistent from field selection through approval (2026-12-20)
+
+- note: `redck.py deviations` printed nothing, so no red-checkpoint deviation applies.
+- note: `plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19` documents that a field re-asked under the same ids and texts still matches (the paste has no label or revision); SKILL.md tells the reader to raise the round.

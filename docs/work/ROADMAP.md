@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1196 | [1196-sweep-g1-ship-digest](https://github.com/kimgranlund/nonoun-work/issues/531) | design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild | bug | L2 | P2 | none | 🟡 claimed |
-| T-1197 | [1197-sweep-g2-fill-worksheet](https://github.com/kimgranlund/nonoun-work/issues/532) | design: G2 Keep worksheet answers consistent from field selection through approval | bug | L2 | P2 | none | 🟡 claimed |
 | T-1198 | [1198-sweep-g3-wireframe-review](https://github.com/kimgranlund/nonoun-work/issues/533) | design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast | bug | L2 | P2 | none | 🟡 claimed |
 | T-1199 | [1199-sweep-g4-ui-interaction-dev](https://github.com/kimgranlund/nonoun-work/issues/534) | design: G4 Define which control, action and value each interaction owns | bug | L2 | P2 | none | 🟡 claimed |
 | T-1200 | [1200-sweep-g5-ui-geometry](https://github.com/kimgranlund/nonoun-work/issues/535) | design: G5 Fit rendered controls from their measured edges, slots and corners | bug | L2 | P2 | none | 🟡 claimed |
@@ -33,7 +32,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1169 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1170 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -55,9 +54,8 @@ Closed: 1169 done, 31 dropped (git log or .NNNN-* folders)
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 11
+- claimed: 10
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest), claimed by nonoun-author 2026-12-20
-  - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet), claimed by nonoun-author 2026-12-20
   - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review), claimed by nonoun-author 2026-12-20
   - T-1199 design: G4 Define which control, action and value each interaction owns (1199-sweep-g4-ui-interaction-dev), claimed by nonoun-author 2026-12-20
   - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry), claimed by nonoun-author 2026-12-20
@@ -69,7 +67,7 @@ Closed: 1169 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1169
+- done: 1170
 - dropped: 31
 
 ## Open follow-ups
