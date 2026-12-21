@@ -79,13 +79,34 @@ sha256 (first 12): index.html 6841afd72f44 ... data/samples.js 4c196bd6e7a8
 
 | Level | Check | What can still pass only because the dev tree exists |
 |---|---|---|
-| V1 Local | Resolve every `href`, `src` and CSS `url()` in markup and styles against the bundle root; check each fragment target exists (`guide.html` has `id="export"`); grep delivered files for `file://` and for the build host's checkout prefix | Anything composed at runtime: a script-built path, an injected asset |
+| V1 Local | Resolve every `href`, `src` and CSS `url()` against the file that owns it ([rules and controls](#resolve-from-the-owner-then-check-the-boundary)), never against the bundle root. Then check each resolved file on its own for three things: it lies inside the delivery root, it exists, and its fragment target exists (`guide.html` has `id="export"`). Grep delivered files for `file://` and for the build host's checkout prefix | Anything composed at runtime: a script-built path, an injected asset |
 | V2 Neighbor | Open the entry from the checkout; exercise the link, the iframe, styles and scripts | Every read, since all files sit beside the entry and outside paths resolve too |
 | V3 Representative integration | Copy only the declared files to a new temp folder unrelated to the checkout, leaving the checkout untouched. Re-hash the copy against the identity. Open the `file://` entry in a fresh browser context with network off. Log every request, including frame loads; a failed request fails, and so does any request that resolves outside the delivery root | None, if the location check runs: network off does not block `file://`, so an absolute path into the checkout still loads |
 | V4 Full regression | Repeat V3 across the conditions the deliverable claims: a narrow viewport (320 px, no horizontal overflow) and a dark viewer (`colorScheme: dark`; for contrast against a host that paints the other scheme, use the rendered check in the `design:ui-colors` skill) | None |
 | V5 Outcome | On the relocated copy: pick sample `S-0042`, click Export, save the download and parse its bytes | None |
 
 V5 asserts content, not events: the file is `sample-S-0042.json` and its body is `{"id":"S-0042","values":[3,5,8],"revision":"r-0007"}`. A download event or a click that did not throw proves nothing about the export.
+
+### Resolve from the owner, then check the boundary
+
+A browser resolves a relative reference from the URL of its owner, so V1 does the same:
+
+| Reference | Effective base |
+|---|---|
+| `href` or `src` in a page, nested or framed | that page's own URL, or its `<base href>` when it has one |
+| `url()` in a `style` attribute or a `<style>` block | the same base as the page it sits in |
+| `url()` or `@import` in an external stylesheet | the stylesheet's URL, not the page that links it |
+
+Resolving says nothing about delivery. Afterwards make the resolved path canonical (follow `..` and symlinks) and require it to be inside the canonical delivery root, then require the file to exist, then its fragment. Report the three separately: a file that exists outside the root is a failure.
+
+Controls for the resolver, on a small bundle where `index.html` links `styles/site.css`, which paints `url("tile.svg")`, and `docs/guide.html` holds `<img src="mark.svg">` and an inline `background:url(inline.svg)`:
+
+| Placement | V1 must say | Resolving from the bundle root says |
+|---|---|---|
+| `styles/tile.svg`, beside the stylesheet | pass | fail, wrongly |
+| `tile.svg` only at the root, beside `index.html` | fail: `styles/tile.svg` is missing | pass, wrongly |
+| `docs/mark.svg` and `docs/inline.svg`, beside `docs/guide.html` | pass | fail, wrongly |
+| `docs/guide.html` points at `../../outside.svg`, which exists beside the delivery root | fail: outside the delivery root | fail, but only by missing the file, so the outside read goes unreported |
 
 ### Two faults that pass in development
 
