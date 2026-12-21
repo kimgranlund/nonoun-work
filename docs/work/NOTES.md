@@ -1502,3 +1502,46 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: The builder report says `check.sh --changed` printed `nothing to check`, so no repo-wide gate covered this change. I did not run one, because the criteria name only the two focused tests.
 - note: The rendered page was verified with a strict Node DOM stub, not a browser. This matches the handoff's wording.
+
+## T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20)
+
+- decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:274: calls sweep.py `--each` and `--kill-list`, which still print the PID first and the suggested list. I did not run it, since it uses the real process table; the builder reports the same.
+- decide: `python3 -B scripts/check-packaging.py` PASS and `git diff --check 3d8f7ff53` exit 0, both run by me.
+
+## T-1211: context: C1 Check navigable guidance links and require files for runtime anchor checks (2026-12-20)
+
+- note: markdown-it-py is not installed and was not installed, so the step 2 `MarkdownIt().render` command did not run. Substitute: macOS Foundation `AttributedString(markdown:)` on the refreshed rows gave one anchor per file with the literal label and encoded href (`C#1.md` to `docs/C%231.md`, `C%231.md` to `docs/C%25231.md`, `Guide 1.md` to `docs/Guide%201.md`, `Quiz(1).md` to `docs/Quiz%281%29.md`, `[a].md` to `docs/%5Ba%5D.md`), and on base-style rows only `Quiz(1).md` became a link, `Guide 1.md` stayed plain text. Not CommonMark HTML output, so exact markdown-it rendering stays unverified.
+- note: whole-suite neighbors: all context-system tests, 144 OK, 1 skipped; `git diff --check` clean.
+- note: `plugins/context/skills/context-system/scripts/check_links.py` `visible_text` still counts text after a closing `-->` on the same line as a live link (the builder disclosed it, and the docstring says so).
+
+## T-1212: context: C2 Require complete read histories and attribute delivery limits per source (2026-12-20)
+
+- note: the whole skill suite (`python3 -B -m unittest discover -s plugins/context/skills/context-fog-of-war/tests`) ran 88 tests OK on the built tree.
+- note: the solo report says "uncommitted" but the build is commit c8b420063; the tree is clean.
+
+## T-1213: context: C3 Check resolver routes and require evidence for each promotion (2026-12-20)
+
+- note: `redck.py deviations` printed no `process deviation:` lines, so no red-checkpoint deviation applies.
+- note: Step verifications `ValidatePipelineTests` (22 tests) and `ValidateQuestionsTests` (10 tests) pass. Whole files also pass (32 and 24 tests). `git diff --check` is clean. The only consumer of `load_gates` is `validate_pipeline.py`, so the gate dict shape change has no other dependents.
+- note: Behavior change the builder already flagged: existing suggester or voter sets now need `role_evidence` and an owner-basis gate. It is recorded in `plugins/context/CHANGELOG.md`.
+
+## T-1214: context: C4 Require answers in each represented direction and calibration for coverage (2026-12-20)
+
+- note: `evaluation-system/references/model.md` (min_coverage row) states that a `--split holdout` run can never pass a `min_coverage` gate, which conflicts with `decision-questions/references/growth.md`'s "passes on owner-tier holdout" promotion example. The builder flagged this and the ticket requires the behavior, so a follow-up ticket is the place for it.
+
+## T-1215: context: C5 Preserve capability evidence and enforce required tokens in atlas pages (2026-12-20)
+
+- note: `.sdlc/runtime/tasks/1215-sweep-c5-system-atlas/1215-solo-L2.md` says builder changes are uncommitted but HEAD 87f39a471 holds them; no effect on the verdict.
+- note: the builder's extra rules (repeated ids, tags outside the legend) go beyond the plan and are tested; accepted.
+
+## T-1216: context: C6 Align context guidance with source evidence and reader visibility (2026-12-20)
+
+- note: `redck.py deviations` printed no process deviation lines; the handoff has no `(red)` criteria.
+- note: other checks run by me: `python3 scripts/check-packaging.py` PASS, `git diff --check` clean, 0 added lines containing an em dash.
+- note: `plugins/context/skills/council-system/references/protocol.md` isolated-retry last bullet, "do not count it as a problem named on its own under convergent failures", is hard to parse; consider rewording.
+- note: not verified: whether a model follows the new guidance, and real host isolation on a retry; the replay is a local text-reading stub.
+
+## T-1197: design: G2 Keep worksheet answers consistent from field selection through approval (2026-12-20)
+
+- note: `redck.py deviations` printed nothing, so no red-checkpoint deviation applies.
+- note: `plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19` documents that a field re-asked under the same ids and texts still matches (the paste has no label or revision); SKILL.md tells the reader to raise the round.

@@ -3,14 +3,12 @@ id: T-1197
 issue: 532
 title: "design: G2 Keep worksheet answers consistent from field selection through approval"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1197-t1197
-worktree: ../nonoun-work.worktrees/T-1197-t1197
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -87,3 +85,16 @@ Run `node --test plugins/design/skills/fill-worksheet/scripts/reconcile.test.mjs
 Preserve schema v1, saved draft keys, held-answer recovery, note precedence and checks requiring confirmation. Keep project writes outside the skill. Use local pages, stub clipboard and mock adapters only.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c46034812c1c
+- Changed: see commits
+- Commits: 2fb3cd4 T-1197: worksheet answers stay consistent from field selection through approval; 52cbfb4 T-1197: record lane T-1197-t1197
+- Check: 1 #428 blank custom answers stay pending (both constraints): pass
+- Check: 2 #429 completion replaces only the matched text: pass
+- Check: 3 #430 independent controls: pass
+- Check: 4 #431 open-only progress, settled fields named apart: pass
+- Check: 5 #440 reconcile before write-back: pass
+- Follow-up: note: redck.py deviations printed nothing, so no red-checkpoint deviation... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:17-19... -> notes.md

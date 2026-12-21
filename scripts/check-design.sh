@@ -68,6 +68,7 @@ wireframe-review|.|node scripts/check-corpus-graph.mjs
 wireframe-review|.|node scripts/check-implementation-ownership.mjs
 wireframe-review|.|node scripts/check-review-patterns.mjs
 component-variants|.|node scripts/check-build.mjs
+fill-worksheet|.|node --test scripts/reconcile.test.mjs
 ship-digest|.|node scripts/check.mjs
 @repo|.|bash scripts/test-design-browser.sh
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check

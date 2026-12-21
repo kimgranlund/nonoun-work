@@ -41,9 +41,41 @@ It is static data. The output never calls the kit, and a newer kit reaches it on
 - a missing manifest, server, consult skill or corpus for the form;
 - code or server files inside a skill form;
 - a bundled server that differs from the kit's canonical copy;
-- a registration file another host reads with a variable that host does not expand.
+- a registration file another host reads with a variable that host does not expand;
+- in a consumer face, private material anywhere in the consumer view, or a public citation that does not resolve there ([consumer visibility](#consumer-visibility)).
 
 The stamp script's selftest stamps every form into a temporary folder, runs verify, then mutates each output (removes the record, changes its version, adds a script to a skill form) and expects verify to fail each time.
+
+## Consumer visibility
+
+Structure can pass while the output leaks a private source or cites one nobody outside can open. Run this check on every consumer face, bundled or linked, and on a project form that anyone but its maintainers reads.
+
+Resolve each public finding that rests on private material (area 1 names it) in one of three ways:
+
+1. Approved public surrogate: a source the consumer can open that supports the claim, with the approval recorded on the maintainer face.
+2. Authorized redacted citation: a public note that evidence is held privately, resolvable in the consumer view, with no file name, quotation, contributor or other identifying detail.
+3. Blocked handoff: neither exists, so the finding does not ship until one does.
+
+The stamp writes the public citation into the output only. The maintainer corpus keeps the original `sources` and `contributors`, and the map from public to private citation stays there too.
+
+Check the view the consumer gets, not the stamp's file list:
+
+- Bundled: every file name, body and front matter block, plus manifests, generated indexes and structured data. When the form carries the access server, start it on the bundle and check list, search, fetch and outline results.
+- Linked: the same results from the server pointed at the directory the consumer's setting names. A link to the full maintainer corpus exposes all of it; point it at a consumer view.
+- After an updated stamp: rebuild the indexes, restart the server and check the actual results again. An earlier pass does not carry over; a cached search result can still hold what the files no longer do.
+
+Kit authors add a local visibility selftest to the stamp script's. Its fixture is fictional: `00-sources/FILE_X.md` with body `BODY_Y` and contributor `META_Z`, and a finding that cites the file and lists the contributor. Run each case on a bundled and a linked view, before and after a new stamp:
+
+| Case | Expect |
+|---|---|
+| Everything copied | fail: three markers exposed |
+| Only the interview omitted | fail: broken citation, `FILE_X` and `META_Z` still in the finding |
+| Clean files, one marker left in an index, a search result or a fetch result | fail |
+| Citation target missing, no marker | fail |
+| Approved surrogate, or authorized redacted citation, that resolves | pass |
+| Finding that cites a public source | pass |
+
+In every case the maintainer corpus is byte-identical afterwards and its private citation still resolves there.
 
 ## Versioning
 

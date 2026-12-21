@@ -82,6 +82,67 @@ class CheckRoutes(unittest.TestCase):
         self.assert_finding(r, 'unreachable', 'apps/reader/CONTEXT.md')
         self.assert_finding(r, 'unreachable', 'apps/reader/INDEX.md')
 
+    def test_a_literal_example_or_comment_is_not_a_route(self):
+        self.detach_reader()
+        live, reader = 'Editor: [contract](apps/editor/CONTEXT.md).', 'Reader: [contract](apps/reader/CONTEXT.md).'
+        agents = (self.dir / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertIn(live, agents)
+        hidden = {
+            'inline code': f'{live} `{reader}`',
+            'double backtick span': f'{live} ``a ` {reader}``',
+            'span across lines': f'{live} `see\n{reader}`',
+            'comment': f'{live} <!-- {reader} -->',
+            'comment before the live link': f'<!-- {reader} --> {live}',
+            'comment across lines': f'{live} <!--\n{reader}\n-->',
+            'block comment across blank lines': f'{live}\n<!-- draft\n\n{reader}\n\n-->',
+            'unclosed block comment': f'<!-- {reader}',
+            'backtick fence': f'{live}\n\n```md\n{reader}\n```',
+            'tilde fence': f'{live}\n\n~~~\n{reader}\n~~~',
+            'fence holding other fences': f'{live}\n\n````\n```\n~~~\n{reader}\n```\n````',
+            'quoted fence': f'{live}\n\n> ~~~\n> {reader}\n> ~~~',
+            'list item fence': f'{live}\n\n- ```\n  {reader}\n  ```',
+            'escaped bracket': f'{live} Reader: \\[contract](apps/reader/CONTEXT.md).',
+        }
+        for name, text in hidden.items():
+            with self.subTest(name):
+                # An unclosed comment runs to the end of the file, so the hidden text goes last.
+                body = agents.replace(live, '') + '\n' + (text if live in text else f'{live}\n\n{text}') + '\n'
+                (self.dir / 'AGENTS.md').write_text(body, encoding='utf-8')
+                r = self.run_check('--strict')
+                self.assert_finding(r, 'unreachable', 'apps/reader/CONTEXT.md')
+                self.assert_finding(r, 'unreachable', 'apps/reader/INDEX.md')
+                self.assertIn('2 error(s)', r.stdout)  # the adjacent live editor link still counts
+                restored = body.replace(live, f'{live} {reader}', 1)
+                (self.dir / 'AGENTS.md').write_text(restored, encoding='utf-8')
+                r = self.run_check('--strict')
+                self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_live_link_near_literal_syntax_is_still_a_route(self):
+        reader = '[contract](apps/reader/CONTEXT.md)'
+        self.detach_reader()
+        agents = (self.dir / 'AGENTS.md').read_text(encoding='utf-8')
+        for name, text in {
+            'code in the label': '[`CONTEXT.md`](apps/reader/CONTEXT.md)',
+            'unpaired backtick': f'A ` mark, then {reader}',
+            'backtick in another list item': f'- a ` mark\n- {reader} ` mark',
+            'escaped backticks': f'\\`{reader}\\`',
+            'inline comment opener that never closes': f'Text <!-- {reader}',
+            'after a longer closing fence': f'```\nx\n`````\n\n{reader}',
+            'inline triple backticks': f'```x``` {reader}',
+            'after a quote ends its open fence': f'> ```\n> x\n\n{reader}',
+        }.items():
+            with self.subTest(name):
+                (self.dir / 'AGENTS.md').write_text(f'{agents}\n{text}\n', encoding='utf-8')
+                r = self.run_check('--strict')
+                self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_broken_route_after_masked_lines_keeps_its_line_number(self):
+        agents = (self.dir / 'AGENTS.md').read_text(encoding='utf-8')
+        text = f'{agents}\n<!--\nx\n-->\n~~~\nx\n~~~\n`a\nb` [gone](gone.md)\n'
+        (self.dir / 'AGENTS.md').write_text(text, encoding='utf-8')
+        line = text[:text.index('[gone]')].count('\n') + 1
+        self.assert_finding(self.run_check(), 'broken-route', f'AGENTS.md:{line}:')
+
     def test_a_missing_fixture_named_by_routed_test_guidance_is_a_broken_route(self):
         self.edit('tests/CONTEXT.md', '(fixtures/good.json)', '(fixtures/missing.json)')
         line = self.assert_finding(self.run_check(), 'broken-route', 'tests/CONTEXT.md:3')
