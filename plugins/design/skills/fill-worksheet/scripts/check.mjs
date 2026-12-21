@@ -46,6 +46,15 @@ const interview = (more = () => {}) => () => {
   more(s); return s
 }
 
+// issue #580: one record with one field; issue #581: the interview by item, four short fields then four long ones
+const single = (more = {}) => interview((s) => { s.records = [{ ...s.records[0], ...more, fields: [s.records[0].fields[0]] }] })
+const items = (more = () => {}) => interview((s) => { s.view = 'by-item'
+  for (const r of s.records) { r.group = 'Projects'; r.fields.forEach((f, j) => { f.input = j < 4 ? 'short' : 'long' }) }
+  more(s) })
+const LONG = 'A very long project title about signs, lights and wayfinding for the northern quays and the ferry terminal'
+// a group of one record with one open field and one settled field
+const oneMore = (s) => s.records.push({ id: 'solo', label: 'Pier', group: 'Archive', fields: [{ id: 'a', label: 'Year', kind: 'fact' }, { id: 'b', label: 'Status', kind: 'fact', status: 'decided', value: 'archived' }] })
+
 // ---- Build checks, in Node. A control edits a copy of the skill's scripts; the check imports that copy.
 let copies = 0
 const skillCopy = (edits = {}) => {
@@ -101,6 +110,20 @@ const BUILD = [
       const tried = (showKind) => problems({ ...interview()(), showKind })
       if (tried(true).length || tried(false).length) return 'refused a boolean'
       return ['true', 'false'].every((v) => tried(v).some((x) => /\$\.showKind: expected boolean, got string/.test(x))) || 'took text as a boolean' } },
+  { name: 'the schema takes a record’s flags true or false and refuses it as text',
+    expect: 'took text as a boolean',
+    control: { 'schemas/worksheet.schema.json': (t) => edit(t, '"flags": { "type": "boolean",', '"flags": {') },
+    fn: async (dir) => { const { problems } = await import(pathToFileURL(path.join(dir, 'scripts/build.mjs')))
+      const tried = (flags) => problems(single({ flags })())
+      if (tried(true).length || tried(false).length) return 'refused a boolean'
+      return tried('false').some((x) => /\.flags: expected boolean, got string/.test(x)) || 'took text as a boolean' } },
+  { name: 'the schema takes view by-item with record groups, and refuses another view or an empty group',
+    expect: 'took another view',
+    control: { 'schemas/worksheet.schema.json': (t) => edit(t, '"view": { "enum": ["by-item"],', '"view": {') },
+    fn: async (dir) => { const { problems } = await import(pathToFileURL(path.join(dir, 'scripts/build.mjs')))
+      if (problems(items()()).length) return 'refused the view'
+      if (!problems(items((s) => { s.view = 'cards' })()).some((x) => /\.view: must be one of "by-item"/.test(x))) return 'took another view'
+      return ['', ' '].every((g) => problems(items((s) => { s.records[0].group = g })()).some((x) => /\.group: does not match/.test(x))) } },
 ]
 for (const c of BUILD) for (const run of c.control ? ['module', 'control'] : ['module']) {
   let dir
@@ -595,6 +618,114 @@ const CHECKS = [
         if (!eq(await all(), before)) return 'changed'
       }
       return before.j.entries.length === 4 && validate(FEEDBACK, { ...before.j, capturedAt: '2026-12-10T10:00:00.000Z' }).length === 0 } },
+  { name: 'flags false shows no whole-record controls and no empty disclosure, with or without an about line; omitted and true keep merge and drop working',
+    strict: true, expect: 'controls shown', spec: single({ flags: false }),
+    control: { js: (t) => edit(t, 'if (takesFlags(rec)) head.append(flagsOf(rec));', 'if (true) head.append(flagsOf(rec));') },
+    fn: async (p, cx) => {
+      const head = () => p.locator('.fw-record-head').evaluate((h) => [...h.children].map((x) => x.tagName + (x.className && '.' + x.className) + ':' + x.textContent))
+      const controls = () => p.locator('.fw-record').evaluate((r) => r.querySelectorAll('.fw-flag, .fw-flag-note, input[name$="--*"], details, .fw-held').length)
+      if (await controls()) return 'controls shown'
+      const bare = await head()
+      await own(p, 'p0', 'q0', '2024'); const e = await both(p, 'p0', 'q0')
+      await cx.rebuild(single({ flags: false, about: 'A quay in the north.' }))
+      const about = await head(), seenAbout = await p.locator('.fw-about').isVisible(), none = await controls()
+      if (!eq(bare, ['H2:Harbor']) || !eq(about, ['H2:Harbor', 'P.fw-about:A quay in the north.']) || !seenAbout || none || e.value !== '2024') return 'wrong header'
+      for (const more of [{}, { flags: true }]) {
+        await cx.rebuild(single(more))
+        for (const flag of ['merge', 'drop']) {
+          await p.locator(`.fw-flag input[value="${flag}"]`).check(); await p.locator('.fw-flag-note').fill('why ' + flag)
+          if (!eq(await both(p, 'p0', '*'), { record: 'p0', field: '*', decision: flag, note: 'why ' + flag })) return `${flag} lost`
+        }
+      }
+      return true } },
+  { name: 'feedback saved on a whole record is not copied while flags is false, is named on the record, and comes back with flags on; the field note stays',
+    strict: true, expect: 'leaked', spec: interview(),
+    control: { js: (t) => edit(t, 'const r = takesFlags(rec) ? fb.draft.records[rec.id] : null;', 'const r = fb.draft.records[rec.id];') },
+    fn: async (p, cx) => {
+      const sec = p.locator('section[data-record="p0"]'), star = { record: 'p0', field: '*', decision: 'merge', note: 'into Summit' }
+      await sec.locator('.fw-flag input[value="merge"]').check(); await sec.locator('.fw-flag-note').fill('into Summit'); await noted(p, 'p0', 'q2', 'ask first')
+      if (!eq(await both(p, 'p0', '*'), star)) return 'not saved'
+      await cx.rebuild(interview((s) => { s.records[0].flags = false })); await p.reload()
+      const j = await copied(p), pv = JSON.parse(await preview(p))
+      if (entry(j, 'p0', '*') || entry(pv, 'p0', '*')) return 'leaked'
+      const kept = await sec.locator('.fw-flag-kept').textContent(), other = await p.locator('section[data-record="p1"] .fw-flag').count()
+      const fine = j.entries.length === 1 && pv.entries.length === 1 && entry(j, 'p0', 'q2').note === 'ask first' && entry(pv, 'p0', 'q2').note === 'ask first' && !/flagged/.test(await sumOf(p)) &&
+        /not copied: merge into another; note “into Summit”/.test(kept) && other === 1 && await sec.locator('.fw-flag').count() === 0
+      await choose(p, 'p0', 'q0', 'unknown') // a save while the controls are off keeps the draft
+      await cx.rebuild(interview())
+      return fine && eq(await both(p, 'p0', '*'), star) && await sec.locator('.fw-flag input[value="merge"]').isChecked() && await sec.locator('.fw-flag-note').inputValue() === 'into Summit' } },
+  { name: 'by-item at 1440 px: the index takes at most a quarter, the panel is wider than 860 px, three short fields share a row and a long one spans it; at 360 px one column without a sideways scroll',
+    strict: true, expect: 'panel not wider than 860', spec: items(),
+    control: { css: (t) => edit(t, '.fw-by-item { max-width: 1400px; }', '.fw-by-item { max-width: 860px; }') },
+    fn: async (p) => {
+      const box = (sel) => p.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, b: r.bottom } })
+      const fields = () => p.locator('section[data-record="p0"] fieldset').evaluateAll((xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: r.width } }))
+      await p.setViewportSize({ width: 1440, height: 900 })
+      const page = await box('.fw-page'), nav = await box('.fw-index'), panel = await box('.fw-records'), wide = await fields()
+      if (panel.w <= 860) return 'panel not wider than 860'
+      if (nav.w > page.w / 4 || nav.x + nav.w > panel.x) return 'index too wide'
+      const row = wide.filter((f) => f.y === wide[0].y).length
+      if (row < 2 || row > 3 || !wide.slice(4).every((f) => Math.abs(f.w - panel.w) < 1)) return 'wrong rows'
+      await p.setViewportSize({ width: 360, height: 800 })
+      const small = await fields(), under = (await box('.fw-records')).y >= (await box('.fw-index')).b
+      const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      return under && over <= 0 && new Set(small.map((f) => f.x)).size === 1 && new Set(small.map((f) => f.y)).size === 8 } },
+  { name: 'by-item: keys choose an item, a cut title shows whole on hover and focus, a long answer keeps its height, settled items follow Show decided, and Recover stays on the item with focus in its field',
+    strict: true, expect: 'lost the item', spec: items((s) => { s.records[1].label = LONG }),
+    control: { js: (t) => edit(t, 'show(shown); FIELDS', 'show(null); FIELDS') },
+    fn: async (p, cx) => {
+      const b = (id) => p.locator(`.fw-index-item[data-record="${id}"]`), tip = p.locator('.fw-index-item[data-record="p1"] .fw-index-tip')
+      const now = async () => [await p.locator('.fw-index-item[aria-current="true"]').evaluateAll((xs) => xs.map((x) => x.dataset.record)), await p.locator('section.fw-record').evaluateAll((xs) => xs.filter((x) => x.offsetWidth).map((x) => x.dataset.record))]
+      const on = async (id) => eq(await now(), [[id], [id]])
+      await p.setViewportSize({ width: 1440, height: 900 })
+      if (!await on('p0')) return 'no first item'
+      const named = await p.getByRole('button', { name: LONG + ' 0 of 8 answered', exact: true }).count()
+      const before = await tip.isVisible(); await b('p1').hover(); const hovered = await tip.isVisible(), full = await tip.textContent()
+      await p.keyboard.press('Escape'); const escaped = await tip.isHidden(); await p.mouse.move(0, 0)
+      await b('p1').focus(); const focused = await tip.isVisible(); await b('p0').focus(); const left = await tip.isHidden()
+      if (named !== 1 || before || !hovered || full !== LONG || !escaped || !focused || !left) return 'title cut'
+      await b('p1').focus(); await p.keyboard.press('Enter'); const enter = await on('p1')
+      await b('p0').focus(); await p.keyboard.press('Space'); const space = await on('p0')
+      await b('p1').focus(); await p.keyboard.press('Enter')
+      if (!enter || !space || !await b('p1').evaluate((e) => e === document.activeElement)) return 'keys do not choose'
+      await choose(p, 'p1', 'q4', 'own'); await editor(p, 'p1', 'q4').fill(SIX); await p.reload()
+      await b('p1').click(); await frames(p); const tall = await shape(p, 'p1', 'q4')
+      if (!tall.height || tall.need > tall.height) return 'long answer clipped'
+      await cx.rebuild(items((s) => { s.records[1].label = LONG; fieldOf(s, 'p1', 'q4').label = 'What made you start?' }))
+      await p.setViewportSize({ width: 360, height: 800 })
+      const whole = await b('p1').locator('.fw-index-title').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)
+      await b('p1').click(); await p.locator(`${field('p1', 'q4')} .fw-held-recover`).click()
+      if (!await on('p1')) return 'lost the item'
+      const inField = await p.evaluate(() => !!document.activeElement.closest('fieldset[data-record="p1"][data-field="q4"]'))
+      const back = await both(p, 'p1', 'q4')
+      await cx.rebuild(items((s) => { s.records.unshift({ id: 'done', label: 'Pier', group: 'Projects', fields: [{ id: 'a', label: 'Year', kind: 'fact', status: 'decided', value: '2020' }] }) }))
+      const skipped = await on('p0') && await b('done').isHidden(), show = p.getByLabel('Show decided fields (1)')
+      await show.check(); const stays = await on('p0'); await b('done').click(); const chosen = await on('done') && /Decided/.test(await b('done').textContent())
+      await show.uncheck(); const moved = await on('p0')
+      return whole && inField && back.value === SIX && skipped && stays && chosen && moved } },
+  { name: 'by-item progress counts answers to open fields per record and group, through a reload: no blank, note, held or settled answer and no record flag; the demo stays flat',
+    strict: true, expect: 'overstated', spec: items(oneMore),
+    control: { js: (t) => edit(t, 'showProgress(fe);', 'showProgress(p.entries);') },
+    fn: async (p, cx) => {
+      const counts = () => p.locator('.fw-index').evaluate((n) => [...n.querySelectorAll('.fw-index-group-label, .fw-index-item')].map((x) => x.firstChild.textContent + ' ' + x.querySelector('.fw-count').firstChild.textContent))
+      const is = async (h, s, g, c, r) => eq(await counts(), [`Projects ${g}/16`, `Harbor ${h}/8`, `Summit ${s}/8`, `Archive ${c}/1`, `Pier ${r}/1`])
+      const pick = (id) => p.locator(`.fw-index-item[data-record="${id}"]`).click()
+      if (!await is(0, 0, 0, 0, 0)) return 'wrong empty counts'
+      await own(p, 'p0', 'q0', '2024'); await pick('p1'); await own(p, 'p1', 'q2', 'Signs'); await p.reload()
+      const j = await copied(p)
+      if (!await is(1, 1, 2, 0, 0) || j.entries.filter((e) => e.decision).length !== 2 || j.entries.length !== 2) return 'wrong counts'
+      await noted(p, 'p0', 'q1', 'ask'); await choose(p, 'p0', 'q3', 'own')
+      await p.locator('section[data-record="p0"] .fw-flag input[value="merge"]').check()
+      await p.getByLabel('Show decided fields (1)').check(); await pick('solo'); await choose(p, 'solo', 'b', 'drop')
+      if (!await is(1, 1, 2, 0, 0)) return 'overstated'
+      await cx.rebuild(items((s) => { oneMore(s); fieldOf(s, 'p1', 'q2').label = 'Its name' }))
+      const held = await is(1, 0, 1, 0, 0); await pick('p1'); await p.locator('.fw-held-recover').click(); const back = await is(1, 1, 2, 0, 0)
+      await pick('solo'); await choose(p, 'solo', 'a', 'unknown')
+      const done = await is(1, 1, 2, 1, 1) && await p.locator('.fw-index-item[data-record="solo"]').isVisible() && await p.locator(field('solo', 'a')).isVisible()
+      await clearAll(p); const cleared = await is(0, 0, 0, 0, 0)
+      if (!held || !back || !done || !cleared) return `held ${held}, recovered ${back}, completed ${done}, cleared ${cleared}`
+      await cx.rebuild((s) => s)
+      return await p.locator('.fw-index, .fw-layout').count() === 0 && await p.locator('section.fw-record:visible').count() === DEMO.records.length && await p.locator('.fw-page').evaluate((e) => e.offsetWidth) === 860 } },
 ]
 
 for (const name of engines) {

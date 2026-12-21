@@ -34,7 +34,13 @@ The project exports it; anything project-specific (which records, which rules, w
 written back) comes in through the spec or stays in the project. The schema is the full contract; in short:
 
 - `worksheet` (a stable id), `title`, `intro`, `round` (1, then one more per round), `records`.
-- Each record has an `id`, a `label`, an optional `about` line and its `fields`.
+- Each record has an `id`, a `label`, an optional `about` line and its `fields`. `flags: false` takes away the choice
+  to merge or drop the whole record and its note (default true), for a record that can only be answered field by field.
+- `view: "by-item"` at the root shows one record at a time beside an index of buttons, for an interview or many fields
+  per record. A record's `group` is the heading it is listed under; records with the same text share it, and records
+  without one come first. The index shows the open fields answered per record and group ("1/8"). Short fields sit side
+  by side where there is room and the others take the full width, so set `input` on each. Without `view` every record
+  is on one flat page, which does not show `group`.
 - Each field has an `id`, a `label`, a `kind`, optional `help`, `status` (`open`, `decided`, `dropped`; decided
   ones carry their `value`), `candidates`, `seeds` or `noSeeds`, `constraints` (`minLength`, `maxLength`, `enum`,
   a `pattern` the whole value must match), the `rules` to check by id, the `dictionaries` it completes from, and an
@@ -78,16 +84,17 @@ on any. Typing in a field with dictionaries offers matches (arrow keys and Enter
 kept by id, and its first mention is prompted for its `firstMention` text. Each candidate, seed and typed text shows
 pass or the rules it breaks, live. "Write my own" with no text is still pending: no check result, no progress, and no
 entry unless the field has a note. The line above the form counts answers to open fields only; an answer to a decided
-or dropped field is named after the count, also while that field is hidden. Per record the reader can flag the whole record to merge or drop, with a note. At
-the end: what next (apply what was approved, draft more for the flagged fields, ask the rest in chat, review the
+or dropped field is named after the count, also while that field is hidden. Per record the reader can flag the whole record to merge or drop, with a note,
+unless its `flags` is false: feedback saved on it earlier then stays in the draft, is named on the record, is not
+copied, and comes back when `flags` is on again. At the end: what next (apply what was approved, draft more for the flagged fields, ask the rest in chat, review the
 approved copy), an overall note, **Copy feedback JSON**, and a preview. Answers are kept as a draft in the reader's
 browser, per worksheet and round. Where the clipboard is refused, the JSON is shown and selected for copying by hand.
 
 ### Field revisions
 
 A saved answer comes back only into the field it was given for. Each field has a revision: its `revision` when the
-spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order. `input`, `placeholder` and
-`showKind` are never part of it, so changing them keeps saved answers.
+spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order. `input`, `placeholder`,
+`showKind`, `view`, `group` and `flags` are never part of it, so changing them keeps saved answers.
 The page shows it as the fieldset's `data-revision` and saves it with each answer; an option choice is saved with the
 option's text too. Worksheet id, round, record and field ids, and the feedback JSON are unchanged.
 
