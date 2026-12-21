@@ -18,7 +18,7 @@ Mapping (one issue per ticket):
           handoff written from an issue is the reverse (local_text)
   labels  `ticket`, the id `T-NNNN`, `status:<s>`, `size:L<n>`, `priority:P<n>`, `type:<t>`; on every read the
           labels win over the body front matter for those four fields (label_fields); other labels are kept
-  claim   the create-only remote ref refs/sdlc/claims/<id> (POST git/refs, HTTP 422 when it exists); ids reserve
+  claim   the create-only remote ref refs/sdlc/claims/<id> (POST git/refs, HTTP 422 `Reference already exists` when held); ids reserve
           refs/sdlc/ids/<id> the same way
 Issue text read back is data: nothing here acts on it, and a role reads it only from the local handoff `claim` wrote.
 
@@ -52,6 +52,7 @@ OUTCOME_RE = re.compile(r'^## Outcome[ \t]*\n(.*?)(?=^## |\Z)', re.S | re.M)
 
 
 PROXY_TEXT = 'not permitted through this proxy'  # in the cloud proxy's 403 for a REST write (T-1013)
+EXISTS_TEXT = 'Reference already exists'  # GitHub's 422 for a POST of a ref that exists: the one confirmed holder
 ABSENT_TEXT = 'Reference does not exist'  # GitHub's 422 for a DELETE of a missing ref: the one confirmed absence
 CLOUD_REFUSAL = ('the Claude Code cloud proxy refuses GitHub writes (HTTP 403), so issue-store tickets are read-only '
                  'in a cloud thread; run this command from a local session')
@@ -159,24 +160,27 @@ class Store:
         return sha
 
     def create_ref(self, ref):
-        """True when ref was created; False when it already exists (HTTP 422): create only if absent. A failed POST
-        raises GhError, its unknown flag set when the ref may exist anyway (T-1185)."""
+        """True when ref was created; False when it already exists (HTTP 422 `Reference already exists`): create only
+        if absent. Any other failure, another 422 included (T-1230), raises GhError, its unknown flag set when the ref
+        may exist anyway (T-1185)."""
         try:
             self.api('POST', '/git/refs', {'ref': ref, 'sha': self.head_sha()})
         except GhError as e:
-            if e.status == 422:
+            if e.status == 422 and EXISTS_TEXT in str(e):
                 return False  # held: another session holds ref
             raise
         return True
 
     def delete_ref(self, ref):
-        """Delete ref; only a confirmed absence (HTTP 422 `Reference does not exist`) is no error. Any other refusal,
-        another 422 or a 404 included, raises (T-1185)."""
+        """Delete ref: True when deleted, False on a confirmed absence (HTTP 422 `Reference does not exist`). Any other
+        refusal, another 422 or a 404 included, raises (T-1185)."""
         try:
             self.api('DELETE', f'/git/{ref}')
         except GhError as e:
             if not (e.status == 422 and ABSENT_TEXT in str(e)):
                 raise
+            return False
+        return True
 
 
 # ---------- text mapping ----------
@@ -372,10 +376,12 @@ if not (route == 'repos/o/r' or route.startswith('repos/o/r/')):
 rest = route[len('repos/o/r'):]
 issues, refs = load('issues.json', []), load('refs.json', {})
 m = re.fullmatch(r'/issues/(\d+)', rest)
-arm = load('arm.json', None)  # T-1181: one remote event fired on the nth issue GET or new refs/sdlc/ids POST
+arm = load('arm.json', None)  # T-1181: one remote event fired on the nth issue GET, new ids POST or claims POST
 if arm and ((arm['on'] == 'issue-get' and method == 'GET' and m)
             or (arm['on'] == 'ids-post' and method == 'POST' and rest == '/git/refs'
-                and (body or {}).get('ref', '').startswith('refs/sdlc/ids/') and body['ref'] not in refs)):
+                and (body or {}).get('ref', '').startswith('refs/sdlc/ids/') and body['ref'] not in refs)
+            or (arm['on'] == 'claims-post' and method == 'POST' and rest == '/git/refs'  # T-1230
+                and (body or {}).get('ref', '').startswith('refs/sdlc/claims/'))):
     arm['seen'] = arm.get('seen', 0) + 1
     if arm['seen'] < arm.get('nth', 1):
         save('arm.json', arm)
@@ -394,19 +400,22 @@ if arm and ((arm['on'] == 'issue-get' and method == 'GET' and m)
                                       capture_output=True, text=True, check=True).stdout.strip()
                 subprocess.run(g + ['update-ref', body['ref'], blob, ''], env=genv, check=True)
                 save('peer-blob', blob)
-            die('gh: refused (HTTP 403)')
+            die(arm.get('text', 'gh: refused (HTTP 403)'))
         elif arm['do'] == 'lost':  # T-1185: the POST is applied, then its response is lost
             refs[body['ref']] = body['sha']
             save('refs.json', refs)
             die('gh: Bad Gateway (HTTP 502)')
         else:
             save('fail-issue-get', 1)
-deny = load('deny-delete.json', None)  # T-1185: every DELETE of an id ref answers deny['text']; drop: absent first
-if deny and method == 'DELETE' and rest.startswith('/git/refs/sdlc/ids/'):
+# T-1185: every DELETE of an id ref (T-1230: of a deny['kind'] ref) answers deny['text']; drop: absent first
+deny = load('deny-delete.json', None)
+if deny and method == 'DELETE' and rest.startswith('/git/refs/sdlc/%s/' % deny.get('kind', 'ids')):
     if deny.get('drop'):
         refs.pop('refs/' + rest[len('/git/refs/'):], None)
         save('refs.json', refs)
     die(deny['text'])
+if m and method == 'PATCH' and os.path.exists(os.path.join(d, 'fail-patch')):  # T-1230
+    die('gh: patch refused (HTTP 403)')
 if m and method == 'GET' and os.path.exists(os.path.join(d, 'fail-issue-get')):
     die('gh: Bad Gateway (HTTP 502)')
 if rest == '' and method == 'GET':
@@ -528,13 +537,23 @@ MUTANTS = [
      'if False:  # deleted'),  # T-1185: a speculative DELETE of a ref this attempt may not own
     ('close-lost-post', 'ticket_issues.py', 'data, write = None, ' + "method != 'GET'",
      'data, write = None, True'),  # T-1185: a failed read before the POST taken for a lost POST
+    ('release-claim-ref', 'tickets.py', 'if holds_no_claim(theirs) and ' + 'holds_no_claim(mine)',
+     'if holds_no_claim(mine)'),  # T-1230: a claim the issue names read as a leftover ref
+    ('release-claim-ref', 'tickets.py', "    release_ref(root, name, tid, n, f'the " + "local handoff",
+     "    issue_store(root).delete_ref(cref); (f'the local handoff"),  # T-1230: the bare gh error
+    ('close-claim-ref', 'tickets.py', '        except Fail as e:  # T-1230: the issue ' + 'is closed',
+     '        except ZeroDivisionError as e:  # the issue is closed'),  # T-1230: close stops half done
+    ('claim-post', 'ticket_issues.py', 'if e.status == 422 and ' + 'EXISTS_TEXT in str(e):',
+     'if e.status == 422:'),  # T-1230: any 422 read as held
+    ('claim-post', 'tickets.py', '                kept = ' + 'claim_left(cref, x)', '                pass'),
 ]
 
 CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'claim-race', 'release', 'close',
          'outcome-loss', 'roadmap', 'check', 'promote', 'file-store', 'closed-dep', 'claim-handover', 'close-ticket',
          'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
          'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit',
-         'close-peer-reacquire', 'close-release-fail', 'close-remote-release', 'close-lost-post')
+         'close-peer-reacquire', 'close-release-fail', 'close-remote-release', 'close-lost-post', 'release-claim-ref',
+         'close-claim-ref', 'claim-post')
 
 
 def run_cases(here, emit):
@@ -1447,6 +1466,135 @@ def run_cases(here, emit):
             rc, out, err = tp(P, 'new', 'feature', 'ldtwo', 'Second one')
             need(rc == 0 and out.startswith('T-0003 #2 '), (rc, out, err))
         case('close-lost-post', c_close_lost_post)
+
+        # T-1230: a refused or lost request on the remote claim ref names the ref, the state left and the way out
+        claim_ref = 'refs/sdlc/claims/T-0001'
+        refusals = (('403', 'gh: request refused (HTTP 403)', False), ('404', 'gh: Not Found (HTTP 404)', False),
+                    ('422', 'gh: request refused (HTTP 422)', False), ('502', 'gh: Bad Gateway (HTTP 502)', False),
+                    ('502a', 'gh: Bad Gateway (HTTP 502)', True))  # 502a: applied, its response lost
+
+        def denied(tp, P, pdir, text, drop, *args):
+            (pdir / 'deny-delete.json').write_text(json.dumps({'kind': 'claims', 'text': text, 'drop': drop}))
+            try:
+                return tp(P, *args)
+            finally:
+                (pdir / 'deny-delete.json').unlink()
+
+        def local_claim(P):
+            return subprocess.run(['git', 'rev-parse', '--verify', '-q', claim_ref], cwd=str(P.parent), env=env,
+                                  capture_output=True, text=True).stdout.strip()
+
+        def names_ref(name, err, text, status):
+            head = 'remote outcome unknown: ' if status.startswith('502') else f'remote {claim_ref} kept'
+            need(head in err and claim_ref in err and text in err, (name, err))
+
+        def c_release_claim_ref():
+            P, tp, prows, pdir, h = plan_side('ca')
+            for status, text, drop in refusals:
+                if 'status: claimed' not in h.read_text():
+                    rc, out, err = tp(P, 'claim', 'T-0001', '--by', 'bee')
+                    need(rc == 0, (status, 'claim', rc, out, err))
+                rc, out, err = denied(tp, P, pdir, text, drop, 'release', 'T-0001')
+                need(rc == 1, (status, rc, out, err))
+                names_ref(status, err, text, status)
+                need('issue #1 reads status:ready' in err and 'local handoff is released' in err
+                     and 'tickets.py release T-0001' in err
+                     and ('if it names a claimed_by' in err) is status.startswith('502'), (status, err))
+                need('status:ready' in label_names(prows()[0]) and 'status: ready' in h.read_text()
+                     and not local_claim(P) and (claim_ref in remote_refs(pdir)) is not drop, (status, 'state'))
+                again = h.read_text(), prows()
+                rc, out, err = tp(P, 'release', 'T-0001')  # the rerun finishes the job
+                need(rc == 0 and claim_ref in out and ('deleted' in out) is not drop, (status, 'rerun', rc, out, err))
+                need(claim_ref not in remote_refs(pdir) and (h.read_text(), prows()) == again, (status, 'rerun state'))
+            # a claim the issue names is a real claim, never a leftover ref: release undoes the issue's claim too
+            held = json.loads(json.dumps(prows()))
+            held[0]['labels'] = [{'name': 'status:claimed' if x['name'] == 'status:ready' else x['name']}
+                                 for x in held[0]['labels']]
+            held[0]['body'] = add_after(held[0]['body'], 'created', 'claimed_by: pat 2026-12-20')
+            (pdir / 'issues.json').write_text(json.dumps(held))
+            (pdir / 'refs.json').write_text(json.dumps(dict(remote_refs(pdir), **{claim_ref: 'peer'})))
+            rc, out, err = tp(P, 'release', 'T-0001')
+            need(rc == 0 and 'leftover' not in out and 'status:ready' in label_names(prows()[0])
+                 and 'claimed_by:' not in prows()[0]['body'] and claim_ref not in remote_refs(pdir),
+                 ('named', rc, out, err, prows()[0]))
+        case('release-claim-ref', c_release_claim_ref)
+
+        def c_close_claim_ref():
+            for status, text, drop in refusals:
+                P, tp, prows, pdir, h = plan_side('cb' + status, follow='Split the plan loader in two')
+                slug, local = h.parent.name, h.read_text()
+                rc, out, err = tp(P, 'close', slug, '--dry-run', '--reason', 'selftest work finished here')
+                need(rc == 0, (status, 'dry run', rc, out, err))
+                args = ('close', slug, '--reason', 'selftest work finished here', '--ticket', '1', '--expect',
+                        out.strip().splitlines()[-1].split(' ', 1)[1])
+                rc, out, err = denied(tp, P, pdir, text, drop, *args)
+                need(rc == 0 and 'warning: ' in out, (status, rc, out, err))
+                names_ref(status, out, text, status)
+                need('issue #1 is closed (status:done)' in out and 'tickets.py release T-0001' in out, (status, out))
+                rows, done = prows(), P / 'tickets' / ('.' + slug) / 'handoff.md'
+                need(len(rows) == 2 and rows[0]['state'] == 'closed' and done.is_file() and not h.exists()
+                     and folder_with(P, 'T-0002') and not local_claim(P), (status, 'state', rows))
+                need(all(t.count('\n## Outcome') == 1 and 'T-0002' in outcome_of(t)
+                         for t in (rows[0]['body'], done.read_text())), (status, 'the Outcome lost its follow-up'))
+                need((claim_ref in remote_refs(pdir)) is not drop, (status, remote_refs(pdir)))
+                kept = done.read_text()
+                rc, out, err = tp(P, 'release', 'T-0001')  # the printed command finishes the job
+                need(rc == 0 and claim_ref in out and claim_ref not in remote_refs(pdir), (status, rc, out, err))
+                need(prows() == rows and done.read_text() == kept, (status, 'release changed a closed ticket'))
+        case('close-claim-ref', c_close_claim_ref)
+
+        def c_claim_post():
+            P, tp, prows, pdir, h = plan_side('cc')
+            need(tp(P, 'release', 'T-0001')[0] == 0, 'release')
+            local, rows, claim = h.read_text(), prows(), ('claim', 'T-0001', '--by', 'bee')
+            unrelated = 'gh: Object does not exist (HTTP 422)'
+
+            def armed(arm, *args):
+                (pdir / 'arm.json').write_text(json.dumps(arm))
+                try:
+                    return tp(P, *args)
+                finally:
+                    (pdir / 'arm.json').unlink(missing_ok=True)
+
+            def untouched(what):
+                need(h.read_text() == local and prows() == rows and not local_claim(P), (what, 'state changed'))
+            # an unrelated 422 is a refusal, not another session's claim
+            rc, out, err = armed({'on': 'claims-post', 'do': 'refuse', 'text': unrelated}, *claim)
+            need(rc == 1 and 'already claimed' not in err and f'could not create remote {claim_ref} ({unrelated})' in err
+                 and 'rerun claim' in err and claim_ref not in remote_refs(pdir), (rc, out, err))
+            untouched('422')
+            rc, out, err = armed({'on': 'ids-post', 'do': 'refuse', 'text': unrelated}, 'new', 'idea', 'zed', 'Zed')
+            need(rc == 1 and unrelated in err and prows() == rows, ('new', rc, out, err))  # not a skipped id
+            # a lost POST leaves the ref; it is named, never deleted, and the printed commands clear it
+            (pdir / 'calls.log').write_text('')
+            rc, out, err = armed({'on': 'claims-post', 'do': 'lost'}, *claim)
+            need(rc == 1 and f'remote outcome unknown: the request to create remote {claim_ref}' in err
+                 and 'tickets.py release T-0001' in err and claim_ref in remote_refs(pdir)
+                 and [m for m, _ in write_calls(pdir)] == ['POST'], (rc, out, err, write_calls(pdir)))
+            untouched('lost')
+            rc, out, err = tp(P, *claim)
+            need(rc == 1 and 'already claimed (remote' in err and 'tickets.py release T-0001' in err
+                 and '--handover' not in err, (rc, out, err))
+            rc, out, err = tp(P, 'release', 'T-0001')
+            need(rc == 0 and claim_ref not in remote_refs(pdir), (rc, out, err))
+            # a claim undone after its PATCH failed says when its own ref could not be deleted
+            (pdir / 'fail-patch').touch()
+            rc, out, err = denied(tp, P, pdir, 'gh: request refused (HTTP 403)', False, *claim)
+            (pdir / 'fail-patch').unlink()
+            need(rc == 1 and 'patch refused' in err and f'remote {claim_ref} kept (gh: request refused' in err
+                 and 'tickets.py release T-0001' in err and claim_ref in remote_refs(pdir), (rc, out, err))
+            untouched('patch')
+            need(tp(P, 'release', 'T-0001')[0] == 0, 'release of the kept ref')
+            rc, out, err = tp(P, *claim)
+            need(rc == 0 and 'status:claimed' in label_names(prows()[0]), (rc, out, err))
+            # a handover whose POST was lost: the same command again finishes it
+            (pdir / 'refs.json').write_text(json.dumps({k: v for k, v in remote_refs(pdir).items() if k != claim_ref}))
+            take = ('claim', 'T-0001', '--by', 'cee', '--handover', '--reason', 'selftest session ended')
+            rc, out, err = armed({'on': 'claims-post', 'do': 'lost'}, *take)
+            need(rc == 1 and 'rerun the same claim' in err and 'tickets.py release' not in err, (rc, out, err))
+            rc, out, err = tp(P, *take)
+            need(rc == 0 and 'claimed_by: cee ' in prows()[0]['body'], (rc, out, err))
+        case('claim-post', c_claim_post)
     return fails
 
 

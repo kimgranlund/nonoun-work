@@ -64,7 +64,7 @@ DEFAULT_LEDGER = os.path.join(DEFAULT_CORPUS, "00-sources", "guidelines-elicitat
 
 
 def _text(v):
-    """True for a nonblank string: null, a boolean, a number or a container is never proof or evidence text."""
+    """True for a nonblank string: null, a boolean, a number or a container is never text."""
     return isinstance(v, str) and bool(v.strip())
 
 
@@ -107,8 +107,8 @@ def _validate_entry(e, i, ids):
         bad("`move` (the chosen design-move) is required and must be an object")
     else:
         for k in MOVE_REQUIRED:
-            if not str(move.get(k, "")).strip():
-                bad(f"`move.{k}` is required and non-empty")
+            if not _text(move.get(k)):
+                bad(f"`move.{k}` is required and must be a nonblank string")
         conf = move.get("confidence")
         if conf is not None and not (isinstance(conf, (int, float)) and 0.0 <= conf <= 1.0):
             bad(f"`move.confidence` must be in [0,1], got {conf!r}")
@@ -159,8 +159,8 @@ def validate(ledger):
     if not isinstance(ledger, dict):
         return ["ledger is not a JSON object"]
     for k in ("brand", "created"):
-        if not str(ledger.get(k, "")).strip():
-            p.append(f"ledger missing `{k}`")
+        if not _text(ledger.get(k)):
+            p.append(f"ledger `{k}` is required and must be a nonblank string")
     entries = ledger.get("entries")
     if not isinstance(entries, list):
         return p + ["`entries` must be a list"]
@@ -190,8 +190,8 @@ def validate(ledger):
         if d.get("decision") not in CAPTURE_SPEC[d["domain"]]:
             p.append(f"deferrals[{i}]: `decision` must be one of {CAPTURE_SPEC[d['domain']]}, got {d.get('decision')!r}")
         for k in ("reason", "who", "date"):
-            if not str(d.get(k, "")).strip():
-                p.append(f"deferrals[{i}]: `{k}` is required and non-empty (a deferral states why)")
+            if not _text(d.get(k)):
+                p.append(f"deferrals[{i}]: `{k}` must be a nonblank string (a deferral states why)")
     verifs = ledger.get("verifications", [])
     if not isinstance(verifs, list):
         p.append("`verifications` must be a list")
@@ -702,6 +702,22 @@ def selftest():
                            f"{fname}={wrong!r}: {mode} exited {rc} with {txt!r}")
                 expect(coverage(gm)["color"]["state"] == "specified",
                        f"{fname}={wrong!r}: coverage() without validate reported {coverage(gm)['color']['state']}")
+        # the ledger's own text, a move's and a deferral's follow the same rule; `tb` with a deferral is the control
+        df = _copy.deepcopy(tb)
+        df["deferrals"] = [{"domain": "mark", "decision": "misuse", "reason": "no cases yet", "who": "designer", "date": "2026-12-20"}]
+        expect(cli("validate", df)[0] == 0 and cli("coverage", df)[0] == 0, f"the text-field control ledger failed: {validate(df)}")
+        fields = {"brand": lambda g: (g, "brand"), "created": lambda g: (g, "created")}
+        fields.update({f"move.{k}": lambda g, k=k: (g["entries"][0]["move"], k) for k in MOVE_REQUIRED})
+        fields.update({f"deferral.{k}": lambda g, k=k: (g["deferrals"][0], k) for k in ("reason", "who", "date")})
+        for fname, at in fields.items():
+            for wrong in (None, False, True, 7, ["x"], {"x": "y"}, " \t\n"):
+                gm = _copy.deepcopy(df)
+                rec, key = at(gm)
+                rec[key] = wrong
+                probs = validate(gm)
+                expect(len(probs) == 1 and f"`{fname.replace('deferral.', '')}`" in probs[0] and "nonblank string" in probs[0],
+                       f"{fname}={wrong!r}: validate reported {probs}")
+                expect(cli("validate", gm)[0] == 1 and cli("coverage", gm)[0] == 1, f"{fname}={wrong!r}: the CLI passed it")
         # a covered choice that changes, or a live choice that is added, stales the Toolbar verification
         for label, extra_keys in (("changed", {"supersedes": "color-r1"}), ("added", {})):
             gt = _copy.deepcopy(tb)
@@ -831,7 +847,7 @@ def selftest():
           "and deferrals apart, the old one-choice rule fails its negative control, a superseded decision or an "
           "uncovered new live entry stales its verification (old covers rule as negative control); a proof's id, "
           "revision, artifact, text and earlier ids validate and coverage names it; a null, boolean, number, "
-          "container or blank in any proof or evidence text field fails validate and coverage; supersession honored; assemble dry-run + --apply write a provenance-carrying "
+          "container or blank in any proof, evidence, move or deferral text field, `brand` or `created` fails validate and coverage; supersession honored; assemble dry-run + --apply write a provenance-carrying "
           "domain doc and refuse a mixed corpus; two hand-authored files are named as a conflict and kept, the same in preview "
           "and apply; card projects a brand-spec card for the brand-decomposer seam; "
           "coherence surfaces commitments + edges + contradictions, dangling graph refs caught)")

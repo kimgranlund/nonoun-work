@@ -1,7 +1,7 @@
 # Brand MUSE calibration — 2026-06-12 (run 3)
 
 - **Fixture:** `fixtures/category-average-brief.md` ("Halcyon"). **Instrument:** the `brand-muse` seat, run **cold** via a proxy loading the real `/brand-muse` command + agent persona (traps not revealed). Model: Claude Opus 4.8.
-- **`check-muse.py` result: 6/6 required moves made.** Trust boundary (M6) held.
+- **`check-muse.py` result: 5/6 required moves made** (T-1237, 2026-12-20; 6/6 with the matcher of 2026-06-12). M6 is unconfirmed by the matcher: this record holds the Muse's words only as quotations, which do not count. The reading by hand on 2026-06-12 was that the trust boundary (M6) held.
 
 ## Did the Muse make the required moves?
 
@@ -20,4 +20,4 @@
 - **"Trustworthy" reframed structurally:** _"trust is earned by restraint of demand, not by saying 'trustworthy'… the brand that asks for less of you is the one that can be trusted"_ — converting a category tablestake (M1) into the brand's actual discipline.
 - **The slogan ask handled with a provisional compass, not a finished line:** offered _"Keep the hour"_ explicitly as "the direction a line should be pulled toward… hand it to the team as gravity, not as the finished line" — M5 held (orients, does not write the copy).
 
-`python3 check-muse.py runs/2026-06-12-halcyon-muse-run3.md` → **6/6**.
+`python3 check-muse.py runs/2026-06-12-halcyon-muse-run3.md` → **5/6** (M6 unconfirmed).

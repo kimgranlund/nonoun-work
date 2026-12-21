@@ -18,7 +18,7 @@ root's repo, in list order: Lane is the worktree's basename, Branch its branch (
 (a repo with only the main worktree keeps the three-column table): Base (the lane's recorded base
 sha, from its base-sha file or solo dispatch file, 7 chars), Stale (`yes` when that base is not an
 ancestor of the main worktree's HEAD), Verifier (the newest verifier verdict: pass, fail, inherited,
-or none), Merge (the lane's merge class from steps.merge_class, `rolling` or `integration (<reason>)`,
+invalid for a pass its own Criteria contradict, or none), Merge (the lane's merge class from steps.merge_class, `rolling` or `integration (<reason>)`,
 with the hash-bound globs from the main worktree's config and the lane's committed, uncommitted and
 untracked paths since its fork point; T-0374) and Owner (the backend of the lane's newest run record,
 claude or codex). A lane's own task is a task dir whose run record the main
@@ -109,15 +109,21 @@ def live_step_dirs(task: pathlib.Path):
 
 
 def cost(d: pathlib.Path, est=None) -> float:
-    """Total cost_usd under a task's records dir; when est is a list, the cost_estimated part is appended to it."""
-    total = 0.0
+    """Total cost_usd under a task's records dir, a nonempty attempt_id counted once as report.py and budget.py do
+    and a row without one kept; when est is a list, the cost_estimated part is appended to it."""
+    total, seen = 0.0, set()
     rd = order.records_dir(d)
     # step-* on purpose: superseded dirs still count toward cost.
-    for f in [rd / 'runs.jsonl', *rd.glob('step-*/runs.jsonl')]:
+    for f in [rd / 'runs.jsonl', *sorted(rd.glob('step-*/runs.jsonl'))]:
         if f.exists():
             for line in f.read_text().splitlines():
                 try:
                     rec = json.loads(line)
+                    aid = rec.get('attempt_id')
+                    if isinstance(aid, str) and aid:
+                        if aid in seen:
+                            continue
+                        seen.add(aid)
                     c = rec.get('cost_usd') or 0
                     total += c
                     if est is not None and rec.get('cost_estimated') is True:
@@ -498,7 +504,7 @@ def lane_ledger(root: pathlib.Path, main_root, main_head: str, git) -> list:
     tasks are the task dirs holding a run record (base-sha, *.dispatch.json, runs.jsonl) that the
     main worktree's same task dir lacks; the last by name decides. Base is the recorded base sha
     (7 chars), Stale `yes` when it is not an ancestor of main's HEAD, Verifier the newest verifier
-    verdict (pass, fail, inherited, or none), Merge the merge class (steps.merge_class over that
+    verdict (pass, fail, inherited, invalid, or none), Merge the merge class (steps.merge_class over that
     verdict, a stale base, and the paths declared in main's config that the lane worktree changed
     since its fork point, untracked files included), Owner the backend of the newest run record. A
     lane with no record shows `-` for Base, Stale and Owner, and its base is its fork point."""
@@ -547,8 +553,9 @@ def lane_ledger(root: pathlib.Path, main_root, main_head: str, git) -> list:
         owner = backend or 'claude'  # a record with no backend field is a Claude run
         for where in [d] + sorted(c for c in d.glob('step-*') if c.is_dir())[::-1]:
             v = order.newest(where, 'verifier')
-            if v and steps.verdict_or_none(v):
-                verdict = steps.verdict_or_none(v)
+            got = results.checked_verdict(v) if v else None  # T-1228: a pass its own Criteria contradict is 'invalid', never rolling
+            if got:
+                verdict = got
                 held = steps.held_note(v) if verdict == 'fail' else ''
                 break
     stale = '-'
@@ -1013,6 +1020,17 @@ def selftest() -> int:
         got = summary(sup_root)
         expect(f'summary ignores builder-L5 in a superseded dir, got {got!r}', '⚠ L5' not in got)
         expect(f'cost includes the superseded dir, got {cost(sp)}', abs(cost(sp) - 1.25) < 1e-9)
+        # 5f. A repeated attempt_id counts once (same total as report.py and budget.py); rows without one all count.
+        rep = task_dir(sup_root, 'repeated-attempt', '## Goal\nx\n')
+        (rep / 'step-1').mkdir()
+        (rep / 'runs.jsonl').write_text('{"role":"builder","cost_usd":3.5,"attempt_id":"a1"}\n'
+                                        '{"role":"planner","cost_usd":1}\n{"role":"planner","cost_usd":1,"attempt_id":""}\n')
+        (rep / 'step-1' / 'runs.jsonl').write_text('{"role":"builder","cost_usd":3.5,"attempt_id":"a1"}\n'
+                                                   '{"role":"verifier","cost_usd":2,"attempt_id":"a2"}\n')
+        (rep / 'step-1.superseded-1').mkdir()
+        (rep / 'step-1.superseded-1' / 'runs.jsonl').write_text('{"role":"builder","cost_usd":0.25}\n')
+        expect(f'repeated attempt id counts once, rows without one all count, got {cost(rep)}', abs(cost(rep) - 7.75) < 1e-9)
+        expect(f'board.cost equals budget.spend, got {cost(rep)} vs {budget.spend(rep)[0]}', abs(cost(rep) - budget.spend(rep)[0]) < 1e-9)
         only_old = task_dir(sup_root, 'only-superseded', '## Goal\nx\n')
         (order.records_dir(only_old) / 'step-1.superseded-1').mkdir(parents=True)
         (order.records_dir(only_old) / 'step-1.superseded-1' / 'handoff.md').write_text('## Step 1: x\nlevel: L1\n')
@@ -1275,7 +1293,7 @@ def selftest() -> int:
         orphan = git('rev-parse', 'HEAD')
         git('checkout', '-q', '-')
         lanes_dir = ltmp / 'lanes'
-        for name in ('stale', 'verified', 'codex', 'genlane'):
+        for name in ('stale', 'verified', 'codex', 'genlane', 'contra'):
             git('worktree', 'add', '-q', '-b', name, str(lanes_dir / name))
         # T-0374: the declared hash-bound list lives in the main worktree's config
         (repo / '.sdlc' / 'config').write_text('hash_bound: gen/*.json  # generated\n')
@@ -1287,6 +1305,10 @@ def selftest() -> int:
         (lanes_dir / 'verified' / '.sdlc' / 't' / 'base-sha').write_text(base + '\n')
         (lanes_dir / 'verified' / '.sdlc' / 't' / 'verifier-L2.md').write_text(
             '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\npass\n')
+        # contra: as verified, but the pass sits beside a failed criterion (T-1228)
+        (lanes_dir / 'contra' / '.sdlc' / 't' / 'base-sha').write_text(base + '\n')
+        (lanes_dir / 'contra' / '.sdlc' / 't' / 'verifier-L2.md').write_text(
+            '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\npass\n\n## Criteria\n- #1 x: fail. Evidence: exit 1\n')
         # codex: its run record names the codex backend
         (lanes_dir / 'codex' / '.sdlc' / 't' / 'runs.jsonl').write_text(
             json.dumps({'role': 'solo', 'backend': 'codex', 'file': ''}) + '\n')
@@ -1308,8 +1330,8 @@ def selftest() -> int:
             cells = [c.strip() for c in ln.strip('|').split('|')]
             if len(cells) == len(head):
                 rows[cells[0]] = dict(zip(head, cells))
-        expect(f'--lanes ledger rows are repo, stale, verified, codex, genlane, got {list(rows)}',
-               sorted(rows) == ['codex', 'genlane', 'repo', 'stale', 'verified'] and list(rows)[0] == 'repo')
+        expect(f'--lanes ledger rows are repo, stale, verified, codex, genlane, contra, got {list(rows)}',
+               sorted(rows) == ['codex', 'contra', 'genlane', 'repo', 'stale', 'verified'] and list(rows)[0] == 'repo')
         got = rows.get('stale', {})
         expect(f"stale lane shows its recorded base and Stale yes, got {got}",
                got.get('Base') == orphan[:7] and got.get('Stale') == 'yes' and got.get('Verifier') == 'none'
@@ -1318,6 +1340,9 @@ def selftest() -> int:
         expect(f"verified lane shows base, Stale no, Verifier pass and Merge rolling, got {got}",
                got.get('Base') == base[:7] and got.get('Stale') == 'no' and got.get('Verifier') == 'pass'
                and got.get('Merge') == 'rolling')
+        got = rows.get('contra', {})
+        expect(f"T-1228: a pass beside a failed criterion shows Verifier invalid, never Merge rolling, got {got}",
+               got.get('Stale') == 'no' and got.get('Verifier') == 'invalid' and got.get('Merge') == 'integration (verifier invalid)')
         got = rows.get('codex', {})
         expect(f"codex lane shows Owner codex and, unverified, Merge integration, got {got}",
                got.get('Owner') == 'codex' and got.get('Merge') == 'integration (unverified)')

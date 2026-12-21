@@ -32,8 +32,9 @@ is, so a shipped package stays a record and a withdrawn document cannot survive 
 stamping into a fresh <out>. `verify` compares the bundled files with INDEX.md both ways, checks that the
 `--linked` flag agrees with the MCP wiring, and fails a linked output that holds documents. `project` can be
 repeated: it merges its own `brand-corpus` server into <repo_root>/.mcp.json and keeps the rest, and refuses,
-before writing anything, a file it cannot read as JSON objects, a `brand-corpus` entry it did not write, or a
-.claude/corpus/ holding files this stamp would not write.
+before writing anything, a file it cannot read as JSON objects, a `brand-corpus` entry it did not write, a
+.claude/corpus/ holding files this stamp would not write, or a skill or agent file at one of its three paths
+that is not this generator's own text.
 
 Private layers never leave the maintainer face: critic name maps (any `.name-map*` file) and the
 client-notes, private and notes layers (layer slugs `client-notes`, `private`, `notes`, with or without an `NN-` prefix, as a folder or a flat
@@ -553,9 +554,9 @@ def _copy_includes(inc, root, kinds):
                 shutil.copy2(os.path.join(repo, rel), dst)
 
 
-def _facts_skill(brand, docs, corpus_rel):
-    name = f"{_kebab(brand)}-facts"
-    layers = ", ".join(sorted({layer for layer, _, _ in docs})) or "(none yet)"
+# The three texts the project form writes. Each takes (brand, facts_name, corpus_rel, layers), so `_is_stamped` can
+# render it with placeholders.
+def _facts_skill(brand, name, corpus_rel, layers):
     return (
         f"---\nname: {name}\ndescription: >\n"
         f"  Consults the {brand} brand corpus living in this repo at `{corpus_rel}` — its cultural\n"
@@ -579,7 +580,7 @@ def _facts_skill(brand, docs, corpus_rel):
     )
 
 
-def _ask_brand_skill(brand, facts_name):
+def _ask_brand_skill(brand, facts_name, _corpus_rel, _layers):
     return (
         f"---\nname: ask-brand\ndescription: >\n"
         f"  The /ask-brand slash command for the {brand} brand corpus in this repo — command surface\n"
@@ -594,7 +595,7 @@ def _ask_brand_skill(brand, facts_name):
     )
 
 
-def _brand_liaison_agent(brand, facts_name, corpus_rel):
+def _brand_liaison_agent(brand, facts_name, corpus_rel, _layers):
     name = "brand-liaison"
     return (
         f"---\nname: {name}\ntools: Read, Grep, Glob\nmodel: fable\neffort: medium\n"
@@ -637,6 +638,26 @@ def _brand_liaison_agent(brand, facts_name, corpus_rel):
     )
 
 
+def _is_stamped(path, render):
+    """True when the whole file at `path` is what `render(brand, facts_name, corpus_rel, layers)` writes for some
+    brand, so an earlier stamp wrote it and nobody has edited it since. A slot that repeats must repeat alike, and
+    the brand must be the one the facts name is made from.
+    Changing a generated text disowns the files stamped before: accept the old text here in the same change."""
+    slots = {"Qbrandq": r"[^\n]+", "Qfactsq": r"[a-z0-9-]*-facts", "Qcorpusq": r"[^\n]+",
+             "Qlayersq": r"\d\d-[a-z0-9-]+(?:, \d\d-[a-z0-9-]+)*"}
+    pattern = re.escape(render(*slots))
+    for slot, shape in slots.items():
+        pattern = pattern.replace(slot, f"(?P<{slot}>{shape})", 1)
+        head, sep, tail = pattern.partition(f"(?P<{slot}>{shape})")
+        pattern = head + sep + tail.replace(slot, f"(?P={slot})")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            m = re.fullmatch(pattern, fh.read())
+    except (OSError, ValueError):
+        return False
+    return m is not None and f"{_kebab(m['Qbrandq'])}-facts" == m["Qfactsq"]
+
+
 def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
     """Stamp the corpus repo itself as a Claude-ready seat: a facts consult skill, an /ask-brand
     command skill, a brand-liaison agent, and .mcp.json wiring — IN PLACE at repo_root/.claude
@@ -661,6 +682,14 @@ def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
                      f"nothing written. Move that folder away first")
     elif snapshot:
         sys.exit(f"brand-stamp: {baked} holds the corpus itself; it cannot be its own snapshot, nothing written")
+    layers = ", ".join(sorted({layer for layer, _, _ in docs}))
+    entries = {os.path.join(claude_dir, "skills", facts_name, "SKILL.md"): _facts_skill,
+               os.path.join(claude_dir, "skills", "ask-brand", "SKILL.md"): _ask_brand_skill,
+               os.path.join(claude_dir, "agents", "brand-liaison.md"): _brand_liaison_agent}
+    foreign = [path for path, render in entries.items() if os.path.lexists(path) and not _is_stamped(path, render)]
+    if foreign:
+        sys.exit(f"brand-stamp: this stamp did not write {', '.join(foreign)}, or it was edited since; nothing written. "
+                 f"Move or rename each one first")
     os.makedirs(os.path.join(claude_dir, "skills", facts_name), exist_ok=True)
     os.makedirs(os.path.join(claude_dir, "skills", "ask-brand"), exist_ok=True)
     os.makedirs(os.path.join(claude_dir, "agents"), exist_ok=True)
@@ -670,12 +699,9 @@ def emit_project(corpus, brand, repo_root, snapshot, *, stage, provenance=True):
     if snapshot:
         _write_folder_corpus(baked, docs, extras, brand)
 
-    open(os.path.join(claude_dir, "skills", facts_name, "SKILL.md"), "w", encoding="utf-8").write(
-        _facts_skill(brand, docs, corpus_rel))
-    open(os.path.join(claude_dir, "skills", "ask-brand", "SKILL.md"), "w", encoding="utf-8").write(
-        _ask_brand_skill(brand, facts_name))
-    open(os.path.join(claude_dir, "agents", "brand-liaison.md"), "w", encoding="utf-8").write(
-        _brand_liaison_agent(brand, facts_name, corpus_rel))
+    for path, render in entries.items():
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(render(brand, facts_name, corpus_rel, layers))
     if wiring_changed:
         _write_json(wiring_path, wiring)
     if provenance:
@@ -932,6 +958,47 @@ def _ownership_selftest(expect, d):
             expect(rc == 1 and ".mcp.json" in text and "nothing written" in text and "Traceback" not in text,
                    f"{name} wiring was not refused: {rc} {text}")
             expect(snap(repo) == before, f"a refused {name} stamp changed the project: {sorted(set(snap(repo)) ^ set(before))}")
+    # a skill or agent this stamp did not write, or that was edited since, is refused with nothing written
+    ask, liaison, facts = ".claude/skills/ask-brand/SKILL.md", ".claude/agents/brand-liaison.md", ".claude/skills/demo-facts/SKILL.md"
+    lookalike = "---\nname: ask-brand\ndescription: >\n  The /ask-brand slash command, by hand.\n---\n\n# ask-brand\n"
+    for name, own in (("own-ask", {ask: lookalike}), ("own-liaison", {liaison: "# Liaison\n"}), ("own-facts", {facts: "# Facts\n"}),
+                      ("own-both", {ask: lookalike, liaison: "# Liaison\n"})):
+        repo = project(name, None)
+        for rel, text in own.items():
+            put(repo, rel, text)
+        before = snap(repo)
+        for flags in ((), ("--snapshot",)):
+            rc, text = stamp(repo, *flags)
+            expect(rc == 1 and "nothing written" in text and all(rel in text for rel in own) and "Traceback" not in text,
+                   f"{name}: a handwritten file was not refused {flags}: {rc} {text}")
+            expect(snap(repo) == before, f"{name}: a refused stamp changed the project: {sorted(set(snap(repo)) ^ set(before))}")
+    # negative control: with the ownership rule off, the same stamp replaces both handwritten files
+    rule = globals()["_is_stamped"]
+    globals()["_is_stamped"] = lambda *_a: True
+    try:
+        emit_project(os.path.join(repo, "corpus"), "demo", repo, True, stage=1)
+    finally:
+        globals()["_is_stamped"] = rule
+    expect(snap(repo)[ask] != before[ask] and snap(repo)[liaison] != before[liaison], "the ownership control replaced nothing")
+    # our own output is replaced: the same stamp, another layer, a snapshot, another brand; one edited line stops it
+    repo = project("restamp", None)
+    expect(stamp(repo)[0] == 0 and stamp(repo)[0] == 0, "a second stamp over its own output was refused")
+    put(repo, "corpus/05-voice/tone.md", "# Tone\n")
+    rc, text = stamp(repo)
+    expect(rc == 0 and b"01-foundation, 05-voice" in snap(repo)[facts], f"a stamp after a new layer: {rc} {text}")
+    rc, text = stamp(repo, "--snapshot")
+    expect(rc == 0 and b".claude/corpus" in snap(repo)[facts], f"a snapshot over a linked stamp: {rc} {text}")
+    rc, text = cli("project", os.path.join(repo, "corpus"), "--name", "Demo (2)", "--stage", "1", "--repo-root", repo, "--snapshot")
+    expect(rc == 0 and b"Demo (2)" in snap(repo)[ask], f"a stamp under another brand name: {rc} {text}")
+    stamped = snap(repo)
+    for rel, old, new in ((ask, b"Demo (2) brand corpus", b"Demo (2) and house brand corpus"), (liaison, b"model: fable", b"model: opus"),
+                          (ask, b"plausible-sounding guess.\n", b"plausible-sounding guess.\nOur own rule.\n")):
+        expect(stamped[rel].count(old) == 1, f"the edit fixture does not apply to {rel}")
+        put(repo, rel, stamped[rel].replace(old, new).decode("utf-8"))
+        before = snap(repo)
+        rc, text = cli("project", os.path.join(repo, "corpus"), "--name", "Demo (2)", "--stage", "1", "--repo-root", repo, "--snapshot")
+        expect(rc == 1 and rel in text and snap(repo) == before, f"an edited {rel} was replaced: {rc} {text}")
+        put(repo, rel, stamped[rel].decode("utf-8"))
     # a snapshot can be repeated, but not over a withdrawn document, and not left behind by a linked stamp
     repo = project("snapshot", None)
     put(repo, "corpus/01-foundation/old.md", "# Old\n")
@@ -1311,7 +1378,7 @@ def selftest():
           "stamp holding one fails verify; the manifest's include carries project skills and agents into "
           "the plugin form and skills into the skill form, git-ignored files stay out, broken included "
           "frontmatter fails verify, and a name clash, a duplicate or a bad path is refused; the "
-          "project form merges only its own server and refuses unreadable or foreign wiring with nothing written; a "
+          "project form merges only its own server and refuses unreadable or foreign wiring, and a skill or agent it did not write, with nothing written; a "
           "package folder is written once, and verify fails a missing, surplus or linked payload)")
     return 0
 

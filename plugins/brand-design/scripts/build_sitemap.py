@@ -20,7 +20,7 @@ rule is `_is_private` in brand_corpus_mcp.py, the one retrieval uses. It is appl
 is entered or a file is opened, so no private title, count or body is derived. `--init` copies that file into
 `site/`, so the copied builder applies it too; a builder that cannot find it stops. The originals still sit in
 a mixed corpus root, so that root is not shareable: both forms then print a STOP with the way to a clean
-handoff directory.
+handoff directory and exit 1; the reader they built is for local use only.
 
 The `--bake` form emits **one self-contained `reader.html`** that works on `file://`
 (double-click — no server): the sitemap, every page's raw markdown, the reader CSS (+
@@ -124,15 +124,18 @@ def scan_corpus(corpus_abs):
     return pages, sorted(held)
 
 
-def sharing_advice(corpus_abs, share):
-    """What to do with the finished reader: `share` when the corpus root is all public, else a STOP."""
+def advise(corpus_abs, share):
+    """Print what to do with the finished reader and return the exit code: `share` and 0 when the corpus root is
+    all public, else a STOP and 1, so a script sees the stop too."""
     held = scan_corpus(corpus_abs)[1]
     if not held:
-        return share
-    return ("STOP: do not serve, zip or share %s. It still holds %d path(s) kept out of the reader:\n%s\n"
-            "To share: copy only the pages and assets you approve into a new, empty directory outside this corpus, "
-            "then run --init (or --bake) on that directory and share it instead."
-            % (corpus_abs, len(held), "\n".join("  " + h for h in held)))
+        print(share)
+        return 0
+    print("STOP: do not serve, zip or share %s. It still holds %d path(s) kept out of the reader:\n%s\n"
+          "To share: copy only the pages and assets you approve into a new, empty directory outside this corpus, "
+          "then run --init (or --bake) on that directory and share it instead."
+          % (corpus_abs, len(held), "\n".join("  " + h for h in held)))
+    return 1
 
 
 def find_corpus(root):
@@ -482,7 +485,7 @@ def bake(corpus_root, out_arg, title_override=None):
         fh.write(html)
     print("baked %s — %d page(s), %d section(s), %d bytes; double-click to open (file:// works)"
           % (out_path, len(pages), len(sitemap["sections"]), len(html)))
-    print(sharing_advice(corpus_abs, "share the file, or the corpus root with it"))
+    return advise(corpus_abs, "share the file, or the corpus root with it")
 
 
 def _is_redirect(path):
@@ -534,7 +537,7 @@ def scaffold_site(corpus_root):
             fh.write(REDIRECT % title.replace("<", "&lt;"))
         print("wrote %s (redirect → site/)" % root_index)
     print("scaffolded %s/site/" % corpus_root)
-    print(sharing_advice(corpus_root, "serve the corpus root and open /site/"))
+    return advise(corpus_root, "serve the corpus root and open /site/")
 
 
 def main():
@@ -549,11 +552,9 @@ def main():
     args = ap.parse_args()
 
     if args.init is not None:
-        scaffold_site(args.init)
-        return
+        return scaffold_site(args.init)
     if args.bake is not None:
-        bake(args.bake, args.out, args.title)
-        return
+        return bake(args.bake, args.out, args.title)
 
     corpus = args.corpus
     if not corpus:
@@ -581,6 +582,7 @@ def main():
 
     pages = len(root_pages) + sum(len(s["pages"]) for s in section_list)
     print("wrote %s — %d page(s), %d section(s), title=%r" % (args.out, pages, len(section_list), title))
+    return 0
 
 
 # Runs a builder with an audit hook that names every private path it opens or lists, in its own process.
@@ -665,7 +667,7 @@ def _private_selftest(expect):
                 write(corpus, "index.html", REDIRECT % "Secret3Heading")  # left by an earlier unfiltered build
                 want = {"../" + rel for rel in public}
                 rc, out, err = run(script, corpus, "--init", corpus)
-                expect(rc == 0, "%s: --init exited %d: %s" % (tag, rc, err))
+                expect(rc == 1 and "Traceback" not in err, "%s: --init on a mixed root exited %d: %s" % (tag, rc, err))
                 got, sm = pages(corpus)
                 expect(got == want, "%s: --init lists %s" % (tag, sorted(got)))
                 expect(sm["stats"]["provenance"] == {"known": 2} and sm["stats"]["status"] == {"active": 2},
@@ -680,7 +682,7 @@ def _private_selftest(expect):
                 # the baked reader
                 rc, out, err = run(script, corpus, "--bake", corpus)
                 html = read(corpus, "reader.html")
-                expect(rc == 0 and "2 page(s)" in out and "STOP: do not serve" in out, "%s: --bake: %d %s" % (tag, rc, out))
+                expect(rc == 1 and "2 page(s)" in out and "STOP: do not serve" in out, "%s: --bake: %d %s" % (tag, rc, out))
                 expect(not secret(html) and "Open1Body" in html and "Open2Body" in html,
                        "%s: reader.html holds private text or lost a public page" % tag)
                 # the handoff: approved files only, copied out, rebuilt there, then searched whole
@@ -718,7 +720,7 @@ def _private_selftest(expect):
         for link, target in (("alias.md", os.path.join(corpus, "04-private", "internal.md")), ("out.md", os.path.join(td, "outside.md"))):
             os.symlink(target, os.path.join(corpus, "01-foundation", link))
         rc, out, err = run(me, corpus, "--bake", corpus)
-        expect(rc == 0 and "2 page(s)" in out and not secret(read(corpus, "reader.html")),
+        expect(rc == 1 and "2 page(s)" in out and not secret(read(corpus, "reader.html")),
                "a private theme or a link brought private text in: %s" % out)
         # a copied builder whose rule file is gone stops instead of building unfiltered
         site = os.path.join(corpus, "site")
@@ -853,7 +855,7 @@ def selftest():
           "--bake inlines real content from the bundled skills/file-brand-corpus/assets/corpus-reader/ assets with no leftover "
           "module statements; --init scaffolds site/ + a root redirect; a non-directory --bake target raises; "
           "_script_safe_json neutralizes a raw </script>; private paths in folder, flat and case-variant form are "
-          "never opened by either builder, served, baked or titled, a mixed root gets a STOP, a staged handoff holds no "
+          "never opened by either builder, served, baked or titled, a mixed root gets a STOP and exit 1, a staged handoff exits 0 and holds no "
           "private text, and a private-only tree or a missing rule fails)")
     return 0
 
@@ -861,4 +863,4 @@ def selftest():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "selftest":
         sys.exit(selftest())
-    main()
+    sys.exit(main())

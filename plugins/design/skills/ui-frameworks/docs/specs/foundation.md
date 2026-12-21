@@ -199,7 +199,7 @@ The spike needs four: `press`, `rovingFocus`, `dismiss` and `typeahead`. All fou
 
 | # | Rule | Basis | Check |
 |---|---|---|---|
-| B11 | When Escape is pressed inside the root of an open layer, `dismiss` shall ask the component to close it, and shall stop the event so that no layer around it closes as well. | ui-interaction-dev `overlay.escape-innermost` | Keyboard test in three engines |
+| B11 | When Escape is pressed inside the root of an open layer, `dismiss` shall ask the component to close it, and shall stop the event so that no layer around it closes as well. The repeats of that press shall be prevented and stopped wherever focus went, until the key comes up; the next press closes the next layer. | ui-interaction-dev `overlay.escape-innermost` | Keyboard test in three engines; `scripts/verify-kit.py escape` holds the key |
 | B12 | When a pointer goes down outside the root, `dismiss` shall ask the component to close the layer. A press on an element the component names, such as the button that opened the layer, shall be left to the component. | A press on the opener has to reach it as one click, which closes the layer | Pointer test |
 | B13 | When focus moves from the root to an element outside it, `dismiss` shall ask the component to close the layer. | APG menu: Tab closes the menu | Keyboard test, forwards and backwards |
 | B14 | When a printable key is pressed inside the root, `typeahead` shall hand the component the next item whose text starts with what was typed, whatever its case. The same letter typed again shall step through the items that start with it. What was typed shall be forgotten after a pause. | APG menu and listbox | Keyboard test |

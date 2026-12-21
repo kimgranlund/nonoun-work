@@ -77,6 +77,9 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.80](reports/2026-12-21-release-1-0-80.md): two brand-design follow-ups; every copy of the evidence rules agrees, and a project stamp keeps handwritten skills and agents; `brand-design` 0.20.0.
+- [Release 1.0.79](reports/2026-12-20-release-1-0-79.md): three design follow-ups; increased contrast holds on P3 screens, kits for one framework pass their own commands, and the browser suite runs the newer checks; `design` 0.18.0.
+- [Release 1.0.78](reports/2026-12-20-release-1-0-78.md): nine sdlc follow-ups; a pass beside a failed criterion counts nowhere, and long role commands no longer stall on macOS; `sdlc` 1.15.0.
 - [Release 1.0.77](reports/2026-12-20-release-1-0-77.md): issue sweep Wave 5, four brand-design bundles; brand verdicts need valid evidence, and filing keeps private and handwritten files; `brand-design` 0.19.0.
 - [Release 1.0.76](reports/2026-12-20-release-1-0-76.md): issue sweep Wave 2, fifteen design bundles; review pages keep the reader's answers, and design checks measure what is drawn; `design` 0.17.0.
 - [Release 1.0.75](reports/2026-12-20-release-1-0-75.md): issue sweep Wave 3, six context bundles; link, trace, gate and promotion checks accept only evidence that supports them; `context` 0.12.0.
