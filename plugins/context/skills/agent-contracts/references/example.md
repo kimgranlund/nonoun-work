@@ -28,6 +28,8 @@ node scripts/cli.mjs plan "$bundle" id:publish "$src/host.json" "$src/publish-ar
 
 In a disposable copy, add “quick look” to preview’s aliases in the lexicon. Advance the model revision and the **simulated** host revision together. Keep the old bundle, run `check` against the edited sources and expect failure. Build into a new directory and resolve “quick look”. It should lead to preview. Planning against a host that still reports the older revision should stop. In a real system read the version from the host independently.
 
+For a producer that already owns a domain catalogue, see [read-only resource catalogues](catalog.md). The same commands accept that projection as a file in place of the source directory.
+
 ## File roles
 
 | Read | Role |

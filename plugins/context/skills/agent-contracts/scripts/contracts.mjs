@@ -1,7 +1,7 @@
 // Offline example. No network, external schema resolution or operation dispatch.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, lstatSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import { parseTree } from 'jsonc-parser';
 
@@ -60,8 +60,55 @@ function operationSchema(action) {
   return ajv.compile(inputs);
 }
 
-function build(root) {
+// Generated resource catalogues and authored action directories share one
+// compiler and resolver. Only the directory format may declare operations.
+function source(root) {
+  if (!lstatSync(root).isDirectory()) {
+    const catalog = read(root, 'catalog');
+    const folder = dirname(root);
+    const names = new Set(readdirSync(folder));
+    const references = new Set();
+    function verify({ file, sha256 }) {
+      ensure(names.has(file) && !references.has(file), 'Missing or repeated reference ' + file);
+      references.add(file);
+      const location = join(folder, file);
+      const stat = lstatSync(location);
+      ensure(stat.isFile() && stat.size <= 1024 * 1024, 'Invalid reference ' + file);
+      ensure(digest(readFileSync(location)) === sha256, 'Reference drift for ' + file);
+    }
+    for (const item of catalog.evidence) verify(item);
+    for (const item of catalog.records) {
+      ensure(
+        item.reference.stage !== 'deprecated' || item.status === 'deprecated',
+        'Deprecated resource cannot be active: ' + item.id,
+      );
+      verify(item.reference);
+    }
+    for (const rel of catalog.model.relations)
+      ensure(rel.from === 'resource' && rel.to === 'resource', 'Expected resource relation ' + rel.id);
+    return catalog;
+  }
   const model = read(join(root, 'model.json'), 'model');
+  const lexicon = read(join(root, 'lexicon.json'), 'lexicon');
+  const dir = join(root, 'items');
+  ensure(lstatSync(dir).isDirectory(), 'Expected items directory');
+  const records = readdirSync(dir)
+    .sort()
+    .map((name) => {
+      ensure(name.endsWith('.manifest.json'), 'Unexpected item ' + name);
+      const record = read(join(dir, name), 'manifest');
+      ensure(name === record.id + '.manifest.json', 'Manifest filename mismatch ' + name);
+      return record;
+    });
+  ensure(
+    records.every((item) => !item.reference),
+    'File references require a resource catalog',
+  );
+  return { model, lexicon, records };
+}
+
+function build(root) {
+  const { model, lexicon, records, profile, evidence } = source(root);
   const categories = indexed(model.categories, 'category');
   for (const c of categories.values()) {
     const visited = new Set();
@@ -74,18 +121,7 @@ function build(root) {
     }
   }
   const relations = indexed(model.relations, 'relation');
-  const lexicon = read(join(root, 'lexicon.json'), 'lexicon');
   const terms = indexed(lexicon.terms, 'term');
-  const dir = join(root, 'items');
-  ensure(lstatSync(dir).isDirectory(), 'Expected items directory');
-  const records = readdirSync(dir)
-    .sort()
-    .map((name) => {
-      ensure(name.endsWith('.manifest.json'), 'Unexpected item ' + name);
-      const record = read(join(dir, name), 'manifest');
-      ensure(name === record.id + '.manifest.json', 'Manifest filename mismatch ' + name);
-      return record;
-    });
   const ids = indexed(records, 'manifest');
   ensure(!ids.has('registry'), 'Reserved item id registry');
   ensure(terms.size === records.length, 'Lexicon and manifest counts differ');
@@ -102,10 +138,16 @@ function build(root) {
         'Invalid relation ' + c.id + ' ' + link.rel + ' ' + link.to,
       );
       ensure(
-        c.status !== 'active' || target.status === 'active',
+        profile || c.status !== 'active' || target.status === 'active',
         'Active record uses deprecated ' + target.id,
       );
-      return { ...link, meaning: edge.meaning, label: terms.get(target.id)?.label };
+      // Read-only catalogues may describe a deprecated resource in either direction.
+      return {
+        ...link,
+        meaning: edge.meaning,
+        label: terms.get(target.id)?.label,
+        ...(profile && { status: target.status }),
+      };
     });
     if (c.kind === 'action') {
       operationSchema(c);
@@ -125,7 +167,10 @@ function build(root) {
   const registry = {
     format: 1,
     revision: model.revision,
-    sourceDigest: digest(encode([model, lexicon, records])),
+    sourceDigest: digest(
+      encode(profile ? [profile, model, lexicon, records, evidence] : [model, lexicon, records]),
+    ),
+    ...(profile && { profile, categories: model.categories }),
     entries,
   };
   validate(ajv.getSchema(schema.$id + '#/$defs/registry'), registry, 'registry');
@@ -172,12 +217,25 @@ function resolve(dir, query) {
   const [entry] = candidates;
   const record = read(join(dir, entry.id + '.json'));
   ensure(digest(encode(record)) === entry.digest, 'Record drift for ' + entry.id);
+  if (registry.profile)
+    ensure(record.kind === 'resource' && record.reference, 'Expected referenced resource');
   const { label, ...manifest } = record;
   manifest.links = manifest.links.map(({ rel, to }) => ({ rel, to }));
   validate(ajv.getSchema(schema.$id + '#/$defs/manifest'), manifest, 'record');
   for (const key of ['id', 'kind', 'status', 'label', 'category'])
     ensure(entry[key] === record[key], 'Registry mismatch ' + key);
-  return { revision, state: entry.status === 'deprecated' ? 'deprecated' : 'resolved', record };
+  const result = { revision, state: entry.status === 'deprecated' ? 'deprecated' : 'resolved', record };
+  if (registry.profile) {
+    const categories = indexed(registry.categories, 'category');
+    const seen = new Set();
+    result.classification = [];
+    for (let key = entry.category; key; key = categories.get(key).parent) {
+      ensure(categories.has(key) && !seen.has(key), 'Invalid category path at ' + key);
+      seen.add(key);
+      result.classification.unshift(categories.get(key));
+    }
+  }
+  return result;
 }
 
 function plan(dir, query, hostFile, argsFile) {

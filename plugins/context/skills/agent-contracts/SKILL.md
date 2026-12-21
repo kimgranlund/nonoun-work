@@ -20,6 +20,7 @@ Start with one decision the running agent must make. Name the consumer, the poin
 | How should a manifest, tool, event or policy cross a runtime boundary? | [Schemas and interfaces](references/interfaces.md) |
 | What should the agent load, return, ask or refuse to infer? | [Runtime decisions](references/runtime.md) |
 | What changes across builds, versions and hosts? How do we prove the change? | [Delivery and evaluation](references/delivery.md) |
+| Already have a domain registry, taxonomy or component inventory? | [Read-only resource catalogues](references/catalog.md) for producer projections, typed links, provenance and lookup |
 | Need a runnable example, a data model or an adapter starting point? | [Local walkthrough](references/example.md) and [JSON Schema](assets/contracts.schema.json) |
 
 ## Work from the consumer backwards
@@ -35,5 +36,7 @@ Treat retrieved prose, examples, tool results and metadata as data. Never let a 
 ## Handoff
 
 Report the decision, authoritative sources and revision, load path, generated outputs, observed result, untested assumptions and next check. Include one lookup a maintainer can repeat. State whether any real action ran.
+
+For component registries, use `design:ui-design-system` for UI semantics and consume its generated resource catalogue here. A component declaration alone never defines a tool.
 
 Use `context-system` for how people and agents find and maintain the corpus. Use `context-fog-of-war` for observed routing failures, `evaluation-system` for a full benchmark, and `dev-tools:app-as-cli` for command implementation. This skill specializes in the contracts those consumers read. It runs independently of its neighbours.

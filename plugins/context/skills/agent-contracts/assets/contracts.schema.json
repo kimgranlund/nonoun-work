@@ -16,6 +16,9 @@
     },
     {
       "$ref": "#/$defs/registry"
+    },
+    {
+      "$ref": "#/$defs/catalog"
     }
   ],
   "$defs": {
@@ -36,7 +39,7 @@
           "const": 1
         },
         "revision": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/text"
         },
         "categories": {
           "type": "array",
@@ -368,6 +371,9 @@
         },
         "operation": {
           "$ref": "#/$defs/operation"
+        },
+        "reference": {
+          "$ref": "#/$defs/reference"
         }
       },
       "required": [
@@ -391,7 +397,12 @@
       "then": {
         "required": [
           "operation"
-        ]
+        ],
+        "not": {
+          "required": [
+            "reference"
+          ]
+        }
       },
       "else": {
         "not": {
@@ -408,7 +419,7 @@
           "const": 1
         },
         "revision": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/text"
         },
         "available": {
           "type": "array",
@@ -442,7 +453,7 @@
           "const": 1
         },
         "revision": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/text"
         },
         "sourceDigest": {
           "type": "string",
@@ -509,6 +520,33 @@
           },
           "uniqueItems": true,
           "minItems": 1
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              },
+              "parent": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "profile": {
+          "const": "resource-catalog"
         }
       },
       "required": [
@@ -516,6 +554,117 @@
         "revision",
         "sourceDigest",
         "entries"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "categories": [
+          "profile"
+        ],
+        "profile": [
+          "categories"
+        ]
+      }
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]*[.]json$",
+          "maxLength": 160
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "stage": {
+          "$ref": "#/$defs/text"
+        },
+        "surface": {
+          "$ref": "#/$defs/text"
+        },
+        "delivery": {
+          "$ref": "#/$defs/text"
+        },
+        "design": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "file",
+        "sha256",
+        "stage"
+      ],
+      "additionalProperties": false
+    },
+    "catalog": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "profile": {
+          "const": "resource-catalog"
+        },
+        "model": {
+          "$ref": "#/$defs/model"
+        },
+        "lexicon": {
+          "$ref": "#/$defs/lexicon"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9.-]*[.]json$",
+                "maxLength": 160
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "file",
+              "sha256"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "records": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/manifest"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "resource"
+                  }
+                },
+                "required": [
+                  "reference"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "format",
+        "profile",
+        "model",
+        "lexicon",
+        "evidence",
+        "records"
       ],
       "additionalProperties": false
     }
