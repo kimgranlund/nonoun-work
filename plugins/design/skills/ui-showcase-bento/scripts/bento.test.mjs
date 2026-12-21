@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadSpec, merge, pack, parseAreas, expand } from './lib.mjs'
 import { applyMins } from './pack.mjs'
-import { render } from './scaffold.mjs'
+import { render, isBlank } from './scaffold.mjs'
 
 const one = (...refs) => merge(refs.map(loadSpec))
 const close = (spec, p) => {
@@ -88,6 +88,9 @@ test('render: every group and specimen, filled slots, missing tokens named', () 
   for (const g of s.groups) { assert.ok(html.includes(`data-group="${g.id}"`)); for (const sp of g.specimens) assert.ok(html.includes(`data-specimen="${sp.id}"`)) }
   assert.equal(html.match(/data-slot data-placeholder/g).length, 27)
   assert.ok(html.includes('data-part="button">Save'))
+  writeFileSync(join(dir, 'sp', 'button.html'), ' <!-- absent -->\n<!-- twice --> ')
+  assert.equal(render(s, pack(s), { specimens: join(dir, 'sp') }).match(/data-slot data-placeholder/g).length, 28, 'a blank file fills nothing')
+  assert.equal(isBlank('<!-- note --><svg></svg>'), false)
   assert.ok(html.includes('id="bento-spec"') && html.includes('window.uiBentoCheck'))
   assert.ok(/^<title>Material showcase<\/title>/.test(html))
   const c = loadSpec('ui-colors'); c.tokens.css = [join(dir, 'nope.css')]
@@ -168,7 +171,7 @@ test('the grid has its own switch, and texture none removes it', () => {
 import { readdirSync, existsSync as exists } from 'node:fs'
 import { SETS, SKILL, SKILLS, validateSource } from './lib.mjs'
 import { termsReport, loadTerms, emitted } from './terms.mjs'
-import { runFixtures, findChrome, dumpDom } from './check-fixtures.mjs'
+import { runFixtures, findChrome, dumpDom, CASES, TILE_CASES, SLOT_CASES } from './check-fixtures.mjs'
 const read = (p) => readFileSync(join(SKILL, p), 'utf8')
 
 test('negative controls: values and keys outside the closed sets fail loudly', () => {
@@ -342,7 +345,20 @@ test('checker fixtures: the clean sheet passes every combination, each broken co
   if (!findChrome()) return t.skip('no Chromium found (set BENTO_CHROME)')
   const res = runFixtures()
   assert.deepEqual(res.filter((r) => !r.pass), [])
-  assert.equal(res.length, 6)
+  assert.deepEqual(res.map((r) => r.name), [...CASES, ...TILE_CASES, ...SLOT_CASES].map((c) => c.name).concat('blank fragment file'))
+  for (const n of ['pass', 'scaled', 'overflow', 'padding', 'label', 'moves', 'scaleY', 'scaleX', 'scale: 1 .5', 'scale: .5 1', 'dark-only transform', 'data-face moves',
+    'both markers move', 'face colour only', 'slot missing', 'slot doubled', 'slot of whitespace', 'slot of a comment', 'SVG only', 'mounted at runtime', 'explained empty state'])
+    assert.ok(res.some((r) => r.name === n), `the ${n} case runs`)
+})
+
+test('checker fixtures, negative control: with only the slot check disabled, unfilled slots pass the checker and their cases fail', { timeout: 300000 }, (t) => {
+  if (!findChrome()) return t.skip('no Chromium found (set BENTO_CHROME)')
+  const call = 'slotChecks(canvas, opts.final ? errors : warnings)'
+  const res = runFixtures(undefined, { edit: (html) => { assert.equal(html.split(call).length, 2, 'the page calls the slot check once'); return html.replace(call, '') } })
+  const missing = res.find((r) => r.name === 'slot missing')
+  assert.equal(missing.pass, false); assert.match(missing.why, /final \[\]$/, 'nothing else catches the missing slot')
+  const broken = ['slot missing', 'slot doubled', 'slot of whitespace', 'slot of a comment', 'slot of bare markup', 'slot hidden', 'caption in the slot', 'slot moved next door', 'nested in the slot', 'nested without a slot']
+  assert.deepEqual(res.filter((r) => !r.pass).map((r) => r.name), broken, 'only the slot cases depend on it')
 })
 
 test('dumpDom retries once, and only on a Chrome timeout or an empty dump', () => {

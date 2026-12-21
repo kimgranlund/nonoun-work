@@ -14,6 +14,7 @@ Write one row per rule in `COUNCIL.md`. A rule with no check in the "Check that 
 | Output shape | no | schema validation, one retry on failure | script or a stop-time hook |
 | No peer naming or addressing | weakly | validator or relay rejects the output | relay script |
 | Blind order | weakly | dispatch in one wave; relay builds views | moderator code or skill body |
+| Retry isolation | weakly | view check against the matrix's retry row, before dispatch; without isolation evidence the verdict drops the blind claim | view builder or moderator code |
 | Convergence status | no | convergence script on structured positions | script |
 | Dissent record present | no | record writer refuses the closing report | script |
 | Caps | weakly | moderator counts rounds and spawns from the run folder | script |
@@ -32,6 +33,7 @@ Write one row per rule in `COUNCIL.md`. A rule with no check in the "Check that 
 
 - A hook that decides by caller identity often cannot tell a participant from the session that started the run, and lets the call through. Name each such case in the matrix's failure-mode column.
 - A hook or tool restriction is enforced only on the host that runs it. When the council runs on a second host, list which rows drop to prose there.
+- Blindness on a retry depends on how the host starts the replacement. A forked or resumed context inherits history. When the host does not show what a new context holds, isolation is unverified and the verdict says so.
 - A script enforces only when something calls it. Name the caller: the moderator at a step, a hook, or CI.
 
 ## Calibration
@@ -50,10 +52,10 @@ Calibration answers "does this council catch what it should, and stay quiet when
 
 | Mode | Needs | Keeps | Loses |
 |---|---|---|---|
-| Sub-agents, one wave | A host that dispatches sub-agents | Blindness by construction; per-seat tool limits; hooks where the host has them | Seats cannot start their own sub-agents, so the moderator is the session or skill body |
+| Sub-agents, one wave | A host that dispatches sub-agents | Blindness by construction in the first wave, and on a retry only when it starts in a fresh context whose view was checked; per-seat tool limits; hooks where the host has them | Seats cannot start their own sub-agents, so the moderator is the session or skill body |
 | Scripted run folder | Filesystem and an interpreter | Every check in the matrix; resume after a failure | Nothing extra; combine with sub-agents where possible |
 | Claude Code sub-agents | Agent files for the shell or role agents | One-wave dispatch, per-agent tool lists, hooks that deny a tool call or validate output at stop | Nothing on other hosts: its hooks run only here |
 | Codex | Seats in Codex's agent format | Skills, seat definitions, every script the moderator calls | Claude hooks; each hook row drops to a script call or prose |
-| Single context | Nothing | The protocol as a written order | Blindness (one context has read every seat); every script and hook; the verdict says so |
+| Single context | Nothing | The protocol as a written order | Blindness, retries included (one context has read every seat); every script and hook; the verdict says so |
 
 Per host, record: how seats are defined (agent files, generated definitions, or inlined prompts only), whether tool lists are enforced, which hook events exist, and whether the moderator can call scripts. Keep one source for seat definitions and generate host-specific files from it when the project supports more than one host.

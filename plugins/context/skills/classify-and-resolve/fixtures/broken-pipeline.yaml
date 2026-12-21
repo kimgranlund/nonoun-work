@@ -29,12 +29,12 @@ routes:
 unclassified_route: auto-catchall      # auto-unclassified
 resolvers:
   - id: contract-desk
-    accepts: [contract]
+    accepts: [policy]                  # class-not-accepted: contract is routed here
     output_type: a contract review note
     side_effects: none
     autonomy: manual
   - id: policy-desk
-    accepts: [policy, memo]
+    accepts: [policy, memo]            # unknown-class: memo is deprecated
     output_type: a filed policy record
     side_effects: reversible
     autonomy: auto                     # autonomy-matrix: auto with no promotion_gate
@@ -43,7 +43,7 @@ resolvers:
     output_type: an archived item
     side_effects: none
     autonomy: auto
-    promotion_gate: catchall-gate      # passed, so only auto-unclassified fires here
+    promotion_gate: catchall-gate      # passed on slice unclassified, so only auto-unclassified fires here
   - id: archiver
     accepts: [contract]
     output_type: an archive entry
@@ -56,6 +56,12 @@ resolvers:
     side_effects: none
     autonomy: auto
     promotion_gate: open-gate          # gate-not-passed: status open
+  - id: publisher
+    accepts: [policy]
+    output_type: a published policy page
+    side_effects: reversible
+    autonomy: auto
+    promotion_gate: aggregate-gate     # gate-scope: passed on slice all, not policy
 ---
 id: broken-catchall
 version: 1

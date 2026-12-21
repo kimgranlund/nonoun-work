@@ -33,7 +33,7 @@ The adjacent Feedback button opens a named dialog containing Copy feedback JSON,
 
 Use shell foundations for border-box controls, constant border occupancy, independent axes, label padding, icon containers and glyph sizing. Use editorial typography for feedback and layout roles for section grouping. Prefer wrapping long titles; if space requires truncation, keep the complete accessible name and a visible full-text route, such as adjacent native disclosure. Do not rely on a hover-only tooltip for the full title. Feedback always wraps. Color never carries state alone. The native select remains the semantic input beneath decorative indicators.
 
-Edits to rationale, summary, and reviewer save immediately. A dismissed comment draft stays in memory for its exact target and is recoverable in this tab; save the comment before closing or reloading. Drafts are not silently promoted into exported comments. Keyboard focus survives rerendered named choices. Disclosure buttons expose expanded state and tabs expose pressed state.
+Edits to rationale, summary, and reviewer save immediately. A dismissed new note stays in memory for its exact target, a dismissed edit for its saved comment ID, and each is recoverable in this tab: Add never resumes an edit and always appends a comment with its own ID, Edit updates only its own comment. Saving or deleting clears only that draft; a confirmed import clears them all, a cancelled or rejected one keeps them; save the comment before closing or reloading. Drafts are not silently promoted into exported comments. Keyboard focus survives rerendered named choices. Disclosure buttons expose expanded state and tabs expose pressed state.
 
 ## Acceptance and maintenance
 
@@ -43,7 +43,7 @@ Run the model tests and render the artifact. For optional browser acceptance wit
 node scripts/check-shell.mjs /absolute/path/to/playwright
 ```
 
-This generates an isolated fixture with 30 units and 100 comments. It checks long content, effective override source, locate navigation, draft recovery, both panel views, keyboard interactions, search, persistence, and 320/390/1500px host widths. It removes its fixture afterward. No Playwright dependency is needed to build or use the artifact.
+This generates an isolated fixture with 30 units and 100 comments. It checks long content, effective override source, locate navigation, draft recovery (new notes and edits apart, across dismissals, deletion and imports), both panel views, keyboard interactions, search, persistence, and 320/390/1500px host widths. It removes its fixture afterward. No Playwright dependency is needed to build or use the artifact.
 
 Also verify empty and partially reviewed artifacts, JSON import/export, clipboard/storage fallbacks, exact annotation anchors, and desktop/mobile render quality when changing these behaviors. Preserve the existing feedback schema and revision identity for shell-only presentation changes.
 

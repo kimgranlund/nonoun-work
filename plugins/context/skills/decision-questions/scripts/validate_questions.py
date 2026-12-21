@@ -24,7 +24,8 @@ CNL = Path(__file__).resolve().parents[2] / 'context-system'
 DEFAULT_RULES = CNL / 'templates' / 'decision-question.rules.json'
 DEFAULT_LINT = CNL / 'scripts' / 'lint_cnl.py'
 
-SET_FIELDS = ('id', 'version', 'model', 'shape', 'questions', 'decisions', 'role', 'gate_ids')
+SET_FIELDS = ('id', 'version', 'model', 'shape', 'questions', 'decisions', 'role', 'gate_ids',
+              'role_evidence')
 SET_REQUIRED = ('id', 'version', 'shape', 'questions', 'decisions', 'role')
 QUESTION_FIELDS = ('id', 'kind', 'instructions', 'options', 'levels', 'scheme', 'version')
 OPTION_FIELDS = ('concept_id', 'definition', 'excludes', 'examples')
@@ -37,6 +38,10 @@ KINDS = ('choice', 'score', 'proposition')
 MODES = ('threshold', 'compare')
 OUTCOMES = ('act', 'review', 'defer', 'flag')
 ROLES = ('checker', 'suggester', 'voter')
+EVIDENCE_FIELDS = {'preselection': ('ref', 'split', 'act', 'margin'),
+                   'comparison': ('ref', 'cases', 'basis', 'judges', 'result')}
+ROLE_EVIDENCE = {'suggester': 'preselection', 'voter': 'comparison'}  # what each role above checker must show
+FAVORABLE = ('improves', 'complements')
 MOVING_ALIASES = ('latest', 'default', 'stable', 'current')
 
 ERROR_RULES = ('schema', 'threshold-on-proposition', 'compare-incomplete', 'unpinned-model', 'ungated-role',
@@ -84,6 +89,32 @@ def is_unpinned(model):
         return True
     text = str(model).strip().casefold()
     return text in MOVING_ALIASES or text.endswith('-latest') or '*' in text
+
+
+def is_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+class Evidence:
+    """Collects why recorded evidence fails a role: `incompatible` contradicts it, `unverified` is not recorded."""
+
+    def __init__(self):
+        self.incompatible, self.unverified = [], []
+
+    def expect(self, name, value, want):
+        if value is None or value == '' or value == []:
+            self.unverified.append(f'{name} is not recorded')
+        elif value != want:
+            self.incompatible.append(f'{name} is {value!r}, not {want!r}')
+
+    def owner_only(self, name, basis):
+        if isinstance(basis, list) and basis and all(b == 'owner' for b in basis):
+            return
+        self.expect(name, basis, ['owner'])
+
+    def text(self):
+        return '; '.join(f'{label}: {", ".join(problems)}' for label, problems in
+                         (('incompatible', self.incompatible), ('unverified', self.unverified)) if problems)
 
 
 class Checker:
@@ -265,31 +296,105 @@ class Checker:
                      'pin the exact version the adapter reports; a version change re-asks and re-runs the gates.')
         questions = self.check_questions()
         read = self.check_decisions(questions)
+        self.check_evidence_shape()
         self.check_role(read, gates, gates_given)
         return questions
 
+    def check_evidence_shape(self):
+        evidence = self.data.get('role_evidence')
+        if evidence is None:
+            return
+        if not isinstance(evidence, dict):
+            self.schema('role_evidence', '`role_evidence` is not a mapping of gate id to evidence.')
+            return
+        for gid, entry in evidence.items():
+            where = f'role_evidence.{gid}'
+            if not isinstance(entry, dict):
+                self.schema(where, 'an evidence entry is not {preselection?, comparison?}.')
+                continue
+            self.unknown_keys(entry, tuple(EVIDENCE_FIELDS), where)
+            for kind, fields in EVIDENCE_FIELDS.items():
+                if isinstance(entry.get(kind), dict):
+                    self.unknown_keys(entry[kind], fields, f'{where}.{kind}')
+                elif entry.get(kind) is not None:
+                    self.schema(f'{where}.{kind}', f"`{kind}` is not {{{', '.join(fields)}}}.")
+
+    def firing_points(self):
+        """{question id: {(field, value)}}: the act band or margin of every decision that reads the question."""
+        points = {}
+        for d in self.data['decisions'] if isinstance(self.data.get('decisions'), list) else []:
+            if not isinstance(d, dict):
+                continue
+            bands = d['bands'] if isinstance(d.get('bands'), dict) else {}
+            field, value = ('margin', d.get('margin')) if d.get('mode') == 'compare' else ('act', bands.get('act'))
+            names = d['inputs'] if isinstance(d.get('inputs'), list) else []
+            for qid in [*names, d.get('rival')]:
+                if isinstance(qid, str) and is_number(value):  # a missing or mistyped value is its own error
+                    points.setdefault(qid, set()).add((field, value))
+        return points
+
+    def qualify(self, role, gid, gate, points):
+        """Check one gate that names the question, and its role_evidence entry, against the role."""
+        found = Evidence()
+        status = gate.get('status')
+        if status in ('failed', 'stale'):
+            found.incompatible.append(f'status is {status}')
+        elif status != 'passed':
+            found.unverified.append(f'status is {status or "not recorded"}')
+        pin = gate.get('pinned_target_version')
+        found.expect('pinned_target_version', None if pin is None else str(pin), str(self.data.get('model')))
+        found.owner_only('basis', gate.get('basis'))
+        entries = self.data.get('role_evidence')
+        entry = entries.get(gid) if isinstance(entries, dict) else None
+        kind = ROLE_EVIDENCE[role]
+        proof = entry.get(kind) if isinstance(entry, dict) else None
+        if not isinstance(proof, dict):
+            found.unverified.append(f'role_evidence has no {kind} for this gate')
+            return found
+        if not is_text(proof.get('ref')):
+            found.unverified.append(f'{kind}.ref is not recorded')
+        if kind == 'preselection':
+            found.expect('preselection.split', proof.get('split'), 'holdout')
+            for field, value in sorted(points):
+                found.expect(f'preselection.{field}', proof.get(field), value)
+        else:
+            found.expect('comparison.cases', proof.get('cases'), 'hard')
+            found.owner_only('comparison.basis', proof.get('basis'))
+            judges = proof.get('judges')
+            if not isinstance(judges, list) or not judges or not all(is_text(j) for j in judges):
+                found.unverified.append('comparison.judges does not name the existing judges')
+            if proof.get('result') not in FAVORABLE:
+                found.expect('comparison.result', proof.get('result'), ' or '.join(FAVORABLE))
+        return found
+
     def check_role(self, read, gates, gates_given):
         role = self.data.get('role')
-        if role not in ('suggester', 'voter'):
+        if role not in ROLE_EVIDENCE:
             return
         gate_ids = self.data.get('gate_ids') or []
         if not isinstance(gate_ids, list):
             self.schema('gate_ids', '`gate_ids` is not a list.')
             gate_ids = []
-        model = str(self.data.get('model'))
-        pin = "the set's model" if is_unpinned(self.data.get('model')) else model
-        ungated = []
+        if not read:
+            self.add('ERROR', 'ungated-role', 'role',
+                     f'role {role} has nothing to qualify: no decision reads a question.',
+                     'keep a set that only logs answers at checker, or add the decision the gate was run for.')
+            return
+        points, unqualified = self.firing_points(), []
         for qid in sorted(set(read)):
-            ok = any(gid in gates and gates[gid].get('question_id') == qid and gates[gid].get('status') == 'passed'
-                     and str(gates[gid].get('pinned_target_version')) == model for gid in gate_ids)
-            if not ok:
-                ungated.append(qid)
-        if ungated:
+            matching = [gid for gid in gate_ids if isinstance(gid, str) and gid in gates
+                        and gates[gid].get('question_id') == qid]
+            reports = [(gid, self.qualify(role, gid, gates[gid], points.get(qid, ()))) for gid in matching]
+            if any(not report.text() for _, report in reports):
+                continue
+            unqualified.append(f'{qid} (' + (' | '.join(f'gate {gid}: {report.text()}' for gid, report in reports)
+                                             or 'unverified: no gate in gate_ids names it') + ')')
+        if unqualified:
             why = '' if gates_given else ' (no gates.yaml was given)'
             self.add('ERROR', 'ungated-role', 'role',
-                     f"role {role} needs a passed gate per question pinned to {pin}; ungated: "
-                     f"{', '.join(ungated)}{why}.",
-                     'record the passed per-question gate (question_id, pinned_target_version) in gate_ids, '
+                     f"role {role} needs, per question, a passed owner-only gate pinned to the set's model and its "
+                     f"{ROLE_EVIDENCE[role]} evidence; not qualified: {', '.join(unqualified)}{why}.",
+                     'record the gate in gate_ids and its evidence in role_evidence (references/growth.md), '
                      'or keep the role at checker.')
 
     # ------------------------------------------------------------ phrasing

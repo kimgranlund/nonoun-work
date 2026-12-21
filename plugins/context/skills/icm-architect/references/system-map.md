@@ -82,13 +82,22 @@ Each process card: Input → Movement → Output; numbered steps with citations;
 
 ### 4 — Change-impact index
 
-`effects/CONTEXT.md` is a catalog: “if you are changing X, open these cards.” It does not copy waterfalls. If the index and a card disagree, fix the card.
+`effects/CONTEXT.md` is a catalog: “if you are changing X, open these cards.” It does not copy waterfalls.
+
+The index and the cards are both derived from the subject, so neither outranks the other. When they disagree, check both against the owning source before editing either:
+
+1. Name the intended revision (branch and commit, or vault revision) and open the owning source there. List the consumers it actually has.
+2. Compare the index route and the card's Hits, Does not hit and citations with that list.
+3. Repair only the record that is wrong. For a stale card, fix the card and its date and revision. For a stale authored route, fix that route and keep the other routing choices (order, grouping, notes). For a stale generated section, run its generator; never edit its output by hand. If both are wrong, repair both.
+4. If the owning source is missing or unreadable at that revision, do not copy one record into the other. Mark the disputed claim, its card and its `_index.md` line `stale`, say which source is missing, and withhold `verified` until it can be read.
+
+Example: at revision R a shared token feeds an extension and a public demo; settings does not use it. If the index routes only to the extension and the card cites both, repair the index. If the index has both and the card omits the demo, repair the card. Either way a fresh walk then reaches the extension and the demo, and not settings. With the token's source gone, both records are `stale`.
 
 Then walk it backwards. The index answers “I am changing X, what inside the tree moves.” It does not answer “what outside the tree points in.” Ask the owner — configs, issue trackers, agents, scheduled jobs — for absolute paths into the subject, and record each one on the card it lands on. These consumers break silently: nothing in the tree references them, so no card names them until you go looking.
 
 ### 5 — Re-verify
 
-After the first fill, rip the load-bearing claims again (especially Hits / Does not hit). Wrong waterfalls are more expensive than missing cards.
+After the first fill, rip the load-bearing claims again (especially Hits / Does not hit). Wrong waterfalls are more expensive than missing cards. Check the cards and the index against the source at one named revision. Repair a claim that fails by the step 4 rule, in the record that is wrong; a claim whose source cannot be read becomes `stale`, never `verified` on the strength of the other record.
 
 ## Object card (required sections)
 
@@ -107,7 +116,7 @@ A cold agent, no memory of the subject:
 1. Open the subject’s entry file. Is the map one hop away?
 2. Open `map/CONTEXT.md`. Can it say what the colliding names mean without opening a card?
 3. Open one object card. Does it cite source, state the why, and give a first-order waterfall?
-4. From `effects/CONTEXT.md`, can it name what a stated change hits and what it does not?
+4. From `effects/CONTEXT.md`, can it name what a stated change hits and what it does not? Do the index, the card and the source at the recorded revision name the same consumers and leave out the unrelated ones? If the source cannot be opened, is the claim marked `stale`?
 5. Follow one `See` link. Does it land on source, not another essay?
 6. Token check: entry + hub + one card stays in the 2k–8k band.
 

@@ -7,10 +7,11 @@
 // Inputs: assets/sample.digest.json (three releases, four learnings), assets/one-release.digest.json (one release, no
 // learnings) and, in a checkout of the repository, sdlc's committed sample plugins/sdlc/scripts/fixtures/
 // digest-2026-12-19.json (the real day: eight releases, 76 tickets, 129 learnings), and long-token, the sample with a
-// 200-character unbroken token in a learning, a ticket title and a link label, built in memory. Each check with a control runs twice: against
+// token of 200 Xs (no hyphen, slash or other place a browser may break it) in a learning, a ticket title and a link
+// label, built in memory. Its wrapping is checked by itself in each theme, so the optional fixture never decides it. Each check with a control runs twice: against
 // the skill as it is, where it must hold, and against a copy with one behaviour removed by a text edit, where it must
 // fail (the negative control). An edit whose text is no longer there is reported BAD, so a control never removes
-// nothing. The project path only supplies Playwright (or playwright-core) and its browsers.
+// nothing. A browser check with "breaks" says what its control must show instead of only failing. The project path only supplies Playwright (or playwright-core) and its browsers.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -27,7 +28,7 @@ const INPUTS = { sample: path.join(skill, 'assets/sample.digest.json'), 'one-rel
 const fixture = path.join(skill, '../../../sdlc/scripts/fixtures/digest-2026-12-19.json')
 if (existsSync(fixture)) INPUTS.fixture = fixture
 const DATA = Object.fromEntries(Object.entries(INPUTS).map(([k, f]) => [k, load(f)]))
-const TOKEN = 'plugins/sdlc/scripts/' + 'very-long-unbroken-path-segment_'.repeat(6) + '.py'
+const TOKEN = 'X'.repeat(200)
 DATA['long-token'] = (() => { const d = JSON.parse(JSON.stringify(DATA.sample))
   d.learnings[0].observation = `A learning titled by ${TOKEN} overflowed.`; d.learnings[1].evidence = `.sdlc/runtime/tasks/${TOKEN}:3`
   d.tickets[0].title = TOKEN; d.links.push({ label: TOKEN, url: 'https://example.com/' + TOKEN, kind: 'link' }); return d })()
@@ -70,6 +71,24 @@ function statesOf(page) {
   return { all, matched: spans.length + gs.length, wordless: wordless.length }
 }
 
+// The visible text of one section (or of the header): no titles, no tags, single spaces.
+const textOf = (html) => html.replace(/<title>[^<]*<\/title>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+const partOf = (html, key) => textOf(key === 'head' ? /<header.*?<\/header>/s.exec(html)[0] : html.slice(html.indexOf(`data-section="${key}"`)).replace(/^[^>]*>/, '').split(/<section class="sd-section|<script/)[0])
+const tileOf = (html, label) => textOf(new RegExp(`<dt>${label}</dt><dd>(.*?)</dd>`).exec(html)[1])
+// One release with its Contents read as listing none, or not read.
+const noTickets = (unread) => { const d = clone(DATA['one-release']); d.tickets = []; d.releases[0].tickets = []; if (unread) d.unknown.push('releases[v1.0.63].tickets'); return d }
+// Two releases: 1.0.63 lists no tickets (read or not), 1.0.64 keeps the two known ones.
+const mixed = (unread) => { const d = clone(DATA['one-release']), r = clone(d.releases[0]); r.version = '1.0.64'; r.tag = 'v1.0.64'
+  d.releases[0].tickets = []; d.releases.push(r); if (unread) d.unknown.push('releases[v1.0.63].tickets'); return d }
+// The one release in the week of Dec 13 to 19, every instant moved by whole hours.
+const week = (hours = 0) => { const d = clone(DATA['one-release']), by = (t) => t && new Date(Date.parse(t) + hours * 3600e3).toISOString()
+  Object.assign(d.period, { kind: 'week', start: '2026-12-13', end: '2026-12-19' })
+  for (const r of d.releases) { r.tagged_at = by(r.tagged_at); r.ci.started_at = by(r.ci.started_at); r.ci.finished_at = by(r.ci.finished_at) }
+  for (const t of d.tickets) t.lane = { opened_at: by(t.lane.opened_at), landed_at: by(t.lane.landed_at) }
+  return d }
+const IGNORE_COVERAGE = { 'scripts/build.mjs': (t) => edit(t, 'const unread = new Set(d.unknown)', 'const unread = new Set()') }
+const repeated = () => { const d = clone(DATA['one-release']); d.releases[0].tickets.push('T-1161'); return d }
+
 // ---- Node checks. A control edits a copy of the skill; the check imports that copy.
 const NODE = [
   { name: 'every input validates against references/digest.schema.json; a learning without evidence or with an unknown status does not',
@@ -79,11 +98,11 @@ const NODE = [
       const badStatus = clone(DATA.sample); badStatus.learnings[1].status = 'done'
       return Object.values(DATA).every((d) => problems(d).length === 0) && problems(noEvidence).length > 0 && problems(badStatus).length > 0 } },
   { name: 'each page holds the seven sections in the version 1 order',
-    control: { 'scripts/build.mjs': (t) => edit(t, "section('numbers', 1, 'Today in numbers', numbers),", '') },
+    control: { 'scripts/build.mjs': (t) => edit(t, "section('numbers', 1, weekly ? 'The week in numbers' : 'Today in numbers', numbers),", '') },
     fn: async (dir) => { const { page } = await builder(dir)
       return Object.values(DATA).every((d) => JSON.stringify(sectionsOf(page(d))) === JSON.stringify(ORDER)) } },
   { name: 'every link on each page is a URL the input JSON carries',
-    control: { 'scripts/build.mjs': (t) => edit(t, 'a(u, issueLabel(u))', "a(u + '#x', issueLabel(u))") },
+    control: { 'scripts/build.mjs': (t) => edit(t, 'isUrl(u) ? a(u, issueLabel(u))', "isUrl(u) ? a(u + '#x', issueLabel(u))") },
     fn: async (dir) => { const { page } = await builder(dir)
       return Object.values(DATA).every((d) => { const ok = strings(d), hs = hrefs(page(d)); return hs.length > 0 && hs.every((h) => ok.has(h)) }) } },
   { name: 'sections with nothing to show collapse to one line: no learnings, and one release (nothing to compare)',
@@ -121,6 +140,68 @@ const NODE = [
       const b = clone(DATA.sample); b.learnings[0].mark = 'maybe'; writeFileSync(badIn, JSON.stringify(b))
       let refused = false; try { execFileSync('node', [path.join(dir, 'scripts/build.mjs'), badIn, badOut], { stdio: 'ignore' }) } catch (e) { refused = e.status === 1 }
       return readFileSync(out, 'utf8') === page(DATA.sample) && refused && !existsSync(badOut) } },
+  { name: 'unread Contents read as unknown, a read empty table as zero: header, tiles, clock, flow, release and links (#432)',
+    control: IGNORE_COVERAGE,
+    fn: async (dir) => { const { page } = await builder(dir), zero = page(noTickets(false)), un = page(noTickets(true))
+      return /1 release, 0 tickets,/.test(partOf(zero, 'head')) && /1 release, tickets unknown,/.test(partOf(un, 'head')) &&
+        tileOf(zero, 'Tickets landed') === '0' && tileOf(un, 'Tickets landed') === 'unknown Contents unread for 1.0.63' &&
+        tileOf(zero, 'Agent cost') === '$0.00 no tickets' && tileOf(un, 'Agent cost') === 'unknown Contents unread for 1.0.63' &&
+        !/unread/.test(partOf(zero, 'clock')) && /Contents unread for 1\.0\.63: a build bar there is missing/.test(partOf(un, 'clock')) &&
+        /the collector read each release report’s Contents table/.test(partOf(zero, 'flow')) && /Tickets unknown: the collector could not read the Contents table of 1\.0\.63\./.test(partOf(un, 'flow')) &&
+        /tagged 14:04, 0 tickets/.test(partOf(zero, 'releases')) && /tagged 14:04, tickets unknown, Contents unread/.test(partOf(un, 'releases')) &&
+        /no issues/.test(partOf(zero, 'links')) && /issues unknown/.test(partOf(un, 'links')) && !/\b0 tickets|no issues|collector read each/.test(textOf(un)) } },
+  { name: 'unread issues alone keep both tickets and say issues unknown, never no issues; known issue links stay (#432)',
+    control: IGNORE_COVERAGE,
+    fn: async (dir) => { const { page } = await builder(dir), d = clone(DATA['one-release']), some = clone(DATA['one-release'])
+      for (const t of d.tickets) { t.issues = []; d.unknown.push(`tickets[${t.id}].issues`) }
+      some.tickets[0].issues = []; some.unknown.push('tickets[T-1161].issues')
+      const none = clone(DATA['one-release']); for (const t of none.tickets) t.issues = []
+      const h = page(d), s = page(some)
+      return /1 release, 2 tickets,/.test(partOf(h, 'head')) && tileOf(h, 'Tickets landed') === '2' && /T-1161.*issues unknown.*T-1162.*issues unknown/.test(partOf(h, 'releases')) &&
+        /issues unknown/.test(partOf(h, 'links')) && !/no issues/.test(textOf(h)) && /#362 other issues unknown/.test(partOf(s, 'links')) &&
+        /no issues/.test(partOf(page(none), 'links')) && !/issues unknown/.test(textOf(page(none))) } },
+  { name: 'one unread release beside a read one: both tickets and their links stay, every total is partial (#432)',
+    control: IGNORE_COVERAGE,
+    fn: async (dir) => { const { page } = await builder(dir), un = page(mixed(true)), read = page(mixed(false))
+      return /2 releases, 2 known tickets \(partial\),/.test(partOf(un, 'head')) && tileOf(un, 'Tickets landed') === '2 partial: Contents unread for 1.0.63' &&
+        tileOf(un, 'Agent cost') === '$4.13 estimated, partial: Contents unread for 1.0.63' &&
+        /1\.0\.63 unknown/.test(partOf(un, 'compare')) && /1\.0\.63: tickets unknown/.test(partOf(un, 'compare')) && /1\.0\.64: code-projects 1, design 1/.test(partOf(un, 'compare')) &&
+        /Partial: Contents unread for 1\.0\.63/.test(partOf(un, 'flow')) && /1\.0\.63 unknown/.test(partOf(un, 'flow')) &&
+        /1\.0\.64 tagged 14:04, 2 tickets/.test(partOf(un, 'releases')) && /T-1161.*T-1162/.test(partOf(un, 'releases')) &&
+        ['361', '362'].every((n) => hrefs(un).filter((u) => u.endsWith(`/issues/${n}`)).length === 2) &&
+        /1\.0\.63: no tickets/.test(partOf(read, 'compare')) && /1\.0\.63 0/.test(partOf(read, 'flow')) && !/partial|unread|tickets unknown/i.test(textOf(read)) } },
+  ...[['release rows', "tagged ${when(ms(r.tagged_at))}", "tagged ${C.hm(ms(r.tagged_at))}"], ['the clock axis', 'const dates = !weekly ? []', 'const dates = true ? []']].map(([what, from, to]) => ({
+    name: `a week dates its release rows and its clock in the period zone, over a few hours too; a day stays compact (control: ${what}) (#433)`,
+    control: { 'scripts/build.mjs': (t) => edit(t, from, to) },
+    fn: async (dir) => { const { page } = await builder(dir), axis = (html) => [...html.matchAll(/<text class="sd-date"[^>]*>([^<]*)</g)].map((m) => m[1])
+      const late = week(-24); late.releases[0].tagged_at = '2026-12-19T00:01:00Z'
+      const [a, b, c, day] = [week(), week(-24), late, DATA['one-release']].map((d) => page(d))
+      const dated = (html, date, time) => partOf(html, 'releases').includes(`tagged ${date} ${time},`) && same(axis(html), [date.slice(5)]) && partOf(html, 'clock').includes(`from ${date} 13:00`)
+      const wide = week(); wide.releases.push({ ...clone(week(-72).releases[0]), version: '1.0.60', tag: 'v1.0.60', tickets: [] })
+      return dated(a, '2026-12-19', '14:04') && dated(b, '2026-12-18', '14:04') && dated(c, '2026-12-18', '16:01') &&
+        same(axis(page(wide)), ['12-16', '12-17', '12-18', '12-19']) &&
+        /The week in numbers.*The week on a clock/.test(textOf(a)) && !/Today in numbers|The day on/.test(textOf(a)) &&
+        /Today in numbers.*The day on a clock/.test(textOf(day)) && /1\.0\.63 tagged 14:04, 2 tickets/.test(partOf(day, 'releases')) && axis(day).length === 0 && !/2026-12-/.test(partOf(day, 'clock')) } })),
+  { name: 'a ticket listed twice in one release is refused with its tag and id, and no page is written (#441)',
+    control: { 'scripts/build.mjs': (t) => edit(t, 'for (const r of d.releases) for (const id of new Set(', 'for (const r of []) for (const id of new Set(') },
+    fn: async (dir) => { const { page } = await builder(dir), src = path.join(dir, 'dup.json'), out = path.join(dir, 'dup.html')
+      writeFileSync(src, JSON.stringify(repeated()))
+      let e = null; try { execFileSync('node', [path.join(dir, 'scripts/build.mjs'), src, out], { stdio: 'pipe' }) } catch (x) { e = x }
+      const html = page(DATA['one-release'])
+      return e?.status === 1 && /v1\.0\.63/.test(e.stderr) && /T-1161/.test(e.stderr) && !existsSync(out) &&
+        /1 release, 2 tickets/.test(partOf(html, 'head')) && /, 2 tickets.*T-1161.*T-1162/.test(partOf(html, 'releases')) && tileOf(html, 'Agent cost') === '$4.13 estimated' } },
+  { name: 'distinct tickets may share an issue; release rows and flow bands add up to the distinct period totals and cost (#441)',
+    control: { 'scripts/build.mjs': (t) => edit(t, 'const ticketIds = [...new Set(rels.flatMap((r) => r.tickets))]', 'const ticketIds = rels.flatMap((r) => r.tickets).slice(1)') },
+    fn: async (dir) => { const { page, problems } = await builder(dir), d = clone(DATA.sample)
+      d.tickets[1].issues = [...d.tickets[0].issues]
+      const html = page(d), total = d.tickets.length, sum = (re, h = html) => [...h.matchAll(re)].reduce((s, m) => s + Number(m[1]), 0)
+      const lines = [...html.matchAll(/<li class="sd-ticket"><span class="sd-id">([^<]*)</g)].map((m) => m[1])
+      const cost = d.tickets.reduce((s, t) => s + (t.cost.usd || 0), 0), flow = html.slice(html.indexOf('data-section="flow"'), html.indexOf('data-section="releases"'))
+      const usd = d.tickets.filter((t) => t.cost.usd != null).length
+      return problems(d).length === 0 && total === 7 && tileOf(html, 'Tickets landed') === '7' && sum(/tagged [^,]*, (\d+) tickets?</g) === 7 &&
+        sum(/<title>[^<]* to [^<]*: (\d+)<\/title>/g, flow) === 7 && same([...lines].sort(), d.tickets.map((t) => t.id).sort()) &&
+        same(lines, [...d.releases].reverse().flatMap((r) => r.tickets)) && tileOf(html, 'Agent cost').startsWith(`$${cost.toFixed(2)}`) &&
+        (html.match(/\$\d+\.\d\d(?: estimated)?<\/span><\/span><\/li>/g) || []).length === usd } },
 ]
 for (const c of NODE) for (const run of c.control ? ['module', 'control'] : ['module']) {
   let dir
@@ -152,7 +233,22 @@ if (!args[0]) {
   const short = (j) => j.entries.map((e) => [e.n, e.decision, e.note])
   const inputs = Object.keys(DATA)
 
-  // name, the inputs, viewport widths, colour schemes, the control's edits, fn(page, ctx, input) -> true when it holds
+  // The page's width with every details open.
+  const widthOpen = (p) => p.evaluate(() => { document.querySelectorAll('details').forEach((x) => { x.open = true })
+    return Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) })
+  // The held answers a card offers, as their sentences, and the totals line.
+  const offers = (p, k) => p.locator(`${card(k)} .sd-held:not([hidden]) .sd-held-row span`).allTextContents()
+  const press = (p, k, what, i = 0) => p.locator(`${card(k)} .sd-${what}`).nth(i).click()
+  const totals = (p) => p.locator('.fb-sum').textContent()
+  // The preview, the totals and the copied JSON all say these entries, one per learning.
+  const says = async (p, want) => { const j = await copied(p), pre = JSON.parse(await p.locator('.fb-json textarea').inputValue()), n = (d) => want.filter((e) => e[1] === d).length
+    return same(short(j), want) && same(short(pre), want) && new Set(j.entries.map((e) => e.n)).size === want.length && validate(FEEDBACK, j).length === 0 &&
+      (await totals(p)) === `${want.length} of 4 learnings answered: ${n('ticket')} to ticket, ${n('not-needed')} not needed.` }
+  const reworded = () => { const d = clone(DATA.sample); d.learnings[0].observation = 'The design-browser job took most of the 1.0.62 run.'; return d }
+  const fixed = () => { const d = clone(DATA.sample); d.learnings[0].status = 'fixed'; return d }
+
+  // name, the inputs, viewport widths, colour schemes, the control's edits, fn(page, ctx, input) -> true when it holds,
+  // breaks(page) -> true when the control shows the failure (without it, the control only has to make fn fail)
   const CHECKS = [
     { name: 'no script error and no request beyond the page, light and dark', widths: [1100], schemes: ['light', 'dark'],
       control: { 'assets/feedback.js': (t) => edit(t, ';(function () {', ';(function () { null.x;') },
@@ -161,10 +257,14 @@ if (!args[0]) {
       control: { 'assets/digest.css': (t) => edit(t, '.sd-scroll { overflow-x: auto;', '.sd-scroll { overflow-x: visible;') },
       fn: async (p) => p.evaluate(() => { document.querySelectorAll('details').forEach((x) => { x.open = true })
         return document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth }) },
-    { name: 'a long unbroken token (a learning title, a ticket title, a link label) wraps at 390 px instead of widening the page', only: ['long-token', ...(DATA.fixture ? ['fixture'] : [])], widths: [390], schemes: ['light', 'dark'],
+    { name: 'at 390 px every wide diagram scrolls inside its own box', widths: [390], schemes: ['light', 'dark'],
+      control: { 'assets/digest.css': (t) => edit(t, 'min-width: 640px;', '') },
+      fn: async (p) => p.evaluate(() => { const els = [...document.querySelectorAll('.sd-scroll')]; return els.length > 0 && els.every((e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX === 'auto') }) },
+    // The bundled token by itself, one row per theme: the control must widen the page, not only fail. The fixture is its own row.
+    ...[['long-token', 'light'], ['long-token', 'dark'], ...(DATA.fixture ? [['fixture', 'light'], ['fixture', 'dark']] : [])].map(([input, scheme]) => ({
+      name: `a long unbroken token wraps at 390 px, and widens the page once wrapping is removed: ${input}, ${scheme} (#435)`, only: [input], widths: [390], schemes: [scheme],
       control: { 'assets/digest.css': (t) => edit(t, 'min-width: 0; overflow-wrap: anywhere; }', 'min-width: 0; }') },
-      fn: async (p) => p.evaluate(() => { document.querySelectorAll('details').forEach((x) => { x.open = true })
-        return document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth }) },
+      fn: async (p) => (await widthOpen(p)) <= 390, breaks: async (p) => (await widthOpen(p)) > 390 })),
     { name: 'every link on the page is in the input JSON', widths: [1100], schemes: ['light'],
       control: { 'assets/template.html': (t) => edit(t, '<main class="sd-page">', '<main class="sd-page"><a href="https://example.invalid/">x</a>') },
       fn: async (p, cx, input) => { const ok = strings(DATA[input]), hs = await p.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
@@ -187,7 +287,7 @@ if (!args[0]) {
         const cleared = await copied(p); await p.reload(); const after = await copied(p)
         return one.d === 'ticket' && one.note === 'add a per-engine time to the report' && three.d === 'not-needed' && okCopy && cleared.entries.length === 0 && after.entries.length === 0 } },
     { name: 'an answer saved for an earlier wording of its learning is held (not shown or copied) and Recover brings it back', only: ['sample'],
-      control: { 'assets/feedback.js': (t) => edit(t, 'if (rev.get(n) === a.revision)', 'if (true)') },
+      control: { 'assets/feedback.js': (t) => edit(t, 'active[n].revision === rev.get(n)', 'true') },
       fn: async (p, cx) => {
         await answer(p, 1, 'ticket', 'old note'); await answer(p, 2, 'not-needed')
         const d = clone(DATA.sample); d.learnings[0].observation = 'The design-browser job took most of the 1.0.62 run.'
@@ -198,6 +298,60 @@ if (!args[0]) {
         await p.locator(`${card(1)} .sd-recover`).click()
         const r = await shown(p, 1), j2 = await copied(p), rev = await p.locator(card(1)).getAttribute('data-revision')
         return two.d === 'not-needed' && /Ticket it, note "old note"/.test(told) && r.d === 'ticket' && !r.held && j2.entries[0].revision === rev && j2.entries[0].note === 'old note' } },
+    { name: 'A to B to A with a save on another learning in between: the first answer is back once, active and copied (#434)', only: ['sample'],
+      control: { 'assets/feedback.js': (t) => edit(t, 'if (!live && list.length === 1 && list[0].revision === rev.get(n)) draft.answers[n] = list.pop();', '').replace('if (list.length) draft.held[n] = list;', 'if (list.length && list[0].revision !== rev.get(n)) draft.held[n] = list;') },
+      fn: async (p, cx) => {
+        await answer(p, 1, 'ticket', 'old note'); await cx.rebuild(reworded())
+        if (!(await shown(p, 1)).held || !await says(p, [])) return false
+        await answer(p, 2, null, 'unrelated'); await cx.rebuild(clone(DATA.sample))
+        const one = await shown(p, 1)
+        return one.d === 'ticket' && one.note === 'old note' && !one.held && await says(p, [[1, 'ticket', 'old note'], [2, null, 'unrelated']]) } },
+    { name: 'A to B to A with a newer answer on the same learning: both are offered, neither is counted until picked, none is lost (#434)', only: ['sample'],
+      control: { 'assets/feedback.js': (t) => edit(t, 'else if (active[n]) hold(list, active[n]);', 'else if (active[n]) list.splice(0, list.length, active[n]);') },
+      fn: async (p, cx) => {
+        await answer(p, 1, 'ticket', 'old note'); await cx.rebuild(reworded()); await answer(p, 1, 'not-needed', 'newer note'); await answer(p, 2, 'not-needed')
+        await cx.rebuild(clone(DATA.sample))
+        const both = await offers(p, 1), other = [2, 'not-needed', '']
+        if (both.length !== 2 || !/Ticket it, note "old note"/.test(both[0]) || !/Not needed, note "newer note"/.test(both[1]) || !await says(p, [other])) return false
+        await press(p, 1, 'recover', 0) // the matching one; the newer stays offered, also over a reload
+        await p.reload()
+        if (!await says(p, [[1, 'ticket', 'old note'], other]) || (await offers(p, 1)).length !== 1) return false
+        await press(p, 1, 'recover') // the newer one instead: they change places
+        if (!await says(p, [[1, 'not-needed', 'newer note'], other]) || !/Ticket it, note "old note"/.test((await offers(p, 1))[0])) return false
+        await press(p, 1, 'discard'); await p.reload()
+        return !(await shown(p, 1)).held && await says(p, [[1, 'not-needed', 'newer note'], other]) } },
+    { name: 'a matching active answer beats a held one; Discard and the two-press Clear hold over a reload and a return to A (#434)', only: ['sample'],
+      control: { 'assets/feedback.js': (t) => edit(t, 'draft.answers = {}; draft.held = {};', 'draft.answers = {}; save();') },
+      fn: async (p, cx) => {
+        await answer(p, 1, 'ticket', 'old note'); await cx.rebuild(reworded()); await answer(p, 1, 'not-needed', 'newer note'); await p.reload()
+        if ((await shown(p, 1)).d !== 'not-needed' || (await offers(p, 1)).length !== 1 || !await says(p, [[1, 'not-needed', 'newer note']])) return false
+        await press(p, 1, 'discard'); await cx.rebuild(clone(DATA.sample))
+        const left = await offers(p, 1); if (left.length !== 1 || !/newer note/.test(left[0])) return false
+        await press(p, 1, 'discard'); await p.reload(); if ((await shown(p, 1)).held || !await says(p, [])) return false
+        await answer(p, 1, 'ticket', 'again'); await cx.rebuild(reworded()); await answer(p, 2, 'ticket')
+        await p.locator('.fb-clear').click(); if (!await says(p, [[2, 'ticket', '']])) return false // one press wipes nothing
+        await p.locator('.fb-clear').click(); if ((await shown(p, 1)).held || !await says(p, [])) return false
+        await cx.rebuild(clone(DATA.sample)); return !(await shown(p, 1)).held && await says(p, []) } },
+    { name: 'a draft saved by an earlier version (one bare held answer per learning) is still read (#434)', only: ['sample'],
+      control: { 'assets/feedback.js': (t) => edit(t, '[].concat(held[n] || [])', '(Array.isArray(held[n]) ? held[n] : [])') },
+      fn: async (p) => {
+        const revs = await p.locator('li.sd-learning').evaluateAll((cs) => cs.map((c) => c.dataset.revision))
+        await p.evaluate((r) => localStorage.setItem('ship-digest:' + JSON.parse(document.getElementById('sd-data').textContent).page, JSON.stringify({ answers: { 2: { decision: 'ticket', note: 'two', revision: 'old2' } },
+          held: { 1: { decision: 'ticket', note: 'one', revision: r }, 3: { decision: 'not-needed', note: 'three', revision: 'old3' } } })), revs[0])
+        await p.reload()
+        return await says(p, [[1, 'ticket', 'one']]) && /"two"/.test((await offers(p, 2))[0]) && /"three"/.test((await offers(p, 3))[0]) } },
+    { name: 'an unchanged rebuild keeps an answer; open to fixed sets it aside with its note, uncounted, until recovered, replaced or discarded (#436)', only: ['sample'],
+      control: { 'scripts/build.mjs': (t) => edit(t, 'l.at, l.kind, l.status].join', 'l.at, l.kind].join') },
+      fn: async (p, cx) => {
+        await answer(p, 1, 'ticket', 'old note'); await cx.rebuild(clone(DATA.sample))
+        if ((await shown(p, 1)).held || !await says(p, [[1, 'ticket', 'old note']])) return false
+        const aside = async () => { const s = await shown(p, 1), o = await offers(p, 1); return !s.d && !s.note && s.held && o.length === 1 && /wording or status.*Ticket it, note "old note"/.test(o[0]) && await says(p, []) }
+        await cx.rebuild(fixed()); if (!await aside()) return false
+        await press(p, 1, 'recover'); await p.reload(); if ((await shown(p, 1)).held || !await says(p, [[1, 'ticket', 'old note']])) return false
+        await cx.rebuild(clone(DATA.sample)); if (!await aside()) return false // fixed to open is a change too
+        await answer(p, 1, 'not-needed', 'done'); if ((await offers(p, 1)).length !== 1 || !await says(p, [[1, 'not-needed', 'done']])) return false
+        await press(p, 1, 'discard'); await p.reload()
+        return !(await shown(p, 1)).held && await says(p, [[1, 'not-needed', 'done']]) } },
     { name: 'where the clipboard is refused, the JSON is shown and selected', only: ['sample'], refuse: true,
       control: { 'assets/feedback.js': (t) => edit(t, 'const fallback = () => { details.open = true; out.focus(); out.select();', 'const fallback = () => {') },
       fn: async (p) => { await p.locator('.fb-copy').click()
@@ -208,7 +362,7 @@ if (!args[0]) {
   for (const name of engines) {
     const browser = await pw[name].launch()
     for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
-      const results = []
+      const results = [], probe = run === 'control' && c.breaks ? c.breaks : c.fn
       for (const input of c.only || inputs) for (const width of c.widths || [1100]) for (const scheme of c.schemes || ['light']) {
         let built
         try { built = await build(run === 'control' ? c.control : null, input) } catch (e) { results.push(`control (${e.message.slice(0, 80)})`); continue }
@@ -221,13 +375,13 @@ if (!args[0]) {
         p.on('console', (m) => { if (m.type() === 'error') cx.errors.push(m.text()) })
         p.on('request', (r) => { if (r.url() !== built.url && !r.url().startsWith('data:')) cx.requests.push(r.url()) })
         let got = false
-        try { await p.goto(built.url); got = await Promise.race([c.fn(p, cx, input), new Promise((r) => setTimeout(() => r(false), 15000))]) } catch (e) { got = false }
+        try { await p.goto(built.url); got = await Promise.race([probe(p, cx, input), new Promise((r) => setTimeout(() => r(false), 15000))]) } catch (e) { got = false }
         if (cx.errors.length) got = false
         await ctx.close()
         if (got !== true) results.push(`${input} ${width}px ${scheme}${cx.errors.length ? ` (${cx.errors[0].slice(0, 60)})` : ''}`)
       }
-      const held = results.length === 0, want = run === 'module'
-      say(held === want, `${name.padEnd(8)} ${want ? 'holds        ' : 'control fails'}  ${c.name}${held === want || !want ? '' : `: ${results.join('; ')}`}`)
+      const held = results.length === 0, want = run === 'module' || !!c.breaks
+      say(held === want, `${name.padEnd(8)} ${run === 'module' ? 'holds        ' : 'control fails'}  ${c.name}${held === want || !want ? '' : `: ${results.join('; ')}`}`)
     }
     await browser.close()
   }

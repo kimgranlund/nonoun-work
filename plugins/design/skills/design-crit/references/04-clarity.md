@@ -28,10 +28,17 @@ Produce a small controlled-language table for changed concepts: concept → pref
 
 Examples are semantic, not mandatory strings: regenerating an answer is not resuming it; checking uncertain delivery is not resending; selecting files is not necessarily uploading or attaching them. If the intended operation is unknown, route it upstream rather than guessing a better-sounding label.
 
+Live reading (optional worked example, when a person reads a value that updates without an action, such as a meter or progress indicator):
+- Predict: name the viewer's decision, the mark they would follow and which end is zero. For the input 20 → 80 → 30, expect current values 20, 80, 30 and a peak of 20, 80, 80: the peak holds on the drop.
+- Replay: play the sequence at normal size and speed. Record observed against expected values, and mark each property observed or inferred. Tell zero, current and peak apart.
+- Reversed values: observed current values of 80, 20, 70, or a peak that tracks the current value, are a wrong mapping. Route them to the mapping owner, not to the visual treatment.
+- Misleading emphasis: values are correct, but the dominant dark region is the remainder and shrinks as the number rises. Hierarchy needs a correction: quiet the remainder, make the signal the stronger mark, keep zero and the held peak distinct.
+- Evidence: one still leaves timing and live binding unknown.
+
 Keep user copy separate from authoring annotations. Accessible names should agree with visible labels and add needed context; never hide a confusing visible action behind an explanatory accessible name. Precise technical measurements may belong in interaction feedback or accessibility values rather than permanent everyday chrome.
 
 ## Exit
 
 Return specific before/after copy and control-treatment changes with reasons. Reopen upstream design only with evidence. Do not claim the interface is accessible or usable solely because its words and visual hierarchy are consistent.
 
-Seed inside-out validation with concrete action → state/result → recovery traces. Name what actually changes, what remains provisional and what happens next. If the trace does not support the visible promise, identify the responsible upstream layer before proposing a label change.
+Seed inside-out validation with concrete action → state/result → recovery traces; where nothing is pressed, a signal change (a value that updates on its own) may start the trace instead. Name what actually changes, what remains provisional and what happens next. If the trace does not support the visible promise, identify the responsible upstream layer before proposing a label change.
