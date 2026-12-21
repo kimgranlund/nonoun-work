@@ -5,12 +5,24 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1248 | [1248-brand-stamp-file-ownership](https://github.com/kimgranlund/nonoun-work/issues/588) | brand-design: the project stamp replaces three kinds of file without checking who wrote them | bug | L2 | P2 | none | ⏳ proposed |
+| T-1249 | [1249-materials-paint-check-field-edge](https://github.com/kimgranlund/nonoun-work/issues/589) | ui-materials: the paint check passes when the high-contrast rule of a field edge is removed | bug | L1 | P2 | none | ⏳ proposed |
+| T-1250 | [1250-role-rm-hook-newline](https://github.com/kimgranlund/nonoun-work/issues/590) | sdlc: the role delete guard misses an rm that is not on the first line of a command | bug | L1 | P2 | none | ⏳ proposed |
+| T-1251 | [1251-routing-prompt-check-in-packaging](https://github.com/kimgranlund/nonoun-work/issues/591) | repo: a new skill without routing prompts passes the pull request checks and fails the release | bug | L1 | P2 | none | ⏳ proposed |
+| T-1252 | [1252-run-records-and-digest-truth](https://github.com/kimgranlund/nonoun-work/issues/592) | sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case | bug | L2 | P2 | none | ⏳ proposed |
+| T-1253 | [1253-worksheet-edge-cases](1253-worksheet-edge-cases/handoff.md) | fill-worksheet: Safari label position, CRLF autocomplete, titles after a resize, and two untested cases | bug | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 6
+  - T-1248 brand-design: the project stamp replaces three kinds of file without checking who wrote them (1248-brand-stamp-file-ownership)
+  - T-1249 ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (1249-materials-paint-check-field-edge)
+  - T-1250 sdlc: the role delete guard misses an rm that is not on the first line of a command (1250-role-rm-hook-newline)
+  - T-1251 repo: a new skill without routing prompts passes the pull request checks and fails the release (1251-routing-prompt-check-in-packaging)
+  - T-1252 sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (1252-run-records-and-digest-truth)
+  - T-1253 fill-worksheet: Safari label position, CRLF autocomplete, titles after a resize, and two untested cases (1253-worksheet-edge-cases)
 - ready: 0
 - claimed: 0
 - paused: 0
