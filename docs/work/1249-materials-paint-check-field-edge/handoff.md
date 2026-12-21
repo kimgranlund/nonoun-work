@@ -3,13 +3,15 @@ id: T-1249
 issue: 589
 title: "ui-materials: the paint check passes when the high-contrast rule of a field edge is removed"
 type: bug             # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
+claimed_by: nonoun-author 2026-12-21
+branch: lane/T-1249-t1249
+worktree: ../nonoun-work.worktrees/T-1249-t1249
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
-budget_usd: 5
 ---
 
 ## Goal
