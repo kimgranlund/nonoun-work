@@ -10,6 +10,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Fixed
 
+- `fill-worksheet`: autocomplete replaces a whole multi-line name or alias once whatever its line endings, an open index title stays whole after a resize and when it is one long word, and field labels sit inside their panels in WebKit (T-1253, #593).
 - `fill-worksheet`: that title follows its button through a scroll instead of closing, so it stays readable when Tab scrolls the index; once dismissed, a scroll does not reopen it (T-1246, #583, #585).
 - `fill-worksheet`: in the by-item index the full title of a cut item stays inside the window on hover and focus, near the bottom edge too (T-1246, #581, #585).
 - `fill-worksheet`: in the by-item view a selected record whose title is one long word wraps across lines at 360 px and no longer widens the page (T-1247, #586, #581).
