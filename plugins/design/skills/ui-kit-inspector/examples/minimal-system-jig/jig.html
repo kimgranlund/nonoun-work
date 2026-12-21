@@ -14,6 +14,7 @@
     [data-jig-view="name"]     each group of controls that changes only the view; it never moves the export apart from context
     window.jig.changeSet()     the current change set (jig.changeset/1), valid at all times
     window.jig.importSet(text) applies a change set onto the base; returns refusal reasons, empty when applied
+    window.jig.probes          what the canvas must show when a constant moves, by path
 
   Check it with: node scripts/check-jig.mjs examples/minimal-system-jig/jig.html
 -->
@@ -442,7 +443,16 @@
     say("Import refused. Nothing was applied.");
   });
 
-  window.jig = { changeSet: changeSet, importSet: importSet };
+  /* What a step on a constant must do to the canvas, measured there by check-jig.mjs. Buttons stretch to the tallest
+     in their row, so the probes read min-height, which each button takes from the constant itself. */
+  var PROBES = {
+    "/unit": [
+      { selector: ".button:not(.button-primary)", property: "min-height", before: 32, after: 40 },
+      { selector: ".button-primary", property: "min-height", before: 32, after: 40 }
+    ]
+  };
+
+  window.jig = { changeSet: changeSet, importSet: importSet, probes: PROBES };
   update();
 })();
 </script>

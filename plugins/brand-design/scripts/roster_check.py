@@ -2,9 +2,11 @@
 """roster-check — mechanical validator for a council's references/roster.md.
 
 Proves the roster-file contract (council-rules' references/roster-file-contract.md):
-handle<->persona-file bijection against the council's critics/ directory, every row's
-sub-councils cell non-empty, `full` never used as a literal sub-council value, every
-`## Groups` entry resolving to a seated active handle or the literal VACANT, role/status
+unique handles, handle<->persona-file bijection against the council's critics/ directory,
+every row's sub-councils cell non-empty, `full` never used as a literal sub-council value, every
+`## Groups` entry resolving to a seated active handle or the literal VACANT, one `leads:`
+declaration per ordinary sub-council a row names, matching that sub-council's active lead row
+(VACANT only when it has none; `full` and `advisory` are never leads keys), role/status
 values drawn from their fixed enums, the reserved `advisory` sub-council's exact pairing
 with `role: advisor`, and the `## Role agents` mapping section (dangling agent handle,
 a role with no mapped agent, a reserved-name key). A VACANT lead is a named WARNING,
@@ -27,6 +29,7 @@ import sys
 ROLE_ENUM = {"lead", "member", "advisor"}
 STATUS_ENUM = {"active", "retired"}
 ADVISORY = "advisory"
+RESERVED = ("full", ADVISORY)
 CHAIR = "chair"
 
 
@@ -66,20 +69,22 @@ def _parse_table(text):
 
 
 def _parse_groups(text):
-    """Return (groups, groups_kv). `groups`: {group_name: [tokens]} from the '## Groups'
+    """Return (groups, groups_kv, errors). `groups`: {group_name: [tokens]} from the '## Groups'
     section's '- name: a=b, c=d' lines (values only, as before). `groups_kv`: {group_name:
     {key: value}} for entries actually written in 'key=value' shape — used to recover which
     ordinary sub-councils the 'leads' entry declares (its keys), since `groups` alone keeps
-    only the values."""
+    only the values. `errors`: declarations the two dicts would otherwise drop or overwrite (a
+    repeated group name or key, an empty value, a `leads` entry without a key)."""
     m = re.search(r"^##\s*Groups\s*$", text, re.M)
     if not m:
-        return {}, {}
+        return {}, {}, []
     body = text[m.end():]
     nxt = re.search(r"^##\s+", body, re.M)
     if nxt:
         body = body[:nxt.start()]
     groups = {}
     groups_kv = {}
+    errors = []
     for line in body.splitlines():
         line = line.strip()
         if not line.startswith("-"):
@@ -89,6 +94,8 @@ def _parse_groups(text):
             continue
         name, rest = line.split(":", 1)
         name = name.strip()
+        if name in groups:
+            errors.append(f"group '{name}' is declared more than once")
         # entries are "sub=handle, sub2=handle2" or a plain comma list of handles
         tokens = []
         kv = {}
@@ -97,15 +104,22 @@ def _parse_groups(text):
             if "=" in part:
                 k, v = part.split("=", 1)
                 k, v = k.strip(), v.strip()
+                if k in kv:
+                    errors.append(f"group '{name}' declares '{k}' more than once")
+                if not k or not v:
+                    errors.append(f"group '{name}' has an incomplete entry '{part}'")
                 if v:
                     tokens.append(v)
                     kv[k] = v
             elif part:
                 tokens.append(part)
+                if name == "leads":
+                    errors.append(f"group 'leads' entry '{part}' names no sub-council "
+                                  f"(expected <sub-council>=<handle>|VACANT)")
         groups[name] = tokens
         if kv:
             groups_kv[name] = kv
-    return groups, groups_kv
+    return groups, groups_kv, errors
 
 
 def _parse_role_agents(text):
@@ -145,14 +159,19 @@ def check_roster(roster_dir):
 
     text = open(roster_path, encoding="utf-8").read()
     rows = _parse_table(text)
-    groups, groups_kv = _parse_groups(text)
+    groups, groups_kv, group_errors = _parse_groups(text)
     role_agents = _parse_role_agents(text)
 
-    violations = []
+    violations = list(group_errors)
     warnings = []
     infos = []
 
-    roster_handles = {r["handle"] for r in rows if r.get("handle")}
+    # unique handles, checked before the set below collapses repeats
+    handle_list = [r["handle"] for r in rows if r.get("handle")]
+    roster_handles = set(handle_list)
+    for h in sorted(roster_handles):
+        if handle_list.count(h) > 1:
+            violations.append(f"handle '{h}' has {handle_list.count(h)} roster rows, expected one")
     file_handles = set()
     for fn in os.listdir(critics_dir):
         m = re.fullmatch(r"critic-(.+)\.md", fn)
@@ -219,6 +238,39 @@ def check_roster(roster_dir):
                     f"group '{gname}' references '{tok}', which is not a seated active handle"
                 )
 
+    # leads: one declaration per ordinary sub-council, naming its active lead row or a real vacancy
+    leads = groups_kv.get("leads", {})
+    for sub in RESERVED:
+        if sub in leads:
+            violations.append(f"group 'leads' declares reserved name '{sub}', which has no lead")
+    declared = {sub: h for sub, h in leads.items() if sub not in RESERVED}
+    memberships = {}
+    for r in rows:
+        for sub in [s.strip() for s in r.get("sub-councils", "").split(",") if s.strip()]:
+            if sub not in RESERVED:
+                memberships.setdefault(sub, []).append(r)
+    for sub, members in memberships.items():
+        if sub not in declared:
+            violations.append(
+                f"sub-council '{sub}' ({', '.join(r.get('handle', '') for r in members)}) has no "
+                f"'leads:' declaration (name its lead, or VACANT)"
+            )
+    for sub, handle in declared.items():
+        active_leads = [
+            r.get("handle") for r in memberships.get(sub, [])
+            if r.get("role") == "lead" and r.get("status") == "active"
+        ]
+        if handle == "VACANT":
+            if active_leads:
+                violations.append(
+                    f"group 'leads' declares '{sub}' VACANT, but {active_leads} is its active lead"
+                )
+        elif handle in active_handles and handle not in active_leads:
+            violations.append(
+                f"group 'leads' declares '{handle}' for '{sub}', but its active lead row is "
+                f"{active_leads or 'missing (declare VACANT)'}"
+            )
+
     # advisory: zero active advisors is legal-by-design (user-minted, never shipped seated) —
     # reported as a named INFO line, never a warning or failure
     advisor_count = sum(
@@ -235,8 +287,8 @@ def check_roster(roster_dir):
     # ordinary sub-councils are enumerated from the required 'leads' group's own keys
     # (roster-file-contract.md: "one entry per sub-council, naming that sub-council's lead
     # handle, or VACANT") — 'full' (the computed union) and 'advisory' (no lead concept) are
-    # never leads-group keys, so this list is exactly the ordinary sub-councils.
-    ordinary_subcouncils = list(groups_kv.get("leads", {}).keys())
+    # rejected as leads-group keys above, so this list is exactly the ordinary sub-councils.
+    ordinary_subcouncils = list(declared)
     for sub in ordinary_subcouncils:
         seated = sum(
             1 for r in rows
@@ -481,6 +533,8 @@ def selftest():
         expect(violations == [], f"a newly-declared empty ordinary sub-council wrongly failed: {violations}")
         expect(any("creative" in w and "no seated active critics" in w for w in warnings),
                f"empty ordinary sub-council ('creative') not caught as a WARNING: {warnings}")
+        rc = main([d])
+        expect(rc == 0, f"main() should exit 0 on an empty ordinary sub-council, got {rc}")
 
     # positive: role-agent mapping complete and every handle resolves -> no mapping violations
     # or warnings (already proven by the baseline valid_roster case above; restated here as its
@@ -577,6 +631,35 @@ def selftest():
             expect(any(bogus in v and "no matching" in v for v in violations),
                    f"unresolvable role agent '{bogus}' not caught: {violations}")
 
+    # lead declarations and unique handles: each mutation of the valid roster fails main() on its
+    # own, with exactly the one violation it plants (a fresh council per case)
+    leads_line = "- leads: strategy=a-b, design=VACANT"
+    c_row = "| c-d | strategy | member | active | 2026-08-01 | inline |\n"
+    for name, old, new, expected in (
+        ("missing handle as lead", "strategy=a-b", "strategy=missing", "'missing', which is not"),
+        ("member declared lead", "strategy=a-b", "strategy=c-d", "'c-d' for 'strategy'"),
+        ("lead from another council", "strategy=a-b", "strategy=e-f", "'e-f' for 'strategy'"),
+        ("duplicate handle", c_row, c_row * 2, "handle 'c-d' has 2 roster rows"),
+        ("undeclared membership", "| e-f | design |", "| e-f | video |", "sub-council 'video' (e-f)"),
+        ("false vacancy", "strategy=a-b", "strategy=VACANT", "declares 'strategy' VACANT"),
+        ("reserved advisory", leads_line, leads_line + ", advisory=VACANT", "reserved name 'advisory'"),
+        ("reserved full", leads_line, leads_line + ", full=VACANT", "reserved name 'full'"),
+        ("repeated leads key", leads_line, "- leads: strategy=c-d, strategy=a-b, design=VACANT",
+         "declares 'strategy' more than once"),
+        ("repeated leads line", leads_line, "- leads: strategy=c-d\n" + leads_line,
+         "'leads' is declared more than once"),
+        ("empty leads value", leads_line, leads_line + ", creative=", "incomplete entry 'creative='"),
+        ("leads entry without a key", leads_line, leads_line + ", a-b", "names no sub-council"),
+    ):
+        expect(valid_roster.count(old) == 1, f"{name}: fixture text {old!r} not found once")
+        with tempfile.TemporaryDirectory() as tmp:
+            d = make_council(tmp, valid_roster.replace(old, new), ["a-b", "c-d", "e-f"])
+            violations, _, _ = check_roster(d)
+            expect(len(violations) == 1 and expected in violations[0],
+                   f"{name}: expected one violation naming {expected!r}, got {violations}")
+            rc = main([d])
+            expect(rc == 1, f"{name}: main() should exit 1, got {rc}")
+
     # usage-error path: missing roster.md / missing critics dir -> exit 2
     with tempfile.TemporaryDirectory() as tmp:
         empty_dir = os.path.join(tmp, "nope")
@@ -594,7 +677,9 @@ def selftest():
             sys.stderr.write(f"  - {m}\n")
         return 1
     print("roster_check selftest: OK (bijection both directions, empty sub-councils, reserved "
-          "'full', dangling group handle, unknown role/status, double-lead, VACANT-is-warning-"
+          "'full', dangling group handle, unknown role/status, double-lead, duplicate handle, "
+          "undeclared membership, wrong, falsely vacant, reserved, repeated or incomplete "
+          "'leads:' declarations, VACANT-is-warning-"
           "not-failure, zero-advisor-is-info-not-failure, advisory<->advisor exact pairing both "
           "directions, empty-ordinary-sub-council-is-warning, '## Role agents' mapping "
           "(dangling handle FAIL, plugin-agent fallback bare and brand-design:-qualified, unmapped role WARNING incl. section-absent, reserved-name and "

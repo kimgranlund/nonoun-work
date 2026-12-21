@@ -1,0 +1,428 @@
+{
+  "about": "Cases for check-jig.mjs --fixtures <group>. Each starts from a clean copy of the example, applies its edits (each must match exactly once) and must fail exactly the ids in expect. Each text in lines must be in a printed line, and none in absent may be.",
+  "example": "../../examples/minimal-system-jig",
+  "page": "jig.html",
+  "groups": {
+    "round-trip": [
+      {
+        "name": "original",
+        "expect": [],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "pass refuse-base",
+          "pass refuse-from",
+          "pass round-trip 1 change restored on a fresh page: /unit from 4 to 5"
+        ],
+        "edits": []
+      },
+      {
+        "name": "no-op-import",
+        "why": "#405: a valid import reports success and applies nothing",
+        "expect": [
+          "round-trip"
+        ],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "pass refuse-base",
+          "pass refuse-from",
+          "after import on a fresh page the export differs in changes"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "    if (errs.length) return errs;\n",
+            "to": "    if (errs.length) return errs;\n    return [];\n"
+          }
+        ]
+      },
+      {
+        "name": "note-only-import",
+        "why": "a valid import changes the note and drops the edit",
+        "expect": [
+          "round-trip"
+        ],
+        "lines": [
+          "pass refuse-base",
+          "pass refuse-from",
+          "after import on a fresh page the export differs in changes",
+          "note"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "    if (errs.length) return errs;\n",
+            "to": "    if (errs.length) return errs;\n    note = \"imported\"; update(); return [];\n"
+          }
+        ]
+      },
+      {
+        "name": "note-lost-import",
+        "why": "the edit comes back, but another stable field does not",
+        "expect": [
+          "round-trip"
+        ],
+        "lines": [
+          "pass refuse-base",
+          "pass refuse-from",
+          "after import on a fresh page the export differs in note"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "note = typeof o.note === \"string\" ? o.note : \"\";",
+            "to": "note = \"imported\";"
+          }
+        ]
+      },
+      {
+        "name": "late-loss-import",
+        "why": "the import holds until the next frame, then the edit is dropped",
+        "expect": [
+          "round-trip"
+        ],
+        "lines": [
+          "after import on a fresh page the export differs in changes"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "    update(); return [];\n  }",
+            "to": "    update(); requestAnimationFrame(function () { values = clone(base); update(); }); return [];\n  }"
+          }
+        ]
+      },
+      {
+        "name": "stored-edit",
+        "why": "the jig keeps its edit in local storage, so only an isolated page starts from the base",
+        "expect": [],
+        "lines": [
+          "pass round-trip 1 change restored on a fresh page: /unit from 4 to 5"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "  update();\n})();",
+            "to": "  try { var kept = localStorage.getItem(\"jig\"); if (kept) importSet(kept); } catch (e) {}\n  document.addEventListener(\"keyup\", function () { localStorage.setItem(\"jig\", JSON.stringify(changeSet())); });\n  update();\n})();"
+          }
+        ]
+      }
+    ],
+    "view": [
+      {
+        "name": "working-selector",
+        "why": "every enabled option is tried, then the original; a disabled option, a disabled group and a disabled selector are left alone",
+        "expect": [],
+        "lines": [
+          "proof=Gray, proof=Black, proof=White (return), "
+        ],
+        "absent": [
+          "Red",
+          "Blue",
+          "Locked"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</body>",
+            "to": "<select data-jig-view=\"proof\"><option>White</option><option>Gray</option><option disabled>Red</option><optgroup label=\"Off\" disabled><option>Blue</option></optgroup><option>Black</option></select>\n<script>\nconst proof = document.querySelector(\"select[data-jig-view=proof]\");\nlet switches = 0;\nproof.onchange = () => { switches += 1; document.querySelector(\"[data-jig-canvas]\").style.background = proof.value; };\nconst read = window.jig.changeSet;\nwindow.jig.changeSet = () => {\n  const s = read();\n  \n  return s;\n};\n</script>\n</body>"
+          },
+          {
+            "file": "jig.html",
+            "from": "<aside data-jig=\"system\" aria-label=\"Jig\">",
+            "to": "<aside data-jig=\"system\" aria-label=\"Jig\">\n    <select data-jig-view=\"locked\" disabled><option>Locked A</option><option>Locked B</option></select>"
+          }
+        ]
+      },
+      {
+        "name": "third-option-loses-edit",
+        "why": "#406: Black is the third option",
+        "expect": [
+          "view"
+        ],
+        "lines": [
+          "fail view after proof=Black the edit is gone"
+        ],
+        "absent": [
+          "proof=Gray the edit"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</body>",
+            "to": "<select data-jig-view=\"proof\"><option>White</option><option>Gray</option><option>Black</option></select>\n<script>\nconst proof = document.querySelector(\"select[data-jig-view=proof]\");\nlet switches = 0;\nproof.onchange = () => { switches += 1; document.querySelector(\"[data-jig-canvas]\").style.background = proof.value; };\nconst read = window.jig.changeSet;\nwindow.jig.changeSet = () => {\n  const s = read();\n  if (proof.value === \"Black\") s.changes = [];\n  return s;\n};\n</script>\n</body>"
+          }
+        ]
+      },
+      {
+        "name": "second-option-loses-edit",
+        "expect": [
+          "view"
+        ],
+        "lines": [
+          "fail view after proof=Gray the edit is gone"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</body>",
+            "to": "<select data-jig-view=\"proof\"><option>White</option><option>Gray</option><option>Black</option></select>\n<script>\nconst proof = document.querySelector(\"select[data-jig-view=proof]\");\nlet switches = 0;\nproof.onchange = () => { switches += 1; document.querySelector(\"[data-jig-canvas]\").style.background = proof.value; };\nconst read = window.jig.changeSet;\nwindow.jig.changeSet = () => {\n  const s = read();\n  if (proof.value === \"Gray\") s.changes = [];\n  return s;\n};\n</script>\n</body>"
+          }
+        ]
+      },
+      {
+        "name": "return-loses-edit",
+        "why": "White is clean at load; the first switch arms the fault",
+        "expect": [
+          "view"
+        ],
+        "lines": [
+          "fail view after proof=White (return) the edit is gone"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</body>",
+            "to": "<select data-jig-view=\"proof\"><option>White</option><option>Gray</option><option>Black</option></select>\n<script>\nconst proof = document.querySelector(\"select[data-jig-view=proof]\");\nlet switches = 0;\nproof.onchange = () => { switches += 1; document.querySelector(\"[data-jig-canvas]\").style.background = proof.value; };\nconst read = window.jig.changeSet;\nwindow.jig.changeSet = () => {\n  const s = read();\n  if (switches && proof.value === \"White\") s.changes = [];\n  return s;\n};\n</script>\n</body>"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "name": "original",
+        "expect": [],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "pass effects /unit .button-primary min-height: expected 32 to 40, observed 32 to 40"
+        ],
+        "edits": []
+      },
+      {
+        "name": "all-frozen",
+        "why": "#416: the canvas pins the tokens, so the export is valid and nothing on it moves",
+        "expect": [
+          "effects"
+        ],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "pass round-trip",
+          "fail effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 32",
+          "fail effects /unit .button-primary min-height: expected 32 to 40, observed 32 to 32"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</style>",
+            "to": "  [data-jig-canvas] { --unit: 4px; --control-height: 32px; --control-padding: 12px; --card-padding: 24px; }\n</style>"
+          }
+        ]
+      },
+      {
+        "name": "primary-frozen",
+        "why": "one consumer of two is stale",
+        "expect": [
+          "effects"
+        ],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "fail effects /unit .button-primary min-height: expected 32 to 40, observed 32 to 32"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</style>",
+            "to": "  .button-primary { min-height: 32px; }\n</style>"
+          }
+        ]
+      },
+      {
+        "name": "missing-target",
+        "why": "a declared consumer is not on the canvas",
+        "expect": [
+          "effects"
+        ],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "fail effects /unit .button-danger min-height: expected 32 to 40, observed no such element on the canvas"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 }",
+            "to": "{ selector: \".button-danger\", property: \"min-height\", before: 32, after: 40 }"
+          }
+        ]
+      },
+      {
+        "name": "declared-clamp",
+        "why": "the button is at most 32px tall on purpose, and its probe says so",
+        "expect": [],
+        "lines": [
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "pass effects /unit .button-primary min-height: expected 32 to 32, observed 32 to 32"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</style>",
+            "to": "  .button-primary { min-height: min(var(--control-height), 32px); }\n</style>"
+          },
+          {
+            "file": "jig.html",
+            "from": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 }",
+            "to": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 32 }"
+          }
+        ]
+      },
+      {
+        "name": "independent-element",
+        "why": "an icon with its own size stays put, measured as a box",
+        "expect": [],
+        "lines": [
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "pass effects /unit .button-primary min-height: expected 32 to 40, observed 32 to 40",
+          "pass effects /unit .brand-icon box height: expected 24 to 24, observed 24 to 24"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "<h2 class=\"card-title\">Sign in</h2>",
+            "to": "<div class=\"brand-icon\" style=\"width: 24px; height: 24px\"></div><h2 class=\"card-title\">Sign in</h2>"
+          },
+          {
+            "file": "jig.html",
+            "from": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 }",
+            "to": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 },\n      { selector: \".brand-icon\", box: \"height\", before: 24, after: 24 }"
+          }
+        ]
+      },
+      {
+        "name": "animated-target",
+        "why": "the value is read once the transition ends",
+        "expect": [],
+        "lines": [
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "pass effects /unit .button-primary min-height: expected 32 to 40, observed 32 to 40"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</style>",
+            "to": "  .button { transition: min-height 200ms; }\n</style>"
+          }
+        ]
+      },
+      {
+        "name": "out-of-context",
+        "why": "a probe for another canvas width is not measured, and says so",
+        "expect": [],
+        "lines": [
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "unchecked effects /unit .button-primary min-height in width=520: the canvas is at width=360"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 }",
+            "to": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40, context: { width: 520 } }"
+          }
+        ]
+      },
+      {
+        "name": "in-context",
+        "expect": [],
+        "lines": [
+          "pass effects /unit .button-primary min-height in width=360: expected 32 to 40, observed 32 to 40"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 }",
+            "to": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40, context: { width: 360 } }"
+          }
+        ]
+      },
+      {
+        "name": "no-probes",
+        "why": "a jig without a probe map keeps passing; the effect is reported as unchecked",
+        "expect": [],
+        "lines": [
+          "pass edit ArrowUp moved /unit from 4 to 5",
+          "unchecked effects /unit: window.jig.probes declares nothing for it"
+        ],
+        "absent": [
+          "pass effects"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": ", probes: PROBES };",
+            "to": " };"
+          }
+        ]
+      },
+      {
+        "name": "other-path-only",
+        "expect": [],
+        "lines": [
+          "unchecked effects /unit: window.jig.probes declares nothing for it",
+          "unchecked effects /radius: 2 probes not run, this check edits /unit"
+        ],
+        "absent": [
+          "pass effects"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "    \"/unit\": [",
+            "to": "    \"/radius\": ["
+          }
+        ]
+      },
+      {
+        "name": "malformed-probe",
+        "expect": [
+          "effects"
+        ],
+        "lines": [
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "fail effects /unit probe 2 is malformed: name one of property or box"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "{ selector: \".button-primary\", property: \"min-height\", before: 32, after: 40 }",
+            "to": "{ selector: \".button-primary\", before: 32, after: 40 }"
+          }
+        ]
+      },
+      {
+        "name": "invalid-export",
+        "why": "the effect is reported even when the change set is not valid",
+        "expect": [
+          "edit",
+          "effects"
+        ],
+        "lines": [
+          "pass effects /unit .button:not(.button-primary) min-height: expected 32 to 40, observed 32 to 40",
+          "fail effects /unit .button-primary min-height: expected 32 to 40, observed 32 to 32"
+        ],
+        "edits": [
+          {
+            "file": "jig.html",
+            "from": "</style>",
+            "to": "  .button-primary { min-height: 32px; }\n</style>"
+          },
+          {
+            "file": "jig.html",
+            "from": "changes: changesList(), overrides",
+            "to": "changes: changesList().map(function (c) { c.path = \"/other\"; return c; }), overrides"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -38,10 +38,10 @@ diffs"`, `product-copy "marketing landing pages"`.
      this domain would bring (analogous to brand's strategy/design/voice split). A domain that
      genuinely needs only one lens may not need sub-councils at all — state that explicitly rather
      than inventing a split with one member.
-   - **Minimum viable roster size** — no fixed number; as a floor, a sub-council needs enough
-     members that a 2-of-3 contested-finding vote (`council-rules`' `references/severity-and-
-     voting.md`) is even possible within it, or a documented fallback to a cross-sub-council third
-     opinion.
+   - **Minimum viable roster size** — no fixed number; as a floor, a sub-council needs two active
+     critics to run, and three for a 2-of-3 contested-finding vote. With two, a contested finding is
+     logged **hung** in every scope, `full` included (`council-rules`'
+     `references/severity-and-voting.md`, Eligibility).
 2. **Mint the new convening skill — the domain's own action-twin of `council-rules`, mirroring
    `check-brand-council`'s dual role (roster home + orchestrator + convening surface, all one
    file).** New skill directory: `domain-council` or `check-domain-council` (substitute the actual

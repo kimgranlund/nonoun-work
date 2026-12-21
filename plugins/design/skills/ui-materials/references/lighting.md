@@ -128,6 +128,29 @@ light at the bottom, every cue **inside** the box, and no cast, outer lip or top
   `inset 0 y_0 blur_0 var(--colors-paint-hole-wall), inset 0 -.5px 0 var(--colors-paint-hole-lip)`.
 - An **indicator on a moving part** (a knob's pointer) is recessed into that part.
 
+## Layer slots
+
+A part that turns its shadow layers on and off one at a time keeps one fixed list and gives each layer a slot. An inactive
+slot is a **transparent layer**, never `none`: `none` is a value of the whole `box-shadow`, so one `none` inside the list
+makes the declaration invalid and every layer disappears. When every shadow is off, set the whole declaration to `none`.
+The same trap waits where two material tokens share a list: a token that may be `none` cannot be one item of it.
+
+```css
+.layered {   /* the lengths stand in for ui-geometry's layers */
+  --slot-edge: inset 0 1px 0 var(--colors-paint-bevel-top);
+  --slot-contact: 0 1px 1px var(--colors-paint-cast-1);
+  --slot-cast: 0 2px 4px var(--colors-paint-cast-2);
+  box-shadow: var(--slot-edge), var(--slot-contact), var(--slot-cast);
+}
+.layered[data-edge="off"] { --slot-edge: 0 0 0 0 transparent; }
+.layered[data-contact="off"] { --slot-contact: 0 0 0 0 transparent; }
+.layered[data-cast="off"] { --slot-cast: 0 0 0 0 transparent; }
+.layered[data-shadows="off"] { box-shadow: none; }
+```
+
+Turn the layers off one at a time to see what each one adds. The other layers and the box stay exactly as they were
+(`scripts/check-paint.mjs` › `layers`).
+
 ## States
 
 Each state moves a fixed set of levers and leaves the rest alone.
