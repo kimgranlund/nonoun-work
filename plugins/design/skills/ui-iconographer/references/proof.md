@@ -1,5 +1,7 @@
 # Offline proof
 
+## Generate a proof
+
 Run from this skill's folder with Node.js 20 or later. Save the output outside the skill. No package install or server is needed.
 
 ```sh
@@ -20,6 +22,8 @@ The first row uses each icon’s `size` or the requested `--size` in CSS px. A p
 The tool also accepts the generated NOISE Markings v2 registry directly. See [the case study](noise-icons/study.md#proof-the-registry) for its format and reading order.
 
 The optional IDs set the order. Use --overlay with exactly two IDs that share the same box and size to compare registered vector outlines. The first drawing appears in orange, the second in blue and shared ink looks dark. This overlay compares geometry. Use paired raster captures for CSS and pixel changes. For a trial, give the current drawing, candidate and neighbour distinct IDs and the same target height. For different contours at different sizes use separate entries. Compare native-size ink first. Read the enlargements as geometry. The long side of each enlarged view fits 184 CSS px before responsive scaling.
+
+## Catalogue format and construction guides
 
 Adapt a copy of your drawings to this JSON shape. Keep production data in the project's registry. Here is a 24-unit example for a new file.
 

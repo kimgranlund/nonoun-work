@@ -25,6 +25,8 @@ For each step up in detail, name the information gained. A connection might prog
 
 Choose accepted examples of a flat, round, diagonal, open curve, crowded counter and solid. Include a troublesome pair. Pin source revisions and comparable use sizes. When starting fresh, make this test row first and label it provisional. Compare it against real type and controls in both polarities. Capture the geometric box, slot, ink bounds and target independently. Fix the raster origin to the same device-pixel phase for controlled tests, then check actual layout origins in the product.
 
+## Keylines, angles and projection
+
 Derive a few dimensioned keylines from that row. Define an ordinary stem and a smallest usable gap, cap and join rules, terminal projection, inner and outer radii, and the size of a dot. Define positive and negative examples. Prefer a small angle vocabulary per gesture. Specify axes for navigation, tapers, projected objects and radial steps separately. Measure slopes on straight runs from horizontal. Handles follow tangents. Preserve organic and data contours. Record precision, tolerance and exceptions. Avoid turning convenient grid increments into constraints on every shape.
 
 For example, compare a 45° chevron and a 30° wedge. A 15° increment accommodates both. Restrict each gesture to the angles it needs. Sixteen equal stops use 22.5° around a full dial. A conventional isometric drawing uses a vertical and two axes at ±30° to horizontal. Each solves a different problem.

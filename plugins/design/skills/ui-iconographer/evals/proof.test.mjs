@@ -224,3 +224,35 @@ test('the published plate matches the generator and the inspector preserves fitt
   assert.equal(html.match(/aria-label="App icon sketch of a radio"/g).length, 4)
   assert.doesNotMatch(html, /<script[^>]+src=|<image |\b(?:NaN|Infinity|undefined)\b/)
 })
+
+function lookup(...terms) {
+  return spawnSync(process.execPath, [join(skill, 'scripts/read.mjs'), ...terms], {encoding: 'utf8'})
+}
+
+test('lookup finds the requested section without its neighbours', () => {
+  const index = lookup().stdout.trim().split('\n')
+  for (const [doc, query] of [['drawing', 'curves'], ['apple-app-icons', 'canvas'], ['grid-and-size', 'master changes'], ['family', 'angles']]) {
+    assert.ok(index.includes(doc + '.md'))
+    const source = readFileSync(join(skill, 'references', doc + '.md'), 'utf8')
+    const sections = source.split(/^## /m).slice(1)
+    const found = sections.find(s => s.split('\n')[0].toLowerCase().includes(query))
+    assert.ok(found)
+    assert.equal(lookup(doc, query).stdout.trim(), '## ' + found.trim())
+    assert.ok(lookup(doc).stdout.length < source.length)
+  }
+  for (const args of [['drawing', 'a'], ['drawing', 'missing'], ['../SKILL.md']]) {
+    const error = lookup(...args)
+    assert.equal(error.status, 1)
+    assert.equal(error.stdout, '')
+  }
+})
+
+test('catalogue lookup lists IDs and returns only the selected record or field', () => {
+  const path = ['noise-icons/catalogue.json', 'icons']
+  assert.deepEqual(lookup(...path, '--list').stdout.trim().split('\n'), icons.map(i => i.id))
+  const entry = icons.find(i => i.id === 'caret')
+  assert.deepEqual(JSON.parse(lookup(...path, entry.id).stdout), entry)
+  assert.equal(JSON.parse(lookup(...path, entry.id, 'size').stdout), entry.size)
+  assert.equal(lookup(...path, 'unknown').status, 1)
+  assert.equal(lookup(...path, entry.id, 'size', '--list').status, 1)
+})
