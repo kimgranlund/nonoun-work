@@ -85,6 +85,43 @@ class GeneratedReads(unittest.TestCase):
         self.assertEqual(result['findings'], [])
         self.assertEqual(result['retrievalBeforeFirstSource']['returnedBytes']['status'], 'not-measurable')
 
+    def test_only_literal_true_supports_totals_and_findings(self):
+        run = lambda data: {'taskId': 'heading-type-scale', 'revision': 'r1', 'checkId': 'heading-scale-assertion', 'checkResult': 'pass', 'ledger': data}
+        for name in ('typography-edit', 'package-inspection'):
+            for flag in (False, None, 'missing', 'false', 'true', 1):
+                with self.subTest(ledger=name, flag=flag):
+                    data = ledger(name)
+                    data['readsComplete'] = flag
+                    if flag == 'missing':
+                        del data['readsComplete']
+                    result = assess(data)
+                    self.assertEqual(result['findings'], [])
+                    self.assertEqual([g for g in result['gaps'] if 'readsComplete' in g['minimumEvidence']], result['gaps'])
+                    self.assertEqual(len(result['gaps']), 1)
+                    self.assertEqual({(m['value'], m['status']) for m in result['retrievalBeforeFirstSource'].values()}, {(None, 'not-measurable')})
+                    self.assertEqual(len(result['retrievalBeforeFirstSource']), 4)
+                    complete = ledger('typography-edit')
+                    for sides, incomplete, control in (((data, complete), 'recorded', 'replay'), ((complete, data), 'replay', 'recorded')):
+                        compared = compare(*map(run, sides))
+                        self.assertEqual(compared[incomplete]['returnedBytesBeforeSource'], {'value': None, 'status': 'not-measurable', 'meaning': 'returned content'})
+                        self.assertEqual(compared[control]['returnedBytesBeforeSource'], {'value': 800, 'status': 'observed', 'meaning': 'returned content'})
+
+    def test_literal_true_controls_keep_their_statuses(self):
+        data = ledger('typography-edit')
+        result = assess(data)
+        self.assertEqual((len(result['findings']), result['gaps']), (1, []))
+        self.assertEqual(result['retrievalBeforeFirstSource']['returnedBytes'], {'value': 800, 'status': 'observed', 'meaning': 'returned content'})
+        data['reads'] = data['reads'][2:]
+        result = assess(data)
+        self.assertEqual(result['findings'], [])
+        self.assertEqual({(m['value'], m['status']) for m in result['retrievalBeforeFirstSource'].values()}, {(0, 'observed')})
+
+    def test_incomplete_ledger_gap_is_reported_beside_unknown_intent(self):
+        data = ledger('typography-edit')
+        data['task']['intent'] = None
+        data['readsComplete'] = 'false'
+        self.assertEqual(len(assess(data)['gaps']), 2)
+
     def test_direct_route_replay_keeps_the_check(self):
         recorded = ledger('typography-edit')
         replay = copy.deepcopy(recorded)

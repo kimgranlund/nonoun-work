@@ -14,12 +14,15 @@ function disclosure(label,...children){const e=el('details',undefined,'wf-disclo
 function list(items){const e=el('ul',undefined,'reading detail-list');for(const item of items)e.append(el('li',item));return e;}
 function facts(rows){const d=el('dl',undefined,'facts');for(const [label,value] of rows){if(value===undefined||value===null)continue;d.append(el('dt',label),el('dd',String(value)));}return d;}
 function number(c,...keys){for(const k of keys)if(typeof c[k]==='number')return c[k];}
+const MISSING='Not reported';
+// A count a review left out is named as missing; it is never printed as zero.
+function counted(c,...parts){const found=parts.map(([k,label,noun])=>typeof c[k]==='number'?c[k]+' '+label:(noun||label)+': '+MISSING.toLowerCase());return parts.some(([k])=>typeof c[k]==='number')?found.join('; '):MISSING;}
 function environmentLabel(v){return typeof v==='object'&&v!==null?[v.browser||v.engine,v.variant?'Variant '+v.variant:null,v.requestedComponentWidth?v.requestedComponentWidth+'px':null,v.theme].filter(Boolean).join(' · ')||'Environment details in audit':v;}
 function humanKey(k){return k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());}
 function auditRows(obj){const group=el('div',undefined,'wf-flow');const plain=[];for(const [key,value] of Object.entries(obj||{})){if(value===null||value===undefined)continue;if(typeof value==='object'&&!Array.isArray(value))group.append(disclosure(humanKey(key),auditRows(value)));else if(Array.isArray(value)&&value.some(x=>typeof x==='object'))group.append(disclosure(humanKey(key),...value.map(auditRows)));else plain.push([humanKey(key),Array.isArray(value)?value.join('; '):typeof value==='boolean'?(value?'Yes':'No'):value]);}if(plain.length)group.prepend(facts(plain));return group;}
 const isTest=report.population==='controlled-test';
 const measured=report.coverage.measuredPerformanceKpis||report.skills.reduce((n,s)=>n+s.metrics.filter(m=>m.value!==null).length,0);
-document.querySelector('#coverage').textContent=isTest?`Controlled test cohort: ${measured} KPIs have supported measurements. Results are shown separately for each task, version and environment. They do not establish real-use performance.`:measured?`${measured} KPIs have supported measurements. Other results show the evidence still needed.`:'No performance KPI can be measured from this sample. The semantic review found work on the skills and controlled tests, but no qualifying task using them in practice.';
+document.querySelector('#coverage').textContent=isTest?`Controlled test cohort: ${measured} KPIs have supported measurements. Results are shown separately for each task, version and environment. They do not establish real-use performance.`:measured?`${measured} KPIs have supported measurements. Other results show the evidence still needed.`:'No performance KPI can be measured from this sample. Each KPI below names the evidence still needed.';
 document.querySelector('#style-state').textContent=report.styling.state==='ui-kit'?'Styled with the supplied UI kit.':'Plain HTML styling: no UI kit was supplied.';
 (report.coverage.limitations||[]).forEach(t=>document.querySelector('#limits').append(el('li',t)));
 const missing={
@@ -46,17 +49,23 @@ for(const s of report.skills){
  const head=el('header',undefined,'wf-heading-group');head.append(el('h2',s.id),el('p',s.primaryGoal,'reading'));section.append(head);
  if(s.semanticReview){
   const review=el('section',undefined,'wf-card wf-flow');review.append(el('h3','What the review found'));
-  const cover=s.semanticReview.coverage||[],c=cover[0]||{};
-  const count=number(c,'nativeStreamsInspected','initialReviewedUniqueStreams','initialSelectedStreams','knownPriorStreamsReviewed','streamsReviewed');
-  const eligible=number(c,'realConsumerStreamsQualified','eligibleConsumerAttemptsFound','eligibleCases');
+  // Reviews are sorted, so the order of the input files changes nothing on the page.
+  const cover=[...(s.semanticReview.coverage||[])].map(c=>c||{}).sort((a,b)=>{const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0;});
+  const supported=s.metrics.filter(m=>m.supportedResults?.length).length,exploratory=s.metrics.some(m=>m.exploratoryResults?.length);
   if(isTest)review.append(el('p','Controlled test runs are evaluated here as a separate cohort. Reported and inferred outcomes carry their own confidence labels.','reading'));
-  if(!isTest)review.append(el('p',eligible===0?'The reviewed logs describe skill development and controlled tests. They do not provide a qualifying task for measuring real-use performance.':'See the supported cases and their evidence below.','reading'));
-  const rows=[['Logs reviewed',count],[isTest?'Qualified test cases':'Qualifying real-use tasks',eligible]];
-  if(!isTest&&s.id==='wireframe-review')rows.push(['Excluded',`${c.excludedSourceMaintenance} maintenance logs; ${c.excludedControlledStudy} study logs`],['Older search',`${c.olderMetadataCandidatesSearched} files checked; ${c.olderRelevantStreamsInspected} relevant logs reviewed`]);
-  if(!isTest&&s.id==='component-variants')rows.push(['Excluded',`${c.initialExcludedStudyOrMaintenanceStreams} test or maintenance logs`],['Additional search',`${c.additionalRecentMetadataFiles} recent files and ${c.additionalOlderMetadataFiles} older files selected`]);
-  if(s.semanticReview.classificationConfidence?.length)rows.push(['Classification confidence',s.semanticReview.classificationConfidence.join(' / ')+' (reviewer inference)']);
-  review.append(facts(rows));
-  if(c.boundBreach)review.append(el('p','Read-limit exception: one growing log exceeded the 32 MiB cap. Later searches enforced the limit.','reading'));
+  review.append(el('p',!cover.length?'No review covers this skill.':supported?`${supported} of ${s.kpis.length} KPIs ${supported===1?'has':'have'} supported cases. See them and their evidence below.`:`No supported cases: the reviewed evidence cannot measure ${isTest?'a KPI':'real-use performance'} for this skill.${exploratory?' Exploratory results are shown below.':''}`,'reading'));
+  if(cover.length>1)review.append(el('p','Counts are shown for each review and not added together, because the reviews may cover the same logs.','reading'));
+  for(const [index,c] of cover.entries()){
+   const count=number(c,'nativeStreamsInspected','initialReviewedUniqueStreams','initialSelectedStreams','knownPriorStreamsReviewed','streamsReviewed');
+   const eligible=number(c,'realConsumerStreamsQualified','eligibleConsumerAttemptsFound','eligibleCases');
+   const rows=[['Logs reviewed',count??MISSING],[isTest?'Qualified test cases':'Qualifying real-use tasks',eligible??MISSING]];
+   if(!isTest&&s.id==='wireframe-review')rows.push(['Excluded',counted(c,['excludedSourceMaintenance','maintenance logs'],['excludedControlledStudy','study logs'])],['Older search',counted(c,['olderMetadataCandidatesSearched','files checked'],['olderRelevantStreamsInspected','relevant logs reviewed','relevant logs'])]);
+   if(!isTest&&s.id==='component-variants')rows.push(['Excluded',counted(c,['initialExcludedStudyOrMaintenanceStreams','test or maintenance logs'])],['Additional search',counted(c,['additionalRecentMetadataFiles','recent files selected','recent files'],['additionalOlderMetadataFiles','older files selected','older files'])]);
+   if(cover.length>1)review.append(el('h4',`Review ${index+1} of ${cover.length}`));
+   review.append(facts(rows));
+   if(c.boundBreach)review.append(el('p','Read-limit exception: one growing log exceeded the 32 MiB cap. Later searches enforced the limit.','reading'));
+  }
+  if(s.semanticReview.classificationConfidence?.length)review.append(facts([['Classification confidence',s.semanticReview.classificationConfidence.join(' / ')+' (reviewer inference)']]));
   review.append(disclosure('Review details and limitations',list(s.semanticReview.findings||[]),...cover.map(auditRows)));
   const link=el('a','Evidence references and reviewer cases');link.href='semantic-observations.json';review.append(link);section.append(review);
  }

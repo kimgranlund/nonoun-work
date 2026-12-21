@@ -1,6 +1,6 @@
 # Resolvers
 
-Load this when you add or change a resolver, raise or lower its autonomy, name a promotion gate, design an escalation path, or read an `autonomy-matrix`, `unknown-gate`, `gate-not-passed`, `question-set-role` or `auto-unclassified` finding. Field names are defined in [model.md](model.md); stages are in [growth.md](growth.md).
+Load this when you add or change a resolver, raise or lower its autonomy, name a promotion gate, design an escalation path, or read an `autonomy-matrix`, `unknown-gate`, `gate-not-passed`, `gate-scope`, `class-not-accepted`, `unknown-class`, `question-set-role` or `auto-unclassified` finding. Field names are defined in [model.md](model.md); stages are in [growth.md](growth.md).
 
 ## The contract
 
@@ -9,11 +9,11 @@ A resolver is whatever handles one class: a person, a runbook, a script, a speci
 | Field | Required | Meaning |
 |---|---|---|
 | `id` | yes | Stable; routes and logs name it. |
-| `accepts` | yes | The class ids routed to it. The resolver on `unclassified_route` accepts `unclassified`. |
+| `accepts` | yes | The active class ids it can handle (`unknown-class` otherwise). Every class routed to it must be listed, and the resolver on `unclassified_route` must list `unclassified` (`class-not-accepted`). Several classes may share one ungated resolver that accepts them all. |
 | `output_type` | yes | What it produces: a reply draft, an incident record, a filed document, a closed ticket. |
 | `side_effects` | yes | `none` (it only produces output for someone to use), `reversible` (it changes state that can be undone: a label, a queue move, a draft), `irreversible` (it changes state that cannot be undone: a sent email, a refund, a deletion, a filing with a regulator). |
 | `autonomy` | yes | `manual` (a person does it), `suggest` (it proposes, a person approves or corrects), `auto` (it acts alone). Every new resolver starts at `manual`. |
-| `promotion_gate` | per the matrix | The id of a gate in `evaluation-system`'s `gates.yaml` that guards this resolver's autonomy. |
+| `promotion_gate` | per the matrix | The id of a gate in `evaluation-system`'s `gates.yaml` that guards this resolver's autonomy, passed on the slice of the one class routed to it. |
 | `review_sample_rate` | per the matrix | The share of `auto` decisions a person reviews after the fact, 0 to 1. |
 | `policy` | no | What it must and must not do, as `context-system` statements: "The refund desk shall not refund more than the disputed charge." |
 
@@ -31,7 +31,16 @@ Judge `side_effects` by the worst thing the resolver can do, not the usual case.
 - "Passed" means the gate's `status` in `gates.yaml` is `passed`, as `evaluation-system` records it. This skill reads that status and never computes the metric behind it. Without a registry no gate can pass, so autonomy stays at the free cells.
 - Promotion is per resolver. Gating the billing resolver says nothing about the outage resolver.
 - A resolver fed by a `model` step also needs that step's question set at role `suggester` or above before it moves to `suggest` or `auto` (`question-set-role`). The role is promoted in `decision-questions`, behind its own per-question gates.
-- A gate guards one slice: write it on the slice for the resolver's class (`slice: billing`), not `all`, so one weak class cannot ride on the aggregate.
+- A single gate covers one class: its `slice` is that class id (`slice: billing`). A gate on another class, on `all` or with no slice supports no promotion (`gate-scope`), so one weak class cannot ride on the aggregate.
+- `promotion_gate` holds one gate, so a gated handler shared by several classes is declared once per class: one resolver id and one passed slice each, all calling the same handler. Below the gated cells, one resolver may still take many classes.
+
+  ```yaml
+  routes: {billing: refund-billing, duplicate-charge: refund-duplicate}
+  resolvers:      # the same refund handler, promoted class by class
+    - {id: refund-billing, accepts: [billing], output_type: a refund, side_effects: irreversible, autonomy: manual}
+    - {id: refund-duplicate, accepts: [duplicate-charge], output_type: a refund, side_effects: irreversible,
+       autonomy: suggest, promotion_gate: duplicate-charge-suggest}      # passed, slice duplicate-charge
+  ```
 - Demotion needs no gate. When a gate fails, a sample review finds harm, or the class definition changes, move the resolver back to `manual` or `suggest` in the same change that records why.
 
 ## Escalation design

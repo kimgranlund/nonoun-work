@@ -37,6 +37,7 @@ Area 8 of the corpus-kit skill. Walk an existing corpus kit item by item. Mark e
 - K5.3 Verify before ratify. The stamp procedure runs verify before handover, and verify's selftest mutates outputs and expects failures.
 - K5.4 Readiness named. The stamp names the corpus's maturity stage.
 - K5.5 Supersede, not edit. A shipped stamp changes only by re-stamp with a new version.
+- K5.6 Consumer visibility. No private file name, body or metadata appears in what a consumer reads, and every public citation resolves there: files, generated indexes, search and fetch, bundled and linked, again after an updated stamp. A finding on private evidence has an approved public surrogate, an authorized redacted citation or a blocked handoff, and the maintainer trace still resolves. Run the visibility selftest (stamping and hosts, Consumer visibility). Flag a verify that passes with one marker left in a search result or with a missing citation target.
 
 ## 6. Hosts
 

@@ -41,6 +41,11 @@ policy:
   allow_implicit_invocation: false
 ```
 
+Write it in this block form, once, as a bare `true` or `false`; a trailing
+comment is fine. `scripts/validate_cross_harness.py` reads only the direct child
+of the top-level `policy` key, and reports duplicates, quoted or other nonboolean
+values, flow mappings, anchors and merge keys as errors instead of guessing.
+
 Mapping:
 
 | Intent | Claude | Codex |
