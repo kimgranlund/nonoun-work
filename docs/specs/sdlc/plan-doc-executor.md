@@ -22,7 +22,7 @@ Facts the design leans on:
 
 ## 3. The plan-doc contract
 
-One Markdown file, normally `.sdlc/<plan-slug>/plan-doc.md`; the run records it causes (attempt files, `plan-state.json`) go to the plan folder's records dir (`.sdlc/runtime/tasks/<plan-slug>/`, since 0.23.0). Any path works; nothing reads the location. Goals and KPIs stay in `docs/goals/` and `docs/kpi/` and are cited by id, so durable intent keeps one home and the plan doc holds only execution. The file is a superset of the planner's plan: the H2 sections `## Goal` and `## Step <n>: <title>` keep their meaning and shape, so `steps.py lint` and `split` accept it.
+One Markdown file, normally `.sdlc/<plan-slug>/plan-doc.md`; the run records it causes (attempt files, `plan-state.<plan file name>.json`) go to the plan folder's records dir (`.sdlc/runtime/tasks/<plan-slug>/`, since 0.23.0). Any path works; nothing reads the location. Goals and KPIs stay in `docs/goals/` and `docs/kpi/` and are cited by id, so durable intent keeps one home and the plan doc holds only execution. The file is a superset of the planner's plan: the H2 sections `## Goal` and `## Step <n>: <title>` keep their meaning and shape, so `steps.py lint` and `split` accept it.
 
 ### 3.1 Shape
 
@@ -132,11 +132,11 @@ Each FAIL row is a selftest case with the label `plan: <rule> ...`, and the buil
 4. Per step, `steps.py open <ticket folder>`: held (`unmet-dependency`, `deferred`) criteria. The check spans all steps, because a later step's pass settles an earlier hold.
 5. Per `now` measure: the command, then the `read:` expression, then the comparison with `target` in the stated direction. A command that fails, prints no number, or times out reads as unreadable, never as green.
 6. Per Upserts row: `create` and `edit` paths exist, `retire` paths are gone from their home or sit in `archive/`.
-7. `plan-state.json` in the plan folder's records dir (a legacy copy beside the plan is still read): written only by `stop` and `replan`; it holds `replans`, `stopped` (reason, time, resume command) and nothing else. It never contributes to done.
+7. `plan-state.<plan file name>.json` in the plan folder's records dir (one per plan doc, so two plans in one folder never share a stop; a legacy `plan-state.json` in the records dir or beside the plan is read and migrated only when one plan owns it, else refused as `state-ambiguous`): written only by `stop` and `replan`; it holds `replans`, `stopped` (reason, time, resume command) and nothing else. It never contributes to done.
 
 ### 4.2 Truth table
 
-C1 every step ticket is closed. C2 every step that needs one has an independent verifier pass. C3 no held criterion across all step tickets. C4 every `now` KPI is readable and on the right side of its target. C5 every Upserts row holds. S: `plan-state.json` records a stop. "Out" is the last line printed.
+C1 every step ticket is closed. C2 every step that needs one has an independent verifier pass. C3 no held criterion across all step tickets. C4 every `now` KPI is readable and on the right side of its target. C5 every Upserts row holds. S: `plan-state.<plan file name>.json` records a stop. "Out" is the last line printed.
 
 | C1 | C2 | C3 | C4 | C5 | S | Exit | Out (last line) | Control (selftest) |
 |---|---|---|---|---|---|---|---|---|
@@ -189,7 +189,7 @@ The loop, every pass starting from the files and never from memory:
 6. Every routing decision after a role ends comes from `steps.py next <step dir>` and from the `dispatch.py record` exit code, as the factory already does. The skill restates none of that table; it says "follow `steps.py next`".
 7. After a step closes, run `plan_done.py <doc> --records-only` and loop to 2.
 
-Records: only what the scripts write (attempt records, `runs.jsonl`, results, `skips.md`) and `plan-state.json` through `stop` and `replan`. The executor hand-writes no JSON and no verdict.
+Records: only what the scripts write (attempt records, `runs.jsonl`, results, `skips.md`) and `plan-state.<plan file name>.json` through `stop` and `replan`. The executor hand-writes no JSON and no verdict.
 
 ### 5.2 Upserting corpus docs and repairing stale records
 
@@ -247,7 +247,7 @@ What stays with a stronger or separate seat:
    Limit [V factory.md, hooks/_role.sh]: `block-publish.sh` applies only when `SDLC_ROLE` is set or the caller is a pipeline sub-agent; an interactive driver session has neither, so the hook does not guard the driver itself. The `run-plan` skill therefore tells the person to start an unattended driver with `SDLC_ROLE=factory` and `SDLC_HEADLESS=1` exported, and the skill's first preflight line prints `SDLC_ROLE` so a missing value is visible [D]. Whether the `/goal` evaluator environment honors those variables on a live session is unverified and is a live-run item.
 3. Replan cap is one: `plan_done.py replan` counts in a file; the second call stops the run and writes state. A recurring finding (same criterion, same root cause) is a replan of the plan, never a level bump, as the factory already rules.
 4. Spend: `cap` becomes the ticket's `budget_usd`; the budget gate exits 4 at 80 percent with no ack, which `run-plan` treats as a stop; the total cap is checked against the sum of ticket spend by `budget.py` before each step. No ack is ever invented.
-5. State on stop: `plan_done.py stop` writes `plan-state.json` and the notes line, so a stopped run is a known state and exit 4 is a valid end of the goal. `plan_done.py resume` is the only way back from it.
+5. State on stop: `plan_done.py stop` writes `plan-state.<plan file name>.json` and the notes line, so a stopped run is a known state and exit 4 is a valid end of the goal. `plan_done.py resume` is the only way back from it.
 6. The executor never asks a person. `AskUserQuestion` is not used; a missing input is a plan defect found by `plan_check.py plan --run` before the run starts.
 7. A new idea becomes a new ticket, not a larger step; a step whose ticket is frozen is changed only by the one replan.
 
