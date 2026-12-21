@@ -361,6 +361,17 @@ def cmd_inventory(args):
     return 0
 
 
+def probe_gaps(items, data):
+    """Model-invocable skill ids without exactly 2 positive and 1 near-miss probe. check-packaging.py and
+    selftest both use this, so the rule has one home. A disable-model-invocation skill needs no probe."""
+    per = {}
+    for p in data['probes']:
+        if p['set'] != 'negative':
+            per.setdefault(p['skill'], []).append(p['set'])
+    invocable = {'%s:%s' % (i['plugin'], i['name']) for i in items if i['kind'] == 'skill' and i['model_invocable']}
+    return sorted(k for k in invocable if sorted(per.get(k, [])) != ['near-miss', 'positive', 'positive'])
+
+
 def selftest(_args=None):
     failures = []
 
@@ -412,6 +423,11 @@ def selftest(_args=None):
         expect(quiet['instructions']['override'] == 1, 'an "instead of" line counts as an Override')
         hooks = [i for i in items if i['kind'] == 'hooks']
         expect(len(hooks) == 1 and hooks[0]['events'] == {'PreToolUse': 1}, 'the manifest-named hooks file is one item with its events')
+        full = {'probes': [{'skill': s, 'set': kind} for s in ('alpha:short', 'alpha:long', 'beta:deep')
+                           for kind in ('positive', 'positive', 'near-miss')]}
+        expect(probe_gaps(items, full) == [], 'a full probe set has no gaps; disabled beta:quiet needs none')
+        expect(probe_gaps(items, {'probes': full['probes'][1:]}) == ['alpha:short'],
+               'negative control: one probe removed names that skill')
         totals, _ = summarise(items)
         expect(totals['description_cap_failures'] == ['plugins/alpha/skills/long/SKILL.md'], 'totals name the A-G2 failure')
     # Stream parsing: a Skill tool_use is the route; a plain answer routes to none; a broken stream is invalid.
@@ -465,13 +481,9 @@ def selftest(_args=None):
         ids = [p['id'] for p in data['probes']]
         expect(len(ids) == len(set(ids)), 'probe ids are unique')
         expect(sum(1 for p in data['probes'] if p['set'] == 'negative') == 30, 'the negative set has 30 probes')
-        per = {}
-        for p in data['probes']:
-            if p['set'] != 'negative':
-                per.setdefault(p['skill'], []).append(p['set'])
-        wrong = sorted(k for k in invocable if sorted(per.get(k, [])) != ['near-miss', 'positive', 'positive'])
+        wrong = probe_gaps(live, data)
         expect(not wrong, 'each model-invocable skill has 2 positive and 1 near-miss probe (wrong: %s)' % wrong[:5])
-        extra = sorted(set(per) - invocable)
+        extra = sorted({p['skill'] for p in data['probes'] if p['set'] != 'negative'} - invocable)
         expect(not extra, 'no probe targets a skill that is not model-invocable (extra: %s)' % extra)
         bad = sorted({e for p in data['probes'] for e in p['expected'] if e != 'none' and e not in invocable and e not in HOST_SKILLS})
         expect(not bad, 'every expected route is a model-invocable skill id, a host built-in, or none (bad: %s)' % bad)

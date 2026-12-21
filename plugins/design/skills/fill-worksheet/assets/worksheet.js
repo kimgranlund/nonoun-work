@@ -18,7 +18,7 @@
 // moved to draft.held: never restored, counted or copied. The field shows it with "Recover it" and "Discard it". An
 // Edit whose origin option was reworded keeps the reader's text and loses the origin.
 // The reader's own text always has LF line breaks, as a textarea gives them back (issue #584): lf() converts what the
-// page puts there from an option, a dictionary or a draft. Option values, origins and refs keep the source's own.
+// page puts there from an option, a dictionary or a draft, and the names and aliases it is matched with. Option values, origins and refs keep the source's own.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
   const root = document.querySelector('[data-worksheet]');
@@ -240,7 +240,7 @@
   function combobox(input, f, x) {
     const names = f.dictionaries || [];
     if (!names.length) return null;
-    const pool = names.flatMap((n) => DICTS[n].entries.map((e) => ({ dictionary: n, from: DICTS[n].label, id: e.id, text: e.text, keys: [e.text, ...(e.aliases || [])] })));
+    const pool = names.flatMap((n) => DICTS[n].entries.map((e) => ({ dictionary: n, from: DICTS[n].label, id: e.id, text: e.text, keys: [e.text, ...(e.aliases || [])].map(lf) })));
     const list = el('ul', 'fw-list'); list.id = input.id + '-list'; list.hidden = true;
     list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Matches from ' + names.map((n) => DICTS[n].label).join(', '));
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
@@ -490,15 +490,17 @@
     }
   }
   // The full titles that are open: tip -> its button. Each stands beside its button, moved up as far as the window's
-  // edge needs, and shows only while that button is in view. Only hover or focus opens one, never a scroll.
+  // edge needs, and shows only while that button is in view and cuts its title off. Only hover or focus opens one, never
+  // a scroll or a resize.
   const TIPS = new Map(), EDGE = 8;
   const closeTip = (tip) => { TIPS.delete(tip); tip.hidden = true; };
   const closeTips = () => [...TIPS.keys()].forEach(closeTip);
+  const cutOff = (b) => { const t = b.querySelector('.fw-index-title'); return t.scrollHeight > t.clientHeight + 1; };
   function placeTips() {
     const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
     for (const [tip, b] of TIPS) {
       const r = b.getBoundingClientRect(), index = b.closest('.fw-index').getBoundingClientRect();
-      tip.hidden = r.bottom <= Math.max(0, index.top) || r.top >= Math.min(H, index.bottom);
+      tip.hidden = !cutOff(b) || r.bottom <= Math.max(0, index.top) || r.top >= Math.min(H, index.bottom);
       if (tip.hidden) continue;
       tip.style.left = r.right + 'px';
       const box = tip.getBoundingClientRect(); // its height depends on the room right of the button
@@ -513,7 +515,7 @@
     const tip = el('span', 'fw-index-tip', rec.label); tip.setAttribute('aria-hidden', 'true'); tip.hidden = true;
     const untip = () => closeTip(tip);
     const tell = () => {
-      if (title.scrollHeight <= title.clientHeight + 1) return;
+      if (!cutOff(b)) return;
       TIPS.set(tip, b); placeTips();
     };
     b.append(title, ' ', count, tip); li.append(b);
@@ -545,6 +547,7 @@
     if (!OPEN.size) nav.dataset.fwDecided = 'all';
     const onScroll = placeTips;
     nav.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', placeTips);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTips(); });
     return nav;
   }
