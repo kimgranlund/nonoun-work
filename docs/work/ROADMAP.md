@@ -14,7 +14,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1202 | [1202-sweep-g7-component-variants](https://github.com/kimgranlund/nonoun-work/issues/537) | design: G7 Preserve component review drafts and verify live preview state | bug | L2 | P2 | none | 🔵 ready |
 | T-1203 | [1203-sweep-g8-explore-variants](https://github.com/kimgranlund/nonoun-work/issues/538) | design: G8 Keep exploration previews, control checks and feedback decisions consistent | bug | L2 | P2 | none | 🔵 ready |
 | T-1204 | [1204-sweep-g9-ui-kit-inspector](https://github.com/kimgranlund/nonoun-work/issues/539) | design: G9 Verify jig imports, view choices and live consumers in the inspector | bug | L2 | P2 | none | 🔵 ready |
-| T-1205 | [1205-sweep-g10-ui-content](https://github.com/kimgranlund/nonoun-work/issues/540) | design: G10 Preserve sign, pixel space and export meaning in UI copy | bug | L2 | P2 | none | 🔵 ready |
+| T-1205 | [1205-sweep-g10-ui-content](https://github.com/kimgranlund/nonoun-work/issues/540) | design: G10 Preserve sign, pixel space and export meaning in UI copy | bug | L2 | P2 | none | 🟡 claimed |
 | T-1206 | [1206-sweep-g11-ui-frameworks](https://github.com/kimgranlund/nonoun-work/issues/541) | design: G11 Keep copied UI kits and their examples aligned with shipped recipes | bug | L2 | P2 | none | 🔵 ready |
 | T-1207 | [1207-sweep-g12-design-crit](https://github.com/kimgranlund/nonoun-work/issues/542) | design: G12 Show how to critique mode switches, app handoffs and live displays | feature | L1 | P3 | none | 🔵 ready |
 | T-1208 | [1208-sweep-g13-ui-showcase-bento](https://github.com/kimgranlund/nonoun-work/issues/543) | design: G13 Check bento specimen content, scaling and face movement across modes | bug | L2 | P2 | none | 🔵 ready |
@@ -54,12 +54,11 @@ Closed: 1161 done, 31 dropped (git log or .NNNN-* folders)
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
-- ready: 12
+- ready: 11
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector)
   - T-1202 design: G7 Preserve component review drafts and verify live preview state (1202-sweep-g7-component-variants)
   - T-1203 design: G8 Keep exploration previews, control checks and feedback decisions consistent (1203-sweep-g8-explore-variants)
   - T-1204 design: G9 Verify jig imports, view choices and live consumers in the inspector (1204-sweep-g9-ui-kit-inspector)
-  - T-1205 design: G10 Preserve sign, pixel space and export meaning in UI copy (1205-sweep-g10-ui-content)
   - T-1206 design: G11 Keep copied UI kits and their examples aligned with shipped recipes (1206-sweep-g11-ui-frameworks)
   - T-1207 design: G12 Show how to critique mode switches, app handoffs and live displays (1207-sweep-g12-design-crit)
   - T-1208 design: G13 Check bento specimen content, scaling and face movement across modes (1208-sweep-g13-ui-showcase-bento)
@@ -67,12 +66,13 @@ Closed: 1161 done, 31 dropped (git log or .NNNN-* folders)
   - T-1210 design: G15 Check rendered material edges, shadow layers and inspected artwork (1210-sweep-g15-ui-materials)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 15
+- claimed: 16
   - T-1196 design: G1 Keep ship digest counts, weekly dates and saved decisions accurate on rebuild (1196-sweep-g1-ship-digest), claimed by nonoun-author 2026-12-20
   - T-1197 design: G2 Keep worksheet answers consistent from field selection through approval (1197-sweep-g2-fill-worksheet), claimed by nonoun-author 2026-12-20
   - T-1198 design: G3 Protect wireframe feedback and verify menu dismissal and visible contrast (1198-sweep-g3-wireframe-review), claimed by nonoun-author 2026-12-20
   - T-1199 design: G4 Define which control, action and value each interaction owns (1199-sweep-g4-ui-interaction-dev), claimed by nonoun-author 2026-12-20
   - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry), claimed by nonoun-author 2026-12-20
+  - T-1205 design: G10 Preserve sign, pixel space and export meaning in UI copy (1205-sweep-g10-ui-content), claimed by nonoun-author 2026-12-20
   - T-1211 context: C1 Check navigable guidance links and require files for runtime anchor checks (1211-sweep-c1-context-system), claimed by nonoun-author 2026-12-20
   - T-1212 context: C2 Require complete read histories and attribute delivery limits per source (1212-sweep-c2-context-fog-of-war), claimed by nonoun-author 2026-12-20
   - T-1213 context: C3 Check resolver routes and require evidence for each promotion (1213-sweep-c3-decision-gates), claimed by nonoun-author 2026-12-20
