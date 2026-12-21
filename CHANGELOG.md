@@ -8,6 +8,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
 - `sdlc`: `lanes.py finish` now runs the T-0872 conflict-marker guard on a ticketed lane too: a marker in the staged change stops the commit step, and a marker added by any commit in `<into>..<branch>` (a merge of main resolved with markers included) stops the land step, with nothing committed or merged (T-1186, #521).
+- `sdlc`: `report.py` task cost now reads the `runs.jsonl` of superseded steps (`step-<n>.superseded-<k>`) beside the live ones, each file once and a repeated attempt id once, so a replanned task keeps its historical dollars, tokens, active minutes and priced runs and agrees with `board.cost` and `budget.py status`; the live step, children and next actions still ignore archives (T-1194, #512).
 
 ## [1.0.71] - 2026-12-20
 
