@@ -4,6 +4,10 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `evaluation-system`: `run_suite.py` fails a gate when a direction its cases represent has no answers, naming that direction, and when `min_coverage` is set but the run has no dev calibration, so a run the validator rejects as `uncalibrated-gate` no longer passes; a direction with no cases is still skipped, and a holdout-only run cannot pass a `min_coverage` gate (T-1214; #469, #470).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added

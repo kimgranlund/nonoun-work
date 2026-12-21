@@ -91,15 +91,15 @@ A gate is a decision with its evidence bar. One registry file per project, usual
 | `metric` | string | yes | `pass_rate`. |
 | `slice` | string | yes | A declared slice id or `all`. |
 | `basis` | list of enums | no | Read only the cases whose `basis` is listed. A judgment gate (one that reads `judgment` cases) never also reads `convention` cases: rule-derived gold once inflated measured accuracy from 37% to 68%. |
-| `threshold` | number 0 to 1 | yes | Passed when the value, and the value of each direction present, is at least the threshold. |
+| `threshold` | number 0 to 1 | yes | Passed when the value, and the value of each direction present, is at least the threshold. A direction is present when the gate's cases include it; one whose cases were all left unanswered fails the gate, and one with no case is not checked. |
 | `min_n` | integer | yes | Below it the status is `insufficient_n`, never `passed`. |
-| `min_coverage` | number 0 to 1 | no | Fail when fewer than this share of the gate's cases were answered. A gate that sets it relies on confidence bands, so the suite's latest run must carry `calibration`. |
+| `min_coverage` | number 0 to 1 | no | Fail when fewer than this share of the gate's cases were answered. A gate that sets it relies on confidence bands, so the run that decides it must carry `calibration`, or the gate fails. Calibration reads dev cases only, so a `--split holdout` run cannot pass this gate; `--split all` runs both splits, and the gate then reads both. |
 | `pinned_target_version` | integer or string | yes | The target version the decision was made on. When the target's version moves (a model alias, a prompt revision), the gate is `stale` until it is re-run and re-pinned. |
 | `action` | string | yes | What a pass allows: "release the prompt", "promote billing triage to auto-resolve", "approve the policy for audit". |
 | `owner` | string | yes | Who acts on the outcome. |
 | `status` | enum | no | `open` until a run decides it. The runner computes the status in `run.json`; the owner records it here when acting. |
 
-The runner decides a gate's status in this order: `open` when `suite_version` differs from the suite's; `stale` when `pinned_target_version` differs from `--target-version`; `insufficient_n` below `min_n`; `failed` below `min_coverage`, below `threshold`, or when one direction is below `threshold`; else `passed`.
+The runner decides a gate's status in this order: `open` when `suite_version` differs from the suite's; `stale` when `pinned_target_version` differs from `--target-version`; `insufficient_n` below `min_n`; `failed` when a direction present has no answers, below `min_coverage`, when `min_coverage` is set and the run has no `calibration`, below `threshold`, or when one direction is below `threshold`; else `passed`. The first check that applies sets the `note`, which names the unanswered direction or the missing calibration.
 
 ## Target adapter protocol
 
