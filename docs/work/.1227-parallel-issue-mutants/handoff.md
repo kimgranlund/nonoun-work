@@ -3,7 +3,7 @@ id: T-1227
 issue: 562
 title: "chore: sdlc: run the ticket_issues.py selftest mutants in parallel"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,13 @@ Run the selftest, then the three disposable copies of the second criterion.
 
 ## Constraints
 Drop no case or mutant. Local checks only, with the fake gh; never contact real GitHub.
+
+## Outcome
+
+2026-12-20 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 410e3f211c1e
+- Changed: see commits
+- Commits: adec9db T-1227: run the ticket_issues.py selftest mutants in a bounded pool; 3cbc83c T-1227: record lane T-1227-t1227
+- Check: 1 selftest exits 0 with one `mutant <label> red` line per MUTANTS entry in list order, unmutated ca...: pass
+- Check: 2 a survivor, a missing site and a red on the wrong case each fail with the present messages: pass
+- Check: 3 under 6 minutes with at least 7 workers free, and the report gives before and after: pass
+- Check: 4 check.py and `git diff --check` pass: pass
