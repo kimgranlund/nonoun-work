@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.74] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-74.md](docs/reports/2026-12-20-release-1-0-74.md)
+
+Marketplace release: `dev-tools` 0.7.0; `sdlc` 1.14.0, `context` 0.11.0, `design` 0.16.0, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 4 of the issue sweep: six bundles where a dev-tools check or guide accepted something it should have refused (T-1217 to T-1222).
+
 ### Fixed
 
 - `dev-tools`: cleanup and check guidance now acts on verified targets: `port-zombie-sweep` leaves service-like orphans (cwd `/` or unreadable) as `review-only` and rechecks only the PIDs the user picked against a snapshot (`sweep.py --snapshot`, `--recheck`) before any signal; `git-bare-repo-setup` refreshes the integration ref and proves ancestry before it removes a worktree or branch; the `flaky-gates` isolation fixture exits 2 without a verdict when a worker errors, hangs or gives no result; the `closed-loop-run` V1 check resolves a reference from the page or stylesheet that owns it and tests the delivery root separately (T-1222; #484, #485, #486, #487).
