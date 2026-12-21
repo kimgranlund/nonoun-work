@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.75] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-75.md](docs/reports/2026-12-20-release-1-0-75.md)
+
+Marketplace release: `context` 0.12.0; `sdlc` 1.14.0, `design` 0.16.0, `dev-tools` 0.7.0, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 3 of the issue sweep: six bundles where a context check or guide accepted evidence that did not support its claim (T-1211 to T-1216).
+
 ## [1.0.74] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-74.md](docs/reports/2026-12-20-release-1-0-74.md)

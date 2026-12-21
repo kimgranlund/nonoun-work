@@ -4,6 +4,8 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
 ### Fixed
 
 - Four guidance paths now rest on evidence the reader can check: `generative-systems` points to `context-system`'s evidence and capability-contract guides instead of a retired skill and qualifies reuse per host; `icm-architect` checks a disagreeing index and card against the source at a named revision, repairs only the wrong one and marks unverifiable claims stale; `council-system` defines the isolated retry that keeps a seat blind and what the verdict says when isolation is unproven; `corpus-kit` adds a consumer visibility check (verify, checklist K5.6 and a three-marker selftest) that fails on exposed private material or a dangling public citation (T-1216; #476, #477, #478, #479).
