@@ -4,6 +4,11 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.73] - 2026-12-20
+
+Report: [docs/reports/2026-12-20-release-1-0-73.md](docs/reports/2026-12-20-release-1-0-73.md)
+
+Marketplace release: `sdlc` 1.14.0; `context` 0.11.0, `design` 0.16.0, `dev-tools` 0.6.2, `brand-design` 0.18.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Wave 1 of the issue sweep: nine bundles close 25 issues where a check passed on evidence it should have refused, or a tool looked past the scope it was given (T-1187 to T-1195).
 
 ### Fixed
 
