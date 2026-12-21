@@ -8,6 +8,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - `sdlc`: `tickets.py close --ticket` and `new` release each local follow-up id ref once, deleting it only while it still holds the object this attempt wrote, so a replacement another worktree reserved after a refused remote reservation survives; a failed local release on a remote id collision names the ref with steps to check and delete it and stops before reserving another id (T-1184, #494).
 - `sdlc`: `lanes.py finish` now runs the T-0872 conflict-marker guard on a ticketed lane too: a marker in the staged change stops the commit step, and a marker added by any commit in `<into>..<branch>` (a merge of main resolved with markers included) stops the land step, with nothing committed or merged (T-1186, #521).
+- `sdlc`: a full clarify handoff keeps its request and its rules, `/ask` finds open questions in every layout, and `/dig` gives each source file its own task. `plan_check.py clarify` now fails a missing or blank `Literal ask:`, `Deltas:` or `## Constraints`, a constraint line with no upper-case MUST, and `None` beside other lines. The new `task_paths.py sweep` lists the open handoffs, notes and newest results `/ask` reads, and `task_paths.py dig` reuses only a real task handoff and stops the launch when there is no question (T-1190, #525, #505, #507, #517).
 
 ## [1.0.71] - 2026-12-20
 

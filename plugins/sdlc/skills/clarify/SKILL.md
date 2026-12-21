@@ -107,12 +107,12 @@ Verify: `<the one command that best proves Done when>`
 
 Slot rules:
 - Goal: one or two declarative sentences, at most 50 words, no hedge word.
-- Literal ask: the ask exactly as given. It is exempt from the hedge and RFC 2119 rules.
-- Deltas: each line takes one type from `category-mismatch`, `ambiguity`, `conflict`, `assumption`, `missing-acceptance`, `hidden-scope`, and one of the three resolution forms. A `-> defaulted` delta carries `[U]` and `(source: <text>)`. A default with no source takes the `(gap: ...; default: ...)` form instead. Write no `)` inside the source, gap, or default text.
+- Literal ask: required, the ask exactly as given, on the label's own line. It is exempt from the hedge and RFC 2119 rules.
+- Deltas: required. Write `Deltas: None` when ask and goal do not differ. Otherwise each line takes one type from `category-mismatch`, `ambiguity`, `conflict`, `assumption`, `missing-acceptance`, `hidden-scope`, and one of the three resolution forms. A `-> defaulted` delta carries `[U]` and `(source: <text>)`. A default with no source takes the `(gap: ...; default: ...)` form instead. Write no `)` inside the source, gap, or default text.
 - Do: no inline text. Each numbered line is one action and starts with a word from the Do verbs list.
 - Non-goals: inline text, or one `- ` noun phrase per line.
 - Done when: each item is a backticked runnable command, the EARS form `When <trigger>, the <system> MUST <response>`, or `unverifiable: <why>`.
-- Constraints: one rule per line with `MUST` or `MUST NOT` in capitals, or `None`.
+- Constraints: required. One rule per line, each with `MUST` or `MUST NOT` in capitals outside a code span, or `None` alone.
 - Upper-case MUST, SHALL, SHOULD, MAY, REQUIRED, RECOMMENDED, and OPTIONAL appear only in Literal ask, EARS items, and Constraints.
 - Goal and Do use glossary terms, not their unapproved aliases.
 

@@ -2,7 +2,7 @@
 name: ask
 description: "Ask every open question and blocker found in the thread, tickets, runs and notes, in AskUserQuestion rounds. NOT for questions nobody raised. Use before a long unattended run."
 argument-hint: "[<topic|task-dir>]"
-allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(git log:*), Bash(git status:*), Bash(ls:*), AskUserQuestion
+allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), Bash(git log:*), Bash(git status:*), Bash(ls:*), AskUserQuestion
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. AskUserQuestion becomes the host's question mechanism. Claude Code follows the workflow below directly.
@@ -25,13 +25,17 @@ Collect every item that needs the person, and cite where each came from. Look in
 - **Run results:** a failed, interrupted, or `inherited red` result.
 - **External blockers the thread names:** a rate or weekly limit, a missing credential, a permission denial, a failing check.
 
-Run the searches before you ask anything; the conversation alone is not the sweep. Run every command from the repository root, never from the task dir: root and ticket paths come from `.sdlc/config`, and a supplied task dir only narrows what is reported. Let `<scope>` be the task dir you were given, else `.sdlc`.
+Run the searches before you ask anything; the conversation alone is not the sweep. Run every command from the repository root, never from the task dir: root and ticket paths come from `.sdlc/config`, and a supplied task dir only narrows what is reported.
 
 - `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc blockers` lists open tickets with status `blocked` or a `## Deferred` note in whatever layout the repo uses (flat, `ticket_root: tickets`, or `layout: topics`), never a closed or done one. With a task dir add `--scope <task dir>`. Read each hit. `none` means no ticket qualifies. A `not a ticket root` refusal (or a `.sdlc` that does not exist) means the repo has no tickets: note `no tickets` and go on with the other searches, it is not an error. An error naming a missing ticket directory under a real root is a finding to report, not `Nothing open.`.
-- `grep -rl -A1 '^## Verdict' --exclude-dir='.[0-9]*' <scope>` to list result files, and read any whose verdict line is `fail` or whose status is `blocked` or `inherited red`.
-- `grep -rn --exclude-dir='.[0-9]*' 'gap:' <scope>` for unresolved gap lines, and read the notes file (`notes.md` in `.sdlc/`, `.sdlc/notes/notes.md` with `layout: topics`, `docs/work/NOTES.md` with `work_root: docs/work`) and any `## Plan review` entries.
+- `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep` lists every file to inspect, one `<kind> TAB <path>` line each, in whatever layout the repo uses. With a task dir add `--scope <task dir>`. It leaves out closed tasks, superseded steps and results a newer run replaced, so do not grep for more. Read every listed file:
+  - `handoff`: unresolved `gap:` lines in `## Intent` and unanswered `## Plan review` entries. A ticket with status `ready` can hold one, and `blockers` does not list it.
+  - `result`: the third field is its verdict or status. Look for a `## Verdict` of `fail`, a status of `blocked` or `inherited red`, a first line starting `blocked:`, and open questions in `## Notes` or `## For the next attempt`.
+  - `notes`: open entries. With a task dir, only the entries that name that task. `missing` means the repo has no notes file yet.
 
-Never invent an item. Drop one already answered or made stale since it was raised. If nothing qualifies, say `Nothing open.` and stop.
+  Exit 1 with a `task_paths.py:` line on stderr is a lookup error: report it as a finding, never as `Nothing open.`. The exception is `state root does not exist`, the `no tickets` case above.
+
+Never invent an item. Drop one already answered or made stale since it was raised. If both commands ran without a lookup error, every listed file was read and nothing qualifies, say `Nothing open.` and stop.
 
 ## 2. Reason the options
 
