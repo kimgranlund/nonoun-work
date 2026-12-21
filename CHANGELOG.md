@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: `board.py` cost counts a repeated `attempt_id` once, so it matches `report.py` and `budget.py status`; rows without an id and superseded step folders still count (T-1231, #566).
+
 ## [1.0.77] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-77.md](docs/reports/2026-12-20-release-1-0-77.md)
