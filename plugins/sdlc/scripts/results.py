@@ -39,7 +39,7 @@ A review-mode result also needs `## Verdict` pass, pass-with-notes or changes-re
 pass-with-notes beside a `## Findings` line marked `blocking`. Plan and generate results need no Verdict.
 
 Importable from the same scripts/ dir: SCHEMA, ROLES, validate, structure_error, key_value, checked_verdict,
-attempt_reported, criteria_states, settled_refs, unparsed_criteria.
+attempt_reported, criteria_states, settled_refs, unparsed_criteria, VERIFIER_REQUEST_NOTE.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
 
@@ -219,6 +219,15 @@ def attempt_reported(attempt_path, role):
 CRITERION_RE = re.compile(
     r'^\s*(?:[-*]\s*)?(?:\d+\.\s*)?(?:#(?:(step-\d+|ticket)#)?(\d+)\s+)?(.+?):\s+'
     r'(pass|fail|unmet-dependency\s+\S+|deferred\s+\S+)\.\s*Evidence:(.*)$', re.I)
+# The criterion line form a native verifier request states (T-1258): the role profile alone was not enough, a Codex verifier
+# twice dropped `Evidence:`. It lives beside CRITERION_RE, and codex-selftest.py feeds the example to validate().
+CRITERION_EXAMPLE = '- #1 packaging: pass. Evidence: check-packaging.py exit 0'
+VERIFIER_REQUEST_NOTE = (
+    'Criterion line format: under ## Criteria, write one line per criterion as\n'
+    '- #<k> <criterion>: <state>. Evidence: <command and output, or file:line>\n'
+    'where <state> is pass, fail, unmet-dependency <subject> or deferred <owner>. The word Evidence: is required. '
+    'A line the parser accepts:\n' + CRITERION_EXAMPLE + '\n'
+    'Before you return, check every line under ## Criteria against this format and fix each line that does not match.')
 SETTLE_RE = re.compile(r'^\s*[-*]\s*`?#?(step-\d+|ticket)#(\d+)`?\s*$')
 OWNER_SETTLE_RE = re.compile(r'^\s*[-*]\s*(step-\d+|ticket)#(\d+)\s+(\S+):\s+(.+?)\s+at\s+([0-9a-f]{7,40})\s*$')
 
