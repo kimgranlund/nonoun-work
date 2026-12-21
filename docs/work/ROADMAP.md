@@ -5,21 +5,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1243 | [1243-worksheet-answer-editors-and-limits](https://github.com/kimgranlund/nonoun-work/issues/582) | fill-worksheet: F1 Size answer editors and show useful field limits | feature | L2 | P2 | none | 🟡 claimed |
 | T-1244 | [1244-worksheet-record-actions-and-progress](https://github.com/kimgranlund/nonoun-work/issues/583) | fill-worksheet: F2 Make record actions optional and add by-item progress | feature | L2 | P2 | T-1243 | 🔵 ready |
 
-Closed: 1203 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1204 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 1
   - T-1244 fill-worksheet: F2 Make record actions optional and add by-item progress (1244-worksheet-record-actions-and-progress)
-- claimed: 1
-  - T-1243 fill-worksheet: F1 Size answer editors and show useful field limits (1243-worksheet-answer-editors-and-limits), claimed by nonoun-author 2026-12-20
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1203
+- done: 1204
 - dropped: 31
 
 ## Open follow-ups

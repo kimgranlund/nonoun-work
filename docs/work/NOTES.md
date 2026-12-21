@@ -1699,3 +1699,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1241: context: the decision-questions growth guide asks for a promotion run the evaluator refuses (2026-12-21)
 
 - note: no builder-*.md exists in the artifacts dir; the builder's report read here is 1241-solo-L1.md. `scripts/check-packaging.py` gives PASS.
+
+## T-1243: fill-worksheet: F1 Size answer editors and show useful field limits (2026-12-21)
+
+- note: plugins/design/skills/fill-worksheet/assets/demo.worksheet.json: fjord-archive `descriptor` changed from a one-line descriptor to a long Description, so its derived revision changed; ids and counts are the same, as the builder reported.

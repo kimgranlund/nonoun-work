@@ -3,7 +3,7 @@ id: T-1243
 issue: 582
 title: "fill-worksheet: F1 Size answer editors and show useful field limits"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -88,3 +88,14 @@ Run `node plugins/design/skills/fill-worksheet/scripts/check.mjs "$PW" chromium,
 Single-line controls strip line breaks on assignment. Select the safe editor before assigning its value. Keep presentation settings outside the revision hash.
 
 Use temporary local pages, a stub clipboard and synthetic input only. Verify each source independently. Record the failing baseline or precise mutation result, the corrected behavior in both browsers and the commit. A timeout or unrelated exception cannot satisfy a negative control. Run `node --test plugins/design/skills/fill-worksheet/scripts/reconcile.test.mjs` to check approval handling. Preserve schema v1 feedback, draft keys and held answers. Keep project write-back and release work out of this ticket.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 709fd1a7c56c
+- Changed: see commits
+- Commits: 19ff7a9 T-1243: worksheet editors take a size and a hint, and legends show the limit (#582); ae4f216 T-1243: record lane T-1243-t1243
+- Check: 1 #578 editors (short copy with hint, long fact without seeds, bad enums and non-string hints rejec...: pass
+- Check: 2 #578 text, growth, Enter, pending: pass
+- Check: 3 #579 kind badge: pass
+- Check: 4 #579 limits and export: pass
+- Follow-up: note: plugins/design/skills/fill-worksheet/assets/demo.worksheet.json... -> notes.md
