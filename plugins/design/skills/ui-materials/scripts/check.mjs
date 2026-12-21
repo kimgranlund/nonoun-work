@@ -197,10 +197,10 @@ const CHECKS = {
     return f;
   },
 
-  // Every custom property any doc names is a declared token or input, or a ui-colors role (--colors-*). A flag inside an
+  // Every custom property any doc names is a declared token or input, a layer slot, or a ui-colors role (--colors-*). A flag inside an
   // inline `request.mjs …` command is a command-line flag, not a property.
   closure(c) {
-    const f = [], known = new Set([...Object.keys(c.terms.tokens), ...Object.keys(c.terms.inputs)]);
+    const f = [], known = new Set([...Object.keys(c.terms.tokens), ...Object.keys(c.terms.inputs), ...(c.terms.concepts.find((k) => k.id === 'layer-slot')?.names || [])]);
     const roles = c.colors ? colorRoles(c.colors) : null, cmd = (t) => t.replace(/`[^`\n]*request\.mjs[^`\n]*`/g, (x) => ' '.repeat(x.length));
     for (const [doc, text] of Object.entries(c.docs)) for (const m of cmd(text).matchAll(/--[a-z][a-z0-9-]*/g)) {
       const t = m[0]; if (t.endsWith('-')) continue;                       // a pattern such as --colors-<role>

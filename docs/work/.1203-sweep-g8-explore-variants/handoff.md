@@ -3,14 +3,12 @@ id: T-1203
 issue: 538
 title: "design: G8 Keep exploration previews, control checks and feedback decisions consistent"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
 claimed_by: nonoun-author 2026-12-20
-branch: lane/T-1203-t1203
-worktree: ../nonoun-work.worktrees/T-1203-t1203
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -83,3 +81,14 @@ For #418 share the `assets/feedback.js` verdict update across page inputs, Compa
 Work under `plugins/design/skills/explore-variants`. Set `PW` to an existing local Playwright project with Chromium. Use the local fixture and intercepted routes. Keep the generated page-kit blocks, draft keys and JSON schema unchanged. Keep selectors scoped and reuse live nodes.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ae369223693d
+- Changed: see commits
+- Commits: a0ece75 T-1203: Keep exploration previews, control checks and feedback decisions consistent; bf4b38c T-1203: record lane T-1203-t1203
+- Check: 410 check.mjs chromium keeps both buttons 48px blue on first open, an A-only token change survives Es...: pass
+- Check: 411 check.mjs chromium reports only `b ignores theme` and no flags with B exempt; colour, movement, s...: pass
+- Check: 412 the sed range of SKILL.md shows the checked example as partial feedback and the untouched example...: pass
+- Check: 418 check.mjs chromium agrees across page, Compare, JSON and reload for A/B/C as first/last/first inc...: pass
+- Follow-up: note: plugins/design/skills/explore-variants/scripts/check.mjs:10 adds a... -> notes.md

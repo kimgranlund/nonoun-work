@@ -56,7 +56,7 @@ after any change to the module).
    builder reads the control's state, never a fixed value). A variant that cannot use a control says so on the page,
    with the reason, and names the control in `data-fb-ignores="<name>"` on itself or a wrapper.
    `node <skill>/scripts/check.mjs <project-with-playwright> --page <page.html>` steps every control through its
-   values and lists each variant of the current round that stays the same and does not say so.
+   values and lists each variant of the current round that looks the same throughout and does not say so.
 6. **Show the thing, not a description of it.** Each variant is the answer itself at small scale, made from the
    fixture. A description of an answer hides its cost.
 7. **Three facts per variant:** Keeps, Gives up, Breaks when. One sentence each. The cost is stated as plainly
@@ -160,9 +160,12 @@ from a page built before the rename; read it the same way. Save it beside the pa
    Apply a verdict only to the page it came from: `explorationId` and `round` name it. A variant whose `revision`
    differs from the one in the earlier round's saved feedback was rebuilt in between; ask before carrying an answer
    across that change.
-   When every verdict is `null` and there is no note, the JSON carries no answer (`overall.next` is then only the
-   form's remembered value): do not run a round on it. Ask the user for the pick directly, with your recommendation
-   first.
+   When every verdict is `null` and there is no note, run no round: `overall.next` is then only the form's remembered
+   value. Say back any ticked aspects, never as a verdict, then ask for the missing pick, your recommendation first.
+   - `"verdict": null, "works": ["Layout"], "doesnt": ["Color"], "note": ""` is partial feedback, and so is either list
+     alone: "Layout works, Color does not; not judged yet. Pursue, keep parts or drop?"
+   - `"verdict": null, "works": [], "doesnt": [], "note": ""` on every variant is an untouched form, no answer, even
+     with `"next": "refine"`: there is nothing to say back, only the pick to ask for.
 3. Every question in a note gets an answer that is **built** on the page where it can be, not only described.
 4. Act on `overall.next`:
    - `refine` or `combine`: a round 2 on the same artifact. Add a "Direction" section above the variants that

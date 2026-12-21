@@ -7,13 +7,13 @@
 // against assets/feedback.js and feedback.css as they are, where it must pass, and against a copy with one behaviour
 // removed by a text edit, where it must fail (the negative control). An edit whose pattern no longer matches is
 // reported BAD, so a control can never silently remove nothing. A control may edit the fixture page instead of the
-// module (the shared-controls check hard-codes one variant). Input is real clicks and keys; the JSON is read from
+// module (the shared-controls check hard-codes one variant), or swap how the shared-controls check looks (`look`). Input is real clicks and keys; the JSON is read from
 // the module's own preview. The last check runs scripts/inline.mjs twice on a copy of the fixture; it has no control.
 //
 //   node scripts/check.mjs <project-with-playwright> --page <page.html>
 //
 // runs only the shared-controls check on a built page, in Chromium: it lists each variant of the current round that
-// stays the same for every value of a shared control, and exits 1 when there is one.
+// looks the same for every value of a shared control, and exits 1 when there is one.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -53,18 +53,74 @@ const until = (p, fn) => p.waitForFunction(fn, null, { timeout: 2000 }).then(() 
 const card = (p, name) => p.locator(`dialog.fb-cmp .fb-cmp-card[aria-label="${name}"] textarea`)
 // Issue #113: every variant of the current round reads every shared control. Each control is set to each of its
 // values (each button of a group, a range's min and max, each option, a checkbox both ways) by real input, then put
-// back. A variant whose stage (its markup and the size of each element in it) is the same for every value is listed
-// as "<variant> ignores <control>", unless the variant or a wrapper around it names that control in data-fb-ignores.
-const stress = async (p) => {
-  const settle = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))))
-  const snap = () => p.evaluate(() => {
+// back. A variant whose stage looks the same for every value is listed as "<variant> ignores <control>", unless the
+// variant or a wrapper around it names that control in data-fb-ignores. LOOK is what a reader can see of a stage
+// (issue #411): the text and its place, and each drawn element's size, place and paint, measured from the stage's own
+// corner, so a page that moves or scrolls changes nothing. An attribute counts only when something drawn shows it. A
+// colour counts only where text, a border or a shape uses it. Runs in the page; returns strings and numbers.
+const LOOK = (stage, absolute) => {
+  const out = [], SHAPE = ['d', 'points', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'viewBox', 'offset', 'href', 'xlink:href']
+  const clearColor = (v) => v.replace(/rgba\([^)]*, 0\)/g, 'clear')
+  const paint = (c, text) => {
+    const add = (...ps) => { for (const k of ps) out.push(k + ':' + clearColor(c.getPropertyValue(k))) }
+    add('background-color', 'background-image', 'box-shadow', 'opacity', 'filter', 'backdrop-filter', 'mix-blend-mode', 'clip-path', 'mask-image')
+    if (c.backgroundImage !== 'none') add('background-size', 'background-position', 'background-repeat')
+    for (const side of ['top', 'right', 'bottom', 'left']) if (parseFloat(c.getPropertyValue(`border-${side}-width`))) add(`border-${side}-width`, `border-${side}-style`, `border-${side}-color`)
+    if (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none' || c.borderTopWidth !== '0px' || c.boxShadow !== 'none') add('border-radius')
+    if (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth)) add('outline-style', 'outline-width', 'outline-color', 'outline-offset')
+    if (c.animationName !== 'none') add('animation-name', 'animation-duration', 'animation-play-state')
+    // a turn, a skew or a flip; a move shows in the places below
+    if (c.transform !== 'none') { const m = new DOMMatrix(c.transform); out.push('turn', ...[m.a, m.b, m.c, m.d].map((n) => n * 100)) }
+    out.push(c.rotate || '', c.scale || '')
+    if (text) { add('color', '-webkit-text-fill-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-transform', 'text-shadow')
+      if (c.textDecorationLine !== 'none') add('text-decoration-line', 'text-decoration-style', 'text-decoration-color') }
+  }
+  const walk = (e, at) => {
+    const c = getComputedStyle(e), tag = e.tagName.toLowerCase(), flat = c.display === 'contents'
+    if (tag === 'stop') { out.push(e.getAttribute('offset') || '', c.stopColor, c.stopOpacity); return }
+    if (c.display === 'none' || c.opacity === '0') return
+    const drawn = !flat && c.visibility === 'visible', place = (b) => out.push(b.left - at.left, b.top - at.top, b.width, b.height)
+    const words = [...e.childNodes].filter((t) => t.nodeType === 3 && t.data.trim())
+    if (drawn) {
+      const field = /^(input|textarea|select)$/.test(tag)
+      out.push('<' + tag + '>'); place(e.getBoundingClientRect()); paint(c, words.length > 0 || field)
+      if (field) out.push(e.type === 'checkbox' || e.type === 'radio' ? String(e.checked) : e.value || e.placeholder || '')
+      if (e.currentSrc) out.push(e.currentSrc)
+      if (tag === 'canvas') try { out.push(e.toDataURL()) } catch (x) { /* a canvas the page may not read */ }
+      if (tag === 'progress' || tag === 'meter') out.push(String(e.value))
+      if (e.namespaceURI === 'http://www.w3.org/2000/svg') { for (const k of SHAPE) if (e.hasAttribute(k)) out.push(k + '=' + e.getAttribute(k))
+        out.push(c.fill, c.fillOpacity); if (c.stroke !== 'none') out.push(c.stroke, c.strokeWidth, c.strokeDasharray, c.strokeDashoffset, c.strokeOpacity) }
+      for (const which of ['::before', '::after']) { const q = getComputedStyle(e, which)
+        if (q.display !== 'none' && !/^(none|normal)$/.test(q.content)) { out.push(which, q.content, q.width, q.height, q.left, q.top, q.transform); paint(q, q.content !== '""') } }
+    }
+    if (c.visibility === 'visible') for (const t of words) { out.push(t.data.replace(/\s+/g, ' ').trim()); if (flat) paint(c, true)
+      const range = document.createRange(); range.selectNodeContents(t); place(range.getBoundingClientRect()) }
+    if (tag === 'iframe') { let inner = null; try { inner = e.contentDocument && e.contentDocument.body } catch (x) { /* another origin */ }
+      if (inner) walk(inner, { left: 0, top: 0 }); else out.push(e.src) }
+    for (const k of [...(e.shadowRoot ? e.shadowRoot.children : []), ...e.children]) walk(k, at)
+  }
+  walk(stage, absolute ? { left: 0, top: 0 } : stage.getBoundingClientRect())
+  return out
+}
+// the two ways of looking that were wrong, kept as controls: serialized markup with sizes, and places on the screen
+const MARKUP = (st) => [[st, ...st.querySelectorAll('*')].slice(0, 600).map((e) => { const b = e.getBoundingClientRect(); return b.width.toFixed(1) + 'x' + b.height.toFixed(1) }).join() + st.outerHTML]
+const ON_SCREEN = `(stage) => (${LOOK})(stage, true)`
+const differ = (a, b) => a.length !== b.length || a.some((x, i) => typeof x === 'number' && typeof b[i] === 'number' ? Math.abs(x - b[i]) > 0.25 : x !== b[i])
+const stress = async (p, look = LOOK) => {
+  const frames = () => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))))
+  // settled: every transition and finite animation at its end, an endless one held at its start
+  const settle = async () => { await frames()
+    await p.evaluate(() => { for (const a of document.getAnimations()) try { if (a.effect.getComputedTiming().endTime === Infinity) { a.pause(); a.currentTime = 0 } else a.finish() } catch (e) { /* cannot be finished */ } })
+    await frames() }
+  // the page back at its top, so a part held to the window (sticky, fixed) stands in one place
+  const snap = () => p.evaluate(`(() => { const look = ${look}
     const root = document.querySelector('[data-explore]'), cur = Number(root.dataset.round || 1), out = {}
+    window.scrollTo({ left: 0, top: 0, behavior: 'instant' })
     for (const s of root.querySelectorAll('section[data-variant]')) {
       const r = s.closest('[data-round]'); if (r && Number(r.dataset.round) < cur) continue
-      const st = s.querySelector('.stage') || s
-      out[s.dataset.variant] = [st, ...st.querySelectorAll('*')].slice(0, 600).map((e) => { const b = e.getBoundingClientRect(); return b.width.toFixed(1) + 'x' + b.height.toFixed(1) }).join() + st.outerHTML
+      out[s.dataset.variant] = look(s.querySelector('.stage') || s)
     }
-    return out })
+    return out })()`)
   const ignores = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('section[data-variant]')].map((s) => {
     const names = []; for (let e = s.closest('[data-fb-ignores]'); e; e = e.parentElement && e.parentElement.closest('[data-fb-ignores]')) names.push(...e.dataset.fbIgnores.split(/[\s,]+/))
     return [s.dataset.variant, names] })))
@@ -82,8 +138,8 @@ const stress = async (p) => {
     else if (c.type === 'range' || (c.type === 'number' && c.min && c.max)) { for (const v of [c.min || '0', c.max || '100', c.value]) steps.push(() => el.fill(v)) }
     else { unstepped.push(c.name); continue }
     const seen = {}
-    for (const step of steps) { await step(); await settle(); for (const [v, html] of Object.entries(await snap())) (seen[v] ||= new Set()).add(html) }
-    for (const [v, set] of Object.entries(seen)) if (set.size < 2 && !skip.has(v + ' ' + c.name)) flagged.push(`${v} ignores ${c.name}`)
+    for (const step of steps) { await step(); await settle(); for (const [v, now] of Object.entries(await snap())) { const was = (seen[v] ||= { first: now, changed: false }); was.changed ||= differ(was.first, now) } }
+    for (const [v, was] of Object.entries(seen)) if (!was.changed && !skip.has(v + ' ' + c.name)) flagged.push(`${v} ignores ${c.name}`)
   }
   return { flagged: flagged.sort(), unstepped }
 }
@@ -98,6 +154,62 @@ const seen = async (p) => ({ radio: await p.evaluate(() => document.querySelecto
   text: await p.locator('section[data-variant="a"] textarea').inputValue(), json: (await json(p)).variants[0], held: await p.locator('.fb-held').count() })
 const clear = async (p) => { await p.locator('.fb-clear').click(); await p.locator('.fb-clear').click() }
 const pursue = async (p, note) => { await verdict(p, 'a', 'pursue'); await p.locator('section[data-variant="a"] textarea').fill(note) }
+// Issue #410: A is styled by the variant scope the UI recipe recommends and by tokens its section inherits, B by a class
+// on its own stage. The "tall" control changes a token on A's section only.
+const SCOPED = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Scoped</title><style>
+.btn { height: 32px; padding: 0 12px; border: 0; font: inherit; color: white }
+[data-variant="a"] .btn, .app .btn { height: var(--h, 48px); background: blue }
+.theme { --round: 7px; color: rgb(250, 250, 250); background: rgb(20, 20, 20); font: 20px/1.5 Georgia; letter-spacing: 1px } .theme .stage { padding: 0 } .note { font-size: 30px; border-radius: var(--round, 0px) }
+/*@feedback.css*/</style></head><body>
+<main data-explore data-round="1" data-question="Which?"><label for="tall">Tall</label><input id="tall" type="checkbox" data-fb-control="tall">
+<div class="theme"><section data-variant="a"><h2>A</h2><div class="stage"><button class="btn">Copy</button><p class="note">Note</p></div></section></div>
+<section data-variant="b"><h2>B</h2><div class="stage app"><button class="btn">Copy</button><p class="note">Note</p></div></section></main>
+<script>document.getElementById('tall').addEventListener('input', (e) => { const s = document.querySelector('section[data-variant="a"]').style; if (e.target.checked) s.setProperty('--h', '60px'); else s.removeProperty('--h') })
+/*@feedback.js*/</script></body></html>`
+const scopedLook = (p) => p.evaluate(() => { const pick = (e, ps) => { const c = getComputedStyle(e); return ps.map((x) => c[x]).join(' ') }
+  const ground = (e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' || !e.parentElement ? c : ground(e.parentElement) }
+  return Object.fromEntries([...document.querySelectorAll('.stage')].map((st) => [st.classList.contains('app') ? 'b' : 'a',
+    pick(st.querySelector('.btn'), ['height', 'backgroundColor']) + ' | ' + pick(st.querySelector('.note'), ['fontFamily', 'lineHeight', 'letterSpacing', 'borderTopLeftRadius', 'color'])
+      + (st.classList.contains('app') ? '' : ' on ' + ground(st))])) })
+// Issue #411: `theme` toggles a class on the container. `css` is the page's CSS for it, `variants` maps an id to its
+// button's attributes, `on` is more for the handler to do; `attrs` goes on the container and `more` after the variants.
+const THEME = ({ css, variants, on = '', attrs = '', more = '', own = {} }) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Theme</title><style>.btn { color: white; background: navy }
+${css}
+/*@feedback.css*/</style></head><body><main data-explore data-round="2" data-question="Which?"${attrs}>
+<input type="checkbox" data-fb-control="theme" oninput="const on = this.checked, main = this.parentNode; main.classList.toggle('dark', on);${on}">
+${Object.entries(variants).map(([id, a]) => `<section data-variant="${id}"${own[id] || ''}><h2>${id}</h2><div class="stage"><button class="btn" ${a}>Copy</button></div></section>`).join('\n')}${more}</main>
+<script>/*@feedback.js*/</script></body></html>`
+const ISSUE_411 = { css: '.dark #one { color: orange; transform: translateX(24px) }', variants: { a: 'id="one"', b: 'id="two"' }, on: "document.querySelector('#two').dataset.theme = on" }
+// Issue #418: guide holds A, B and M, app holds C, both picking one; X and Y are a moment whose wrapper allows several.
+const LOCKUPS = ({ rev = 1, verdicts = '' } = {}) => { const sec = (id, m, rv = 1) => `<section data-variant="${id}" data-moment="${m}" data-revision="${rv}"><h2>${id.toUpperCase()}</h2><div class="stage">${id}</div></section>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lockups</title><style>/*@feedback.css*/</style></head><body>
+<main data-explore data-exploration="lockups" data-round="1" data-question="Which lockup?" data-aspects="Layout,Color" data-pick="one"${verdicts}>${sec('a', 'guide', rev)}${sec('b', 'guide')}${sec('m', 'guide')}${sec('c', 'app')}<div data-pick="many">${sec('x', 'free')}${sec('y', 'free')}</div></main>
+<script>/*@feedback.js*/</script></body></html>` }
+// every verdict as the page's radios, the JSON and (with Compare opened on each moment) the cards show it
+const votes = async (p) => { const ids = ['a', 'b', 'm', 'c', 'x', 'y'], j = by(await json(p))
+  const radios = await p.evaluate((is) => is.map((i) => document.querySelector(`input[name="fb-${i}-verdict"]:checked`)?.value || null), ids)
+  const cards = {}
+  await p.locator('.fb-cmp-open').click()
+  for (const m of ['guide', 'app', 'free']) { await p.locator('.fb-cmp-moment').selectOption(m)
+    Object.assign(cards, await p.evaluate((is) => Object.fromEntries(is.filter((i) => document.querySelector(`input[name="cmp-${i}-verdict"]`).closest('.fb-cmp-card').getClientRects().length)
+      .map((i) => [i, document.querySelector(`input[name="cmp-${i}-verdict"]:checked`)?.value || null])), ids)) }
+  await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold'))
+  return { json: ids.map((i) => j[i].verdict), radios, cards: ids.map((i) => cards[i]), all: j } }
+const agree = (v, want) => eq(v.json, want) && eq(v.radios, want) && eq(v.cards, want)
+// the issue's sequence up to the held answer: A and C win, M takes the middle verdict, both free variants win, A is
+// revised, B wins. FIRST, MID and LAST are the page's verdict keys.
+const heldSequence = async (p, site, [first, mid], verdicts) => {
+  site.put('lockups.html', LOCKUPS({ verdicts })); await p.goto(SITE + 'lockups.html')
+  for (const [id, v] of [['m', mid], ['a', first], ['c', first], ['x', first], ['y', first]]) await verdict(p, id, v)
+  await p.locator('section[data-variant="a"] textarea').fill('A note'); await p.locator('#fb-a-works-layout').click()
+  await p.locator('section[data-variant="b"] textarea').fill('B note'); await p.locator('#fb-b-doesnt-color').click()
+  site.put('lockups.html', LOCKUPS({ verdicts, rev: 2 })); await p.reload(); await verdict(p, 'b', first) }
+const applied = async (p, site, keys, verdicts) => { const [first, mid, last] = keys, want = [first, last, mid, first, first, first]
+  await heldSequence(p, site, keys, verdicts); await p.locator('.fb-held-apply').click()
+  const now = await votes(p); await p.reload(); const later = await votes(p)
+  const kept = ({ all: { a, b } }) => a.revision === '2' && b.revision === '1' && a.note === 'A note' && eq(a.works, ['Layout']) && b.note === 'B note' && eq(b.doesnt, ['Color'])
+  return agree(now, want) && agree(later, want) && kept(now) && kept(later) && await p.locator('.fb-held').count() === 0 }
+const BYPASS = (s) => edit(s, 'judge(s, e.verdict || null); // Apply', 'state.variants[id].verdict = e.verdict || null;')
 const HARDCODE = (s) => edit(s, ".dataset.size = size", ".dataset.size = sec.dataset.variant === 't-b' ? 'Medium' : size")
 const OWN = (s) => s.replace('data-round="2"', 'data-round="2" data-verdicts="keep:Keep,revert:Go back"')
 // as built (issue #115): unwrap the fixture's templates; LEAK makes the page's helper the bare class, UNMARKED drops the bundle's mark
@@ -249,6 +361,38 @@ const CHECKS = [
           copy = [...document.querySelectorAll('dialog.fb-cmp .fb-cmp-group[aria-label="side"] button')].map((b) => b.getAttribute('aria-pressed'))
         return page.join() === 'false,true' && copy.join() === page.join() }
       return await until(p, same) } },
+  { name: 'pick one: applying a held answer (issue #418) moves the current winner to the last verdict, on the page, in Compare, in the JSON and after a reload',
+    control: { js: BYPASS },
+    fn: async (p, errors, site) => await applied(p, site, ['pursue', 'parts', 'drop'], '') && errors.length === 0 },
+  { name: 'pick one: applying a held answer does the same with the page’s own verdict keys',
+    control: { js: BYPASS },
+    fn: async (p, errors, site) => await applied(p, site, ['go', 'mix', 'stop'], ' data-verdicts="go:Go,mix:Mix,stop:Stop"') && errors.length === 0 },
+  { name: 'pick one: discarding a held answer leaves the current winner',
+    control: { js: (s) => edit(s, "n.querySelector('.fb-held-discard').addEventListener('click', done)", "n.querySelector('.fb-held-discard').addEventListener('click', () => n.querySelector('.fb-held-apply').click())") },
+    fn: async (p, errors, site) => { await heldSequence(p, site, ['pursue', 'parts'], ''); await p.locator('.fb-held-discard').click()
+      const want = [null, 'pursue', 'parts', 'pursue', 'pursue', 'pursue'], was = await votes(p); await p.reload()
+      // B's vote found A unjudged, so A already holds the last verdict; Discard changes nothing
+      want[0] = 'drop'; const now = await votes(p)
+      return agree(was, want) && agree(now, want) && now.all.a.note === '' && now.all.b.note === 'B note' } },
+  { name: 'pick one: a verdict given in Compare moves the other cards at once',
+    control: { js: (s) => edit(s, 'if (cardVerdict[id]) cardVerdict[id](v.verdict);', '') },
+    fn: async (p, errors, site) => { site.put('lockups.html', LOCKUPS()); await p.goto(SITE + 'lockups.html'); await verdict(p, 'a', 'pursue')
+      await p.locator('.fb-cmp-open').click(); await p.locator('.fb-cmp-card[aria-label="B"] input[value="pursue"]').click()
+      const open = await p.evaluate(() => ['a', 'b'].map((i) => document.querySelector(`input[name="cmp-${i}-verdict"]:checked`)?.value))
+      await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold'))
+      return eq(open, ['drop', 'pursue']) && agree(await votes(p), ['drop', 'pursue', 'drop', null, null, null]) } },
+  { name: 'Compare: a stage keeps its variant’s scoped CSS and inherited tokens and type (issue #410), through a copied control, Escape and reopening',
+    src: SCOPED, control: { js: (s) => edit(s, 'c.scope.dataset.variant = c.id;', '') },
+    fn: async (p, errors) => { const count = () => p.evaluate(() => document.querySelectorAll('section[data-variant]').length + ' ' + document.querySelectorAll('div[data-variant]').length)
+      const open = () => p.locator('.fb-cmp-open').click(), shut = async () => { await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold')) }
+      const page = await scopedLook(p); await open(); const first = await scopedLook(p), n = await count()
+      const cards = await p.evaluate(() => document.querySelectorAll('dialog.fb-cmp .fb-cmp-body .stage').length)
+      const tall = p.locator('dialog.fb-cmp .fb-cmp-controls input'); await tall.click(); const changed = await scopedLook(p)
+      await shut(); const back = await scopedLook(p), left = await count(); await open(); const again = await scopedLook(p)
+      await tall.click(); const undone = await scopedLook(p); await shut(); const end = await scopedLook(p)
+      return errors.length === 0 && /^48px rgb\(0, 0, 255\) \| Georgia 45px 1px 7px rgb\(250, 250, 250\) on rgb\(20, 20, 20\)$/.test(page.a) && /^48px rgb\(0, 0, 255\) \| /.test(page.b) && page.b.endsWith(' 0px rgb(0, 0, 0)')
+        && eq(first, page) && cards === 2 && n === '2 2' && left === '2 0' && changed.a === page.a.replace('48px', '60px') && changed.b === page.b
+        && eq(back, changed) && eq(again, changed) && eq(undone, page) && eq(end, page) && (await json(p)).variants.length === 2 } },
   { name: 'as built: a prototype helper scoped to its variant leaves the as-built specimen alone, and the check ran',
     page: BUILT, control: { js: (s) => edit(s, "el.dataset.fbBuiltCheck = moved.length ? 'changed' : 'ok';", '') },
     fn: async (p) => await builtCheck(p, 'ok') && await p.evaluate(() => document.querySelector('section[data-variant="t-b"] [data-fb-built] i').getBoundingClientRect().width) === 32 },
@@ -263,6 +407,18 @@ const CHECKS = [
   { name: 'shared controls: a variant that hard-codes the size is the one variant listed',
     page: HARDCODE,
     fn: async (p) => eq((await stress(p)).flagged, ['t-b ignores size']) },
+  { name: 'shared controls: a theme that only CSS applies counts, an attribute nothing draws does not (issue #411)',
+    src: THEME(ISSUE_411), control: { look: MARKUP },
+    fn: async (p, errors, site, run) => eq((await stress(p, run.look)).flagged, ['b ignores theme']) },
+  { name: 'shared controls: naming the control on the unresponsive variant clears the list, naming it on the other does not',
+    src: THEME({ ...ISSUE_411, own: { b: ' data-fb-ignores="theme"' } }), control: { page: (s) => edit(edit(s, ' data-fb-ignores="theme"', ''), 'data-variant="a"', 'data-variant="a" data-fb-ignores="theme"') },
+    fn: async (p) => (await stress(p)).flagged.length === 0 },
+  { name: 'shared controls: paint alone and movement in the stage alone count; a still stage, an unused attribute, a colour nothing uses and a page that moves do not',
+    src: THEME({ css: '.dark { transform: translate(40px, 30.5px); color: red } .dark #paint { background: orange } .dark #move { transform: translateX(24px) } .dark #pseudo::before { content: "on" }',
+      variants: { attr: 'id="attr"', move: 'id="move"', paint: 'id="paint"', pseudo: 'id="pseudo"', still: '' }, on: "document.querySelector('#attr').dataset.theme = on",
+      more: '<section data-variant="old" data-round="1"><h2>old</h2><div class="stage">old</div></section>' }),
+    control: { look: ON_SCREEN },
+    fn: async (p, errors, site, run) => eq((await stress(p, run.look)).flagged, ['attr ignores theme', 'still ignores theme']) },
   { name: 'template: the page is wide for specimens, prose and facts keep a reading measure, a stage takes the page width',
     src: TEMPLATE, control: { page: (s) => edit(s, '.page { max-width: min(1280px, 100%);', '.page { max-width: 780px;') },
     fn: async (p) => { await p.setViewportSize({ width: 1500, height: 900 })
@@ -276,7 +432,7 @@ if (pageFile) {
   await p.goto('file://' + path.resolve(pageFile))
   const { flagged, unstepped } = await stress(p)
   await browser.close()
-  for (const f of flagged) console.log(`BAD  ${f}: it stays the same for every value`)
+  for (const f of flagged) console.log(`BAD  ${f}: it looks the same for every value`)
   for (const u of unstepped) console.log(`note ${u} is not a range, select, checkbox or button group; not stepped`)
   console.log(flagged.length ? `${flagged.length} unread: read the control in that variant, or name it in data-fb-ignores and say why on the page` : 'every variant reads every shared control')
   rmSync(tmp, { recursive: true, force: true })
@@ -300,7 +456,7 @@ for (const name of engines) {
     await ctx.route(SITE + '**', (r) => { const f = files.get(new URL(r.request().url()).pathname.slice(1)); return f == null ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'text/html', body: f }) })
     ctx.on('page', (q) => q.on('pageerror', (e) => errors.push(String(e))))
     let got = false, note = ''
-    try { await p.goto(url); got = await Promise.race([c.fn(p, errors, site), new Promise((r) => setTimeout(() => r(false), 8000))]) } catch (e) { note = ' (' + String(e.message).split('\n')[0].slice(0, 80) + ')' }
+    try { await p.goto(url); got = await Promise.race([c.fn(p, errors, site, opts), new Promise((r) => setTimeout(() => r(false), 8000))]) } catch (e) { note = ' (' + String(e.message).split('\n')[0].slice(0, 80) + ')' }
     await ctx.close()
     const want = run === 'module'
     say(got === want, `${name.padEnd(8)} ${run === 'module' ? 'holds        ' : 'control fails'}  ${c.name}${got === want ? '' : note}`)
