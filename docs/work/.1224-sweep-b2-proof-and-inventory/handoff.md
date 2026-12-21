@@ -3,7 +3,7 @@ id: T-1224
 issue: 559
 title: "brand-design: B2 Catch false passes and missed evidence in local brand checks"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -87,3 +87,18 @@ In `plugins/brand-design/scripts/brand_lint.py` track sibling bullets across bla
 Keep the Python tools standard-library only and the stamped MCP self-contained. Preserve the private-file gate, older ledgers without optional proofs, existing CLI statuses and advisory hook behavior. Use temporary local fixtures only. Leave assembly, stamping and migration logic unchanged.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: abd1808fce7e
+- Changed: see commits
+- Commits: 18714e7 T-1224: brand proof and inventory checks need real evidence; 540eb91 T-1224: record lane T-1224-t1224
+- Check: 1 (#450) ledger selftest exits 0 and every null/false/number/list/object/whitespace mutation of the...: pass
+- Check: 2 (#451) mark_alpha selftest exits 0; zero inherited fill fails solid (exit 1), group opacity 0.9 e...: pass
+- Check: 3 (#453) corpus_provenance and brand_corpus_mcp selftests exit 0; each fixture fails audit with exi...: pass
+- Check: 4 (#454) brand_corpus_mcp selftest exits 0; lookup returns the CSS path and content for folder, fla...: pass
+- Check: 5 (#456) brand_lint selftest exits 0; both list spacings yield VALUES-WITHOUT-TRADEOFFS and both te...: pass
+- Check: 6 Step verification `python3 -I plugins/brand-design/scripts/guidelines_ledger.py selftest && pytho...: pass
+- Follow-up: note: plugins/brand-design/scripts/brand_lint.py headings now split... -> notes.md
+- Follow-up: note: mark_alpha.py still ignores display/visibility, and the ledger... -> notes.md
+- Follow-up: note: plugins/brand-design/skills/make-brand-guidelines/assets/calibratio... -> notes.md

@@ -1619,3 +1619,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/brand-design/skills/check-brand-council/SKILL.md step 5 table row reads "Steps 6 on" (should be "Step 6 on").
 - decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460).
 - decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6.
+
+## T-1224: brand-design: B2 Catch false passes and missed evidence in local brand checks (2026-12-20)
+
+- note: `plugins/brand-design/scripts/brand_lint.py` headings now split blocks, so a compact document with one value word under each of several headings is no longer flagged; the builder disclosed it and the "unrelated sections" criterion requires it.
+- note: `mark_alpha.py` still ignores `display`/`visibility`, and the ledger still string-coerces `brand`, `created`, deferral and `move` text (builder lists both as not done; outside these criteria).
+- note: `plugins/brand-design/skills/make-brand-guidelines/assets/calibration/README.md:31` describes the plugin `scripts/` pair as two files; the audit now also needs `brand_corpus_mcp.py` beside it (true in a plugin checkout, only matters for a copied pair).
