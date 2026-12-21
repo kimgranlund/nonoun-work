@@ -1635,3 +1635,30 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1226: brand-design: B4 Show how to check product claims and cite Brand Stack decisions (2026-12-20)
 
 - fix-now: plugins/brand-design/skills/brand-advertising-facts/references/canonical-tests.md:51 says "The headline in every pair is" the browser line, but pair C changes the headline; it should say pairs A and B.
+
+## T-1235: bug: sdlc: the release digest reports negative job seconds for a CI run in progress (2026-12-20)
+
+- decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build.
+- note: plugins/sdlc/scripts/digest.py:180 `finished_at` is null when any job is unfinished, so a partly finished run is unknown too; this fits the Goal.
+
+## T-1234: bug: sdlc: /open-questions looks for role results in the task folder (2026-12-20)
+
+- fix-now: plugins/sdlc/skills/open-questions/SKILL.md:22 says to drop `--scope` with no task dir, but line 10 says empty means the current task; the unscoped sweep listed a second open task in my fixture, so items from other tasks can enter the round. Pass the current task's dir as the scope instead.
+
+## T-1232: bug: sdlc: the loop lint flags a prompt for naming a role (2026-12-20)
+
+- note: plugins/sdlc/scripts/plan_check.py:253 `<role>` is read as the six role names, so `subagent job listings` and `lane job listings` stay flagged as on the base; the handoff does not define `<role>`, and I accept this reading because the code and docs list sub-agents apart from roles.
+
+## T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20)
+
+- decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases).
+
+## T-1229: bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (2026-12-20)
+
+- note: plugins/sdlc/scripts/results.py:297 indented wordings with `fail` after a plain space, a quote, a bracket, an arrow, a semicolon or a checkbox still read as evidence (`verdict fail`, `result: "fail"`, `#2 b (fail)`, `#2 b -> fail`, `exit 1; fail`, `[ ] fail`), as do `failed` and `fails`; the builder names `verdict fail` as an accepted gap, and I did not count these against criterion 2 because none uses the `: fail` state form.
+- note: plugins/sdlc/scripts/fanout.py:1223 dependents of `checked_verdict`: `steps.py selftest` and `board.py selftest` pass; `fanout.py selftest` did not finish inside the 590 s cap and I stopped it, and `tickets.py selftest` did not run, so both are unverified here.
+
+## T-1228: bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (2026-12-20)
+
+- note: the lane build is committed (1b57065fb) although the builder report says uncommitted; the diff was read from Base sha to HEAD.
+- note: `steps.py` 3284 `verdict_or_none` still returns the headline; `next_action` re-checks its pass with `checked_verdict` (T-1187), so no decision is left unguarded.

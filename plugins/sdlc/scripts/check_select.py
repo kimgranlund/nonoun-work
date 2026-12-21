@@ -30,8 +30,9 @@ Paths are relative to the repository top. The job map comes from check.sh itself
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
-  - hooks/: the hook jobs, shellcheck for a .sh, and check.py
-  - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint and any job naming the file
+  - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
+  - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint, packaging (SKILL.md size and
+    description limits) and any job naming the file
   - any other plugins/sdlc/ path: every job
 """
 import fnmatch
@@ -163,9 +164,9 @@ class Selector:
             return {'codex_roles-generate', 'claude_roles', 'claude_roles-generate', 'codex-selftest',
                     'prompt_lint', 'check.py'}
         if rel.startswith('hooks/'):
-            return {'hook-selftest', 'hook-live-probe', 'check.py'} | set(self.globbed(rel))
+            return {'hook-selftest', 'hook-live-probe', 'check.py', 'packaging'} | set(self.globbed(rel))
         if rel.startswith('skills/') or ('/' not in rel and ext == '.md'):
-            return {'check.py', 'prompt_lint'} | set(own)
+            return {'check.py', 'prompt_lint', 'packaging'} | set(own)
         return ALL
 
     def select(self, paths):
@@ -436,6 +437,10 @@ def proof_cases(env):
         cases.append(('proofs: standalone sdlc registers neither proof job',
                       r.returncode == 0 and 'check_select' in names and not set(PROOFS) & set(names),
                       (r.returncode, names, r.stderr)))
+        # The packaging job (T-1233): no repository script beside the plugin, so the job is left out and the run says so.
+        cases.append(('packaging: standalone sdlc skips the job and says so',
+                      'packaging' not in r.stdout.splitlines() and 'skip: packaging' in r.stdout and 'fleet_doctor' in names
+                      and 'release-fixture' in names, (r.returncode, r.stdout, r.stderr)))
         with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'a') as fh:
             fh.write('y\n')
         rc, out = changed_run(top)
@@ -482,9 +487,16 @@ def selftest():
     check('agent: generated definitions', {'claude_roles-generate', 'codex_roles-generate', 'check.py'} <= set(agent)
           and len(agent) < n_all, agent)
     skill = s.select([PREFIX + 'skills/chain/SKILL.md'])
-    check('skill doc: check.py and prompt_lint', skill == ['check.py', 'prompt_lint'], skill)
+    check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
+    check('hook: packaging too', 'packaging' in hook, hook)
+    packaging = s.select(['scripts/check-packaging.py'])
+    check('the repository packaging script: its job only', packaging == ['packaging'], packaging)
+    check('fixture and doctor scripts: their own jobs',
+          'release-fixture' in s.select([PREFIX + 'scripts/release-fixture-selftest.py'])
+          and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])
+          and 'fleet_doctor' in s.select([PREFIX + 'scripts/fleet_doctor.py']), None)
     proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
-    check('skill reference a job names: that job too', proof == ['check.py', 'prompt_lint', 'resource_budget_example'],
+    check('skill reference a job names: that job too', proof == ['check.py', 'prompt_lint', 'resource_budget_example', 'packaging'],
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     check('outside path a job names: that job only', devtools == ['recording_proof'], devtools)

@@ -3,11 +3,14 @@ id: T-1237
 issue: 572
 title: "brand-design: the Muse check people run and the convener agents miss the new evidence rules"
 type: bug             # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-20
+claimed_by: nonoun-author 2026-12-20
+branch: lane/T-1237-t1237
+worktree: ../nonoun-work.worktrees/T-1237-t1237
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
