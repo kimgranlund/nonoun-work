@@ -3,7 +3,7 @@ id: T-1222
 issue: 557
 title: "dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,15 @@ Run `rg -n 'tile.svg|docs/guide|V3 Representative|merge-base|upstream' plugins/d
 Use disposable offline fixtures and mocked process data only. Keep the sweep read-only and retain the existing successful fixture output. Run `python3 -B scripts/check-packaging.py` and `git diff --check` locally.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3d8f7ff53a0f
+- Changed: see commits
+- Commits: 90525bf T-1222: dev-tools checks targets before cleanup and requires complete local checks; 9e6bb67 T-1222: record lane T-1222-t1222
+- Check: 1 (#484) rg of verification-ladder.md for V1 Local, V3 Representative, tile.svg, docs/guide: pass
+- Check: 2 (#485) `python3 -B plugins/dev-tools/skills/port-zombie-sweep/scripts/test_sweep.py`: pass
+- Check: 3 (#486) `python3 -B plugins/dev-tools/skills/flaky-gates/scripts/test_fixtures.py SamePattern`: pass
+- Check: 4 (#487) rg of git-bare-repo-setup/SKILL.md plus a local replay: pass
+- Follow-up: decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py... -> notes.md
+- Follow-up: decide: python3 -B scripts/check-packaging.py PASS and git diff --check... -> notes.md

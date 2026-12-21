@@ -1502,3 +1502,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: The builder report says `check.sh --changed` printed `nothing to check`, so no repo-wide gate covered this change. I did not run one, because the criteria name only the two focused tests.
 - note: The rendered page was verified with a strict Node DOM stub, not a browser. This matches the handoff's wording.
+
+## T-1222: dev-tools: D6 Verify dev-tools targets before cleanup and require complete local checks (2026-12-20)
+
+- decide: plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py:274: calls sweep.py `--each` and `--kill-list`, which still print the PID first and the suggested list. I did not run it, since it uses the real process table; the builder reports the same.
+- decide: `python3 -B scripts/check-packaging.py` PASS and `git diff --check 3d8f7ff53` exit 0, both run by me.
