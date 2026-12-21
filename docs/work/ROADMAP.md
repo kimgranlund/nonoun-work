@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1199 | [1199-sweep-g4-ui-interaction-dev](https://github.com/kimgranlund/nonoun-work/issues/534) | design: G4 Define which control, action and value each interaction owns | bug | L2 | P2 | none | 🟡 claimed |
 | T-1200 | [1200-sweep-g5-ui-geometry](https://github.com/kimgranlund/nonoun-work/issues/535) | design: G5 Fit rendered controls from their measured edges, slots and corners | bug | L2 | P2 | none | 🟡 claimed |
 | T-1201 | [1201-sweep-g6-figma-connector](https://github.com/kimgranlund/nonoun-work/issues/536) | design: G6 Validate Figma connector prerequisites, tunnel ownership and live status | bug | L2 | P2 | none | 🟡 claimed |
 | T-1202 | [1202-sweep-g7-component-variants](https://github.com/kimgranlund/nonoun-work/issues/537) | design: G7 Preserve component review drafts and verify live preview state | bug | L2 | P2 | none | 🟡 claimed |
@@ -29,7 +28,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1234 | [1234-open-questions-records-dir](https://github.com/kimgranlund/nonoun-work/issues/569) | bug: sdlc: /open-questions looks for role results in the task folder | bug | L1 | P3 | none | ⏳ proposed |
 | T-1235 | [1235-digest-running-ci-seconds](https://github.com/kimgranlund/nonoun-work/issues/570) | bug: sdlc: the release digest reports negative job seconds for a CI run in progress | bug | L1 | P3 | none | ⏳ proposed |
 
-Closed: 1173 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1174 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -43,8 +42,7 @@ Closed: 1173 done, 31 dropped (git log or .NNNN-* folders)
   - T-1234 bug: sdlc: /open-questions looks for role results in the task folder (1234-open-questions-records-dir)
   - T-1235 bug: sdlc: the release digest reports negative job seconds for a CI run in progress (1235-digest-running-ci-seconds)
 - ready: 0
-- claimed: 15
-  - T-1199 design: G4 Define which control, action and value each interaction owns (1199-sweep-g4-ui-interaction-dev), claimed by nonoun-author 2026-12-20
+- claimed: 14
   - T-1200 design: G5 Fit rendered controls from their measured edges, slots and corners (1200-sweep-g5-ui-geometry), claimed by nonoun-author 2026-12-20
   - T-1201 design: G6 Validate Figma connector prerequisites, tunnel ownership and live status (1201-sweep-g6-figma-connector), claimed by nonoun-author 2026-12-20
   - T-1202 design: G7 Preserve component review drafts and verify live preview state (1202-sweep-g7-component-variants), claimed by nonoun-author 2026-12-20
@@ -61,7 +59,7 @@ Closed: 1173 done, 31 dropped (git log or .NNNN-* folders)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1173
+- done: 1174
 - dropped: 31
 
 ## Open follow-ups

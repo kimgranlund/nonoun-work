@@ -3,7 +3,7 @@ id: T-1199
 issue: 534
 title: "design: G4 Define which control, action and value each interaction owns"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -78,3 +78,18 @@ In `references/spec.json` review the existing composedPath citation and correct 
 Keep fixtures synthetic and offline. Prevent actual clipboard writes, simulate only the delivery error and respect permission boundaries. Preserve existing async invalidation, linked-axis policies and destination alternatives. Keep Playwright optional for Node tests and generate spec.md only from spec.json. G4, G6 and G15 each touch `scripts/check-design.sh`. Limit the change to this skill’s entries and keep the other registrations when integrating.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 77f46194c75a
+- Changed: see commits
+- Commits: 7ba3cb2 T-1199: interaction guides and fixtures hold under real input; 6e03c12 T-1199: record lane T-1199-t1199
+- Check: 1 (#401) `check-inputs.mjs "$PW" shadow` gives one activation per icon click and zero on blank spac...: pass
+- Check: 2 (#402) `check-inputs.mjs "$PW" escape` keeps the modal open and trigger focused after repeat, or ...: pass
+- Check: 3 (#403) `check-inputs.mjs "$PW" copy` records exactly native, native, tool; unconditional exports ...: pass
+- Check: 4 (#404) `check-inputs.mjs "$PW" save` preserves preview and format, reports failure without succes...: pass
+- Check: 5 (#415) `check-inputs.mjs "$PW" plane` preserves model, displayed and accessible values on the sta...: pass
+- Check: 6 Step 1 verification: `check-inputs.mjs "$PW"` passes all five cases, identifies the engine, detec...: pass
+- Check: 7 Step 2 verification: `(cd plugins/design/skills/ui-interaction-dev && node scripts/spec.mjs --che...: pass
+- Follow-up: note: plugins/design/skills/ui-interaction-dev/ the builder reports... -> notes.md
+- Follow-up: note: the failing-first order for #401 to #415 rests on the... -> notes.md

@@ -1556,3 +1556,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/wireframe-review/assets/app.mjs all-pages context line still says "Compare A, B and C in each row" regardless of counts (reported by the builder, outside this ticket).
 - note: a saved review refused on load is overwritten in localStorage by the next save (older behavior, builder-reported); more reviews can now be refused.
 - note: check-shell.mjs runs the draft case in Chromium only (the script's engine); the #422 and #423 checks run in all three engines.
+
+## T-1199: design: G4 Define which control, action and value each interaction owns (2026-12-20)
+
+- note: `plugins/design/skills/ui-interaction-dev/` the builder reports `ui-frameworks/kit/behaviours/dismiss.js` may dismiss per keydown without repeat handling; read only, untested, a possible follow-up ticket.
+- note: the failing-first order for #401 to #415 rests on the broken-variant controls in `check-inputs.mjs` (each seen caught in this run), not on a pre-edit run of the original guide; the plane negative against the base guide was not re-run here.
