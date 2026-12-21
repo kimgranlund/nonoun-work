@@ -8,6 +8,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
 
+### Fixed
+
+- `scripts/check-packaging.py` now fails a model-invocable skill without its 2 positive and 1 near-miss routing probes, so a pull request catches it before the release (T-1251, #591).
+
 ## [1.0.82] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-82.md](docs/reports/2026-12-21-release-1-0-82.md)

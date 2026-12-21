@@ -13,18 +13,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1253 | [1253-worksheet-edge-cases](https://github.com/kimgranlund/nonoun-work/issues/593) | fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels | bug | L2 | P2 | none | 🟡 claimed |
 | T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed |
 | T-1255 | [1255-compare-select-geometry](https://github.com/kimgranlund/nonoun-work/issues/605) | bug: explore-variants: Inset Compare select carets | bug | L2 | P2 | none | 🟡 claimed |
-| T-1256 | [1256-codex-mcp-active-project](https://github.com/kimgranlund/nonoun-work/issues/607) | brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project | bug | L1 | P2 | none | ⏳ proposed |
-| T-1257 | [1257-deliberation-scorer-and-fixture](https://github.com/kimgranlund/nonoun-work/issues/608) | brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map | bug | L1 | P2 | none | ⏳ proposed |
+| T-1256 | [1256-codex-mcp-active-project](https://github.com/kimgranlund/nonoun-work/issues/607) | brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project | bug | L2 | P2 | none | 🟡 claimed |
+| T-1257 | [1257-deliberation-scorer-and-fixture](https://github.com/kimgranlund/nonoun-work/issues/608) | brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map | bug | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 2
-  - T-1256 brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project (1256-codex-mcp-active-project)
-  - T-1257 brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (1257-deliberation-scorer-and-fixture)
+- proposed: 0
 - ready: 0
-- claimed: 8
+- claimed: 10
   - T-1248 brand-design: the project stamp replaces three kinds of file without checking who wrote them (1248-brand-stamp-file-ownership), claimed by nonoun-author 2026-12-21
   - T-1249 ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (1249-materials-paint-check-field-edge), claimed by nonoun-author 2026-12-21
   - T-1250 sdlc: the role delete guard misses an rm that is not on the first line of a command (1250-role-rm-hook-newline), claimed by nonoun-author 2026-12-21
@@ -33,6 +31,8 @@ Closed: 1208 done, 31 dropped (git log or .NNNN-* folders)
   - T-1253 fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels (1253-worksheet-edge-cases), claimed by nonoun-author 2026-12-21
   - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21
   - T-1255 bug: explore-variants: Inset Compare select carets (1255-compare-select-geometry), claimed by nonoun-author 2026-12-21
+  - T-1256 brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project (1256-codex-mcp-active-project), claimed by nonoun-author 2026-12-21
+  - T-1257 brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (1257-deliberation-scorer-and-fixture), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1208
