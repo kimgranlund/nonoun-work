@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1228 | [1228-headline-verdict-readers](https://github.com/kimgranlund/nonoun-work/issues/563) | bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict | bug | L2 | P2 | none | 🟡 claimed |
 | T-1229 | [1229-indented-criterion-evidence](https://github.com/kimgranlund/nonoun-work/issues/564) | bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed | bug | L1 | P2 | none | 🟡 claimed |
 | T-1230 | [1230-claim-ref-release-errors](https://github.com/kimgranlund/nonoun-work/issues/565) | bug: sdlc: a failed claim ref delete leaves release half done with a bare error | bug | L2 | P2 | none | 🟡 claimed |
-| T-1232 | [1232-loop-lint-bare-role-words](https://github.com/kimgranlund/nonoun-work/issues/567) | bug: sdlc: the loop lint flags a prompt for naming a role | bug | L1 | P3 | none | 🟡 claimed |
+| T-1232 | [1232-loop-lint-bare-role-words](https://github.com/kimgranlund/nonoun-work/issues/567) | bug: sdlc: the loop lint flags a prompt for naming a role | bug | L1 | P3 | none | 🟡 claimed (branch lane/T-1232-t1232) |
 | T-1233 | [1233-check-jobs-for-orphan-suites](https://github.com/kimgranlund/nonoun-work/issues/568) | chore: sdlc: run the packaging check and two orphan selftests in check.sh | chore | L1 | P2 | none | 🟡 claimed |
 | T-1236 | [1236-ui-colors-p3-contrast](https://github.com/kimgranlund/nonoun-work/issues/571) | design: a P3 screen with increased contrast falls back to plain dark colors | bug | L2 | P2 | none | 🟡 claimed |
 | T-1237 | [1237-brand-council-second-copies](https://github.com/kimgranlund/nonoun-work/issues/572) | brand-design: the Muse check people run and the convener agents miss the new evidence rules | bug | L2 | P2 | none | 🟡 claimed |
@@ -28,7 +28,7 @@ Closed: 1191 done, 31 dropped (git log or .NNNN-* folders)
   - T-1228 bug: sdlc: lane finish and other readers still trust a verifier headline its criteria contradict (1228-headline-verdict-readers), claimed by nonoun-author 2026-12-20
   - T-1229 bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (1229-indented-criterion-evidence), claimed by nonoun-author 2026-12-20
   - T-1230 bug: sdlc: a failed claim ref delete leaves release half done with a bare error (1230-claim-ref-release-errors), claimed by nonoun-author 2026-12-20
-  - T-1232 bug: sdlc: the loop lint flags a prompt for naming a role (1232-loop-lint-bare-role-words), claimed by nonoun-author 2026-12-20
+  - T-1232 bug: sdlc: the loop lint flags a prompt for naming a role (1232-loop-lint-bare-role-words), claimed by nonoun-author 2026-12-20, branch lane/T-1232-t1232
   - T-1233 chore: sdlc: run the packaging check and two orphan selftests in check.sh (1233-check-jobs-for-orphan-suites), claimed by nonoun-author 2026-12-20
   - T-1236 design: a P3 screen with increased contrast falls back to plain dark colors (1236-ui-colors-p3-contrast), claimed by nonoun-author 2026-12-20
   - T-1237 brand-design: the Muse check people run and the convener agents miss the new evidence rules (1237-brand-council-second-copies), claimed by nonoun-author 2026-12-20
