@@ -3,7 +3,7 @@ id: T-1192
 issue: 527
 title: "sdlc: S6 Protect edited routes and reject incomplete Codex agent packages"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -66,3 +66,15 @@ Run `python3 plugins/sdlc/scripts/codex-selftest.py CodexTests.test_package_inte
 Preserve unmanaged files, receipt ownership checks, symlink protections, model settings and the independent live handshake. Use disposable local projects and supplied catalog strings only.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 2cb8db94151a
+- Changed: see commits
+- Commits: 64aaf56 T-1192: keep edited routes blocks and reject incomplete Codex agent packages; ec7eeb2 T-1192: record lane T-1192-t1192
+- Check: 1 #514 routes gate, edited block kept, untouched block refreshes: pass
+- Check: 2 #515 package integrity: pass
+- Follow-up: note: factory probe a passed -> notes.md
+- Follow-up: note: factory probe b passed -> notes.md
+- Follow-up: note: install equivalence passed -> notes.md
+- Follow-up: note: the redck.py deviations run printed no process deviation: lines. -> notes.md

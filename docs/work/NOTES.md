@@ -1453,3 +1453,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `release-fixture-selftest.py` is not a `check.sh` job (builder disclosed); `archive` needs no browser and could be a fast job.
 - note: `browser` found Playwright through the npx offline cache; hosts without it exit 2 `UNVERIFIED`. Only Chromium 145 on this host is observed.
+
+## T-1192: sdlc: S6 Protect edited routes and reject incomplete Codex agent packages (2026-12-20)
+
+- note: factory probe (a) passed. A CRLF AGENTS.md with an untouched routes block reads `current` under check at HEAD; after adding `docs/INSTRUCTIONS.md` it reads `stale` (not `edited`) and setup refreshes it with CRLF kept.
+- note: factory probe (b) passed. An edited block is kept byte for byte by plain setup and `setup --yes`, and replaced only by `--force`.
+- note: install equivalence passed. `codex_roles.py install` into a fresh temp git project at HEAD and at base both write 31 agents plus `.gitignore` and the receipt. After normalising the plugin path, the `.toml` files and `.gitignore` are identical. Only the receipt digests differ, because they hash text containing each tree's own path. `install --check` exit 0 on the current install. `~/.codex` was not touched.
+- note: the `redck.py deviations` run printed no `process deviation:` lines.
