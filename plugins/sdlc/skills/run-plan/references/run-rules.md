@@ -7,7 +7,7 @@ The driver's procedure. Every pass starts from the files, never from memory; not
 | Signal | You do |
 |---|---|
 | `plan_done.py` exit 0 (last line `plan done`) | Stop and report. Set nothing; the records already say done |
-| exit 4 (`stopped: ...; resume: ...`) | Stop and report the line. The state is already written. The stop record is sticky: once its cause is fixed, `python3 SCRIPTS/plan_done.py resume PD` (the `resume:` command the line prints) clears it and the loop continues; never `rm` `plan-state.json` |
+| exit 4 (`stopped: ...; resume: ...`) | Stop and report the line. The state is already written. The stop record is sticky: once its cause is fixed, `python3 SCRIPTS/plan_done.py resume PD` (the `resume:` command the line prints) clears it and the loop continues; never `rm` the state file |
 | exit 2 (`plan defect: <rule>`) | `plan_done.py stop PD --reason "plan defect: <rule>"`, then end |
 | exit 1 | Take the first open item (the lines before the last, in step order) |
 | `dispatch.py prepare` or `fanout.py prep` exit 2, 4 or 5 | Stop with the printed words as the reason (a refusal, a budget stop at 80 percent, the solo-lane gate). Never run `budget.py ack` |
@@ -42,7 +42,8 @@ The driver's procedure. Every pass starts from the files, never from memory; not
 
 ## Records and what you never do
 
-- Records are only what the scripts write: attempt records, `runs.jsonl`, results, `skips.md`, and `plan-state.json` through `plan_done.py stop` and `replan`. Hand-write no JSON and no verdict.
+- Records are only what the scripts write: attempt records, `runs.jsonl`, results, `skips.md`, and the plan's state file through `plan_done.py stop`, `replan` and `resume`. Hand-write no JSON and no verdict.
+- State lookup: each plan doc keeps its own stop and replan count in `plan-state.<plan file name>.json` in its folder's records dir (`order.py records-dir <plan folder>`), so two plans in one folder never share them. `plan_done.py` reads that file first, else a legacy `plan-state.json` (records dir, then beside the plan) when no other plan doc (a `.md` with `driver:` front matter) shares the folder; the next `stop`, `replan` or `resume` moves it to the keyed file. A legacy file two plan docs could own is refused (`plan defect: state-ambiguous`, exit 2, file untouched): move it by hand to the owning plan's keyed file, then rerun.
 - You edit no product file. A ticket's change is made by the sub-agent the dispatch names, in its worktree.
 - You never choose or change a verifier model or level; `dispatch.py prepare` keeps the verifier off the worker's family.
 - You never ask a person and never call `AskUserQuestion`. A missing input is a stop with state written.

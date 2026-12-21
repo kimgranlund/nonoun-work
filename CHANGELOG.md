@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- `sdlc`: plan validation keeps unmeasured work open: a Measures `when` other than `now` or a complete `later: <owner>, <trigger>` fails `measure-row` in `plan_check.py plan` and is `plan defect` exit 2 in `plan_done.py` before any measure runs; goal and plan `done-measured` share one matcher that needs a whole id, an exact command span or the target in a measurement clause; `plan_check.py loop` flags fixed polling of lanes, roles and driver actions instead of status words; `plan_done.py` keys each plan's stop and replan count by its file (`plan-state.<plan file>.json`), migrates a legacy `plan-state.json` only with one owner and refuses a shared one (T-1188, #523, #501, #502, #503, #504).
+
 ## [1.0.71] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-71.md](docs/reports/2026-12-20-release-1-0-71.md)
