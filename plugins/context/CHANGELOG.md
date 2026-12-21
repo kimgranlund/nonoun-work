@@ -4,6 +4,10 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `context-fog-of-war`: `scripts/generated_reads.py` measures and flags only a ledger whose `readsComplete` is the literal `true`; any other value gives a gap, no detour finding and null `not-measurable` totals on either side of a comparison. `scripts/delivery.py` ties a `head`, `tail`, `cut` or `sed -n` bound to the source its reader names, so a comment or a bounded read of another file no longer fails a complete read, `tail -n` counts as a bound, and a bound it cannot attribute is a coverage gap with state `unknown` (T-1212; #467, #468).
+
 ## [0.11.0] - 2026-12-19
 
 ### Added
