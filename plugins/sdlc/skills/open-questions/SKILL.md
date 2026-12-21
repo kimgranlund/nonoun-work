@@ -2,7 +2,7 @@
 name: open-questions
 description: "Clear a task's loose ends (open questions, unconfirmed defaults) in one AskUserQuestion round at close. NOT before a task starts (/clarify) or for filing (/ticket)."
 argument-hint: "[<task-dir>]"
-allowed-tools: Read, Grep, Glob, AskUserQuestion
+allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), AskUserQuestion
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.
@@ -17,11 +17,15 @@ Arguments: `$ARGUMENTS` (a task dir such as `<work root>/<slug>/`, the work root
 
 ## 1. Collect
 
+Run this from the repository root, never from the task dir: root and result paths come from `.sdlc/config`, and the task dir only narrows what is listed.
+
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` lists every file to read, one `<kind> TAB <path>` line each, in whatever layout the repo uses; with no task dir, drop `--scope`. Builder, verifier and filer results sit in the records dir, not beside the handoff, and the sweep lists only the newest of each. Read every `handoff` and `result` line it prints (ignore `notes`). Exit 1 with a `task_paths.py:` line on stderr is a lookup error: report it, never `Nothing open.`.
+
 Scan for items still open:
 
 - `(gap: ...; default: ...)` lines in the task handoff's `## Intent`, written by the /clarify flow.
 - `## Plan review` entries in the task handoff that are still unanswered.
-- Builder `## Notes`, verifier `## For the next attempt`, and, when /file ran, filer output in the task dir that ask for a user decision.
+- Builder `## Notes`, verifier `## For the next attempt`, and, when /file ran, filer output in the listed results that ask for a user decision.
 - The `decide:` follow-ups that the close dry run (`tickets.py close <task> --dry-run`) lists from the verifier `## Notes`, and from the filer output only when /file ran, when they were not asked about yet: one question, which one becomes the one ticket, or none.
 - Questions raised earlier in this session that got no answer.
 
