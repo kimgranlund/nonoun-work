@@ -243,6 +243,50 @@ def _read_runs(path):
     return out
 
 
+def _cost_runs(task, steps):
+    """(runs, readable) for a task's cost: the records dir's runs.jsonl and every step dir's, superseded ones
+    included (board.cost and budget.spend count a replaced step's spend), each file read once, a nonempty
+    attempt_id counted once and a row without one kept. readable is False when any file cannot be read."""
+    trd = order.records_dir(task)
+    found = [trd / 'runs.jsonl'] + [s / 'runs.jsonl' for s in steps]
+    try:
+        found += [d / 'runs.jsonl' for d in trd.iterdir() if d.is_dir() and order.STEP.match(d.name)]
+    except OSError:
+        pass
+    runs, seen, files = [], set(), set()
+    for p in sorted(found):
+        try:
+            key = p.resolve()
+        except OSError:
+            key = p
+        if key in files or not p.exists():
+            continue
+        files.add(key)
+        rs = RULES['read_runs'](p)
+        if rs is None:
+            return [], False
+        for r in rs:
+            aid = r.get('attempt_id')
+            if isinstance(aid, str) and aid:
+                if aid in seen:
+                    continue
+                seen.add(aid)
+            runs.append(r)
+    return runs, True
+
+
+def _cost_runs_active(task, steps):
+    """The older accounting: only the records dir's and the active steps' runs.jsonl (selftest control)."""
+    runs = []
+    for p in sorted([order.records_dir(task) / 'runs.jsonl'] + [s / 'runs.jsonl' for s in steps]):
+        if p.exists():
+            rs = RULES['read_runs'](p)
+            if rs is None:
+                return [], False
+            runs.extend(rs)
+    return runs, True
+
+
 def _next_mark(item):
     return 'planned' if item.get('ticket') or item.get('step') else 'intended'
 
@@ -381,7 +425,7 @@ def _m_dead(f, th):
 
 RULES = {
     'verb_check': _verb_check, 'pid_alive': _pid_alive, 'check_view': _check_view, 'refuse_session': _refuse_session,
-    'collect_fleet': lambda root, env=None: collect_fleet(root, env), 'read_runs': _read_runs, 'next_mark': _next_mark, 'write_snapshot': _write_snapshot,
+    'collect_fleet': lambda root, env=None: collect_fleet(root, env), 'read_runs': _read_runs, 'cost_runs': _cost_runs, 'next_mark': _next_mark, 'write_snapshot': _write_snapshot,
     'newest_snapshot': _newest_snapshot, 'explain': _explain,
     'late failure': _m_late_failure, 'trivial last failure': _m_trivial_last_failure,
     'check first run late': _m_check_first_run_late, 'rework': _m_rework, 'peak context fill': _m_peak_context,
@@ -1052,16 +1096,8 @@ def collect(root, env, now=None, th=None, since=None, last=5, nxt=3):
     cost = {'dollars': None, 'tokens': None, 'active_minutes': None, 'priced_runs': None, 'unpriced_runs': None,
             'budget': None, 'budget_percent': None, 'evidence': ''}
     if task:
-        runs, readable = [], True
         trd = order.records_dir(task)
-        for p in sorted([trd / 'runs.jsonl'] + [s / 'runs.jsonl' for s in steps]):
-            if not p.exists():
-                continue
-            rs = RULES['read_runs'](p)
-            if rs is None:
-                readable = False
-                break
-            runs.extend(rs)
+        runs, readable = RULES['cost_runs'](task, steps)
         cost['evidence'] = rel(root, trd) + '/**/runs.jsonl'
         if readable:
             priced = [r for r in runs if isinstance(r.get('cost_usd'), (int, float)) and not isinstance(r.get('cost_usd'), bool)]
@@ -1894,6 +1930,70 @@ def selftest():
             moved = not (rroot / (work or '.sdlc') / '0001-a' / 'runs.jsonl').exists() == runtime
             case('%s: ticket T-0001 and cost.dollars > 0, got %s %s' % (label, r['work']['ticket'], r['cost']['dollars']),
                  moved and r['work']['ticket'] == 'T-0001' and (r['cost']['dollars'] or 0) > 0)
+
+        # superseded runs (T-1194): a replaced step's runs still count once, and the live step stays selected
+        import board  # same scripts/ dir: board.cost is the total the report must match
+
+        def local_budget(cmd, cwd, timeout=15):
+            return run(cmd, cwd, timeout) if len(cmd) > 1 and cmd[1].endswith('budget.py') else _fake_runner(cmd, cwd, timeout)
+
+        def sup_run(cost, ms, toks, aid=None):
+            d = {'ts': iso(now), 'role': 'builder', 'duration_ms': ms, 'usage': {'input_tokens': toks}}
+            if cost is not None:
+                d['cost_usd'] = cost
+            if aid:
+                d['attempt_id'] = aid
+            return json.dumps(d) + '\n'
+
+        def cost_of(root_, task_):
+            global RUNNER
+            RUNNER = local_budget
+            try:
+                return collect(root_, env_for(root_), now, th)
+            finally:
+                RUNNER = _fake_runner
+
+        def sup_layouts():
+            out = []
+            counter[0] += 1
+            r0 = _fixture(base / ('r%d' % counter[0]), now, live)
+            out.append(('original fixture', r0, r0 / '.sdlc' / '0001-demo', r0 / '.sdlc' / '0001-demo'))
+            for label, runtime in (('runtime', True), ('legacy', False)):
+                counter[0] += 1
+                r1 = _records_fixture(base / ('r%d' % counter[0]), now, live, runtime)
+                t1 = r1 / '.sdlc' / '0001-a'
+                _w(t1 / 'handoff.md', (t1 / 'handoff.md').read_text(encoding='utf-8').replace('size: L2\n', 'size: L2\nbudget_usd: 10\n'))
+                out.append((label + ' records fixture', r1, t1, r1 / '.sdlc' / 'runtime' / 'tasks' / '0001-a' if runtime else t1))
+            return out
+
+        def sup_case(label, root_, task_, rd, original):
+            _w(rd / 'step-1.superseded-1' / 'runs.jsonl', sup_run(4.25, 120000, 400, 'a-sup1'))
+            if original:
+                want = (5.75, 415, 3.0, 2, 0)
+            else:
+                _w(rd / 'step-1.superseded-2' / 'runs.jsonl', sup_run(None, 30000, 15))
+                want = (7.5, 415, 2.5, 3, 1)
+            c = cost_of(root_, task_)['cost']
+            got = (c['dollars'], c['tokens'], c['active_minutes'], c['priced_runs'], c['unpriced_runs'])
+            return got == want and abs(board.cost(task_) - want[0]) < 1e-9 and (original or c['budget_percent'] == 75)
+
+        for label, root_, task_, rd in sup_layouts():
+            original = label == 'original fixture'
+            control('superseded runs: ' + label, 'cost_runs', _cost_runs_active, lambda: sup_case(label, root_, task_, rd, original))
+            dup = lambda: (lambda c: c['dollars'] == (5.75 if original else 7.5))(cost_of(root_, task_)['cost'])
+            _w(rd / 'step-1.superseded-3' / 'runs.jsonl', sup_run(4.25, 120000, 400, 'a-sup1'))
+            case('superseded runs: %s: a repeated attempt id counts once' % label, dup())
+            before = cost_of(root_, task_)
+            _w(rd / 'step-1.superseded-1' / 'stale.attempt.json', json.dumps({'name': 'stale', 'role': 'builder', 'status': 'running',
+                                                                             'started_at': iso(now - dt.timedelta(minutes=90)), 'parent_pid': live}))
+            after = cost_of(root_, task_)
+            case('superseded runs: %s: an archived running attempt stays out of active work' % label,
+                 after['work']['step'] == before['work']['step'] and after['work']['steps'] == before['work']['steps']
+                 and [c['name'] for c in after['work']['children']] == [c['name'] for c in before['work']['children']])
+            _w(rd / 'step-1.superseded-4' / 'runs.jsonl', '{not json\n')
+            bad = cost_of(root_, task_)
+            case('superseded runs: %s: a malformed archived row makes cost unknown' % label,
+                 bad['cost']['dollars'] is None and 'cost.dollars' in bad['unknown'] and bad['work']['step'] == before['work']['step'])
 
         root = fresh()
 

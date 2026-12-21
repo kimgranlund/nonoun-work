@@ -4,6 +4,11 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+
+### Fixed
+
+- `sdlc`: `report.py` task cost now reads the `runs.jsonl` of superseded steps (`step-<n>.superseded-<k>`) beside the live ones, each file once and a repeated attempt id once, so a replanned task keeps its historical dollars, tokens, active minutes and priced runs and agrees with `board.cost` and `budget.py status`; the live step, children and next actions still ignore archives (T-1194, #529, #512).
+
 ## [1.0.72] - 2026-12-20
 
 Report: [docs/reports/2026-12-20-release-1-0-72.md](docs/reports/2026-12-20-release-1-0-72.md)
