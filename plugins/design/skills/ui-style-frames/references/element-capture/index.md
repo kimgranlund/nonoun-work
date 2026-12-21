@@ -1,25 +1,25 @@
 # Element Capture boards
 
-Use these [16:9 boards and loops](#six-visual-territories) and [1:1 stills and loops](#square-tiles) to study composition, scale changes and transitions. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
+Compare the [12 portfolio boards](#portfolio-sequence) or the [six visual territories](#six-visual-territories) in 16:9 and 1:1. Open a contact sheet first, then inspect only the frames relevant to the brief. Source the actual mark, copy, palette and interface from the target project. © 2026 Kim Granlund. All rights reserved. These proprietary Element Capture images are for reference. Keep them out of unrelated deliverables.
 
 ## Portfolio sequence
 
-[View the 12-board contact sheet](portfolio.png). Read across each row. The sequence moves from identity to design rules, then into product behavior and back to the brand.
+Compare the [wide contact sheet](portfolio.png) and [square contact sheet](portfolio-square.png). Read across each row from identity through design rules and product behavior, then back to the brand. Each board opens on its still, plays for four seconds and returns to that pose. The silent loops run at 60 fps in 1920 × 1080 and 1080 × 1080. Boards 08–11 use staged product views and sample data. The Figma edit is simulated.
 
-| Board | What to look for |
-| --- | --- |
-| [01 Brand and voice](portfolio/01-Brand.webp) | A three-line promise balances one selected glyph. The orange pointer echoes the last word. |
-| [02 Cushion](portfolio/02-Cushion.webp) | The construction grid and finished mark share a scale. Small optical sizes show where the drawing has to hold up. |
-| [03 Focus](portfolio/03-Focus.webp) | One solid disc interrupts a striped field. The cursor gives the viewer a point of entry. |
-| [04 Visual territories](portfolio/04-Visual-territories.webp) | Six related prints read as a family before the viewer inspects their differences. |
-| [05 Type and color](portfolio/05-Type-and-color.webp) | Type weights sit above swatches. Repeating the mark shows how its contrast changes. |
-| [06 Lines and glyphs](portfolio/06-Lines-and-glyphs.webp) | An enlarged arrow explains the 45° geometry visible in the icon grid. |
-| [07 Control geometry](portfolio/07-Control-geometry.webp) | The measured control and action bar reveal a shared height. Enlarge the detail that proves the rule. |
-| [08 Chrome extension](portfolio/08-Chrome.webp) | The artwork, selection bounds and picker stay visible together. |
-| [09 Capture states](portfolio/09-Capture-states.webp) | A field of repeated panels conveys range. Pair it with board 08 for a readable single state. |
-| [10 Editable structure](portfolio/10-Editable-structure.webp) | Dotted guides connect an intact orders card to its separated header and rows. |
-| [11 Figma importer](portfolio/11-Figma-importer.webp) | A changed total and text selection demonstrate editability across two views of the same card. |
-| [12 Echo](portfolio/12-Echo.webp) | A diagonal trail lands on a selected letter beside the closing line. |
+| Board | 16:9 | 1:1 | What to watch |
+| --- | --- | --- | --- |
+| 01 Brand & voice | [Still](portfolio/01-Brand.webp) · [Loop](portfolio/01-Brand.mp4) | [Still](portfolio-square/01-Brand.webp) · [Loop](portfolio-square/01-Brand.mp4) | The pointer lifts the selected e as each verb takes its turn. In the square, the stack sits below the words. |
+| 02 Cushion | [Still](portfolio/02-Cushion.webp) · [Loop](portfolio/02-Cushion.mp4) | [Still](portfolio-square/02-Cushion.webp) · [Loop](portfolio-square/02-Cushion.mp4) | A diagonal wipe exchanges the construction drawing and the finished mark. Their centers stay fixed as the captions change. |
+| 03 Focus | [Still](portfolio/03-Focus.webp) · [Loop](portfolio/03-Focus.mp4) | [Still](portfolio-square/03-Focus.webp) · [Loop](portfolio-square/03-Focus.mp4) | The grid turns outwards from the selected orange disc. Watch the cursor stay attached to the corner through the zoom. |
+| 04 Visual territories | [Still](portfolio/04-Visual-territories.webp) · [Loop](portfolio/04-Visual-territories.mp4) | [Still](portfolio-square/04-Visual-territories.webp) · [Loop](portfolio-square/04-Visual-territories.mp4) | Six prints gather into a fan and spring back into reading order. The tighter square fan leaves room for the paper edges. |
+| 05 Type & color | [Still](portfolio/05-Type-and-color.webp) · [Loop](portfolio/05-Type-and-color.mp4) | [Still](portfolio-square/05-Type-and-color.webp) · [Loop](portfolio-square/05-Type-and-color.mp4) | Each word takes over the frame in its own weight and color. The six swatches return in one row or two. |
+| 06 Lines & glyphs | [Still](portfolio/06-Lines-and-glyphs.webp) · [Loop](portfolio/06-Lines-and-glyphs.mp4) | [Still](portfolio-square/06-Lines-and-glyphs.webp) · [Loop](portfolio-square/06-Lines-and-glyphs.mp4) | The arrow draws its shaft and 45° wings. The orange accent then travels through the Phosphor icons. |
+| 07 Control geometry | [Still](portfolio/07-Control-geometry.webp) · [Loop](portfolio/07-Control-geometry.mp4) | [Still](portfolio-square/07-Control-geometry.webp) · [Loop](portfolio-square/07-Control-geometry.mp4) | The palette expands column by column. Angled wipes restore the mode switch and action bar with their shared 32 px height. |
+| 08 Chrome extension | [Still](portfolio/08-Chrome.webp) · [Loop](portfolio/08-Chrome.mp4) | [Still](portfolio-square/08-Chrome.webp) · [Loop](portfolio-square/08-Chrome.mp4) | A close-up of the selected Forma print cuts to Copy SVG. The square stacks the two prints beside the picker. |
+| 09 Capture states | [Still](portfolio/09-Capture-states.webp) · [Loop](portfolio/09-Capture-states.mp4) | [Still](portfolio-square/09-Capture-states.webp) · [Loop](portfolio-square/09-Capture-states.mp4) | Alternating columns move in opposite directions. The tilted field straightens around a single copied PNG preview. |
+| 10 Editable structure | [Still](portfolio/10-Editable-structure.webp) · [Loop](portfolio/10-Editable-structure.mp4) | [Still](portfolio-square/10-Editable-structure.webp) · [Loop](portfolio-square/10-Editable-structure.mp4) | The Orders header and three rows appear in sequence. The arrow points right in the wide frame and down in the square. |
+| 11 Figma importer | [Still](portfolio/11-Figma-importer.webp) · [Loop](portfolio/11-Figma-importer.mp4) | [Still](portfolio-square/11-Figma-importer.webp) · [Loop](portfolio-square/11-Figma-importer.mp4) | The imported total changes from $36,420 to $52,740 while the preview keeps the original. A close-up shows the text selection. |
+| 12 Echo | [Still](portfolio/12-Echo.webp) · [Loop](portfolio/12-Echo.mp4) | [Still](portfolio-square/12-Echo.webp) · [Loop](portfolio-square/12-Echo.mp4) | The C retreats and stamps its trail again. The closing line sits above the selection in the square. |
 
 ## Six visual territories
 

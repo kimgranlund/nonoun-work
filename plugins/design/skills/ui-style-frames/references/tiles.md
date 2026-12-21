@@ -8,7 +8,7 @@ Let the still be the strongest moment of the loop. Let the motion reveal somethi
 
 Compare the [Element Capture square pairs](element-capture/index.md#square-tiles) with their wide counterparts. Watch how Reflow keeps one piece selected as the grid changes shape.
 
-See [Maison 04](maison/index.md) for a wide sequence that turns into a series of cuts in a square. Compare [NOISE 09](noise/index.md) for a dense interface where a moving cable guides the eye.
+Compare [Element Capture portfolio 10](element-capture/index.md#portfolio-sequence) across ratios. The square turns the reading direction down so the same four rows remain visible. See [Maison 04](maison/index.md) for a wide sequence that turns into a series of cuts in a square. Compare [NOISE 09](noise/index.md) for a dense interface where a moving cable guides the eye.
 
 ## Delivering the pair
 

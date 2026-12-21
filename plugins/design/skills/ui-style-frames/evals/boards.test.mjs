@@ -35,19 +35,21 @@ test('artwork and titled posters share the same territory numbers and names', ()
   assert.deepEqual(names('artwork'), names('posters'))
 })
 
-for (const [project, source, squareFormat] of [
+for (const [project, source, squareFormat, squareDir = 'squares'] of [
   ['element-capture', 'artwork', 'png'],
+  ['element-capture', 'portfolio', 'webp', 'portfolio-square'],
   ['maison', 'portfolio', 'png'],
   ['noise', 'portfolio', 'webp']
 ]) {
-  test(project + ' pairs stills with the matching loops and links each file', () => {
+  test(project + ' ' + source + ' pairs stills with the matching loops and links each file', () => {
     const dir = new URL('../references/' + project + '/', import.meta.url)
     const index = readFileSync(new URL('index.md', dir), 'utf8')
     const links = new Set(Array.from(index.matchAll(/\]\(([^)]+)\)/g), match => match[1]))
-    assert.ok(links.has('squares.png'))
-    assert.equal(readFileSync(new URL('squares.png', dir)).toString('ascii', 1, 4), 'PNG')
+    const sheet = squareDir + '.png'
+    assert.ok(links.has(sheet), sheet)
+    assert.equal(readFileSync(new URL(sheet, dir)).toString('ascii', 1, 4), 'PNG')
     const stems = readdirSync(new URL(source + '/', dir)).filter(n => n.endsWith('.webp')).map(n => n.slice(0, -5))
-    const formats = { squares: squareFormat, [source]: 'webp' }
+    const formats = { [squareDir]: squareFormat, [source]: 'webp' }
     for (const [edition, ext] of Object.entries(formats)) {
       const folder = new URL(edition + '/', dir)
       const pairs = stems.flatMap(stem => [stem + '.' + ext, stem + '.mp4'])
