@@ -294,21 +294,29 @@ def _ref_text(c):
 CRITERION_BULLET_RE = re.compile(r'\s*(?:[-*]|\d+\.)\s+\S')
 
 
-FAIL_BULLET_RE = re.compile(r'(?i)^\s*(?:(?:[-*]|\d+\.)\s+)?(?:[^:]*:\s*)?fail(?![\w-])')
+FAIL_WORD_RE = re.compile(r'(?i)(?:^|[:,]\s*|\s[-\u2013\u2014]\s+)fail(?![\w-])')
+
+
+def states_fail(line):
+    """True when the line states a fail (T-1229): the standalone word `fail`, any case, at the start of the bullet text
+    or right after a colon, a comma or a spaced dash, once `*`, `_` and backticks and the bullet marker are removed.
+    `failed`, `fail-closed`, `fail_x` and prose that only mentions a fail mid-sentence are evidence."""
+    text = re.sub(r'[*_`]', '', line)
+    return bool(FAIL_WORD_RE.search(re.sub(r'^\s*(?:[-*]|\d+\.)\s+', '', text)))
 
 
 def unparsed_criteria(lines):
     """The ## Criteria bullet lines (`- `, `* ` or `1. `) of a result's lines that CRITERION_RE cannot parse (T-0696,
     T-1187): such a line hides a criterion's state, so no pass or settled hold may stand beside it. A bullet indented
     deeper than the parsed criterion above it is that criterion's evidence (T-1229) and is skipped, unless it states
-    a fail (`fail: ..` or `<label>: fail`); a column-0 bullet, or an indented one with no parsed criterion above, is not."""
+    a fail (states_fail); a column-0 bullet, or an indented one with no parsed criterion above, is not."""
     out, parent = [], None
     for l in _section_lines(lines, 'Criteria'):
         indent = len(l.expandtabs(4)) - len(l.expandtabs(4).lstrip())
         if CRITERION_RE.match(l):
             parent = indent
         elif CRITERION_BULLET_RE.match(l):
-            if parent is not None and indent > parent and not FAIL_BULLET_RE.match(l):
+            if parent is not None and indent > parent and not states_fail(l):
                 continue
             out.append(l.strip())
             parent = None
@@ -669,11 +677,16 @@ def selftest():
          [checked_verdict(write('nested-orphan.md', pv + '  - cmd: foo\n- #1 a: pass. Evidence: ok\n')),
           checked_verdict(write('nested-sibling.md', pv + '  - #1 a: pass. Evidence: ok\n  - cmd: foo\n'))],
          [INVALID, INVALID])
+    fails = ['- fail: exit 1', '- #2 `x.py::t`: fail', '- cmd: foo: fail', '- **fail**', '- result: `fail`', '- exit 1, fail',
+             '- exit 1 - fail', '- FAIL']
+    oks = ['- note: fail-closed path ok', '- 0 failed, 3 pass', '- note: fail_x ok', '- cmd: pytest test_fail.py',
+           '- the mutation made the selftest fail as expected']
     case('T-1229: an indented bullet that states a fail still makes the pass invalid',
-         [checked_verdict(write('nested-fail1.md', pv + '- #1 a: pass. Evidence: ok\n  - fail: exit 1\n')),
-          checked_verdict(write('nested-fail2.md', pv + '- #1 a: pass. Evidence: ok\n  - result: fail\n')),
-          checked_verdict(write('nested-failsafe.md', pv + '- #1 a: pass. Evidence: ok\n  - note: fail-closed path ok\n'))],
-         [INVALID, INVALID, 'pass'])
+         [checked_verdict(write(f'nested-fail{i}.md', pv + '- #1 a: pass. Evidence: ok\n  ' + b + '\n')) for i, b in enumerate(fails)],
+         [INVALID] * len(fails))
+    case('T-1229: indented evidence with failed, fail-closed or fail_x words stays a pass',
+         [checked_verdict(write(f'nested-ok{i}.md', pv + '- #1 a: pass. Evidence: ok\n  ' + b + '\n')) for i, b in enumerate(oks)],
+         ['pass'] * len(oks))
     case('an old result with only pass lines validates',
          validate(write('old-pass.md', vhead + '## Verdict\npass\n\n## Criteria\n- `a`: pass. Evidence: e\n- `b`: pass. '
                         'Evidence: e\n\n## Out of scope changes\nNone\n')), None)
