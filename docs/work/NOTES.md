@@ -1751,3 +1751,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/brand-design/scripts/brand_corpus_mcp.py:399 a stamped bundled brand plugin (`brand_stamp.py plugin`), run with `CLAUDE_PROJECT_DIR` set to another project, now appends "Binding: ... outside the open project" to every answer (observed). The new `resolution-ladder.md` text tells a reader to confirm such a corpus or use the files. Criterion 3 requires the statement for any outside override, so decide whether a server's own bundled corpus is exempt.
 - note: plugins/brand-design/scripts/brand_corpus_mcp.py:94 "outside" is judged against the nearest `.git` folder, so an override into a worktree nested inside the main checkout is not flagged from the main checkout, and a non-git project opened in a subfolder can be flagged for its own parent corpus (read from the code, not run).
 - note: UNVERIFIED, a live Codex session: that a project `.codex/config.toml` entry replaces the plugin server and starts in the session directory was not run (handoff allows local checks only).
+
+## T-1253: fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels (2026-12-21)
+
+- note: plugins/design/skills/fill-worksheet/assets/worksheet.js:503 an open title now also hides while its button shows the title whole. No criterion names this; it has its own case and control, which passed in all three engines.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:30 the default engines remain Chromium and WebKit, so Firefox runs only when listed.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs an extra rerun of the new cases against the base assets was denied by the permission check and not retried. The red evidence above comes from the in-suite negative controls.
