@@ -1431,3 +1431,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/board.py:110 `cost` does not dedupe attempt ids, so with a repeated id the board shows 13.75 where report and budget show 10.25; this predates the change, and the ticket leaves board behavior alone.
 - note: plugins/sdlc/scripts/report.py `_cost_runs_active` is module-level code used only by the selftest control.
+
+## T-1188: sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (2026-12-20)
+
+- fix-now: `docs/references/sdlc-internals.md:157` still says "`plan-state.json` holds `replans` and `stopped` only and is written only by `stop`, `replan` and `resume`" after the keyed-file edit earlier in the same paragraph, and the exit-2 list there omits `state-ambiguous`; same paragraph should name the keyed file and the legacy migration.
+- decide: `docs/planning/compaction-prompt.md:39` lists `plan-state.json` as a POINT locator (planning doc, not edited).
+- note: `plugins/sdlc/scripts/plan_check.py:243` `STATUS_LOOP_RE` flags any bare `role`, `builder` or `solo` word in a fixed-interval loop (builder report Open item); narrowing is a follow-up.

@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1187 | [1187-sweep-s1-verified-passes](https://github.com/kimgranlund/nonoun-work/issues/522) | sdlc: S1 Require current, valid verification before advancing or reporting a pass | bug | L2 | P2 | none | 🟡 claimed |
-| T-1188 | [1188-sweep-s2-plan-validation](https://github.com/kimgranlund/nonoun-work/issues/523) | sdlc: S2 Validate plan completion, loop subjects and per-plan stop records | bug | L2 | P2 | none | 🟡 claimed |
 | T-1189 | [1189-sweep-s3-fleet-and-traces](https://github.com/kimgranlund/nonoun-work/issues/524) | sdlc: S3 Verify process identity and keep fleet and trace reports in scope | bug | L2 | P2 | none | 🟡 claimed |
 | T-1190 | [1190-sweep-s4-handoff-paths](https://github.com/kimgranlund/nonoun-work/issues/525) | sdlc: S4 Validate full handoffs and resolve task paths for ask and dig | bug | L2 | P2 | none | 🟡 claimed |
 | T-1191 | [1191-sweep-s5-executable-examples](https://github.com/kimgranlund/nonoun-work/issues/526) | sdlc: S5 Check anchor examples and verify release fixtures against installed behavior | bug | L2 | P2 | none | 🟡 claimed |
@@ -45,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1225 | [1225-sweep-b3-write-safety](https://github.com/kimgranlund/nonoun-work/issues/560) | brand-design: B3 Protect brand corpus inputs and publish only intended documents | bug | L2 | P2 | T-1224 | 🔵 ready |
 | T-1226 | [1226-sweep-b4-facts-and-stack](https://github.com/kimgranlund/nonoun-work/issues/561) | brand-design: B4 Show how to check product claims and cite Brand Stack decisions | feature | L1 | P3 | none | 🔵 ready |
 
-Closed: 1149 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1150 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -82,9 +81,8 @@ Closed: 1149 done, 31 dropped (git log or .NNNN-* folders)
   - T-1224 brand-design: B2 Catch false passes and missed evidence in local brand checks (1224-sweep-b2-proof-and-inventory)
   - T-1225 brand-design: B3 Protect brand corpus inputs and publish only intended documents (1225-sweep-b3-write-safety)
   - T-1226 brand-design: B4 Show how to check product claims and cite Brand Stack decisions (1226-sweep-b4-facts-and-stack)
-- claimed: 8
+- claimed: 7
   - T-1187 sdlc: S1 Require current, valid verification before advancing or reporting a pass (1187-sweep-s1-verified-passes), claimed by nonoun-author 2026-12-20
-  - T-1188 sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (1188-sweep-s2-plan-validation), claimed by nonoun-author 2026-12-20
   - T-1189 sdlc: S3 Verify process identity and keep fleet and trace reports in scope (1189-sweep-s3-fleet-and-traces), claimed by nonoun-author 2026-12-20
   - T-1190 sdlc: S4 Validate full handoffs and resolve task paths for ask and dig (1190-sweep-s4-handoff-paths), claimed by nonoun-author 2026-12-20
   - T-1191 sdlc: S5 Check anchor examples and verify release fixtures against installed behavior (1191-sweep-s5-executable-examples), claimed by nonoun-author 2026-12-20
@@ -93,7 +91,7 @@ Closed: 1149 done, 31 dropped (git log or .NNNN-* folders)
   - T-1195 sdlc: S9 Honor the empty-gate override in fanout cover and settle (1195-sweep-s9-empty-gate), claimed by nonoun-author 2026-12-20
 - paused: 0
 - blocked: 0
-- done: 1149
+- done: 1150
 - dropped: 31
 
 ## Open follow-ups
@@ -107,3 +105,4 @@ Closed: 1149 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/sdlc/scripts/tickets.py:5010`: the same probe on the last step of `close` (parent with no follow-up) behaves better. A 404, an unapplied 502 and an applied 502 each leave the issue closed, the claim ref held (or gone if applied), the local handoff still `claimed` and unarchived, with a bare gh error. A `close --dry-run` plus rerun then finishes: ref removed, folder archived. A 422 `Reference does not exist` with the ref gone closes in one run. Nothing is stranded here, but the message does not name the ref or say the issue is already closed. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))
 - decide: `decide:` give `release` and the last close step the same ref-naming, outcome-aware message as the id refs, and cover the claim DELETE with a case; the solo report already lists this as open and the handoff criteria do not name it. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))
 - decide: `decide:` the solo report also lists `create_ref` reading any 422 as "held by another" and a lost claim POST leaving a claim ref behind; both are outside the handoff's criteria. (from T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20))
+- decide: `docs/planning/compaction-prompt.md:39` lists `plan-state.json` as a POINT locator (planning doc, not edited). (from T-1188: sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (2026-12-20))

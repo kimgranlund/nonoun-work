@@ -3,7 +3,7 @@ id: T-1188
 issue: 523
 title: "sdlc: S2 Validate plan completion, loop subjects and per-plan stop records"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -83,3 +83,16 @@ Run `python3 plugins/sdlc/scripts/plan_done.py selftest`. Verify separate caps a
 Keep command safety checks, records-only behavior, existing driver exit codes and notes handling. Use temporary plans, local printf commands and text fixtures only. Do not alter shared task routing or start any work.
 
 Run the focused checks locally using [local-first verification](https://github.com/kimgranlund/nonoun-work/blob/28b995c37fa3f6a70023e13e368c097b9ecc62df/plugins/sdlc/references/local-first.md). Use isolated fixtures and stubs. Leave release work to the plugin wave.
+
+## Outcome
+
+2026-12-20 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: cbe503fb8369
+- Changed: see commits
+- Commits: 58f4b8c T-1188: validate plan completion, loop subjects and per-plan stop records; f14cd88 T-1188: record lane T-1188-t1188
+- Check: 1 (#501) plan_done selftest, malformed timing and valid deferral: pass
+- Check: 2 (#502) plan_check selftest, done-measured in both modes: pass
+- Check: 3 (#503) plan_check selftest, loop subjects: pass
+- Check: 4 (#504) plan_done selftest, per-plan state: pass
+- Follow-up: fix-now: docs/references/sdlc-internals.md:157 still says "plan-state.json... -> notes.md
+- Follow-up: decide: docs/planning/compaction-prompt.md:39 lists plan-state.json as a... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/plan_check.py:243 STATUS_LOOP_RE flags any... -> notes.md
