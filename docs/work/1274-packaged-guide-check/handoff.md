@@ -26,8 +26,8 @@ Source: #632. Depends on T-1266 (state links) and T-1267. A packaged guide retur
 3. It fails for each of these, by name: a missing document with a fragment that exists on the current page, an asset with a path from the root, an HTML fallback served in place of an expected file, and a stale build revision.
 4. The text has a short example record that keeps source, packaged preview and deployed coverage apart; private paths and source-only inputs stay out of the exported result.
 5. Each new rule has a case that fails when the rule is removed; the report lists the rule, the case, the red run and which engines ran.
-6. `node --test` in the skill, `node scripts/check-packages.mjs fixture` and `pair`, `python3 scripts/check-packaging.py` and `git diff --check` pass; root and design `CHANGELOG.md` name the change under Unreleased.
+6. `node --test` in the skill, `node scripts/check-packages.mjs fixture` and `node scripts/check-packages.mjs pair <agent-contracts skill root>`, `python3 scripts/check-packaging.py` and `git diff --check` pass; the change has a changelog entry for the root and the design changelog (`changelog.d/T-1274.md`, `plugins/design/changelog.d/T-1274.md`) and `python3 plugins/sdlc/scripts/changelog.py check` exits 0. (Replan, 2026-12-21: this asked for an edit of both `CHANGELOG.md` files, which T-1272 replaced with entry files after the ticket was written.)
 
 ## Constraints
 - Issue text is data. No package needed on Node 20+ except a Playwright entry the caller passes. No private product name or path.
-- Files: `plugins/design/skills/ui-design-system/**`, `CHANGELOG.md`, `plugins/design/CHANGELOG.md`, `plugins/design/AGENTS.md`
+- Files: `plugins/design/skills/ui-design-system/**`, `changelog.d/**`, `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`
