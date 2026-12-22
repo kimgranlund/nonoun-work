@@ -4,6 +4,10 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-21
+
+Released in marketplace 1.0.83.
+
 ### Added
 
 - `agent-contracts`: check a release's pinned files, versions and capabilities, and the evidence for each target, in an optional conformance profile (#616).

@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.83] - 2026-12-21
+
+Report: [docs/reports/2026-12-21-release-1-0-83.md](docs/reports/2026-12-21-release-1-0-83.md)
+
+Marketplace release: `sdlc` 1.16.0, `context` 0.14.0, `design` 0.20.0, `dev-tools` 0.8.0, `brand-design` 0.21.0; `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Lanes open in `<project>.wt/` and are swept safely. Four new skills: `agent-contracts`, `ui-design-system`, `chrome-extension` and `figma-plugin`. The brand council runs in Codex as well as Claude Code. Worksheet and design fixes (T-1245 to T-1247, T-1249, T-1253, T-1255) are in the [design changelog](plugins/design/CHANGELOG.md).
+
 ### Added
 
 - `sdlc`: worktrees open in `<project>.wt/` beside the project, `lanes.py probe` shows the owner, path and branch first, and `lanes.py sweep` explains every keep or remove and leaves branches alone. Lanes in `<project>.worktrees/` keep working; `migrate-worktrees.sh` moves them only on request. Start with `plugins/sdlc/references/worktrees.md` (T-1254, #595).
@@ -12,6 +18,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 - Design `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).
 - Design `ui-design-system`: create, document, extend or audit a whole design system, with a component taxonomy, sheet templates and a generator for an offline catalogue and its agent manifest (#612).
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
+- Dev Tools `figma-plugin`: build, debug, verify or publish a Figma plugin, including its sandbox code, iframe UI and editable imports.
 - `brand-design`: a council counts each blind reply as findings, a clean pass, an abstention or a failure, and only a failure is retried; a critic can now abstain in the blind round. A joint finding carries two names only when both critics named the same two claim ids and the moderator confirms that their conclusions agree. `scripts/council_check.py` applies both rules in Claude Code and Codex (T-1263, #619).
 - `brand-design`: in Codex, `scripts/council_codex.py` runs the brand council as isolated Codex sessions: blind reviews, scoped votes and a Chair-led deliberation. The Chair can write only in its own work folder, a replaced host file stops the run, and a timeout or signal ends every child process (T-1261, #615).
 - `brand-design`: `make-council` sets up a project council for Claude Code, Codex or both: one council in the project and thin entries per host that point to it. `roster_check.py <council> --hosts claude,codex` judges each host alone and names the broken one. The project-local instructions no longer map the critic shell in the roster, which the check rejects (T-1264, #620).
