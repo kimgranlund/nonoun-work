@@ -38,6 +38,8 @@ diffs"`, `product-copy "marketing landing pages"`.
      this domain would bring (analogous to brand's strategy/design/voice split). A domain that
      genuinely needs only one lens may not need sub-councils at all — state that explicitly rather
      than inventing a split with one member.
+   - **Where it lives and for which hosts**: in a user's own project, ask for the hosts (Claude
+     Code, Codex or both) and follow "Project-local instance" below.
    - **Minimum viable roster size** — no fixed number; as a floor, a sub-council needs two active
      critics to run, and three for a 2-of-3 contested-finding vote. With two, a contested finding is
      logged **hung** in every scope, `full` included (`council-rules`'
@@ -115,13 +117,48 @@ diffs"`, `product-copy "marketing landing pages"`.
 
 ## Project-local instance
 
-To mint an instance for a user's own project, write the new convening skill, `roster.md` and critics
-into that project, never into this plugin, and keep nothing project-specific in the plugin. Reuse
-brand-design's `brand-judge` as the critic shell and `council-chair-agent` as the Chair rather than
-copying them: map them in `## Role agents` by plugin-qualified name
-(`chair: brand-design:council-chair-agent`). `roster_check.py` resolves a handle beside the roster
-first, then in brand-design's own `agents/` (bare or `brand-design:`-qualified); only a handle found
-in neither place fails.
+To mint an instance for a user's own project, everything goes into that project and nothing into
+this plugin. Run the steps above with these changes. Paths, thin files, the write order and a
+complete example are in `references/project-council.md`; read it before you write a file.
+
+**Ask which hosts the project needs: Claude Code, Codex or both.** Never assume one. Each host needs:
+
+| Files in the project | Claude Code | Codex |
+|---|---|---|
+| The council, once: `SKILL.md`, `references/roster.md`, critics | `council/skills/<name>/` | the same folder |
+| The role texts, once: one per ordinary sub-council | `council/agents/<handle>.md` | the same files |
+| A thin skill entry that points to the council | `.claude/skills/<name>/SKILL.md` | `.agents/skills/<name>/SKILL.md` |
+| A thin binding per ordinary sub-council that points to its role text | `.claude/agents/<handle>.md` | `.codex/agents/<handle>.toml` |
+
+A council that already lives elsewhere, such as in `.claude/skills/<name>/`, stays there. Point the
+other host's entry at it.
+
+**Role mapping.** `## Role agents` in the project's `roster.md` holds the Chair and the ordinary
+conveners, and no other key. The complete section for a council with one sub-council, `label`:
+
+```
+## Role agents
+
+- chair: brand-design:council-chair-agent
+- label: bakery-label-convener
+```
+
+The Chair is this plugin's own, by its qualified name. Each convener is a project agent, because
+this plugin's conveners read the brand council's roster.
+
+**Critic shell.** The dispatch instructions in the convening skill choose it, never the roster: a
+key such as `judge` or `critic-shell` fails the check. Reuse `brand-design:brand-judge` when its
+severity table fits, instead of step 5's new shell, and name it there: Claude Code dispatches it by
+that name, Codex uses the runner of step 8. The conveners name the same shell.
+
+**Nothing local is overwritten.** List the files to write first. If one exists, change nothing, name
+the path and the difference, and let the user decide. Add the `.name-map.md` line to `.gitignore`
+and confirm it with `git check-ignore` before you write the map.
+
+**Check each host on its own.** Step 3 runs the plain check on the roster. Once the thin files
+exist, run this plugin's `scripts/roster_check.py <council-skill-dir> --hosts claude,codex`, naming
+only the hosts the user chose. Each `FAIL` line starts with the part it belongs to: `Council`,
+`Claude Code` or `Codex`.
 
 ## What this procedure does NOT do
 
@@ -162,4 +199,5 @@ Done when every checklist item in steps 1–10 above is satisfied and every chec
 | `[[council-rules]]`'s `references/roster-file-contract.md` | Step 3's `roster.md` schema — table + `## Groups` + `## Role agents` shape, bijection, `VACANT`-lead convention |
 | `[[council-rules]]`'s `references/role-agents.md` | Step 6's role-agent concept, scoped convene semantics, and the `full`/`advisory` reserved-name rule |
 | `references/roster-and-chair-wiring.md` | Steps 4–6's chair-reuse default and the critic-shell-agent-/role-agent-is-configuration exception |
+| `references/project-council.md` | Project-local instance: the files per host, the write order, a complete example, and what the host check covers |
 | `references/calibration-worked-example.md` | Step 7's worked two-critic demo council example |

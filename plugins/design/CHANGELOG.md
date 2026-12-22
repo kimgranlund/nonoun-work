@@ -7,6 +7,11 @@ The design plugin, newest first. Releases before this file are recorded in the r
 ### Added
 
 - `ui-design-system`: find a control in the generated guide by name, ID, alias or the words the product shows, with its host or parent beside it, and link to one exact state of the bundled example. Shared visible labels go in the new `labels` field; aliases stay unique and agent lookup is unchanged. `scripts/guide-probe.mjs` checks both in a browser (T-1266, #628, #625, #624).
+
+## [0.20.0] - 2026-12-21
+
+### Added
+
 - `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).
 - `ui-design-system`: create, document, extend or audit a whole design system, with a taxonomy of 133 component types, sheet templates and a generator for an offline catalogue and its agent manifest (#612).
 - `ui-style-frames`: silent loops for the six wide Element Capture artworks, and all twelve Element Capture portfolio boards as stills and loops in wide and square formats. The plugin download grows from 62 MB to 115 MB.

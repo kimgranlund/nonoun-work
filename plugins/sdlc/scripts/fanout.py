@@ -113,8 +113,8 @@ roll (T-0374)
   outcome and nothing merges), then merge_gate_close in the scratch worktree <lanes-dir>/rolling,
   detached at main's tip, and only after `merged` main fast-forwards to it (`merge --ff-only` where main
   is checked out, else update-ref); a refused fast-forward is `main not advanced: <reason>`. At the end of every
-  roll, whatever the outcome, the scratch tree is removed (`git worktree remove --force <lanes-dir>/rolling`, then
-  `git worktree prune`; it is detached and holds no branch), and the next roll makes it again.
+  roll, whatever the outcome, the scratch tree is removed (`git worktree remove --force <lanes-dir>/rolling`,
+  with no global prune, T-1262; it is detached and holds no branch), and the next roll makes it again.
 
 settle (T-0438, T-0452)
   `settle <integration>` fast-forwards the current branch to the integration branch (nothing to do when it is already
@@ -1370,19 +1370,27 @@ def print_plan(ctx):
     print('\n'.join(out))
 
 
+def drop_trees(cwd, trees, folder=None):
+    """Remove the worktrees this run made, then folder. The second pass drops the entry of a tree whose folder went without
+    git; no global prune, which would drop every missing tree's (T-1262)."""
+    for w in trees:
+        git(cwd, 'worktree', 'remove', '--force', str(w))
+    if folder is not None:
+        shutil.rmtree(folder, ignore_errors=True)
+    for w in trees:
+        if not os.path.lexists(str(w)):
+            git(cwd, 'worktree', 'remove', '--force', '--force', str(w))
+
+
 def setup(ctx):
     """Branches and worktrees, sequentially. On any failure, remove what this run created and raise."""
     made_dir, worktrees, branches = False, [], []
     cwd, lanes_dir, integration = ctx['cwd'], ctx['lanes_dir'], ctx['integration']
 
     def rollback():
-        for w in reversed(worktrees):
-            git(cwd, 'worktree', 'remove', '--force', str(w))
+        drop_trees(cwd, worktrees[::-1], lanes_dir if made_dir else None)
         for b in reversed(branches):
             git(cwd, 'branch', '-D', b)
-        git(cwd, 'worktree', 'prune')
-        if made_dir:
-            shutil.rmtree(lanes_dir, ignore_errors=True)
 
     try:
         if not lanes_dir.exists():
@@ -1504,6 +1512,13 @@ def say(ctx, lane, tid, event):
         print(line, flush=True)
         with open(ctx['logs'] / 'fanout.log', 'a', encoding='utf-8') as f:
             f.write(line + '\n')
+
+
+def run_gate(argv, cwd, env, log, run_id):
+    """run_logged for a gate: the ignored files it builds in the tree are recorded as the tooling's, so they do not stop
+    the close of that tree (lanes.tool_files, T-1262)."""
+    with lanes.tool_files(cwd):
+        return run_logged(argv, cwd, env, log, run_id)
 
 
 def run_logged(argv, cwd, env, log, run_id):
@@ -2053,7 +2068,7 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
             genv = lane_port_env(dict(ENV, FANOUT_RUN_ID=ctx['run_id']), lane)
             for attempt in (1, 2):  # a gate that waited out the lock's timeout is retried once (T-0456)
                 glog = ctx['logs'] / f'{stem}{n}.log'
-                rc = run_logged(gate_argv(ctx, lane, t, gate), str(integ), genv, glog, ctx['run_id'])
+                rc = run_gate(gate_argv(ctx, lane, t, gate), str(integ), genv, glog, ctx['run_id'])
                 logtext = ''
                 if rc in (0, 3, 5):
                     try:
@@ -2914,13 +2929,9 @@ def land_setup(ctx):
             shutil.copyfile(str(src_cfg), str(dst_cfg))
         ctx['logs'].mkdir(parents=True, exist_ok=True)
     except BaseException:
-        if not ctx['integ_exists']:
-            git(cwd, 'worktree', 'remove', '--force', str(integ))
+        drop_trees(cwd, [] if ctx['integ_exists'] else [integ], ctx['lanes_dir'] if made_dir else None)
         if made_branch:
             git(cwd, 'branch', '-D', integration)
-        git(cwd, 'worktree', 'prune')
-        if made_dir:
-            shutil.rmtree(ctx['lanes_dir'], ignore_errors=True)
         raise
 
 
@@ -3200,11 +3211,7 @@ def roll_setup(ctx):
             shutil.copyfile(str(src_cfg), str(dst_cfg))
         ctx['logs'].mkdir(parents=True, exist_ok=True)
     except BaseException:
-        if not ctx['roll_exists']:
-            git(cwd, 'worktree', 'remove', '--force', str(roll))
-        git(cwd, 'worktree', 'prune')
-        if made_dir:
-            shutil.rmtree(ctx['lanes_dir'], ignore_errors=True)
+        drop_trees(cwd, [] if ctx['roll_exists'] else [roll], ctx['lanes_dir'] if made_dir else None)
         raise
 
 
@@ -3380,7 +3387,8 @@ def cmd_settle(a):
         print(f'lane still open: {a.integration} (no worktree)')
         return 1
     try:
-        r = lanes.close_lane(wt, into=head or 'HEAD', cwd=str(owner_dirs({'cwd': cwd}, 'lane-close')[0]))
+        r = lanes.close_lane(wt, into=head or 'HEAD', cwd=str(owner_dirs({'cwd': cwd}, 'lane-close')[0]),
+                             force='in use' if a.force else False)  # --force is about running roles, never files (T-1262)
     except lanes.LaneError as e:
         r = dict(rc=1, message=str(e))
     if r['rc'] and advanced and r.get('row') == '4':  # T-0770, GitHub #78: main moved, only the close waits on open lanes
@@ -3651,7 +3659,7 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
     for k, gate in enumerate(a.gate, 1):
         glog = logs / f"cover-{ctx['run_id']}-{k}.log"
         log = str(glog)
-        rc = run_logged(gate_argv(ctx, who, types.SimpleNamespace(id=to[:7]), gate), str(wt),
+        rc = run_gate(gate_argv(ctx, who, types.SimpleNamespace(id=to[:7]), gate), str(wt),
                         dict(ENV, FANOUT_RUN_ID=ctx['run_id']), glog, ctx['run_id'])
         text = log_tail(glog) if rc in (0, 5) else ''
         vacuous, rc = gate_decision(rc, text, gate, a.allow_empty_gate)
@@ -3794,7 +3802,7 @@ def cmd_sync(a):
     who = types.SimpleNamespace(name='sync')
     for k, gate in enumerate(a.gate or [], 1):
         glog = logs / f"sync-{ctx['run_id']}-{k}.log"
-        rc = run_logged(gate_argv(ctx, who, types.SimpleNamespace(id=branch), gate), str(wt),
+        rc = run_gate(gate_argv(ctx, who, types.SimpleNamespace(id=branch), gate), str(wt),
                         dict(ENV, FANOUT_RUN_ID=ctx['run_id']), glog, ctx['run_id'])
         if rc:
             print(f'red: {gate} rc={rc} (log {glog}); the sync merge is kept on {branch}')
@@ -3828,8 +3836,7 @@ def cmd_roll(a):
                 queue_prune(ctx, lane, t, tier)
         return 0 if outcome == 'merged' else 1
     finally:  # T-0452: the detached scratch holds no branch; roll_setup makes it again on the next roll
-        git(ctx['cwd'], 'worktree', 'remove', '--force', str(ctx['integ_dir']))
-        git(ctx['cwd'], 'worktree', 'prune')
+        drop_trees(ctx['cwd'], [ctx['integ_dir']])
 
 
 # ---------- selftest ----------
@@ -6194,7 +6201,11 @@ def selftest(spec=None, listing=False):
                                                   '.sdlc/t4/base-sha': orphan + '\n'}, 'T-0004: Ticket t4')
         make_branch(rl, 'worktree-T-0005-solo', {'r5.txt': 'five\n', '.sdlc/t5/verifier-L2.md': vpass}, 'T-0005: Ticket t5')
         rpin = ('--lanes-dir', str(tmp / 'roll-lanes'))
+        sh(rl, 'worktree', 'add', '-q', '--detach', str(tmp / 'roll-missing'))  # T-1262: another tree, its folder gone
+        shutil.rmtree(tmp / 'roll-missing')
         r1 = verb(rl, 'roll', 'worktree-T-0001-solo', *rpin, '--gate', 'test -e r1.txt')
+        expect('case 27 roll (T-1262): the roll keeps the registration of a missing tree it does not own',
+               'roll-missing' in sh(rl, 'worktree', 'list', '--porcelain').stdout)
         main1 = sh(rl, 'rev-parse', 'main').stdout.strip()
 
         def rolling_gone():
