@@ -2,3 +2,4 @@ ticket_folders: numbered
 work_root: docs/work
 lane_landing: local
 ticket_store: github
+changelog: fragments

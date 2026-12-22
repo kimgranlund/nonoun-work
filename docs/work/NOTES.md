@@ -1879,3 +1879,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-design-system/scripts/fixture-check.cjs:52 the pattern rejects exponent notation, which `Number()` produces for a nonzero channel under 1e-6 (valid CSS, and no channel in this example is that small).
 - decide: the throwaway prefix in the verifier brief (`nonoun-work.wt/tmp/...`) is refused by `hooks/block-stray-worktree.sh` (sdlc 1.12.1 path, while `verifier-L2.dispatch.json` says `plugin_version` 1.16.0), which reads `$SDLC_TMP_WORKTREES` as `nonoun-work.worktrees/tmp`; the base control used `git archive` copies in the scratch dir.
 - note: plugins/design/skills/ui-design-system/package.json allows Node >=20 and the handoff Expected says Node 20 and later; Node 20 was not run (none among the installs checked), and the criteria name only 22 and 24.
+
+## T-1272: sdlc: one changelog file per change, joined at the release (2026-12-21)
+
+- fix-now: plugins/sdlc/scripts/changelog.py:82 has no case. `rollback` plants only a failing delete. With the `raise` in `write` removed, all 54 cases stay green, and a probe with a failing `os.replace` shows `join` reporting `joined` and changing the tree. The code at HEAD is correct; plant a failing write in a case.
+- note: plugins/sdlc/scripts/changelog.py:320 has no case for the path normalisation. Without it, `add --changelog <absolute path outside the repository>` writes outside it; `outside_home` passes only `../CHANGELOG.md`. The code at HEAD refuses both.
+- note: plugins/sdlc/scripts/changelog.py:81 (temp file removal), :113 and :259 (`rstrip`) can each be deleted with no case failing.
+- note: plugins/sdlc/scripts/changelog.py:343 `add T-3` when `changelog.d/T-3.md` is a folder ends in an `IsADirectoryError` traceback, not a refusal. The `os.path.isfile` guard removed from `load` since try 2 did decide this case. Nothing is written.
+- note: 1272-solo-L2.md lists the cases added after try 2 by name only; their rules and red runs are in the `MUTANTS` table and the `selftest` output.
