@@ -61,6 +61,7 @@ try {
   if (missing) console.log('skip: ' + missing);
   else if (mode === 'fixture') {
     must(own, 'scripts/fixture-check.cjs');
+    must(own, 'scripts/style-fixture.mjs');
     must(own, 'scripts/inspect.cjs', 'assets/example/system.json');
   } else {
     must(own, 'scripts/exercise-contracts.mjs', contracts);

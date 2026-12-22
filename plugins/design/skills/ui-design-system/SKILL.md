@@ -25,6 +25,7 @@ For every machine-readable deliverable use `context:agent-contracts` (local `age
 | Coverage, tiers, visual choices and layout | [Foundations](references/foundations.md) |
 | Naming, scales, alias hierarchy and context resolution | [Design tokens](references/tokens.md) |
 | Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |
+| CSS ownership, cascade layers, selector budgets or host drift | [Style audit and shared regression suite](references/style-audit.md) |
 | Source, graph and release enforcement | [Lint strategy](references/lint.md) |
 | Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
 | TS or JSON, ownership, naming, lookup and publication | [Apply agent-contracts](references/contracts.md) |
