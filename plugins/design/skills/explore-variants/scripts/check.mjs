@@ -637,13 +637,17 @@ if (pageFile) {
 }
 
 let bad = 0
+// One WebKit browser stops loading pages after about 100 contexts (measured on macOS, 2026-12-22), so each engine gets a
+// fresh browser every 40 runs.
+const RUNS_PER_BROWSER = 40
 const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${line}`) }
 for (const name of engines) {
-  const browser = await pw[name].launch()
+  let browser = await pw[name].launch(), runs = 0
   for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
     let url
     // a control whose edit no longer matches is reported BAD, never counted as failing for the right reason
     try { url = build({ src: c.src, page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
+    if (runs++ === RUNS_PER_BROWSER) { await browser.close(); browser = await pw[name].launch(); runs = 1 }
     const ctx = await browser.newContext(), p = await ctx.newPage(), errors = []
     p.on('pageerror', (e) => errors.push(String(e)))
     // a same-origin site for the cases that open several pages in one context: put(name, html) serves html at SITE + name,
