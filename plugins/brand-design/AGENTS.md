@@ -77,7 +77,7 @@ The source names skills from plugins this marketplace does not ship, and the imp
 
 - This repository is canonical and the upstream copy is frozen. Edit `skills/`, `agents/`, `scripts/`, `.mcp.json` or `README.md` here only, and record each change in the "Differs from source" list (a server change in `.mcp.json` needs the same change in `.codex-mcp.json`).
 - This plugin is strictly separate from the other council plugin in this marketplace. No shipped file names it, links it, or hands work to it, and its routing descriptions stay unaware of it; the repo-level split lives in [councils](../../docs/references/councils.md).
-- A skill in another plugin is named, never linked.
+- A skill, in this plugin or another, is named, never linked: [skill independence](../../docs/references/maintainer-guide.md#skill-independence). The council skills are one unit and may link each other; the `council` entry in `scripts/skill-independence.json` lists them.
 - Dated evidence trees stay out of the plugin; record new evidence in `docs/reports/`.
 
 ## Checks

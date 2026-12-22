@@ -9,13 +9,13 @@
 # migrate-worktrees.sh selftest (the legacy .worktrees/ and .claude/worktrees/ to sibling-root migration on a fixture repo), the skill proofs
 # (checks-that-bite rollback_proof.py and cache_probe.py gate, architect resource_budget_example.py --self-test, and in this repository the
 # dev-tools app-as-cli recording_proof.py and stale_target_proof.py), the fleet_doctor.py selftest, the release fixture archive selftest
-# (release-fixture-selftest.py), and in this repository scripts/check-packaging.py, a shellcheck pass,
+# (release-fixture-selftest.py), and in this repository scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py) and that script's selftest (T-1289), a shellcheck pass,
 # plugin manifest validation.
 # Usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
 # --fast runs only the jobs tagged fast (structure, generated-file parity, the quick selftests): the builder and CI tier.
 # --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only --no-renames <base>` (both paths of a rename) (default $SDLC_BASE_SHA when set, else HEAD) plus
-# untracked files: the incremental tier during a ticket. The full run, every job, stays the land gate.
+# untracked files, and the packaging job when any plugin's skill changed: the incremental tier during a ticket. The full run, every job, stays the land gate.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
 # untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py
 # picks for the paths changed since the recorded tree, and merges the results back into the record. Jobs are listed slowest first so the long ones start at once.
@@ -41,6 +41,7 @@ if [ -n "$rerun" ] && { [ "$tier" = fast ] || [ -n "$changed" ]; }; then
   echo "usage: check.sh --rerun takes no --fast or --changed; it reruns the record's own tier" >&2
   exit 2
 fi
+packaging=""
 list="$(mktemp -d "${TMPDIR:-/tmp}/sdlc-check.XXXXXX")" || exit 2
 results="$(mktemp "${TMPDIR:-/tmp}/sdlc-check-results.XXXXXX")" || exit 2
 trap 'rm -rf "$list" "$results"' EXIT
@@ -145,9 +146,12 @@ if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; 
 # an installed sdlc plugin has no repo-level scripts/ beside it, so the job is skipped there and the run says so).
 if [ -f "$root/../../scripts/check-packaging.py" ] && [ -e "$root/../../.git" ]; then
   job fast packaging python3 "$root/../../scripts/check-packaging.py"
+  packaging="$list/$(printf '%03d' "$n")"
 else
   echo "skip: packaging (no scripts/check-packaging.py beside the plugin; repository checkout only)"
 fi
+# Each skill works from its own folder (T-1289): the check's own selftest; its static part runs in the packaging job.
+if [ -f "$root/../../scripts/check_skill_independence.py" ] && [ -e "$root/../../.git" ]; then job fast skill-independence python3 "$root/../../scripts/check_skill_independence.py" selftest; fi
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then
@@ -159,6 +163,16 @@ job fast plugin-validate claude plugin validate "$root"
 if [ -n "$changed" ]; then
   python3 "$root/scripts/check_select.py" prune "$list" "$changed"
   rc=$?
+  # check_select.py maps a path outside this plugin to the jobs that name it, and no job names a skill folder. So a
+  # changed skill of any plugin, or the skill independence script or list, keeps the packaging job here (T-1289).
+  if { [ "$rc" = 0 ] || [ "$rc" = 3 ]; } && [ -n "$packaging" ] && [ ! -e "$packaging" ]; then
+    paths="$(git -C "$root/../.." -c core.quotepath=off diff --name-only --no-renames "$changed" -- && git -C "$root/../.." -c core.quotepath=off ls-files --others --exclude-standard)" || exit 2
+    if grep -qE '^(plugins/[^/]+/skills/|scripts/(check_skill_independence\.py|skill-independence\.json)$)' <<<"$paths"; then
+      printf '%s\0' packaging python3 "$root/../../scripts/check-packaging.py" >"$packaging"
+      echo "changed: packaging (a skill, or the skill independence check)"
+      rc=0
+    fi
+  fi
   [ "$rc" = 3 ] && exit 0
   [ "$rc" = 0 ] || exit "$rc"
 fi

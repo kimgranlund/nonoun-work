@@ -57,6 +57,18 @@ Read only the linked details needed for the change. Keep scope-specific instruct
 | Marketplace membership | `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`; preserve parity |
 | Current task ordering | `docs/work/ROADMAP.md`, when present; regenerate through the ticket workflow |
 
+## Skill independence
+
+A skill does its whole job from its own folder (T-1289, #656). A peer may add something, and its absence never breaks a step or silently lowers the result.
+
+1. A rule or fact the skill needs: state the short version in the skill, and name the peer for more depth without a path ("for focus order, use `ui-interaction-dev` if it is installed").
+2. Code the skill needs: ship a generated copy in the skill's own `scripts/`, from one source, marked as generated, with a check that fails when it drifts.
+3. Work a peer does better: name it as optional, and say what this skill does without it and what the result then lacks.
+4. A test that needs a peer's fixture: ship a small fixture, or move the test to the repository's own suite.
+
+`python3 scripts/check_skill_independence.py` reports every relative link, code import, plugin-root path and versioned cache path that leaves a skill; `scripts/check-packaging.py` runs it, and `check.sh --changed` runs that when any skill changes. `--run <skill>` runs one skill's own checks in place and alone in an empty folder, and compares them.
+`scripts/skill-independence.json` holds the exceptions (`units`: a plugin or a named set of skills, with a reason) and today's failures (`known`). `known` only shrinks: fix the reference and delete its line, never add one. A skill's use of its own plugin's `scripts/` or `agents/` is counted, not failed.
+
 ## Validation proportional to the change
 
 Run commands from the repository root. Select checks for the affected behavior; passing a structural validator alone does not establish runtime correctness.
@@ -67,6 +79,7 @@ Run commands from the repository root. Select checks for the affected behavior; 
 | Skill frontmatter or packaging | `python3 scripts/check-packaging.py`, available host/skill validators, and inspection of discovery routes |
 | SDLC role or execution behavior | Relevant regression checks, generated-agent parity, and a focused live run in a throwaway project |
 | Shared runner, cross-workflow behavior, or release | `bash plugins/sdlc/scripts/check.sh` and packaging checks; live evidence for changed host behavior |
+| Skill independence: a link, import or path in a skill, or a peer it uses | `python3 scripts/check_skill_independence.py`, and `--run <skill>` when its code changed ([rule](#skill-independence)) |
 | Design plugin (`plugins/design/`) | The design gate, `bash scripts/check-design.sh --changed <base>` (a release runs it whole), and packaging checks; `check.sh` selects nothing under `plugins/design/` |
 | New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
 

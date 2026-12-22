@@ -20,7 +20,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships skills for 
 - `flaky-gates` and `port-zombie-sweep` name each other; keep both here.
 - `macos-build-and-verify` is user-only (`disable-model-invocation: true` plus `allow_implicit_invocation: false` in its `agents/openai.yaml`, T-1075): it serves one project at a fixed path. Keep the dev-tools model-visible descriptions under 2,200 characters in total (`scripts/context_review.py inventory`).
 - `closed-loop-run/references/ui-feedback.md` is referenced by name from the design plugin (`dev-tools:closed-loop-run`); keep its path.
-- A link to a skill in another plugin is written by name (`context:context-fog-of-war` and the file path), never as a relative link.
+- A link to another skill, in this plugin or another, is written by name (`context:context-fog-of-war` and the file path), never as a relative link: [skill independence](../../docs/references/maintainer-guide.md#skill-independence).
 - Keep each `SKILL.md` under the size limit in `scripts/check-packaging.py`; move whole sections into `references/` instead of trimming them.
 - Do not ship `.DS_Store`, `__pycache__`, `node_modules` or dated evidence trees.
 
