@@ -31,6 +31,8 @@ For every machine-readable deliverable use `context:agent-contracts` (local `age
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
 | Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
+| Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
+| Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
 Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
 
