@@ -102,7 +102,9 @@ INSTEAD of the blind-phase Method above — same persona, same severity table, a
    - **Cross-examine** — challenge a finding's severity or premise, citing evidence from your own
      cold read or the artifact itself.
    - **Defend** — a finding of your own is challenged; restate your evidence, or concede if the
-     challenge is sound (conceding is not a failure — it is the deliberation round working).
+     challenge is sound (conceding is not a failure; it is the deliberation round working). A
+     `defend` row cites at least one of your own claim ids; to answer only peer claims, use
+     cross-examine or ideate.
    - **Ideate** — propose an angle neither phase-1 pass surfaced, now visible only because the
      finding set is in view together.
 2. **May revise your own severity — only with stated cause.** You may change a severity you
