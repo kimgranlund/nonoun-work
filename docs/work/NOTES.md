@@ -1916,3 +1916,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/gate_receipt.py:329 the unittest failure-count pattern can no longer count anything, because `UNITTEST_RED` at line 421 refuses those logs first.
 - note: the pytest, vitest, jest and playwright log formats are checked only against written samples; node:test was run live.
 - note: this attempt ran past its 25 minute budget, mostly waiting on the `fanout.py` and `lanes.py` selftests on a loaded machine.
+
+## T-1278: bug: sdlc: Protect foreign and detached worktrees during cleanup (2026-12-22)
+
+- fix-now: plugins/sdlc/scripts/wtroot.py:59 the module docstring still says `lanes.py sweep` prints an unmarked folder only when `mine()` says it is this repo's; `lanes.py` dropped that filter in this change (only `dispatch.py:1636` still calls `mine()`).
+- decide: plugins/sdlc/scripts/lanes.py:1509 by reading lines 1509 to 1518, not by a run: records are carried into the main checkout before the last look at line 1515, and a stop there drops the archive ref but not the carried records, against T-1262's "a kept lane leaves nothing there". `case_live_race` checks the carried record only for the lane stopped before the carry.
+- decide: plugins/sdlc/scripts/dispatch.py:1636 `sweep_tmp` drops the new `kept: <why>` verdicts, so `dispatch.py record` says nothing about a run folder the sweep keeps (observed: the edited folder stayed with no line).
+- decide: plugins/sdlc/scripts/dispatch.py:1667 `remove_tmp` and plugins/sdlc/scripts/reap-tmp-worktrees.sh:58 still run `git worktree remove --force --force` and then delete the folder (lines 1670 and 61) with no `scratch_block`; seen by grep, both files untouched by the diff. The plan names only `wtroot.py` sweep and its `lanes.py` caller.
+- note: plugins/sdlc/scripts/wtroot.py:304 the locked and edited reasons inside `scratch_block` and the ownerless-marker rule have no removed-once proof of their own; with them off, the unforced `git worktree remove` in `_collect` still refuses a locked or edited tree.
+- decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh refused the brief's throwaway prefix `tmp:1278-verifier-L3` and allows only `../nonoun-work.worktrees/tmp`. No worktree was made; the base scripts were exported with `git archive d5ac4b21 plugins/sdlc` into the scratch dir instead. The hook's prefix and the dispatch brief's prefix disagree.
+- note: not run here: `check.sh --changed` (the builder reports 1297 s, over the 600 s foreground cap), the full lanes shard 1/4 (only the 11 T-1278 and LAST-CHECK mutants of it ran, plus 4 verifier-made ones), and the `dispatch.py` and `fanout.py` selftest shards. Those rest on the builder's report.
