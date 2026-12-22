@@ -1,7 +1,7 @@
 :root {
   --component-button-face: var(--semantic-color-action-primary);
   --component-button-ink: var(--semantic-color-on-action-primary);
-  --ref-color-blue-700: color(srgb 0.056259019750443 0.2898559131447918 0.6450086591729008 / 1);
+  --ref-color-blue-700: color(srgb 0.0562590198 0.2898559131 0.6450086592 / 1);
   --ref-color-neutral-050: color(srgb 0.970125 0.96875 0.953125 / 1);
   --ref-color-neutral-900: color(srgb 0.11025 0.11025 0.10375 / 1);
   --ref-space-100: 4px;
