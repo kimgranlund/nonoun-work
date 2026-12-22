@@ -3,7 +3,7 @@ id: T-1283
 issue: 652
 title: "sdlc: guard the run-folder cleanup that still removes by force"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -45,3 +45,20 @@ Unsafe folders stay and are named with their reason. A finished run's own edited
 - Disposable repositories, isolated HOME and TMPDIR, stubbed gh. Never run a cleanup against the real repository or its `.wt` folder.
 - Reuse `scratch_block`; do not write a second set of rules. No global `git worktree prune`.
 - Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 68f605c198bf
+- Changed: see commits
+- Commits: 32c3792 T-1283: guard the run-folder cleanup and the record copy
+- Check: 1 reaper keeps a protected dead prefix, removes a clean one, exit 0: pass
+- Check: 2 `remove_tmp` keeps locked, used and foreign prefixes, still removes its own edited and detached t...: pass
+- Check: 3 `record` names each folder the sweep keeps, counts past the limit, silent on live and recent: pass
+- Check: 4 a lane stopped at the last check leaves the main checkout's records as they were: pass
+- Check: 5 module text corrected, checks and selftests pass: pass
+- Follow-up: fix-now: plugins/sdlc/scripts/wtroot.py:82 the Importable: list lost... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/run.sh:591 the exit cleanup of a run's own... -> notes.md
+- Follow-up: fix-now: plugins/sdlc/scripts/fanout.py:285 the help text still says the... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/run-selftest.sh:543 the fixture changed: a... -> notes.md
+- Follow-up: note: the lanes.py shards took 26 min and 11 min on a loaded host, so... -> notes.md
+- Follow-up: note: the worktree hook refused the brief's nonoun-work.wt/tmp throwaway... -> notes.md
