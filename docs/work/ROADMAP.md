@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1268 | [1268-archaeology-and-peer-comparison](https://github.com/kimgranlund/nonoun-work/issues/630) | ui-design-system: document a product older than its guide, and compare peer guides into a plan | feature | L2 | P2 | none | 🟡 claimed |
 | T-1269 | [1269-gate-receipts](https://github.com/kimgranlund/nonoun-work/issues/633) | sdlc: a green check counts once: receipts bound to the tree and the command | feature | L2 | P2 | none | 🟡 claimed |
 | T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed |
 | T-1271 | [1271-break-it-first](https://github.com/kimgranlund/nonoun-work/issues/635) | sdlc: the builder shows each new rule failing without it before the first review | feature | L2 | P2 | none | 🟡 claimed |
@@ -13,14 +12,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1273 | [1273-council-wrapper-contract](https://github.com/kimgranlund/nonoun-work/issues/637) | brand-design: find a copied council collector that rejects the judge's abstention | bug | L2 | P2 | none | 🟡 claimed |
 | T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1228 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1229 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 7
-  - T-1268 ui-design-system: document a product older than its guide, and compare peer guides into a plan (1268-archaeology-and-peer-comparison), claimed by nonoun-author 2026-12-21
+- claimed: 6
   - T-1269 sdlc: a green check counts once: receipts bound to the tree and the command (1269-gate-receipts), claimed by nonoun-author 2026-12-21
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21
   - T-1271 sdlc: the builder shows each new rule failing without it before the first review (1271-break-it-first), claimed by nonoun-author 2026-12-21
@@ -29,7 +27,7 @@ Closed: 1228 done, 31 dropped (git log or .NNNN-* folders)
   - T-1274 ui-design-system: check the packaged guide under the path it will be served from (1274-packaged-guide-check), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1228
+- done: 1229
 - dropped: 31
 
 ## Open follow-ups
@@ -80,3 +78,4 @@ Closed: 1228 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/AGENTS.md:88 asks a new browser check outside wireframe-review for a row in `inventory()`, a case in `launch()` and a stub in the gate's test; `guide-probe.mjs` has none (as `probe.mjs` has none), the new sentence at :92 says to run it by hand, and those scripts are outside the ticket's Files list. (from T-1266: ui-design-system: find a control by its visible words, and link to one exact example state (2026-12-21))
 - decide: plugins/design/skills/ui-design-system/scripts/probe.mjs:1 note: only Chromium was run here; the builder's WebKit and Firefox runs are unverified. (from T-1267: ui-design-system: prove it is the same control before comparing the guide with the product (2026-12-21))
 - decide: .sdlc/runtime/tasks/1267-matched-control-check/1267-solo-L2.md:1 note: `red-runs.txt` (main checkout run folder) has no entry for the `partSelector` rule; its red run is recorded only in the report addendum. (from T-1267: ui-design-system: prove it is the same control before comparing the guide with the product (2026-12-21))
+- decide: docs/work/1268-archaeology-and-peer-comparison/handoff.md Context asks the new references to link to what foundations, verification and conformance say; neither links to any of them. I saw no substantial repetition, and no criterion asks for the links. (from T-1268: ui-design-system: document a product older than its guide, and compare peer guides into a plan (2026-12-21))

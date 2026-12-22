@@ -1847,3 +1847,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/design/skills/ui-design-system/scripts/probe.mjs:1 note: only Chromium was run here; the builder's WebKit and Firefox runs are unverified.
 - decide: .sdlc/runtime/tasks/1267-matched-control-check/1267-solo-L2.md:1 note: `red-runs.txt` (main checkout run folder) has no entry for the `partSelector` rule; its red run is recorded only in the report addendum.
+
+## T-1268: ui-design-system: document a product older than its guide, and compare peer guides into a plan (2026-12-21)
+
+- note: scripts/check-packaging.py:184 does not catch a broken reference link inside a design skill: it exited 0 on a scratch copy with the SKILL.md archaeology route pointed at a missing file.
+- decide: docs/work/1268-archaeology-and-peer-comparison/handoff.md Context asks the new references to link to what foundations, verification and conformance say; neither links to any of them. I saw no substantial repetition, and no criterion asks for the links.
+- note: plugins/design/skills/ui-design-system/references/comparison.md:71 F6 cites only a peer observation, while the recipe at line 10 says to cite the target's own evidence for each finding.
+- note: the verifier brief names the throwaway prefix nonoun-work.wt/tmp, but block-stray-worktree.sh only allows nonoun-work.worktrees/tmp; the controls ran on a scratch copy instead.
