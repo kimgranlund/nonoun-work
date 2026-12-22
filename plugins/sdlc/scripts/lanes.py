@@ -374,6 +374,8 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
   land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none
+  gate_receipts: off        the land gate always runs; default on: a green receipt of the same command on the merged tree
+                            stands in for it (gate_receipt.py, T-1269)
   factory: <name>         the mailbox receiver ready sends to; default factory (T-0590)
   lane_landing: local       finish lands into main locally although main tracks an upstream, so open commits the claim
                             and the record in main; default: a PR repo when main tracks an upstream (T-0609, T-0804)
@@ -397,6 +399,7 @@ import wtroot  # same scripts/ dir: the worktree root, owner markers and the cra
 import plugin_min  # same scripts/ dir: the repo's minimum plugin version (T-0593)
 import roots  # same scripts/ dir: the work-root record prefixes (T-0626)
 import shards  # same scripts/ dir: the selftest cases as check.sh shard jobs (T-0860)
+import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
 
 Path = pathlib.Path
 RECORD = '.lane.json'
@@ -2111,7 +2114,10 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
             if why:
                 drop()
                 return stop('land', f'merging {b} into {into} failed: {why}')
-        if gate:
+        got = gate_receipt.reuse(scratch, [gate]) if gate else None
+        if got:  # REUSE-FINISH
+            say(f"land: gate reused: {gate} (receipt {got['receipt']}, log {got['log']})")
+        elif gate:
             cmd = ['bash', '-c', gate]
             try:
                 slots = int(os.environ.get('SDLC_GATE_SLOTS') or 1)
@@ -5843,6 +5849,29 @@ def case_status(script, base):
     return fails
 
 
+def case_finish_receipt(script, base):
+    """T-1269: the land gate of finish --no-ticket is reused when the lane ran it green with a receipt on the tree the merge
+    gives, and runs when main moved since or .sdlc/config says gate_receipts: off."""
+    fails = []
+    for label, moved, off, want in (('same', False, False, 1), ('moved', True, False, 2), ('off', False, True, 2)):
+        t = Fixture(base, script, f'fin-receipt-{label}')
+        count = t.dir / 'count'
+        gate = f'echo ran | tee -a {shlex.quote(str(count))}'
+        t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
+                                 '.sdlc/config': f'land_gate: {gate}\n' + ('gate_receipts: off\n' if off else '')})
+        leaf, tree, _ = t.open('live', None, '--kind', 'integration')
+        t.work(tree, {'live.txt': 'live\n'})
+        subprocess.run([sys.executable, str(HERE / 'gate_lock.py'), 'run', '--slots', '0', '--receipt', '--', 'bash', '-c', gate],
+                       cwd=str(tree), capture_output=True, text=True, timeout=60)
+        if moved:
+            t.commit('main moved', {'other.txt': 'x\n'})
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        n = len(count.read_text().splitlines())
+        if rc or n != want or ('land: gate reused: ' in o) != (want == 1):
+            fails.append(f'finish receipt {label}: want exit 0 and {want} gate run(s), got {rc} and {n}: {o}')
+    return fails
+
+
 def case_finish_chain_skip(script, base):
     """T-1004: a chain task whose step 2 has no verifier result but a `## Skipped` verifier entry for step 2 finishes,
     as tickets.py close lets it close; the verdict line names the skipped step. Without the entry it stops at verdict."""
@@ -6437,6 +6466,8 @@ MUTANTS = (
     ('SKIPS-MOVE', "lines += move_main_skips(top, rootp, tree, [t for t in ids if LOCAL_ID.fullmatch(t)])" + '  # SKIPS-MOVE',
      'pass  # SKIPS-MOVE', case_open_skips, 'open skips: main still lists',
      'without the move open leaves the untracked skips.md that steps.py lane wrote in main (T-1015)'),
+    ('REUSE-FINISH', 'if got:' + '  # REUSE-FINISH', 'if False:  # REUSE-FINISH', case_finish_receipt, 'finish receipt same: want exit 0',
+     'ignoring the receipt runs the land gate again on the tested tree (T-1269)'),
     ('CHAIN-SKIP', "vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']"
      + '  # CHAIN-SKIP', 'vskips = []  # CHAIN-SKIP', case_finish_chain_skip, 'finish chain skip: want exit 0',
      'passing [] as the skip entries stops finish at verdict on a step that close lets through (T-1004)'),
@@ -7031,7 +7062,7 @@ def selftest(spec=None, listing=False):
         ts = f'@{int(time.time() - 3 * 86400)} +0000'
         os.environ.update(GIT_CONFIG_GLOBAL=str(base / 'gitconfig'), GIT_CONFIG_NOSYSTEM='1', XDG_CONFIG_HOME=str(base / 'xdg'), GIT_AUTHOR_NAME='lanes selftest',
                           GIT_AUTHOR_EMAIL='lanes@selftest', GIT_COMMITTER_NAME='lanes selftest', GIT_COMMITTER_EMAIL='lanes@selftest',
-                          GIT_AUTHOR_DATE=ts, GIT_COMMITTER_DATE=ts, PATH=f'{base / "bin"}{os.pathsep}{os.environ.get("PATH", "")}',
+                          GIT_AUTHOR_DATE=ts, GIT_COMMITTER_DATE=ts, SDLC_GATE_DIR=str(base / 'gate-state'), PATH=f'{base / "bin"}{os.pathsep}{os.environ.get("PATH", "")}',
                           PYTHONPATH=os.pathsep.join(x for x in (str(HERE), os.environ.get('PYTHONPATH')) if x))
         old_cwd = os.getcwd()
         try:
@@ -7254,6 +7285,8 @@ def run_selftest(script, src, base, cases):
         need('who', case_who(script, base), 'none with no live claude factory receiver, factory with one (T-0821)')
         need('overlap', case_overlap(script, base),
              'list --overlap names each lane touching a path, committed or uncommitted, and not one that does not (T-0821)')
+        need('finish receipt', case_finish_receipt(script, base),
+             'a green receipt on the merged tree stands in for the land gate; a moved main or gate_receipts: off runs it (T-1269)')
         need('finish no ticket', case_finish_no_ticket(script, base),
              'finish --no-ticket lands a ticketless lane behind the gate, refuses a hash_bound path and a ticket lane (T-0821)')
         need('finish no ticket stray root', case_finish_no_ticket_stray(script, base),
