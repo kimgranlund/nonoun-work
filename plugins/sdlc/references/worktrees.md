@@ -143,6 +143,12 @@ Optional personal fallback, for projects that say nothing: paste the same three 
 
 `sweep --apply` checks all of it again right before each removal and uses `git worktree remove` without force. The branch stays. `--apply --delete-branches` also deletes the local branch, only after its tree went and only while it is at the checked tip, unprotected and unused; an archive ref keeps the commit. Remote branches are never touched, and there is no global prune.
 
+The checkout itself must match its record too (T-1278). `sweep`, `close` and `finish` keep a tree whose HEAD is detached, that is on another branch or off the branch tip, that is registered elsewhere or to another repository, or whose lane record changed during the command or names another path. The line starts `kept <lane>:` and says which. `--force` and `--discard` do not pass this check, because they archive the lane's branch and not the commit that tree is at. Put the work on a branch, run `git switch <lane branch>` in the tree, and close again.
+
+A path claim (`lanes.py claim`) means someone still works in the lane, so an unattended `sweep` keeps the lane, however old the claim is, and never releases it. Naming the lane is the authority to drop it: `close` and `finish` release its claims after the tree is gone, and `lanes.py claim --release <lane>` releases them alone.
+
+`sweep` also collects the leftover scratch folders of this repository's dead runs, never another repository's. It keeps, with its reason, a folder that holds a checkout this repository does not register, or one that is locked, in use, at a commit no ref holds, or holding a file no commit has. The scratch of a deleted repository is left to the system's temp cleanup.
+
 `close` and `finish` stop at the same two checks for local data and use: an ignored file that only the lane holds, and a process in the tree. They name the file or pid and remove nothing; `finish` stops before it commits or merges. Move the file or end the process, or pass `--force` to remove the lane anyway. Run records, caches, `lane_disposable:` matches and files written by `lane_setup:` or a land gate do not count until someone edits them.
 
 A dry run over a disposable repository with a finished lane, an active lane, a locked Codex lane and a host checkout of each agent (temporary paths shortened):

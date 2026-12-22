@@ -1,6 +1,6 @@
 """Offline regression tests for the Codex council. Live model calls are replaced by a local stub."""
 
-from contextlib import nullcontext, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 import hashlib
 import io
 import json
@@ -778,6 +778,40 @@ class Host(unittest.TestCase):
         self.assertEqual(json.loads((self.root / "chair/retry.request").read_text()), ["s02"])
         self.assertIn("Slots UNMEASURED: scale", (self.root / "chair.md").read_text(encoding="utf-8"))
 
+    def test_chair_stderr_is_counted_and_never_printed(self):
+        os.environ["CHAIR_STDERR"] = CHAIR_NOISE
+        process = self.runner("deliberate")
+        out, err = process.communicate(json.dumps(self.packet).encode(), timeout=30)
+        self.assertEqual(process.returncode, 0, err)
+        lines = out.decode().splitlines()
+        verified = lines.index("Verified slots 2, retries 1, UNMEASURED 1")
+        self.assertEqual(lines[verified + 1:], ["Chair stderr: 2 lines (1 sandbox violation), "
+                                                "see chair.err; it does not change the result"])
+        for stream in (out, err):
+            self.assertNotIn(b"canary", stream)
+            self.assertNotIn(b"codex_sandboxing", stream)
+
+    def test_quiet_chair_prints_no_stderr_line(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            run(self.packet, self.root, self.root)
+        self.assertEqual((self.root / "chair.err").read_bytes(), b"")
+        self.assertIn("Verified slots", out.getvalue())
+        self.assertNotIn("Chair stderr", out.getvalue())
+
+    def test_failed_chair_names_its_stderr_file(self):
+        os.environ["CHAIR_STDERR"] = "canary /private/elsewhere/prompt\n"
+        self.scenario = "chair-exit-code"
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            with self.assertRaisesRegex(ValueError, "phase two UNMEASURED"):
+                run(self.packet, self.root, self.root)
+        self.assertEqual([s for s in out.getvalue().splitlines() if s.startswith("Chair stderr")],
+                         [f"Chair stderr: 1 line (0 sandbox violations), see {name}.err"
+                          for name in ("chair", "replacement")])
+        self.assertIn("chair failed: Chair failed or skipped dispatch", err.getvalue())
+        self.assertNotIn("canary", out.getvalue() + err.getvalue())
+
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
         report = (self.root / "chair.md").read_text(encoding="utf-8")
@@ -826,6 +860,11 @@ class Host(unittest.TestCase):
                 self.assertFalse((dest / "chair.md").exists())
                 for attempt in ("chair", "replacement"):
                     self.assertTrue((dest / attempt / "chair.md").is_file())
+
+
+CHAIR_NOISE = ("WARN codex_sandboxing::violation: recorded sandbox violation: resource=filesystem "
+               "backend=seatbelt reason=operation_not_permitted path=unknown\n\n"
+               "canary /private/elsewhere/prompt\n")
 
 
 def abstention(reason):
@@ -877,6 +916,7 @@ def stub(args):
     if scenario == "hang":
         hang()
     if mode == "workspace-write":
+        sys.stderr.write(os.environ.get("CHAIR_STDERR", ""))
         if scenario == "plant-reply":
             plant("start.reply")
             panel("start")

@@ -1550,6 +1550,33 @@
    "request": "Compare three implementations of the select component."
   },
   {
+   "id": "design.ui-iconographer.p1",
+   "set": "positive",
+   "skill": "design:ui-iconographer",
+   "expected": [
+    "design:ui-iconographer"
+   ],
+   "request": "Our 18 px rail icons look heavier than the 16 px toolbar icons even though their SVG strokes match. Diagnose the difference and proof the fitted drawings."
+  },
+  {
+   "id": "design.ui-iconographer.p2",
+   "set": "positive",
+   "skill": "design:ui-iconographer",
+   "expected": [
+    "design:ui-iconographer"
+   ],
+   "request": "Draw return and reroute symbols to match our SVG icon family and show me their control points."
+  },
+  {
+   "id": "design.ui-iconographer.n1",
+   "set": "near-miss",
+   "skill": "design:ui-iconographer",
+   "expected": [
+    "design:ui-interaction-dev"
+   ],
+   "request": "Focus escapes the menu that opens from this icon button. Fix the focus trapping."
+  },
+  {
    "id": "design.ui-style-frames.p1",
    "set": "positive",
    "skill": "design:ui-style-frames",

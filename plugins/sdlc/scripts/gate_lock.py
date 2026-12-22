@@ -851,7 +851,7 @@ def drain_group(pgid, child=None):
 def write_receipt(receipt, d):
     """receipt is None or a gate_receipt.Receipt, which adds the tree, command, folder, host, finish time and log."""
     if receipt is not None:
-        receipt.write(d)
+        receipt.write(dict(d, load=host_load()))
 
 
 def validate_grant(root, gid):

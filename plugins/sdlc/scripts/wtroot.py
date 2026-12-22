@@ -53,13 +53,17 @@ only text.
 Owner marker. Each run folder holds .owner.json: pid, started (epoch seconds), started_at, role, ticket, and an
 optional running path (a *.running marker). An owner is live while its pid runs or its running file exists.
 
-Sweep. For each folder directly under <root>/tmp (and each legacy root's tmp), and under every repo's scratch dir (<system temp dir>/sdlc/*,
-so a throwaway repo's scratch is swept too; an emptied scratch dir of a repo goes with --apply): no .owner.json prints
+Sweep. For each folder directly under <root>/tmp (and each legacy root's tmp), and under this repo's own scratch dir
+(scratch_roots, keyed from the common git dir, T-1278; another repo's scratch, or a deleted one's, is never read, and an
+emptied scratch dir goes with --apply): no .owner.json prints
 `unmarked: <path>` and is never deleted (legacy or hand-made); a live owner prints `kept <path>: owner live`; a dead
 owner younger than the limit (default 2 hours, lanes.py passes lane_min_age_hours) prints `kept <path>: recent`;
-else `would remove <path>` (dry run) or, with --apply, its registered worktrees are removed with git worktree remove
---force, the folder is deleted, and it prints `removed <path>`. No git worktree prune runs: another tree's registration is
-not this sweep's to drop (T-1254). An unmarked run.sh prefix (<role>-<pid>) is left to
+a marker that names no owner, or a folder scratch_block protects, prints `kept <path>: <why>` (T-1278);
+else `would remove <path>` (dry run) or, with --apply, its registered worktrees are removed with an unforced git worktree
+remove, each after one more scratch_block, the folder is deleted, and it prints `removed <path>`. scratch_block keeps the
+folder of a checkout this repo does not register (a clone or another repo's worktree) and of a registered one that is
+locked, in use, at a commit no ref holds, or holds a file no commit has. No git worktree prune runs: another tree's
+registration is not this sweep's to drop (T-1254). An unmarked run.sh prefix (<role>-<pid>) is left to
 reap-tmp-worktrees.sh and not listed. lanes.py sweep and dispatch.py record call sweep() and print an unmarked folder only
 when mine() says it sits under this repo's scratch dir or tmp roots (T-0764); lanes.py sweep prints several as one line.
 
@@ -72,7 +76,7 @@ host_dirs, lane_record; T-0750). owner_tree(kind, ticket, cwd) returns the first
 with the note naming a script that disagrees today. The rule table is in docs/references/sdlc-internals.md.
 
 Importable: main_top, bare_parent, default_root, root, legacy_roots, RESERVED, is_legacy, host_owned, tmp_root, tmp_roots,
-scratch_root, scratch_dir, mine, cache_root, evidence_dir, mark, owner, live, sweep, OWNERS, owner_trees, owner_rule, owner_tree,
+scratch_root, scratch_roots, scratch_dir, scratch_block, mine, cache_root, evidence_dir, mark, owner, live, sweep, OWNERS, owner_trees, owner_rule, owner_tree,
 lanes_root, destination, path_blocked, host_dirs, lane_record.
 """
 import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
@@ -273,16 +277,113 @@ def _under(p, d):
     return p == d or p.startswith(d.rstrip(os.sep) + os.sep)
 
 
+def _common(cwd):
+    """The physical common git dir of the repository holding cwd, or ''."""
+    cwd = os.path.abspath(str(cwd))
+    common = _git(cwd, 'rev-parse', '--git-common-dir')
+    return os.path.realpath(os.path.join(cwd, common)) if common else ''
+
+
+def _registered(cwd):
+    """[{path, head, locked}] for each worktree git registers in the repository holding cwd; [] when git cannot say."""
+    trees = []
+    for line in _git(cwd, 'worktree', 'list', '--porcelain').splitlines():
+        if line.startswith('worktree '):
+            trees.append(dict(path=line[9:], head='', locked=None))
+        elif line.startswith('HEAD '):
+            trees[-1]['head'] = line[5:]
+        elif line == 'locked' or line.startswith('locked '):
+            trees[-1]['locked'] = line[7:]
+    return trees
+
+
+def scratch_roots(cwd='.'):
+    """The scratch dirs of the repository holding cwd, none of any other (T-1278): one, except where git names no primary
+    checkout (a bare clone, a separate git dir) and repo_key is per checkout, so there one per registered checkout."""
+    common = _common(cwd)
+    if not common:
+        return []
+    roots = [scratch_root(cwd)]
+    if os.path.basename(common) != '.git':
+        roots += [scratch_root(t['path']) for t in _registered(cwd) if os.path.isdir(t['path']) and _common(t['path']) == common]
+    return [r for r in dict.fromkeys(roots) if not r.is_symlink()]
+
+
+def scratch_block(d, top):
+    """(why, trees): why run folder d must stay, or None, and the trees under d that the repository at top registers
+    (T-1278). A checkout under d that top does not register may be another repository's, so it keeps d; a registered one
+    keeps d while it is locked, in use, at a commit no ref holds, or holds a file no commit has."""
+    regs = _registered(top)
+    if not regs:
+        return 'cannot list the worktrees of this repository', []
+    trees = [t for t in regs if _under(t['path'], d)]
+    own = {os.path.realpath(t['path']) for t in trees}
+
+    def unread(e):
+        raise e
+    try:
+        for here, dirs, files in os.walk(str(d), onerror=unread):
+            if '.git' in dirs + files or ('HEAD' in files and 'objects' in dirs):
+                if os.path.realpath(here) not in own:  # FOREIGN-CHECKOUT
+                    return '%s is a checkout this repository does not register' % here, trees
+            dirs[:] = [x for x in dirs if x != '.git']
+    except OSError as e:
+        return 'cannot read %s' % (e.filename or d), trees
+    if not trees:
+        return None, []
+    import lanes  # same scripts/ dir; local because lanes imports this module
+    for t in trees:
+        p = t['path']
+        if t['locked'] is not None:
+            return '%s is locked: %s' % (p, t['locked'] or 'no reason'), trees
+        if not _git(top, 'for-each-ref', '--count=1', '--contains', t['head']):
+            return '%s is at %s, which no ref holds' % (p, t['head'][:12] or 'no commit'), trees
+        if not os.path.lexists(p):
+            continue  # a registration whose folder is gone
+        if _common(p) != _common(top) or _top(p) != os.path.realpath(p):
+            return '%s is not the checkout this repository registered there' % p, trees
+        r = subprocess.run(['git', '-C', p, 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching'],
+                           capture_output=True, text=True)
+        if r.returncode:
+            return 'cannot read the status of %s' % p, trees
+        for e in filter(None, r.stdout.split('\0')):
+            if e[:2] != '!!' or not (e.endswith('.pyc') or any(x in lanes.DISPOSABLE for x in e[3:].split('/'))):
+                return '%s holds %s, which is in no commit' % (p, e[3:]), trees
+    pid = lanes.in_use(d) or lanes.cwd_user(d)
+    if pid:
+        return 'cannot tell whether a process uses it' if pid == '?' else 'in use by pid %s' % pid, trees
+    return None, trees
+
+
+def _collect(d, rec, top):
+    """Remove run folder d of the dead owner rec and return its verdict. Each registered tree goes by an unforced git
+    worktree remove, the folder only once no checkout is left in it, and scratch_block runs again before every removal."""
+    while True:
+        if owner(d) != rec or live(rec):
+            return 'kept: its owner changed'
+        why, trees = scratch_block(d, top)
+        if why:
+            return 'kept: ' + why
+        if not trees:
+            break
+        r = subprocess.run(['git', '-C', str(top), 'worktree', 'remove', trees[0]['path']], capture_output=True, text=True)
+        if r.returncode:
+            return 'kept: git keeps %s: %s' % (trees[0]['path'], ((r.stderr or r.stdout).strip().splitlines() or ['no reason'])[-1])
+    shutil.rmtree(d, ignore_errors=True)
+    return 'failed' if d.exists() else 'removed'
+
+
 def sweep(cwd='.', hours=None, apply=False, now=None, parents=None):
-    """[(verdict, path)] for each folder directly under each tmp root and scratch dir; verdict is one of unmarked, live,
-    recent, would remove, removed, failed. Only a dead owner past the limit is removed, and only with apply."""
+    """[(verdict, path)] for each folder directly under each tmp root and scratch dir of this repository; verdict is one of
+    unmarked, live, recent, would remove, removed, failed, or `kept: <why>`. Only a dead owner past the limit is removed,
+    only with apply, and never with a checkout scratch_block protects."""
     hours = SWEEP_HOURS if hours is None else float(hours)
     now = time.time() if now is None else now
-    top = main_top(cwd)
-    if parents is None:  # this repo's tmp dirs (legacy ones too), and every repo's scratch dir (it outlives the repo)
-        base = scratch_root(cwd).parent
-        keys = sorted(k for k in base.iterdir() if k.is_dir() and not k.is_symlink()) if base.is_dir() else []
-        parents = tmp_roots(cwd) + keys
+    if not _common(cwd):
+        return []  # no repository, so nothing here is known to be its own
+    top = main_top(cwd) or os.path.abspath(str(cwd))
+    scratch = scratch_roots(cwd)  # OWN-SCRATCH
+    parents = tmp_roots(cwd) + scratch if parents is None else parents  # this repo's tmp dirs, legacy ones too
     out = []
     for parent in parents:
         if not Path(parent).is_dir():
@@ -294,29 +395,22 @@ def sweep(cwd='.', hours=None, apply=False, now=None, parents=None):
             if rec is None and RUNNER.match(d.name):
                 continue  # a run.sh prefix <role>-<pid>: reap-tmp-worktrees.sh owns it
             if rec is None:
-                out.append(('unmarked', str(d)))
+                verdict = 'unmarked'
+            elif not (isinstance(rec.get('started'), (int, float)) and (rec.get('pid') or isinstance(rec.get('running'), str))):
+                verdict = 'kept: its %s names no owner' % MARKER
             elif live(rec):
-                out.append(('live', str(d)))
-            elif now - float(rec.get('started') or 0) < hours * 3600:
-                out.append(('recent', str(d)))
-            elif not apply:
-                out.append(('would remove', str(d)))
+                verdict = 'live'
+            elif now - rec['started'] < hours * 3600:
+                verdict = 'recent'
+            elif apply:
+                verdict = _collect(d, rec, top)
             else:
-                ok = True
-                if top:
-                    for line in _git(top, 'worktree', 'list', '--porcelain').splitlines():
-                        if line.startswith('worktree ') and _under(line[9:], d):
-                            ok = subprocess.run(['git', '-C', top, 'worktree', 'remove', '--force', '--force', line[9:]],
-                                                capture_output=True).returncode == 0 and ok
-                shutil.rmtree(d, ignore_errors=True)
-                if top:  # drop only this folder's own registrations, never a global prune (T-1254)
-                    for line in _git(top, 'worktree', 'list', '--porcelain').splitlines():
-                        if line.startswith('worktree ') and _under(line[9:], d):
-                            _git(top, 'worktree', 'remove', '--force', '--force', line[9:])
-                out.append(('removed' if ok and not d.exists() else 'failed', str(d)))
-        if apply and Path(parent).parent == scratch_root(cwd).parent:
+                why = scratch_block(d, top)[0]
+                verdict = 'kept: ' + why if why else 'would remove'
+            out.append((verdict, str(d)))
+        if apply and Path(parent) in scratch:
             try:
-                Path(parent).rmdir()  # an emptied scratch dir of a repo
+                Path(parent).rmdir()  # this repo's emptied scratch dir
             except OSError:
                 pass
     return out
@@ -331,7 +425,7 @@ def mine(path, cwd='.'):
 def lines(res):
     word = {'unmarked': 'unmarked: %s', 'live': 'kept %s: owner live', 'recent': 'kept %s: recent',
             'would remove': 'would remove %s', 'removed': 'removed %s', 'failed': 'could not remove %s'}
-    return [word[v] % p for v, p in res]
+    return [word[v] % p if v in word else 'kept %s: %s' % (p, v[len('kept: '):]) for v, p in res]
 
 
 # Owner trees (T-0749): which checkout owns each kind of sdlc state while a ticket is in flight, derived from what the
@@ -475,8 +569,85 @@ def owner_tree(kind, ticket=None, cwd='.'):
     return next((trees[t] for t in owner_rule(kind)['trees'] if trees[t] is not None), None)
 
 
+def sweep_owner_cases(base, expect, g):
+    """T-1278: the crash sweep of repo A, by this module and by lanes.py, beside a repo B with the same system temp dir.
+    Each control takes one guard away on fresh repos and must lose what the guard keeps."""
+    dead, me = 2147483646, globals()
+    saved = tempfile.tempdir, {k: me[k] for k in ('scratch_roots', 'scratch_block')}
+
+    def fixture(n):
+        box = base / n
+        (box / 'tmp').mkdir(parents=True)
+        tempfile.tempdir = str(box / 'tmp')
+        for r in ('a', 'b'):
+            (box / r).mkdir()
+            g(box / r, 'init', '-q', '-b', 'main')
+            (box / r / 'README').write_text('r\n')
+            g(box / r, 'add', 'README')
+            g(box / r, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'init')
+        a, b = scratch_root(box / 'a'), scratch_root(box / 'b')
+        if pid_alive(dead) or a == b or not all(_under(x, box) for x in (a, b)):
+            raise RuntimeError('the sweep fixture is not isolated: %s, %s' % (a, b))
+        for d in [a / x for x in ('empty', 'clean', 'locked', 'edited', 'commit', 'foreign')] + [b / 'expired', b / 'plain']:
+            mark(d, dead, now=1)
+        for r, d, lock in (('a', a / 'clean', []), ('a', a / 'locked', ['--lock']), ('a', a / 'edited', []), ('a', a / 'commit', []),
+                           ('b', a / 'foreign', []), ('b', b / 'expired', ['--lock'])):
+            g(box / r, 'worktree', 'add', '-q', '--detach', *lock, str(d / 'w'), 'HEAD')
+        for d in (a / 'edited', b / 'expired'):
+            (d / 'w' / 'README').write_text('edited\n')
+        g(a / 'commit' / 'w', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'only here')
+        (a / 'anon').mkdir()
+        (a / 'anon' / MARKER).write_text('{}')
+        return box, a, b
+
+    def b_state(box, b):
+        f = b / 'expired' / 'w' / 'README'
+        return _registered(box / 'b'), f.is_file() and f.read_bytes()
+
+    def gone(*dirs):
+        return sorted(d.name for d in dirs if not d.exists())
+    keep = ('locked', 'edited', 'commit', 'foreign', 'anon')
+    try:
+        for how in ('wtroot', 'lanes'):
+            box, a, b = fixture('sweep-' + how)
+            was = b_state(box, b)
+            dry = dict((Path(p).name, v) for v, p in sweep(box / 'a'))
+            expect('sweep of A (%s): the preview would remove only its empty and clean folders, and says why each other stays '
+                   '(got %s)' % (how, dry), sorted(k for k, v in dry.items() if v == 'would remove') == ['clean', 'empty']
+                   and sorted(k for k, v in dry.items() if v.startswith('kept: ')) == sorted(keep) and len(dry) == 7)
+            if how == 'wtroot':
+                said = '\n'.join(lines(sweep(box / 'a', apply=True)))
+            else:
+                r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'lanes.py'), 'sweep', '--apply'], cwd=str(box / 'a'),
+                                   capture_output=True, text=True, env=dict(os.environ, TMPDIR=str(box / 'tmp')))
+                said = r.stdout + r.stderr
+            expect('sweep of A (%s): B keeps its registrations, its lock, its edited bytes and its plain folder' % how,
+                   b_state(box, b) == was and was[1] == b'edited\n' and any(t['locked'] is not None for t in was[0])
+                   and (b / 'plain').is_dir() and 'expired' not in said)
+            expect('sweep of A (%s): its expired empty folder and clean checkout go, with the registration' % how,
+                   gone(a / 'empty', a / 'clean') == ['clean', 'empty'] and not any('clean' in t['path'] for t in _registered(box / 'a')))
+            expect('sweep of A (%s): a locked, an edited, an unreferenced and a foreign checkout and an ownerless folder under '
+                   "A's own key stay, each named%s" % (how, '' if all('kept %s: ' % (a / k) in said for k in keep) else ': ' + said), not gone(*(a / k for k in keep)) and len(_registered(box / 'a')) == 4
+                   and all('kept %s: ' % (a / k) in said for k in keep))
+        every = lambda cwd='.': sorted(scratch_root(cwd).parent.iterdir())  # noqa: E731
+        none = lambda d, top: (None, [t for t in _registered(top) if _under(t['path'], d)])  # noqa: E731
+        for label, off, lost in (('the own-repo scope', {'scratch_roots': every}, ['plain']),
+                                 ('the checkout guard', {'scratch_block': none}, ['commit', 'foreign']),
+                                 ('either guard', {'scratch_roots': every, 'scratch_block': none}, ['commit', 'expired', 'foreign', 'plain'])):
+            box, a, b = fixture('control-' + label.replace(' ', '-'))
+            me.update(off)
+            sweep(box / 'a', apply=True)
+            me.update(saved[1])
+            got = gone(*(a / k for k in keep), b / 'expired', b / 'plain')
+            expect('control: without %s the sweep of A loses %s (got %s)' % (label, ', '.join(lost), got), got == lost)
+    finally:
+        tempfile.tempdir = saved[0]
+        me.update(saved[1])
+
+
 def owner_selftest():
-    """One case per OWNERS kind across primary, integration and lane trees in a throwaway repo, then the fallbacks."""
+    """One case per OWNERS kind across primary, integration and lane trees in a throwaway repo, then the fallbacks, then
+    the crash sweep beside another repository (sweep_owner_cases)."""
     fails = []
 
     def expect(label, ok):
@@ -557,6 +728,7 @@ def owner_selftest():
             expect('an unknown kind raises ValueError', False)
         except ValueError:
             expect('an unknown kind raises ValueError', True)
+        sweep_owner_cases(base, expect, g)
     print('wtroot.py owner-selftest: %s' % ('FAIL' if fails else 'ok'))
     return 1 if fails else 0
 

@@ -1903,3 +1903,31 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/brand-design/AGENTS.md:15` the new bullet has a blank line before it, which splits it from the list above; cosmetic.
 - note: `hooks/block-stray-worktree.sh` (sdlc 1.12.1) refused the brief's throwaway prefix `nonoun-work.wt/tmp/1277-verifier-L1` because it expects `nonoun-work.worktrees/tmp`; the rule-removed run used a copy in the brief's scratch dir instead, and no worktree was made.
+
+## T-1280: bug: design: Hide the Compare caret when its select is hidden (2026-12-22)
+
+- decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only selects follow the source's visibility, so a hidden mirrored range, number or checkbox still shows its label, and a select inside a hidden wrapper still shows too (read from the code, not run; outside the ticket's select-and-caret goal).
+- note: plugins/design/skills/explore-variants/assets/feedback.js:457 a class-based `display: none` on the select has no check in `check.mjs`; the probe saw it hide, and show again when the class was removed, in both engines.
+- note: plugins/design/skills/explore-variants/SKILL.md:106 the edited line was joined to 228 characters, longer than the wrapped lines around it.
+
+## T-1270: sdlc: rerun only the failed test alone, and record it as flaky on the receipt (2026-12-22)
+
+- decide: 1270-factory-fix.md gives the red run of the unittest rule by reference to the selftest and does not quote it.
+- note: plugins/sdlc/scripts/gate_receipt.py:329 the unittest failure-count pattern can no longer count anything, because `UNITTEST_RED` at line 421 refuses those logs first.
+- note: the pytest, vitest, jest and playwright log formats are checked only against written samples; node:test was run live.
+- note: this attempt ran past its 25 minute budget, mostly waiting on the `fanout.py` and `lanes.py` selftests on a loaded machine.
+
+## T-1278: bug: sdlc: Protect foreign and detached worktrees during cleanup (2026-12-22)
+
+- fix-now: plugins/sdlc/scripts/wtroot.py:59 the module docstring still says `lanes.py sweep` prints an unmarked folder only when `mine()` says it is this repo's; `lanes.py` dropped that filter in this change (only `dispatch.py:1636` still calls `mine()`).
+- decide: plugins/sdlc/scripts/lanes.py:1509 by reading lines 1509 to 1518, not by a run: records are carried into the main checkout before the last look at line 1515, and a stop there drops the archive ref but not the carried records, against T-1262's "a kept lane leaves nothing there". `case_live_race` checks the carried record only for the lane stopped before the carry.
+- decide: plugins/sdlc/scripts/dispatch.py:1636 `sweep_tmp` drops the new `kept: <why>` verdicts, so `dispatch.py record` says nothing about a run folder the sweep keeps (observed: the edited folder stayed with no line).
+- decide: plugins/sdlc/scripts/dispatch.py:1667 `remove_tmp` and plugins/sdlc/scripts/reap-tmp-worktrees.sh:58 still run `git worktree remove --force --force` and then delete the folder (lines 1670 and 61) with no `scratch_block`; seen by grep, both files untouched by the diff. The plan names only `wtroot.py` sweep and its `lanes.py` caller.
+- note: plugins/sdlc/scripts/wtroot.py:304 the locked and edited reasons inside `scratch_block` and the ownerless-marker rule have no removed-once proof of their own; with them off, the unforced `git worktree remove` in `_collect` still refuses a locked or edited tree.
+- decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh refused the brief's throwaway prefix `tmp:1278-verifier-L3` and allows only `../nonoun-work.worktrees/tmp`. No worktree was made; the base scripts were exported with `git archive d5ac4b21 plugins/sdlc` into the scratch dir instead. The hook's prefix and the dispatch brief's prefix disagree.
+- note: not run here: `check.sh --changed` (the builder reports 1297 s, over the 600 s foreground cap), the full lanes shard 1/4 (only the 11 T-1278 and LAST-CHECK mutants of it ran, plus 4 verifier-made ones), and the `dispatch.py` and `fanout.py` selftest shards. Those rest on the builder's report.
+
+## T-1285: brand-design: say when the Codex Chair logged a warning, apart from the verified result (2026-12-22)
+
+- note: plugins/brand-design/scripts/council_codex.py:514 the violation count matches the log target `codex_sandboxing::violation` from the ticket; no live Codex run checked it, as the ticket's constraints require.
+- note: the block-stray-worktree hook refused the throwaway worktree prefix named in the brief (it expects `nonoun-work.worktrees/tmp`), so the negative controls ran in a scratch copy of the plugin instead of a worktree.

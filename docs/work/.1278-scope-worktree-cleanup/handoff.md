@@ -3,14 +3,12 @@ id: T-1278
 issue: 647
 title: "bug: sdlc: Protect foreign and detached worktrees during cleanup"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-22
 claimed_by: nonoun-author 2026-12-22
-branch: lane/T-1278-t1278
-worktree: ../nonoun-work.wt/T-1278-t1278
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 budget_usd: 60
 ---
@@ -52,3 +50,19 @@ Run from the repo root. Each regression must fail with its corresponding guard r
 3. **L2 · Prove both outcomes.** Add the fixtures above to the existing ownership and close/claims cases. Assert disk, Git and claim state as well as exit status. Document keep reasons and explicit close versus automatic claim handling in the worktree reference.
 
 Use only disposable local repositories, isolated scratch storage and stubbed services. Never run the destructive reproductions against a real project.
+
+## Outcome
+
+2026-12-22 · lane: full L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: d5ac4b2104ab
+- Changed: see commits
+- Commits: e952ccd T-1278: one skip record, lane solo; 4743c0d T-1278: cleanup keeps foreign, detached, mismatched and claimed worktrees; 22d5177 T-1278: record lane T-1278-t1278
+- Check: 1 `python3 plugins/sdlc/scripts/wtroot.py owner-selftest` exercises A and B through cleanup; B's re...: pass
+- Check: 2 `python3 plugins/sdlc/scripts/lanes.py selftest --shard 3/4` covers both detached cases, a switch...: pass
+- Check: 3 The same lane checks preserve an active path claim during unattended sweep and retain the locked,...: pass
+- Follow-up: fix-now: plugins/sdlc/scripts/wtroot.py:59 the module docstring still says... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:1509 by reading lines 1509 to 1518... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/dispatch.py:1636 sweep_tmp drops the new kept... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/dispatch.py:1667 remove_tmp and... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/wtroot.py:304 the locked and edited reasons... -> notes.md
+- Follow-up: decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-... -> notes.md
+- Follow-up: note: not run here: check.sh --changed the builder reports 1297 s, over... -> notes.md

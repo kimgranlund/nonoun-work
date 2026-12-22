@@ -1,0 +1,18 @@
+{
+  "should_trigger": [
+    "Show me one subject across eight detail tiers with construction grids and actual sizes.",
+    "Draw our app icon for iPhone, Apple Watch and Apple TV. How should we prepare the masks and layers for Icon Composer and Xcode?",
+    "Our 18 px rail drawing also appears at 16 px in a field. Compare the fitted and reference strokes and show how to select the right one.",
+    "Establish the angle, optical size and detail rules for our icon set and give the next designer a reusable brief.",
+    "Which details should survive as our pictogram becomes an inline glyph?",
+    "Our editing icons look bolder than the rest of the toolbar even though the widths match. Diagnose why.",
+    "Draw a return and a reroute symbol to match the current SVG family. Show me the control points.",
+    "Proof the glyphs next to our button labels at 14px. The arrows sit too low.",
+    "Create the registry and construction guide for our product icons."
+  ],
+  "should_not_trigger": [
+    {"prompt": "Design a brand identity and logo for our new studio.", "owner": "brand strategy"},
+    {"prompt": "Install an existing icon library and import its home symbol.", "owner": "package integration"},
+    {"prompt": "Fix focus trapping in the menu behind this icon.", "owner": "ui-interaction-dev"}
+  ]
+}
