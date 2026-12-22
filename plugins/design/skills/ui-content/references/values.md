@@ -44,7 +44,7 @@ when 6 is valid too; reading the number afterwards is too late. Use `<input type
 
 `parseDraft`, `commitDraft` and `serialize` in [scripts/values.mjs](../scripts/values.mjs) do this. Give the field's own
 `min`, `max` and `step`: `parseDraft('-5', { min: 0, max: 100, step: 1 })` refuses with the reason `range`. Steps count
-from `min`, as they do in HTML, so `min: 1, step: 2` takes 1, 3 and 5. Without options the field is the worked example,
+from `min`, as they do in HTML, so `min: 1, step: 2` takes 1, 3 and 5. Give all three or none. Without them the field is the worked example,
 −12 to +12 in steps of 0.1. Drafts are read in en-US, with a full stop as the decimal mark; another locale needs its own
 digits and decimal mark. `−6.0` and `-6.0` both commit −6, print "−6.0" beside the field's unit and serialize as `-6`.
 Validate on commit, not at each key. After a refused commit keep focus where the reader put it, and tie the reason to

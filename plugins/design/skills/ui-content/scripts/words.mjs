@@ -28,11 +28,13 @@ export function checkLabel(text, { terms = [] } = {}) {
   if (/\bplease\b/i.test(own)) f.push({ fault: 'please', say: 'drop "Please"' })
   if (/\bclick\b/i.test(own)) f.push({ fault: 'click', say: 'drop "Click": name the action, which also works by touch and keyboard' })
   if (VAGUE.includes(own.toLowerCase().replace(/[.:\u2026]+$/, ''))) f.push({ fault: 'vague', say: 'say what happens or what it leads to' })
+  if (/(?<![\w-])(a|an|the)(?=\s)|^(An|The)\s/.test(own)) f.push({ fault: 'article', say: 'drop the article' })
   if (/[^.]\.$/.test(own)) f.push({ fault: 'full stop', say: 'drop the full stop' })
   if (/:$/.test(own)) f.push({ fault: 'colon', say: 'drop the colon' })
   // Sentence case: a capital first, and no later word with one capital and then lowercase. PNG and iOS keep theirs.
   const words = own.match(/[\p{L}\p{N}\u0000][\p{L}\p{N}'\u2019\u0000]*/gu) ?? []
-  if (/^\p{Ll}+$/u.test(words[0] ?? '') || words.slice(1).some((w) => /^\p{Lu}\p{Ll}+/u.test(w))) f.push({ fault: 'case', say: 'use sentence case, and pass a proper name with --term' })
+  const shouting = own === own.toUpperCase() && words.some((w) => /^\p{Lu}{6,}$/u.test(w))
+  if (shouting || /^\p{Ll}+$/u.test(words[0] ?? '') || words.slice(1).some((w) => /^\p{Lu}\p{Ll}+/u.test(w))) f.push({ fault: 'case', say: 'use sentence case, and pass a proper name with --term' })
   return f
 }
 

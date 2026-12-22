@@ -54,9 +54,9 @@ const units = (text, places) => {
 }
 
 // An en-US draft: an optional sign (+, - or U+2212), ASCII digits, a full stop as the decimal mark, no grouping and no
-// unit. The whole text must match. min, max and step are the field's own; steps count from min. The defaults are the
-// worked example: -12 to +12 in steps of 0.1.
-export function parseDraft(text, { min = -12, max = 12, step = 0.1 } = {}) {
+// unit. The whole text must match. min, max and step are the field's own, given all three or not at all; steps
+// count from min. Without them the field is the worked example: -12 to +12 in steps of 0.1.
+export function parseDraft(text, { min, max, step } = { min: -12, max: 12, step: 0.1 }) {
   const limits = [min, max, step].map(plain)
   if (!(step > 0) || min > max) throw new RangeError(`not a field: min ${min}, max ${max}, step ${step}`)
   const draft = text.trim()

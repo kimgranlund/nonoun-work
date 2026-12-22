@@ -1,7 +1,7 @@
 # Write labels and headings
 
 Names for controls, sections and states. The W3C pages linked here explain accessibility requirements; the examples and
-thresholds are editorial choices, and use an invented music tool. The product's own casing and terms come first.
+thresholds are editorial choices, and use an invented music tool.
 
 Contents: [Labels](#labels) · [Choose the words for the decision](#choose-the-words-for-the-decision) · [Copy and save](#copy-and-save) · [Empty and loading states](#empty-and-loading-states) · [Translation](#translation) · [Check the control too](#check-the-control-too)
 
@@ -19,6 +19,7 @@ One function has one label wherever it appears (WCAG 3.2.4).
 | Submit | Send invoice | vague |
 | Learn more | Compare plans | vague |
 | Please add a track | Add track | please |
+| Add a track | Add track | article |
 | Click to export | Export audio | click |
 | Save patch. | Save patch | full stop |
 | Volume: | Volume | colon |

@@ -1,8 +1,7 @@
 # Write instructions
 
 Help, steps, agent replies and recovery messages. The advice adapts ideas from ASD Simplified Technical English; the
-examples, thresholds and rubric are editorial choices, and use an invented music tool. The product's own terms and
-verified behaviour come first.
+examples, thresholds and rubric are editorial choices, and use an invented music tool.
 
 Contents: [Rules](#rules) · [Plain words](#plain-words) · [Worked example](#worked-example-compare-a-bass-sound-before-and-after-a-filter-edit) · [Full review](#full-review)
 

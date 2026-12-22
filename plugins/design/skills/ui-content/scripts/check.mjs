@@ -5,6 +5,7 @@
 // returns the faults it finds. Each has a negative control: a copy with one fault planted, on which the check must fail. A control that passes
 // is itself a failure, so a check can never go quiet. A control made with bites() also names the faults it must raise,
 // and no others. The same examples in a real page: check-examples-browser.mjs, which needs Playwright.
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,9 +15,10 @@ import * as words from './words.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return n === '.git' || n === 'node_modules' ? [] : statSync(p).isDirectory() ? walk(p) : [p] })
 const SKILL = 'SKILL.md', VALUES = 'references/values.md', LABELS = 'references/labels.md', STEPS = 'references/instructions.md'
+const cli = (...args) => { const r = spawnSync(process.execPath, [join(ROOT, 'scripts/words.mjs'), ...args], { encoding: 'utf8' }); return { status: r.status, out: r.stdout } }
 const load = () => {
   const files = walk(ROOT).filter((p) => /\.(md|mjs|js|json|css|html)$/.test(p)).map((p) => [relative(ROOT, p), readFileSync(p, 'utf8')])
-  return { files, docs: Object.fromEntries(files.filter(([p]) => p.endsWith('.md'))), values: { ...values }, words: { ...words } }
+  return { files, docs: Object.fromEntries(files.filter(([p]) => p.endsWith('.md'))), values: { ...values }, words: { ...words }, cli }
 }
 const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ +/g, '-')
 const MINUS = '−', INF = '∞', NBSP = ' '
@@ -38,7 +40,7 @@ const STATEMENTS = [
 // Drafts of other fields: [options, text, committed number or the reason for no commit].
 const FIELDS = [[{ min: 0, max: 100, step: 1 }, '-5', 'range'], [{ min: 0, max: 100, step: 1 }, '\u22125', 'range'], [{ min: 0, max: 100, step: 1 }, '50', 50], [{ min: 0, max: 100, step: 1 }, '100', 100],
   [{ min: 0, max: 100, step: 1 }, '101', 'range'], [{ min: 0, max: 100, step: 1 }, '0.5', 'step'], [{ min: 1, max: 9, step: 2 }, '3', 3], [{ min: 1, max: 9, step: 2 }, '4', 'step'],
-  [{ min: 0, max: 1, step: 0.05 }, '0.15', 0.15], [{ min: 0, max: 1, step: 0.05 }, '0.12', 'step'], [{ min: -1, max: 0, step: 0.25 }, '-0.75', -0.75]]
+  [{ min: 0, max: 1, step: 0.05 }, '0.15', 0.15], [{ min: 0, max: 1, step: 0.05 }, '0.12', 'step'], [{ min: -1, max: 0, step: 0.25 }, '-0.75', -0.75], [{ min: 0, max: 1, step: 1e-7 }, '0.0000003', 3e-7]]
 
 // Signed formatting: the locales of issue #398. ar-EG, he-IL and fa-IR open a signed number with a direction mark.
 const LOCALES = ['en-US', 'ar-EG', 'he-IL', 'fa-IR']
@@ -190,6 +192,9 @@ const CHECKS = {
     for (const v of [-6, 0, 0.5, 6]) if (parseDraft(formatSigned(v)).value !== v) f.push(`${v} does not survive display and editing`)
     return f
   },
+  // A field that cannot exist, or is half described, throws instead of refusing every draft.
+  badFields: (c) => [{ min: 0, max: 1, step: 0 }, { min: 0, max: 1, step: -1 }, { min: 2, max: 1, step: 1 }, { min: 0, max: Infinity, step: 1 }, { min: NaN, max: 1, step: 1 }, { min: 0, max: 1, step: Infinity }, { min: 0 }]
+    .flatMap((o) => { try { c.values.parseDraft('1', o); return [`the field ${Object.entries(o).join(' ')} is accepted`] } catch (e) { return e instanceof RangeError ? [] : [`the field ${Object.entries(o).join(' ')} throws ${e.name}`] } }),
   // The field's own min, max and step decide, counted from min.
   fields: (c) => FIELDS.flatMap(([options, draft, want]) => {
     const got = c.values.parseDraft(draft, options), is = got.ok ? got.value : got.reason
@@ -219,7 +224,7 @@ const CHECKS = {
   labels(c) {
     const f = [], rows = table(c, LABELS, '| Instead of | Write | Fault |'), faults = (t) => c.words.checkLabel(t).map((x) => x.fault)
     const seen = new Set(rows.map(([, , fault]) => fault))
-    for (const k of ['vague', 'please', 'click', 'full stop', 'colon', 'case']) if (!seen.has(k)) f.push(`no example of the label fault ${k}`)
+    for (const k of ['vague', 'please', 'click', 'article', 'full stop', 'colon', 'case']) if (!seen.has(k)) f.push(`no example of the label fault ${k}`)
     for (const [bad, good, fault] of rows) {
       if (faults(good).length) f.push(`the guide recommends ${JSON.stringify(good)}, which has: ${faults(good).join(', ')}`)
       if (!faults(bad).includes(fault)) f.push(`${JSON.stringify(bad)} is not caught as ${fault}`)
@@ -229,8 +234,9 @@ const CHECKS = {
     const surfaces = table(c, LABELS, '| Surface | Writing principle | Music software example |')
     if (surfaces.length < 7) f.push(`the surface table has ${surfaces.length} rows, not 7`)
     for (const [surface, , example] of surfaces) for (const m of example.matchAll(/“([^”]+)”/g)) if (/^\p{Ll}/u.test(m[1])) f.push(`${surface}: the example ${JSON.stringify(m[1])} is not in sentence case`)
+    for (const [bad, fault] of [['save patch', 'case'], ['EXPORT AUDIO', 'case'], ['Learn more.', 'vague'], ['The volume', 'article'], ['', 'empty'], ['  ', 'empty']]) if (!faults(bad).includes(fault)) f.push(`${JSON.stringify(bad)} is not caught as ${fault}`)
     // A false alarm is a fault too.
-    for (const [ok, terms] of [['Copy PNG'], ['Submit claim'], ['Save as…'], ['12 dB'], ['Open Song Mode', ['Song Mode']]]) if (c.words.checkLabel(ok, { terms }).length) f.push(`${JSON.stringify(ok)} is flagged, and it is a good label`)
+    for (const [ok, terms] of [['Copy PNG'], ['Submit claim'], ['Save as…'], ['12 dB'], ['A to Z'], ['HTML'], ['Open Song Mode', ['Song Mode']]]) if (c.words.checkLabel(ok, { terms }).length) f.push(`${JSON.stringify(ok)} is flagged, and it is a good label`)
     return f
   },
   // The plain-word table is the list the checker holds, and the worked steps pass the checker.
@@ -242,9 +248,17 @@ const CHECKS = {
     if (steps.length < 3) f.push(`the worked example has ${steps.length} steps, not 3 or more`)
     for (const step of steps) if (faults(step).length) f.push(`the worked step ${JSON.stringify(step)} has: ${faults(step).join(', ')}`)
     if (!faults(Array(21).fill('word').join(' ') + '.').includes('long') || faults(Array(20).fill('word').join(' ') + '.').length) f.push('the 20-word limit does not hold')
+    const line = Array(15).fill('word').join(' ') + '.'
+    if (faults(`${line} ${line}`).length) f.push('two short sentences are counted as one long one')
+    for (const w of ['Utilise', 'utilizing', 'initiated', 'terminates']) if (!faults(`${w} the menu.`).includes('plain word')) f.push(`${w} is not caught as a plain word`)
+    if (c.words.checkInstruction('Open Initiate.', { terms: ['Initiate'] }).length) f.push('a product name given as a term is flagged')
+    if (!faults(' ').includes('empty')) f.push('an empty instruction is not caught')
     if (!faults('Please save the patch.').includes('please')) f.push('"Please" in a step is not caught')
     return f
   },
+  // The command the guides give an agent: 0 for no fault, 1 for a fault, 2 for a call it cannot read.
+  command: (c) => [[0, 'label', 'Export audio'], [1, 'label', 'Submit'], [1, 'label', 'Export audio', 'Submit'], [1, 'label', 'Open Song Mode'], [0, 'label', '--term', 'Song Mode', 'Open Song Mode'], [0, 'instruction', 'Save the patch.'], [1, 'instruction', 'Utilize the menu.'], [2], [2, 'heading', 'Export audio'], [2, 'label'], [2, 'label', 'Export audio', '--term']]
+    .flatMap(([want, ...args]) => { const r = c.cli(...args); return r.status !== want ? [`words.mjs ${args.join(' ')} exits ${r.status}, not ${want}`] : want === 1 && !r.out.includes(': ') ? [`words.mjs ${args.join(' ')} names no fault`] : [] }),
   // Each row of the translation table counts its own characters.
   growth(c) {
     const rows = table(c, LABELS, '| English | German | Characters |')
@@ -325,7 +339,12 @@ const CONTROLS = {
   fields: [
     // The one symmetric limit this skill had before T-1292.
     bites(using({ parseDraft: (d, o) => values.parseDraft(d, { ...o, min: -o.max }) }), /draft "-5" gives -5/, /draft "\u22125" gives -5/, /"min":-1,.*draft "-0.75" gives range/),
-    bites(using({ parseDraft: (d, o) => values.parseDraft(d, { ...o, step: 0.01 }) }), /draft "0.5" gives 0.5/, /draft "4" gives 4/, /draft "0.12" gives 0.12/),
+    bites(using({ parseDraft: (d, o) => values.parseDraft(d, { ...o, step: 0.01 }) }), /draft "0.5" gives 0.5/, /draft "4" gives 4/, /draft "0.12" gives 0.12/, /draft "0.0000003" gives step/),
+  ],
+  badFields: bites(using({ parseDraft: (d, o) => { try { return values.parseDraft(d, o) } catch { return { ok: false, reason: 'range' } } } }), /is accepted$/),
+  command: [
+    bites((c) => { c.cli = () => ({ status: 0, out: '' }); return c }, /exits 0, not [12]$/),
+    bites((c) => { c.cli = (...a) => cli(...a.filter((x) => x !== '--term')); return c }, /--term/),
   ],
   quantity: [
     bites(using({ formatNumber: values.formatSigned }), /^50 prints "\+50"/, /a plain 50 prints a plus/),
@@ -344,7 +363,7 @@ const CONTROLS = {
     bites(swap(LABELS, '| Submit | Send invoice |', '| Submit | Learn more |'), /recommends "Learn more", which has: vague/),
     bites(swap(LABELS, '| Please add a track | Add track |', '| Please add a track | Please add track |'), /recommends "Please add track"/),
     bites(swap(LABELS, '“Save patch” preserves', '“save patch” preserves'), /^Action: the example "save patch"/),
-    ...['vague', 'please', 'click', 'full stop', 'colon', 'case'].map((k) => bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => x.fault !== k) }), new RegExp(`is not caught as ${k}$`))),
+    ...['vague', 'please', 'click', 'article', 'full stop', 'colon', 'case'].map((k) => bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => x.fault !== k) }), new RegExp(`is not caught as ${k}$`))),
     bites(saying({ checkLabel: (t) => words.checkLabel(t) }), /^"Open Song Mode" is flagged/),
   ],
   steps: [
@@ -378,7 +397,7 @@ for (const [name, check] of Object.entries(CHECKS)) {
   if (out.length) { failed++; console.log(`FAIL ${name}`); for (const x of out) console.log(`     ${x}`) } else { passed++; console.log(`ok   ${name}`) }
 }
 for (const [name, mutates] of Object.entries(CONTROLS)) for (const [n, mutate] of [].concat(mutates).entries()) {
-  const out = CHECKS[name](mutate({ files: [...base.files], docs: { ...base.docs }, values: { ...base.values }, words: { ...base.words } })), label = n ? `${name} (${n + 1})` : name
+  const out = CHECKS[name](mutate({ files: [...base.files], docs: { ...base.docs }, values: { ...base.values }, words: { ...base.words }, cli: base.cli })), label = n ? `${name} (${n + 1})` : name
   const wrong = mutate.faults && [...mutate.faults.filter((re) => !out.some((x) => re.test(x))).map((re) => `no fault matches ${re}`), ...out.filter((x) => !mutate.faults.some((re) => re.test(x))).map((x) => `unexpected: ${x}`)]
   if (out.length && wrong?.length) { missed++; console.log(`FAIL control ${label}: ${wrong.join('; ')}`) }
   else if (out.length) { bit++; console.log(`ok   control ${label} fails as it must (${out[0].slice(0, 80)})`) } else { missed++; console.log(`FAIL control ${label}: the mutated copy passed`) }
