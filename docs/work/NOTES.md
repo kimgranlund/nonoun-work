@@ -1986,3 +1986,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lanes.py:4008 with the setting off, `claim` and `owners` (line 4053) now re-read the open lanes under the lock; no output difference was seen.
 - note: plugins/sdlc/skills/ticket/templates/feature.md:26 new tickets carry the two empty lines and the guidance line with the setting off too, as criterion 8 requires; none of them counts as a template placeholder.
 - fix-now: docs/planning/sdlc/write-areas.md:7 still says "Not built", though rules 1 to 5 and 8 are now built.
+
+## T-1291: brand-design: skills work without their peer skills; editorial follow-ups (2026-12-22)
+
+- decide: plugins/brand-design/skills/check-brand-rubric/references/short-rubrics.md:16 the run-level ship, fix-then-ship or rebuild verdict (`brand-rubrics/references/evaluation-posture.md:96`) is not carried; this skill's own report and Done steps never asked for it, and BLOCKER "cannot ship" is carried.
+- note: plugins/brand-design/skills/make-brand/SKILL.md:48 the in-session four-line brief asks for a proof with its source and limits but does not say "never invent a customer, number or quote", which `editorial-brief.md` and `brand-writer.md` state.
+- note: plugins/brand-design/skills/brand-methodology-rules/references/team-operations-by-phase.md:37 names `brand-guidelines` for the transparency check without saying what the result lacks when it is absent.
+- fix-now: plugins/brand-design/skills/check-brand-orientation/SKILL.md:25 still says "cited, not restated" for the ladder while `resolution-ladder.md` now says consumers state the short order (file outside this ticket).

@@ -3,7 +3,7 @@ id: T-1291
 issue: 664
 title: "brand-design: skills work without their peer skills; editorial follow-ups"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1289]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -47,3 +47,21 @@ Follow-ups from the independent review of #655:
 - brand-design and rsi never reference each other.
 - Files: `plugins/brand-design/skills/brand-corpus/**`, `plugins/brand-design/skills/brand-methodology-rules/**`, `plugins/brand-design/skills/brand-rubrics/**`, `plugins/brand-design/skills/check-brand-rubric/**`, `plugins/brand-design/skills/make-brand/**`, `plugins/brand-design/skills/make-brand-guidelines/**`, `plugins/brand-design/skills/make-brand-stack/**`, `plugins/brand-design/agents/brand-writer.md`
 - Shared: `scripts/skill-independence.json`, `plugins/brand-design/AGENTS.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b9615e734f62
+- Changed: see commits
+- Commits: ab50447 T-1291: the passage check records what was tested and feeds the Voice rubric; 291006a T-1291: short guides keep every rule of the full ones; eb3dad3 T-1291: brand-design skills work without their peers; editorial follow-ups; a36bb5f T-1291: record lane T-1291-t1291
+- Check: 1 No brand-design skill outside the council set is left in the list of known failures: pass
+- Check: 2 Where a link into a peer went, the reader still gets the rule needed for the step, in the skill's...: pass
+- Check: 3 The description names archaeology again and stays inside the packaging length limits: pass
+- Check: 4 `brand-writer` gets the brief by a path it can read, or the fields it needs in its own text: pass
+- Check: 5 A title is scored in isolation everywhere, and whether the section proves it is scored under Evid...: pass
+- Check: 6 For one passage the check returns the passage diagnostic only, and says the Voice rubric was not ...: pass
+- Check: 7 "Pending" and `unmeasured` are mapped to each other in one place: pass
+- Check: 8 The brand-design selftests and `scripts/check-packaging.py` stay green: pass
+- Follow-up: decide: plugins/brand-design/skills/check-brand-rubric/references/short-rub... -> notes.md
+- Follow-up: note: plugins/brand-design/skills/make-brand/SKILL.md:48 the in-session... -> notes.md
+- Follow-up: note: plugins/brand-design/skills/brand-methodology-rules/references/team... -> notes.md
+- Follow-up: fix-now: plugins/brand-design/skills/check-brand-orientation/SKILL.md:25... -> notes.md

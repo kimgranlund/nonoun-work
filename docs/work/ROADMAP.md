@@ -8,10 +8,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1287 | [1287-verdict-tied-to-commit](https://github.com/kimgranlund/nonoun-work/issues/660) | sdlc: a verdict counts only for the commit it judged | feature | L2 | P2 | T-1286 | 🟡 claimed |
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | ⏳ proposed |
 | T-1290 | [1290-standalone-design-and-dev-tools-skills](https://github.com/kimgranlund/nonoun-work/issues/663) | design, dev-tools: skills work without their peer skills | chore | L2 | P2 | T-1289 | 🟡 claimed |
-| T-1291 | [1291-standalone-brand-design-skills](https://github.com/kimgranlund/nonoun-work/issues/664) | brand-design: skills work without their peer skills; editorial follow-ups | chore | L2 | P2 | T-1289 | 🟡 claimed |
 | T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | ⏳ proposed |
 
-Closed: 1249 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1250 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -19,13 +18,12 @@ Closed: 1249 done, 31 dropped (git log or .NNNN-* folders)
   - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing)
   - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice)
 - ready: 0
-- claimed: 3
+- claimed: 2
   - T-1287 sdlc: a verdict counts only for the commit it judged (1287-verdict-tied-to-commit), claimed by nonoun-author 2026-12-22
   - T-1290 design, dev-tools: skills work without their peer skills (1290-standalone-design-and-dev-tools-skills), claimed by nonoun-author 2026-12-22
-  - T-1291 brand-design: skills work without their peer skills; editorial follow-ups (1291-standalone-brand-design-skills), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1249
+- done: 1250
 - dropped: 31
 
 ## Open follow-ups
@@ -96,3 +94,4 @@ Closed: 1249 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/context/AGENTS.md:30 and plugins/code-projects/AGENTS.md:14 still name only links into another plugin and do not link the new rule; both files are outside the ticket. (from T-1289: scripts: a check that each skill works from its own folder (2026-12-22))
 - decide: scripts/skill-independence.json:7 the council unit also holds make-critic and the four `-facts` skills; the earlier verifier found that a three-member unit passes with no new finding. (from T-1289: scripts: a check that each skill works from its own folder (2026-12-22))
 - decide: plugins/sdlc/scripts/lanes.py:1249 with the setting on, `sweep` ignores path claims for any lane with a ticket. This loosens a T-1278 guard, and `docs/planning/sdlc/write-areas.md` (Protected files) says a person approves a loosening. Observed: unmerged, uncommitted, untracked, locked, zero-commit and claimed-ticket lanes are all kept; only a merged, clean, unlocked lane of a done ticket goes. (from T-1286: sdlc: a ticket claims the files it writes when its lane opens (2026-12-22))
+- decide: plugins/brand-design/skills/check-brand-rubric/references/short-rubrics.md:16 the run-level ship, fix-then-ship or rebuild verdict (`brand-rubrics/references/evaluation-posture.md:96`) is not carried; this skill's own report and Done steps never asked for it, and BLOCKER "cannot ship" is carried. (from T-1291: brand-design: skills work without their peer skills; editorial follow-ups (2026-12-22))
