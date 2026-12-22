@@ -52,6 +52,7 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
 | Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
+| Checking the guide as packaged, below its real path | [Packaged guide](references/verification.md#check-the-packaged-guide) |
 | Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
 | Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
