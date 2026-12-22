@@ -3,7 +3,7 @@ id: T-1281
 issue: 650
 title: "bug: sdlc: Require exact tip evidence before retiring a lane"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: [T-1278]    # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -52,3 +52,16 @@ Use `python3 plugins/sdlc/scripts/lanes.py selftest --shard 3/4` for each case, 
 3. **L2 · Align callers and guidance.** Check sweep, close, finish and any shared migration callers. Update `worktrees.md`, test expectations and mutation checks. Run the lifecycle shard and `python3 plugins/sdlc/scripts/lanes.py selftest --shard 1/4` for the negative controls.
 
 Use local fixtures and canned PR data only. No real cleanup, network requests, CI or remote branch operations.
+
+## Outcome
+
+2026-12-22 · lane: full L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 83991bd85096
+- Changed: see commits
+- Commits: f5f496a T-1281: with several repositories and no upstream, no pull request counts; 56a76cd T-1281: retire a lane only on exact evidence of its tip
+- Check: 1 Both reproductions keep the tree, lane record and original branch SHA with deletion requested; a ...: pass
+- Check: 2 An ancestor and a verified squash or rebase with matching repository, exact head and target quali...: pass
+- Check: 3 Changing the source or target after evaluation prevents stale retirement; branches are kept by de...: pass
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:789 a local target that tracks no... -> notes.md
+- Follow-up: note: docs/specs/sdlc/lane-lifecycle.md:128 the row 10 line still reads... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:1306 the # APPLY-RECHECK marker has... -> notes.md
+- Follow-up: note: the full mutants shard selftest --shard 1/4 and check.sh --changed... -> notes.md

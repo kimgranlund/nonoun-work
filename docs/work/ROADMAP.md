@@ -5,21 +5,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1281 | [1281-require-exact-landing-evidence](https://github.com/kimgranlund/nonoun-work/issues/650) | bug: sdlc: Require exact tip evidence before retiring a lane | bug | L3 | P1 | T-1278 | 🟡 claimed |
 | T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🟡 claimed |
 
-Closed: 1244 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1245 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
-  - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence), claimed by nonoun-author 2026-12-22
+- claimed: 1
   - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1244
+- done: 1245
 - dropped: 31
 
 ## Open follow-ups
@@ -85,3 +83,4 @@ Closed: 1244 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/migrate-worktrees.sh:500 the migration selftest took 7 min 24 s of wall clock here (114 s user, 160 s system) and lanes shard 3/4 took 9 min 20 s, with four selftests running at once on a busy host. The builder reports 77 s growing to about 140 s for the migration selftest alone; no timing alone was measured here. (from T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22))
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh:1 the hook refused the brief's throwaway prefix `nonoun-work.wt/tmp/1279-verifier-L3` and names `nonoun-work.worktrees/tmp` as `$SDLC_TMP_WORKTREES`, so no throwaway worktree was made; the base behavior was observed from `git archive` of the Base sha's scripts in the scratch dir. (from T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22))
 - decide: plugins/sdlc/scripts/run.sh:591 the exit cleanup of a run's own prefix still removes with `--force --force` and `rm -rf` (line 594), with no look for a foreign or locked checkout; the ticket does not list it. (from T-1283: sdlc: guard the run-folder cleanup that still removes by force (2026-12-22))
+- decide: plugins/sdlc/scripts/lanes.py:789 a local target that tracks no remote, in a repo with two GitHub remotes, counts every remote as the target's repository; the probe returned `pr_gap` None for a merged pull request of the second remote's repository with the tip and base `main`. A remote-tracking target, a tracked local target and a single remote each kept that lane. (from T-1281: bug: sdlc: Require exact tip evidence before retiring a lane (2026-12-22))
