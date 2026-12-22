@@ -19,8 +19,12 @@ main {
   margin: auto;
   overflow-wrap: anywhere;
 }
+[hidden] {
+  display: none !important;
+}
 header,
 nav,
+form,
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -49,6 +53,8 @@ a:hover {
   text-decoration-thickness: 0.16em;
 }
 a:focus-visible,
+input:focus-visible,
+button:focus-visible,
 summary:focus-visible {
   outline: 2px solid;
   outline-offset: 3px;
@@ -74,6 +80,22 @@ dl > div {
 .row > :first-child {
   flex: 1 1 16rem;
   font-weight: 600;
+}
+.row p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+form {
+  margin-block: 1.5rem 0.5rem;
+}
+input,
+button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}
+input {
+  flex: 0 1 20rem;
+  min-width: 0;
 }
 dl > div {
   display: grid;

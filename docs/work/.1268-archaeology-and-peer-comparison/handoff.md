@@ -3,14 +3,12 @@ id: T-1268
 issue: 630
 title: "ui-design-system: document a product older than its guide, and compare peer guides into a plan"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1268-t1268
-worktree: ../nonoun-work.wt/T-1268-t1268
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -34,3 +32,19 @@ Sources: #622 (archaeology) and #623 (peer comparison). The skill is `plugins/de
 - Three tickets change this skill at the same time. Keep an edit to `SKILL.md` to the one or two lines a reader needs.
 - Each reference is about one page plus its example. No script unless a check needs one.
 - Files: `plugins/design/skills/ui-design-system/**`, `CHANGELOG.md`, `plugins/design/CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8ce1044a7edb
+- Changed: see commits
+- Commits: 439fbc2 T-1268: record lane T-1268-t1268
+- Check: 1 Archaeology reference starts with a workflow: pass
+- Check: 2 Archaeology worked example: pass
+- Check: 3 Comparison reference method: pass
+- Check: 4 Comparison worked example: pass
+- Check: 5 SKILL.md routes and standalone reading: pass
+- Check: 6 Gates and changelogs: pass
+- Follow-up: note: scripts/check-packaging.py:184 does not catch a broken reference... -> notes.md
+- Follow-up: decide: docs/work/1268-archaeology-and-peer-comparison/handoff.md Context... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-design-system/references/comparison.md:71... -> notes.md
+- Follow-up: note: the verifier brief names the throwaway prefix nonoun-work.wt/tmp... -> notes.md

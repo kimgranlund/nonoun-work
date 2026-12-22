@@ -26,6 +26,15 @@ unreferenced may still have such a reader; `check_move.py --consumers DIR` searc
 Files under tests, fixtures and evals hold deliberate bad cases: their text is not scanned and they are not checked as
 orphans, but a file they name counts as named.
 
+In a Git repository a file that Git ignores and does not track is left out as well, for every rule and for --routes and
+--fragments: it is not the project's own, so it is not read, not counted as naming a file, not reported as an orphan,
+and its folder adds no path prefix. Git's own answer decides (.gitignore files, .git/info/exclude and the user's global
+excludes), never a folder's name: an untracked file that no pattern matches is read, and so is a tracked file that a
+pattern matches. A link or a path that names a left-out file still resolves, because the file exists. The last line says
+how many files were left out and why; the exit code does not depend on it. A --root below the repository's top folder
+whose every file is ignored (a build output) is read in full, since it was named on purpose. Outside a Git repository,
+or where Git is missing or fails, nothing is left out.
+
 Links with a scheme (https:, mailto:) are not checked, and fragments only with --fragments. The fragment and then the
 query are cut from a link as written, and the path left is percent-decoded once: C%231.md is the file `C#1.md`, and
 C%25231.md is `C%231.md`. A path holding a placeholder as written (<, >, *, {)
@@ -77,8 +86,10 @@ Exit 0 when there are no errors (warnings allowed unless --strict; notes never c
 Standard library only; runs on Python 3.9.
 """
 import argparse
+import functools
 import os
 import re
+import subprocess
 import sys
 from collections import namedtuple
 from html.parser import HTMLParser
@@ -110,9 +121,39 @@ def rewrite_targets(text, new):
     return LINK.sub(lambda m: m.group(0)[:m.start(1) - m.start()] + new(m.group(1)) + ')', text)
 
 
+def git_ignored(root):
+    """(paths Git ignores under root, whether root is the repository's top folder); (empty, False) without a usable repository.
+
+    Paths are root-relative; one that ends with a slash is a whole folder (a nested repository or worktree).
+    """
+    env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX')}  # a hook sets these
+    out = []
+    for args in (('rev-parse', '--show-cdup'), ('ls-files', '--others', '--ignored', '--exclude-standard', '-z')):
+        try:
+            r = subprocess.run(['git', *args], cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True)
+        except OSError:
+            return frozenset(), False
+        if r.returncode:
+            return frozenset(), False
+        out.append(os.fsdecode(r.stdout))
+    return frozenset(x for x in out[1].split('\0') if x), not out[0].strip()
+
+
+@functools.lru_cache(maxsize=None)
+def partition(root, skip):
+    """(the project's own files, the files left out because Git ignores them), both under root and outside the skip folders."""
+    files = sorted(p for p in root.rglob('*') if p.is_file() and not set(p.relative_to(root).parts[:-1]) & set(skip)
+                   and p.name != '.DS_Store')
+    ignored, top = git_ignored(root)
+    folders = tuple(x for x in ignored if x.endswith('/'))
+    out = {p for p in files if p.relative_to(root).as_posix() in ignored or p.relative_to(root).as_posix().startswith(folders)}
+    if not top and len(out) == len(files):
+        out = set()  # the caller named an ignored folder as the root: read it
+    return [p for p in files if p not in out], out
+
+
 def files_under(root, skip):
-    return sorted(p for p in root.rglob('*') if p.is_file() and not set(p.relative_to(root).parts[:-1]) & set(skip)
-                  and p.name != '.DS_Store')
+    return partition(root, skip)[0]
 
 
 def check(root, skip=SKIP, orphans=None, also=()):
@@ -281,6 +322,7 @@ def check_routes(root, entry='AGENTS.md', skip=SKIP, fixtures=FIXTURES):
         return [Finding('ERROR', 'route-entry', entry, 'the canonical entry does not exist.',
                         'pass the entry with --routes PATH, relative to the root.')]
     findings, seen, queue = [], {start}, [start]
+    left_out = partition(root, skip)[1]
     while queue:
         rel = queue.pop(0)
         for n, target in guidance_links(root / rel):
@@ -293,7 +335,7 @@ def check_routes(root, entry='AGENTS.md', skip=SKIP, fixtures=FIXTURES):
                 dest_rel = dest.relative_to(root)
             except ValueError:
                 continue  # outside the root: an endpoint
-            if dest.is_file() and is_guidance(dest_rel) and dest_rel not in seen:
+            if dest.is_file() and is_guidance(dest_rel) and dest_rel not in seen and dest not in left_out:
                 seen.add(dest_rel)
                 queue.append(dest_rel)
     for rel in sorted(declared - seen):
@@ -464,19 +506,21 @@ def main(argv=None):
     if not root.is_dir():
         print(f'ERROR read {root}: not a directory. Fix: pass the corpus root with --root.')
         return 2
-    findings = check(root.resolve(), tuple(x for x in args.skip.split(',') if x),
-                     None if args.orphans is None else [x for x in args.orphans.split(',') if x],
+    root, skip = root.resolve(), tuple(x for x in args.skip.split(',') if x)
+    findings = check(root, skip, None if args.orphans is None else [x for x in args.orphans.split(',') if x],
                      tuple(x for x in args.also.split(',') if x))
     if args.routes is not None:
-        findings += check_routes(root.resolve(), args.routes, tuple(x for x in args.skip.split(',') if x))
+        findings += check_routes(root, args.routes, skip)
     if args.fragments:
-        findings += check_fragments(root.resolve(), tuple(x for x in args.skip.split(',') if x))
+        findings += check_fragments(root, skip)
+    left_out = len(partition(root, skip)[1])
     for f in findings:
         print(f.line())
     errors = sum(f.severity == 'ERROR' for f in findings)
     warnings = sum(f.severity == 'WARNING' for f in findings)
     notes = len(findings) - errors - warnings
-    print(f'check_links: {errors} error(s), {warnings} warning(s)' + (f', {notes} note(s)' if notes else ''))
+    print(f'check_links: {errors} error(s), {warnings} warning(s)' + (f', {notes} note(s)' if notes else '')
+          + (f'; {left_out} file(s) left out because Git ignores them' if left_out else ''))
     return 1 if errors or (args.strict and warnings) else 0
 
 

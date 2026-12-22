@@ -147,7 +147,8 @@
    `work_root: docs/work` a spelling under docs/work/.0001-a/ is allowed (flagged without the work root) and one under docs/specs/ is flagged.
 35. Gate lock: scripts/gate_lock.py names `SLOT-CAP`, `SDLC_GATE_WORKERS`, `SDLC_GATE_SLOTS`, `sdlc-gate-locks`, `SDLC_GATE_DIR`, and `SDLC_GATE_GRANT`; scripts/check.sh runs `gate_lock.py" selftest`;
    scripts/fanout.py names `gate_lock.py` and `--no-gate-lock`; agents/factory.md names `gate_lock.py run`; and, where docs/references/sdlc-internals.md exists,
-   it names `gate_lock.py`. Negative controls: each phrase removed from each file must be flagged.
+   it names `gate_lock.py`. The receipt rules (T-1269): agents/solo.md and agents/builder.md run a full check with `--receipt`; agents/verifier.md and
+   references/local-first.md hold the reuse, the limits and the finished-CI rule. Negative controls: each phrase removed from each file must be flagged.
 36. Fleet retro: skills/fleet-retro/SKILL.md names `fleet_collect.py`, `fleet_detect.py`, `SendMessage`, `interview.md`, `rubric.md`, `AskUserQuestion`,
    `review-traces`, `Codex host`, `SDLC_HEADLESS`, and the stages `## 1. Collect` to `## 6. File`, and holds no `harness:` reference; skills/fleet-retro/rubric.md names
    gates `G1` to `G5`, criteria `C1` to `C5`, `7 of 10`, and `Outcome check`; skills/fleet-retro/fixtures.md names `F1`, `F2`, `F3`; skills/sdlc/SKILL.md and
@@ -1258,11 +1259,18 @@ if (_repo/'.git').exists():
 # Gate lock (docstring item 35): the semaphore script, its selftest wiring, the fanout wrapper, and the factory and internals mentions.
 GATE_LOCK_NEEDS = (('gate_lock.py', ('SLOT-CAP', 'SDLC_GATE_WORKERS', 'SDLC_GATE_SLOTS', 'sdlc-gate-locks', 'SDLC_GATE_DIR', 'SDLC_GATE_GRANT')),
                    ('check.sh', ('gate_lock.py" selftest',)), ('fanout.py', ('gate_lock.py', '--no-gate-lock')),
-                   ('factory', ('gate_lock.py run',)), ('internals', ('gate_lock.py',)))
+                   ('factory', ('gate_lock.py run',)), ('internals', ('gate_lock.py',)),
+                   # T-1269: who writes a receipt, who may count one, and what still runs
+                   ('solo', ('gate_lock.py run --receipt',)), ('builder', ('gate_lock.py run --receipt',)),
+                   ('verifier', ('gate_receipt.py covers -- <cmd>', 'spend the time trying to break the change', 'not protected against a forged file',
+                                 'run the narrow checks, every `(red)` check and your own controls yourself',
+                                 'a finished CI result for the exact head commit may replace a local full run, but never start, rerun or wait for one')),
+                   ('local-first', ('not protected against a forged file', 'for the exact head commit and green', 'A release reads no receipt')))
 def gate_lock_bad(texts):
     return [f'{name} missing "{ph}"' for name, phrases in GATE_LOCK_NEEDS for ph in phrases if name in texts and ph not in texts[name]]
 _gl_texts = {'gate_lock.py': _rd(root/'scripts/gate_lock.py'), 'check.sh': _rd(root/'scripts/check.sh'), 'fanout.py': _rd(root/'scripts/fanout.py'),
-             'factory': _rd(root/'agents/factory.md')}
+             'factory': _rd(root/'agents/factory.md'), 'solo': _rd(root/'agents/solo.md'), 'builder': _rd(root/'agents/builder.md'),
+             'verifier': _rd(root/'agents/verifier.md'), 'local-first': _rd(root/'references/local-first.md')}
 if (root/'../../docs/references/sdlc-internals.md').is_file(): _gl_texts['internals'] = _rd(root/'../../docs/references/sdlc-internals.md')
 errors.extend(f'check.py: gate lock: {m}' for m in gate_lock_bad(_gl_texts))
 for _name, _phrases in GATE_LOCK_NEEDS:

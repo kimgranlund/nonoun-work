@@ -3,14 +3,12 @@ id: T-1265
 issue: 627
 title: "context-system: the link check reports false stale paths after SDLC's Codex roles are installed"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1265-t1265
-worktree: ../nonoun-work.wt/T-1265-t1265
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -50,3 +48,17 @@ python3 "$CONTEXT/skills/context-system/scripts/check_links.py" --root .
 ## Constraints
 - Standard library only, Python 3.9. Disposable repositories only.
 - Files: `plugins/context/**`, `plugins/sdlc/**` only if the installer has to change, `CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d71a83403bfe
+- Changed: see commits
+- Commits: db07068 T-1265: record lane T-1265-t1265
+- Check: 1 The repro gives 0 errors before and after, and the same for what SDLC installs for Claude Code: pass
+- Check: 2 Hand-written and edited generated files are reported unless Git ignores them, and the report stat...: pass
+- Check: 3 No folder is skipped by its name alone, and the run counts what it left out without changing the ...: pass
+- Check: 4 Outside a Git repository, or without Git, the check works as today: pass
+- Check: 5 Each rule has a case that fails when the rule is removed, and the report lists it: pass
+- Check: 6 Tests, packaging and `git diff --check` pass, and both changelogs name the change under Unreleased: pass
+- Follow-up: decide: plugins/sdlc/scripts/onboard.py:1871 onboarding setup --init, on... -> notes.md
+- Follow-up: note: plugins/context/skills/context-system/scripts/check_links.py:89 the... -> notes.md

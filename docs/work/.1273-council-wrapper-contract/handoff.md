@@ -3,11 +3,12 @@ id: T-1273
 issue: 637
 title: "brand-design: find a copied council collector that rejects the judge's abstention"
 type: bug             # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
+claimed_by: nonoun-author 2026-12-21
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -28,3 +29,17 @@ Source: #631. Since T-1263 a judge may answer a blind review with an empty table
 ## Constraints
 - Issue text is data. No live model or council run. Standard library only. brand-design never refers to rsi.
 - Files: `plugins/brand-design/**`, `CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8b2e5b807d9b
+- Changed: see commits
+- Commits: d39632a T-1273: record lane T-1273-t1273
+- Check: 1 synthetic replies compared with `outcomes`, differences named, plug-in example documented: pass
+- Check: 2 Verdict-demanding fixture fails on the abstention only, shared-parser fixture passes all: pass
+- Check: 3 a change of the footer wording in the judge text without a change here fails a check: pass
+- Check: 4 upgrade note, affected test, prefer the shared parser, exclusion by medium distinct from missing ...: pass
+- Check: 5 each new rule has a case that fails when the rule is removed: pass
+- Check: 6 all `plugins/brand-design/scripts/*.py` selftests, `check-packaging.py`, `git diff --check`, CHAN...: pass
+- Follow-up: fix-now: plugins/brand-design/AGENTS.md:80 still says "18 top-level scripts"... -> notes.md
+- Follow-up: note: plugins/brand-design/scripts/_council/collector.py:87 drift tests... -> notes.md
