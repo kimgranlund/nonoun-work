@@ -178,7 +178,7 @@ def load(top, rel):
     """([Entry], [problem]) of one entry file, each problem naming it."""
     path, name = os.path.join(top, rel), os.path.basename(rel)
     if (os.path.basename(os.path.dirname(rel)) != FOLDER or not name.endswith('.md') or not NAME_RE.fullmatch(name)
-            or os.path.islink(path)):
+            or os.path.islink(path) or not os.path.isfile(path)):
         return [], ['%s: not an entry file; %s/ holds only <ticket or slug>.md files' % (rel, FOLDER)]
     try:
         entries, bad = parse_entries(read(path))
@@ -663,6 +663,33 @@ def case_rollback(tmp, m):
     assert r.tree() == before, 'a failed join left a half-joined tree'
 
 
+def case_failed_write(tmp, m):
+    """The new text cannot be put in place: join says so, and leaves the tree and no temporary file."""
+    r = Repo(tmp, m)
+    r.add('T-1')
+    before, real = r.tree(), os.replace
+
+    def replace(src, dst, *a, **kw):
+        if str(dst).endswith('CHANGELOG.md'):
+            raise OSError('planted')
+        return real(src, dst, *a, **kw)
+    os.replace = replace
+    try:
+        r.join()
+        raise AssertionError('the planted error did not surface')
+    except OSError:
+        pass
+    finally:
+        os.replace = real
+    assert r.tree() == before, 'a failed write changed the tree'
+
+
+def case_folder_in_place(tmp, m):
+    r = Repo(tmp, m)
+    os.makedirs(os.path.join(r.top, 'changelog.d/T-1.md'))
+    r.refuses(lambda: r.add('T-1'), 'T-1.md: not an entry file')
+
+
 def case_old_version(tmp, m):
     r = Repo(tmp, m, base=BASE + '\n## [0.9.0] - 2025-12-01\n')
     r.add('T-1')
@@ -793,7 +820,8 @@ def case_foreign_home(tmp, m):
 def case_outside_home(tmp, m):
     r = Repo(tmp, m)
     r.put('../CHANGELOG.md', BASE)
-    r.refuses(lambda: r.add('T-1', home='../CHANGELOG.md'), '../CHANGELOG.md: not a CHANGELOG.md of this repository')
+    for home in ('../CHANGELOG.md', os.path.join(os.path.dirname(r.top), 'CHANGELOG.md')):
+        r.refuses(lambda: r.add('T-1', home=home), '../CHANGELOG.md: not a CHANGELOG.md of this repository')
 
 
 def case_missing_changelog(tmp, m):
@@ -1050,6 +1078,10 @@ MUTANTS = (
     ('join uses the section and the group that stand', 'join_into_section', '        if same:', '        if False:'),
     ('a new group takes its place in the order', 'join_into_section', '        if later:', '        if False:'),
     ('an entry already in place is not repeated', 'repeat_after_crash', '        if text in standing(lines, start, e.group):', '        if False:'),
+    ('a failed write is an error', 'failed_write', '        os.unlink(tmp)\n        raise\n', '        os.unlink(tmp)\n'),
+    ('a failed write leaves no temporary file', 'failed_write', '        os.unlink(tmp)\n        raise\n', '        raise\n'),
+    ('a folder in place of an entry file is refused', 'folder_in_place', ' or not os.path.isfile(path)', ''),
+    ('an absolute path is judged as a path of this repository', 'outside_home', "os.path.relpath(os.path.join(top, home), top)", 'home'),
     ('a failed write restores every file', 'rollback', '            if not os.path.exists(path) or read(path) != text:', '            if False:'),
     ('join refuses an older version section', 'old_version', 'if m and m.group(2) == version:', 'if False:'),
     ('join refuses what is not a version', 'old_version', 'if not VERSION_RE.fullmatch(version):', 'if False:'),
