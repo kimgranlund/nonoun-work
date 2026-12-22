@@ -352,11 +352,15 @@ def stopped_at(text):
     """True when a unittest run in the log may have stopped at its failure: a failed run whose last test did not pass.
 
     unittest says nothing when --failfast stops it, but then the failed test is the last one it ran. A run without
-    progress output (-q), or with other output after the last test, cannot be told apart and counts as stopped."""
+    progress output (-q), or with other output after the last test, cannot be told apart and counts as stopped. So does one
+    that reports more failures than its progress shows: Python 3.10 and older print no character for a failed subtest."""
     for run in UNITTEST_RAN.split(text)[:-1]:
-        head, rule, _ = ('\n' + run).partition('\n' + '=' * 70 + '\n')
+        head, rule, report = ('\n' + run).partition('\n' + '=' * 70 + '\n')
         last = head.rstrip().rsplit('\n', 1)[-1]
         if rule and not re.fullmatch(r"[.sxuEF]*[.sx]|(?:.* \.\.\. )?(?:ok|expected failure|skipped .*)", last):
+            return True
+        shown = sum(map(len, re.findall(r'[FEu]', ''.join(re.findall(r'^[.sxuEF]+$', head, re.M)))))
+        if ' ... ' not in head and shown < len(re.findall(r'^(?:FAIL|ERROR|UNEXPECTED SUCCESS): ', report, re.M)):  # SUBTEST
             return True
     return False
 
@@ -1183,7 +1187,9 @@ def case_words():
     ran = '\n' + '=' * 70 + '\nFAIL: test_x (m.T)\n\n' + '-' * 70 + '\nRan 2 tests in 0.001s\n\nFAILED (failures=1)\n'
     good = '.F.' + ran
     halted = ('.F' + ran, '.E' + ran, 'F.u' + ran, 'a (m.T) ... ok\nx (m.T) ... FAIL\n' + ran, 'x (m.T) ... unexpected success\n' + ran, ran[1:], 'F.\nnoise.\n' + ran, good + '.F' + ran, '.F' + ran + good)
-    ended = (good, 'F.s' + ran, 'Fx\n' + ran, 'x (m.T) ... FAIL\nb (m.T) ... ok\n' + ran, "x (m.T) ... FAIL\nb (m.T) ... skipped 'no'\n" + ran,
+    sub = lambda n: ran.replace('test_x (m.T)', 'test_x (m.T) ' + n)
+    halted += tuple('..' + sub(n) for n in ('(i=1)', '[label]', '(<subtest>)'))
+    ended = (good, '.F.' + sub('(i=1)'), '.F\n.' + ran, 'F.s' + ran, 'Fx\n' + ran, 'x (m.T) ... FAIL\nb (m.T) ... ok\n' + ran, "x (m.T) ... FAIL\nb (m.T) ... skipped 'no'\n" + ran,
              'x (m.T) ... FAIL\nb (m.T) ... expected failure\n' + ran, 'F\nb (m.T) ... noise\nok\n' + ran, '..\n' + '-' * 70 + '\nRan 2 tests in 0.001s\n\nOK\n', RED_X)
     fail = 'test at t.js:1:1\nFAIL: test_x (m.T)\n'
     blocks = ((fail + 'boom\n' + '=' * 70 + '\nnoise', 'boom'), (fail + 'boom\nFAILED (failures=1)\nnoise', 'boom'),
@@ -1250,6 +1256,7 @@ RULES = (
     ('a cluster of short flags with -x', case_parser, 'gate_receipt.py', '(-[lqsv]*x[a-z]*|', '(-x|'),
     ('a unittest run that ends at its failure', case_last_test, 'gate_receipt.py', 'if stopped_at(text):  # LAST-TEST', 'if False:'),
     ('every unittest run in the log', case_parser, 'gate_receipt.py', 'UNITTEST_RAN.split(text)[:-1]', 'UNITTEST_RAN.split(text)[:1]'),
+    ('a failed subtest the progress does not show', case_parser, 'gate_receipt.py', "if ' ... ' not in head and shown <", 'if False and shown <'),
     ('a quiet unittest run', case_parser, 'gate_receipt.py', "('\\n' + run).partition", 'run.partition'),
     ('a passed run is not stopped', case_parser, 'gate_receipt.py', 'if rule and not re.fullmatch', 'if not re.fullmatch'),
     ('an unexpected success stops a run', case_parser, 'gate_receipt.py', "[.sxuEF]*[.sx]|", "[.sxuEF]*[.sxu]|"),
