@@ -178,7 +178,7 @@ def load(top, rel):
     """([Entry], [problem]) of one entry file, each problem naming it."""
     path, name = os.path.join(top, rel), os.path.basename(rel)
     if (os.path.basename(os.path.dirname(rel)) != FOLDER or not name.endswith('.md') or not NAME_RE.fullmatch(name)
-            or os.path.islink(path) or not os.path.isfile(path)):
+            or os.path.islink(path)):
         return [], ['%s: not an entry file; %s/ holds only <ticket or slug>.md files' % (rel, FOLDER)]
     try:
         entries, bad = parse_entries(read(path))
@@ -348,7 +348,7 @@ def leftovers(top, home, rels):
     """({entry file} that the newest version section should have taken, the version, a note or None). See the docstring."""
     top_section = newest(changelog_lines(top, home))
     before = git(top, 'show', 'HEAD:' + home)
-    if top_section is None or before.returncode:
+    if top_section is None or before.returncode:  # no release yet, or a changelog that no commit holds
         return set(), None, None
     mark, version, _ = top_section
     was = newest(before.stdout.split('\n'))
@@ -357,8 +357,6 @@ def leftovers(top, home, rels):
     if git(top, 'rev-parse', '--is-shallow-repository').stdout.strip() == 'true':
         return set(), version, 'note: shallow clone, leftover entries of %s are not checked' % home
     release = git(top, 'log', '-1', '--format=%H', '-S' + mark, '--', home).stdout.strip()
-    if not release:
-        return set(), version, None
     held = set(git(top, 'ls-tree', '-r', '-z', '--name-only', release, '--', *rels).stdout.split('\0'))
     return {r for r in rels if r in held and not git(
         top, 'log', '-1', '--format=%H', '--diff-filter=D', release + '..HEAD', '--', r).stdout.strip()}, version, None
@@ -863,6 +861,165 @@ def case_join_arguments(tmp, m):
         assert code == 2 and want in err.getvalue() and r.tree() == before, (code, err.getvalue())
 
 
+def case_no_config(tmp, m):
+    r = Repo(tmp, m)
+    os.unlink(os.path.join(r.top, '.sdlc/config'))
+    assert m.check(r.top) == (['changelog: off (no `changelog: fragments` line in .sdlc/config)'], []), m.check(r.top)
+    r.refuses(lambda: r.add('T-1'), 'changelog: fragments')
+    r.refuses(r.join, 'changelog: fragments')
+
+
+def case_add_to_broken_file(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/T-1.md', '### Added\n\n- x\nby hand\n')
+    r.refuses(lambda: r.add('T-1', text='y'), 'T-1.md: line 4: text outside an entry')
+
+
+def case_file_name(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/my notes.md', '### Added\n\n- x\n')
+    assert 'my notes.md: not an entry file' in r.bad(), r.bad()
+    r.refuses(r.join, 'my notes.md: not an entry file')
+
+
+def case_ignored_file(tmp, m):
+    r = Repo(tmp, m)
+    r.put('.gitignore', '*.swp\n')
+    r.put('changelog.d/.T-1.md.swp', 'x')
+    assert m.check(r.top) == (['changelog: 0 pending entries'], []), m.check(r.top)
+
+
+def case_new_changelog(tmp, m):
+    """A changelog that no commit holds has no release that could have left a file; one with no version neither."""
+    r = Repo(tmp, m)
+    r.put('plugins/p/CHANGELOG.md', BASE)
+    r.add('T-1', home='plugins/p/CHANGELOG.md')
+    assert r.bad() == '', r.bad()
+    r.put('plugins/p/CHANGELOG.md', '# P\n\n## [Unreleased]\n')
+    r.commit('no version yet')
+    assert r.bad() == '', r.bad()
+
+
+def case_first_release(tmp, m):
+    r = Repo(tmp, m, base='# C\n\n## [Unreleased]\n')
+    r.add('T-1')
+    r.commit('entry')
+    r.put('CHANGELOG.md', '# C\n\n## [Unreleased]\n\n## [0.1.0] - 2026-02-02\n')
+    assert 'T-1.md: left over from 0.1.0' in r.bad(), r.bad()
+
+
+def case_plain_headings(tmp, m):
+    """Headings without brackets, an empty group, and no line end at the end of the file."""
+    r = Repo(tmp, m, base='# C\n\n## Unreleased')
+    r.add('T-1')
+    r.join()
+    want = '# C\n\n## Unreleased\n\n## 1.1.0 - 2026-02-02\n\n### Added\n\n- x\n'
+    assert r.text() == want, r.text()
+    r.put('CHANGELOG.md', want.replace('\n- x\n', ''))
+    r.add('T-1')
+    r.join()
+    assert r.text() == want, r.text()
+
+
+def case_same_text_in_another_group(tmp, m):
+    r = Repo(tmp, m, base=BASE.replace('## [1.0.0]', '## [1.1.0]\n\n### Fixed\n\n- x\n\n## [1.0.0]'))
+    r.add('T-1', 'Added', 'x')
+    assert r.join()[0].startswith('joined ') and '### Added\n\n- x\n' in r.text(), r.text()
+
+
+def case_fences(tmp, m):
+    """A shorter fence, another kind of fence or a fence line with text does not end a fenced block."""
+    for inner in ('```', '~~~~', '```` text'):
+        r = Repo(tmp, m, base='# C\n\n````\n%s\n## [Unreleased]\n````\n\n## [Unreleased]\n' % inner)
+        r.add('T-1')
+        r.join()
+        assert r.text().endswith('````\n\n## [Unreleased]\n\n## [1.1.0] - 2026-02-02\n\n### Added\n\n- x\n'), r.text()
+
+
+def case_text_given_as_a_bullet(tmp, m):
+    r = Repo(tmp, m)
+    r.add('T-1', text='- one\n  two\n\nthree')
+    assert r.text('changelog.d/T-1.md') == '### Added\n\n- one\n  two\n\n  three\n', r.text('changelog.d/T-1.md')
+
+
+def case_blank_lines(tmp, m):
+    """A blank line before the first entry belongs to no entry."""
+    r = Repo(tmp, m)
+    r.put('changelog.d/T-1.md', '### Added\n\n- one\n\n### Fixed\n\n- two\n')
+    entries, bad = m.load(r.top, 'changelog.d/T-1.md')
+    assert not bad and [e.lines for e in entries] == [['- one'], ['- two']], (entries, bad)
+
+
+def case_indented_before_entry(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/T-1.md', '### Added\n\n  indented\n- x\n')
+    assert 'T-1.md: line 3: text outside an entry' in r.bad(), r.bad()
+
+
+def case_prose_in_a_group(tmp, m):
+    """A sentence above the entries of a standing group is no entry and stays."""
+    r = Repo(tmp, m, base=BASE.replace('- standing entry', 'A sentence.\n\n- standing entry'))
+    r.add('T-1')
+    out = r.join()
+    assert 'note: entries under Unreleased in CHANGELOG.md: 1, left there' in out and 'A sentence.' in r.text(), out
+
+
+def case_mode(tmp, m):
+    r = Repo(tmp, m)
+    path = os.path.join(r.top, 'CHANGELOG.md')
+    os.chmod(path, 0o664)
+    r.add('T-1')
+    r.join()
+    assert os.stat(path).st_mode & 0o777 == 0o664, 'join changed the mode of the changelog'
+
+
+def case_messages(tmp, m):
+    r = Repo(tmp, m, base='# C\n\n## [Unreleased]\n')
+    long = 'w' * 150
+    r.add('T-1', text=long)
+    out = r.join()
+    assert out == ['joined changelog.d/T-1.md -> CHANGELOG.md 1.1.0, Added: %s...' % long[:97]], out
+    assert r.join() == ['nothing to join for CHANGELOG.md'], r.join()
+
+
+def case_commands(tmp, m):
+    """The three commands end to end, from inside the repository or with --root, and outside one."""
+    r = Repo(tmp, m)
+
+    def run(*args, **kw):
+        out, err, stdin, cwd = io.StringIO(), io.StringIO(), sys.stdin, os.getcwd()
+        sys.stdin = io.StringIO(kw.get('stdin', ''))
+        os.chdir(kw.get('cwd', cwd))
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                return m.main(list(args)), out.getvalue(), err.getvalue()
+        finally:
+            sys.stdin = stdin
+            os.chdir(cwd)
+    assert run('add', 'T-1', '--group', 'Added', '-', '--root', r.top, stdin='from stdin') == (
+        0, 'wrote changelog.d/T-1.md (Added)\n', '')
+    assert run('add', 'T-2', '--group', 'Added', 'an argument', cwd=os.path.join(r.top, '.sdlc'))[0] == 0
+    assert run('check', '--root', r.top) == (0, 'pending changelog.d/T-1.md: Added: from stdin\n'
+                                             'pending changelog.d/T-2.md: Added: an argument\nchangelog: 2 pending entries\n', '')
+    r.put('changelog.d/no.txt', 'x')
+    code, _, err = run('check', '--root', r.top)
+    assert code == 1 and err.startswith('changelog: changelog.d/no.txt: not an entry file'), (code, err)
+    code, out, err = run('join', 'CHANGELOG.md=1.1.0', '--root', r.top)
+    assert code == 1 and not out and err.startswith('changelog: refused: changelog.d/no.txt'), (code, out, err)
+    os.unlink(os.path.join(r.top, 'changelog.d/no.txt'))
+    assert run('join', 'CHANGELOG.md=1.1.0', '--root', r.top)[0] == 0 and '- from stdin\n- an argument\n' in r.text(), r.text()
+    outside = os.path.realpath(tempfile.mkdtemp(dir=tmp))
+    code, out, err = run('check', '--root', outside)
+    assert code == 1 and not out and err == 'changelog: not a git repository: %s\n' % outside, (code, out, err)
+    code, _, err = run('check', cwd=outside)
+    assert code == 1 and err == 'changelog: not a git repository: %s\n' % outside, (code, err)
+    try:
+        m.pending(outside)
+        raise AssertionError('pending read a folder that is no repository')
+    except m.Fail:
+        pass
+
+
 CASES = [(k[5:], v) for k, v in list(globals().items()) if k.startswith('case_')]
 
 # One row per rule: the rule, the case that holds it, and the edit that removes the rule from this file.
@@ -910,10 +1067,24 @@ MUTANTS = (
     ('a changelog that does not exist is refused', 'missing_changelog', '    if not os.path.isfile(path):\n        raise Fail(', '    if False:\n        raise Fail('),
     ('a second Unreleased section is refused', 'two_unreleased', 'if len(at) != 1:', 'if not at:'),
     ('an entry file in a subfolder is refused', 'subfolder', 'if (os.path.basename(os.path.dirname(rel)) != FOLDER or', 'if ('),
-    ('a symlinked entry file is refused', 'symlink', 'or os.path.islink(path) ', ''),
+    ('a symlinked entry file is refused', 'symlink', '\n            or os.path.islink(path)', ''),
     ('an entry file that is not text is named', 'not_text', '    except UnicodeDecodeError:', '    except ZeroDivisionError:'),
     ('.gitkeep is no entry file', 'gitkeep', " or os.path.basename(rel) == '.gitkeep'", ''),
     ('--date is a date', 'date', "if not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', date):", 'if False:'),
+    ('a repository without a config file is off', 'no_config', '    if not os.path.isfile(path):\n        return False', '    if False:\n        return False'),
+    ('add refuses to extend a broken file', 'add_to_broken_file', "        if bad:\n            raise Fail('\\n'.join(bad))\n    if new", '        if False:\n            pass\n    if new'),
+    ('the name of an entry file is a ticket or slug', 'file_name', ' or not NAME_RE.fullmatch(name)\n', '\n'),
+    ('a file Git ignores is not pending', 'ignored_file', "'--exclude-standard', ", ''),
+    ('a changelog that no commit holds has no leftovers', 'new_changelog', 'if top_section is None or before.returncode:', 'if top_section is None:'),
+    ('a changelog with no version has no leftovers', 'new_changelog', 'if top_section is None or before.returncode:', 'if before.returncode:'),
+    ('a file left by the first release fails', 'first_release', 'if was is None or', 'if was is not None and'),
+    ('a new heading follows the style of Unreleased', 'plain_headings', "']' if bracket else ''", "']'"),
+    ('the same text in another group is another entry', 'same_text_in_another_group', 'if group in (None, name):', 'if True:'),
+    ('only a matching fence ends a fenced block', 'fences', 'm.group(1).startswith(fence) and ', ''),
+    ('a fence line with text does not end the block', 'fences', ' and not line.strip().strip(fence[0])', ''),
+    ('indented text above the first entry is refused', 'indented_before_entry', "elif open_ and line.startswith('  '):", "elif line.startswith('  '):"),
+    ('a sentence in a standing group is no entry', 'prose_in_a_group', 'elif out and line:', 'elif line:'),
+    ('join keeps the mode of the changelog', 'mode', 'if os.path.exists(path) else 0o644', 'if False else 0o644'),
     ('a shallow clone skips the leftover rule', 'shallow', ".stdout.strip() == 'true':", ".stdout.strip() == 'x':"),
 )
 
