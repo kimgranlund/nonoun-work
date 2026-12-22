@@ -2777,7 +2777,7 @@ def moved_by(ctx, path):
         for k, have in (('lane', os.path.basename(real)), ('branch', w['branch'])):
             if rec[k] != have:  # RECORD-MATCH
                 return None, f'its {RECORD} names {k} {rec[k]}, not {have or "a detached HEAD"}'
-        if rec.get('path') and not samepath(rec['path'], real):  # RECORD-PATH
+        if rec.get('path') and not samepath(rec['path'], real):  # MOVED-PATH
             return None, f'its {RECORD} names path {rec["path"]}'
         if rec.get('base_sha') and not has_ref(ctx.top, f'{rec["base_sha"]}^{{commit}}'):  # RECORD-BASE
             return None, f'its {RECORD} names base {rec["base_sha"]}, not a commit here'
@@ -7025,7 +7025,7 @@ MUTANTS = (
      'without it a malformed record counts (T-1279)'),
     ('RECORD-MATCH', "if rec[k] != have:" + '  # RECORD-MATCH', 'if False:  # RECORD-MATCH', case_moved_by, 'moved by branched',
      'without it a record of another lane or branch counts (T-1279)'),
-    ('RECORD-PATH', "if rec.get('path') and not samepath(rec['path'], real):" + '  # RECORD-PATH', 'if False:  # RECORD-PATH', case_moved_by, 'moved by copied',
+    ('MOVED-PATH', "if rec.get('path') and not samepath(rec['path'], real):" + '  # MOVED-PATH', 'if False:  # MOVED-PATH', case_moved_by, 'moved by copied',
      'without it a record copied from another tree counts (T-1279)'),
     ('RECORD-BASE', "if rec.get('base_sha') and not has_ref(ctx.top, f'{rec[\"base_sha\"]}^{{commit}}'):" + '  # RECORD-BASE', 'if False:  # RECORD-BASE', case_moved_by, 'moved by foreign',
      'without it a record from another repository counts (T-1279)'),
