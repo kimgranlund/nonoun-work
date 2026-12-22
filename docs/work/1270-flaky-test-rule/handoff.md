@@ -27,7 +27,7 @@ Depends on T-1269 (receipts). Maintainer decision 2026-12-21: rerun only the fai
 4. The same test recorded as flaky twice within 14 days in one repository prints a line that asks for a ticket, with both failure texts. The text says a flake that shows up as a time limit is first read as a possible timing bug in the product.
 5. Builder, solo, verifier and factory text say the same rule once, in one home, and link to it.
 6. `references/local-first.md` says how a role gets a browser: use the installed Playwright and its cached builds; when an install is needed, set `PLAYWRIGHT_SKIP_BROWSER_GC=1`, because a plain `playwright install` deletes cached builds other projects share (a verifier did that on 2026-12-21).
-7. Each new rule has a case that fails when the rule is removed; the report lists the rule, the case and the red run (the short-flag rules added after the first check are listed in `1270-factory-fix.md` beside it).
+7. Each new rule has a case that fails when the rule is removed; the report lists the rule, the case and the red run (the rules added after the first two checks are listed in `1270-factory-fix.md` beside it).
 8. `python3 plugins/sdlc/scripts/check.py`, `python3 scripts/check-packaging.py` and `git diff --check` pass, and so does the selftest of every script the change touches; generated agent copies are regenerated; the change has a changelog entry (`changelog.d/T-1270.md`) and `python3 plugins/sdlc/scripts/changelog.py check` exits 0. (Replan, 2026-12-21: this asked for an edit of `CHANGELOG.md`, which T-1272 replaced with entry files.)
 
 ## Constraints
