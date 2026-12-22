@@ -110,6 +110,8 @@ For a headline, a paragraph or an excerpt. Score 0, 1 or 2; never convert these 
 3. Quote the exact phrase and propose a correction for every 0 or 1. Mark a row inapplicable only with a reason. A
    misleading claim is never averaged away.
 4. A predicted reader reaction, yours included, is a hypothesis. Report real responses only when you have them.
+5. Record the exact wording, source, audience, task, observed response, decision and retest, and only what a reviewer
+   could actually check.
 
 | Dimension | 0 | 1 | 2 |
 |---|---|---|---|

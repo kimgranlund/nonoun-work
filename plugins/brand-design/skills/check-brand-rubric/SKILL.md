@@ -34,7 +34,8 @@ Artifact under review: `$ARGUMENTS`
    [passage diagnostic](references/short-rubrics.md#passage-diagnostic), skip steps 3 and 4, and report
    "Brand Voice rubric not scored: one passage cannot show it".
    For a body of voice work, score the Voice rubric and run the diagnostic on a representative
-   passage and a difficult case when available. Keep the diagnostic separate from the rubric score.
+   passage and a difficult case when available. Attach its findings as evidence under Copy principles (D3) and
+   Editorial voice (D4); never convert or total the two scales.
    Flag missing evidence and label predicted reactions as hypotheses.
 3. **Run the structural lint alongside scoring.** `python3
    "${CLAUDE_PLUGIN_ROOT}/scripts/brand_lint.py" <artifact>` — advisory findings (archetype
