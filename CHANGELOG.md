@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `sdlc`: worktrees open in `<project>.wt/` beside the project, `lanes.py probe` shows the owner, path and branch first, and `lanes.py sweep` explains every keep or remove and leaves branches alone. Lanes in `<project>.worktrees/` keep working; `migrate-worktrees.sh` moves them only on request. Start with `plugins/sdlc/references/worktrees.md` (T-1254, #595).
 - Context `agent-contracts`: design, check and resolve the manifests and registries an agent reads at run time, with a validator and a worked example (#613).
 - Context `agent-contracts`: check a release's pinned files, versions and capabilities, and the evidence for each target, in an optional conformance profile (#616).
 - Design `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).

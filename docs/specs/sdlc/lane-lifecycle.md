@@ -58,7 +58,7 @@ Decision [D]: lanes stay inside the checkout by default, under one lanes root, a
 
 What changes:
 
-- Lanes root: `lanes_root:` defaults to the sibling `<main checkout parent>/<repo>.worktrees` (T-0563; the legacy `.claude/worktrees` of 0.23 and `.worktrees` before it are still read for one release and moved by `scripts/migrate-worktrees.sh`). With no line the default is `wtroot.py root`: a `worktree_root:` line, else the sibling root, else for a bare clone `<bare parent>/lanes` (T-0561). fanout's default `--lanes-dir` becomes `<lanes root>/fanout` (the same path as today for a repo without the line), and solo_run's `--worktree` tree goes to `<lanes root>/<name>`. Runner tmp is `<wtroot.py root>/tmp`: `run.sh` sets `SDLC_TMP_WORKTREES` under it, and both role hooks derive the sub-agent prefix from the same `wtroot.py root` (T-0561).
+- Lanes root: `lanes_root:` defaults to the sibling `<main checkout parent>/<repo>.wt` (T-1254; the legacy sibling `<repo>.worktrees`, `.claude/worktrees` of 0.23 and `.worktrees` before it are still read and moved on request by `scripts/migrate-worktrees.sh`). With no line the default is `wtroot.py root`: a `worktree_root:` line, else the sibling root, else for a bare clone `<bare parent>/lanes` (T-0561). fanout's default `--lanes-dir` becomes `<lanes root>/fanout` (the same path as today for a repo without the line), and solo_run's `--worktree` tree goes to `<lanes root>/<name>`. Runner tmp is `<wtroot.py root>/tmp`: `run.sh` sets `SDLC_TMP_WORKTREES` under it, and both role hooks derive the sub-agent prefix from the same `wtroot.py root` (T-0561).
 - Ignore rules: the legacy `.worktrees/` and the host-owned `.claude/worktrees/` stay gitignored, and `prep` refuses otherwise. A lanes root outside the toplevel needs no ignore entry, as for `--lanes-dir` today. `open` adds `.lane.json` to `<git common dir>/info/exclude`, as the spec does, so no tracked file changes and a lane's `git add -A` never stages it.
 - Watcher exclusions: not needed for the sibling root, which is outside the repo (T-0563); the legacy and host-owned `.claude/worktrees/` keep theirs while they hold trees. An outside root needs `lane_setup:` (section 11).
 - Hook: block-stray-worktree.sh keeps its logic, because lanes are made by scripts and the hook governs role Bash text. Its deny message adds that a lane comes from `lanes.py open`. fanout `prep` prints a `lanes.py open` command for a `full` lane instead of the raw `git worktree add -b`, so a headless factory can make that lane. The hook reference gets one sentence.
@@ -308,7 +308,7 @@ Steps:
 ## 16. Decisions for the maintainer
 
 - Version: 0.22.4, as the ticket targets, not 0.22.3.
-- Lanes root default: the sibling `<repo>.worktrees` outside the checkout (T-0563; the legacy `.claude/worktrees` in 0.23, `.worktrees` before 0.23.0).
+- Lanes root default: the sibling `<repo>.wt` outside the checkout (T-1254; the legacy `<repo>.worktrees` of T-0563, `.claude/worktrees` in 0.23, `.worktrees` before 0.23.0).
 - `sweep` at `prep` and `run` start: on by default with `lane_sweep: off` (recommended), or opt-in.
 - Auto-merge in `wait`: off, written opt-in only (recommended; the authorization rule requires it).
 - Where `closed-lanes.txt` and the archive live: under the lanes root (this design), or outside the repository as the 2026-10-10 cleanup did (`~/.claude/lane/`), which survives deleting the lanes root.
@@ -456,3 +456,13 @@ C, D, H and I are as in section 13, except that H's report names the archive ref
 | 10 C1, C4 | placement and stale report | restated in 17.7 |
 | 13 | tickets A to I | 17.9 |
 | 16 | six decisions | two more, above; the archive location is settled by 17.2 |
+
+## 18. Changes of T-1254
+
+This section wins over sections 1 to 17. The rules are in the `lanes.py` docstring; the onboarding is [worktrees.md](../../../plugins/sdlc/references/worktrees.md).
+
+- `sweep` removes a retired lane's tree without `--force` and keeps its branch; `--delete-branches` is the opt-in. `close` and `finish` of a named lane still delete the branch behind its archive ref.
+- `sweep` also needs the record's tickets done, no process with its working directory in the tree, no open pull request and no ignored file that only the tree holds. A merged pull request counts only for the exact head and target.
+- No lane command runs `git worktree prune`, which drops the registration of every missing tree.
+- `open` stays in a host-made checkout, reuses only a lane registered for the same task and owner, and records `owner`, `agent` and `path`. `probe` answers the same question read-only.
+- Kind `standalone`: `claude/<name>` or `codex/<name>` in the tree `<name>`.

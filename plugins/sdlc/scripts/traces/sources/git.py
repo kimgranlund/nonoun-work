@@ -60,14 +60,14 @@ def roots(repo):
     folders by wtroot's default rule for repo as the main checkout."""
     r = wtroot.root(repo)
     found = ([r] + wtroot.legacy_roots(repo)) if r else [
-        wtroot.default_root(repo), os.path.join(repo, *wtroot.CLAUDE), os.path.join(repo, wtroot.LEGACY)]
+        wtroot.default_root(repo), os.path.join(repo, *wtroot.CLAUDE), os.path.join(repo, wtroot.LEGACY), str(repo) + wtroot.OLD_SUFFIX]
     return [os.path.realpath(str(p)) for p in found]
 
 
 def _root_parts(parts):
-    """Indexes of the parts that end a worktree root folder: a `<name>.worktrees` (sibling or pre-0.23.0) or
-    the legacy `.claude/worktrees`."""
-    return [i for i, s in enumerate(parts) if s.endswith(wtroot.SUFFIX)
+    """Indexes of the parts that end a worktree root folder: a `<name>.wt` sibling, a legacy `<name>.worktrees`
+    or `.worktrees`, or the legacy `.claude/worktrees`."""
+    return [i for i, s in enumerate(parts) if s.endswith((wtroot.SUFFIX, wtroot.OLD_SUFFIX))
             or (i and tuple(parts[i - 1:i + 1]) == wtroot.CLAUDE)]
 
 

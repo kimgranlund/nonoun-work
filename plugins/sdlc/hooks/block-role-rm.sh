@@ -13,7 +13,7 @@
 #   in the hook's environment, since the shell then expands it to an empty string, T-0708), or a .. segment:
 #     denied (exit 2).
 # The prefix is $SDLC_TMP_WORKTREES when set, else `wtroot.py root --cwd <hook cwd>` plus /tmp, the parent of every
-# dispatch tmp prefix (as block-stray-worktree.sh: the sibling <main checkout>.worktrees/tmp, never a lane, T-0563, or
+# dispatch tmp prefix (as block-stray-worktree.sh: the sibling <main checkout>.wt/tmp, never a lane, T-0563, or
 # under a worktree_root: line or a bare clone's <bare parent>/lanes, T-0561), plus the dispatch scratch root
 # ${TMPDIR:-/tmp}/sdlc (scripts/wtroot.py). With no prefix every rm is denied.
 # The builder, solo, the factory, any other agent, and a session with no role pass untouched.

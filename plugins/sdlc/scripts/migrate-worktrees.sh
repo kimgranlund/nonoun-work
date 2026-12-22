@@ -1,32 +1,34 @@
 #!/usr/bin/env bash
 # Usage: migrate-worktrees.sh [--apply]   run once per consumer repo, from its main checkout root
 #        migrate-worktrees.sh --selftest  prove it on a throwaway fixture repo
-# T-0563: SDLC puts every worktree in the sibling root outside the repo, <main checkout parent>/<name>.worktrees/
+# T-1254: SDLC puts every worktree in the sibling root outside the repo, <main checkout parent>/<name>.wt/
 # (scripts/wtroot.py root; a worktree_root: line in .sdlc/config overrides it). Before it, lanes and role trees lived
-# under the legacy <main checkout>/.claude/worktrees/ (0.23.0 and 0.23.1, T-0550) or <main checkout>/.worktrees/ (before 0.23.0).
+# in the legacy sibling <main checkout parent>/<name>.worktrees/ (T-0563), <main checkout>/.claude/worktrees/ (0.23.0
+# and 0.23.1, T-0550) or <main checkout>/.worktrees/ (before 0.23.0). Nothing moves until you run this with --apply.
 # A dry run (the default) prints each planned step and changes nothing; --apply acts. Idempotent: a second run finds
 # nothing to move and changes nothing.
-#   1. Each registered worktree under a legacy root, .worktrees/ or .claude/worktrees/, moves to the same relative path under the root
+#   1. Each managed worktree under a legacy root moves to the same relative path under the root
 #      with git worktree move (never mv): `move <legacy>/<rel> -> <root>/<rel>`. It is skipped and reported
-#      (`skip <legacy>/<rel>: <why>`) when it is Claude Code's own tree (.claude/worktrees/agent-*), locked (a running
-#      lane), has uncommitted changes (git status --porcelain), has a live owner (a *.running marker under it, a
+#      (`skip <legacy>/<rel>: <why>`) when it is Claude Code's own tree (.claude/worktrees/agent-*) or another host's, is
+#      not managed (no .lane.json of its own and no run.sh prefix; the folder it sits in is never proof), is in use by a
+#      process (its command line or working directory), locked (a running lane), has uncommitted changes (git status --porcelain), has a live owner (a *.running marker under it, a
 #      .owner.json whose pid runs, or a run.sh prefix tmp/<role>-<pid> whose pid runs), is a lane whose branch has not
 #      landed on the main branch (lanes.py landed: ancestor or every changed file equal), or its destination exists.
-#      A moved lane whose ticket has a `worktree:` line naming the old path gets the new one, relative to the main
-#      checkout (`ticket <id>: worktree: ../<name>.worktrees/<rel>`, through tickets.py branch; T-0575).
+#      After a successful move, and only then, the lane's .lane.json gets its new path, and a moved lane whose ticket has a `worktree:` line naming the old path gets the new one, relative to the main
+#      checkout (`ticket <id>: worktree: ../<name>.wt/<rel>`, through tickets.py branch; T-0575).
 #   2. tickets.py --root .sdlc tidy (T-0544) lists, or with --apply moves, loose .sdlc/ entries into .sdlc/archive/.
 #   3. Unregistered folders under a legacy root stay where they are and are listed (`left in place: <path>`).
-#   4. With --apply, empty folders under each legacy root go; .worktrees/ itself is removed only when it ends empty,
-#      .claude/worktrees/ itself stays (Claude Code's own, host-owned folder).
+#   4. With --apply, the folders a move emptied go, and so does an empty .worktrees/ or <name>.worktrees/;
+#      .claude/worktrees/ itself stays (Claude Code's own, host-owned folder). No other folder is touched.
 # The last line is `nothing to move` when no worktree is planned to move (skips included).
-# Read paths keep accepting both legacy roots for one release, so a skipped lane still lands; rerun after it lands.
+# Read paths keep accepting every legacy root, so a skipped lane still lands; rerun after it lands.
 # A bare clone (core.bare, lanes beside the bare dir, T-0561) has no main checkout: run from the bare dir or any lane,
 # it prints `bare clone: worktree root <path>` (wtroot.py root) and `nothing to move`, changes nothing, and exits 0.
 # Exit 0 when the run finished (skips included), 2 on a usage error or when not run from the main checkout root.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 migrate() {
-  local apply=0 top cwd main common line p b locked rel dest why moved=0 planned=0 root src
+  local apply=0 top cwd main common line p b locked rel dest why planned=0 root src dir
   [[ "${1:-}" == --apply ]] && apply=1
   if git rev-parse --git-dir >/dev/null 2>&1 && [[ "$(git config --bool core.bare 2>/dev/null)" == true ]]; then
     echo "bare clone: worktree root $(python3 "$here/wtroot.py" root)"
@@ -43,6 +45,8 @@ migrate() {
   top=$cwd
   root=$(python3 "$here/wtroot.py" root --cwd "$top") || { echo "migrate-worktrees.sh: wtroot.py root failed" >&2; return 2; }
   root=$(phys "$root")
+  why=$(blocked "$top") || { echo "migrate-worktrees.sh: ${why:-cannot check the worktree root}" >&2; return 2; }
+  at() { case "$1" in ../*) echo "${top%/*}/${1#../}" ;; *) echo "$top/$1" ;; esac; }  # the path of a legacy root
   say() { if (( apply )); then echo "$1"; else echo "would $1"; fi; }
 
   # the base a lane must have landed on is the repo's default branch (tickets.py default_branch order: origin/HEAD's
@@ -57,8 +61,9 @@ migrate() {
   [[ -n "$main" ]] || main=$(git worktree list --porcelain | sed -n '1,/^$/s/^branch refs\/heads\///p' | head -n1)
   # the legacy roots this run reads; one that is the root itself (a worktree_root: line naming it) has nothing to move
   local -a legacy=()
-  for src in .claude/worktrees .worktrees; do  # the legacy roots
-    [[ "$top/$src" == "$root" || "$root" == "$top/$src/"* ]] || legacy+=("$src")
+  for src in .claude/worktrees .worktrees "../${top##*/}.worktrees"; do  # the legacy roots
+    dir=$(at "$src")
+    [[ "$dir" == "$root" || "$root" == "$dir/"* ]] || legacy+=("$src")
   done
   local -a paths=() srcs=() branches=() locks=()
   p="" b="" locked=0
@@ -71,7 +76,7 @@ migrate() {
         if [[ -n "$p" ]]; then
           p=$(cd "$p" 2>/dev/null && pwd -P || printf '%s' "$p")
           for src in "${legacy[@]}"; do
-            if [[ "$p" == "$top/$src/"* ]]; then paths+=("$p"); srcs+=("$src"); branches+=("$b"); locks+=("$locked"); fi
+            if [[ "$p" == "$(at "$src")/"* ]]; then paths+=("$p"); srcs+=("$src"); branches+=("$b"); locks+=("$locked"); fi
           done
         fi
         p="" ;;
@@ -80,20 +85,29 @@ migrate() {
 
   local i n=${#paths[@]}
   for (( i = 0; i < n; i++ )); do
-    p=${paths[i]}; src=${srcs[i]}; b=${branches[i]}; rel=${p#"$top/$src/"}; dest="$root/$rel"; why=""
+    p=${paths[i]}; src=${srcs[i]}; b=${branches[i]}; rel=${p#"$(at "$src")/"}; dest="$root/$rel"; why=""
     if [[ "$src" == .claude/worktrees && "$rel" == agent-* ]]; then why="Claude Code's own worktree"  # host-owned
+    elif why=$(unmanaged "$top" "$p" "$rel"); [[ -n "$why" ]]; then :  # MANAGED-ONLY
     elif [[ "${locks[i]}" == 1 ]]; then why="locked (a running lane)"
     elif [[ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]]; then why="uncommitted changes"
     elif why=$(live_owner "$p" "$rel"); [[ -n "$why" ]]; then :
     elif [[ -n "$b" && -n "$main" && "$b" != "$main" ]] && ! landed "$top" "$b" "$main"; then why="branch $b has not landed on $main"
-    elif [[ -e "$dest" ]]; then why="destination $dest exists"
+    elif why=$(used "$p"); [[ -n "$why" ]]; then :
+    elif [[ -e "$dest" || -L "$dest" ]]; then why="destination $dest exists"
     fi
     if [[ -n "$why" ]]; then echo "skip $src/$rel: $why"; continue; fi
     say "move $src/$rel -> $dest"
     planned=1
     if (( apply )); then
       mkdir -p "$(dirname "$dest")"
-      if git worktree move "$p" "$dest" 2>/dev/null; then moved=$((moved + 1)); else echo "skip $src/$rel: git worktree move failed"; continue; fi
+      if ! git worktree move "$p" "$dest" 2>/dev/null; then
+        rmdir "$(dirname "$dest")" 2>/dev/null
+        echo "skip $src/$rel: git worktree move failed"
+        continue
+      fi
+      repath "$dest" || echo "$dest: .lane.json path not updated"
+      dir=$(dirname "$p")
+      while [[ "$dir" == "$(at "$src")/"* ]] && rmdir "$dir" 2>/dev/null; do dir=$(dirname "$dir"); done
     fi
     retarget "$top" "$p" "$dest"
   done
@@ -106,32 +120,29 @@ migrate() {
 
   local d d2 reg
   for src in "${legacy[@]}"; do
-    [[ -d "$src" ]] || continue
-    reg=$(git worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "$top/$src/")
+    dir=$(at "$src")
+    [[ -d "$dir" ]] || continue
+    reg=$(git worktree list --porcelain | sed -n 's/^worktree //p' | grep -F "$dir/")
     # A depth-1 folder that holds registered worktrees (fanout/, tmp/) is listed through its children instead.
-    for d in "$src"/*/; do
+    for d in "$dir"/*/; do
       [[ -d "$d" ]] || continue
       d=$(cd "$d" && pwd -P)
       case $(relation "$d" "$reg") in
-        none) echo "left in place: ${d#"$top/"} (not a registered worktree)" ;;
+        none) echo "left in place: $src/${d#"$dir/"} (not a registered worktree)" ;;
         holds)
           for d2 in "$d"/*/; do
             [[ -d "$d2" ]] || continue
             d2=$(cd "$d2" && pwd -P)
-            [[ "${d2##*/}" == logs || $(relation "$d2" "$reg") != none ]] || echo "left in place: ${d2#"$top/"} (not a registered worktree)"
+            [[ "${d2##*/}" == logs || $(relation "$d2" "$reg") != none ]] || echo "left in place: $src/${d2#"$dir/"} (not a registered worktree)"
           done ;;
       esac
     done
-    if (( apply )); then
-      find "$src" -mindepth 1 -depth -type d -empty -delete 2>/dev/null
-      if [[ "$src" == .worktrees ]]; then
-        rmdir .worktrees 2>/dev/null
-        [[ -d .worktrees ]] && echo "kept .worktrees/: it is not empty"
-      fi
+    if (( apply )) && [[ "$src" != .claude/worktrees ]]; then
+      rmdir "$dir" 2>/dev/null
+      [[ -d "$dir" ]] && echo "kept $src/: it is not empty"
     fi
   done
   (( planned )) || echo "nothing to move"
-  (( apply )) && (( moved )) && git worktree prune
   return 0
 }
 
@@ -202,6 +213,62 @@ live_owner() {
   fi
 }
 
+# blocked <top>: exit 1 and print why when no tree can be made under the worktree root (lanes.py root_blocked).
+blocked() {
+  python3 - "$here" "$1" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import lanes
+why = lanes.root_blocked(lanes.Ctx(sys.argv[2]))
+if why:
+    print(why)
+    sys.exit(1)
+PY
+}
+
+# unmanaged <top> <worktree path> <rel>: prints why SDLC may not move the tree, else nothing. Proof is a .lane.json in
+# the tree or a run.sh prefix tmp/<role>-<pid>; a check that fails to run prints a reason too, so it never moves.
+unmanaged() {
+  python3 - "$here" "$1" "$2" "$3" 2>/dev/null <<'PY' || echo "cannot tell who owns it"
+import re, sys
+sys.path.insert(0, sys.argv[1])
+import lanes
+ctx = lanes.Ctx(sys.argv[2])
+d = lanes.lane_of(ctx, next(w for w in ctx.wts if lanes.samepath(w['path'], sys.argv[3])))
+host = lanes.host_of(d) if d['owner'] != 'record' else None
+if host:
+    print("%s's own worktree" % host)
+elif d['owner'] != 'record' and not re.match(r'tmp/[a-z]+-[0-9]+(/|$)', sys.argv[4]):
+    print('not managed by SDLC (no .lane.json)')
+PY
+}
+
+# used <worktree path>: prints which process uses the tree, by command line or working directory, else nothing. The path
+# goes through stdin: on this check's own command line it would match itself.
+used() {
+  printf '%s' "$1" | python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import lanes
+path = sys.stdin.read()
+pid = lanes.in_use(path) or lanes.cwd_user(path)
+if pid:
+    print("cannot tell whether a process uses it" if pid == "?" else "in use by pid %s" % pid)
+' "$here" 2>/dev/null || echo "cannot tell whether a process uses it"
+}
+
+# repath <worktree path>: write the moved lane's new path into its .lane.json, when it has one.
+repath() {
+  [[ -f "$1/.lane.json" ]] || return 0
+  python3 - "$here" "$1" <<'PY'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+import lanes
+rec = lanes.read_json(os.path.join(sys.argv[2], lanes.RECORD))
+lanes.write_record(sys.argv[2], dict(rec, path=sys.argv[2]))
+PY
+}
+
 # landed <top> <branch> <main>: exit 0 when lanes.py's landed test says ancestor, pr merged or content.
 landed() {
   python3 - "$here" "$1" "$2" "$3" <<'PY'
@@ -218,7 +285,7 @@ selftest() {
   me="$here/migrate-worktrees.sh"
   t=$(mktemp -d "${TMPDIR:-/tmp}/migrate-selftest.XXXXXX") || return 1
   t=$(cd "$t" && pwd -P)
-  r="$t/repo"; s="$t/repo.worktrees"
+  r="$t/repo"; s="$t/repo.wt"
   # shellcheck disable=SC2329,SC2317  # invoked through the trap
   cleanup() { rm -rf "$t"; }
   trap cleanup RETURN
@@ -229,20 +296,22 @@ selftest() {
   state() {  # worktree list, files under both legacy roots, the sibling root and .sdlc, .gitignore, status
     git -C "$r" worktree list --porcelain
     (cd "$r" && find .worktrees .claude .sdlc -print 2>/dev/null | sort)
-    (cd "$t" && find repo.worktrees -print 2>/dev/null | sort)
+    (cd "$t" && find repo.wt repo.worktrees -print 2>/dev/null | sort)
     cat "$r/.gitignore"; git -C "$r" status --porcelain; cat "$r"/.sdlc/tickets/c-clean/handoff.md
+    find "$t" -name .lane.json -not -path '*/.git/*' -exec cat {} + 2>/dev/null
   }
+  rec() { printf '{"lane": "%s", "branch": "lane/%s", "kind": "fanout", "path": "%s"}\n' "${1##*/}" "${1##*/}" "$1" >"$1/.lane.json"; }
   mkdir -p "$r" && git -C "$r" init -q -b main
   L=.claude/worktrees  # the legacy 0.23 root; Claude Code's agent-* trees in it are host-owned
-  printf '.worktrees/\n%s/\n.sdlc/runtime/\n*.running\n' "$L" >"$r/.gitignore"
+  printf '.worktrees/\n%s/\n.sdlc/runtime/\n*.running\n.lane.json\n' "$L" >"$r/.gitignore"
   mkdir -p "$r/.sdlc" && echo x >"$r/.sdlc/stray-notes.txt" && : >"$r/.sdlc/config"
   tk() { (cd "$r" && python3 "$here/tickets.py" --root .sdlc "$@" 2>&1); }
   tk new feature c-clean "C clean" >/dev/null && tk claim T-0001 --by claude >/dev/null
   g add -A && g commit -q -m init
   # .worktrees/ (before 0.23.0): clean, dirty, live, ahead; the legacy .claude/worktrees/ (0.23): clean, locked, ahead, agent-x,
   # a run.sh tmp prefix, and a lane whose destination already exists
-  for name in clean dirty live ahead; do g worktree add -q -b "lane/$name" "$r/.worktrees/$name"; done
-  for name in c-clean c-locked c-ahead agent-x taken; do g worktree add -q -b "lane/$name" "$r/$L/$name"; done
+  for name in clean dirty live ahead; do g worktree add -q -b "lane/$name" "$r/.worktrees/$name"; rec "$r/.worktrees/$name"; done
+  for name in c-clean c-locked c-ahead agent-x taken; do g worktree add -q -b "lane/$name" "$r/$L/$name"; [[ $name == agent-x ]] || rec "$r/$L/$name"; done
   dead=$(bash -c 'echo $$')
   g worktree add -q --detach "$r/$L/tmp/builder-$dead/w" HEAD
   g worktree lock "$r/$L/c-locked"
@@ -279,7 +348,7 @@ selftest() {
     || bad "a clean landed .worktrees/ lane moves with git worktree move and git worktree list shows the sibling path"
   listed "$s/c-clean" && [[ ! -e "$r/$L/c-clean" ]] \
     && ok "a clean landed $L/ lane moves to the sibling root" || bad "a clean landed $L/ lane moves to the sibling root"
-  [[ "$out" == *'ticket T-0001: worktree: ../repo.worktrees/c-clean'* ]] && grep -qx 'worktree: ../repo.worktrees/c-clean' "$r/.sdlc/tickets/c-clean/handoff.md" \
+  [[ "$out" == *'ticket T-0001: worktree: ../repo.wt/c-clean'* ]] && grep -qx 'worktree: ../repo.wt/c-clean' "$r/.sdlc/tickets/c-clean/handoff.md" \
     && ok "a moved lane's ticket worktree: line names the new path, relative to the main checkout" \
     || bad "a moved lane's ticket worktree: line names the new path, relative to the main checkout: $(grep '^worktree:' "$r/.sdlc/tickets/c-clean/handoff.md") $out"
   ck=$(tk check)
@@ -344,12 +413,59 @@ selftest() {
   mkdir -p "$r2" && git -C "$r2" init -q -b main && g2 commit -q --allow-empty -m init
   g2 checkout -q -b candidate
   g2 worktree add -q -b lane/landed "$r2/.worktrees/landed" main
+  g2 config core.excludesFile "$r/.gitignore"
+  rec "$r2/.worktrees/landed"
   echo new >"$r2/.worktrees/landed/l.txt" && g2 -C "$r2/.worktrees/landed" add l.txt && g2 -C "$r2/.worktrees/landed" commit -q -m "lane work"
   g2 update-ref refs/heads/main "$(git -C "$r2/.worktrees/landed" rev-parse HEAD)"
   out=$(cd "$r2" && bash "$me" --apply 2>&1); rc=$?
-  [[ $rc -eq 0 && "$out" != *'has not landed'* ]] && git -C "$r2" worktree list --porcelain | grep -qxF "worktree $t/repo2.worktrees/landed" \
+  [[ $rc -eq 0 && "$out" != *'has not landed'* ]] && git -C "$r2" worktree list --porcelain | grep -qxF "worktree $t/repo2.wt/landed" \
     && ok "primary checkout on candidate: a lane landed on main moves instead of being skipped" \
     || bad "primary checkout on candidate: a lane landed on main moves instead of being skipped: rc $rc $out"
+  # T-1254: the legacy sibling <name>.worktrees: only managed idle trees move, records follow a successful move only
+  local r3="$t/repo3" o3="$t/repo3.worktrees" s3="$t/repo3.wt" busy real
+  g3() { git -C "$r3" -c user.name=t -c user.email=t@t "$@" >/dev/null 2>&1; }
+  on3() { git -C "$r3" worktree list --porcelain | grep -qxF "worktree $1"; }
+  state3() {
+    git -C "$r3" worktree list --porcelain; git -C "$r3" for-each-ref
+    find "$o3" "$s3" 2>/dev/null | sort
+    find "$o3" "$s3" -name .lane.json -exec cat {} + 2>/dev/null
+  }
+  mkdir -p "$r3" && git -C "$r3" init -q -b main && g3 commit -q --allow-empty -m init
+  g3 config core.excludesFile "$r/.gitignore"
+  for name in idle busy collide linked fails; do g3 worktree add -q -b "lane/$name" "$o3/$name"; rec "$o3/$name"; done
+  g3 worktree add -q -b by-hand "$o3/by-hand"
+  g3 worktree add -q --detach "$t/missing" && rm -rf "$t/missing"
+  git clone -q "$r3" "$o3/unrelated" 2>/dev/null; mkdir -p "$o3/unrelated/empty"
+  mkdir -p "$s3/collide" && echo mine >"$s3/collide/f.txt" && ln -s "$t/nowhere" "$s3/linked"
+  (cd "$o3/busy" && exec sleep 300) &
+  busy=$!
+  real=$(command -v git)
+  mkdir -p "$t/bin" && printf '#!/bin/sh\ncase "$*" in "worktree move "*/fails" "*) exit 1;; esac\nexec "%s" "$@"\n' "$real" >"$t/bin/git" && chmod +x "$t/bin/git"
+  snap1=$(state3); out=$(cd "$r3" && bash "$me" 2>&1); snap2=$(state3)
+  [[ "$snap1" == "$snap2" && "$out" == *"would move ../repo3.worktrees/idle -> $s3/idle"* ]] \
+    && ok "legacy sibling: the preview plans the idle managed lane and changes nothing" || bad "legacy sibling: the preview plans the idle managed lane and changes nothing: $out"
+  out=$(cd "$r3" && PATH="$t/bin:$PATH" bash "$me" --apply 2>&1); rc=$?
+  [[ $rc -eq 0 ]] && on3 "$s3/idle" && [[ ! -e "$o3/idle" ]] && grep -qF "\"path\": \"$s3/idle\"" "$s3/idle/.lane.json" \
+    && ok "legacy sibling: the lane moves and its .lane.json names the new path" || bad "legacy sibling: the lane moves and its .lane.json names the new path: rc $rc $out"
+  [[ "$out" == *"skip ../repo3.worktrees/busy: in use by pid $busy"* ]] && on3 "$o3/busy" \
+    && ok "legacy sibling: an active tree is skipped (negative control)" || bad "legacy sibling: an active tree is skipped (negative control): $out"
+  [[ "$out" == *"skip ../repo3.worktrees/collide: destination $s3/collide exists"* && "$out" == *"skip ../repo3.worktrees/linked: destination $s3/linked exists"* \
+     && "$(cat "$s3/collide/f.txt")" == mine ]] && on3 "$o3/collide" && on3 "$o3/linked" \
+    && ok "legacy sibling: a collision, a dangling symlink too, keeps both sides" || bad "legacy sibling: a collision, a dangling symlink too, keeps both sides: $out"
+  [[ "$out" == *'skip ../repo3.worktrees/by-hand: not managed by SDLC (no .lane.json)'* && -d "$o3/unrelated/empty" \
+     && "$out" == *'left in place: ../repo3.worktrees/unrelated (not a registered worktree)'* ]] && on3 "$o3/by-hand" \
+    && ok "legacy sibling: a manual tree and an unrelated clone stay (negative control)" || bad "legacy sibling: a manual tree and an unrelated clone stay (negative control): $out"
+  [[ "$out" == *'skip ../repo3.worktrees/fails: git worktree move failed'* ]] && on3 "$o3/fails" && grep -qF "\"path\": \"$o3/fails\"" "$o3/fails/.lane.json" \
+    && ok "legacy sibling: a failed move leaves the tree and its record as they were" || bad "legacy sibling: a failed move leaves the tree and its record as they were: $out"
+  if on3 "$t/missing"; then ok "no global prune: the registration of another missing tree stays"; else bad "no global prune: the registration of another missing tree stays"; fi
+  snap1=$(state3); out=$(cd "$r3" && PATH="$t/bin:$PATH" bash "$me" --apply 2>&1); snap2=$(state3)
+  [[ "$snap1" == "$snap2" && "$out" != *"move ../repo3.worktrees/idle"* ]] && ok "legacy sibling: a second apply changes nothing" || bad "legacy sibling: a second apply changes nothing: $out"
+  { kill "$busy" && wait "$busy"; } 2>/dev/null
+  # negative control: without the ownership test the manual tree would move
+  cp -R "$here" "$t/mut" && sed '/# MANAGED-ONLY$/d' "$me" >"$t/mut/migrate-worktrees.sh"
+  out=$(cd "$r3" && bash "$t/mut/migrate-worktrees.sh" 2>&1)
+  [[ "$out" == *'would move ../repo3.worktrees/by-hand'* ]] \
+    && ok "mutant MANAGED-ONLY: without the ownership test the manual tree would move" || bad "mutant MANAGED-ONLY: without the ownership test the manual tree would move: $out"
   if (( fails )); then echo "migrate-worktrees.sh selftest: FAIL ($fails)"; return 1; fi
   echo "migrate-worktrees.sh selftest: ok"
 }

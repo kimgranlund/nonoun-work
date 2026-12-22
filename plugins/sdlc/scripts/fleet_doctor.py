@@ -160,13 +160,14 @@ def role_kind(cmd, cwd):
 
 def lane_main(path):
     """Outside git: the main checkout a lane path names by wtroot's folder rules (<main>/.worktrees/...,
-    <main>/.claude/worktrees/... (legacy), <parent>/<main>.worktrees/...), else None."""
+    <main>/.claude/worktrees/... (legacy), <parent>/<main>.wt/... or its legacy <main>.worktrees/...), else None."""
     parts = path.split(os.sep)
     for i, s in enumerate(parts):
         if s == wtroot.LEGACY or tuple(parts[i:i + 2]) == wtroot.CLAUDE:
             return os.sep.join(parts[:i]) or None
-        if s.endswith(wtroot.SUFFIX):
-            return os.sep.join(parts[:i] + [s[:-len(wtroot.SUFFIX)]])
+        for suffix in (wtroot.SUFFIX, wtroot.OLD_SUFFIX):  # T-1254: <main>.wt, and the legacy <main>.worktrees
+            if s.endswith(suffix) and s != suffix:
+                return os.sep.join(parts[:i] + [s[:-len(suffix)]])
     return None
 
 
@@ -719,15 +720,17 @@ def selftest():
         snap = collect([repo], state)
         check('collect: finished check.sh runs give a median', snap['check_median_s'] == 1100
               and snap['check_samples'] == 3)
-        # T-0575: a role whose cwd is a lane under the sibling root (wtroot.py root, <parent>/<repo>.worktrees)
+        # T-0575: a role whose cwd is a lane under the sibling root (wtroot.py root, <parent>/<repo>.wt)
         sib = os.path.realpath(os.path.join(d, 'sib'))
         os.makedirs(sib)
-        sl = os.path.join(sib + '.worktrees', 'a')
+        sl = os.path.join(sib + '.wt', 'a')
         for a in (['init', '-q'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'i'],
                   ['worktree', 'add', '-q', '--detach', sl, 'HEAD']):
             subprocess.run(['git', '-C', sib] + a, check=True, capture_output=True)
-        check('sibling root: a role in a lane under <repo>.worktrees is a lane role of the main checkout',
+        check('sibling root: a role in a lane under <repo>.wt is a lane role of the main checkout',
               role_kind('claude --agent x', sl) == 'lane' and repo_of(sl) == sib)
+        check('sibling root: outside git a lane path under <main>.wt or the legacy <main>.worktrees names <main> (T-1254)',
+              [lane_main('/r/app' + x + '/a') for x in ('.wt', '.worktrees', '.trees')] == ['/r/app', '/r/app', None])
         check('sibling root control: a role in the main checkout is a session role of it',
               role_kind('claude --agent x', sib) == 'session' and repo_of(sib) == sib)
     finally:

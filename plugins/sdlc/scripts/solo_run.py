@@ -576,8 +576,9 @@ def ensure_worktree(name, base=None, task_dir=None):
     """Return the worktree path for --worktree <name>, creating it when missing. The role cannot do this itself:
     block-stray-worktree.sh denies a role creating worktrees or branches, so the launcher does. When the task's
     handoff.md front matter has an id, the tree is a lanes.py solo lane, <lanes root>/<id>-<slug> on lane/<id>-<slug>
-    (spec section 17.9 B); else <worktree root>/<name> on a new branch <name>, the root from wtroot.py: the sibling
-    <main checkout parent>/<name>.worktrees (T-0563)."""
+    (spec section 17.9 B); else a standalone lane, <worktree root>/<name> on a new branch <name>, the root from wtroot.py:
+    the sibling <main checkout parent>/<name>.wt. Both go through lanes.open_lane, which reuses only a lane registered for
+    the same task and owner and refuses an occupied path or an existing branch (T-1254)."""
     sys.path.insert(0, str(SCRIPTS))
     import lanes
     import tickets
@@ -585,32 +586,18 @@ def ensure_worktree(name, base=None, task_dir=None):
     meta = (tickets.parse(hf.read_text(encoding='utf-8')) if hf and hf.is_file() else None) or {}
     tid = str(meta.get('id') or '').strip()
     if tid:
-        try:
-            ctx = lanes.Ctx(base or '.')
-        except lanes.LaneError as exc:
-            raise Refuse(f'--worktree needs a git repository ({exc})')
-        tree = ctx.root / f'{tid.lstrip("#")}-{lanes.slug(name)}'
-        if tree.is_dir():
-            return str(tree)
-        r = lanes.open_lane(name, kind='solo', tickets=[tid], check_claim=False, cwd=base or '.')
-        if r['rc']:
-            raise Refuse(r['message'])
-        return r['path']
-
-    def git(*a):
-        return subprocess.run(['git', *a], cwd=str(base or '.'), capture_output=True, text=True)
-    import wtroot
-    root = wtroot.root(base or '.')
-    if root is None:
-        raise Refuse('--worktree needs a git repository')
-    wt = root / name
-    if wt.is_dir():
-        return str(wt)
-    exists = git('rev-parse', '--verify', '-q', f'refs/heads/{name}').returncode == 0
-    r = git('worktree', 'add', str(wt), name) if exists else git('worktree', 'add', '-b', name, str(wt))
-    if r.returncode:
-        raise Refuse(f'git worktree add failed: {r.stderr.strip()}')
-    return str(wt)
+        how = dict(kind='solo', tickets=[tid], check_claim=False)
+    else:
+        how = dict(kind='standalone', branch=name, base=head_sha(base or '.') or None)
+    if not lanes.family(tickets.claim_by('', os.environ)):
+        how['agent'] = 'codex' if os.environ.get('SDLC_BACKEND') == 'codex' else 'claude'
+    try:
+        r = lanes.open_lane(name, cwd=base or '.', steer=True, **how)
+    except lanes.LaneError as exc:
+        raise Refuse(f'--worktree needs a git repository ({exc})')
+    if r['rc']:
+        raise Refuse(r['message'])
+    return r['path']
 
 
 def run(task_dir, tier, brief, backend='claude', cwd=None, timeout=None, raw_out=None):
@@ -1202,10 +1189,17 @@ def selftest():
             shim(f"pwd -P > {pwdf}\nprintf '%s' '{{\"type\":\"result\",\"is_error\":false,\"result\":\"ok\",\"total_cost_usd\":1}}'\n")
             cp = subprocess.run([sys.executable, str(me), 'run', '--exec', '--task-dir', str(dw), '--tier', 'L1', '--brief', 'b',
                                  '--cwd', str(wrepo), '--worktree', 'lane-x'], capture_output=True, text=True, timeout=60)
-            want = (tmp / 'wtrepo.worktrees' / 'lane-x').resolve()  # the sibling root, outside the repo (T-0563)
+            want = (tmp / 'wtrepo.wt' / 'lane-x').resolve()  # the sibling root, outside the repo (T-0563)
             br = subprocess.run(['git', 'branch', '--list', 'lane-x'], cwd=str(wrepo), capture_output=True, text=True).stdout
             expect('--worktree: run succeeds', cp.returncode == 0)
             expect('--worktree: worktree on a new branch', want.is_dir() and 'lane-x' in br)
+            expect('--worktree: the tree is registered as a standalone lane (T-1254)',
+                   '"kind": "standalone"' in ((want / '.lane.json').read_text() if (want / '.lane.json').is_file() else ''))
+            subprocess.run(['git', 'branch', 'taken'], cwd=str(wrepo), check=True)
+            cp2 = subprocess.run([sys.executable, str(me), 'run', '--exec', '--task-dir', str(dw), '--tier', 'L1', '--brief', 'b',
+                                  '--cwd', str(wrepo), '--worktree', 'taken'], capture_output=True, text=True, timeout=60)
+            expect('--worktree: an existing branch refuses and makes no tree (T-1254)',
+                   cp2.returncode != 0 and 'branch taken exists' in cp2.stderr and not (want.parent / 'taken').exists())
             expect('--worktree: session cwd is the worktree', pwdf.exists() and pathlib.Path(pwdf.read_text().strip()) == want)
             # T-0452: a ticketed task opens its worktree through lanes.py as a solo lane (spec 17.9 B).
             dl = ticket('wtl')
@@ -1214,7 +1208,7 @@ def selftest():
             pwdf.unlink(missing_ok=True)
             cp = subprocess.run([sys.executable, str(me), 'run', '--exec', '--task-dir', str(dl), '--tier', 'L1', '--brief', 'b',
                                  '--cwd', str(wrepo), '--worktree', 'lane-x'], capture_output=True, text=True, timeout=60)
-            want = (tmp / 'wtrepo.worktrees' / 'T-0001-lane-x').resolve()
+            want = (tmp / 'wtrepo.wt' / 'T-0001-lane-x').resolve()
             head = subprocess.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], cwd=str(want), capture_output=True, text=True).stdout.strip() \
                 if want.is_dir() else ''
             try:
@@ -1222,7 +1216,7 @@ def selftest():
             except (OSError, ValueError):
                 lrec = {}
             expect('--worktree lanes: run succeeds', cp.returncode == 0)
-            expect('--worktree lanes: the tree is <repo>.worktrees/T-0001-lane-x on lane/T-0001-lane-x', head == 'lane/T-0001-lane-x')
+            expect('--worktree lanes: the tree is <repo>.wt/T-0001-lane-x on lane/T-0001-lane-x', head == 'lane/T-0001-lane-x')
             expect('--worktree lanes: a .lane.json of kind solo lists the ticket',
                    lrec.get('kind') == 'solo' and lrec.get('tickets') == ['T-0001'] and lrec.get('branch') == 'lane/T-0001-lane-x')
             expect('--worktree lanes: session cwd is the lane tree', pwdf.exists() and pathlib.Path(pwdf.read_text().strip()) == want)
@@ -1274,7 +1268,7 @@ def selftest():
             subprocess.run(['git', 'commit', '-q', '-m', 'ignore'], cwd=str(wr2), check=True)
             op = subprocess.run([sys.executable, lanes_py, 'open', 'wave/1', '--kind', 'integration'], cwd=str(wr2),
                                 capture_output=True, text=True, timeout=60)
-            itree = tmp / 'dfrepo.worktrees' / 'wave-1'
+            itree = tmp / 'dfrepo.wt' / 'wave-1'
             expect('integration lane: lanes.py opens the integration lane', op.returncode == 0 and (itree / '.lane.json').is_file())
             c7, j7 = disp('par7')
             expect('integration lane: a closable lane (no unlanded work) keeps the checkout', c7.returncode == 0 and 'worktree' not in j7)
@@ -1441,7 +1435,7 @@ def selftest():
         # T-0587: a reused --worktree lane already ahead of the session checkout: base_sha is the lane HEAD, matching tree.
         lane = ['--worktree', 'lane-y', '--cwd', str(sess)]
         cli(*lane)
-        lane_tree = tmp / 'session.worktrees' / 'lane-y'
+        lane_tree = tmp / 'session.wt' / 'lane-y'
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'ahead'], cwd=str(lane_tree), check=True)
         dl = cli(*lane)
         expect('run --worktree reuse: base_sha is the lane HEAD (ahead of the session checkout), matching tree (T-0587)',
@@ -1485,7 +1479,7 @@ def main():
     r.add_argument('--backend', default=os.environ.get('SDLC_BACKEND', 'claude'))
     r.add_argument('--exec', action='store_true', help='Claude: start the headless session instead of printing the dispatch JSON')
     r.add_argument('--cwd')
-    r.add_argument('--worktree', metavar='NAME', help='create <worktree root>/NAME (the sibling <main checkout>.worktrees) '
+    r.add_argument('--worktree', metavar='NAME', help='create <worktree root>/NAME (the sibling <main checkout>.wt) '
                    'on a new branch NAME first '
                    '(unless it exists) and run the session there')
     r.add_argument('--no-worktree', action='store_true', help='stay in this checkout even when another solo is live')

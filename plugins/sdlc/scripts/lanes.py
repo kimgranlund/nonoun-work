@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""lanes.py: the one home of the lane lifecycle. Open, close, finish, ready, sweep, list, status, check, port and archive a lane.
+"""lanes.py: the one home of the lane lifecycle. Probe, open, close, finish, ready, sweep, list, status, check, port and archive a lane.
 
-  lanes.py open <name> [--base REF] [--into REF] [--ticket ID]... [--tickets ID,ID] [--kind fanout|integration|live|solo] [--title TEXT]
-                [--root .sdlc] [--path DIR] [--branch NAME] [--no-claim | --claim [--by AGENT]] [--dry-run]
+  lanes.py probe <name> [--agent claude|codex] [--ticket ID]... [--kind K] [--base REF] [--into REF] [--path DIR] [--branch NAME] [--json]
+                                           read-only (T-1254): what open would do here: instructions, action (open, reuse, stay,
+                                           blocked), owner, path, branch, base, into, command, reason; exit 1 only when blocked
+  lanes.py open <name> [--base REF] [--into REF] [--ticket ID]... [--tickets ID,ID] [--kind fanout|integration|live|solo|standalone]
+                [--agent claude|codex] [--title TEXT] [--root .sdlc] [--path DIR] [--branch NAME]
+                [--no-claim | --claim [--by AGENT]] [--dry-run]
   lanes.py close <name|path> [--into REF] [--discard] [--dry-run]
   lanes.py finish <name|path> [--backup REMOTE/REF] [--transcript JSONL] [--verifier-transcript JSONL]
                   [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]]
@@ -15,7 +19,9 @@
                                            T-0942: stops at scope before the commit on a new or changed host-loaded root
                                            file (stray_root), unless --allow-root lands it on purpose
   lanes.py ready [<name|path>] [--ticket ID] [--notify-cmd CMD]   pin the review sha, unlock, and tell the factory (default: the current lane)
-  lanes.py sweep [--apply]                 a dry run by default; --apply closes every landed plugin lane
+  lanes.py sweep [--apply [--delete-branches]] [--json]   a dry run by default: per worktree its path, branch, tip, target, owner
+                                           and remove or keep reason; --apply removes the retired lanes' trees, unforced, and
+                                           keeps each branch unless --delete-branches (Sweep, below)
   lanes.py list [--all] [--stale [--fail]] [--json]
   lanes.py list --ready [--json]           one line per ready ref: ticket, lane, sha, path, and stale when the lane moved
   lanes.py list --overlap <path>...        `overlap <lane> <path>` per open plugin lane (not the current tree) whose diff
@@ -76,10 +82,11 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   rolling scratch  fanout.py roll                      <lanes-dir>/rolling, detached       none                  none                       roll itself, at its end
   solo worktree    lanes.py open --kind solo           <lanes root>/<ticket>-<slug>        lane/<ticket>-<slug>  lane_into:, else main      sweep
   live lane        lanes.py open --kind live           <lanes root>/<slug of name>         lane/<slug of name>   --into, else lane_into:, else main  finish --no-ticket, close or sweep
+  standalone       lanes.py open --agent A, no ticket  <lanes root>/<slug of name>         claude/<slug> or codex/<slug>, or the standalone_prefix:  as live  as live
   host lane        the Claude host, isolation:worktree .claude/worktrees/<name> (host-owned) worktree-<name>     the integration branch     dispatch.py prune --done, else sweep
   runner tmp       run.sh, dispatch.py                 <lanes root>/tmp/<name>, detached   none                  none                       run.sh EXIT, remove_tmp, reap-tmp-worktrees.sh, wtroot sweep
   manual           a person                            anywhere                            any                   none                       the person; listed, never touched
-  host-owned       Codex (~/.codex/worktrees/*) or Claude Code (.claude/worktrees/agent-*), wtroot.host_owned: sweep prints
+  host-owned       Codex ($CODEX_HOME/worktrees/*) or Claude Code (.claude/worktrees/agent-*), wtroot.host_owned: sweep prints
                    `kept <path>: host-owned (<host>)` and never closes it, even with a host record; prune --done may (T-0564)
 
   Names (17.1): kinds fanout and solo need --ticket; kind live (T-0870, a live session's lane) refuses --ticket and
@@ -90,6 +97,15 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   exists or is a lanes dir, so a refusal leaves no directory and no record. A legacy fanout lane's into is the branch
   of <lanes-dir>/integration, else main; the integration tree's into is lane_into:, else main. Main is the branch of
   the first git worktree list entry.
+
+  Mapping (T-1254, lane_names): lane/<leaf> names the tree <leaf>, and a prefix the name already carries (lane/, the
+  ticket id, the agent's own claude/ or codex/) is not doubled. An explicit branch wins: --branch, else the `branch:`
+  line of the ticket. A name with an empty, . or .. part, an invalid ref, a reserved leaf (wtroot.RESERVED), a tree
+  outside the root through a symlink, an occupied path and an existing branch are refused with nothing changed.
+  Reuse (T-1254, locate): the CLI open and solo_run first stay in a checkout its host made (`stay in <path>: ...`, exit
+  1), then reuse a lane registered for the same ticket, or for the same path and branch, when same_owner says it is the
+  requester's (`reused <leaf> at <path>; no lane opened`, exit 0); another owner's lane is refused. A worktree root that
+  cannot hold a tree is reported (root_blocked), never replaced by another folder. Python callers opt in with steer=True.
 
   Claim rule (8.1): a T-<digits> id is local when --root exists: open refuses `ticket <id> not claimed: set
   claimed_by: first` or `no ticket <id>`. Any other id prints `claim <id> in its tracker (assignee) before work; not
@@ -128,7 +144,7 @@ refs/remotes/pr/1 is never ambiguous.
   1. into must resolve to a commit, else `cannot decide`. A remote-tracking into is fetched first; a failed fetch
      with a ref that still resolves goes on against the stale ref and says so.
   2. ancestor: git merge-base --is-ancestor refs/heads/<b> <into> exit 0.
-  3. pr merged: a merged pull request from <b> whose head sha is the tip, by the REST read
+  3. pr merged: a merged pull request from <b> whose head sha is the tip and whose base is into (T-1254), by the REST read
      gh api repos/{owner}/{repo}/pulls?state=closed&head={owner}:<b> (merged_at set, head.sha; read only; never
      `gh pr`, which a cloud thread's proxy refuses, T-0998; skipped when gh or a remote is absent).
   3a. patch (tickets.py inventory only, landed(patch=True)): git cherry <into> <b> <merge base> prints no `+`
@@ -141,7 +157,7 @@ refs/remotes/pr/1 is never ambiguous.
 Truth table for close and sweep; the first matching row wins.
 
   row        state                                                          outcome                                                    exit
-  host-owned sweep only, before row 1: wtroot.host_owned names the tree         kept <path>: host-owned (<host>)                           0
+  host-owned sweep only, before row 1: host_of names the tree                   kept <path>: host-owned (<host>)                           0
   1          not a plugin lane                                              not a plugin lane: <path>                                  2
   2          neither tree nor branch exists                                 no lane <name>                                             1
   3          the branch is checked out in another worktree                  branch <b> checked out at <path>                           1
@@ -170,6 +186,12 @@ Truth table for close and sweep; the first matching row wins.
 
   merging    sweep --apply only: a lane whose parent dir holds merge.lock   kept <lane>: merging (merge.lock held)              0
              while another process holds that flock (a land is merging)
+  The rest is sweep only, on a landed lane, and each prints `kept <lane>: <reason>`, exit 0 (T-1254, retire_block):
+  stale      landed by content only, but a pull request of the branch merged another head, or the branch changes nothing
+  moved      the branch or its tree is off the checked tip          user files  an ignored file no commit, cache rule or copy in the primary checkout holds
+  active     a ticket of the record is not done or dropped          open pr     a pull request from the branch is open, or GitHub cannot say
+  in use     also a process whose working directory is in the tree, a live .owner.json, a *.running marker
+  primary    the primary checkout; manual: a tree with no lane record, or a runner tmp tree: listed, never touched
   Rows 1 to 5 and locked refuse even with --discard. In sweep a refusing row prints `kept <lane>: <outcome>` and the
   sweep goes on; its exit is 0 unless a close step failed. Sweep keeps any branch in lane_keep:, acts only on plugin
   lanes, deletes no branch that has no lane, and never touches the main worktree or the current checkout. A bare
@@ -178,6 +200,13 @@ Truth table for close and sweep; the first matching row wins.
   <path>` or `removed <path>` for a dead owner past the limit, `unmarked: <path>` for a folder with no owner marker
   (never deleted; one line, `unmarked: <n> folders, first <path>` for several, and only for this repo's own tmp and scratch dirs,
   never a folder under another repo's scratch dir; T-0764); a live or recent owner is kept silently.
+
+Sweep (T-1254) removes the tree and keeps the branch: it checks every row again at --apply and once more right before
+`git worktree remove`, which runs without --force, so a file written in between makes git refuse and the lane stays (exit
+1). --delete-branches deletes the local branch after its tree went, behind the archive ref of step 1, only at the checked
+tip, not in lane_keep:, not main, lane_into:, a release/ branch or another lane's target, and checked out nowhere. No
+remote ref is deleted and nothing prunes globally. Naming a lane to close or finish is the explicit request to retire
+its branch too, by the steps below.
 
 Close steps (rows 9, 10, pr merged, 12), in order, so a failure leaves a lane a rerun closes:
   1. Write an annotated tag object (git mktag, never a ref under refs/tags) whose message holds the branch
@@ -191,7 +220,7 @@ Close steps (rows 9, 10, pr merged, 12), in order, so a failure leaves a lane a 
   3. git worktree unlock <path> when the lane holds its own lock, then git worktree remove --force <path>; a missing
      tree skips this step.
   4. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read.
-  5. git worktree prune; remove a host record; print `port <n> still listening (pid <p>)` when a listener holds
+  5. Remove a host record; print `port <n> still listening (pid <p>)` when a listener holds
      the lane's port.
   Restore with `lanes.py archive restore <date>/<branch>` (git branch <branch> <ref>; refuses an existing branch).
   archive list reads tag and plain commit targets alike.
@@ -314,7 +343,9 @@ Open also adds /node_modules to <git common dir>/info/exclude (T-0773): .gitigno
 
 Record fields. .lane.json at the tree root, written by open, added to <git common dir>/info/exclude; a host record
 <lanes root>/host/<name>.lane.json has the same fields.
-  lane      the lane name (the tree leaf)          kind      fanout, integration, live or solo (host for a host record)
+  lane      the lane name (the tree leaf)          kind      fanout, integration, live, solo or standalone (host for a host record)
+  owner     who opened it: the claim holder, else the --agent, else <host>:<session>                    agent     claude, codex or null
+  path      the tree's real path (T-1254; a record without owner or path is an older one: its lock names the owner)
   branch    the lane branch                        base      the --base ref          base_sha  its sha at open
   into      the ref the landed test reads          tickets   the ticket ids          port      a port, or null
   opened    UTC time of open                       run_id    $SDLC_RUN_ID, or null   setup     ok, failed rc=<n> (<cmd>), or null
@@ -329,8 +360,8 @@ Record fields. .lane.json at the tree root, written by open, added to <git commo
   (T-0590) or a plain close of a landed lane clears that lock; close --discard refuses until `git worktree unlock`.
 
 Config (.sdlc/config of the main worktree; blank and # lines ignored):
-  lanes_root: <path>        default wtroot.py root: the sibling <main checkout parent>/<name>.worktrees (T-0563; legacy .claude/worktrees
-                            in 0.23 and .worktrees before, both still read for one release), or a bare clone's <bare parent>/lanes
+  lanes_root: <path>        default wtroot.py root: the sibling <main checkout parent>/<name>.wt (T-1254; lanes under the
+                            legacy <name>.worktrees, .claude/worktrees and .worktrees stay registered), or a bare clone's <bare parent>/lanes
                             or a worktree_root: line (T-0561); a set path is relative to the main worktree's toplevel
   lane_into: <ref>          default none (main)
   lane_setup: <cmd>         run in a new tree; repeat the line for several commands, run in order, the first failure stops the rest;
@@ -338,6 +369,8 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
                             with package.json and no lane_setup: line, open prints a note instead (T-0773)
   lane_ports: <lo>-<hi>     off when absent; open picks the lowest free port under a flock on <lanes root>/lanes.lock
   lane_stale_days: <n>      default 10        lane_min_age_hours: <n>  default 2
+  lane_disposable: <glob>...  ignored files sweep may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
+  standalone_prefix: <p>    the branch prefix of standalone lanes, in place of claude/ and codex/
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
   land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none
@@ -352,7 +385,7 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
                             checkout for main); repeat the line for several, run in order, the first failure stops the
                             rest and makes finish exit 1 with the landing kept (T-0872)
 """
-import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse
+import argparse, contextlib, datetime, fcntl, fnmatch, importlib.util, io, json, os, pathlib, re, shlex, shutil, socket, subprocess, sys, tempfile, time, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -369,20 +402,23 @@ Path = pathlib.Path
 RECORD = '.lane.json'
 LOCAL_SETTINGS = '.claude/settings.local.json'
 NODE_MODULES = '/node_modules'  # T-0773, #81: .gitignore's `node_modules/` does not match a symlink; the lane exclude does
-FIELDS = ('lane', 'kind', 'branch', 'base', 'base_sha', 'into', 'tickets', 'port', 'opened', 'run_id', 'setup', 'lock')
-KINDS = ('fanout', 'integration', 'live', 'solo')
+FIELDS = ('lane', 'kind', 'branch', 'base', 'base_sha', 'into', 'tickets', 'port', 'opened', 'run_id', 'setup', 'lock',
+          'owner', 'agent', 'path')  # T-1254: who opened it, on which host, and its canonical path
+KINDS = ('fanout', 'integration', 'live', 'solo', 'standalone')
+AGENTS = ('claude', 'codex')  # T-1254: the hosts a standalone branch prefix and an owner name
 LOCAL_ID = re.compile(r'T-\d+')
 PRUNE_REL = Path('.sdlc') / 'runtime' / 'prune.json'  # dispatch.py PRUNE_REL
 PRUNE_TTL = 6 * 3600
-NAMESPACES = ('lane/', 'wave/', 'release/')
+NAMESPACES = ('lane/', 'wave/', 'release/') + tuple(a + '/' for a in AGENTS)
 CONFIG_KEYS = ('lanes_root', 'lane_into', 'lane_setup', 'lane_ports', 'lane_stale_days', 'lane_min_age_hours',
                'lane_keep', 'lane_names', 'lane_sweep', 'land_gate', 'factory', 'lane_landing', 'lane_generated',
-               'lane_regenerate', 'lane_after_land')
+               'lane_regenerate', 'lane_after_land', 'lane_disposable', 'standalone_prefix')
 MARKER_RE = re.compile(r'^\+\+?(<<<<<<<|>>>>>>>)( |$)')  # T-0872: agents/planner.md's conflict-marker pattern over a diff
 READY_REFS = 'refs/sdlc/ready/'  # T-0590: dispatch.py READY_REFS
 SNAPSHOT_SUBJECT = 'sdlc ready snapshot:'
 SNAPSHOT_SKIP = (':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock', ':(exclude,glob)**/*.running')
 CLAIMS = 'claims.json'  # T-0874: <lanes root>/claims.json, the path claims every worktree shares
+DISPOSABLE = ('node_modules', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.DS_Store')  # T-1254: rebuilt, never user data
 EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'  # meets(): an index entry needs a sha, never its object
 
 
@@ -466,7 +502,7 @@ def flock(path):
 def config(toplevel):
     """The lane keys of <toplevel>/.sdlc/config with their defaults (see the docstring)."""
     top = Path(toplevel)
-    vals, keep, setups, gen, after = {}, [], [], [], []
+    vals, keep, setups, gen, after, disp = {}, [], [], [], [], []
     path = top / '.sdlc' / 'config'
     lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
     for line in lines:
@@ -478,6 +514,8 @@ def config(toplevel):
         k, v = m.groups()
         if k == 'lane_keep':
             keep += [x for x in re.split(r'[\s,]+', v) if x]
+        elif k == 'lane_disposable':  # T-1254: ignored paths a sweep may remove with the tree
+            disp += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'lane_setup':  # T-0692: every line counts, in order
             if v:
                 setups.append(v)
@@ -498,15 +536,16 @@ def config(toplevel):
             return float(vals[k])
         except (KeyError, ValueError):
             return d
-    # T-0561: no lanes_root line takes wtroot.py root (a worktree_root: line, else the sibling <parent>/<name>.worktrees
-    # of the main checkout, T-0563, else a bare clone's <bare parent>/lanes), never a path under the current lane
+    # T-0561: no lanes_root line takes wtroot.py root (a worktree_root: line, else the sibling <parent>/<name>.wt
+    # of the main checkout, T-1254, else a bare clone's <bare parent>/lanes), never a path under the current lane
     root = os.path.expanduser(vals.get('lanes_root') or str(wtroot.root(top) or wtroot.default_root(top)))
     return dict(lanes_root=Path(os.path.normpath(os.path.join(str(top), root))), lane_into=vals.get('lane_into') or None,
                 lane_setup=setups, lane_ports=ports, lane_stale_days=num('lane_stale_days', 10),
                 lane_min_age_hours=num('lane_min_age_hours', 2), lane_keep=keep, lane_names=vals.get('lane_names'),
                 lane_sweep=vals.get('lane_sweep'), land_gate=vals.get('land_gate') or None, factory=vals.get('factory') or None,
                 lane_landing=vals.get('lane_landing') or None, lane_generated=gen,
-                lane_regenerate=vals.get('lane_regenerate') or None, lane_after_land=after)
+                lane_regenerate=vals.get('lane_regenerate') or None, lane_after_land=after, lane_disposable=disp,
+                standalone_prefix=vals.get('standalone_prefix') or None)
 
 
 def worktrees(cwd):
@@ -579,7 +618,7 @@ def landed_and_gone(top, path, branch, into, commit=None):
 def blank(path, exists, branch=None, head=None, locked=None):
     return dict(path=str(path), exists=exists, branch=branch, head=head, locked=locked, owner='', kind='manual',
                 lane=os.path.basename(str(path)), into=None, base=None, base_sha=None, tickets=[], port=None,
-                record=None, record_path=None, record_branch=None, setup=None, lock=None)
+                record=None, record_path=None, record_branch=None, setup=None, lock=None, holder=None, agent=None)
 
 
 def apply_record(ctx, d, rec, host=False):
@@ -590,8 +629,9 @@ def apply_record(ctx, d, rec, host=False):
     if rec.get('branch'):
         d['branch'] = rec['branch']
     d['into'] = rec.get('into') or ctx.cfg['lane_into'] or ctx.main
-    for k in ('base', 'base_sha', 'port', 'setup', 'lock'):
+    for k in ('base', 'base_sha', 'port', 'setup', 'lock', 'agent'):
         d[k] = rec.get(k)
+    d['holder'] = rec.get('owner')  # d['owner'] is how the lane is registered; holder is who opened it (T-1254)
     t = rec.get('tickets') or []
     d['tickets'] = [t] if isinstance(t, str) else list(t)
 
@@ -629,13 +669,13 @@ def lane_of(ctx, w):
 
 def tmp_dirs(top):
     """The runner tmp dirs: wtroot.py's tmp root (the sibling root's, T-0563, or under a worktree_root: line or a bare
-    clone's root, T-0561), then the legacy <top>/.claude/worktrees/tmp and <top>/.worktrees/tmp read for one release."""
+    clone's root, T-0561), then the tmp dir of each legacy root (wtroot.legacy_roots)."""
     return wtroot.tmp_roots(top) or [wtroot.default_root(top) / 'tmp']
 
 
 def host_dirs(ctx):
-    """Where host records live: <lanes root>/host, and the legacy <top>/.claude/worktrees/host and <top>/.worktrees/host
-    read for one release (T-0563, T-0550)."""
+    """Where host records live: <lanes root>/host, and the host dir of each legacy root
+    (wtroot.legacy_roots; T-0563, T-0550, T-1254)."""
     return [h for h in dict.fromkeys([ctx.root / 'host'] + [r / 'host' for r in wtroot.legacy_roots(ctx.top)]) if h.is_dir()]
 
 
@@ -706,10 +746,20 @@ def gh_pulls(cwd, state, branch):
     return data if isinstance(data, list) else None
 
 
-def pr_merged(cwd, branch, tip):
+def pr_target(cwd, into):
+    """The branch name a pull request into the ref into would carry as its base (refs/remotes/<r>/<b> is <b>)."""
+    into = short_branch(into)
+    if into.startswith('refs/remotes/'):
+        return into.split('/', 3)[3] if into.count('/') > 2 else into
+    remote = into.split('/')[0]
+    return into[len(remote) + 1:] if '/' in into and remote in (out(cwd, 'remote') or '').split() else into
+
+
+def pr_merged(cwd, branch, tip, into):
+    """True when a merged pull request from branch had exactly this tip as its head and into as its base (T-1254)."""
     data = gh_pulls(cwd, 'closed', branch)
     return bool(data) and any(isinstance(x, dict) and x.get('merged_at') and (x.get('head') or {}).get('sha') == tip
-                              for x in data)
+                              and (x.get('base') or {}).get('ref') == pr_target(cwd, into) for x in data)  # PR-TARGET
 
 
 def patch_landed(top, into, ref):
@@ -735,7 +785,7 @@ def landed(cwd, ref, into, branch=None, pr=True, patch=False):
         return 'ancestor', ''
     if r.returncode != 1:
         return 'cannot decide', f'git merge-base --is-ancestor failed: {err(r)}'
-    if pr and branch and pr_merged(cwd, branch, tip):
+    if pr and branch and pr_merged(cwd, branch, tip, into):
         return 'pr merged', ''
     if patch and patch_landed(cwd, into, ref) == set():
         return 'patch', ''
@@ -844,6 +894,123 @@ def tip_age(top, ref):
     return time.time() - int(ct) if ct and ct.isdigit() else None
 
 
+def cwd_user(path):
+    """The pid of another process whose working directory is path or lies in it, None for none, or '?' when the host
+    cannot say (T-1254): a shell or an agent sitting in a tree is not named by its command line."""
+    me, real = str(os.getpid()), os.path.realpath(path)  # the host reports real paths
+    if os.path.isdir('/proc/self'):
+        for p in Path('/proc').iterdir():
+            if p.name.isdigit() and p.name != me:
+                with contextlib.suppress(OSError):
+                    if plain_under(os.readlink(p / 'cwd'), real):
+                        return int(p.name)
+        return None
+    r = run(['lsof', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
+    if r is None or not r.stdout.strip():
+        return '?'
+    pid = None
+    for line in r.stdout.splitlines():
+        if line.startswith('p'):
+            pid = line[1:]
+        elif line.startswith('n') and pid != me and plain_under(line[1:], real):
+            return int(pid)
+    return None
+
+
+def user_file(ctx, path):
+    """(first file a removal would lose, its kind, error): untracked, or ignored and not SDLC's own (T-1254). git
+    worktree remove deletes ignored files without a word, so each one must be the lane record, a trail file the close
+    copies to the lane archive, a DISPOSABLE cache, a lane_disposable: glob, or a byte copy of the primary checkout's."""
+    r = git(path, 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching')
+    if r.returncode:
+        return None, None, f'git status failed in {path}: {err(r)}'
+    prefixes = trail_prefixes(path)
+
+    def keep(rel):
+        if rel == RECORD or any(rel.startswith(x) for x in prefixes) or any(x in DISPOSABLE for x in rel.split('/')) or rel.endswith('.pyc') \
+                or any(fnmatch.fnmatch(rel, g) for g in ctx.cfg['lane_disposable']):
+            return False
+        a, b = Path(path, rel), Path(ctx.top, rel)
+        try:
+            return a.is_symlink() or not b.is_file() or a.read_bytes() != b.read_bytes()
+        except OSError:
+            return True
+    for e in r.stdout.split('\0'):
+        code, rel = e[:2], e[3:]
+        if code == '??':
+            return rel, 'untracked', None
+        if code != '!!':
+            continue
+        if not rel.endswith('/') or os.path.islink(os.path.join(path, rel.rstrip('/'))):
+            if keep(rel.rstrip('/')):
+                return rel, 'ignored', None
+            continue
+        for root, dirs, files in os.walk(os.path.join(path, rel)):
+            dirs[:] = [x for x in dirs if x not in DISPOSABLE]
+            links = [x for x in dirs if os.path.islink(os.path.join(root, x))]
+            for f in sorted(files + links):
+                one = os.path.relpath(os.path.join(root, f), path)
+                if keep(one):
+                    return one, 'ignored', None
+    return None, None, None
+
+
+def unfinished(ctx, d, into):
+    """Why the lane's work is not known to be complete, or None: every local ticket it records must read done or
+    dropped in the tree that owns its close, or in main; a ticket of another tracker counts as complete once its lane
+    is unlocked and landed, unless its claim ref is still held."""
+    closer = wtroot.owner_tree('ticket-close', None, d['path']) if d['exists'] else None
+    metas = local_tickets(close_tree(ctx, closer, into)) + local_tickets(ctx.top)
+    for t in map(str, d['tickets']):
+        st = [m.get('status') for _, m in metas if m.get('id') == t]
+        if any(x in ('done', 'dropped') for x in st):
+            continue
+        if st:
+            return f'active claim: ticket {t} is {st[0]}'
+        if LOCAL_ID.fullmatch(t) and (Path(ctx.top) / '.sdlc').is_dir() and metas:
+            return f'ticket {t} not found, so its status is unknown'
+        if has_ref(ctx.top, TICKETS.CLAIM_REFS + t):
+            return f'active claim: ticket {t} is claimed'
+    return None
+
+
+def retire_block(ctx, d, tip, into, lanes):
+    """(row, why) that keeps a landed lane in sweep, or None (T-1254). The preview runs it, --apply runs it again, and
+    do_close once more right before the removal, so the tree that goes is the tree that was checked."""
+    path, b = d['path'], d['branch']
+    if out(ctx.top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != tip or out(path, 'rev-parse', 'HEAD') != tip:
+        return 'moved', f'branch {b} or its tree moved off the checked tip {tip[:12]}'
+    lock = next((w['locked'] for w in worktrees(ctx.top) if samepath(w['path'], path)), None)
+    if lock is not None:
+        return 'locked', f'locked: {lock or "no reason"}'
+    dirty, e = first_dirty(path)
+    if e or dirty:
+        return '6', f'cannot decide: {e}' if e else f'uncommitted changes in {d["lane"]}: {dirty}'
+    f, what, e = user_file(ctx, path)  # USER-FILES
+    if e or f:
+        return 'user files', f'cannot decide: {e}' if e else f'{what} file {f} is in no commit'
+    own = wtroot.owner(path)
+    if own and wtroot.live(own):
+        return 'in use', f'owner live (pid {own.get("pid")})'
+    mark = next((m for x in trail_prefixes(path) for m in sorted(Path(path, x).glob('**/*.running'))), None)
+    if mark:
+        return 'in use', f'running marker {os.path.relpath(mark, path)}'
+    pid = in_use(path) or cwd_user(path)  # CWD-USER
+    if pid:
+        return 'in use', 'cannot tell whether a process uses it' if pid == '?' else f'in use by pid {pid}'
+    why = unfinished(ctx, d, into)  # ACTIVE-CLAIM
+    if why:
+        return 'active', why
+    pulls = gh_pulls(ctx.top, 'open', b)
+    if any(isinstance(x, dict) and x.get('state') == 'open' for x in pulls or ()):  # OPEN-PR
+        return 'open pr', f'a pull request from {b} is open'
+    if pulls is None and 'github' in (out(ctx.top, 'config', '--get-regexp', r'^remote\..*\.url$') or ''):
+        return 'open pr', 'cannot check GitHub for an open pull request'
+    if any(o is not d and o['owner'] and o['exists'] and short_branch(o['into']) == b for o in lanes):
+        return '4', f'another lane lands into {b}'
+    return None
+
+
 def evaluate(ctx, d, lanes, mode, discard=False, into=None, fetch=True, pr=True):
     """(row, outcome, rc, info) by the truth table; info carries how, sha and into when the row closes."""
     top, name = ctx.top, d['lane']
@@ -917,6 +1084,15 @@ def evaluate(ctx, d, lanes, mode, discard=False, into=None, fetch=True, pr=True)
     if force:
         return '12', f'closed {name} (discarded {tip})', 0, dict(info, how='discarded')
     how, detail = landed(top, f'refs/heads/{b}', ref, branch=b, pr=pr)
+    if mode == 'sweep' and how in ('ancestor', 'pr merged', 'content'):
+        if how == 'content':  # equal files prove a squash, but not when a merged pull request had another head, nor with no change
+            if any(isinstance(x, dict) and x.get('merged_at') for x in gh_pulls(top, 'closed', b) or ()):  # STALE-MERGE
+                return 'stale', f'stale merge evidence: no merged pull request into {target} has the tip {tip[:12]}', 1, {}
+            if not git(top, 'diff', '--quiet', out(top, 'merge-base', ref, tip) or tip, tip).returncode:
+                return 'stale', f'no merge evidence: the commits of {name} change no file and are not in {target}', 1, {}
+        blocked = retire_block(ctx, d, tip, target, lanes) if d['exists'] else None  # APPLY-RECHECK
+        if blocked:
+            return blocked[0], blocked[1], 1, {}
     if how == 'ancestor':
         return '9', f'closed {name} (ancestor)', 0, dict(info, how=how)
     if how == 'pr merged':
@@ -1116,16 +1292,22 @@ def local_tickets(top):
         return []
 
 
-def do_close(ctx, d, outcome, info, dry):
+def do_close(ctx, d, outcome, info, dry, retire=None):
+    """Close lane d. retire None is close, finish and fanout: archive ref, tree, branch. A dict is sweep's rule
+    (T-1254): the tree goes by an unforced git worktree remove after one last retire_block, and the branch stays unless
+    retire['branch'] asks for it."""
     top, name, b, sha, how, into = ctx.top, d['lane'], d['branch'], info['sha'], info['how'], info['into']
     pre = [info['note']] if info.get('note') else []
     if dry:
         return result(0, '\n'.join(pre + ['would close ' + outcome[len('closed '):]]), lane=name, path=d['path'], branch=b, row=how)
     desc = out(top, 'config', '--get', f'branch.{b}.description') or ''
     reason = {'content': f'content in {into}'}.get(how, how)
-    ref, e = write_archive(ctx, b, sha, desc, reason, into)
-    if e:
-        return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
+    ref = None
+    if retire is None:
+        ref, e = write_archive(ctx, b, sha, desc, reason, into)
+        if e:
+            return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
+    kept_ref = f'archive ref {ref} kept, ' if ref else ''
     carried = []
     # T-0752: the tree that owns the branch: and worktree: lines, read while the lane record still exists
     owner = wtroot.owner_tree('branch', None, d['path']) if d['exists'] else None
@@ -1136,21 +1318,36 @@ def do_close(ctx, d, outcome, info, dry):
                 carried = carry_lane_records(ctx, d)
             except OSError as e:
                 return result(1, '\n'.join(pre + [f'cannot carry the records of {name} into the main checkout: {e}; '
-                                                  f'archive ref {ref} kept, lane not closed']), lane=name, path=d['path'], branch=b)
+                                                  f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
         e = copy_sdlc(d['path'], ctx.common / 'sdlc-lane-archive' / name)
         if e:
-            return result(1, '\n'.join(pre + [f'cannot archive the .sdlc files of {name}: {e}; archive ref {ref} kept, lane not closed']),
+            return result(1, '\n'.join(pre + [f'cannot archive the .sdlc files of {name}: {e}; {kept_ref}lane not closed']),
                           lane=name, path=d['path'], branch=b)
-        if d['locked'] is not None:  # only the lane's own lock gets here (evaluate); a locked tree needs a second --force
-            git(top, 'worktree', 'unlock', d['path'])
-        r = git(top, 'worktree', 'remove', '--force', d['path'])
+        if retire is not None:
+            blocked = retire_block(ctx, d, sha, into, retire['lanes'])  # LAST-CHECK
+            if blocked:
+                return result(0, '\n'.join(pre + [f'kept {name}: {blocked[1]}']), lane=name, path=d['path'], branch=b, row=blocked[0], kept=True)
+            r = git(top, 'worktree', 'remove', d['path'])  # NO-FORCE
+        else:
+            if d['locked'] is not None:  # only the lane's own lock gets here (evaluate); a locked tree needs a second --force
+                git(top, 'worktree', 'unlock', d['path'])
+            r = git(top, 'worktree', 'remove', '--force', d['path'])
         if r.returncode:
             return result(1, '\n'.join(pre + [f'cannot remove {d["path"]}: {err(r)}']), lane=name, path=d['path'], branch=b)
-    r = git(top, 'update-ref', '-d', f'refs/heads/{b}', sha)
-    if r.returncode:
-        return result(1, '\n'.join(pre + [f'branch {b} moved since the test; kept (archive ref {ref})']), lane=name, path=d['path'], branch=b)
-    git(top, 'config', '--remove-section', f'branch.{b}')  # as git branch -D does: the description goes with the branch
-    git(top, 'worktree', 'prune')
+    elif any(samepath(w['path'], d['path']) for w in ctx.wts):  # a registered tree that is gone: drop its entry alone
+        git(top, 'worktree', 'remove', d['path'])
+    branch_line = []
+    if retire is not None:
+        ref, line = None, f'branch kept: {b} at {sha[:12]} (--delete-branches deletes it)'
+        if retire['branch']:  # BRANCH-OPT-IN
+            ref, line = retire_branch(ctx, d, sha, desc, reason, into)
+        branch_line = [line]
+    else:
+        r = git(top, 'update-ref', '-d', f'refs/heads/{b}', sha)
+        if r.returncode:
+            return result(1, '\n'.join(pre + [f'branch {b} moved since the test; kept (archive ref {ref})']), lane=name, path=d['path'], branch=b)
+    if ref:
+        git(top, 'config', '--remove-section', f'branch.{b}')  # as git branch -D does: the description goes with the branch
     if d['owner'] == 'host' and d['record_path']:
         with contextlib.suppress(OSError):
             os.unlink(d['record_path'])
@@ -1170,7 +1367,7 @@ def do_close(ctx, d, outcome, info, dry):
         git(top, 'update-ref', '-d', READY_REFS + d['lane'])  # T-0870: a live lane's pin is named for its leaf
     if mains and short_branch(into) not in ('', 'HEAD', ctx.main):
         cleared += commit_clear(ctx, top, mpre, mains, d['lane'])
-    lines = pre + [outcome] + carried + cleared + released
+    lines = pre + [outcome] + branch_line + carried + cleared + released
     for p in info.get('hosts', []):
         lock = info.get('host_locks', {}).get(p)
         if lock is None:
@@ -1188,6 +1385,30 @@ def do_close(ctx, d, outcome, info, dry):
             if LOCAL_ID.fullmatch(str(t)) and st and not any(x in ('done', 'dropped') for x in st):
                 lines.append(f'ticket still open: {t}')
     return result(0, '\n'.join(lines), lane=name, path=d['path'], branch=b, archive=ref, row=how)
+
+
+def retire_branch(ctx, d, sha, desc, reason, into):
+    """(archive ref or None, report line): delete the swept lane's local branch, on request only (T-1254), once its tree
+    is gone: still at the verified tip, unprotected, checked out nowhere and no lane's target. The archive ref goes
+    first, so the tip stays reachable; no remote ref is touched."""
+    top, b = ctx.top, d['branch']
+    lanes = discover(Ctx(ctx.cwd))
+    if b in ctx.cfg['lane_keep'] or b in (ctx.main, short_branch(ctx.cfg['lane_into']), short_branch(into)) or b.startswith('release/'):
+        return None, f'branch kept: {b} is protected'
+    if any(w['branch'] == b for w in worktrees(top)):
+        return None, f'branch kept: {b} is checked out elsewhere'
+    if any(o['owner'] and short_branch(o['into']) == b for o in lanes):
+        return None, f'branch kept: a lane lands into {b}'
+    if out(top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != sha:  # BRANCH-TIP
+        return None, f'branch kept: {b} moved off the verified tip {sha[:12]}'
+    ref, e = write_archive(ctx, b, sha, desc, reason, into)
+    if e:
+        return None, f'branch kept: {e}'
+    r = git(top, 'update-ref', '-d', f'refs/heads/{b}', sha)
+    if r.returncode:
+        git(top, 'update-ref', '-d', ref)
+        return None, f'branch kept: {b} could not be deleted at {sha[:12]}: {err(r)}'
+    return ref, f'branch deleted: {b} (archived {ref})'
 
 
 def close_tree(ctx, closer, into):
@@ -1252,53 +1473,80 @@ def close_lane(target, into=None, discard=False, dry_run=False, cwd='.'):
     return do_close(ctx, d, outcome, info, dry_run)
 
 
-def sweep(apply=False, cwd='.'):
-    """([result dict], rc): close every landed plugin lane (apply), or report what would close (dry run)."""
+def sweep_row(ctx, d, x, action, reason, target=None):
+    """x (a sweep result) with what the preview lists per tree (T-1254): path, branch, tip, target, owner, the action
+    (remove or keep) and its reason; x['detail'] is that as one line under the message."""
+    b = d['branch']
+    tip = (out(ctx.top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') if b else None) or d['head']
+    who = host_of(d) or (owner_text(d) if d['owner'] else x.get('holder') or 'unknown (no lane record)')
+    x.update(action=action, reason=reason, tip=tip, target=target or d['into'], holder=who)
+    x['detail'] = f'  {action}: path {d["path"]} | branch {b or "(detached)"} | tip {(tip or "-")[:12]} | target {x["target"] or "-"} | ' \
+                  f'owner {who} | reason {reason}'
+    return x
+
+
+def sweep(apply=False, cwd='.', branches=False):
+    """([result dict], rc): remove the tree of every retired plugin lane (apply), or report what would go (dry run),
+    one row per registered worktree with its remove or keep reason. The branch stays unless branches asks for it."""
     ctx = Ctx(cwd)
     res, rc = [], 0
     lanes = discover(ctx)
+
+    def kept(d, line, reason, row=None, **kw):
+        res.append(sweep_row(ctx, d, result(0, line, lane=d['lane'], path=d['path'], branch=d['branch'], row=row, **kw), 'keep', reason))
+    for w in ctx.wts:
+        if not w['bare'] and samepath(w['path'], ctx.top):
+            d = blank(w['path'], True, w['branch'], w['head'], w['locked'])
+            kept(d, f'kept {d["path"]}: primary checkout', 'primary checkout', 'primary', holder='primary checkout')
     order = sorted(lanes, key=lambda x: x['kind'] == 'integration')
     for d0 in order:
-        host = wtroot.host_owned(d0['path'])  # HOST-OWNED
+        host = host_of(d0)  # HOST-OWNED
         if host and d0['exists']:  # T-0564: a tree the host made for itself is never closed, record or not
-            res.append(result(0, f"kept {d0['path']}: host-owned ({host})", lane=d0['lane'], path=d0['path'],
-                              branch=d0['branch'], row='host-owned'))
+            kept(d0, f"kept {d0['path']}: host-owned ({host})", f'host-owned ({host})', 'host-owned')
             continue
-        if not d0['owner'] or not d0['exists']:
+        if not d0['owner'] and d0['exists']:
+            why = 'its run owns its cleanup' if d0['kind'] == 'runner tmp' else 'no lane record, so nothing here may remove it'
+            kept(d0, f'kept {d0["path"]}: {why}', why, 'manual')
+            continue
+        if not d0['exists']:
             continue
         d = next((x for x in lanes if x['path'] == d0['path']), None)
         if d is None:
             continue
         name = d['lane']
         if ctx.current and samepath(d['path'], ctx.current):
-            res.append(result(0, f'kept {name}: current checkout', lane=name, path=d['path'], branch=d['branch']))
+            kept(d, f'kept {name}: current checkout', 'current checkout')
             continue
         if d['branch'] and d['branch'] in ctx.cfg['lane_keep']:
-            res.append(result(0, f'kept {name}: lane_keep', lane=name, path=d['path'], branch=d['branch']))
+            kept(d, f'kept {name}: lane_keep', 'lane_keep')
             continue
         row, outcome, r, info = evaluate(ctx, d, lanes, 'sweep')
         if r or not info:
-            res.append(result(0, f'kept {name}: {outcome}', lane=name, path=d['path'], branch=d['branch'], row=row))
+            kept(d, f'kept {name}: {outcome}', outcome, row)
             continue
         mlock = os.path.join(os.path.dirname(d['path']), 'merge.lock')
+        retire = dict(branch=branches, lanes=lanes)
         if apply and os.path.isfile(mlock):
             with open(mlock, 'a') as mf:  # a fanout lanes dir: close only while no land holds the merge lock
                 try:
                     fcntl.flock(mf, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except OSError:
-                    res.append(result(0, f'kept {name}: merging (merge.lock held)', lane=name, path=d['path'],
-                                      branch=d['branch'], row='merging'))
+                    kept(d, f'kept {name}: merging (merge.lock held)', 'merging (merge.lock held)', 'merging')
                     continue
                 try:
-                    x = do_close(ctx, d, outcome, info, dry=False)
+                    x = do_close(ctx, d, outcome, info, dry=False, retire=retire)
                 finally:
                     fcntl.flock(mf, fcntl.LOCK_UN)
         else:
-            x = do_close(ctx, d, outcome, info, dry=not apply)
-        res.append(x)
+            x = do_close(ctx, d, outcome, info, dry=not apply, retire=retire)
+        proof = {'ancestor': f'the tip is in {info["into"]}', 'pr merged': f'a merged pull request into {info["into"]} has this tip',
+                 'content': f'every file it changed is equal in {info["into"]}'}[info['how']]
+        lost = x['rc'] or x.get('kept')
+        res.append(sweep_row(ctx, dict(d, head=info['sha']), x, 'keep' if lost else 'remove', x['message'].splitlines()[-1] if lost else
+                             f'complete, clean and unused; {proof}', info['into']))
         if x['rc']:
             rc = 1
-        elif apply:
+        elif apply and not x.get('kept'):
             ctx.refresh()
             lanes = discover(ctx)
     # T-0550: the crash sweep of run folders (<root>/tmp, the scratch dir): a dead owner past lane_min_age_hours goes,
@@ -1319,7 +1567,7 @@ def sweep(apply=False, cwd='.'):
             else f'unmarked: {len(unmarked)} folders, first {unmarked[0]}'
         res.append(result(0, line, path=unmarked[0], row='run folder'))
     if not apply:
-        res.append(result(0, 'dry run; pass --apply to close'))
+        res.append(result(0, 'dry run; pass --apply to close'))  # each branch stays unless --delete-branches is given too
     return res, rc
 
 
@@ -2087,7 +2335,7 @@ def name_refusal(ctx, branch, tree):
             return f'branch {branch} clashes with {r}: a flat {branch} cannot sit beside it; pick another name'
     if (tree / 'merge.lock').exists():
         return f'{tree} is a lanes dir'
-    if tree.exists():
+    if os.path.lexists(tree):  # a dangling symlink too
         return f'tree {tree} exists'
     return None
 
@@ -2122,21 +2370,10 @@ def ticket_title(rootp, tid):
     return next((str(m.get('title') or '') for _, m in metas if m.get('id') == tid), '')
 
 
-def lock_reason(rootp, ids):
+def lock_reason(rootp, ids, agent=None):
     """`<holder> <ids>`: the holder is refs/sdlc/claims/<first local id> (T-0588), else that ticket's claimed_by:, with
     the trailing date dropped; else tickets.claim_by from the environment (<host>:<session>); else unknown."""
-    holder = ''
-    tid = next((t for t in ids if LOCAL_ID.fullmatch(t)), None)
-    if tid:
-        g = TICKETS.ref_git(rootp)
-        holder = (TICKETS.ref_read(g, TICKETS.CLAIM_REFS + tid)[1] or '') if g else ''
-        if not holder.strip() and rootp.is_dir():
-            try:
-                cb = next((m.get('claimed_by') for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == tid), '')
-            except (TICKETS.Fail, OSError):
-                cb = ''
-            holder = ' '.join(cb) if isinstance(cb, list) else str(cb or '')
-    holder = re.sub(r'\s+\d{4}-\d{2}-\d{2}$', '', ' '.join(holder.split())) or TICKETS.claim_by('', os.environ) or 'unknown'
+    holder = claim_holder(rootp, ids) or agent or TICKETS.claim_by('', os.environ) or 'unknown'
     return ' '.join([holder] + list(ids))
 
 
@@ -2245,18 +2482,229 @@ def move_main_skips(top, rootp, tree, ids):
     return lines
 
 
+def host_of(d, agent=''):
+    """The host that made worktree d for itself, or None (T-1254): wtroot.host_owned by its path; Claude Code for an
+    unrecorded tree under a .claude/worktrees/ folder, or one its harness locked (`claude ...`); Codex for the
+    unrecorded detached tree a Codex session (agent) runs in, since the app may keep its worktrees under any root."""
+    host = wtroot.host_owned(d['path'])
+    if host or d['owner'] or d['kind'] == 'runner tmp':
+        return host
+    parts = Path(os.path.realpath(d['path'])).parts
+    if any(parts[i:i + 2] == wtroot.CLAUDE for i in range(len(parts) - 2)) or (d['locked'] or '').startswith('claude '):
+        return 'Claude Code'
+    return 'Codex' if agent == 'codex' and not d['branch'] else None
+
+
+def family(who):
+    """'claude' or 'codex' for an owner such as `claude:1a2b3c4d`, else '' (a named holder says no host)."""
+    f = str(who or '').split(':')[0].split()
+    return f[0] if f and f[0] in AGENTS else ''
+
+
+def same_owner(d, who, explicit, holder=''):
+    """True when who may reuse the registered lane d (T-1254): the same owner, or a session of the host that owns it.
+    holder is the ticket's claim holder now, which outranks the recorded one. A live lane belongs to one session. An
+    owner nothing names is never a match, nor is an explicitly named requester that is not it."""
+    owned = holder or d['holder'] or (d['lock'] or '').split(' ')[0]
+    if not owned:
+        return False
+    if who == owned:
+        return True
+    if d['kind'] == 'live':
+        return False
+    mine, theirs = family(who), family(owned) or family(d['agent'])
+    if mine and theirs:
+        return mine == theirs
+    return bool(d['tickets']) and not explicit
+
+
+def owner_text(d):
+    return d['holder'] or (d['lock'] or '').split(' ')[0] or 'owner not recorded'
+
+
+def claim_holder(rootp, ids):
+    """Who holds the first local ticket of ids now: refs/sdlc/claims/<id>, else its claimed_by:, the date dropped; ''."""
+    tid = next((t for t in ids if LOCAL_ID.fullmatch(t)), None)
+    if not tid:
+        return ''
+    g = TICKETS.ref_git(rootp)
+    holder = (TICKETS.ref_read(g, TICKETS.CLAIM_REFS + tid)[1] or '') if g else ''
+    if not holder.strip() and rootp.is_dir():
+        try:
+            cb = next((m.get('claimed_by') for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == tid), '')
+        except (TICKETS.Fail, OSError):
+            cb = ''
+        holder = ' '.join(cb) if isinstance(cb, list) else str(cb or '')
+    return re.sub(r'\s+\d{4}-\d{2}-\d{2}$', '', ' '.join(holder.split()))
+
+
+def root_blocked(ctx):
+    """Why no tree can be made under the worktree root, or None (T-1254). Read-only, and it never names another root."""
+    root = Path(ctx.root)
+    if ctx.wts[0]['bare'] is False and wtroot.root(ctx.cwd) is None:
+        return 'git names no primary checkout here: set core.worktree or run from the primary checkout'
+    if os.path.islink(root) and samepath(root.parent, wtroot.default_root(ctx.top).parent) and root.name == wtroot.default_root(ctx.top).name:
+        return f'worktree root {root} is a symlink to {os.path.realpath(root)}: name that path in a worktree_root: line of .sdlc/config'
+    p = root
+    while not os.path.lexists(p) and p != p.parent:
+        p = p.parent
+    if not p.is_dir():
+        return f'worktree root {root} is blocked: {p} is not a directory'
+    if not os.access(p, os.W_OK | os.X_OK):
+        return f'worktree root {root} is blocked: {p} is not writable'
+    return None
+
+
+def lane_names(ctx, name, kind, ids, agent, branch, rootp):
+    """((leaf, branch), None) by the one name mapping (T-1254), or (None, refusal). A prefix the name already carries
+    (lane/, the ticket id, the agent's own) is not doubled. An explicit branch wins: --branch, else for a ticket its
+    front matter `branch:`; lane/<leaf> names the tree <leaf>."""
+    parts = re.split(r'[\\/]', name)
+    if not name.strip() or any(x in ('', '.', '..') for x in parts) or name.startswith('-') or any(c < ' ' for c in name):
+        return None, f'not a valid lane name: {name!r}'
+    if any('..' in t or t.startswith('/') for t in ids[:1]):
+        return None, f'not a valid ticket id: {ids[0]!r}'
+    if kind == 'integration':
+        return (slug(name), branch or name), None
+    short = name[len('lane/'):] if name.startswith('lane/') and len(name) > len('lane/') else name
+    if kind == 'live':  # LIVE-OPEN
+        return (slug(short), branch or f'lane/{slug(short)}'), None
+    if kind == 'standalone':
+        prefix = ctx.cfg['standalone_prefix'] or agent + '/'
+        other = next((a for a in AGENTS if a != agent and name.startswith(a + '/')), None)
+        if other:
+            return None, f'{name} is a {other} branch and this is {agent}: nothing changed; pick another name'
+        short = next((name[len(x):] for x in (prefix, agent + '/') if name.startswith(x) and len(name) > len(x)), name)
+        leaf = slug(short).strip('-')
+        return ((leaf, branch or prefix + leaf), None) if leaf else (None, f'not a valid lane name: {name!r}')
+    tid = ids[0].lstrip('#')
+    if short.lower().startswith(tid.lower() + '-') and len(short) > len(tid) + 1:  # NO-DOUBLE-ID
+        short = short[len(tid) + 1:]
+    leaf = f'{tid}-{slug(short)}'
+    if not branch and LOCAL_ID.fullmatch(ids[0]) and rootp.is_dir():
+        with contextlib.suppress(TICKETS.Fail, OSError):
+            m = next((m for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == ids[0]), {})
+            branch = str(m.get('branch') or '').strip() or None  # TICKET-BRANCH
+    if branch and re.fullmatch(r'lane/[^/]+', branch):
+        leaf = branch[len('lane/'):]
+    return (leaf, branch or f'lane/{leaf}'), None
+
+
+def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None, into=None, path=None, branch=None, rootp=None,
+           steer=False):
+    """Where work called name belongs, decided without writing anything (T-1254); probe prints it and open acts on it.
+    A dict with action open, reuse, stay or blocked, reason, and lane, path, branch, base, base_sha, into, owner. Only
+    with steer (the CLI and solo_run.py) does it stay in a host-managed checkout or reuse a registered lane."""
+    top, ids, rootp = ctx.top, list(ids), rootp or Path(top_dir(ctx), '.sdlc')
+    res = dict(action='blocked', reason='', lane=None, path=None, branch=None, base=None, base_sha=None, into=None, owner=who or None)
+
+    def done(action, reason='', **kw):
+        res.update(kw, action=action, reason=reason)
+        return res
+    lanes = discover(ctx) if steer else []
+    here = next((d for d in lanes if d['exists'] and ctx.current and samepath(d['path'], ctx.current)), None)
+    host = host_of(here, agent) if here else None
+    if host:  # HOST-STAY
+        return done('stay', f'{host} made this checkout and owns its lifecycle: work here, open nothing', lane=here['lane'],
+                    path=here['path'], branch=here['branch'], base='HEAD', base_sha=here['head'], owner=host)
+    named, refusal = lane_names(ctx, name, kind, ids, agent, branch, rootp)
+    if refusal:
+        return done('blocked', refusal)
+    leaf, b = named
+    tree = Path(os.path.abspath(os.path.join(ctx.cwd, str(path)))) if path else ctx.root / leaf
+    if path:
+        leaf = tree.name
+    base_ref = base or ctx.main
+    into_ = into or (base if kind == 'fanout' and base else None) or ctx.cfg['lane_into'] or ctx.main
+    res.update(lane=leaf, path=str(tree), branch=b, base=base_ref, into=into_)
+    holder = claim_holder(rootp, ids)
+    if holder:
+        res['owner'] = holder
+    if steer:
+        hits = [d for d in lanes if d['owner'] and d['exists'] and d['kind'] != 'integration'
+                and (samepath(d['path'], tree) or (b and d['branch'] == b) or (ids and set(ids) <= set(d['tickets'])))]
+        d = next((x for x in hits if ids and set(ids) <= set(x['tickets'])), hits[0] if hits else None)
+        if d and kind != 'integration':
+            at = f'{d["path"]} (branch {d["branch"]}, owner {owner_text(d)})'
+            if not same_owner(d, who, explicit, holder):  # OWNER-MATCH
+                return done('blocked', f'another owner holds {at}: nothing changed', owner=owner_text(d))
+            same_task = set(ids) <= set(d['tickets']) if ids else not d['tickets'] and d['kind'] == kind
+            if not same_task or (branch and d['branch'] != branch) or (path and not samepath(d['path'], tree)) \
+                    or (into and short_branch(into) != short_branch(d['into'])):
+                return done('blocked', f'a different registration holds {at}, into {d["into"]}: nothing changed', owner=owner_text(d))
+            if d.get('tree_branch') != d['branch']:
+                return done('blocked', f'{at} is on {d.get("tree_branch") or "a detached HEAD"}: nothing changed', owner=owner_text(d))
+            note = f'; locked by {d["locked"]}: confirm that session has ended' if d['locked'] and not d['locked'].startswith(who or '\0') else ''
+            return done('reuse', f'registered for this task{note}', lane=d['lane'], path=d['path'], branch=d['branch'],
+                        base=d['base'], base_sha=d['base_sha'], into=d['into'], owner=owner_text(d))
+    if not path:
+        if leaf.lower() in wtroot.RESERVED:
+            return done('blocked', f'{leaf} is a reserved folder of the worktree root: pick another name')
+        why = root_blocked(ctx)  # ROOT-BLOCKED
+        if why:
+            return done('blocked', why)
+        if not samepath(tree.parent, ctx.root) or os.path.islink(tree):
+            return done('blocked', f'tree {tree} leaves the worktree root {ctx.root}')
+    taken = next((w for w in ctx.wts if samepath(w['path'], tree)), None)
+    if taken:
+        return done('blocked', f'tree {tree} is a worktree with no lane record (branch {taken["branch"] or "detached"}): nothing changed')
+    refusal = name_refusal(ctx, b, tree)  # NAME-FIRST
+    if refusal:
+        return done('blocked', refusal)
+    sha = out(top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}')
+    if not sha:
+        return done('blocked', f'cannot resolve base {base_ref}')
+    return done('open', 'nothing holds this path or branch', base_sha=sha)
+
+
+def top_dir(ctx):
+    return ctx.cwd if (Path(ctx.cwd) / '.sdlc').is_dir() else ctx.top
+
+
+def probe(name, kind=None, ids=(), agent=None, cwd='.', **kw):
+    """T-1254: locate() for a fresh session, with the instruction files that govern it and the command that acts on it.
+    Writes nothing."""
+    ctx = Ctx(cwd)
+    who = agent or TICKETS.claim_by('', os.environ)
+    fam = family(agent or who)
+    kind = kind or ('solo' if ids else 'standalone')
+    if kind == 'standalone' and not fam:
+        raise LaneError('name the agent: --agent claude or --agent codex')
+    r = locate(ctx, name, kind, ids, fam, who, bool(agent), steer=True, **kw)
+    r['instructions'] = [f for f in ('AGENTS.md', 'CLAUDE.md', '.sdlc/config') if Path(ctx.top, f).is_file()]
+    argv = ['python3', str(HERE / 'lanes.py'), 'open', name, '--kind', kind]
+    for flag, v in [('--ticket', t) for t in ids] + [('--agent', agent or (fam if kind == 'standalone' else None))] + \
+            [('--' + k, v) for k, v in kw.items()]:
+        argv += [flag, str(v)] if v else []
+    r['command'] = shlex.join(argv) if r['action'] == 'open' else f'cd {shlex.quote(r["path"])}' if r['action'] in ('reuse', 'stay') else None
+    return r
+
+
+def probe_lines(r):
+    base = ' '.join(x for x in (r['base'], (r['base_sha'] or '')[:12]) if x)
+    return [f'{k}: {v or "-"}' for k, v in (
+        ('instructions', ', '.join(r['instructions'])), ('action', r['action']), ('owner', r['owner']), ('path', r['path']),
+        ('branch', r['branch'] or ('(detached)' if r['action'] == 'stay' else None)), ('base', base), ('into', r['into']),
+        ('command', r['command']), ('reason', r['reason']))]
+
+
 def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None, root='.sdlc', dry_run=False, cwd='.', *,
-              path=None, branch=None, check_claim=True, record_branch=False, lock=False):
+              path=None, branch=None, check_claim=True, record_branch=False, lock=False, agent=None, steer=False):
     ctx = Ctx(cwd)
     top = ctx.top
     ids = list(tickets or ())
     lines = []
     if kind not in KINDS:
-        return result(2, f'unknown kind {kind}: use fanout, integration, live or solo')
+        return result(2, f'unknown kind {kind}: use {", ".join(KINDS)}')
     if kind in ('fanout', 'solo') and not ids:
         return result(1, f'kind {kind} needs --ticket: no ticket, no lane')
     if kind == 'live' and ids:  # T-0870: a live lane holds no ticket, so it never writes a ticket file or a claim ref
         return result(1, f'kind live takes no --ticket: open a ticket lane with --kind solo --ticket {ids[0]}')
+    who = agent or TICKETS.claim_by('', os.environ)
+    fam = family(who)
+    if kind == 'standalone' and (ids or not fam):  # T-1254: the agent names the branch, so nothing may guess it
+        return result(1, 'kind standalone takes no --ticket: open a ticket lane with --kind solo' if ids
+                      else 'kind standalone needs --agent claude or --agent codex')
     refused = plugin_min.refusal(top)  # T-0593: before any claim, branch or tree
     if refused:
         return result(2, refused)
@@ -2275,28 +2723,15 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
             lines.append(msg)
         else:
             titles[t] = msg
-    if kind == 'integration':
-        b0, leaf = name, slug(name)
-    elif kind == 'live':  # LIVE-OPEN T-0870: a ticket-free lane for a live session, lane/<slug of name>
-        leaf = slug(name)
-        b0 = f'lane/{leaf}'
-    else:
-        leaf = f'{ids[0].lstrip("#")}-{slug(name)}'
-        b0 = f'lane/{leaf}'
-    branch = branch or b0
-    if path:
-        tree = Path(os.path.abspath(os.path.join(ctx.cwd, str(path))))
-        leaf = tree.name
-    else:
-        tree = ctx.root / leaf
-    refusal = name_refusal(ctx, branch, tree)  # NAME-FIRST
-    if refusal:
-        return result(1, '\n'.join(lines + [refusal]), lane=leaf, path=tree, branch=branch)
-    base_ref = base or ctx.main
-    base_sha = out(top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}')
-    if not base_sha:
-        return result(1, '\n'.join(lines + [f'cannot resolve base {base_ref}']), lane=leaf, path=tree, branch=branch)
-    into_ = into or (base if kind == 'fanout' and base else None) or ctx.cfg['lane_into'] or ctx.main
+    spot = locate(ctx, name, kind, ids, fam, who, bool(agent), base, into, path, branch, rootp, steer)
+    leaf, tree, branch = spot['lane'], spot['path'] and Path(spot['path']), spot['branch']
+    if spot['action'] == 'reuse':
+        return result(0, '\n'.join(lines + [f'reused {leaf} at {tree} (branch {branch}, into {spot["into"]}); no lane opened: {spot["reason"]}']),
+                      lane=leaf, path=tree, branch=branch, reused=True)
+    if spot['action'] != 'open':
+        head = f'stay in {tree}: ' if spot['action'] == 'stay' else ''
+        return result(1, '\n'.join(lines + [head + spot['reason']]), lane=leaf, path=tree, branch=branch, action=spot['action'])
+    base_ref, base_sha, into_ = spot['base'], spot['base_sha'], spot['into']
     tid = ids[0] if ids else ''
     ttl = titles.get(tid) or title or ''
     desc = ' '.join(x for x in (tid, ttl) if x)[:120]
@@ -2304,7 +2739,8 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         return result(0, '\n'.join(lines + [f'would open {leaf} at {tree} on {branch} from {base_ref} into {into_}']),
                       lane=leaf, path=tree, branch=branch)
     rec = dict(lane=leaf, kind=kind, branch=branch, base=base_ref, base_sha=base_sha, into=into_, tickets=ids, port=None,
-               opened=utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), run_id=os.environ.get('SDLC_RUN_ID') or None, setup=None)
+               opened=utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), run_id=os.environ.get('SDLC_RUN_ID') or None, setup=None,
+               owner=spot['owner'] or None, agent=fam or None, path=os.path.realpath(str(tree)))
     ctx.root.mkdir(parents=True, exist_ok=True)
     with flock(ctx.root / 'lanes.lock'):
         if ctx.cfg['lane_ports']:
@@ -2316,7 +2752,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         if r.returncode:
             return result(1, '\n'.join(lines + [f'git worktree add failed: {err(r)}']), lane=leaf, path=tree, branch=branch)
         if lock and kind != 'integration':  # T-0589: a locked tree is a running lane; list and sweep read its owner
-            reason = lock_reason(rootp, ids)
+            reason = lock_reason(rootp, ids, agent)
             r = git(top, 'worktree', 'lock', '--reason', reason, str(tree))
             if r.returncode:
                 lock_line = f'not locked: {err(r)}'
@@ -2361,7 +2797,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         for t in ids if record_branch and rrootp.is_dir() else ():
             if LOCAL_ID.fullmatch(t):
                 try:
-                    # relative to the main checkout: inside it, or under the sibling root (../<name>.worktrees/..., T-0563)
+                    # relative to the main checkout: inside it, or under the sibling root (../<name>.wt/..., T-0563)
                     rel = os.path.relpath(os.path.realpath(str(tree)), os.path.realpath(str(top)))
                     if rel.startswith('..') and not plain_under(os.path.realpath(str(tree)), os.path.realpath(str(wtroot.default_root(top)))):
                         rel = None
@@ -2421,7 +2857,7 @@ def host_record(name, branch, into, tickets, base=None, cwd='.'):
     rec = dict(lane=name, kind='host', branch=branch, base=base_ref,
                base_sha=out(ctx.top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}'), into=into, tickets=ids,
                port=None, opened=utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), run_id=os.environ.get('SDLC_RUN_ID') or None,
-               setup=None)
+               setup=None, path=None)
     hp = ctx.root / 'host' / f'{name}.lane.json'
     hp.parent.mkdir(parents=True, exist_ok=True)
     with flock(ctx.root / 'lanes.lock'):
@@ -2538,7 +2974,7 @@ def ready(target=None, ticket=None, cwd='.', notify_cmd=None):
     if not d['owner'] or not d['exists']:
         return result(1, f'not a plugin lane with a tree: {path}', lane=name, path=path, branch=d['branch'])
     tid = ticket or next((t for t in d['tickets'] if LOCAL_ID.fullmatch(str(t))), None)
-    live = not tid and d['kind'] == 'live'  # T-0870: a ticketless live lane pins refs/sdlc/ready/<leaf>, no criteria
+    live = not tid and d['kind'] in ('live', 'standalone')  # T-0870: a ticketless live lane pins refs/sdlc/ready/<leaf>, no criteria
     if live:
         tid = name
     if not tid:
@@ -2610,7 +3046,7 @@ def ticket_handoffs(ctx, path, tid):
 
 def live_pin(d, key):
     """T-0870: True when key names the ready ref of live lane d, one with no local ticket (refs/sdlc/ready/<leaf>)."""
-    return d['kind'] == 'live' and d['lane'] == key and not any(LOCAL_ID.fullmatch(str(t)) for t in d['tickets'])
+    return d['kind'] in ('live', 'standalone') and d['lane'] == key and not any(LOCAL_ID.fullmatch(str(t)) for t in d['tickets'])
 
 
 def ready_rows(cwd='.'):
@@ -2815,15 +3251,21 @@ def claim_globs(globs):
     return got
 
 
+def claims_file(ctx):
+    """<lanes root>/claims.json, else the one a lane wrote under a legacy root before the default moved (T-1254), so an
+    upgrade splits no open claim; <lanes root>/claims.json when none exists."""
+    return next((p for p in [Path(r) / CLAIMS for r in [ctx.root] + wtroot.legacy_roots(ctx.top)] if p.exists()), ctx.root / CLAIMS)
+
+
 def read_claims(ctx):
-    """<lanes root>/claims.json as {glob: [{lane, path, mode, at}]}; {} when absent or unreadable."""
-    d = read_json(ctx.root / CLAIMS) or {}
+    """claims_file(ctx) as {glob: [{lane, path, mode, at}]}; {} when absent or unreadable."""
+    d = read_json(claims_file(ctx)) or {}
     return {g: [h for h in v if isinstance(h, dict) and h.get('lane') and h.get('path')]
             for g, v in d.items() if isinstance(v, list)}
 
 
 def write_claims(ctx, claims):
-    p = ctx.root / CLAIMS
+    p = claims_file(ctx)
     tmp = p.with_name(f'{p.name}.{os.getpid()}.tmp')
     tmp.write_text(json.dumps({g: v for g, v in sorted(claims.items()) if v}, indent=2) + '\n', encoding='utf-8')
     os.replace(str(tmp), str(p))
@@ -2884,7 +3326,7 @@ def release_claims(target, globs=(), cwd='.'):
 def drop_claims(ctx, path=None, name=None, globs=None):
     """Remove the claims held by the lane at path (or recorded under lane name or path name), limited to globs when
     given; the `released <lane> <glob>` lines. close calls it with the closed lane's path."""
-    if not (ctx.root / CLAIMS).exists():
+    if not claims_file(ctx).exists():
         return []
     me = os.path.realpath(path) if path else None
     lines = []
@@ -2905,7 +3347,7 @@ def owners(cwd='.'):
     """[{glob, lane, path, mode, at}] for every claim of an open lane, sorted by glob; claims of a gone lane are
     dropped from claims.json under the lock."""
     ctx = Ctx(cwd)
-    if not (ctx.root / CLAIMS).exists():
+    if not claims_file(ctx).exists():
         return []
     lanes = discover(ctx)
     with flock(ctx.root / 'lanes.lock'):
@@ -2920,7 +3362,7 @@ def claim_hits(ctx, lanes, me, paths):
     """(lane, path, glob, mode) for each claim of an open lane other than the tree at me that meets one of paths;
     read-only. Raises LaneError when git cannot match them."""
     want = sorted({p for p in (claim_path(x) for x in paths) if p})  # a path claim_path refuses meets no claim
-    if not want or not (ctx.root / CLAIMS).exists():
+    if not want or not claims_file(ctx).exists():
         return []
     live = live_claims(read_claims(ctx), lanes)
     held = [(g, h) for g, hs in sorted(live.items()) for h in hs if not (me and samepath(h['path'], me))]
@@ -3290,16 +3732,17 @@ def orphans(cwd='.'):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='lanes.py', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest='cmd', metavar='{open,close,finish,ready,sweep,list,status,who,check,port,archive,orphans,claim,claims,owners,selftest}')
+    sub = ap.add_subparsers(dest='cmd', metavar='{open,probe,close,finish,ready,sweep,list,status,who,check,port,archive,orphans,claim,claims,owners,selftest}')
     sub.required = True
     p = sub.add_parser('open')
     p.add_argument('name')
+    p.add_argument('--agent', choices=AGENTS, help='the host this work belongs to; with no ticket it opens a standalone lane on <agent>/<name> (T-1254)')
     p.add_argument('--base')
     p.add_argument('--into')
     p.add_argument('--ticket', action='append', default=[])
     p.add_argument('--tickets', action='append', default=[], metavar='ID,ID',
                    help='comma-separated ticket ids, merged after any --ticket in order, duplicates dropped (T-0691)')
-    p.add_argument('--kind', choices=KINDS, default='fanout')
+    p.add_argument('--kind', choices=KINDS, help='default: standalone with --agent and no ticket, else fanout')
     p.add_argument('--title')
     p.add_argument('--root')
     p.add_argument('--path')
@@ -3308,6 +3751,14 @@ def main(argv=None):
     p.add_argument('--claim', action='store_true', help='claim each local ticket (tickets.py claim) and commit the claim in main first (T-0800)')
     p.add_argument('--by', metavar='AGENT', help='with --claim: the claimant (default: tickets.py claim\'s, $SDLC_HOST or the host)')
     p.add_argument('--dry-run', action='store_true')
+    p = sub.add_parser('probe')
+    p.add_argument('name')
+    p.add_argument('--agent', choices=AGENTS)
+    p.add_argument('--ticket', action='append', default=[])
+    p.add_argument('--kind', choices=KINDS, help='default: solo with --ticket, else standalone')
+    for f in ('--base', '--into', '--path', '--branch'):
+        p.add_argument(f)
+    p.add_argument('--json', action='store_true')
     p = sub.add_parser('close')
     p.add_argument('target')
     p.add_argument('--into')
@@ -3328,6 +3779,8 @@ def main(argv=None):
     p.add_argument('--notify-cmd', metavar='CMD', help='shell command run in the main checkout after the pin, with SDLC_READY_TICKET, SDLC_READY_SHA, SDLC_READY_PATH')
     p = sub.add_parser('sweep')
     p.add_argument('--apply', action='store_true')
+    p.add_argument('--delete-branches', action='store_true', help='with --apply, also delete the local branch of each removed tree, after its archive ref (T-1254)')
+    p.add_argument('--json', action='store_true')
     p = sub.add_parser('list')
     p.add_argument('--all', action='store_true')
     p.add_argument('--ready', action='store_true')
@@ -3360,6 +3813,8 @@ def main(argv=None):
         ap.error('--claim takes no --dry-run or --no-claim')
     if a.cmd == 'open' and a.by and not a.claim:
         ap.error('--by needs --claim')
+    if a.cmd == 'sweep' and a.delete_branches and not a.apply:
+        ap.error('--delete-branches needs --apply')
     if a.cmd == 'list' and a.fail and not a.stale:
         ap.error('--fail needs --stale')
     if a.cmd == 'list' and a.ready and (a.all or a.stale):
@@ -3378,9 +3833,18 @@ def main(argv=None):
     try:
         if a.cmd == 'open':
             ids = merge_tickets(a.ticket, a.tickets)
+            a.kind = a.kind or ('standalone' if a.agent and not ids else 'fanout')
             if a.kind == 'live' and (ids or a.claim):  # T-0870: before claim_tickets writes a claim
                 print('kind live takes no --ticket or --claim: a ticket lane is --kind solo --ticket <id> --claim')
                 return 1
+            if a.claim and ids:  # T-1254: a lane to reuse, or a host's checkout, must not be claimed for a second one
+                spot = locate(Ctx('.'), a.name, a.kind, ids, family(a.agent or tickets.claim_by('', os.environ)),
+                              a.by or a.agent or tickets.claim_by('', os.environ), bool(a.by or a.agent), a.base, a.into, a.path,
+                              a.branch, Path('.', a.root or '.sdlc'), True)
+                if spot['action'] != 'open':
+                    print({'stay': f'stay in {spot["path"]}: ', 'blocked': '', 'reuse': f'reused {spot["lane"]} at {spot["path"]} '
+                           f'(branch {spot["branch"]}, into {spot["into"]}); no lane opened: '}[spot['action']] + spot['reason'])
+                    return 0 if spot['action'] == 'reuse' else 1
             if a.claim:
                 r = claim_tickets(ids, a.root or '.sdlc', a.by)
                 print(r['message'])
@@ -3388,9 +3852,13 @@ def main(argv=None):
                     return r['rc']
             r = open_lane(a.name, base=a.base, into=a.into, tickets=ids, kind=a.kind, title=a.title, root=a.root,
                           dry_run=a.dry_run, path=a.path, branch=a.branch, check_claim=not a.no_claim,
-                          record_branch=True, lock=True)
+                          record_branch=True, lock=True, agent=a.agent, steer=True)
             print(r['message'])
             return r['rc']
+        if a.cmd == 'probe':
+            r = probe(a.name, a.kind, a.ticket, a.agent, base=a.base, into=a.into, path=a.path, branch=a.branch)
+            print(json.dumps(r, indent=2) if a.json else '\n'.join(probe_lines(r)))
+            return 1 if r['action'] == 'blocked' else 0
         if a.cmd == 'close':
             r = close_lane(a.target, into=a.into, discard=a.discard, dry_run=a.dry_run)
             print(r['message'])
@@ -3430,9 +3898,11 @@ def main(argv=None):
                 print(f'{r["ticket"]}  {r["lane"] or "(no lane)"}  {r["sha"]}  {r["path"] or "-"}' + ('  stale' if r['stale'] else ''))
             return 0
         if a.cmd == 'sweep':
-            res, rc = sweep(apply=a.apply)
-            for r in res:
-                print(r['message'])
+            res, rc = sweep(apply=a.apply, branches=a.delete_branches)
+            if a.json:
+                print(json.dumps(res, indent=2))
+            for r in res if not a.json else ():
+                print(r['message'] + ('\n' + r['detail'] if r.get('detail') else ''))
             return rc
         if a.cmd == 'list':
             rows = list_lanes(all_=a.all, stale=a.stale)
@@ -3728,10 +4198,10 @@ def case_prmerged(script, base):
     leaf, tree, b = t.open('a', 'T-7')
     t.work(tree)
     tip = t.g('rev-parse', f'refs/heads/{b}')
-    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'merged_at': None}]))
+    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'base': {'ref': 'main'}, 'merged_at': None}]))
     if rc == 0 or tree.exists() is False:
         return [f'row pr merged: a closed, unmerged PR at the tip counted as merged: {rc}: {o}']
-    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'merged_at': '2026-12-01T00:00:00Z'}]))
+    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'base': {'ref': 'main'}, 'merged_at': '2026-12-01T00:00:00Z'}]))
     return [] if rc == 0 and o == f'closed {leaf} (pr merged)' and not tree.exists() else [f'row pr merged: got {rc}: {o}']
 
 
@@ -3836,8 +4306,8 @@ def case_sweep(script, base):
     if f'kept {unl[0]}: not landed in main' not in o or f'kept {dirty[0]}: uncommitted changes in {dirty[0]}: keep.txt' not in o:
         fails.append(f'C5: the unlanded or dirty lane was not kept: {o}')
     gone = [x[0] for x in (land, empty, recent, inuse, locked, unl, dirty) if not x[1].exists()]
-    if rc2 or gone != [land[0]] or not host.is_dir() or not (t.dir / 'manual2').is_dir() or len(t.archive_refs()) != 1:
-        fails.append(f'C5: want only {land[0]} gone and one archive ref; gone {gone}, refs {t.archive_refs()}, rc {rc2}')
+    if rc2 or gone != [land[0]] or not host.is_dir() or not (t.dir / 'manual2').is_dir() or t.archive_refs() or not t.ok('rev-parse', '--verify', f'refs/heads/{land[2]}'):
+        fails.append(f'C5: want only the {land[0]} tree gone, its branch kept and no archive ref; gone {gone}, refs {t.archive_refs()}, rc {rc2}')
     rc, o = t.lanes('close', locked[0])
     if not (rc == 1 and o == 'locked: run-x T-24'):
         fails.append(f'row locked: close of a locked lane did not refuse: {rc}: {o}')
@@ -4239,8 +4709,8 @@ def case_branch_record(script, base):
     text = h.read_text()
     if b != 'lane/T-0001-one' or 'claimed_by: claude 2026-10-11\nbranch: lane/T-0001-one\n' not in text:
         fails.append(f'branch record: open did not write branch: {b} after claimed_by: {text!r}')
-    if 'branch: lane/T-0001-one\nworktree: ../repo.worktrees/T-0001-one\n' not in text:
-        fails.append(f'branch record: open did not write worktree: ../repo.worktrees/T-0001-one after branch: (T-0550, T-0563): {text!r}')
+    if 'branch: lane/T-0001-one\nworktree: ../repo.wt/T-0001-one\n' not in text:
+        fails.append(f'branch record: open did not write worktree: ../repo.wt/T-0001-one after branch: (T-0550, T-0563): {text!r}')
     t.work(tree)
     t.merge(b)
     rc, o = t.lanes('close', leaf)
@@ -4251,7 +4721,7 @@ def case_branch_record(script, base):
     t.write({'.sdlc/0002-two/handoff.md': ticket_file('T-0002', claimed=True)})
     leaf2, tree2, b2 = t.open('two', 'T-0002', '--kind', 'fanout')
     text = h2.read_text()
-    if f'branch: {b2}\nworktree: ../repo.worktrees/{leaf2}\n' not in text:
+    if f'branch: {b2}\nworktree: ../repo.wt/{leaf2}\n' not in text:
         fails.append(f'branch record: a fanout lane did not write branch: and worktree: {text!r}')
     t.work(tree2)
     t.merge(b2)
@@ -4494,11 +4964,11 @@ def case_bare_root(script, base):
 
 
 def case_sibling_root(script, base):
-    """T-0563: a normal repo's default lanes root is the sibling <parent>/<name>.worktrees, outside the main checkout,
+    """T-0563: a normal repo's default lanes root is the sibling <parent>/<name>.wt, outside the main checkout,
     from the main checkout and from a lane alike; a lane opens there; .claude/worktrees is read as legacy."""
     t = Fixture(base, script, 'sib')
     t.ticket(7, 'Seven', claimed=True)
-    sib = Path(os.path.realpath(str(t.dir))) / 'repo.worktrees'
+    sib = Path(os.path.realpath(str(t.dir))) / 'repo.wt'
     fails = []
     ctx = Ctx(t.top)
     if ctx.root != sib or plain_under(ctx.root, t.top):
@@ -4588,11 +5058,11 @@ def case_lane_setup(script, base):
     rec = read_json(wt / RECORD) or {}
     if got != ['one', 'two'] or rec.get('setup') != 'ok':
         fails.append(f'lane_setup: two lines want marker [one, two] and setup ok, got {got} and {rec.get("setup")!r}')
-    rc, o = t.lanes('open', 'b', '--ticket', 'T-7', '--root', '.none')
+    rc, o = t.lanes('open', 'b', '--ticket', 'T-8', '--root', '.none')
     if rc or 'setup: ok' not in o.splitlines():
         fails.append(f'lane_setup: a successful open want a setup: ok line, got {rc}: {o}')
     t.write({'.sdlc/config': 'lane_setup: echo first >> marker.txt; exit 3\nlane_setup: echo second >> marker.txt\n'})
-    rc, o = t.lanes('open', 'c', '--ticket', 'T-7', '--root', '.none')
+    rc, o = t.lanes('open', 'c', '--ticket', 'T-9', '--root', '.none')
     m = re.search(r'opened (\S+) at (.+?) \(branch', o)
     wc = Path(m.group(2)) if m else None
     got = wc.joinpath('marker.txt').read_text().split() if wc and wc.joinpath('marker.txt').is_file() else None
@@ -5495,9 +5965,419 @@ def case_open_skips(script, base):
     return fails
 
 
+# ---- worktree lifecycle cases (T-1254) --------------------------------------------------------------------
+
+def as_agent(host='', session='s1'):
+    """The environment of a Codex or Claude Code session, or of neither, whatever host runs the selftest."""
+    env = {k: '' for k in ('SDLC_HOST', 'SDLC_BACKEND', 'CODEX_THREAD_ID', 'CODEX_SANDBOX', 'CODEX_HOME', 'CLAUDECODE',
+                           'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_PID', 'CLAUDE_CODE_SESSION_ID')}
+    env.update({'codex': {'CODEX_THREAD_ID': session}, 'claude': {'CLAUDECODE': '1', 'CLAUDE_CODE_SESSION_ID': session}}.get(host, {}))
+    return env
+
+
+def everything(t):
+    """Worktrees, refs and every file with its bytes outside .git: equal before and after means nothing changed."""
+    files = []
+    for root, dirs, names in os.walk(str(t.dir)):
+        dirs[:] = sorted(x for x in dirs if x not in ('.git', 'origin.git'))
+        files += [(root, tuple(dirs))] + [(os.path.join(root, n), Path(root, n).read_bytes() if Path(root, n).is_file() else '')
+                                          for n in sorted(names)]
+    return t.g('worktree', 'list', '--porcelain'), t.g('for-each-ref'), files
+
+
+def probe_of(t, *a, cwd=None, env=None):
+    rc, o = t.lanes('probe', *a, cwd=cwd, env=env)
+    return rc, dict(x.split(': ', 1) for x in o.splitlines() if ': ' in x)
+
+
+def fixed(t, fails, label, *a, want=1, tell='', cwd=None, env=None):
+    """Run a lanes.py command that must change nothing, exit want and say tell."""
+    was = everything(t)
+    rc, o = t.lanes(*a, cwd=cwd, env=env)
+    if rc != want or tell not in o:
+        fails.append(f'{label}: want exit {want} and {tell!r}, got {rc}: {o}')
+    if everything(t) != was:
+        fails.append(f'{label}: something changed: {o}')
+    return o
+
+
+def case_onboard_codex(script, base):
+    """The Codex Local/CLI answers: a new task opens, the same task in a fresh session reuses it, an app-owned detached
+    checkout is stayed in, and a blocked configured root is reported with no fallback."""
+    t = Fixture(base, script, 'codex')
+    t.commit('guidance', {'AGENTS.md': '# Guidance\n', 'CLAUDE.md': '@AGENTS.md\n'})
+    me, fails, wt = as_agent('codex'), [], t.tree('fix-picker')
+    main = t.g('rev-parse', 'main')
+    was = everything(t)
+    rc, got = probe_of(t, 'fix-picker', env=me)
+    want = dict(instructions='AGENTS.md, CLAUDE.md', action='open', owner='codex:s1', path=str(wt), branch='codex/fix-picker', base=f'main {main[:12]}', into='main')
+    if rc or {k: got.get(k) for k in want} != want or 'open fix-picker --kind standalone --agent codex' not in got.get('command', ''):
+        fails.append(f'codex new: want {want}, got {rc}: {got}')
+    if everything(t) != was:
+        fails.append('codex new: the probe changed something')
+    r = subprocess.run(shlex.split(got.get('command', 'false'))[:1] + [str(script)] + shlex.split(got.get('command', ''))[2:], cwd=str(t.top),
+                       capture_output=True, text=True, env=dict(os.environ, **me))
+    if r.returncode or not wt.is_dir() or t.g('rev-parse', '--abbrev-ref', 'HEAD', cwd=wt) != 'codex/fix-picker':
+        fails.append(f'codex new: the probed command did not open the lane: {r.stdout}{r.stderr}')
+    fresh = as_agent('codex', 's2')
+    was = everything(t)
+    rc, got = probe_of(t, 'fix-picker', env=fresh)
+    if rc or (got.get('action'), got.get('path'), got.get('branch'), got.get('command')) != ('reuse', str(wt), 'codex/fix-picker', f'cd {wt}') \
+            or everything(t) != was:
+        fails.append(f'codex reuse: got {rc}: {got}')
+    fixed(t, fails, 'codex reuse', 'open', 'fix-picker', '--agent', 'codex', want=0, tell='no lane opened', env=fresh)
+    home = Path(os.path.realpath(str(t.dir))) / 'chome'
+    for label, tree, env in (('app-owned', home / 'worktrees' / 'ab12' / 'repo', dict(fresh, CODEX_HOME=str(home))),
+                             ('app-owned elsewhere', t.top.parent / 'app-root' / 'cd34', fresh)):
+        t.g('worktree', 'add', '-q', '--detach', str(tree))
+        rc, got = probe_of(t, 'new-task', cwd=tree, env=env)
+        if rc or (got.get('action'), got.get('owner'), got.get('path'), got.get('branch')) != ('stay', 'Codex', str(tree), '(detached)'):
+            fails.append(f'codex {label}: want stay, got {rc}: {got}')
+        fixed(t, fails, f'codex {label}', 'open', 'new-task', '--agent', 'codex', tell=f'stay in {tree}', cwd=tree, env=env)
+    t.write({'.sdlc/config': 'worktree_root: ../blocked/trees\n', '../blocked': 'a file\n'})
+    rc, got = probe_of(t, 'other', env=me)
+    if rc != 1 or got.get('action') != 'blocked':
+        fails.append(f'codex blocked root: got {rc}: {got}')
+    fixed(t, fails, 'codex blocked root', 'open', 'other', '--agent', 'codex', tell='is not a directory', env=me)
+    return fails
+
+
+def case_onboard_claude(script, base):
+    """The Claude Code answers: standalone, a registered ticket, a ticket naming its branch, a host-owned checkout, and
+    a Codex-owned fix-picker the Claude attempt must leave alone."""
+    t = Fixture(base, script, 'claude')
+    me, fails = as_agent('claude'), []
+    rc, o = t.lanes('open', 'fix-picker', '--agent', 'codex', env=as_agent('codex'))
+    wt = t.tree('fix-picker')
+    for name in ('fix-picker', 'codex/fix-picker', 'claude/fix-picker'):
+        fixed(t, fails, f'claude against codex {name}', 'open', name, '--agent', 'claude', env=me)
+    if (read_json(wt / RECORD) or {}).get('agent') != 'codex' or t.ok('rev-parse', '--verify', '-q', 'refs/heads/claude/fix-picker'):
+        fails.append('claude against codex: the ownership or refs moved')
+    t.lanes('close', 'fix-picker', env=as_agent('codex'))
+    rc, o = t.lanes('open', 'fix-picker', '--agent', 'claude', env=me)
+    rec = read_json(wt / RECORD) or {}
+    want = dict(owner='claude', agent='claude', kind='standalone', tickets=[], path=str(wt), branch='claude/fix-picker',
+                base_sha=t.g('rev-parse', 'main'), into='main')
+    if rc or {k: rec.get(k) for k in want} != want:
+        fails.append(f'claude standalone: want {want}, got {rc} {rec}: {o}')
+    fixed(t, fails, 'claude no double prefix', 'open', 'claude/fix-picker', '--agent', 'claude', want=0, tell=f'reused fix-picker at {wt}', env=me)
+    t.ticket(1234, 'Fix picker', claimed=True)
+    rc, o = t.lanes('open', 'T-1234-fix-picker', '--ticket', 'T-1234', '--kind', 'solo', env=me)
+    tk = t.tree('T-1234-fix-picker')
+    if rc or t.g('rev-parse', '--abbrev-ref', 'HEAD', cwd=tk if tk.is_dir() else t.top) != 'lane/T-1234-fix-picker':
+        fails.append(f'claude ticket: double id: want {tk} on lane/T-1234-fix-picker, got {rc}: {o}')
+    for name in ('fix-picker', 'another-name'):
+        fixed(t, fails, 'claude registered task', 'open', name, '--ticket', 'T-1234', '--kind', 'solo', want=0, tell='reused T-1234-fix-picker', env=me)
+    fixed(t, fails, 'claude registered task, claimed', 'open', 'x', '--ticket', 'T-1234', '--claim', want=0, tell='reused T-1234-fix-picker', env=me)
+    fixed(t, fails, 'codex on a claude ticket', 'open', 'x', '--ticket', 'T-1234', tell='another owner holds', env=as_agent('codex'))
+    t.ticket(77, 'Own branch', claimed=True)
+    h = t.top / '.sdlc' / '0077-t' / 'handoff.md'
+    h.write_text(h.read_text().replace('---\n\nbody', 'branch: claude/T-77-own\n---\n\nbody'))
+    rc, o = t.lanes('open', 'own', '--ticket', 'T-77', '--kind', 'solo', env=me)
+    if rc or '(branch claude/T-77-own,' not in o or t.ok('rev-parse', '--verify', '-q', 'refs/heads/lane/T-77-own'):
+        fails.append(f'claude explicit branch: want the ticket branch as written, got {rc}: {o}')
+    host = t.top / '.claude' / 'worktrees' / 'picker'
+    t.g('worktree', 'add', '-q', '-b', 'worktree-picker', str(host))
+    t.work(host)
+    t.merge('worktree-picker')
+    fixed(t, fails, 'claude host checkout', 'open', 'more', '--agent', 'claude', tell=f'stay in {host}: Claude Code made this checkout', cwd=host, env=me)
+    o = fixed(t, fails, 'claude host sweep', 'sweep', '--apply', want=0, env=me)
+    if f'kept {host}: host-owned (Claude Code)' not in o:
+        fails.append(f'claude host sweep: the host tree has no keep reason: {o}')
+    return fails
+
+
+def case_open_refusals(script, base):
+    """Names, refs, paths and roots open must refuse, each with nothing changed and the existing branch where it was."""
+    t = Fixture(base, script, 'refuse')
+    me, fails, wt = as_agent('claude'), [], t.tree('x').parent
+    (wt / 'taken').mkdir(parents=True)
+    (wt / 'taken' / 'mine.txt').write_text('mine\n')
+    (t.dir / 'outside').mkdir()
+    os.symlink(str(t.dir / 'outside' / 'gone'), str(wt / 'dangling'))
+    os.symlink(str(t.dir / 'outside'), str(wt / 'escape'))
+    t.g('branch', 'claude/old')
+    t.commit('main moves on')
+    t.g('worktree', 'add', '-q', '-b', 'by-hand', str(wt / 'hand'))
+    for label, args, tell in (
+            ('traversal', ('../x',), 'not a valid lane name'), ('inner traversal', ('a/../../x',), 'not a valid lane name'),
+            ('absolute', ('/x',), 'not a valid lane name'), ('ticket traversal', ('x', '--ticket', '../../x'), 'not a valid ticket id'),
+            ('invalid ref', ('x', '--branch', 'bad..ref'), 'not a valid branch name'), ('reserved', ('tmp',), 'reserved folder'),
+            ('occupied', ('taken',), 'exists'), ('dangling symlink', ('dangling',), 'leaves the worktree root'),
+            ('symlink escape', ('escape',), 'leaves the worktree root'), ('existing branch', ('old',), 'branch claude/old exists'),
+            ('unmanaged tree', ('hand',), 'no lane record')):
+        fixed(t, fails, label, 'open', *args, '--agent', 'claude', tell=tell, env=me)
+    t.write({'.sdlc/config': 'standalone_prefix: feature/\n'})
+    rc, o = t.lanes('open', 'policy', '--agent', 'claude', env=me)
+    if rc or '(branch feature/policy,' not in o:
+        fails.append(f'branch policy: want feature/policy, got {rc}: {o}')
+    t2 = Fixture(base, script, 'rootlink')
+    (t2.dir / 'far').mkdir()
+    os.symlink(str(t2.dir / 'far'), str(t2.tree('x').parent))
+    fixed(t2, fails, 'symlinked default root', 'open', 'x', '--agent', 'claude', tell='is a symlink to', env=me)
+    return fails
+
+
+def case_upgrade_legacy(script, base):
+    """A lane and a path claim made under <name>.worktrees/ before the default moved: still registered, claimed,
+    reused and closed there, and nothing moves."""
+    t = Fixture(base, script, 'upgrade')
+    me, fails = as_agent('claude'), []
+    t.ticket(1, 'Old', claimed=True)
+    t.ticket(2, 'New', claimed=True)
+    t.write({'.sdlc/config': 'worktree_root: ../repo.worktrees\n'})
+    old = t.open('old', 'T-1')
+    t.lanes('claim', old[0], 'src/**', env=me)
+    (t.top / '.sdlc' / 'config').unlink()
+    new = t.open('new', 'T-2')
+    if new[1].parent != t.tree('x').parent or old[1].parent.name != 'repo.worktrees' or not old[1].is_dir():
+        fails.append(f'upgrade: want the new lane under repo.wt and the old one unmoved, got {new[1]} and {old[1]}')
+    fixed(t, fails, 'upgrade claim', 'claim', new[0], 'src/a.py', tell=f'claimed own by {old[0]}', env=me)
+    fixed(t, fails, 'upgrade check', 'check', want=0, tell='check: ok', env=me)
+    fixed(t, fails, 'upgrade reuse', 'open', 'old', '--ticket', 'T-1', want=0, tell=f'reused {old[0]} at {old[1]}', env=me)
+    t.work(old[1])
+    t.merge(old[2])
+    rc, o = t.lanes('close', old[0], env=me)
+    if rc or old[1].exists() or f'released {old[0]} src/**' not in o:
+        fails.append(f'upgrade close: {rc}: {o}')
+    return fails
+
+
+def pull(t, base, branch, state, tip, into='main', merged=True):
+    d = Path(base) / f'pulls-{t.dir.name}'
+    d.mkdir(exist_ok=True)
+    (d / f'{branch.replace("/", "_")}.{state}').write_text(json.dumps([dict(
+        state=state, head=dict(sha=tip), base=dict(ref=into), merged_at='2026-12-01T00:00:00Z' if merged else None)]))
+    return {'LANES_STUB_GH': str(d)}
+
+
+def retire_fixture(script, base, label, names, **status):
+    """One landed lane per name, each on its own ticket, done unless status says otherwise."""
+    t = Fixture(base, script, label)
+    t.commit('ignore', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/\nnode_modules/\n*.env\n'})
+    t.g('push', '-q', 'origin', 'main')
+    ls = {}
+    for i, n in enumerate(names, 1):
+        t.ticket(i, n, claimed=True)
+        ls[n] = t.open(n, f'T-{i}')
+        t.work(ls[n][1], {f'{n}.txt': f'{n}\n'})
+    for i, n in enumerate(names, 1):
+        t.ticket(i, n, claimed=True, status=status.get(n.replace('-', '_'), 'done'))
+    return t, ls
+
+
+def case_retire_evidence(script, base):
+    """What proves a tip landed: ancestry, a merged pull request with this head and target, an equal squash. A commit
+    after the merge, another target or another tip keeps the tree. An open pull request and an open ticket keep it too."""
+    names = ('anc', 'squash', 'rebased', 'later', 'later-empty', 'other-base', 'openpr', 'claimed')
+    t, ls = retire_fixture(script, base, 'evidence', names, claimed='claimed')
+    fails, env = [], as_agent()
+    for n in ('anc', 'openpr', 'claimed'):
+        t.merge(ls[n][2])
+    for n in ('squash', 'later', 'later-empty'):
+        t.merge(ls[n][2], squash=True)
+    tip = {n: t.g('rev-parse', f'refs/heads/{ls[n][2]}') for n in names}
+    for n in ('rebased', 'later', 'later-empty', 'other-base'):
+        env.update(pull(t, base, ls[n][2], 'closed', tip[n], 'release/1' if n == 'other-base' else 'main'))
+    env.update(pull(t, base, ls['openpr'][2], 'open', tip['openpr'], merged=False))
+    t.work(ls['later'][1], {'later.txt': 'more\n'})
+    t.work(ls['later-empty'][1], {'later-empty.txt': 'later-empty\n'})
+    o = fixed(t, fails, 'evidence preview', 'sweep', want=0, tell='dry run', env=env)
+    want = dict(anc='would close {} (ancestor)', squash='would close {} (content in main)', rebased='would close {} (pr merged)',
+                later='kept {}: not landed in main', openpr='kept {}: a pull request from', claimed='kept {}: active claim: ticket T-8 is claimed')
+    want.update({'other-base': 'kept {}: not landed in main', 'later-empty': 'kept {}: stale merge evidence'})
+    for n, line in want.items():
+        if line.format(ls[n][0]) not in o:
+            fails.append(f'evidence {n}: want {line.format(ls[n][0])!r}: {o}')
+    row = f'  remove: path {ls["anc"][1]} | branch {ls["anc"][2]} | tip {tip["anc"][:12]} | target main | owner claude | reason '
+    if row not in o or f'  keep: path {t.top} | branch main | ' not in o:
+        fails.append(f'evidence preview: want path, branch, tip, target, owner and reason per tree, {row!r}: {o}')
+    return fails
+
+
+def case_retire_apply(script, base):
+    """--apply takes only the clean finished lanes; every protected tree, every branch and remote ref, and another
+    missing tree's registration stay; a second apply changes nothing."""
+    names = ('clean', 'staged', 'unstaged', 'untracked', 'ignored', 'cached', 'locked', 'shell', 'marker')
+    t, ls = retire_fixture(script, base, 'apply', names)
+    fails, env = [], as_agent()
+    for n in names:
+        t.merge(ls[n][2])
+    t.write({'keep.txt': 'edited\n', 'new.txt': 'n\n'}, ls['staged'][1])
+    t.g('add', 'keep.txt', 'new.txt', cwd=ls['staged'][1])
+    t.write({'keep.txt': 'edited\n'}, ls['unstaged'][1])
+    t.write({'notes.txt': 'mine\n'}, ls['untracked'][1])
+    t.write({'my.env': 'SECRET=1\n'}, ls['ignored'][1])
+    t.write({'.claude/settings.local.json': '{}\n'})
+    t.write({'node_modules/a/index.js': 'x\n', '.claude/settings.local.json': '{}\n', '.sdlc/runtime/n.txt': 'n\n'}, ls['cached'][1])
+    t.write({'.sdlc/runtime/tasks/x/solo.running': '1\n'}, ls['marker'][1])
+    t.g('worktree', 'lock', '--reason', 'claude:s9 T-7', str(ls['locked'][1]))
+    wt = t.tree('x').parent
+    t.g('worktree', 'add', '-q', '-b', 'by-hand', str(wt / 'hand'))
+    t.g('worktree', 'add', '-q', '--detach', str(wt / 'loose'))
+    t.g('worktree', 'add', '-q', '--detach', str(t.dir / 'missing'))
+    shutil.rmtree(t.dir / 'missing')
+    t.g('clone', '-q', str(t.top), str(wt / 'clone'))
+    home = Path(os.path.realpath(str(t.dir))) / 'chome'
+    env['CODEX_HOME'] = str(home)
+    t.g('worktree', 'add', '-q', '--detach', str(home / 'worktrees' / 'ab' / 'repo'))
+    t.g('worktree', 'add', '-q', '-b', 'worktree-agent-q', str(t.top / '.claude' / 'worktrees' / 'agent-q'))
+    heads = t.g('for-each-ref', 'refs/heads', 'refs/remotes')
+    child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(300)'], cwd=str(ls['shell'][1]))
+    try:
+        o = fixed(t, fails, 'apply preview', 'sweep', want=0, env=env)
+        rc, o2 = t.lanes('sweep', '--apply', env=env)
+        was = everything(t)
+        rc3, o3 = t.lanes('sweep', '--apply', env=env)
+        if everything(t) != was or rc3 or 'closed ' in o3:
+            fails.append(f'apply twice: the second apply changed something: {rc3}: {o3}')
+    finally:
+        child.terminate()
+        child.wait()
+    gone = [n for n in names if not ls[n][1].exists()]
+    if rc or gone != ['clean', 'cached']:
+        fails.append(f'apply: want only clean and cached gone, got {gone}, rc {rc}: {o2}')
+    want = dict(staged='uncommitted changes', unstaged='uncommitted changes', untracked='uncommitted changes', locked='locked: claude:s9 T-7',
+                ignored='ignored file my.env is in no commit', shell=f'in use by pid {child.pid}', marker='running marker')
+    for n, why in want.items():
+        if not all(f'kept {ls[n][0]}: {why}' in x for x in (o, o2)):
+            fails.append(f'apply {n}: want {why!r} in the preview and the apply: {o2}')
+    for p, why in ((t.top, 'primary checkout'), (wt / 'hand', 'no lane record'), (wt / 'loose', 'no lane record'),
+                   (home / 'worktrees' / 'ab' / 'repo', 'host-owned (Codex)'), (t.top / '.claude/worktrees/agent-q', 'host-owned (Claude Code)')):
+        if f'kept {p}: {why}' not in o2 or not p.is_dir():
+            fails.append(f'apply {p.name}: want it kept as {why}: {o2}')
+    if str(wt / 'clone') in o2 or not (wt / 'clone' / 'README').is_file():
+        fails.append('apply: the unrelated clone was listed or touched')
+    if t.g('for-each-ref', 'refs/heads', 'refs/remotes') != heads or t.archive_refs():
+        fails.append('apply: a branch or remote ref changed without --delete-branches')
+    if str(t.dir / 'missing') not in t.g('worktree', 'list'):
+        fails.append('apply: a global prune dropped the registration of another missing tree')
+    return fails
+
+
+def load_script(script):
+    spec = importlib.util.spec_from_file_location('lanes_race', str(script))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def case_retire_race(script, base):
+    """A lane dirtied after the preview, one dirtied inside the apply, and a removal git refuses: each keeps its tree and
+    branch; the refused one goes on a later apply."""
+    t, ls = retire_fixture(script, base, 'race', ('after', 'inside', 'refused'))
+    fails, env = [], as_agent()
+    for n in ls:
+        t.merge(ls[n][2])
+    o = fixed(t, fails, 'race preview', 'sweep', want=0, env=env)
+    if o.count('would close ') != 3:
+        fails.append(f'race preview: want three trees to go: {o}')
+    t.write({'keep.txt': 'edited\n'}, ls['after'][1])
+    mod, real = load_script(script), None
+    real_copy, real_git = mod.copy_sdlc, mod.git
+
+    def copy(path, dest):
+        if samepath(path, ls['inside'][1]):
+            t.write({'my.env': 'typed during the apply\n'}, ls['inside'][1])
+        return real_copy(path, dest)
+
+    def git_(cwd, *a, **kw):
+        if a[:2] == ('worktree', 'remove') and a[-1] == str(ls['refused'][1]):
+            t.write({'last.txt': 'typed after the last check\n'}, ls['refused'][1])
+        return real_git(cwd, *a, **kw)
+    mod.copy_sdlc, mod.git = copy, git_
+    heads = t.g('for-each-ref')
+    res, rc = mod.sweep(apply=True, cwd=str(t.top), branches=True)
+    said = '\n'.join(x['message'] for x in res)
+    if not (ls['after'][1] / 'keep.txt').is_file() or f'kept {ls["after"][0]}: uncommitted changes' not in said:
+        fails.append(f'race after the preview: the dirty lane went: {said}')
+    if not (ls['inside'][1] / 'my.env').is_file() or f'kept {ls["inside"][0]}: ignored file my.env' not in said:
+        fails.append(f'race inside the apply: the dirtied lane went: {said}')
+    if rc != 1 or not (ls['refused'][1] / 'last.txt').is_file() or f'cannot remove {ls["refused"][1]}' not in said:
+        fails.append(f'race refused removal: want exit 1 and the tree kept, got {rc}: {said}')
+    if t.g('for-each-ref') != heads:
+        fails.append(f'race: a ref changed though no tree went: {said}')
+    for f in (ls['inside'][1] / 'my.env', ls['refused'][1] / 'last.txt'):
+        with contextlib.suppress(OSError):
+            f.unlink()
+    rc, o = t.lanes('sweep', '--apply', env=env)
+    if rc or [n for n in ls if ls[n][1].exists()] != ['after']:
+        fails.append(f'race retry: want the two cleaned lanes gone, got {rc}: {o}')
+    return fails
+
+
+def case_retire_branch(script, base):
+    """--delete-branches deletes a removed tree's branch at its verified tip behind an archive ref; a protected branch,
+    a lane's target and a moved branch stay, and so do the remote refs."""
+    t, ls = retire_fixture(script, base, 'branch', ('gone', 'moved'))
+    fails, env = [], as_agent()
+    rel = t.open('release/1.0.0', None, '--kind', 'integration')
+    t.work(rel[1])
+    for b in (ls['gone'][2], ls['moved'][2], rel[2]):
+        t.merge(b)
+    t.g('push', '-q', 'origin', ls['gone'][2])
+    remote, tip = t.g('for-each-ref', 'refs/remotes'), t.g('rev-parse', f'refs/heads/{ls["gone"][2]}')
+    rc, o = t.lanes('sweep', '--delete-branches', env=env)
+    if rc != 2 or not ls['gone'][1].is_dir():
+        fails.append(f'branch opt-in: --delete-branches without --apply must be a usage error: {rc}: {o}')
+    mod = load_script(script)
+    real = mod.git
+
+    def git_(cwd, *a, **kw):
+        r = real(cwd, *a, **kw)
+        if a[:2] == ('worktree', 'remove') and a[-1] == str(ls['moved'][1]):
+            t.g('update-ref', f'refs/heads/{ls["moved"][2]}', 'main')
+        return r
+    mod.git = git_
+    res, rc = mod.sweep(apply=True, cwd=str(t.top), branches=True)
+    said = '\n'.join(x['message'] for x in res)
+    if rc or t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls["gone"][2]}') or \
+            [t.g('rev-parse', f'{r}^{{commit}}') for r in t.archive_refs()] != [tip]:
+        fails.append(f'branch: want {ls["gone"][2]} deleted and archived at its tip, refs {t.archive_refs()}, rc {rc}: {said}')
+    if not t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls["moved"][2]}') or f'{ls["moved"][2]} moved off the verified tip' not in said:
+        fails.append(f'branch moved: a branch off its verified tip was deleted: {said}')
+    if rel[1].exists() or not t.ok('rev-parse', '--verify', '-q', 'refs/heads/release/1.0.0') or 'release/1.0.0 is protected' not in said:
+        fails.append(f'branch protected: want the release tree gone and its branch kept: {said}')
+    if t.g('for-each-ref', 'refs/remotes') != remote or not t.ok('ls-remote', '--exit-code', 'origin', f'refs/heads/{ls["gone"][2]}'):
+        fails.append('branch: a remote ref changed')
+    return fails
+
+
+
 MUTANTS = (
-    ('HOST-OWNED', "host = wtroot.host_owned(d0['path'])" + '  # HOST-OWNED', 'host = None  # HOST-OWNED', case_host_owned,
+    ('HOST-OWNED', 'host = host_of(d0)' + '  # HOST-OWNED', 'host = None  # HOST-OWNED', case_host_owned,
      'host-owned tree listed', 'without the host-owned test sweep lists a Codex or agent-x tree'),
+    ('HOST-STAY', 'if host:' + '  # HOST-STAY', 'if False:  # HOST-STAY', case_onboard_codex, 'codex app-owned',
+     'without the host test open makes a second lane from an app-owned checkout (T-1254)'),
+    ('ROOT-BLOCKED', 'why = root_blocked(ctx)' + '  # ROOT-BLOCKED', 'why = None  # ROOT-BLOCKED', case_onboard_codex, 'codex blocked root',
+     'without the root test a blocked root is not reported (T-1254)'),
+    ('OWNER-MATCH', 'if not same_owner(d, who, explicit, holder):' + '  # OWNER-MATCH', 'if False:  # OWNER-MATCH', case_onboard_claude,
+     'codex on a claude ticket', 'without the owner match Codex reuses a Claude lane (T-1254)'),
+    ('NO-DOUBLE-ID', "and len(short) > len(tid) + 1:" + '  # NO-DOUBLE-ID', 'and False:  # NO-DOUBLE-ID', case_onboard_claude, 'double id',
+     'without the strip the ticket id is doubled in the lane name (T-1254)'),
+    ('PR-TARGET', "and (x.get('base') or {}).get('ref') == pr_target(cwd, into) for x in data)" + '  # PR-TARGET', 'for x in data)  # PR-TARGET',
+     case_retire_evidence, 'evidence other-base', 'without the target test a pull request merged elsewhere proves a landing (T-1254)'),
+    ('STALE-MERGE', "x.get('merged_at') for x in gh_pulls(top, 'closed', b) or ()):" + '  # STALE-MERGE',
+     "x.get('nothing') for x in gh_pulls(top, 'closed', b) or ()):  # STALE-MERGE", case_retire_evidence, 'evidence later-empty',
+     'without the head test equal files retire a lane with a commit after its merge (T-1254)'),
+    ('BRANCH-OPT-IN', "if retire['branch']:" + '  # BRANCH-OPT-IN', 'if True:  # BRANCH-OPT-IN', case_retire_apply,
+     'changed without --delete-branches', 'without the opt-in sweep deletes branches (T-1254)'),
+    ('BRANCH-TIP', "if out(top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != sha:" + '  # BRANCH-TIP', 'if False:  # BRANCH-TIP',
+     case_retire_branch, 'branch moved', 'without the tip test a moved branch is not told apart (T-1254)'),
+    ('TICKET-BRANCH', "branch = str(m.get('branch') or '').strip() or None" + '  # TICKET-BRANCH', 'branch = None  # TICKET-BRANCH',
+     case_onboard_claude, 'claude explicit branch', 'without the read the branch: a ticket names is ignored (T-1254)'),
+    ('ACTIVE-CLAIM', 'why = unfinished(ctx, d, into)' + '  # ACTIVE-CLAIM', 'why = None  # ACTIVE-CLAIM', case_retire_evidence, 'evidence claimed',
+     'without the status test sweep takes the lane of an open ticket (T-1254)'),
+    ('OPEN-PR', "x.get('state') == 'open' for x in pulls or ()):" + '  # OPEN-PR', "x.get('state') == 'none' for x in pulls or ()):  # OPEN-PR",
+     case_retire_evidence, 'evidence openpr', 'without the open test sweep takes a lane whose pull request is open (T-1254)'),
+    ('USER-FILES', 'f, what, e = user_file(ctx, path)' + '  # USER-FILES', 'f, what, e = None, None, None  # USER-FILES', case_retire_apply,
+     'apply ignored', 'without the ignored-file test the removal deletes my.env (T-1254)'),
+    ('CWD-USER', 'pid = in_use(path) or cwd_user(path)' + '  # CWD-USER', 'pid = in_use(path)  # CWD-USER', case_retire_apply, 'apply shell',
+     'without the cwd test sweep takes a tree a process sits in (T-1254)'),
+    ('LAST-CHECK', "blocked = retire_block(ctx, d, sha, into, retire['lanes'])" + '  # LAST-CHECK', 'blocked = None  # LAST-CHECK', case_retire_race,
+     'race inside the apply', 'without the last check a file written during the apply is lost (T-1254)'),
+    ('NO-FORCE', "r = git(top, 'worktree', 'remove', d['path'])" + '  # NO-FORCE', "r = git(top, 'worktree', 'remove', '--force', d['path'])  # NO-FORCE",
+     case_retire_race, 'race refused removal', 'a forced removal takes a file written after the last check (T-1254)'),
     ('NO-RENAMES', "d = git(cwd, 'diff', '--no-renames', '--name-only', '-z', mb, ref)" + '  # NO-RENAMES',
      "d = git(cwd, 'diff', '--name-only', '-z', mb, ref)" + '  # NO-RENAMES', case_rename, 'rename case closed',
      'the rename case closes without --no-renames'),
@@ -5512,8 +6392,8 @@ MUTANTS = (
      'two closes of one name on one date leave one ref'),
     ('ARCHIVE-STOP', "if r.returncode: return None, " + "f'cannot write {ref}", "if False: return None, f'cannot write {ref}",
      case_archive_clash, 'branch be deleted', 'a forced ref directory clash deletes the branch'),
-    ('NAME-FIRST', 'refusal = name_refusal(ctx, branch, tree)' + '  # NAME-FIRST',
-     'tree.mkdir(parents=True, exist_ok=True); refusal = name_refusal(ctx, branch, tree)' + '  # NAME-FIRST', case_c9,
+    ('NAME-FIRST', 'refusal = name_refusal(ctx, b, tree)' + '  # NAME-FIRST',
+     'tree.mkdir(parents=True, exist_ok=True); refusal = name_refusal(ctx, b, tree)' + '  # NAME-FIRST', case_c9,
      'left a directory', 'a C9 refusal leaves a directory'),
     ('DESC-COPY', "head = desc or '(no description)'" + '  # DESC-COPY', "head = '(no description)'" + '  # DESC-COPY',
      case_c13, 'lacks the description', 'the C13 tag message lacks the description'),
@@ -5527,7 +6407,7 @@ MUTANTS = (
     ('HOST-GONE', "and landed_and_gone(top, o['path'], o['branch'], b):"
      + '  # HOST-GONE', 'and True:  # HOST-GONE', case_host_removed_unmerged, 'host removed unmerged',
      'without the ancestor test a removed host tree with unmerged work no longer holds the integration tree open'),
-    ('LIVE-OPEN', "elif kind == 'live':" + '  # LIVE-OPEN', 'elif False:  # LIVE-OPEN', case_live_lane, 'open live:',
+    ('LIVE-OPEN', "if kind == 'live':" + '  # LIVE-OPEN', 'if False:  # LIVE-OPEN', case_live_lane, 'open live:',
      'without the live branch of open_lane a live lane does not open'),
     ('SWEEP-MINE', 'if wtroot.mine(p, ctx.top):' + '  # SWEEP-MINE', 'if True:  # SWEEP-MINE', case_sweep_other_repo,
      'sweep other repo', "without the own-repo test the sweep names another repo's unmarked folders"),
@@ -6140,6 +7020,8 @@ def selftest(spec=None, listing=False):
         gh = base / 'bin' / 'gh'
         # a cloud-thread gh (T-0998): only `gh api` REST answers; `gh pr`, `gh issue` and `gh api graphql` get 403
         gh.write_text('#!/bin/sh\nif [ "$1" != api ] || [ "$2" = graphql ]; then echo "HTTP 403: GraphQL" >&2; exit 1; fi\n'
+                      'for a; do q=$a; done; s=${q#*state=}; b=$(printf %s "${q##*:}" | tr / _)\n'  # a folder answers per branch and state (T-1254)
+                      'if [ -f "$LANES_STUB_GH/$b.${s%%&*}" ]; then cat "$LANES_STUB_GH/$b.${s%%&*}"; exit; fi\n'
                       'if [ -n "$LANES_STUB_GH" ] && [ -f "$LANES_STUB_GH" ]; then cat "$LANES_STUB_GH"; else echo "[]"; fi\n')
         gh.chmod(0o755)
         (base / 'gitconfig').write_text('')
@@ -6223,7 +7105,7 @@ def run_selftest(script, src, base, cases):
                         ('row recent', 'sweep keeps a lane with a young tip'), ('row in use', 'sweep keeps a lane a process names'),
                         ('row locked', 'sweep keeps and close refuses a locked lane')):
             need(k, [f for f in sw if f.startswith(k + ':')], line)
-        need('C5', [f for f in sw if f.startswith('C5') or f.startswith('sweep')], 'sweep closes only the landed lane and writes one archive ref')
+        need('C5', [f for f in sw if f.startswith('C5') or f.startswith('sweep')], 'sweep removes only the tree of the landed lane and keeps its branch (T-1254)')
         need('row 9', case_row9(script, base), 'a --no-ff merge closes by ancestry, archive ref and .sdlc copy written')
         need('work root', case_work_root(script, base),
              'under work_root: docs/work an untracked docs/work/0002-b/ is not dirt and is archived on close')
@@ -6295,7 +7177,7 @@ def run_selftest(script, src, base, cases):
              'an ignored .claude/settings.local.json is copied into the lane and no other ignored file'),
         need('local settings unignored', case_local_settings_unignored(script, base),
              'a repo that does not ignore .claude/settings.local.json: git add -A in a lane never stages it (T-0724)')
-        need('sibling root', case_sibling_root(script, base), 'the default lanes root is <parent>/<name>.worktrees, outside the main checkout (T-0563)')
+        need('sibling root', case_sibling_root(script, base), 'the default lanes root is <parent>/<name>.wt, outside the main checkout (T-0563)')
 
     @cases(26)
     def host_lanes_and_ready():
@@ -6409,7 +7291,33 @@ def run_selftest(script, src, base, cases):
              'claims check refuses an owned path, warns on an append one and passes its own; ready, finish and finish '
              '--no-ticket stop with nothing pinned, committed or merged; released, ready pins and finish lands (T-0875)')
 
-    @cases(62)
+    @cases(60)
+    def worktree_lifecycle():
+        need('onboard codex', case_onboard_codex(script, base),
+             'probe and open: a new task opens codex/fix-picker, a fresh session reuses it, an app-owned detached checkout is '
+             'stayed in and a blocked configured root is reported, with no tree, branch or fallback sibling made (T-1254)')
+        need('onboard claude', case_onboard_claude(script, base),
+             'claude/fix-picker, a registered ticket and a ticket naming its branch open once with no double prefix; a host '
+             'checkout is unchanged by open and sweep; a Codex-owned fix-picker refuses Claude untouched (T-1254)')
+        need('open refusals', case_open_refusals(script, base),
+             'traversal, an invalid ref, a symlink escape, a reserved or occupied path, an existing branch and an unmanaged '
+             'tree refuse with nothing changed; standalone_prefix: is honored (T-1254)')
+        need('upgrade legacy', case_upgrade_legacy(script, base),
+             'a lane and claim under <name>.worktrees/ stay registered, claimed, reusable and closable, unmoved (T-1254)')
+        need('retire evidence', case_retire_evidence(script, base),
+             'ancestry, an exact merged pull request and an equal squash count; a later commit, another target, an open pull '
+             'request or an open ticket keep the tree, each with path, branch, tip, target, owner and reason (T-1254)')
+        need('retire apply', case_retire_apply(script, base),
+             'only clean finished lanes go; dirty, ignored, locked, used, manual, detached, host and primary trees, a clone, '
+             'every branch and another registration stay; a second apply changes nothing (T-1254)')
+        need('retire race', case_retire_race(script, base),
+             'a tree dirtied after the preview or during the apply stays, a refused removal exits 1 with tree and branch '
+             'intact, and a later apply finishes (T-1254)')
+        need('retire branch', case_retire_branch(script, base),
+             '--delete-branches deletes at the verified tip behind an archive ref; protected and moved branches and remote '
+             'refs stay (T-1254)')
+
+    @cases(95)
     def mutants():
         for marker, line, repl, case, tell, why in MUTANTS:
             if src.count(line) != 1:

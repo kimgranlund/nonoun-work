@@ -20,7 +20,7 @@ Arguments: `$ARGUMENTS`
 | `--root DIR` | The dir holding the tickets | `.sdlc` | `--root .sdlc` |
 | `--base REF` | The ref the integration branch starts from | `HEAD` | `--base main` |
 | `--integration BRANCH` | The integration branch name | `fanout/<today>` | `--integration fanout/wave3` |
-| `--lanes-dir DIR` | The dir holding the lane worktrees | `<worktree root>/fanout` | `--lanes-dir ../<repo>.worktrees/wave3` |
+| `--lanes-dir DIR` | The dir holding the lane worktrees | `<worktree root>/fanout` | `--lanes-dir ../<repo>.wt/wave3` |
 | `--gate CMD` | A gate command run on each merge; repeat it for more gates | the project check or test commands, added in step 1 | `--gate "scripts/check.sh"` |
 | `--light-gate CMD` | A light-set gate; repeat it for more; needs a `merge_gate: light` line in `.sdlc/config` | none | `--light-gate "npm run lint"` |
 | `--paths P,...` | With `sync`: copy only these paths from the integration branch into a running lane as one commit, no merge | none | `sync --paths .agents/,AGENTS.md,.claude/ fanout/wave3-a` |
@@ -31,7 +31,7 @@ Arguments: `$ARGUMENTS`
 | `--forward` | With `settle`: first merge main into a diverged integration branch and gate it (step 6); without it `settle` only fast-forwards | off | `settle fanout/wave3 --forward` |
 | `--catch-up` | With `settle`: merge main into the integration branch under the merge lock with the roadmap, router and notes files regenerated, and stop: no gates, main unmoved, the tree kept | off | `settle fanout/wave3 --catch-up` |
 | `--force` | With `prep`: open every lane although the load is over the gate lock's max_load (else 1). With `settle --forward` or `--catch-up`: skip the running-role check, which otherwise refuses (exit 2) while a role runs against the integration branch | off | `settle fanout/wave3 --forward --force` |
-| `queue` | Print the land order of the lanes dir: the `merge.lock` holder as `landing` (`stale holder` when its pid is dead), then each waiting `fanout.py land`, or `queue: empty`; takes `--lanes-dir` and `--integration` | - | `queue --lanes-dir ../<repo>.worktrees/wave3` |
+| `queue` | Print the land order of the lanes dir: the `merge.lock` holder as `landing` (`stale holder` when its pid is dead), then each waiting `fanout.py land`, or `queue: empty`; takes `--lanes-dir` and `--integration` | - | `queue --lanes-dir ../<repo>.wt/wave3` |
 | `--stagger SECS` | The seconds between lane starts | 20 | `--stagger 60` |
 
 Run from the project root. `fanout.py` makes commits only inside the lanes dir (the lane and integration branches); it never touches main and never pushes. A lane that stops on any outcome other than `merged` keeps its dirty tree as a `wip(<id>): <outcome>` commit on the lane branch only. An integration worktree with uncommitted tracked changes is refused before the merge as `integration dirty: <path>`, except regenerable bookkeeping (roadmap, router, mailbox files, `notes.md`), which `land` commits as one `bookkeeping: <paths>` commit (T-0772). The dirty-before-sync stop and the full wording: `references/lane-lifecycle.md`.
@@ -42,7 +42,7 @@ Lane lifecycle (open, the archive ref on close, `lanes.py sweep`, `lane_ports`, 
 
 Solo first: for each ticket `fanout.py` runs `steps.py lane` in the lane worktree and follows it: `solo` (ticket levels L1 and L2 by default) starts the `solo` agent, anything else keeps the headless factory running /chain; `--lane solo` or `--lane full` forces the choice. A ticket of level L2 needs one independent verifier with Verdict pass before any merge. Solo lanes start through `scripts/solo_run.py`, which checks the ticket budget first (the lane stops as `driver failed rc=4 (budget gate: budget.py ack)`). One run holds at most `--max-lanes` lanes (default 4), starts them `--stagger` seconds apart (default 20), and refuses overlapping planned scope unless `--allow-overlap`. Read `references/solo-lanes.md` before the first run: hosts, cost records, the vacuous-gate stop, and how many lanes to start.
 
-Lanes live in `<worktree root>/fanout/<lane>` by default (`--lanes-dir` overrides). The worktree root is `wtroot.py root`, by default the sibling `../<repo>.worktrees/` outside the repo; the Lanes section of the plugin's `AGENTS.md` states the rule. An explicit `--lanes-dir` inside the tree must be in `.gitignore`, or preflight refuses with exit 2. Legacy lane roots: `references/lane-lifecycle.md`.
+Lanes live in `<worktree root>/fanout/<lane>` by default (`--lanes-dir` overrides). The worktree root is `wtroot.py root`, by default the sibling `../<repo>.wt/` outside the repo; the Lanes section of the plugin's `AGENTS.md` states the rule. An explicit `--lanes-dir` inside the tree must be in `.gitignore`, or preflight refuses with exit 2. Legacy lane roots: `references/lane-lifecycle.md`.
 
 An external lane (`<lane>@<branch>=<ids>`) names a branch an outside agent owns: no driver, no worktree, merged `--no-ff` under the lock, gated, and closed on the integration branch. Rules and the `merge conflict` outcome: `references/lane-lifecycle.md`.
 
