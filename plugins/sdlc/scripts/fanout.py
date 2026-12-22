@@ -284,7 +284,7 @@ run
        tests). After the driver returns, whatever its rc and before step 3 or any lane commit,
        `bash reap-tmp-worktrees.sh` runs on the main checkout and on the lane worktree (exit code ignored): it removes
        each <worktree root>/tmp/<role>-<pid> prefix (and a legacy .claude/worktrees/tmp or <lane>/.worktrees/tmp one) whose owner pid is dead, which the lane's last
-       role run leaves when SIGKILLed, since no later run.sh in the lane would reap it. Non-zero exit: the lane's step dirs are checked for an inherited-red step as in
+       role run leaves when SIGKILLed, since no later run.sh in the lane would reap it; one that holds a foreign, locked, used or unsaved checkout stays (T-1283). Non-zero exit: the lane's step dirs are checked for an inherited-red step as in
        step 3, giving `inherited red: step-<n>: <tests> (driver rc=<n>)`; with none, the outcome
        stays `driver failed rc=<n>`. On step 2 (driver non-zero exit) and on any outcome
        other than `merged`, a dirty lane tree is committed as `wip(<id>): <outcome>` on the

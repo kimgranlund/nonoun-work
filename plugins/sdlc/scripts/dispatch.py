@@ -168,9 +168,11 @@ it then does the following.
                the body, to the result path.
   cleanup      removes the worktrees and directory under the dispatch's tmp prefix (only a path under
                the tmp root, <worktree root>/tmp/, or a legacy one: <main checkout>/.claude/worktrees/tmp/,
-               <main checkout>/.worktrees/tmp/ or <tree>/.worktrees/tmp/), removes the
-               scratch dir, runs the wtroot.py crash sweep (a dead owner past the limit goes, an unmarked folder is
-               reported), then reports strays: worktrees and local branches that appeared since
+               <main checkout>/.worktrees/tmp/ or <tree>/.worktrees/tmp/), edited and detached ones too, but keeps the
+               prefix and prints `kept <prefix>: <why>` when it holds a locked worktree, one in use, or a checkout this
+               repository does not register (T-1283), removes the
+               scratch dir, runs the wtroot.py crash sweep (a dead owner past the limit goes, an unmarked folder and one it
+               keeps for its content are reported), then reports strays: worktrees and local branches that appeared since
                prepare (its snapshot sits in the attempt record) under a tmp root or on a branch named with the
                role's agent name, the own prefix left out; peers' worktrees and branches, and the
                host-owned trees (~/.codex/worktrees/*, Claude Code's .claude/worktrees/agent-*), are not reported. Report only.
@@ -1621,23 +1623,30 @@ def tmp_roots(tree):
     return list(dict.fromkeys(os.path.realpath(r) for r in roots))
 
 
-UNMARKED_LISTED = 3  # the unmarked folders record names one by one before it only counts them (T-0966)
+UNMARKED_LISTED = 3  # the unmarked folders, and the kept ones (T-1283), record names one by one before it only counts them (T-0966)
 
 
 def sweep_tmp(tree, scratch):
     """Remove this dispatch's scratch dir (only one under the repo's scratch root), then run the crash sweep (wtroot.sweep:
-    a dead owner past the limit goes, a folder with no owner marker is reported, never deleted). Never raises."""
+    a dead owner past the limit goes, a folder with no owner marker is reported, never deleted, and one kept for what it
+    holds is named with the reason, T-1283; a live or recent one is not mentioned). Never raises."""
     try:
         if scratch and not os.path.islink(scratch) and under(scratch, str(wtroot.scratch_root(tree))) \
                 and os.path.realpath(scratch) != os.path.realpath(str(wtroot.scratch_root(tree))):
             shutil.rmtree(scratch, ignore_errors=True)
-        unmarked = 0
+        unmarked = kept = 0
         for v, p in wtroot.sweep(tree, apply=True):
+            if v.startswith('kept: '):
+                kept += 1
+                if kept <= UNMARKED_LISTED:
+                    say(wtroot.lines([(v, p)])[0])
             if v in ('removed', 'failed') or (v == 'unmarked' and wtroot.mine(p, tree)):  # T-0764: not another repo's
                 if v == 'unmarked':
                     unmarked += 1
                 if v != 'unmarked' or unmarked <= UNMARKED_LISTED:  # T-0966: a long unmarked list is counted, not printed
                     say(wtroot.lines([(v, p)])[0])
+        if kept > UNMARKED_LISTED:
+            say('kept: %d folders left in place, %d not listed (wtroot.py sweep lists them)' % (kept, kept - UNMARKED_LISTED))
         if unmarked:
             say('unmarked: %d folder%s left in place, none deleted (wtroot.py sweep lists them)' % (unmarked, '' if unmarked == 1 else 's'))
     except OSError as e:
@@ -1646,7 +1655,9 @@ def sweep_tmp(tree, scratch):
 
 def remove_tmp(tree, prefix):
     """Remove the worktrees and directory under the dispatch's tmp prefix, then the empty parents, and say how many worktrees
-    went (T-0426). The prefix must sit strictly under a tmp root (tmp_roots), hold no . or .. component, and not be a symlink, else nothing is removed. Never raises."""
+    went (T-0426). The prefix must sit strictly under a tmp root (tmp_roots), hold no . or .. component, and not be a symlink, else nothing is removed. The role was told
+    its trees there are thrown away, so edited and detached ones go; a prefix holding a locked tree, one in use or a checkout this
+    repository does not register stays and is named with the reason (wtroot.scratch_block, T-1283). Never raises."""
     bare = prefix.rstrip('/')
     if not bare or any(part in ('.', '..') for part in bare.split(os.sep)):
         say('refusing to remove %s: it has a . or .. component' % prefix)
@@ -1661,13 +1672,21 @@ def remove_tmp(tree, prefix):
         say('refusing to remove %s: not under %s' % (prefix, ' or '.join(roots)))
         return
     removed = 0
+    blocked = lambda: wtroot.scratch_block(real, tree, throwaway=True)[0]  # noqa: E731
     try:
+        why = blocked()
         for last in (False, True):  # the second pass drops the entry of a tree whose folder went without git; never a global prune (T-1262)
+            if why:
+                break
             for path, _ in worktrees(tree):
-                if under(path, real) and git('worktree', 'remove', '--force', '--force', path, cwd=tree).returncode == 0:
+                if under(path, real) and git('worktree', 'remove', '--force', path, cwd=tree).returncode == 0:
                     removed += 1
             if not last:
-                shutil.rmtree(real, ignore_errors=True)
+                why = blocked()  # again: git refuses a tree locked since, and the folder must not go under it
+                if not why:
+                    shutil.rmtree(real, ignore_errors=True)
+        if why:
+            say('kept %s: %s' % (prefix, why))
         for parent in (root, os.path.dirname(root)):
             try:
                 os.rmdir(parent)
@@ -6138,6 +6157,94 @@ def selftest(spec=None, listing=False):
         case('T-0966 five unmarked folders: three lines then one count of 5, got %r' % many,
              len(many) == 4 and sum('unmarked: /x/' in x for x in many) == 3 and '5 folders left in place' in many[3])
         case('T-0966 no unmarked folder: no count line, got %r' % none, none == [])
+
+    @cases(8)
+    def case_tmp_guard():
+        # T-1283: remove_tmp keeps a prefix with a locked, used or foreign checkout and names why; the run's own edited and detached trees go
+        top, other = tmp / 'guard', tmp / 'guard-other'
+        init_repo(top)
+        init_repo(other)
+        root = wtroot.tmp_root(top)
+        g = lambda cwd, *a: subprocess.run(['git', '-C', str(cwd), *a], check=True, capture_output=True, text=True).stdout  # noqa: E731
+
+        def fixture(n):
+            for k in ('locked', 'used', 'foreign', 'own'):
+                g(other if k == 'foreign' else top, 'worktree', 'add', '--detach', *(['--lock'] if k == 'locked' else []), str(root / (n + k) / 'w'), 'HEAD')
+                (root / (n + k) / 'w' / 'edit.txt').write_text('edited\n')
+            g(root / (n + 'own') / 'w', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'only here')
+
+        def clean(n):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                remove_tmp(str(top), str(root / n))
+            return err.getvalue()
+        fixture('a-')
+        user = subprocess.Popen(['sleep', '120'], cwd=str(root / 'a-used' / 'w'))
+        try:
+            for k, why in (('locked', 'is locked'), ('used', 'in use by pid %d' % user.pid), ('foreign', 'does not register')):
+                was, said = (g(top, 'worktree', 'list', '--porcelain'), g(other, 'worktree', 'list', '--porcelain')), clean('a-' + k)
+                case('T-1283 remove_tmp keeps a prefix with a %s checkout, its registration and its edit, and says why: %r' % (k, said),
+                     (root / ('a-' + k) / 'w' / 'edit.txt').is_file() and 'kept %s: ' % (root / ('a-' + k)) in said and why in said
+                     and was == (g(top, 'worktree', 'list', '--porcelain'), g(other, 'worktree', 'list', '--porcelain')))
+        finally:
+            user.kill()
+            user.wait()
+        said = clean('a-own')
+        case('T-1283 remove_tmp still removes an edited tree at a commit of its own, with its registration: %r' % said,
+             not (root / 'a-own').exists() and 'a-own' not in g(top, 'worktree', 'list') and 'kept' not in said and 'cleaned: 1 tmp' in said)
+        g(top, 'worktree', 'add', '--detach', str(root / 'a-gone' / 'w'), 'HEAD')
+        shutil.rmtree(root / 'a-gone')
+        said = clean('a-gone')
+        case('T-1283 a prefix whose folder is already gone still loses its registration: %r' % said,
+             'a-gone' not in g(top, 'worktree', 'list') and 'kept' not in said)
+        g(top, 'worktree', 'add', '--detach', str(root / 'a-late' / 'w'), 'HEAD')
+        real_git = globals()['git']
+
+        def late(*a, **kw):  # someone locks the tree between the check and the removal
+            if a[:2] == ('worktree', 'remove'):
+                real_git('worktree', 'lock', a[-1], cwd=str(top))
+            return real_git(*a, **kw)
+        globals()['git'] = late
+        try:
+            said = clean('a-late')
+        finally:
+            globals()['git'] = real_git
+        case('T-1283 a tree locked right before its removal stays, folder and all: %r' % said,
+             (root / 'a-late' / 'w' / 'f.txt').is_file() and 'is locked' in said)
+        fixture('b-')
+        real = wtroot.scratch_block
+        wtroot.scratch_block = lambda d, top, throwaway=False: (None, [])
+        try:
+            for k in ('locked', 'used', 'foreign'):
+                clean('b-' + k)
+        finally:
+            wtroot.scratch_block = real
+        lost = [k for k in ('locked', 'used', 'foreign') if not (root / ('b-' + k) / 'w').exists()]
+        case('T-1283 control: without the guard remove_tmp loses all three, got %r' % lost, lost == ['locked', 'used', 'foreign'])
+
+        # the sweep of record names each folder it keeps for what it holds, up to UNMARKED_LISTED, then counts; live and recent ones are silent
+        def swept():
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                sweep_tmp(str(top), None)
+            return err.getvalue().splitlines()
+        gone, now = 2147483646, time.time()
+        shutil.rmtree(root)
+        for n, pid, at in (('live', os.getpid(), 1), ('recent', gone, now)):
+            wtroot.mark(root / n, pid, now=at)
+        silent = swept()
+        for i in range(5):
+            if i == 1:
+                one = swept()
+            wtroot.mark(root / ('kept%d' % i), gone, now=1)
+            g(top, 'worktree', 'add', '--detach', str(root / ('kept%d' % i) / 'w'), 'HEAD')
+            (root / ('kept%d' % i) / 'w' / 'edit.txt').write_text('edited\n')
+        many = swept()
+        case('T-1283 record names nothing for a live and a recent folder, got %r' % silent, silent == [])
+        case('T-1283 one edited expired folder: one line with its path and the reason, got %r' % one,
+             len(one) == 1 and 'kept %s: ' % (root / 'kept0') in one[0] and 'edit.txt' in one[0])
+        case('T-1283 five of them: three lines, then a count of 5, got %r' % many,
+             len(many) == 4 and sum('edit.txt' in x for x in many) == 3 and 'kept: 5 folders left in place, 2 not listed' in many[3])
 
 
     if listing:

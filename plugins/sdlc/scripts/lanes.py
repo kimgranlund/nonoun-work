@@ -235,9 +235,10 @@ Close steps (rows 9, pr merged, 12), in order, so a failure leaves a lane a reru
      sha and the UTC time; point refs/archive/<UTC date>/<branch> at it with update-ref and a zero old value. If that
      fails, retry once with the leaf <branch>.<sha7>; a second failure stops the close with the branch intact.
   3. Unless discarded, carry each local ticket's records dir into the main checkout's runtime records dir, keeping a
-     file there at least as new (T-0566), and print `records: <path>`: after the last check, so a kept lane leaves nothing there (T-1262).
+     file there at least as new (T-0566), and print `records: <path>`: after the check of step 1, and undone when a later step keeps the lane, so a
+     kept lane leaves nothing there (T-1262, T-1283).
   4. Take the tree's own HEAD.lock, so git moves its HEAD no more, and compare the checkout and the target a last time (rows moved, unproven; a stop
-     here drops the archive ref again, T-1278). Then git worktree unlock <path> when the lane holds its own lock, and git
+     here drops the archive ref and the carried records again, T-1278, T-1283). Then git worktree unlock <path> when the lane holds its own lock, and git
      worktree remove --force <path>; a missing tree skips this step.
   5. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read and row
      unproven does not hold.
@@ -1404,10 +1405,44 @@ def copy_record(src, dst):
     return dst
 
 
-def copy_newer(src, dst):
+@contextlib.contextmanager
+def noted(saved, path, src=None):
+    """Around one write of path, copied from src: append what undo_carry needs to the list saved (T-1283): each parent dir the
+    write makes, and (path, src, bytes before or None, its times, bytes after). saved None notes nothing."""
+    if saved is None:
+        yield
+        return
+    path = Path(path)
+    saved += [(p, None, None, None, None) for p in reversed(path.parents) if not p.exists()]
+    st = path.stat() if path.exists() else None
+    before = path.read_bytes() if st else None
+    try:
+        yield
+    finally:  # a copy that stopped halfway is undone too
+        if path.is_file():
+            saved.append((path, src, before, st, path.read_bytes()))
+
+
+def undo_carry(saved):
+    """Put back what a carry changed, newest first, for a lane that stays (T-1283). A file someone else wrote since, a copy
+    whose source is gone, and a dir that is not empty are left."""
+    for path, src, before, st, after in reversed(saved):
+        with contextlib.suppress(OSError):
+            if after is None:
+                path.rmdir()
+            elif path.read_bytes() != after or (src and not os.path.lexists(src)):
+                continue
+            elif before is None:
+                path.unlink()
+            elif before != after:
+                path.write_bytes(before)
+                os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
+def copy_newer(src, dst, saved=None):
     """Copy the files under records dir src into dst, without logs or lock files, keeping (never overwriting or
     deleting) a dst file at least as new as its source, except runs.jsonl, whose rows merge (merge_runs, T-0775).
-    Returns the number of files copied."""
+    saved: a list that takes what undo_carry needs. Returns the number of files copied."""
     n = 0
     for dirpath, _, files in os.walk(str(src)):
         for f in files:
@@ -1416,17 +1451,19 @@ def copy_newer(src, dst):
             s = Path(dirpath) / f
             d = Path(dst) / s.relative_to(src)
             if f == 'runs.jsonl':
-                n += merge_runs(s, d)
+                with noted(saved, d, s):
+                    n += merge_runs(s, d)
                 continue
             if d.exists() and d.stat().st_mtime >= s.stat().st_mtime:
                 continue
-            d.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(str(s), str(d))
+            with noted(saved, d, s):
+                d.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(str(s), str(d))
             n += 1
     return n
 
 
-def carry_records(src_folder, dst_folder):
+def carry_records(src_folder, dst_folder, saved=None):
     """T-0566: carry ticket folder src_folder's records dir (order.records_dir) into dst_folder's runtime records dir
     (copy_newer), so a close in the main checkout finds the lane's verdict. Returns the dst records dir, or None when
     there is nothing to carry: no records dir, a legacy ticket whose records travel in the folder itself, or the same
@@ -1437,8 +1474,9 @@ def carry_records(src_folder, dst_folder):
     dst = runtime_records(dst_folder)
     if samepath(src, dst):
         return None
-    dst = order.records_dir(dst, create=True)
-    copy_newer(src, dst)
+    with noted(saved, dst.parent.parent / '.gitignore'), noted(saved, dst / 'runs.jsonl'):  # the dirs it makes
+        dst = order.records_dir(dst, create=True)
+    copy_newer(src, dst, saved)
     return dst
 
 
@@ -1447,10 +1485,10 @@ def owner_root(kind, tree):
     return Path(wtroot.owner_tree(kind, None, tree) or tree) / '.sdlc'
 
 
-def carry_lane_records(ctx, d):
+def carry_lane_records(ctx, d, saved=None):
     """Carry the records of each local ticket of lane d from the tree that owns them into the one that owns the lane
-    close (carry_records; wtroot.owner_tree records and lane-close, T-0752), before the tree is removed. Returns the
-    `records: <path>` lines."""
+    close (carry_records; wtroot.owner_tree records and lane-close, T-0752), before the tree is removed. saved: a
+    list that takes what undo_carry needs. Returns the `records: <path>` lines."""
     lines = []
     lroot = owner_root('records', d['path'])
     mroot = owner_root('lane-close', ctx.top)
@@ -1465,7 +1503,7 @@ def carry_lane_records(ctx, d):
     want = {str(t) for t in d['tickets'] if LOCAL_ID.fullmatch(str(t))}
     for slug, meta in metas:
         if meta.get('id') in want:
-            dst = carry_records(ltdir / slug, mtdir / slug)
+            dst = carry_records(ltdir / slug, mtdir / slug, saved)
             if dst is not None:
                 lines.append(f'records: {dst}')
     return lines
@@ -1526,7 +1564,7 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
     if dry:
         return result(0, '\n'.join(pre + ['would close ' + outcome[len('closed '):]]), lane=name, path=d['path'], branch=b, row=how)
     desc = out(top, 'config', '--get', f'branch.{b}.description') or ''
-    ref, carried = None, []
+    ref, carried, saved = None, [], []
     # T-0752: the tree that owns the branch: and worktree: lines, read while the lane record still exists
     owner = wtroot.owner_tree('branch', None, d['path']) if d['exists'] else None
     closer = wtroot.owner_tree('ticket-close', None, d['path']) if d['exists'] else None  # T-0769, read at the end
@@ -1558,8 +1596,9 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
         if d['exists']:
             if how != 'discarded':  # a discarded lane's verdict must not close the ticket in main
                 try:
-                    carried = carry_lane_records(ctx, d)  # CARRY-LAST (T-1262: nothing reaches the primary checkout before the last check)
+                    carried = carry_lane_records(ctx, d, saved)  # after the check above (T-1262); undone when the lane stays (T-1283)
                 except OSError as e:
+                    undo_carry(saved)
                     kept_ref = f'archive ref {ref} kept, ' if ref else ''
                     return result(1, '\n'.join(pre + [f'cannot carry the records of {name} into the main checkout: {e}; '
                                                       f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
@@ -1567,6 +1606,7 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
                 moved = ('in use', busy) if busy else identity_block(ctx, d, sha)  # HEAD-HELD
                 gap = None if moved else proof_gap(ctx, sha, b, info, ask=False)  # PROOF-HELD
                 if moved or gap:
+                    undo_carry(saved)  # CARRY-UNDO
                     if ref:
                         git(top, 'update-ref', '-d', ref)  # nothing was closed, so nothing is archived
                     return kept(*(moved or ('unproven', gap)), rc=0 if retire is not None else 1)
@@ -1577,6 +1617,7 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
                         git(top, 'worktree', 'unlock', d['path'])
                     r = git(top, 'worktree', 'remove', '--force', d['path'])
             if r.returncode:
+                undo_carry(saved)  # REFUSED-UNDO
                 return result(1, '\n'.join(pre + [f'cannot remove {d["path"]}: {err(r)}']), lane=name, path=d['path'], branch=b)
         elif any(samepath(w['path'], d['path']) for w in ctx.wts):  # a registered tree that is gone: drop its entry alone
             git(top, 'worktree', 'remove', d['path'])
@@ -6991,7 +7032,7 @@ def case_live_race(script, base):
             t.merge(ls[n][2])
         tree, key = {n: ls[n][1] for n in names}, '.sdlc/runtime/tasks/0001-t'
         t.write({'.sdlc/0001-t/handoff.md': (t.top / '.sdlc/0001-t/handoff.md').read_text(), f'{key}/verifier-L2.md': 'lane\n'}, cwd=tree['copied'])
-        mod, tried = load_script(script), []
+        mod, tried, early = load_script(script), [], []
         real_copy, real_carry, real_git = mod.copy_sdlc, mod.carry_lane_records, mod.git
 
         def copy(path, dest):
@@ -7005,10 +7046,11 @@ def case_live_race(script, base):
                 t.write({'keep.txt': 'edited\n'}, path)
             return real_copy(path, dest)
 
-        def carry(ctx, d):
+        def carry(ctx, d, *a):
+            early.extend(n for n in ('copied', 'record', 'typed') if samepath(d['path'], tree[n]))  # the undo would hide it (T-1283)
             if samepath(d['path'], tree['last']):
                 t.g('checkout', '-q', '--detach', cwd=d['path'])
-            return real_carry(ctx, d)
+            return real_carry(ctx, d, *a)
 
         def git_(cwd, *a, **kw):
             if a[:2] == ('worktree', 'remove') and a[-1] == str(tree['removing']):
@@ -7023,8 +7065,8 @@ def case_live_race(script, base):
         for n, why in want.items():
             if f'kept {ls[n][0]}: {why}' not in said or not (tree[n] / RECORD).is_file():
                 fails.append(f'live race {how} {n}: want the tree kept with {why!r}: {said}')
-        if t.g('for-each-ref') != refs or (t.top / key / 'verifier-L2.md').exists():
-            fails.append(f'live race {how}: a stopped removal changed a ref or carried a record: {said}')
+        if t.g('for-each-ref') != refs or (t.top / key / 'verifier-L2.md').exists() or early:
+            fails.append(f'live race {how}: a stopped removal changed a ref or carried a record {early}: {said}')
         if how == 'close':
             said = mod.close_lane(ls['removing'][0], cwd=str(t.top))['message']
         if tried in ([], [0]) or tree['removing'].exists() or f'closed {ls["removing"][0]}' not in said:
@@ -7124,6 +7166,73 @@ def case_close_carry(script, base):
     return fails
 
 
+def case_carry_undo(script, base):
+    """T-1283: a lane kept after the carry, by a detach during it (sweep and close) or by a removal git refuses (sweep), leaves
+    the primary checkout's records as they were; the same close then carries them once the lane is back on its branch."""
+    fails = []
+    for how, stop in (('close', 'detach'), ('sweep', 'detach'), ('sweep', 'refused')):
+        what = f'carry undo {how} {stop}'
+        t, ls = retire_fixture(script, base, f'carryundo{how}{stop}', ('a', 'b'))
+        rt = t.top / '.sdlc/runtime'
+        for i, n in enumerate(ls, 1):
+            t.merge(ls[n][2])
+            key = f'.sdlc/runtime/tasks/000{i}-t'
+            t.write({f'.sdlc/000{i}-t/handoff.md': (t.top / f'.sdlc/000{i}-t/handoff.md').read_text(), f'{key}/verifier-L2.md': 'lane\n',
+                     f'{key}/step-1/builder-L1.md': 'lane\n', f'{key}/runs.jsonl': '{"attempt_id":"lane"}\n'}, cwd=ls[n][1])
+        old = rt / 'tasks/0001-t'  # ticket 1 has older records in the primary checkout, ticket 2 none
+        t.write({'verifier-L2.md': 'main\n', 'runs.jsonl': '{"attempt_id":"main"}\n', 'note.md': 'main\n'}, cwd=old)
+        os.utime(old / 'verifier-L2.md', (1, 1))
+
+        def state():
+            return {str(p.relative_to(t.top)): (p.read_bytes(), p.stat().st_mtime_ns) if p.is_file() else None for p in (t.top / '.sdlc').rglob('*')
+                    if rt in (p, *p.parents)}
+        was, copied = state(), []
+        mod = load_script(script)
+        real_carry, real_git = mod.carry_lane_records, mod.git
+
+        def carry(ctx, d, *a):
+            if stop == 'detach':
+                t.g('checkout', '-q', '--detach', cwd=d['path'])
+            got = real_carry(ctx, d, *a)
+            copied.append(state() != was)
+            return got
+
+        def git_(cwd, *a, **kw):
+            if stop == 'refused' and a[:2] == ('worktree', 'remove'):
+                t.write({'late.txt': 'typed\n'}, a[-1])
+            return real_git(cwd, *a, **kw)
+        mod.carry_lane_records, mod.git = carry, git_
+        res = mod.sweep(apply=True, cwd=str(t.top))[0] if how == 'sweep' else [mod.close_lane(ls[n][0], cwd=str(t.top)) for n in ls]
+        said = '\n'.join(x['message'] for x in res)
+        if copied != [True, True] or not all(ls[n][1].is_dir() for n in ls):
+            fails.append(f'{what}: want both lanes stopped after their records were copied, got {copied}: {said}')
+        if state() != was:
+            fails.append(f'{what}: the primary records changed: {sorted(k for k in state() if state()[k] != was.get(k, 0))}')
+        if t.archive_refs():
+            fails.append(f'{what}: a stopped close left {t.archive_refs()}')
+        for n in ls:
+            t.g('checkout', '-q', ls[n][2], cwd=ls[n][1])
+            (ls[n][1] / 'late.txt').unlink(missing_ok=True)
+            rc, o = t.lanes('close', ls[n][0])
+            if rc:
+                fails.append(f'{what}: the later close failed: {o}')
+        got = state()
+        if [got.get(f'.sdlc/runtime/tasks/000{i}-t/verifier-L2.md', (b'',))[0] for i in (1, 2)] != [b'lane\n'] * 2 \
+                or b'"main"' not in (old / 'runs.jsonl').read_bytes() or b'"lane"' not in (old / 'runs.jsonl').read_bytes():
+            fails.append(f'{what}: the later close did not carry the records')
+    src, dst, saved = base / 'undo-src', base / 'undo-dst', []
+    t.write({n: 'lane\n' for n in ('plain', 'theirs', 'lost')}, src)
+    mod.copy_newer(src, dst, saved)
+    (dst / 'theirs').write_text('someone else\n')
+    (src / 'lost').unlink()
+    mod.undo_carry(saved)
+    if sorted(p.name for p in dst.iterdir()) != ['lost', 'theirs']:
+        fails.append(f'carry undo keeps: want a file changed since and one whose source is gone kept, got {sorted(p.name for p in dst.iterdir())}')
+    shutil.rmtree(src)
+    shutil.rmtree(dst)  # the mutants run this case again under the same base
+    return fails
+
+
 def case_finish_check(script, base):
     """T-1262: finish, with a ticket or without, stops before its commit step on an ignored file a person made; --force
     lands it, and an ignored file the land gate builds in the integration tree never stops the settle."""
@@ -7199,6 +7308,10 @@ MUTANTS = (
      'live race close typed', 'without the recheck close deletes an edit made since the inspection (T-1278)'),
     ('HEAD-HELD', "moved = ('in use', busy) if busy else identity_block(ctx, d, sha)" + '  # HEAD-HELD', 'moved = None  # HEAD-HELD', case_live_race,
      'live race close last', 'without the last look a detach right before the removal loses the tree (T-1278)'),
+    ('CARRY-UNDO', 'undo_carry(saved)' + '  # CARRY-UNDO', 'pass  # CARRY-UNDO', case_carry_undo, 'carry undo close detach: the primary records changed',
+     'without the undo a lane stopped at the last look leaves its records in the primary checkout (T-1283)'),
+    ('REFUSED-UNDO', 'undo_carry(saved)' + '  # REFUSED-UNDO', 'pass  # REFUSED-UNDO', case_carry_undo,
+     'carry undo sweep refused: the primary records changed', 'without the undo a removal git refuses leaves the records there (T-1283)'),
     ('FINISH-IDENTITY', 'moved = identity_block(ctx, d)' + '  # FINISH-IDENTITY\n', 'moved = None\n', case_live_finish, 'live finish ticketed',
      'without the check a ticketed finish commits off the branch (T-1278)'),
     ('FINISH-IDENTITY-NT', 'moved = identity_block(ctx, d)' + '  # FINISH-IDENTITY-NT', 'moved = None', case_live_finish, 'live finish no-ticket',
@@ -8251,6 +8364,9 @@ def run_selftest(script, src, base, cases):
              'finish and finish --no-ticket stop on a detached tree before the commit step, --force too (T-1278)')
         need('close carry', case_close_carry(script, base),
              'a close stopped by its last check carried no record and left no archive ref (T-1262)')
+        need('carry undo', case_carry_undo(script, base),
+             'a lane kept after the carry leaves no new record in the primary checkout and the old ones with their bytes; a later '
+             'close carries them (T-1283)')
         need('finish check', case_finish_check(script, base),
              'finish and finish --no-ticket stop on an ignored file with nothing committed or merged; --force lands, and a file the '
              'gate built never stops the settle (T-1262)')
