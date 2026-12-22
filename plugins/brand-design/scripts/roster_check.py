@@ -1155,6 +1155,24 @@ def _selftest_hosts(expect):
     rc, out = run(git=False)
     expect(rc == 0 and "no ignore rule was checked" in out, f"no Git checkout: {out}")
 
+    # the user's own ignore file does not cover the map, and a GIT_* variable of the caller changes nothing
+    with tempfile.TemporaryDirectory() as home:
+        os.makedirs(os.path.join(home, ".config", "git"))
+        with open(os.path.join(home, ".config", "git", "ignore"), "w", encoding="utf-8") as f:
+            f.write(".name-map.md\n")
+        kept = dict(os.environ)
+        try:
+            os.environ["HOME"] = home
+            os.environ["XDG_CONFIG_HOME"] = os.path.join(home, ".config")
+            rc, out = run({".gitignore": "x\n"})
+            expect(rc == 1 and "is not ignored by Git" in out, f"only a global ignore file: {out}")
+            os.environ["GIT_DIR"] = os.path.join(home, "none")
+            rc, out = run()
+            expect(rc == 0 and "no ignore rule was checked" not in out, f"GIT_DIR of the caller: {out}")
+        finally:
+            os.environ.clear()
+            os.environ.update(kept)
+
     # each broken copy fails for the named part only, and the other parts stay OK
     toml, md = files[codex_role], files[claude_role]
     source = f"Source: `{council}/SKILL.md`"
@@ -1167,6 +1185,8 @@ def _selftest_hosts(expect):
         ("name map not ignored", "Council", {".gitignore": "x\n"}, "is not ignored by Git"),
         ("persona ignored", "Council",
          {".gitignore": files[".gitignore"] + "critic-crumb-c.md\n"}, "clean checkout lacks it"),
+        ("roster ignored", "Council", {".gitignore": files[".gitignore"] + "roster.md\n"},
+         "clean checkout lacks it"),
         ("missing skill entry", "Codex", {codex_skill: None}, "does not exist"),
         ("broken skill path", "Codex", edit(codex_skill, source, "Source: `council/none/SKILL.md`"),
          "bad skill path"),
@@ -1241,8 +1261,8 @@ def _selftest_hosts(expect):
         except ValueError as e:
             got = e
         expect(got == value, f"TOML {text!r}: expected {value!r}, got {got!r}")
-    for text in ('a = "x', 'a = x', 'a "x"', 'a = "x" y', 'a = "x"\na = "y"', 'a = "\\q"', 'a =',
-                 'a = ["x"', 'a = """x', '[t\na = 1', 'a = "x\ty\x01"', 'a = "\\U99999999"',
+    for text in ('a = "x', 'a = x', 'a "x"', 'a = "x" y', 'a = "x" b = "y"', 'a = "x"\na = "y"', 'a = "\\q"', 'a =',
+                 'a = ["x"', 'a = ["x" "y"]', 'a = """x', '[t\na = 1', 'a = "x\ty\x01"', 'a = "\\U99999999"',
                  'a = "\\ud800"', 'a = 1x', 'a = "x"\n[t]\n[t]'):
         try:
             expect(False, f"TOML {text!r} should be refused, got {_parse_toml(text)}")
