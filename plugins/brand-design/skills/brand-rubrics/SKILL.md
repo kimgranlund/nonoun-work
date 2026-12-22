@@ -25,7 +25,7 @@ below, no `references/INDEX.md`.
 | Score a visual identity system (marks, type, color, expression) | `references/rubric-visual-identity.md` |
 | Score how a brand engagement was RUN — the three-seat process, not the artifact | `references/rubric-creative-collaboration.md` |
 | Score a brand's verbal system — voice, tone, nomenclature, copy | `references/rubric-brand-voice.md` |
-| Diagnose a headline, passage or excerpt | [Editorial review](references/editorial-review.md) supplies evidence within Voice. Keep the 0–2 diagnostic separate from formal 1–5 scores. |
+| Diagnose a headline, passage or excerpt | [Editorial review](references/editorial-review.md). One passage gets this 0–2 diagnostic only, with the Voice rubric reported as not scored. In a Voice evaluation it supplies evidence, kept separate from the 1–5 scores. |
 
 ## The Evaluate posture
 

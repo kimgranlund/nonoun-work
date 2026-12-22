@@ -2,7 +2,7 @@
 
 The `SKILL.md` body states the ladder in summary; this is the canonical full definition. **Every
 brand-design procedure that needs to know what actually exists in a brand's corpus resolves
-through this ladder — cite it, never restate it.**
+in this order.**
 
 ## Why a ladder, not one mechanism
 
@@ -77,9 +77,8 @@ knowledge — if it exists elsewhere, upload it; if it's never been written, tha
 step, not an upload." Guessing wrong in either direction wastes a round (asking to build what
 already exists elsewhere, or asking for an upload of something that was never made).
 
-## Consumers cite, never restate
+## Consumers state the short order
 
-Every brand-design procedure that resolves corpus state — `check-brand-orientation`,
-`make-brand`, `make-brand-stack`, and any future one — points here for the mechanism and states
-only its own consequence of it (what IT does at each rung), never re-deriving the three rungs or
-the absent-vs-missing distinction inline.
+A skill that reads corpus state (`make-brand`, `make-brand-stack`, `check-brand-orientation`) states the three
+rungs in one line, so it works without this one, and names `brand-corpus` for the detail here. When this ladder
+changes, check that line in each of them.

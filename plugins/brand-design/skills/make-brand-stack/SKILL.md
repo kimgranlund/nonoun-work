@@ -24,12 +24,11 @@ Corpus directory: `$ARGUMENTS` (default `./brand-corpus`, the same default `file
 
 ## Procedure
 
-1. **Inventory first.** Invoke the `brand-corpus` skill (and the corpus MCP if a corpus is
-   configured) to read the real layers (`01-foundation` … `08-evaluation`) — work from what's on
-   disk, not memory.
-2. **Build the Stack**, following
-   `${CLAUDE_PLUGIN_ROOT}/skills/brand-methodology-rules/references/brand-stack.md` — the six
-   tiers, the tier↦layer map, and each tier's guards-against filter. For each tier, extract one
+1. **Inventory first.** Read the real layers (`01-foundation` … `08-evaluation`), never memory: the
+   corpus MCP if one is configured, else the corpus folder (a layer is a folder `01-foundation/` or
+   flat files `01-foundation--<name>.md`), else the files uploaded to the Project. `brand-corpus`, if
+   it is installed, has more on layouts and naming.
+2. **Build the Stack** from § The six tiers. For each tier, extract one
    thesis sentence plus a ≤50-word elaboration from its source layer(s); don't restate the whole
    layer. End each filled tier with a visible `Sources:` line naming each document and section the
    decision came from, `<layer>/<file>.md § <section>`, one locator per decision (a tier drawing on
@@ -45,6 +44,20 @@ Corpus directory: `$ARGUMENTS` (default `./brand-corpus`, the same default `file
    `— not yet defined (layer NN missing)` and name what's missing, with no `Sources:` line, no
    placeholder and no claimed evidence. A Stack with the strategy tiers filled and the rest blank
    is a stage-2 brand honestly shown, not a failure.
+
+## The six tiers
+
+| # | Tier | Question it answers | Source layers | Reject it if it is |
+|---|---|---|---|---|
+| 1 | Root | Where does the brand draw real meaning from? | `01-foundation` (root, transformation) | a borrowed moodboard with no primary source |
+| 2 | Position | What one space do we own, and who are we not for? | `01-foundation` (position), `02-positioning` | a stance any rival could sign |
+| 3 | Point of View | What do we believe and refuse, out loud? | `01-foundation` (point of view, principles) | values with no trade-off, opposing nothing |
+| 4 | Expression | What is the visual idea, and how do we speak? | `03-identity`, `04-expression`, `05-voice` | a logo with no system, a voice anyone could use |
+| 5 | Product | Where is the promise kept, in use? | `06-product` | a promise that lives only in the deck |
+| 6 | Stewardship | Which rules keep it coherent as it grows? | `07-guidelines`, `08-evaluation` | rules with no owner and no decision log |
+
+Tiers 1 to 3 are the strategy core. A tier that fails its last column is an undone layer: report it,
+do not polish it.
 
 ## Worked example (fictional; shown here, never in the rendered sheet)
 
@@ -79,8 +92,8 @@ and at most 50 elaboration words; the `Sources:` line is not part of that count.
 **Full** (Claude Code / Cowork) — step 3 writes the rendered sheet to `<corpus-dir>/brand-stack.md`
 on disk (never the bundled template itself — see step 3). **Project single-context** — no
 filesystem to write to: render the one-pager directly in the chat response instead of a file,
-disclosed as the degraded substitute; step 1's corpus inventory resolves via `brand-corpus`'s
-corpus-resolution ladder (cited, not restated) at its Project-knowledge rung.
+disclosed as the degraded substitute; step 1 reads the files uploaded to the Project, and a layer
+absent there may still exist elsewhere, so ask before calling it missing.
 
 ## Failure branches
 

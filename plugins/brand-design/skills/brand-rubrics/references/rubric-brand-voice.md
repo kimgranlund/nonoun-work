@@ -29,6 +29,7 @@ _Do products, features, tiers, and plans follow a coherent, extensible naming sy
 ## D3 — Copy principles
 
 For individual text samples use the [passage checks](editorial-review.md) as evidence for D3 and D4.
+One passage alone gets the passage checks only; do not score this rubric from it.
 Quote a line, explain what the reader expects and compare that promise with the piece and its sources.
 
 _Are the principles decision-forcing — able to reject a specific sentence — or decorative?_
