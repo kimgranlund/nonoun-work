@@ -10,24 +10,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🔵 ready |
 | T-1283 | [1283-guard-run-folder-cleanup](https://github.com/kimgranlund/nonoun-work/issues/652) | sdlc: guard the run-folder cleanup that still removes by force | bug | L2 | P2 | none | 🟡 claimed |
 | T-1284 | [1284-hide-every-mirrored-control](https://github.com/kimgranlund/nonoun-work/issues/653) | design: hide the Compare copy of every hidden control, not only a dropdown | bug | L1 | P3 | none | 🟡 claimed |
-| T-1285 | [1285-report-chair-warnings](https://github.com/kimgranlund/nonoun-work/issues/654) | brand-design: say when the Codex Chair logged a warning, apart from the verified result | bug | L1 | P3 | none | 🟡 claimed |
 
-Closed: 1240 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1241 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 1
   - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse)
-- claimed: 5
+- claimed: 4
   - T-1279 bug: sdlc: Validate migration ownership and worktree destinations (1279-validate-worktree-destinations), claimed by nonoun-author 2026-12-22
   - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence), claimed by nonoun-author 2026-12-22
   - T-1283 sdlc: guard the run-folder cleanup that still removes by force (1283-guard-run-folder-cleanup), claimed by nonoun-author 2026-12-22
   - T-1284 design: hide the Compare copy of every hidden control, not only a dropdown (1284-hide-every-mirrored-control), claimed by nonoun-author 2026-12-22
-  - T-1285 brand-design: say when the Codex Chair logged a warning, apart from the verified result (1285-report-chair-warnings), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1240
+- done: 1241
 - dropped: 31
 
 ## Open follow-ups

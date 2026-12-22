@@ -3,7 +3,7 @@ id: T-1285
 issue: 654
 title: "brand-design: say when the Codex Chair logged a warning, apart from the verified result"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,15 @@ From #646: one real run on macOS (codex-cli 0.164.0) printed `WARN codex_sandbox
 ## Constraints
 - The stand-in program only: no live or paid Codex run, and no change to `~/.codex`.
 - Files: `plugins/brand-design/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 5f09128a7164
+- Changed: see commits
+- Commits: 27fe02c T-1285: name the Chair's stderr apart from the verified result; 49f8554 T-1285: record lane T-1285-t1285
+- Check: 1 good run with Chair stderr adds one line and never the text: pass
+- Check: 2 empty stderr is silent, a failed run names the file and keeps its reason: pass
+- Check: 3 sandbox flags unchanged, guidance explains the line: pass
+- Check: 4 selftest, packaging and whitespace checks: pass
+- Follow-up: note: plugins/brand-design/scripts/council_codex.py:514 the violation... -> notes.md
+- Follow-up: note: the block-stray-worktree hook refused the throwaway worktree prefix... -> notes.md

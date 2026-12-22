@@ -1926,3 +1926,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/wtroot.py:304 the locked and edited reasons inside `scratch_block` and the ownerless-marker rule have no removed-once proof of their own; with them off, the unforced `git worktree remove` in `_collect` still refuses a locked or edited tree.
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh refused the brief's throwaway prefix `tmp:1278-verifier-L3` and allows only `../nonoun-work.worktrees/tmp`. No worktree was made; the base scripts were exported with `git archive d5ac4b21 plugins/sdlc` into the scratch dir instead. The hook's prefix and the dispatch brief's prefix disagree.
 - note: not run here: `check.sh --changed` (the builder reports 1297 s, over the 600 s foreground cap), the full lanes shard 1/4 (only the 11 T-1278 and LAST-CHECK mutants of it ran, plus 4 verifier-made ones), and the `dispatch.py` and `fanout.py` selftest shards. Those rest on the builder's report.
+
+## T-1285: brand-design: say when the Codex Chair logged a warning, apart from the verified result (2026-12-22)
+
+- note: plugins/brand-design/scripts/council_codex.py:514 the violation count matches the log target `codex_sandboxing::violation` from the ticket; no live Codex run checked it, as the ticket's constraints require.
+- note: the block-stray-worktree hook refused the throwaway worktree prefix named in the brief (it expects `nonoun-work.worktrees/tmp`), so the negative controls ran in a scratch copy of the plugin instead of a worktree.
