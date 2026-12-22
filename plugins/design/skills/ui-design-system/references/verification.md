@@ -18,5 +18,5 @@ For each issue list severity, scope, intended authority, observed evidence, repr
 
 ## Two worked lessons
 
-- **NOISE** — A disabled slider still accepted keyboard edits. A frozen range showed a value of 48/64 with a half-filled track. Compare the rendered fraction to the value and exercise the actual control. The 28 px control size and physical finish belong to that product.
-- **Element Capture** — A simulated importer exposed a repair action without an eligible selection. Model the prerequisites and test both paths in context. Keep source, submitted and public capabilities separate. The project's particular corners, icon family and host palette belong to that project.
+- **An instrument's controls** — A disabled slider still accepted keyboard edits. A frozen range showed a value of 48/64 with a half-filled track. Compare the rendered fraction to the value and exercise the actual control. The 28 px control size and physical finish belong to that product.
+- **A capture tool's importer** — A simulated importer exposed a repair action without an eligible selection. Model the prerequisites and test both paths in context. Keep source, submitted and public capabilities separate. The project's particular corners, icon family and host palette belong to that project.
