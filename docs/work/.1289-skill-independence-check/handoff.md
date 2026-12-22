@@ -3,7 +3,7 @@ id: T-1289
 issue: 662
 title: "scripts: a check that each skill works from its own folder"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,22 @@ A skill's use of its own plugin's `scripts/` or `agents/` folder is not part of 
 - Change no skill in this ticket. Python standard library only.
 - Files: `scripts/check_skill_independence.py`, `scripts/skill-independence.json`, `scripts/check-packaging.py`, `scripts/check-design.sh`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check.py`, `docs/references/maintainer-guide.md`
 - Shared: `plugins/design/AGENTS.md`, `plugins/brand-design/AGENTS.md`, `plugins/dev-tools/AGENTS.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: b1ff1eb905c7
+- Changed: see commits
+- Commits: 50eea3d T-1289: report imports held in a variable, and skipped node tests; 9bcf964 T-1289: record lane T-1289-t1289
+- Check: 1 reports each relative link, code import and plugin-root path that reaches a peer: pass
+- Check: 2 known list, new failure exits 1, gone failure exits 1 and says to delete: pass
+- Check: 3 units in the same place, sdlc and council (later decision), sdlc into another plugin still fails: pass
+- Check: 4 `--run` compares alone and in place, and never reports an unjudged check as a pass: pass
+- Check: 5 negative controls in the selftest: pass
+- Check: 6 static part runs in the normal checks and in `check.sh --changed`, under 5 s: pass
+- Check: 7 rule once in the maintainer guide, linked from each plugin's `AGENTS.md` that needs it: pass
+- Follow-up: decide: plugins/design/skills/ui-design-system/scripts/style-proof.mjs:13... -> notes.md
+- Follow-up: decide: plugins/context/AGENTS.md:30 and plugins/code-projects/AGENTS.md:14... -> notes.md
+- Follow-up: decide: scripts/skill-independence.json:7 the council unit also holds... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh:166 the skill-to-packaging rule... -> notes.md
+- Follow-up: note: /tmp/.v1289 is a stray copy of one reference page left by the... -> notes.md
+- Follow-up: note: the brief's throwaway prefix nonoun-work.wt/tmp was refused by the... -> notes.md

@@ -8,13 +8,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1286 | [1286-claim-files-at-open](https://github.com/kimgranlund/nonoun-work/issues/659) | sdlc: a ticket claims the files it writes when its lane opens | feature | L3 | P2 | none | 🟡 claimed |
 | T-1287 | [1287-verdict-tied-to-commit](https://github.com/kimgranlund/nonoun-work/issues/660) | sdlc: a verdict counts only for the commit it judged | feature | L2 | P2 | T-1286 | ⏳ proposed |
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | ⏳ proposed |
-| T-1289 | [1289-skill-independence-check](https://github.com/kimgranlund/nonoun-work/issues/662) | scripts: a check that each skill works from its own folder | feature | L2 | P2 | none | 🟡 claimed |
 | T-1290 | [1290-standalone-design-and-dev-tools-skills](https://github.com/kimgranlund/nonoun-work/issues/663) | design, dev-tools: skills work without their peer skills | chore | L2 | P2 | T-1289 | ⏳ proposed |
 | T-1291 | [1291-standalone-brand-design-skills](https://github.com/kimgranlund/nonoun-work/issues/664) | brand-design: skills work without their peer skills; editorial follow-ups | chore | L2 | P2 | T-1289 | ⏳ proposed |
 | T-1292 | [1292-ui-content-by-job](https://github.com/kimgranlund/nonoun-work/issues/665) | design: ui-content split by job, with checks for wording | feature | L2 | P2 | T-1289 | ⏳ proposed |
 | T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | ⏳ proposed |
 
-Closed: 1246 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1247 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -26,12 +25,11 @@ Closed: 1246 done, 31 dropped (git log or .NNNN-* folders)
   - T-1292 design: ui-content split by job, with checks for wording (1292-ui-content-by-job)
   - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice)
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1286 sdlc: a ticket claims the files it writes when its lane opens (1286-claim-files-at-open), claimed by nonoun-author 2026-12-22
-  - T-1289 scripts: a check that each skill works from its own folder (1289-skill-independence-check), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1246
+- done: 1247
 - dropped: 31
 
 ## Open follow-ups
@@ -98,3 +96,6 @@ Closed: 1246 done, 31 dropped (git log or .NNNN-* folders)
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh:1 the hook refused the brief's throwaway prefix `nonoun-work.wt/tmp/1279-verifier-L3` and names `nonoun-work.worktrees/tmp` as `$SDLC_TMP_WORKTREES`, so no throwaway worktree was made; the base behavior was observed from `git archive` of the Base sha's scripts in the scratch dir. (from T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22))
 - decide: plugins/sdlc/scripts/run.sh:591 the exit cleanup of a run's own prefix still removes with `--force --force` and `rm -rf` (line 594), with no look for a foreign or locked checkout; the ticket does not list it. (from T-1283: sdlc: guard the run-folder cleanup that still removes by force (2026-12-22))
 - decide: plugins/sdlc/scripts/lanes.py:789 a local target that tracks no remote, in a repo with two GitHub remotes, counts every remote as the target's repository; the probe returned `pr_gap` None for a merged pull request of the second remote's repository with the tip and base `main`. A remote-tracking target, a tracked local target and a single remote each kept that lane. (from T-1281: bug: sdlc: Require exact tip evidence before retiring a lane (2026-12-22))
+- decide: plugins/design/skills/ui-design-system/scripts/style-proof.mjs:13 and :70 import peer modules from folders passed as arguments, so no path is in the code and the static check neither reports nor counts them. (from T-1289: scripts: a check that each skill works from its own folder (2026-12-22))
+- decide: plugins/context/AGENTS.md:30 and plugins/code-projects/AGENTS.md:14 still name only links into another plugin and do not link the new rule; both files are outside the ticket. (from T-1289: scripts: a check that each skill works from its own folder (2026-12-22))
+- decide: scripts/skill-independence.json:7 the council unit also holds make-critic and the four `-facts` skills; the earlier verifier found that a three-member unit passes with no new finding. (from T-1289: scripts: a check that each skill works from its own folder (2026-12-22))

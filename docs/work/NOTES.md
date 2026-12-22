@@ -1969,3 +1969,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: .sdlc/runtime/tasks/1282-verify-lane-reuse/1282-solo-L2.md reports that the gate_receipt selftest fails when `SDLC_BASE_SHA` is exported. I did not check this.
 - fix-now: plugins/sdlc/scripts/lanes.py `case_open_identity_kept` never repeats a lane opened through a ticket's `branch:` line; only a hand run covers that positive control.
 - fix-now: the verifier brief names throwaway worktrees under `nonoun-work.wt/tmp`, but the `block-stray-worktree.sh` hook allows only `nonoun-work.worktrees/tmp`. I extracted the base scripts into the scratch dir with `git archive` instead.
+
+## T-1289: scripts: a check that each skill works from its own folder (2026-12-22)
+
+- decide: plugins/design/skills/ui-design-system/scripts/style-proof.mjs:13 and :70 import peer modules from folders passed as arguments, so no path is in the code and the static check neither reports nor counts them.
+- decide: plugins/context/AGENTS.md:30 and plugins/code-projects/AGENTS.md:14 still name only links into another plugin and do not link the new rule; both files are outside the ticket.
+- decide: scripts/skill-independence.json:7 the council unit also holds make-critic and the four `-facts` skills; the earlier verifier found that a three-member unit passes with no new finding.
+- note: plugins/sdlc/scripts/check.sh:166 the skill-to-packaging rule applies to `--changed` only, not to `--rerun`.
+- note: /tmp/.v1289 is a stray copy of one reference page left by the earlier verifier.
+- note: the brief's throwaway prefix (nonoun-work.wt/tmp) was refused by the worktree hook, which expects nonoun-work.worktrees/tmp; the red controls here used scratch copies from `git show` instead.
