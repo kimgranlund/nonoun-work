@@ -1842,3 +1842,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:1 was run in Chromium only here; the builder's WebKit and Firefox runs are unverified.
 - note: ~/Library/Caches/ms-playwright lost cached builds chromium-1259, chromium_headless_shell-1223, chromium_headless_shell-1259, firefox-1586 and webkit-2405 when the verifier ran `playwright install chromium webkit` in its scratch project; run `npx playwright install` in any project that still needs them.
 - note: .sdlc/runtime/tasks/1266-guide-search-and-state-links/verifier-L2.dispatch.json:1 the brief's worktree prefix (`nonoun-work.wt/tmp`) is refused by block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`; the base comparison used a `git archive` export in scratch instead.
+
+## T-1267: ui-design-system: prove it is the same control before comparing the guide with the product (2026-12-21)
+
+- decide: plugins/design/skills/ui-design-system/scripts/probe.mjs:1 note: only Chromium was run here; the builder's WebKit and Firefox runs are unverified.
+- decide: .sdlc/runtime/tasks/1267-matched-control-check/1267-solo-L2.md:1 note: `red-runs.txt` (main checkout run folder) has no entry for the `partSelector` rule; its red run is recorded only in the report addendum.
