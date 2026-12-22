@@ -21,3 +21,14 @@ Front matter is purely additive: a handoff with no front matter keeps working un
 ## Origin
 
 Origin: this convention comes from the `.sdlc/_templates/` and `CONTEXT.md` of the gen-ui-system-svelte-lite project. The ticket templates this plugin ships are in `skills/ticket/templates/`.
+
+## Files and Shared
+
+Two lines under `## Constraints`, written before the ticket is claimed (T-1286):
+
+```
+- Files: `src/parser.py`, `tests/parser/**`
+- Shared: `changelog.d/**`
+```
+
+`Files:` holds the paths the ticket changes, `Shared:` the ones it only adds lines to (a changelog folder, a guide every ticket extends). Put each path in backticks, from the repository root: a file, a glob or the smallest folder, made or not. List files, not a whole plugin or top-level folder, because with `write_areas: on` in `.sdlc/config` opening the lane claims both lists: a `Files:` path another open lane claims refuses the open, two `Shared:` claims on one path are allowed, and a ticket with no `Files:` path opens only while no other writer lane is open (the Write areas section of `${CLAUDE_PLUGIN_ROOT}/references/worktrees.md`). Every backticked word on those lines counts as a path, so keep other names off them. Once it has read the code the writer releases what it will not change; it claims a further file before it edits it (`lanes.py claim`) and stops when that claim is refused.

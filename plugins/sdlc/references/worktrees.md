@@ -64,6 +64,35 @@ A part match is refused with `a different registration holds <path> ...` and the
 
 Probe and open also refuse, for `--path` too, a destination with a file, an unwritable folder or a symlink above it, before they make or record anything. The message names the link and its target; pass or configure the real path instead. Links that belong to the machine are followed: one in a folder you cannot write, such as `/tmp` on macOS, and one outside the project's parent folder that leads to the project or that a configured root goes through.
 
+## Write areas
+
+Off unless `.sdlc/config` has `write_areas: on` (T-1286). With it, opening a lane claims the files its ticket lists, so two tickets that write one file are never open together. The ticket's handoff says what it writes, each path in backticks and from the repository root:
+
+```markdown
+- Files: `src/parser.py`, `tests/parser/**`
+- Shared: `changelog.d/**`
+```
+
+- `Files:` are paths the lane owns: a file, a glob or a folder with all below it, made or not. List files, not whole plugins or top-level folders: such an entry opens with a warning and keeps every other ticket there waiting.
+- `Shared:` are paths the ticket only adds lines to. Two lanes may hold one with a warning. A `shared_paths: changelog.d/**` line in `.sdlc/config` makes the paths it covers shared for every ticket, also when they stand under `Files:`.
+
+| `open` refuses, and makes nothing, when | What to do |
+|---|---|
+| another open lane claims a `Files:` path, or owns a `Shared:` one | wait until the named lane lands, or open another ticket |
+| the ticket names no `Files:` path and another writer lane is open | add the line, or run the ticket alone |
+| an open lane may write anything: its ticket names no `Files:` path, or it holds no claim | add the line to that ticket, claim its files in that lane, then `lanes.py claim --release <lane> '**'` |
+| `max_writers: <n>` writer lanes are open (default 4) | land or close one |
+| a path is outside the repository | correct the path |
+
+Every open lane but an integration lane counts as a writer, a live or standalone one too. Those have no ticket, so they claim nothing at open: run `lanes.py claim <lane> <path>` before you edit. `fanout.py run` keeps its own scope check and neither claims nor is refused, but its open lanes count.
+
+In the lane:
+
+1. Read the code, then give back what you will not change. Claim the files first and release the folder after, so nothing is free in between: `lanes.py claim <lane> src/parser/lexer.py`, then `lanes.py claim --release <lane> src/parser`. A release names the entry as `lanes.py owners` prints it.
+2. Claim a further file before you edit it. When the claim is refused, stop and report the path and the lane that holds it.
+
+`close` and `finish` drop the claims.
+
 ## Check a fresh session
 
 Paste this into a new Codex or Claude Code session in the project. It creates nothing.
@@ -156,7 +185,7 @@ Equal files are not proof (T-1281). A squash or rebase made locally leaves no re
 
 The checkout itself must match its record too (T-1278). `sweep`, `close` and `finish` keep a tree whose HEAD is detached, that is on another branch or off the branch tip, that is registered elsewhere or to another repository, or whose lane record changed during the command or names another path. The line starts `kept <lane>:` and says which. `--force` and `--discard` do not pass this check, because they archive the lane's branch and not the commit that tree is at. Put the work on a branch, run `git switch <lane branch>` in the tree, and close again.
 
-A path claim (`lanes.py claim`) means someone still works in the lane, so an unattended `sweep` keeps the lane, however old the claim is, and never releases it. Naming the lane is the authority to drop it: `close` and `finish` release its claims after the tree is gone, and `lanes.py claim --release <lane>` releases them alone.
+A path claim (`lanes.py claim`) means someone still works in the lane, so an unattended `sweep` keeps the lane, however old the claim is, and never releases it. Naming the lane is the authority to drop it: `close` and `finish` release its claims after the tree is gone, and `lanes.py claim --release <lane>` releases them alone. With `write_areas: on` every ticket's lane holds claims from the start, so there `sweep` goes by the ticket's status instead; a claim still keeps a lane with no ticket.
 
 `sweep` also collects the leftover scratch folders of this repository's dead runs, never another repository's. It keeps, with its reason, a folder that holds a checkout this repository does not register, or one that is locked, in use, at a commit no ref holds, or holding a file no commit has. The scratch of a deleted repository is left to the system's temp cleanup. The leftovers of a killed `run.sh` run are judged by the same rules when the next run starts. A run that ends normally drops its own throwaway worktrees, edited or not, but keeps and names a folder with a locked one, one in use, or another repository's checkout (T-1283).
 

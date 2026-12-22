@@ -43,6 +43,7 @@
                                            pathspec rules on a throwaway index, so a planned file not yet created counts.
                                            ready and finish refuse an owned path (claims check). close drops the lane's claims
   lanes.py claim --release <lane> [<glob>...]  drop the lane's claims, all or the globs given
+                                           With write_areas: on (T-1286) open claims for the ticket: Write areas, below
   lanes.py claims check [--staged]         T-0875 (#102): in the current lane tree, each changed path (lane_paths: committed
                                            since base, uncommitted, untracked; --staged: the index, GIT_INDEX_FILE under a
                                            hook) that meets another open lane's own claim prints `owned by <lane>: <path>
@@ -205,7 +206,7 @@ Truth table for close and sweep; the first matching row wins.
   unproven   (T-1281, proof_gap) sweep and close: the evidence of row 9 or pr merged is resolved again before the tree goes and
              before the branch goes; a target that no longer holds the tip, or that moved under a pull request, keeps what is left
   user files  an ignored file no commit, cache rule or copy in the primary checkout holds
-  active     a ticket of the record is not done or dropped, or the lane holds a path claim, of any age (T-1278, path_claims; a
+  active     a ticket of the record is not done or dropped, or the lane holds a path claim, of any age (T-1278, path_claims; not a ticket's lane with write_areas: on; a
              named close or finish releases the claims once the lane is gone, a sweep never does)
   open pr    a pull request from the branch is open, or GitHub cannot say
   in use     also a process whose working directory is in the tree, a live .owner.json, a *.running marker
@@ -384,6 +385,23 @@ Record fields. .lane.json at the tree root, written by open, added to <git commo
   shows `running (<reason>)` where it would show open or closable (`stale, locked` stays), and sweep keeps it. ready
   (T-0590) or a plain close of a landed lane clears that lock; close --discard refuses until `git worktree unlock`.
 
+Write areas (T-1286; docs/planning/sdlc/write-areas.md), off without `write_areas: on`. open (the CLI and solo_run.py; fanout.py
+run keeps its own scope check and claims nothing) reads each ticket's handoff, or its issue when only that has it, and under
+lanes.lock, in the step that makes the lane, claims the paths of its `Files:` lines as own and of its `Shared:` lines as append.
+  A path that a shared_paths: glob covers is append in both, and in lanes.py claim. A path with no * or ? is a file or a folder
+  with all below it; a path need not exist. Two globs meet when one path could fit both (globs_meet).
+  Listed is every `backticked` word on the line and the lines nested under it, or without backticks each word that looks like a path.
+  Refused, exit 1, all reasons at once, nothing made, --claim's ticket claim included: a path another open lane claims (`claim
+  refused: <path> meets <glob>, claimed <mode> by <lane>`; append meets append with a warning), a path outside the repository,
+  a ticket with no `Files:` path while another writer lane is open, any writer lane beside one that may write anything, and one more
+  writer lane than max_writers:. probe and --dry-run give the same answer. An unreadable claims.json stops open and claim.
+  A writer lane is every open plugin lane but an integration lane: ticket, live, standalone and host lanes, claims or not.
+  One may write anything when it claims `**` (what open claims for a ticket with no `Files:` path) or has a ticket and no claim (a
+  lane opened before the setting, or by fanout.py run). A ticketless lane claims nothing at open; it claims by lanes.py claim.
+  An entry that covers a top-level folder or a whole plugin prints `warn: ... covers all of <folder>`. A lane gives part back by
+  claiming the files it changes and then releasing the entry: its own claims never refuse it, so nothing is unclaimed between.
+  sweep does not count the claims of a ticket's lane as a sign of work: the ticket's status says that.
+
 Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lanes_root: <path>        default wtroot.py root: the sibling <main checkout parent>/<name>.wt (T-1254; lanes under the
                             legacy <name>.worktrees, .claude/worktrees and .worktrees stay registered), or a bare clone's <bare parent>/lanes
@@ -396,6 +414,9 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lane_stale_days: <n>      default 10        lane_min_age_hours: <n>  default 2
   lane_disposable: <glob>...  ignored files sweep, close and finish may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
   standalone_prefix: <p>    the branch prefix of standalone lanes, in place of claude/ and codex/
+  write_areas: on           a lane claims its ticket's files when it opens (Write areas); default off (T-1286)
+  max_writers: <n>          with write_areas: on, the writer lanes open at once; default 4, also for a value that is no positive number
+  shared_paths: <glob>...   with write_areas: on, the paths every ticket only adds to; repeat or list several; default none
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
   land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none
@@ -441,7 +462,10 @@ PRUNE_TTL = 6 * 3600
 NAMESPACES = ('lane/', 'wave/', 'release/') + tuple(a + '/' for a in AGENTS)
 CONFIG_KEYS = ('lanes_root', 'lane_into', 'lane_setup', 'lane_ports', 'lane_stale_days', 'lane_min_age_hours',
                'lane_keep', 'lane_names', 'lane_sweep', 'land_gate', 'factory', 'lane_landing', 'lane_generated',
-               'lane_regenerate', 'lane_after_land', 'lane_disposable', 'standalone_prefix')
+               'lane_regenerate', 'lane_after_land', 'lane_disposable', 'standalone_prefix', 'write_areas', 'max_writers',
+               'shared_paths')
+WHOLE = '**'  # T-1286: the own claim of a lane that may write anything
+WRITERS = tuple(k for k in KINDS if k != 'integration') + ('host',)  # T-1286: the kinds max_writers: counts
 MARKER_RE = re.compile(r'^\+\+?(<<<<<<<|>>>>>>>)( |$)')  # T-0872: agents/planner.md's conflict-marker pattern over a diff
 READY_REFS = 'refs/sdlc/ready/'  # T-0590: dispatch.py READY_REFS
 SNAPSHOT_SUBJECT = 'sdlc ready snapshot:'
@@ -532,7 +556,7 @@ def flock(path):
 def config(toplevel):
     """The lane keys of <toplevel>/.sdlc/config with their defaults (see the docstring)."""
     top = Path(toplevel)
-    vals, keep, setups, gen, after, disp = {}, [], [], [], [], []
+    vals, keep, setups, gen, after, disp, shared = {}, [], [], [], [], [], []
     path = top / '.sdlc' / 'config'
     lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
     for line in lines:
@@ -546,6 +570,8 @@ def config(toplevel):
             keep += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'lane_disposable':  # T-1254: ignored paths a sweep may remove with the tree
             disp += [x for x in re.split(r'[\s,]+', v) if x]
+        elif k == 'shared_paths':  # T-1286: globs on every line, as lane_keep
+            shared += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'lane_setup':  # T-0692: every line counts, in order
             if v:
                 setups.append(v)
@@ -575,7 +601,9 @@ def config(toplevel):
                 lane_sweep=vals.get('lane_sweep'), land_gate=vals.get('land_gate') or None, factory=vals.get('factory') or None,
                 lane_landing=vals.get('lane_landing') or None, lane_generated=gen,
                 lane_regenerate=vals.get('lane_regenerate') or None, lane_after_land=after, lane_disposable=disp,
-                standalone_prefix=vals.get('standalone_prefix') or None)
+                standalone_prefix=vals.get('standalone_prefix') or None, write_areas=vals.get('write_areas') == 'on',
+                max_writers=int(vals['max_writers']) if re.fullmatch(r'0*[1-9]\d*', vals.get('max_writers', '')) else 4,
+                shared_paths=[g for g in map(claim_path, shared) if g])
 
 
 def worktrees(cwd):
@@ -1217,7 +1245,9 @@ def retire_block(ctx, d, into, lanes):
     why = unfinished(ctx, d, into)  # ACTIVE-CLAIM
     if why:
         return 'active', why
-    why = path_claims(ctx, path)  # PATH-CLAIM
+    # T-1286: open claimed for the ticket, whose status was just read
+    if not (ctx.cfg['write_areas'] and d['tickets']):  # AREA-SWEEP
+        why = path_claims(ctx, path)  # PATH-CLAIM
     if why:
         return 'active', why
     pulls = gh_pulls(ctx.top, 'open', b)
@@ -1954,13 +1984,14 @@ def named_in(text, path):
 SCOPE_LABEL = re.compile(r'^(\s*)(?:[-*]\s+)?\**(?:do|scope|files?|file scope)\**\s*:', re.I)
 
 
-def scope_text(text):
+def scope_text(text, label=SCOPE_LABEL):
     """T-0983: the handoff's scope lines: a `Do:`, `Scope:` or `Files:` line with the lines nested under it, and the
-    body of a `### Do` section. A Context, Repro or other line that only quotes a path is not one."""
+    body of a `### Do` section. A Context, Repro or other line that only quotes a path is not one. With another label
+    (T-1286) only the lines it matches, each with the lines nested under it."""
     lines, out, i = text.splitlines(), [], 0
     while i < len(lines):
-        m = SCOPE_LABEL.match(lines[i])
-        h = re.match(r'^#{2,6}\s+do\s*$', lines[i], re.I)
+        m = label.match(lines[i])
+        h = label is SCOPE_LABEL and re.match(r'^#{2,6}\s+do\s*$', lines[i], re.I)
         if not (m or h):
             i += 1
             continue
@@ -2632,7 +2663,24 @@ def claim_tickets(ids, root='.sdlc', by=None, cwd='.'):
         sha = None if upstream else commit_new(top, pre, msg)
         lines.append(f'claim: committed {sha} {msg}' if sha else
                      f'claim: not committed: {ctx.main} tracks {upstream}' if upstream else f'claim: not committed: commit it as `{msg}`')
-    return result(0, '\n'.join(lines))
+    return result(0, '\n'.join(lines), claimed=done)
+
+
+def unclaim_tickets(ids, root='.sdlc', cwd='.'):
+    """T-1286: undo claim_tickets for the ids it claimed when their open made no lane: tickets.py release each, and commit
+    it as `release <ids>` where the claim was committed. Returns the lines to print."""
+    ctx = Ctx(cwd)
+    pre, lines, done = porcelain(ctx.top), [], []
+    for t in ids:
+        r = script_run([str(HERE / 'tickets.py'), '--root', root, 'release', t], ctx.top)
+        lines.append(f'claim: {t} not released: {script_why(r)}; run tickets.py release {t}' if r.returncode else
+                     f'claim: {t} released, status ready: no lane opened')
+        done += [] if r.returncode else [t]
+    if done and not pr_upstream(ctx):
+        msg = 'release ' + ' '.join(done)
+        sha = commit_new(ctx.top, pre, msg)
+        lines.append(f'claim: committed {sha} {msg}' if sha else f'claim: not committed: commit it as `{msg}`')
+    return lines
 
 
 def name_refusal(ctx, branch, tree):
@@ -3085,6 +3133,11 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
     sha = out(top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}')
     if not sha:
         return done('blocked', f'cannot resolve base {base_ref}')
+    area = write_area(ctx, kind, ids, rootp, sha) if steer else None  # AREA-STEER
+    if area:  # T-1286: the answer for probe, --dry-run and before --claim claims; open_lane asks again under the lock
+        refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area)  # AREA-FIRST
+        if refused:
+            return done('blocked', '\n'.join(refused))
     return done('open', 'nothing holds this path or branch', base_sha=sha)
 
 
@@ -3117,6 +3170,15 @@ def probe_lines(r):
         ('instructions', ', '.join(r['instructions'])), ('action', r['action']), ('owner', r['owner']), ('path', r['path']),
         ('branch', r['branch'] or ('(detached)' if r['action'] == 'stay' else None)), ('base', base), ('into', r['into']),
         ('command', r['command']), ('reason', r['reason']))]
+
+
+def undo_open(top, tree, branch, sha):
+    """T-1286: take back the tree and branch of an open that failed under the lock; a branch no longer at sha stays."""
+    git(top, 'worktree', 'unlock', str(tree))
+    git(top, 'worktree', 'remove', '--force', str(tree))
+    if os.path.isdir(tree) and not any(samepath(w['path'], tree) for w in worktrees(top)):
+        shutil.rmtree(str(tree), ignore_errors=True)
+    git(top, 'update-ref', '-d', f'refs/heads/{branch}', sha)
 
 
 def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None, root='.sdlc', dry_run=False, cwd='.', *,
@@ -3172,24 +3234,43 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
     rec = dict(lane=leaf, kind=kind, branch=branch, base=base_ref, base_sha=base_sha, into=into_, tickets=ids, port=None,
                opened=utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), run_id=os.environ.get('SDLC_RUN_ID') or None, setup=None,
                owner=spot['owner'] or None, agent=fam or None, path=os.path.realpath(str(tree)), task=spot['task'])
+    area = write_area(ctx, kind, ids, rootp, base_sha) if steer else None  # OPEN-STEER
+    held = []
     ctx.root.mkdir(parents=True, exist_ok=True)
     with flock(ctx.root / 'lanes.lock'):
+        if area:  # T-1286: against the lanes and claims of this moment, not of the Ctx read before the lock
+            ctx.refresh()
+            lanes = discover(ctx)
+            claims = held_claims(ctx, lanes)
+            taken = name_refusal(ctx, branch, tree)  # AREA-NAME
+            refused = [taken] if taken else area_refused(ctx, lanes, claims, area)  # AREA-LOCK
+            if refused:
+                return result(1, '\n'.join(lines + refused), lane=leaf, path=tree, branch=branch)
         if ctx.cfg['lane_ports']:
             rec['port'] = pick_port(ctx, discover(ctx))
             if rec['port'] is None:
                 lo, hi = ctx.cfg['lane_ports']
                 return result(1, '\n'.join(lines + [f'no free port in lane_ports {lo}-{hi}']), lane=leaf, path=tree, branch=branch)
-        r = git(top, 'worktree', 'add', '-q', '-b', branch, str(tree), base_sha)
-        if r.returncode:
-            return result(1, '\n'.join(lines + [f'git worktree add failed: {err(r)}']), lane=leaf, path=tree, branch=branch)
-        if lock and kind != 'integration':  # T-0589: a locked tree is a running lane; list and sweep read its owner
-            reason = lock_reason(rootp, ids, agent)
-            r = git(top, 'worktree', 'lock', '--reason', reason, str(tree))
+        try:
+            r = git(top, 'worktree', 'add', '-q', '-b', branch, str(tree), base_sha)
             if r.returncode:
-                lock_line = f'not locked: {err(r)}'
-            else:
-                rec['lock'], lock_line = reason, f'locked: {reason}'
-        write_record(tree, rec)
+                if area:
+                    undo_open(top, tree, branch, base_sha)  # AREA-ADD
+                return result(1, '\n'.join(lines + [f'git worktree add failed: {err(r)}']), lane=leaf, path=tree, branch=branch)
+            if lock and kind != 'integration':  # T-0589: a locked tree is a running lane; list and sweep read its owner
+                reason = lock_reason(rootp, ids, agent)
+                r = git(top, 'worktree', 'lock', '--reason', reason, str(tree))
+                if r.returncode:
+                    lock_line = f'not locked: {err(r)}'
+                else:
+                    rec['lock'], lock_line = reason, f'locked: {reason}'
+            write_record(tree, rec)
+            if area and area['want']:
+                held = claims_meeting(ctx, claims, area['want'])[0] + hold_claims(ctx, claims, area['want'], leaf, rec['path'])
+        except BaseException:
+            if area:
+                undo_open(top, tree, branch, base_sha)  # AREA-UNDO
+            raise
     add_exclude(ctx.common)
     add_exclude(ctx.common, NODE_MODULES)
     if git(top, 'check-ignore', '-q', LOCAL_SETTINGS).returncode:  # T-0724: host-personal, so a lane's `git add -A` never stages it
@@ -3210,6 +3291,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
     lines.append(f'opened {leaf} at {tree} (branch {branch}, into {into_})')
     if lock and kind != 'integration':
         lines.append(lock_line)
+    lines += (area['lines'] if area else []) + held
     # T-0609: a main tracking an upstream lands through it (a PR repo), so a record commit there would diverge from origin;
     # a `lane_landing: local` line says finish lands into main locally, so the record commits there (T-0804)
     upstream = pr_upstream(ctx)
@@ -3710,6 +3792,199 @@ def live_claims(claims, lanes):
     return {g: [h for h in v if os.path.realpath(h['path']) in alive] for g, v in claims.items()}
 
 
+def glob_parts(g):
+    """g as path parts; one with no * or ? is a file or a folder, so everything below it counts too."""
+    return g.split('/') + ([] if re.search(r'[*?]', g) else ['**'])  # AREA-NESTED
+
+
+def meet_seq(a, b, star, same):
+    """True when some sequence fits both patterns a and b; star is the item that stands for any run of items."""
+    row = [False] * (len(b) + 1)
+    for i in range(len(a), -1, -1):
+        below, row = row, [False] * (len(b) + 1)
+        for j in range(len(b), -1, -1):
+            if i < len(a) and a[i] == star:
+                row[j] = below[j] or (j < len(b) and row[j + 1])
+            elif j < len(b) and b[j] == star:
+                row[j] = row[j + 1] or (i < len(a) and below[j])
+            elif i < len(a) and j < len(b):
+                row[j] = same(a[i], b[j]) and below[j + 1]
+            else:
+                row[j] = i == len(a) and j == len(b)
+    return row[0]
+
+
+def globs_meet(a, b):
+    """T-1286: True when one path, made or not, could fit both git globs. meets() cannot say that for two wildcards
+    (src/*.ts and src/a*), and loses a folder when a file below it is in the same list. A [set] counts as any
+    character, so a doubt refuses."""
+    def chars(part):
+        return ['?' if x[0] in '?[' else x[-1] if x[0] == '\\' else '**' if x[0] == '*' else x
+                for x in re.findall(r'\[[!^]?\]?[^\]]*\]|\\.|\*+|.', part, re.S)]
+    return meet_seq(glob_parts(a), glob_parts(b), '**', lambda x, y: meet_seq(
+        chars(x), chars(y), '**', lambda c, e: c == e or '?' in (c, e)))
+
+
+def covers(outer, inner):
+    """True when every path that fits the parts inner also fits the parts outer (glob_parts)."""
+    if not outer:
+        return not inner
+    if outer[0] == '**':
+        return covers(outer[1:], inner) or (bool(inner) and covers(outer, inner[1:]))
+    if not inner or inner[0] == '**':
+        return False
+    wild = re.search(r'[*?[]', inner[0])
+    return (outer[0] in (inner[0], '*') or (not wild and fnmatch.fnmatchcase(inner[0], outer[0]))) and covers(outer[1:], inner[1:])
+
+
+def is_shared(ctx, g):
+    """T-1286: True when a shared_paths: glob covers all of g; a folder that only holds a shared path is not shared."""
+    parts = g.split('/') + (['**'] if os.path.isdir(os.path.join(ctx.top, g)) else [])
+    return any(covers(glob_parts(x), parts) for x in ctx.cfg['shared_paths'])
+
+
+def area_glob(ctx, p):
+    """p as a claim glob, or None when it is not inside the repository (absolute, .., ~ or through a link that leaves it)."""
+    if p.strip() in ('.', './'):
+        return WHOLE
+    g = claim_path(p)
+    if g is None or g.startswith('~'):
+        return None
+    fixed = g.split('/')
+    fixed = fixed[:next((i for i, x in enumerate(fixed) if re.search(r'[*?[]', x)), len(fixed))]
+    return g if under(os.path.join(ctx.top, *fixed), ctx.top) else None
+
+
+FILES_LABEL, SHARED_LABEL = (re.compile(r'^(\s*)(?:[-*]\s+)?\**%s\**\s*:(?:\*\*(?=\s|$))?' % k, re.I) for k in ('files', 'shared'))
+
+
+def listed(text, label):
+    """T-1286: the paths of the handoff's label lines (FILES_LABEL, SHARED_LABEL) and the lines nested under them: every
+    `backticked` word, and without backticks what looks like a path; other prose, comments and fenced blocks are skipped."""
+    text = re.sub(r'(?ms)<!--.*?-->|^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$', '', text.replace('\r\n', '\n'))
+    text = re.sub(r',[ \t]*\n[ \t]*(?![-*#\s]|\w+:)', ', ', text)  # a list wrapped after a comma goes on
+    got = []
+    for line in scope_text(text, label).splitlines():
+        m = label.match(line)
+        line = line[m.end():] if m else re.sub(r'^\s*[-*]\s+', '', line)
+        words = re.findall(r'`([^`]+)`', line)
+        ticks = bool(words)
+        for part in re.split(r',|\s(?:and|or)\s', re.sub(r'`[^`]*`|\([^)]*\)', '', line)):
+            some = [w.rstrip('.;:') for w in part.split()]
+            if ticks and len(some) > 1:
+                continue  # prose between backticked paths
+            words += [w for w in some if not re.search(r'[<>]', w) and (re.search(r'\w[/.*]|[/.*]\w|\*\*', w) or (
+                not ticks and len(some) == 1 and not re.fullmatch(r'(?i)none|tbd|n/a|\W*', w)))]
+        got += [w.strip() for w in words if w.strip()]
+    return list(dict.fromkeys(got))
+
+
+def broad_folders(ctx, sha):
+    """The top-level folders of commit sha and the folders that hold a plugin manifest."""
+    names = git(ctx.top, 'ls-tree', '-r', '-z', '--name-only', sha).stdout.split('\0')
+    plugins = {n.rsplit('/', 2)[0] for n in names if re.search(r'./\.(claude|codex)-plugin/plugin\.json$', n)}
+    return sorted({n.split('/')[0] for n in names if '/' in n} | plugins)
+
+
+def write_area(ctx, kind, ids, rootp, sha):
+    """T-1286: what a lane for ids claims when it opens, or None without `write_areas: on` or for an integration lane:
+    want {glob: mode} (`Files:` own, `Shared:` and shared_paths: append, WHOLE when a ticket lists no file), gaps (why it
+    may write anything), bad (the paths no claim can hold) and lines to print. Takes no lock and writes nothing."""
+    if not ctx.cfg['write_areas'] or kind == 'integration':  # AREA-ON
+        return None
+    want, gaps, bad, lines, folders = {}, [], [], [], None
+    for t in ids:
+        try:
+            text = TICKETS.handoff_text(rootp, t) if LOCAL_ID.fullmatch(t) else None
+        except (TICKETS.Fail, OSError) as e:
+            raise LaneError(f'cannot read the handoff of {t} for its `Files:` line: {e}')
+        files, shared = (listed(text or '', x) for x in (FILES_LABEL, SHARED_LABEL))
+        if not files:
+            gaps.append(f'{t} has no `Files:` line that names a path' if text else f'{t} has no handoff here with a `Files:` line')
+        for p, mode in [(p, 'append') for p in shared] + [(p, 'own') for p in files]:
+            g = area_glob(ctx, p)
+            if g is None:  # AREA-INSIDE
+                bad.append(f'{t} lists {p}, which is outside the repository: list paths relative to its root')
+                continue
+            if is_shared(ctx, g):  # AREA-SHARED
+                mode = 'append'
+            if mode == 'own' or g not in want:
+                want[g] = mode
+            if mode == 'own':
+                folders = broad_folders(ctx, sha) if folders is None else folders
+                whole = [f for f in folders if covers(glob_parts(g), f.split('/') + ['**'])] or \
+                    ([g[:-3]] if re.fullmatch(r'[^/*?]+/\*\*', g) else [])
+                if whole:  # AREA-BROAD
+                    more = f' and {len(whole) - 3} more' if len(whole) > 3 else ''
+                    lines.append(f'warn: {t} `Files:` entry {p} covers all of {", ".join(whole[:3])}{more}, so no other ticket that '
+                                 'writes there opens: claim the files you change, then release this entry')
+    if gaps:
+        want[WHOLE] = 'own'
+        lines.append(f'warn: {"; ".join(gaps)}: this lane claims the whole repository and no other writer lane opens beside it')
+    if not ids:
+        lines.append('write areas: no ticket, so nothing is claimed: run lanes.py claim <lane> <path>... before you edit')
+    return dict(want=want, gaps=gaps, bad=bad, lines=lines)
+
+
+def area_refused(ctx, lanes, claims, area):
+    """T-1286: why a lane with this area cannot open beside lanes, one line each, [] when it can. Every open lane of a
+    WRITERS kind is a writer, claims or not; one with a ticket and no claim, or with WHOLE, may write anything."""
+    if area['bad']:
+        return area['bad']
+    writers = [d for d in lanes if d['owner'] and d['exists'] and d['kind'] in WRITERS]  # AREA-WRITERS
+    names, res, whole = ', '.join(d['lane'] for d in writers), [], False
+    for d in writers:
+        mine = {g: h['mode'] for g, hs in claims.items() for h in hs if samepath(h['path'], d['path'])}
+        if mine.get(WHOLE) == 'own' or (d['tickets'] and not mine):  # AREA-BESIDE
+            whole = True
+            res.append(f'lane {d["lane"]} {"claims the whole repository" if mine else "holds no claim"}, so it may write anything and no '
+                       f'other writer lane opens beside it: add a `Files:` line to {", ".join(map(str, d["tickets"])) or "its ticket"} and '
+                       f'run lanes.py claim {d["lane"]} <path>...' + (f", then lanes.py claim --release {d['lane']} '{WHOLE}'" if mine else ''))
+    if area['want'].get(WHOLE) == 'own' and writers:  # AREA-ALONE
+        res.append(f'{"; ".join(area["gaps"]) or "the ticket lists the whole repository"}, so it may write anything and opens only when no '
+                   f'other writer lane is open; open now: {names}. Add a `- Files:` line with the paths it writes')
+    elif not whole:
+        res += claims_meeting(ctx, claims, area['want'])[1]
+    if len(writers) >= ctx.cfg['max_writers']:  # AREA-MAX
+        res.append(f'max_writers: {len(writers)} writer lanes are open, the limit is {ctx.cfg["max_writers"]}: {names}; land or close one first')
+    return res
+
+
+def held_claims(ctx, lanes):
+    """The claims of the lanes given (live_claims). With write_areas: on an unreadable claims.json stops the caller: read
+    as empty it would let two lanes own one file."""
+    p = claims_file(ctx)
+    if ctx.cfg['write_areas'] and p.exists() and read_json(p) is None:  # AREA-READ
+        raise LaneError(f'cannot read the path claims in {p}: repair or remove it, then claim again in each open lane')
+    return live_claims(read_claims(ctx), lanes)
+
+
+def claims_meeting(ctx, claims, want, me=None):
+    """(warnings, refusals) of the claims want {glob: mode} against those of every lane but the one at real path me."""
+    pairs = [(g, mode, o, h) for g, mode in want.items() for o, hs in sorted(claims.items()) for h in hs
+             if os.path.realpath(h['path']) != me]
+    names = [(g, o) for g, _, o, _ in pairs]
+    met = [globs_meet(*x) for x in names] if ctx.cfg['write_areas'] else meets(ctx.top, names)  # AREA-GLOBS
+    lines, refused = [], []
+    for (g, mode, o, h), hit in zip(pairs, met):
+        if not hit:
+            continue
+        if mode == 'own' or h['mode'] != 'append':  # CLAIM-OWNER
+            refused.append(f'claim refused: {g} meets {o}, claimed {h["mode"]} by {h["lane"]}')
+        else:
+            lines.append(f'warn: {g} meets {o}, also claimed append by {h["lane"]}; expect conflicts')
+    return lines, refused
+
+
+def hold_claims(ctx, claims, want, lane, path):
+    """Write claims with want {glob: mode} held by the lane at path; the caller holds lanes.lock. The `claimed` lines."""
+    at, me = utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), os.path.realpath(path)
+    for g, mode in want.items():
+        claims[g] = [h for h in claims.get(g, []) if os.path.realpath(h['path']) != me] + [dict(lane=lane, path=path, mode=mode, at=at)]
+    write_claims(ctx, claims)
+    return [f'claimed {lane} {g} ({mode})' for g, mode in want.items()]
+
+
 def claim_paths(target, globs, append=False, cwd='.'):
     """T-0874 (#102): record in <lanes root>/claims.json, under the lanes.lock flock, that lane target owns each glob
     (mode own, or append with append=True). Refuses (rc 1, nothing written) when a glob meets one another open lane
@@ -3722,28 +3997,20 @@ def claim_paths(target, globs, append=False, cwd='.'):
         return refusal
     if not d['owner']:
         return result(2, f'not a plugin lane: {d["path"]}', lane=d['lane'], path=d['path'], branch=d['branch'])
-    globs, mode, me = claim_globs(globs), 'append' if append else 'own', os.path.realpath(d['path'])
+    on, me = ctx.cfg['write_areas'], os.path.realpath(d['path'])
+    want = {g: 'append' if append or (on and is_shared(ctx, g)) else 'own' for g in claim_globs(globs)}  # CLAIM-SHARED
+    far = next((g for g in want if on and area_glob(ctx, g) is None), None)  # CLAIM-INSIDE
+    if far:
+        raise LaneError(f'bad claim glob {far!r}: it is outside the repository')
     ctx.root.mkdir(parents=True, exist_ok=True)
     with flock(ctx.root / 'lanes.lock'):
-        claims = live_claims(read_claims(ctx), lanes)
-        others = [(o, h) for o, hs in sorted(claims.items()) for h in hs if os.path.realpath(h['path']) != me]
-        pairs = [(g, o, h) for g in globs for o, h in others]
-        lines, refused = [], []
-        for (g, o, h), met in zip(pairs, meets(ctx.top, [(g, o) for g, o, _ in pairs])):
-            if not met:
-                continue
-            if mode == 'own' or h['mode'] != 'append':  # CLAIM-OWNER
-                refused.append(f'claim refused: {g} meets {o}, claimed {h["mode"]} by {h["lane"]}')
-            else:
-                lines.append(f'warn: {g} meets {o}, also claimed append by {h["lane"]}; expect conflicts')
+        # T-1286: a lane opened since the first look holds claims too
+        ctx.refresh()  # CLAIM-FRESH
+        claims = held_claims(ctx, discover(ctx))
+        lines, refused = claims_meeting(ctx, claims, want, me)
         if refused:
             return result(1, '\n'.join(refused), lane=d['lane'], path=d['path'], branch=d['branch'])
-        at = utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')
-        for g in globs:
-            claims[g] = [h for h in claims.get(g, []) if os.path.realpath(h['path']) != me] + \
-                [dict(lane=d['lane'], path=d['path'], mode=mode, at=at)]
-        write_claims(ctx, claims)
-    lines += [f'claimed {d["lane"]} {g} ({mode})' for g in globs]
+        lines += hold_claims(ctx, claims, want, d['lane'], d['path'])
     return result(0, '\n'.join(lines), lane=d['lane'], path=d['path'], branch=d['branch'])
 
 
@@ -3782,10 +4049,10 @@ def owners(cwd='.'):
     ctx = Ctx(cwd)
     if not claims_file(ctx).exists():
         return []
-    lanes = discover(ctx)
     with flock(ctx.root / 'lanes.lock'):
+        ctx.refresh()  # OWNERS-FRESH
         claims = read_claims(ctx)
-        live = live_claims(claims, lanes)
+        live = live_claims(claims, discover(ctx))
         if live != claims:
             write_claims(ctx, live)
     return [dict(glob=g, **h) for g, hs in sorted(live.items()) for h in hs]
@@ -4280,15 +4547,24 @@ def main(argv=None):
                     print({'stay': f'stay in {spot["path"]}: ', 'blocked': '', 'reuse': f'reused {spot["lane"]} at {spot["path"]} '
                            f'(branch {spot["branch"]}, into {spot["into"]}); no lane opened: '}[spot['action']] + spot['reason'])
                     return 0 if spot['action'] == 'reuse' else 1
+            undo = []
             if a.claim:
                 r = claim_tickets(ids, a.root or '.sdlc', a.by)
                 print(r['message'])
                 if r['rc']:
                     return r['rc']
-            r = open_lane(a.name, base=a.base, into=a.into, tickets=ids, kind=a.kind, title=a.title, root=a.root,
-                          dry_run=a.dry_run, path=a.path, branch=a.branch, check_claim=not a.no_claim,
-                          record_branch=True, lock=True, agent=a.agent, steer=True)
+                undo = r['claimed'] if Ctx('.').cfg['write_areas'] else []
+            try:
+                r = open_lane(a.name, base=a.base, into=a.into, tickets=ids, kind=a.kind, title=a.title, root=a.root,
+                              dry_run=a.dry_run, path=a.path, branch=a.branch, check_claim=not a.no_claim,
+                              record_branch=True, lock=True, agent=a.agent, steer=True)
+            except (LaneError, OSError) as e:
+                if not undo:
+                    raise
+                r = result(1, f'lanes.py: {e}')
             print(r['message'])
+            if r['rc'] and undo:  # AREA-UNCLAIM
+                print('\n'.join(unclaim_tickets(undo, a.root or '.sdlc')))
             return r['rc']
         if a.cmd == 'probe':
             r = probe(a.name, a.kind, a.ticket, a.agent, base=a.base, into=a.into, path=a.path, branch=a.branch)
@@ -7453,6 +7729,343 @@ def case_sdlc_variable(script, base):
     return fails
 
 
+def area_fixture(script, base, label, *config, on=True):
+    """A repo with folders src, lib and a plugin plugins/p, `write_areas: on` and the config lines given (T-1286)."""
+    if not (Path(script).parent / 'tickets.py').exists():  # a mutant's folder: --claim runs the tickets.py beside it
+        for f in HERE.glob('*.py'):
+            if f.name != 'lanes.py':
+                os.symlink(str(f), str(Path(script).parent / f.name))
+    t = Fixture(base, script, label)
+    t.commit('files', {k: 'x\n' for k in ('src/a.py', 'src/b.py', 'lib/x.py', 'docs/guide.md', 'docs/other.md',
+                                          'plugins/p/.claude-plugin/plugin.json', 'plugins/p/x.py')})
+    t.write({'.sdlc/config': '\n'.join((['write_areas: on'] if on else []) + list(config)) + '\n'})
+    return t
+
+
+def area_ticket(t, num, *body, claimed=True, status='ready'):
+    t.write({f'.sdlc/{num:04d}-t/handoff.md': ticket_file(f'T-{num:04d}', claimed=claimed).replace('status: ready', f'status: {status}').replace(
+        'body\n', '## Constraints\n' + '\n'.join(body) + '\n')})
+    return f'T-{num:04d}'
+
+
+def area_open(t, num, *a, env=None):
+    return t.lanes('open', f'n{num}', '--ticket', f'T-{num:04d}', '--kind', 'solo', *a, env=env)
+
+
+def area_holds(t):
+    """{(lane number, glob, mode)} of owners."""
+    rows = [x.split('  ') for x in t.lanes('owners')[1].splitlines() if '  ' in x]
+    return {(int(lane.split('-')[1]), g, mode) for g, lane, mode, _ in rows}
+
+
+def case_area_open(script, base, only=None):
+    """T-1286: opening a lane claims `Files:` as own and `Shared:` and shared_paths: as append; a folder, a glob and a file not
+    made yet hold what they mean; a path another lane claims, or one outside the repository, refuses with nothing left. only: one part, for a mutant."""
+    t, fails = area_fixture(script, base, 'area-open', 'max_writers: 9', 'shared_paths: changelog.d/** docs/guide.md'), []
+    area_ticket(t, 1, '- Files: `src/`, `new/file.py`, `gen/*.py`,', '  `changelog.d/`', '- Shared: `notes.md`')
+    rc, o = area_open(t, 1)
+    want = {(1, 'src', 'own'), (1, 'new/file.py', 'own'), (1, 'gen/*.py', 'own'), (1, 'changelog.d', 'append'), (1, 'notes.md', 'append')}
+    if rc or area_holds(t) != want or 'claimed T-0001-n1 src (own)' not in o:
+        fails.append(f'area claims: want {sorted(want)}, got {rc}: {sorted(area_holds(t))}: {o}')
+    if 'warn: T-0001 `Files:` entry src/ covers all of src' not in o or 'entry new/file.py' in o or 'entry changelog.d' in o:
+        fails.append(f'area broad: want a warning for src/ alone, got {o}')
+    if only in (None, 'meets'):
+        for path, held in (('src/a.py', 'src'), ('src/deep/new.py', 'src'), ('new/file.py', 'new/file.py'), ('new', 'new/file.py'),
+                           ('gen/x.py', 'gen/*.py'), ('gen/a*', 'gen/*.py'), ('**/b.py', 'src'), ('notes.md', 'notes.md')):
+            area_ticket(t, 2, f'- Files: `free.py`, `{path}`')
+            o = fixed(t, fails, f'area meets {path}', 'open', 'n2', '--ticket', 'T-0002', '--kind', 'solo', tell=f'claim refused: {path} meets {held}, claimed ')
+            if 'T-0001-n1' not in o:
+                fails.append(f'area meets {path}: the refusal names no lane: {o}')
+    if only in (None, 'outside'):
+        os.symlink(str(t.dir), str(t.top / 'out'))
+        for path in ('../x.py', '/etc/x', '~/x', 'out/x', 'src/../../x'):
+            area_ticket(t, 2, f'- Files: `free.py`, `{path}`')
+            fixed(t, fails, f'area outside {path}', 'open', 'n2', '--ticket', 'T-0002', '--kind', 'solo', tell=f'T-0002 lists {path}, which is outside')
+        (t.top / 'out').unlink()
+    if only in (None, 'shared'):
+        area_ticket(t, 2, '- Files: `free.py`, `changelog.d/**`, `changelog.d/T-0002.md`, `gen/x.txt`', '- Shared: `notes.md`')
+        rc, o = area_open(t, 2)
+        if rc or not {(2, 'changelog.d/**', 'append'), (2, 'changelog.d/T-0002.md', 'append'), (2, 'notes.md', 'append'), (2, 'free.py', 'own')} <= area_holds(t) \
+                or 'warn: notes.md meets notes.md, also claimed append by T-0001-n1' not in o:
+            fails.append(f'area shared: want a second lane on the changelog folder and notes.md with a warning, got {rc}: {o}')
+        area_ticket(t, 3, '- Files: `docs/**`, `plugins/p/**`')
+        rc, o = area_open(t, 3)
+        if rc or not {(3, 'docs/**', 'own'), (3, 'plugins/p/**', 'own')} <= area_holds(t) or 'plugins/p/** covers all of plugins/p' not in o:
+            fails.append(f'area shared: want a folder that only holds a shared path claimed own, and the plugin named, got {rc}: {o}')
+    if only in (None, 'back'):
+        area_ticket(t, 4, '- Files: `src/b.py`')
+        area_ticket(t, 5, '- Files: `src/a.py`')
+        for a in (('claim', 'T-0001-n1', 'src/a.py'), ('claim', '--release', 'T-0001-n1', 'src/')):
+            rc, o = t.lanes(*a)
+            if rc or 'src' not in o:
+                fails.append(f'area give back: {a}: {rc}: {o}')
+        rc, o = area_open(t, 4)
+        if rc:
+            fails.append(f'area give back: want src/b.py free once src was released, got {rc}: {o}')
+        fixed(t, fails, 'area give back kept', 'open', 'n5', '--ticket', 'T-0005', '--kind', 'solo', tell='src/a.py meets src/a.py, claimed own by T-0001-n1')
+    return fails
+
+
+def case_area_lists(script, base):
+    """T-1286, in process: which words of a handoff are paths, when two globs share a path, when a glob covers another, and
+    which lanes are writers."""
+    mod, fails = load_script(script), []
+    for text, want in (
+            ('- Files: `a/b.py` (new), c.md, and `d/**`. The rest stays, etc.\n- Shared: `n`', ['a/b.py', 'd/**', 'c.md']),
+            ('- Files:\n  - `a`\n  - b.md\n- Shared: x', ['a', 'b.md']), ('**Files:** `a`,\n`b`', ['a', 'b']),
+            ('Files: a.py, b.py and c.py', ['a.py', 'b.py', 'c.py']), ('Files: README, Makefile.', ['README', 'Makefile']),
+            ('Files: `a`,\nShared: `b`', ['a']), ('- Files:\n- Shared: `b`', []), ('Files: none', []), ('Files: the config', []),
+            ('```\nFiles: z\n```\n<!-- Files: `q` -->\n- files: `r`', ['r']), ('Do: `x`\nScope: `y`\nProfiles: `z`', [])):
+        got = mod.listed(text, mod.FILES_LABEL)
+        if got != want:
+            fails.append(f'area lists {text!r}: want {want}, got {got}')
+    for a, b, want in (('doc*', 'docs', 1), ('doc*', 'docs/new.md', 0), ('src/*.ts', 'src/a*', 1), ('src/*.ts', 'src/*.js', 0), ('**', 'a/b', 1),
+                       ('src', 'src/a/b', 1), ('src/a.ts', 'src/ab.ts', 0), ('a/**/x.md', 'a/b/**', 1), ('src/[ab].py', 'src/b.py', 1),
+                       ('src/**', 'srcs/a', 0), ('src/*', 'src/lib/a.ts', 0), ('a?c', 'abc', 1), ('a?c', 'abbc', 0), ('app/[id]', 'app/[id]/p.tsx', 1)):
+        if not mod.globs_meet(a, b) == mod.globs_meet(b, a) == bool(want):
+            fails.append(f'area globs: want {a} and {b} to {"meet" if want else "stay apart"}')
+    top = Path(base) / f'area-lists-{Fixture.n}-{Path(script).parent.name}'
+    (top / 'docs' / 'sub').mkdir(parents=True)
+    for shared, g, want in (('c.d/**', 'c.d', 1), ('c.d', 'c.d/**', 1), ('c.d/**', 'c.d/x.md', 1), ('p/*/C.md', 'p/a/C.md', 1), ('p/*/C.md', 'p/*/C.md', 1),
+                            ('docs/a.md', 'docs', 0), ('docs/a.md', 'docs/**', 0), ('docs/*', 'docs/sub', 0), ('docs/*.md', 'docs/*', 0), ('a?', 'a*', 0)):
+        if mod.is_shared(argparse.Namespace(top=str(top), cfg=dict(shared_paths=[shared])), g) != bool(want):
+            fails.append(f'area covers: want shared_paths: {shared} {"to cover" if want else "not to cover"} {g}')
+    ctx = argparse.Namespace(top=str(top), cfg=dict(max_writers=1, write_areas=True))
+    for kind, owner, exists, want in (('solo', 'record', True, 1), ('fanout', 'legacy', True, 1), ('live', 'record', True, 1), ('standalone', 'record', True, 1),
+                                      ('host', 'host', True, 1), ('integration', 'record', True, 0), ('manual', '', True, 0), ('host', 'host', False, 0)):
+        d = dict(lane='other', path=str(top), kind=kind, owner=owner, exists=exists, tickets=[])
+        if bool(mod.area_refused(ctx, [d], {}, dict(want={'a': 'own'}, gaps=[], bad=[]))) != bool(want):
+            fails.append(f'area writers: want an open {kind} lane {"counted" if want else "not counted"} (owner {owner!r}, tree {exists})')
+    got = [mod.area_glob(ctx, x) for x in ('.', './', 'docs/', './docs//a.md', '', '/x', 'a/../..', '~')]
+    if got != ['**', '**', 'docs', 'docs/a.md', None, None, None, None]:
+        fails.append(f'area glob: got {got}')
+    return fails
+
+
+def case_area_alone(script, base):
+    """T-1286: a ticket with no `Files:` path opens only alone and nothing opens beside it; naming its files ends that."""
+    t, fails = area_fixture(script, base, 'area-alone', 'max_writers: 9'), []
+    area_ticket(t, 1, '- Files: `src/a.py`')
+    area_ticket(t, 3, '- Files: `lib/x.py`')
+    if area_open(t, 1)[0]:
+        return ['area alone: the first lane did not open']
+    for body in (('None.',), ('- Files:', '- Shared: `lib/x.py`'), ('```', '- Files: `lib/x.py`', '```')):
+        area_ticket(t, 2, *body)
+        for cmd in ('open', 'probe'):
+            fixed(t, fails, f'area alone {cmd} {body[0]}', cmd, 'n2', '--ticket', 'T-0002', '--kind', 'solo', tell='open now: T-0001-n1. Add a `- Files:` line')
+    fixed(t, fails, 'area alone tracker', 'open', 'x', '--ticket', 'X-9', '--kind', 'solo', tell='X-9 has no handoff here')
+    t.lanes('close', 'T-0001-n1', '--discard')
+    t.ok('worktree', 'unlock', str(t.tree('T-0001-n1')))
+    rc, o = t.lanes('close', 'T-0001-n1', '--discard')
+    rc2, o2 = area_open(t, 2)
+    if rc or rc2 or area_holds(t) != {(2, '**', 'own')} or 'no other writer lane opens beside it' not in o2:
+        fails.append(f'area alone: want the ticket open alone, got {rc}: {o} then {rc2}: {o2}')
+    beside = 'lane T-0002-n2 claims the whole repository'
+    fixed(t, fails, 'area beside', 'open', 'n3', '--ticket', 'T-0003', '--kind', 'solo', tell=beside)
+    fixed(t, fails, 'area beside live', 'open', 'talk', '--kind', 'live', tell=beside)
+    t.lanes('claim', '--release', 'T-0002-n2', '**')
+    fixed(t, fails, 'area beside no claim', 'open', 'n3', '--ticket', 'T-0003', '--kind', 'solo', tell='lane T-0002-n2 holds no claim')
+    t.lanes('claim', 'T-0002-n2', 'src/a.py')
+    rc, o = area_open(t, 3)
+    rc2, o2 = t.lanes('open', 'talk', '--kind', 'live')
+    if rc or rc2 or 'no ticket, so nothing is claimed' not in o2:
+        fails.append(f'area beside: want lanes to open once T-0002 names its files, got {rc}: {o} then {rc2}: {o2}')
+    return fails
+
+
+def case_area_max(script, base):
+    """T-1286: max_writers: writer lanes at once, 4 without a usable line; an integration lane does not count."""
+    fails = []
+    for line, most in (('max_writers: 2', 2), ('max_writers: 0', 4)):
+        t = area_fixture(script, base, 'area-max', line)
+        t.lanes('open', 'wave/1', '--kind', 'integration')
+        for n in range(1, most + 2):
+            area_ticket(t, n, f'- Files: `f{n}.py`')
+            rc, o = area_open(t, n) if n <= most else (0, '')
+            if rc:
+                fails.append(f'area max {line}: want lane {n} open, got {rc}: {o}')
+        names = ', '.join(f'T-{n:04d}-n{n}' for n in range(1, most + 1))
+        fixed(t, fails, f'area max {line}', 'open', 'over', '--ticket', f'T-{most + 1:04d}', '--kind', 'solo',
+              tell=f'max_writers: {most} writer lanes are open, the limit is {most}: {names}')
+    return fails
+
+
+def area_left(t):
+    """What an open that made nothing leaves alone: worktrees, refs and claims."""
+    p = t.tree('claims.json')
+    trees = re.findall(r'^worktree .*', t.g('worktree', 'list', '--porcelain'), re.M)
+    return trees, t.g('for-each-ref', 'refs/heads/lane'), json.loads(p.read_text()) if p.exists() else {}, \
+        t.tree('T-0002-n2').exists()
+
+
+def case_area_race(script, base, acts=('open', 'name', 'claim', 'owners', 'two')):
+    """T-1286: a lane that opens between another open's check and its lock keeps its file, and its claim survives a claim and an
+    owners that looked before it, and an open of the same name leaves it whole; of two opens started at once, --claim too, one opens and the other leaves its ticket free."""
+    fails = []
+    for act in [x for x in acts if x != 'two']:
+        t = area_fixture(script, base, f'area-race-{act}')
+        area_ticket(t, 1, '- Files: `src/a.py`')
+        area_ticket(t, 2, '- Files: `src/`' if act == 'open' else '- Files: `lib/x.py`')
+        if act in ('claim', 'owners') and area_open(t, 2)[0]:
+            fails.append(f'area race {act}: the second lane did not open')
+        mod, seen = load_script(script), []
+        real = mod.flock
+
+        def flock_(path):
+            if not seen:
+                seen.append(area_open(t, 1) if act != 'name' else t.lanes('open', 'talk', '--kind', 'live'))
+                seen.append(area_left(t))
+            return real(path)
+        mod.flock = flock_
+        if act == 'open':
+            r = mod.open_lane('n2', tickets=['T-0002'], kind='solo', cwd=str(t.top), steer=True)
+        elif act == 'name':
+            r = mod.open_lane('talk', kind='live', cwd=str(t.top), steer=True)
+        elif act == 'claim':
+            r = mod.claim_paths('T-0002-n2', ['src/a.py'], cwd=str(t.top))
+        else:
+            r = dict(rc=1, message=str(mod.owners(cwd=str(t.top))))
+        if not seen or seen[0][0] or r['rc'] != 1 or ('talk' if act == 'name' else 'T-0001-n1') not in r['message'] or area_left(t) != seen[1]:
+            fails.append(f'area race {act}: want the first lane kept and the late one refused, got {r}: {seen[:1]}')
+    if 'two' not in acts:
+        return fails
+    t = area_fixture(script, base, 'area-race-two')
+    t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n'})
+    for n in (1, 2):
+        area_ticket(t, n, '- Files: `src/a.py`', claimed=False)
+    t.g('add', '.sdlc')
+    t.commit('tickets')
+    ps = [subprocess.Popen([sys.executable, str(script), 'open', f'n{n}', '--ticket', f'T-{n:04d}', '--kind', 'solo', '--claim', '--by', 'x'],
+                           cwd=str(t.top), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for n in (1, 2)]
+    said = [p.communicate(timeout=300)[0] for p in ps]
+    rcs, held = [p.returncode for p in ps], area_holds(t)
+    won = rcs.index(0) + 1 if 0 in rcs else 0
+    free = [m.get('id') for _, m in tickets.load(t.top / '.sdlc') if not m.get('claimed_by')]
+    if sorted(rcs) != [0, 1] or held != {(won, 'src/a.py', 'own')} or free != [f'T-{3 - won:04d}'] \
+            or [t.tree(f'T-{n:04d}-n{n}').exists() for n in (1, 2)] != [won == 1, won == 2]:
+        fails.append(f'area race two: want one lane, one claim and the other ticket free, got {rcs}, {held}, free {free}: {said}')
+    return fails
+
+
+def case_area_undo(script, base):
+    """T-1286: an open that fails after its checks takes back the tree, the branch, the claim and the ticket claim."""
+    t, fails = area_fixture(script, base, 'area-undo'), []
+    t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n'})
+    area_ticket(t, 2, '- Files: `src/a.py`', claimed=False)
+    t.g('add', '.sdlc')
+    t.commit('ticket')
+    was = area_left(t)
+    hook = t.top / '.git' / 'hooks' / 'post-checkout'
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text('#!/bin/sh\nexit 1\n')
+    hook.chmod(0o755)
+    rc, o = area_open(t, 2, '--claim', '--by', 'x')
+    hook.unlink()
+    meta = next(m for _, m in tickets.load(t.top / '.sdlc'))
+    if rc != 1 or area_left(t) != was:
+        fails.append(f'area undo failed add: want nothing left, got {rc}: {o}')
+    if meta.get('claimed_by') or 'claim: T-0002 released' not in o or t.g('status', '--porcelain') or t.ok('rev-parse', '-q', '--verify', 'refs/sdlc/claims/T-0002'):
+        fails.append(f'area undo ticket: want the ticket claim released and committed, got {meta}: {o}')
+    mod = load_script(script)
+
+    def broken(*a):
+        raise OSError('disk full')
+    mod.write_claims = broken
+    try:
+        mod.open_lane('n2', tickets=['T-0002'], kind='solo', cwd=str(t.top), steer=True, check_claim=False, lock=True)
+        fails.append('area undo write: a failed claim write was not reported')
+    except OSError:
+        pass
+    if area_left(t) != was:
+        fails.append(f'area undo write: want no tree, branch or claim, got {area_left(t)}')
+    return fails
+
+
+def case_area_claim(script, base):
+    """T-1286: with the setting on lanes.py claim knows shared paths and two wildcards that meet, refuses a path outside the
+    repository, and no command reads an unreadable claims.json as empty."""
+    t, fails = area_fixture(script, base, 'area-claim', 'shared_paths: changelog.d/**'), []
+    for n, f in ((1, 'src/a*'), (2, 'lib/x.py')):
+        area_ticket(t, n, f'- Files: `{f}`')
+        rc, o = area_open(t, n)
+        if rc:
+            return [f'area claim: lane {n} did not open: {o}']
+    for lane in ('T-0001-n1', 'T-0002-n2'):
+        rc, o = t.lanes('claim', lane, 'changelog.d/x.md')
+        if rc or f'claimed {lane} changelog.d/x.md (append)' not in o:
+            fails.append(f'area claim shared: want an append claim, got {rc}: {o}')
+    fixed(t, fails, 'area claim held', 'claim', 'T-0002-n2', 'src/*.py', tell='claim refused: src/*.py meets src/a*, claimed own by T-0001-n1')
+    fixed(t, fails, 'area claim outside', 'claim', 'T-0002-n2', '~/x', tell="bad claim glob '~/x'")
+    t.tree('claims.json').write_text('{')
+    area_ticket(t, 3, '- Files: `src/a.py`')
+    for a in (('open', 'n3', '--ticket', 'T-0003', '--kind', 'solo'), ('claim', 'T-0002-n2', 'src/a.py')):
+        fixed(t, fails, f'area unreadable {a[0]}', *a, tell='cannot read the path claims in ')
+    return fails
+
+
+def case_area_store(script, base):
+    """T-1286: with ticket_store: github the lists of a ticket only its issue holds are read before --claim claims it."""
+    import ticket_issues as ti  # same scripts/ dir; local as the issue store is
+    t, fails = area_fixture(script, base, 'area-store', 'ticket_folders: numbered', 'ticket_store: github', 'ticket_repo: o/r'), []
+    bindir, gdir = t.dir / 'gh-bin', t.dir / 'gh-state'
+    bindir.mkdir()
+    gdir.mkdir()
+    (bindir / 'gh').write_text(ti.FAKE_GH)
+    (bindir / 'gh').chmod(0o755)
+    env = dict(PATH=f'{bindir}{os.pathsep}{os.environ.get("PATH", "")}', FAKE_GH_DIR=str(gdir))
+    rows = []
+    for n, f in ((1, 'src/'), (2, 'src/a.py')):
+        text = ticket_file(f'T-{n:04d}').replace('body\n', f'## Goal\nx\n\n## Constraints\n- Files: `{f}`\n')
+        rows.append({'number': n, 'title': ti.title_for(f'T-{n:04d}', 't'), 'body': ti.body_from_local(text, f't{n}'), 'state': 'open',
+                     'state_reason': None, 'html_url': f'https://github.com/o/r/issues/{n}',
+                     'labels': [{'name': x} for x in ti.labels_for(tickets.parse(text), f'T-{n:04d}')]})
+    (gdir / 'issues.json').write_text(json.dumps(rows))
+    rc, o = area_open(t, 1, '--claim', '--by', 'x', env=env)
+    if rc or area_holds(t) != {(1, 'src', 'own')}:
+        fails.append(f'area store: want src claimed from the issue, got {rc}: {o}')
+    issues, refs = (gdir / 'issues.json').read_text(), (gdir / 'refs.json').read_text()
+    rc, o = area_open(t, 2, '--claim', '--by', 'x', env=env)
+    if rc != 1 or 'src/a.py meets src, claimed own by T-0001-n1' not in o or 'claim: ' in o.replace('claim refused: ', '') \
+            or ((gdir / 'issues.json').read_text(), (gdir / 'refs.json').read_text()) != (issues, refs) or (t.top / '.sdlc' / '0002-t2').exists():
+        fails.append(f'area store: want the refusal before any ticket claim, got {rc}: {o}')
+    return fails
+
+
+def case_area_sweep(script, base):
+    """T-1286: the claims open made for a ticket do not hold its finished lane in sweep; a ticketless lane's claim does."""
+    t, fails, env = area_fixture(script, base, 'area-sweep'), [], as_agent()
+    area_ticket(t, 1, '- Files: `src/a.py`')
+    lanes = [t.open('n1', 'T-0001', '--kind', 'solo'), t.open('talk', None, '--kind', 'live')]
+    t.lanes('claim', 'talk', 'lib/x.py')
+    for i, (_, tree, b) in enumerate(lanes):
+        t.work(tree, {('src/a.py', 'lib/x.py')[i]: 'done\n'})
+        t.merge(b)
+    area_ticket(t, 1, '- Files: `src/a.py`', status='done', claimed=False)
+    rc, o = t.lanes('sweep', '--apply', env=env)
+    if rc or lanes[0][1].exists() or not lanes[1][1].exists():
+        fails.append(f'area sweep: want the finished ticket lane gone and the claimed live lane kept, got {rc}: {o}')
+    return fails
+
+
+def case_area_off(script, base):
+    """T-1286: without `write_areas: on` (or for a caller without steer, as fanout.py run) nothing is claimed, warned or refused."""
+    fails = []
+    for cfg in ('max_writers: 1', 'write_areas: off', 'write_areas: on'):
+        t = area_fixture(script, base, 'area-off', cfg, 'shared_paths: src/**', on=False)
+        for n, body in ((1, '- Files: `src/a.py`'), (2, '- Files: `src/a.py`, `../x`'), (3, 'None.')):
+            area_ticket(t, n, body)
+            if cfg == 'write_areas: on':
+                r = load_script(script).open_lane(f'n{n}', tickets=[f'T-{n:04d}'], cwd=str(t.top))
+                rc, o = r['rc'], r['message']
+            else:
+                rc, o = area_open(t, n)
+            if rc or 'warn' in o or 'claimed T-' in o:
+                fails.append(f'area off {cfg}: want lane {n} open and nothing said, got {rc}: {o}')
+        if t.tree('claims.json').exists():
+            fails.append(f'area off {cfg}: a claim was written')
+    return fails
+
+
 MUTANTS = (
     ('CLOSE-CHECK', "and force is not True else None" + '  # CLOSE-CHECK', 'and False else None  # CLOSE-CHECK', case_close_check, 'close check ignored',
      'without the shared check close deletes my.env (T-1262)'),
@@ -7642,6 +8255,59 @@ MUTANTS = (
     ('CHAIN-SKIP', "vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']"
      + '  # CHAIN-SKIP', 'vskips = []  # CHAIN-SKIP', case_finish_chain_skip, 'finish chain skip: want exit 0',
      'passing [] as the skip entries stops finish at verdict on a step that close lets through (T-1004)'),
+)
+
+AREA_MUTANTS = (  # T-1286
+    ('AREA-ON', "if not ctx.cfg['write_areas'] or kind == 'integration':" + '  # AREA-ON', "if kind == 'integration':  # AREA-ON", case_area_off,
+     'area off', 'without the setting test every repository gets the claims (T-1286)'),
+    ('AREA-INSIDE', 'if g is None:' + '  # AREA-INSIDE', 'if False:  # AREA-INSIDE', lambda s, b: case_area_open(s, b, 'outside'),
+     'area outside', 'without the test a path outside the repository is claimed (T-1286)'),
+    ('AREA-SHARED', 'if is_shared(ctx, g):' + '  # AREA-SHARED', 'if False:  # AREA-SHARED', lambda s, b: case_area_open(s, b, 'shared'),
+     'area shared', 'without shared_paths: two tickets cannot both list the changelog folder (T-1286)'),
+    ('AREA-BROAD', 'if whole:' + '  # AREA-BROAD', 'if False:  # AREA-BROAD', lambda s, b: case_area_open(s, b, 'none'),
+     'area broad', 'without it a whole folder is claimed with no warning (T-1286)'),
+    ('AREA-WRITERS', "writers = [d for d in lanes if d['owner'] and d['exists'] and d['kind'] in WRITERS]" + '  # AREA-WRITERS',
+     "writers = [d for d in lanes if d['owner'] and d['exists']]  # AREA-WRITERS", case_area_lists,
+     'area writers', 'without the kinds an integration lane takes a writer place (T-1286)'),
+    ('AREA-NESTED', "return g.split('/') + ([] if re.search(r'[*?]', g) else ['**'])" + '  # AREA-NESTED', "return g.split('/')  # AREA-NESTED", case_area_lists,
+     'area globs', 'without it a folder does not hold the files below it (T-1286)'),
+    ('AREA-BESIDE', "if mine.get(WHOLE) == 'own' or (d['tickets'] and not mine):" + '  # AREA-BESIDE', 'if False:  # AREA-BESIDE', case_area_alone,
+     'area beside', 'without it a lane opens beside one that may write anything (T-1286)'),
+    ('AREA-ALONE', "if area['want'].get(WHOLE) == 'own' and writers:" + '  # AREA-ALONE', 'if False:  # AREA-ALONE', case_area_alone,
+     'area alone', 'without it a ticket with no list opens beside others (T-1286)'),
+    ('AREA-MAX', "if len(writers) >= ctx.cfg['max_writers']:" + '  # AREA-MAX', 'if False:  # AREA-MAX', case_area_max,
+     'area max', 'without it any number of writers opens (T-1286)'),
+    ('AREA-READ', "if ctx.cfg['write_areas'] and p.exists() and read_json(p) is None:" + '  # AREA-READ', 'if False:  # AREA-READ', case_area_claim,
+     'area unreadable', 'without it a broken claims.json reads as no claim (T-1286)'),
+    ('AREA-FIRST', 'refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area)' + '  # AREA-FIRST', 'refused = []  # AREA-FIRST', case_area_store,
+     'before any ticket claim', 'without the first look --claim claims the ticket of a refused lane (T-1286)'),
+    ('AREA-LOCK', 'refused = [taken] if taken else area_refused(ctx, lanes, claims, area)' + '  # AREA-LOCK', 'refused = []  # AREA-LOCK', lambda s, b: case_area_race(s, b, ('open',)),
+     'area race open', 'without the look under the lock two opens at once own one file (T-1286)'),
+    ('AREA-NAME', 'taken = name_refusal(ctx, branch, tree)' + '  # AREA-NAME', 'taken = None  # AREA-NAME',
+     lambda s, b: case_area_race(s, b, ('name',)), 'area race name', "without the look an open that fails on the name takes back another session's lane (T-1286)"),
+    ('AREA-STEER', 'area = write_area(ctx, kind, ids, rootp, sha) if steer else None' + '  # AREA-STEER',
+     'area = write_area(ctx, kind, ids, rootp, sha)  # AREA-STEER', case_area_off, 'area off write_areas: on', 'without it fanout.py run is refused (T-1286)'),
+    ('OPEN-STEER', 'area = write_area(ctx, kind, ids, rootp, base_sha) if steer else None' + '  # OPEN-STEER',
+     'area = write_area(ctx, kind, ids, rootp, base_sha)  # OPEN-STEER', case_area_off, 'area off write_areas: on', 'without it fanout.py run claims (T-1286)'),
+    ('CLAIM-SHARED', "want = {g: 'append' if append or (on and is_shared(ctx, g)) else 'own' for g in claim_globs(globs)}" + '  # CLAIM-SHARED',
+     "want = {g: 'append' if append else 'own' for g in claim_globs(globs)}  # CLAIM-SHARED", case_area_claim, 'area claim shared',
+     'without it a further claim owns a shared path (T-1286)'),
+    ('AREA-ADD', 'undo_open(top, tree, branch, base_sha)' + '  # AREA-ADD', 'pass  # AREA-ADD', case_area_undo,
+     'area undo failed add', 'without the undo a failed open leaves its tree and branch (T-1286)'),
+    ('AREA-UNDO', 'undo_open(top, tree, branch, base_sha)' + '  # AREA-UNDO', 'pass  # AREA-UNDO', case_area_undo,
+     'area undo write', 'without the undo a lane whose claim was not written stays (T-1286)'),
+    ('AREA-UNCLAIM', "if r['rc'] and undo:" + '  # AREA-UNCLAIM', 'if False:  # AREA-UNCLAIM', case_area_undo,
+     'area undo ticket', 'without it the ticket of a failed open stays claimed (T-1286)'),
+    ('CLAIM-INSIDE', 'far = next((g for g in want if on and area_glob(ctx, g) is None), None)' + '  # CLAIM-INSIDE', 'far = None  # CLAIM-INSIDE', case_area_claim,
+     'area claim outside', 'without it claim records a path outside the repository (T-1286)'),
+    ('CLAIM-FRESH', 'ctx.refresh()' + '  # CLAIM-FRESH', 'pass  # CLAIM-FRESH', lambda s, b: case_area_race(s, b, ('claim',)),
+     'area race claim', 'without the refresh a claim drops the claims of a lane opened since (T-1286)'),
+    ('OWNERS-FRESH', 'ctx.refresh()' + '  # OWNERS-FRESH', 'pass  # OWNERS-FRESH', lambda s, b: case_area_race(s, b, ('owners',)),
+     'area race owners', 'without the refresh owners drops the claims of a lane opened since (T-1286)'),
+    ('AREA-SWEEP', "if not (ctx.cfg['write_areas'] and d['tickets']):" + '  # AREA-SWEEP', 'if True:  # AREA-SWEEP', case_area_sweep,
+     'area sweep', 'without it no finished ticket lane is swept (T-1286)'),
+    ('AREA-GLOBS', "met = [globs_meet(*x) for x in names] if ctx.cfg['write_areas'] else meets(ctx.top, names)" + '  # AREA-GLOBS', 'met = meets(ctx.top, names)  # AREA-GLOBS', lambda s, b: case_area_open(s, b, 'meets'),
+     'area meets gen/a*', 'without it two wildcards that share a file both open (T-1286)'),
 )
 
 
@@ -8496,6 +9162,25 @@ def run_selftest(script, src, base, cases):
              'claims check refuses an owned path, warns on an append one and passes its own; ready, finish and finish '
              '--no-ticket stop with nothing pinned, committed or merged; released, ready pins and finish lands (T-0875)')
 
+    @cases(45)
+    def write_areas():
+        need('area open', case_area_open(script, base),
+             'open claims Files: own and Shared: and shared_paths: append; a folder, a glob, a new file and a pair of wildcards refuse '
+             'the second lane by name, a path outside the repository refuses, and a released folder lets another ticket in (T-1286)')
+        need('area lists', case_area_lists(script, base),
+             'the paths of a Files: line, two globs that share a path, a glob that covers another, and the kinds that count as writers (T-1286)')
+        need('area alone', case_area_alone(script, base),
+             'a ticket with no Files: path opens only alone, nothing opens beside it, and claims of its files end that (T-1286)')
+        need('area max', case_area_max(script, base), 'max_writers: 2 stops the third writer and no usable line the fifth (T-1286)')
+        need('area race', case_area_race(script, base),
+             'a lane opened since the check keeps its file and its claim; of two opens at once one opens and the other ticket is free (T-1286)')
+        need('area undo', case_area_undo(script, base), 'a failed open leaves no tree, branch, path claim or ticket claim (T-1286)')
+        need('area claim', case_area_claim(script, base),
+             'claim makes a shared path append and refuses a wildcard pair, a path outside and an unreadable claims.json (T-1286)')
+        need('area store', case_area_store(script, base), 'the lists of a ticket only its issue holds refuse before it is claimed (T-1286)')
+        need('area sweep', case_area_sweep(script, base), 'a finished ticket lane is swept with its claims, a claimed live lane is kept (T-1286)')
+        need('area off', case_area_off(script, base), 'without the setting, or from fanout.py, nothing is claimed or refused (T-1286)')
+
     @cases(60)
     def worktree_lifecycle():
         need('onboard codex', case_onboard_codex(script, base),
@@ -8568,9 +9253,8 @@ def run_selftest(script, src, base, cases):
         need('no prune', case_no_prune(script, base), 'no script runs a global git worktree prune (T-1262)')
         need('sdlc variable', case_sdlc_variable(script, base), 'worktrees.md sets $SDLC for each host before its first use (T-1262)')
 
-    @cases(130)
-    def mutants():
-        for marker, line, repl, case, tell, why in MUTANTS:
+    def each_mutant(rows):
+        for marker, line, repl, case, tell, why in rows:
             if src.count(line) != 1:
                 need(f'mutant {marker}', [f'the marked line is in the script {src.count(line)} times, want 1'], '')
             mdir = base / f'mutant-{marker}'
@@ -8580,6 +9264,14 @@ def run_selftest(script, src, base, cases):
             got = case(mutant, base)
             need(f'mutant {marker}', [] if any(tell in g for g in got) else [f'the mutant must fail its case with {tell!r}, got {got}'],
                  why)
+
+    @cases(130)
+    def mutants():
+        each_mutant(MUTANTS)
+
+    @cases(110)
+    def area_mutants():
+        each_mutant(AREA_MUTANTS)
 
 
 if __name__ == '__main__':
