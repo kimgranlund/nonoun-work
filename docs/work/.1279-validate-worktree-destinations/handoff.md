@@ -3,7 +3,7 @@ id: T-1279
 issue: 648
 title: "bug: sdlc: Validate migration ownership and worktree destinations"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -50,3 +50,18 @@ Migration moved a manual runner-shaped checkout, ignored the configured root and
 3. **L2 · Exercise the migration boundary.** Add the fixtures above to the local selftests and update the worktree reference with the effective-root precedence and safe refusal behavior. Verify repeat runs are idempotent.
 
 Use private local Git fixtures, isolated HOME and TMPDIR and a stubbed gh. Keep all symlink targets inside the disposable fixture. No real project migration.
+
+## Outcome
+
+2026-12-22 · lane: full L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 4d464aa71997
+- Changed: see commits
+- Commits: 9ed7283 T-1279: name the move guard apart from T-1278's; cad1798 T-1279: migrate and open only owned, unredirected destinations
+- Check: 1 `bash plugins/sdlc/scripts/migrate-worktrees.sh --selftest` keeps the manual and malformed fixtur...: pass
+- Check: 2 `python3 plugins/sdlc/scripts/wtroot.py selftest` and the migration selftest agree on the configu...: pass
+- Check: 3 The migration selftest and `python3 plugins/sdlc/scripts/lanes.py selftest --shard 3/4` cover red...: pass
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:2758 a configured lanes_root: or... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/migrate-worktrees.sh:15 an unmarked run.sh... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/migrate-worktrees.sh:500 the migration... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:8039 shard 1/4 all mutants and shard... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh:154 the builder's check.sh --changed... -> notes.md
+- Follow-up: decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-... -> notes.md
