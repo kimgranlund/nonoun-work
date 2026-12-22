@@ -8,19 +8,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1287 | [1287-verdict-tied-to-commit](https://github.com/kimgranlund/nonoun-work/issues/660) | sdlc: a verdict counts only for the commit it judged | feature | L2 | P2 | T-1286 | 🟡 claimed |
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | ⏳ proposed |
 | T-1290 | [1290-standalone-design-and-dev-tools-skills](https://github.com/kimgranlund/nonoun-work/issues/663) | design, dev-tools: skills work without their peer skills | chore | L2 | P2 | T-1289 | 🟡 claimed |
-| T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | ⏳ proposed |
+| T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | 🟡 claimed |
 
 Closed: 1250 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 2
+- proposed: 1
   - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing)
-  - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice)
 - ready: 0
-- claimed: 2
+- claimed: 3
   - T-1287 sdlc: a verdict counts only for the commit it judged (1287-verdict-tied-to-commit), claimed by nonoun-author 2026-12-22
   - T-1290 design, dev-tools: skills work without their peer skills (1290-standalone-design-and-dev-tools-skills), claimed by nonoun-author 2026-12-22
+  - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
 - done: 1250
