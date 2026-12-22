@@ -36,11 +36,44 @@ const valid = new Ajv().compile({
         type: 'object',
         required: ['owner', 'layers'],
         additionalProperties: false,
-        properties: { owner: name, layers: names },
+        properties: { owner: name, layers: { ...names, items: { type: 'string' } } },
       },
     },
   },
 });
+
+// These at-rules may hold declarations directly inside @scope. They style the scope root.
+const grouping = ['scope', 'layer', 'media', 'supports', 'container', 'starting-style'];
+const scopeRoot = parse().astSync(':where(:scope)').nodes;
+
+// An & outside any style rule stands for the scope root and adds no specificity. Nesting would write :scope, which does.
+function unnest(sheet) {
+  sheet.walkRules(/&/, (rule) => {
+    for (let up = rule.parent; up; up = up.parent) if (up.type === 'rule') return;
+    rule.selector = parse((root) => root.walkNesting((n) => void n.replaceWith(scopeRoot[0].first.clone()))).processSync(
+      rule.selector,
+    );
+  });
+}
+
+function describe(nodes) {
+  return nodes
+    .filter((n) => n.type === 'decl')
+    .map((n) => {
+      const tokens = new Set();
+      values(n.value).walk((v) => {
+        if (v.type === 'function' && v.value.toLowerCase() === 'var')
+          tokens.add(v.nodes.find((x) => x.type === 'word')?.value);
+      });
+      return {
+        line: n.source.start.line,
+        property: n.prop,
+        value: n.value,
+        important: !!n.important,
+        tokens: [...tokens],
+      };
+    });
+}
 
 function imported(params) {
   const nodes = values(params).nodes.filter((n) => !['space', 'comment'].includes(n.type));
@@ -88,17 +121,58 @@ export function audit(root, entry, policy = {}) {
       throw Error('Outside CSS root: ' + file);
     if (stack.includes(file)) throw Error('Import cycle: ' + [...stack, file].join(' -> '));
     if (++files > 2048) throw Error('Import expansion limit');
-    const css = postcss([nesting()]).process(readFileSync(absolute, 'utf8'), { from: absolute, map: false }).root;
+    const css = postcss([unnest, nesting()]).process(readFileSync(absolute, 'utf8'), { from: absolute, map: false }).root;
+    function record(selectors, declarations, at, current, context) {
+      for (const item of selectors) {
+        const selector = item.toString().trim(),
+          score = selectorSpecificity(item);
+        const owner = Object.hasOwn(policy.owners ?? {}, file) ? policy.owners[file] : null;
+        const where = { ...at, selector, layer: current, context, owner: owner?.owner ?? null };
+        if (policy.owners && !owner?.layers.includes(current)) problem('ownership', where);
+        // A descendant under an environment attribute is a candidate for a nested host test.
+        if (policy.contexts)
+          item.walkAttributes((attr) => {
+            if (
+              policy.contexts.includes(attr.attribute) &&
+              item.nodes.some(
+                (n) => n.type === 'combinator' && n.sourceIndex > attr.sourceIndex && [' ', '>'].includes(n.value),
+              )
+            )
+              return problem('context-descendant', where);
+          });
+        rules.push({ ...where, specificity: [score.a, score.b, score.c], declarations });
+        if (policy.layered && !current) problem('unlayered', where);
+        if (policy.max && compare(score, policy.max) > 0) problem('specificity', where);
+        if (policy.noImportant && declarations.some((d) => d.important)) problem('important', where);
+        if (policy.noIds) item.walkIds(() => problem('id', where));
+        if (policy.scope && !context.some((c) => c.startsWith('@scope '))) problem('unscoped', where);
+      }
+    }
     function visit(parent, current, context) {
-      let mayImport = parent === css;
+      let mayImport = parent === css,
+        hasImport = false,
+        loose = [];
+      const scoped =
+        grouping.includes(parent.name?.toLowerCase()) && context.some((c) => c.startsWith('@scope '));
+      const flush = () => {
+        if (loose.length)
+          record(scopeRoot, describe(loose), { file, line: loose[0].source.start.line }, current, context);
+        loose = [];
+      };
       for (const node of parent.nodes) {
         if (node.type === 'comment') continue;
+        if (node.type === 'decl') {
+          if (scoped) loose.push(node);
+          continue;
+        }
+        flush();
         const at = { file, line: node.source.start.line };
         if (node.type === 'atrule') {
           const name = node.name.toLowerCase();
           if (name === 'charset') continue;
           if (name === 'import') {
             if (!mayImport) throw Error('Late or nested @import in ' + file);
+            hasImport = true;
             const dep = imported(node.params);
             const inherited = dep.layer === null ? current : qualify(current, dep.layer);
             imports.push({ ...at, target: dep.file, layer: inherited, condition: dep.condition });
@@ -112,6 +186,8 @@ export function audit(root, entry, policy = {}) {
           }
           if (name === 'layer' && !node.nodes) {
             for (const n of postcss.list.comma(node.params)) qualify(current, n);
+            // A layer statement may come before the first import. After one, it ends the imports.
+            if (hasImport) mayImport = false;
             continue;
           }
           mayImport = false;
@@ -121,51 +197,11 @@ export function audit(root, entry, policy = {}) {
           continue;
         }
         mayImport = false;
-        if (node.type !== 'rule') continue;
         if (node.nodes.some((n) => !['decl', 'comment'].includes(n.type)))
           throw Error('Flatten nested style rules before auditing ' + file + ':' + at.line);
-        const declarations = node.nodes
-          .filter((n) => n.type === 'decl')
-          .map((n) => {
-            const tokens = new Set();
-            values(n.value).walk((v) => {
-              if (v.type === 'function' && v.value.toLowerCase() === 'var')
-                tokens.add(v.nodes.find((x) => x.type === 'word')?.value);
-            });
-            return {
-              line: n.source.start.line,
-              property: n.prop,
-              value: n.value,
-              important: !!n.important,
-              tokens: [...tokens],
-            };
-          });
-        for (const item of parse().astSync(node.selector).nodes) {
-          const selector = item.toString().trim(),
-            score = selectorSpecificity(item);
-          const owner = Object.hasOwn(policy.owners ?? {}, file) ? policy.owners[file] : null;
-          const where = { ...at, selector, layer: current, context, owner: owner?.owner ?? null };
-          if (policy.owners && !owner?.layers.includes(current)) problem('ownership', where);
-          // A descendant under an environment attribute is a candidate for a nested host test.
-          if (policy.contexts)
-            item.walkAttributes((attr) => {
-              if (
-                policy.contexts.includes(attr.attribute) &&
-                item.nodes.some(
-                  (n) =>
-                    n.type === 'combinator' && n.sourceIndex > attr.sourceIndex && [' ', '>'].includes(n.value),
-                )
-              )
-                return problem('context-descendant', where);
-            });
-          rules.push({ ...where, specificity: [score.a, score.b, score.c], declarations });
-          if (policy.layered && !current) problem('unlayered', where);
-          if (policy.max && compare(score, policy.max) > 0) problem('specificity', where);
-          if (policy.noImportant && declarations.some((d) => d.important)) problem('important', where);
-          if (policy.noIds) item.walkIds(() => problem('id', where));
-          if (policy.scope && !context.some((c) => c.startsWith('@scope '))) problem('unscoped', where);
-        }
+        record(parse().astSync(node.selector).nodes, describe(node.nodes), at, current, context);
       }
+      flush();
     }
     visit(css, layer, conditions);
   }

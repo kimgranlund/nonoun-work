@@ -35,7 +35,7 @@ The optional [sample policy](../assets/styles/policy.json) illustrates these ind
 | `scope` | Require an enclosing scope. Inspect its boundaries separately. |
 | `contexts` | Attribute names whose descendant or child selectors need nested-host testing. This is a heuristic for review. Complex functional selectors can hide a relationship or cause false positives. |
 
-Use trusted, duplicate-free policy JSON. The scanner expects ordinary CSS files and local relative paths. Supply compiled output for preprocessor aliases, external imports, unusual escapes or unsupported nesting. Compare embedded style fragments separately. The scanner does not simulate live media conditions, cascade winners, shadow DOM or script behaviour.
+Use trusted, duplicate-free policy JSON. The scanner expects ordinary CSS files and local relative paths. Supply compiled output for preprocessor aliases, external imports, unusual escapes or unsupported nesting. Compare embedded style fragments separately. Declarations written directly in `@scope` are listed under `:where(:scope)`, the root they style. IDs in a scope's own prelude are not checked by `noIds`. The parser is lenient, so an invalid selector that a browser drops can still be listed. The scanner does not simulate live media conditions, cascade winners, shadow DOM or script behaviour.
 
 ## Reproduce the host
 

@@ -8,11 +8,9 @@ import { audit } from './style-audit.mjs';
 import { matched } from './probe.mjs';
 
 const [contracts, frameworks, scratch] = process.argv.slice(2);
-if (!scratch)
-  throw Error('Usage: node scripts/style-proof.mjs <agent-contracts> <ui-frameworks> <playwright-project>');
+if (!contracts || (frameworks && !scratch))
+  throw Error('Usage: node scripts/style-proof.mjs <agent-contracts> [<ui-frameworks> <playwright-project>]');
 const { checkStyles, lookupStyles } = await import(pathToFileURL(resolve(contracts, 'scripts/styles.mjs')));
-const { probeHost } = await import(pathToFileURL(resolve(frameworks, 'scripts/probe-hosts.mjs')));
-const { chromium } = createRequire(join(realpathSync(scratch), 'package.json'))('playwright');
 const read = (path) => readFileSync(path, 'utf8');
 const root = fileURLToPath(new URL('../assets/styles/', import.meta.url));
 const policy = JSON.parse(read(join(root, 'policy.json')));
@@ -66,6 +64,11 @@ for (const [code, mutate] of [
   assert.throws(() => checkStyles(changed, source), { code });
 }
 
+console.log('PASS: the sample stylesheet matches the style registry, 2 rejected records');
+if (!scratch) process.exit();
+
+const { probeHost } = await import(pathToFileURL(resolve(frameworks, 'scripts/probe-hosts.mjs')));
+const { chromium } = createRequire(join(realpathSync(scratch), 'package.json'))('playwright');
 // Inline only this fixed fixture's two layer imports. The real build remains a separate audit target.
 const css =
   read(join(root, 'entry.css')).split('@import')[0] +
