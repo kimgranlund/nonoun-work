@@ -51,6 +51,11 @@ def cell(text):
     return text.replace("|", "&#124;").replace("\n", "<br>")
 
 
+def one_line(text):
+    """Keep free text inside its own paragraph: no line break of any kind and no HTML tag."""
+    return "<br>".join(text.replace("<", "&lt;").splitlines())
+
+
 def render(seats, results, notes) -> str:
     """Build the same roll-up from the Chair's mailbox or the host's original replies."""
     if not isinstance(notes, dict) or set(notes) != {"unresolved", "unmeasured"}:
@@ -64,14 +69,14 @@ def render(seats, results, notes) -> str:
         raise ValueError("expected replies for roster slots only")
 
     rows = [
-        "# Chair roll-up — deliberation round", "",
+        "# Chair roll-up: deliberation round", "",
         "| Critic | Response to finding(s) | Severity changes and causes | Joint finding proposed? |",
         "|---|---|---|---|",
     ]
     full = []
     for slot, handle in seats.items():
         if slot in missing:
-            rows.append(f"| {handle} | UNMEASURED | — | — |")
+            rows.append(f"| {handle} | UNMEASURED | - | - |")
             continue
         result = results.get(slot)
         if not isinstance(result, dict) or result.get("status") != "ok":
@@ -91,7 +96,7 @@ def render(seats, results, notes) -> str:
         full.append(f"## {slot}\n\n{text}")
 
     names = ", ".join(seats[s] for s in missing) or "none"
-    rows.extend(["", "Unresolved cross-examinations: " + unresolved, "", "Slots UNMEASURED: " + names])
+    rows.extend(["", "Unresolved cross-examinations: " + one_line(unresolved), "", "Slots UNMEASURED: " + names])
     return "\n".join(rows) + "\n\n" + "\n\n".join(full) + "\n"
 
 

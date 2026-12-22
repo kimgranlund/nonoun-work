@@ -3,10 +3,12 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -19,6 +21,12 @@ sys.path.insert(0, str(HERE))
 from _council import panel
 
 TIERS = ('Critical', 'Major', 'Minor', 'Noise')
+CRITIC_SECONDS, CHAIR_SECONDS, POLL_SECONDS = 240, 900, 0.1
+stopping = 0  # The signal that asked the runner to stop. Every wait loop reads it.
+
+
+class Abort(Exception):
+    """End the whole run. Unlike ValueError it never leads to a retry or a replacement Chair."""
 
 
 def require(condition, reason):
@@ -60,7 +68,8 @@ def blind_rows(text, handle, packet):
             and re.fullmatch(r'Verdict: .+', lines[-1]), f'{handle}: wrong blind report')
     check_table(lines[1:-1], ('#', 'finding', 'evidence', 'severity'))
     excluded = packet['participants'][handle].get('out_of_scope', False)
-    require(excluded == (len(lines) == 4), f'{handle}: check scope and findings')
+    # An in-scope critic may find nothing: an empty table and a verdict are a clean pass.
+    require(not excluded or len(lines) == 4, f'{handle}: an excluded critic cannot report findings')
     if packet.get('focus'):
         require(len(lines) == 5, f'{handle}: a scoped vote requires exactly one row')
     rows = []
@@ -111,7 +120,8 @@ def prepare(packet, judge_body):
                   critic_shell='brand-design:brand-judge', judge_body_and_output_contract=judge_body)
     messages = {}
     for n, (handle, person) in enumerate(people.items(), 1):
-        own = '\n'.join(person['own']) or 'Outside your medium.'
+        own = '\n'.join(person['own']) or (
+            'Outside your medium.' if person['out_of_scope'] else 'None. You reported a clean pass.')
         allowed = ', '.join(row.split(' ')[0] for row in person['own']) or 'none'
         if person['out_of_scope']:
             instructions = """Return the four-column table header and separator with zero findings.
@@ -201,20 +211,178 @@ def check_retry(first, slots):
 
 
 def command(sandbox):
-    return ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--disable', 'shell_snapshot',
-            '--sandbox', sandbox, '--skip-git-repo-check', '--json', '-']
+    args = ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--disable', 'shell_snapshot',
+            '--sandbox', sandbox, '--skip-git-repo-check', '--json']
+    if sandbox == 'workspace-write':
+        # The results directory is in a temporary folder, which this sandbox leaves writable by
+        # default. The Chair's own work folder stays writable because it is the working directory.
+        args += ['-c', 'sandbox_workspace_write.exclude_slash_tmp=true',
+                 '-c', 'sandbox_workspace_write.exclude_tmpdir_env_var=true']
+    return args + ['-']
 
 
-def judge(slot, prompt, handle, check, log):
+def identity(info):
+    return info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode)
+
+
+class Results:
+    """The private results directory. The host only creates new files here and follows no link."""
+
+    def __init__(self, path):
+        self.path = Path(path).resolve()
+        self.fd = os.open(self.path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        self.made = {'.': identity(os.fstat(self.fd))}
+
+    def _open_folder(self, name):
+        fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=self.fd)
+        if identity(os.fstat(fd)) != self.made[name]:
+            os.close(fd)
+            raise Abort(f'replaced folder {name}')
+        return fd
+
+    def folder(self, name):
+        try:
+            os.mkdir(name, 0o700, dir_fd=self.fd)
+        except OSError as error:
+            raise Abort(f'refused to create {name}: {error.strerror}') from None
+        self.made[name] = identity(os.lstat(name, dir_fd=self.fd))
+        return self.path / name
+
+    def create(self, name):
+        """Open a new file for writing. O_EXCL refuses a planted file, link or symlink."""
+        folder, _, leaf = name.rpartition('/')
+        try:
+            parent = self._open_folder(folder or '.')
+            try:
+                fd = os.open(leaf, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600,
+                             dir_fd=parent)
+            finally:
+                os.close(parent)
+        except OSError as error:
+            raise Abort(f'refused to write {name}: {error.strerror}') from None
+        self.made[name] = identity(os.fstat(fd))
+        return os.fdopen(fd, 'w+b')
+
+    def write(self, name, data):
+        with self.create(name) as stream:
+            stream.write(data if isinstance(data, bytes) else data.encode())
+
+    def publish(self, name, folder, leaf, data):
+        """Show a complete file in the Chair's folder at once, never over an existing one."""
+        self.write(name, data)
+        try:
+            parent = self._open_folder(folder)
+            try:
+                os.link(name, leaf, src_dir_fd=self.fd, dst_dir_fd=parent, follow_symlinks=False)
+            finally:
+                os.close(parent)
+            os.unlink(name, dir_fd=self.fd)
+        except OSError as error:
+            raise Abort(f'refused to write {folder}/{leaf}: {error.strerror}') from None
+        self.made[f'{folder}/{leaf}'] = self.made.pop(name)
+
+    def check(self):
+        """Everything the host made must still be the same file, reached through the same path."""
+        for name, expected in self.made.items():
+            try:
+                same = identity(os.lstat(self.path / name)) == expected
+            except OSError:
+                same = False
+            if not same:
+                raise Abort(f'replaced host file {name}')
+
+
+def family(leader, known):
+    """Live processes that are in the child's group, descend from it or were seen before."""
+    try:
+        listing = subprocess.run(['ps', '-A', '-o', 'pid=,ppid=,pgid=,stat='], timeout=10,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 start_new_session=True).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        listing = b''
+    rows = [line.split()[:4] for line in listing.splitlines()]
+    if not rows:  # Without ps only the group itself can be followed.
+        try:
+            os.killpg(leader, 0)
+            return {leader}
+        except (ProcessLookupError, PermissionError):
+            return set()
+    rows = [(int(pid), int(parent), int(group)) for pid, parent, group, state in rows
+            if not state.startswith(b'Z')]
+    found, size = {leader, *known}, 0
+    while size != len(found):
+        size = len(found)
+        found.update(pid for pid, parent, group in rows if group == leader or parent in found)
+    return found & {row[0] for row in rows}
+
+
+def send(deliver, target, number):
+    try:
+        deliver(target, number)
+    except (ProcessLookupError, PermissionError):
+        pass  # Already gone, or a zombie on macOS. The caller checks what is left.
+
+
+def end(child):
+    """Kill a child with every descendant, and return only when none is left."""
+    seen = set()
+    while True:  # Stop before killing: a stopped process cannot start another one.
+        new = family(child.pid, seen) - seen
+        if not new:
+            break
+        for pid in new:
+            send(os.kill, pid, signal.SIGSTOP)
+        seen |= new
+    send(os.killpg, child.pid, signal.SIGKILL)
+    for pid in seen:
+        send(os.kill, pid, signal.SIGKILL)
+    child.wait()
+    deadline = time.monotonic() + 10
+    while family(child.pid, seen):
+        if time.monotonic() > deadline:
+            raise Abort(f'could not end process group {child.pid}')
+        time.sleep(0.02)
+
+
+def session(sandbox, cwd, prompt, out, err, seconds, step=lambda: None):
+    """Run one Codex session in its own process group and return its exit code.
+
+    The prompt is a complete file before the session starts, so a session that never reads
+    it cannot block the host, and the deadline covers everything after the start.
+    """
+    with tempfile.TemporaryFile() as stdin:
+        stdin.write(prompt)
+        stdin.seek(0)
+        if stopping:
+            raise Abort('stopped')
+        deadline = time.monotonic() + seconds
+        child = subprocess.Popen(command(sandbox), cwd=cwd, stdin=stdin, stdout=out, stderr=err,
+                                 start_new_session=True)
+        try:
+            while child.poll() is None:
+                if stopping:
+                    raise Abort('stopped')
+                require(time.monotonic() < deadline, 'timed out')
+                step()
+                time.sleep(POLL_SECONDS)
+        finally:
+            end(child)
+    return child.returncode
+
+
+def read_events(stream):
+    stream.seek(0)
+    return [json.loads(line) for line in stream.read().splitlines()]
+
+
+def judge(slot, prompt, handle, check, dest, name):
     data = prompt.encode()
     result = dict(text='', status='failed', sha256=hashlib.sha256(data).hexdigest())
     try:
-        with tempfile.TemporaryDirectory(prefix='critic-') as cwd:
-            p = subprocess.run(command('read-only'), cwd=cwd, input=data,
-                               capture_output=True, timeout=240)
-        log.write_bytes(p.stdout)
-        events = [json.loads(line) for line in p.stdout.splitlines()]
-        require(not p.returncode and events and events[0]['type'] == 'thread.started'
+        with tempfile.TemporaryDirectory(prefix='critic-') as cwd, dest.create(name) as log:
+            code = session('read-only', cwd, data, log, subprocess.DEVNULL, CRITIC_SECONDS)
+            events = read_events(log)
+        require(not code and events and events[0]['type'] == 'thread.started'
                 and events[-1]['type'] == 'turn.completed', 'incomplete turn')
         result['thread'] = events[0]['thread_id']
         require(all(e['item']['type'] in ('agent_message', 'reasoning') for e in events if 'item' in e),
@@ -225,7 +393,7 @@ def judge(slot, prompt, handle, check, log):
         result['text'] = answers[0]
         check(answers[0], handle)
         result['status'] = 'ok'
-    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError) as error:
         result['status'] = str(error)[:120] or 'invalid response'
     print(slot, result['status'], flush=True)
     return result
@@ -241,7 +409,7 @@ def role(plugin, name):
 def dispatch(slots, seats, messages, check, dest, batch):
     with ThreadPoolExecutor(max_workers=len(slots)) as pool:
         jobs = {s: pool.submit(judge, s, messages[s], seats[s], check,
-                               dest / f'{batch}-{s}.jsonl') for s in slots}
+                               dest, f'{batch}-{s}.jsonl') for s in slots}
         return {s: job.result() for s, job in jobs.items()}
 
 
@@ -262,7 +430,8 @@ def blind_messages(packet, judge_body):
             scope = 'This medium is outside your lens. Give an empty table and explain in the verdict.'
         else:
             scope = ('Number findings with one independently fixable defect per row, even on the '
-                     'same line. Cite the rule and explain why that defect alone warrants its tier.')
+                     'same line. Cite the rule and explain why that defect alone warrants its tier. '
+                     'With no defect, give an empty table and state the standard met in the verdict.')
         messages[f's{n:02}'] = f"""You are an isolated brand-design:brand-judge. Blind phase only.
 Use no tools, files, network or delegation. Use handles only. Never identify a practitioner.
 {judge_body}
@@ -281,6 +450,7 @@ Use plain severity labels. End with Verdict: and your verdict on one line."""
 
 def blind(packet, plugin, dest):
     messages = blind_messages(packet, role(plugin, 'brand-judge'))
+    dest = Results(dest)
     roster = packet['participants']
     seats = dict(zip(messages, roster))
     batches, results = {}, {}
@@ -294,11 +464,12 @@ def blind(packet, plugin, dest):
         pending = [s for s, r in results.items() if r['status'] != 'ok']
     threads = [r['thread'] for group in batches.values() for r in group.values() if 'thread' in r]
     require(all(threads) and len(threads) == len(set(threads)), 'reused thread')
-    (dest / 'attempts.json').write_text(json.dumps(batches))
+    dest.write('attempts.json', json.dumps(batches))
     accepted = {h: dict(roster[h], report=results[s]['text'])
                 for s, h in seats.items() if s not in pending}
     output = dict(packet, participants=accepted, unmeasured=[seats[s] for s in pending])
-    (dest / 'blind.json').write_text(json.dumps(output))
+    dest.write('blind.json', json.dumps(output))
+    dest.check()
     print(f"Blind reports {len(accepted)}, UNMEASURED {len(pending)}")
 
 
@@ -347,69 +518,59 @@ def read_request(path, *, publishing=False):
 
 def run(packet, plugin, dest):
     sealed, messages = prepare(packet, role(plugin, 'brand-judge'))
+    dest = Results(dest)
     seats = dict(zip(messages, sealed['participants_by_handle']))
     prompt = role(plugin, 'council-chair-agent') + PROTOCOL + json.dumps(sealed, ensure_ascii=False)
     manifest = dict(seats=seats, chair_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
                     claims=sealed['anonymous_claims'],
                     ownership={h: [r.split(' ')[0] for r in p['own']]
                                for h, p in sealed['participants_by_handle'].items()})
-    (dest / 'manifest.json').write_text(json.dumps(manifest, indent=2))
+    dest.write('manifest.json', json.dumps(manifest, indent=2))
     # Retry a malformed Chair return once with the identical seal. Replay existing
     # critic batches so replacing a Chair never grants a critic an extra attempt.
     cache = {}
     for attempt in ('chair', 'replacement'):
         try:
             report = moderate(prompt, seats, messages, sealed, dest, attempt, cache)
-        except (ValueError, KeyError, TypeError, FileNotFoundError, BrokenPipeError) as error:
+        except (ValueError, KeyError, TypeError, FileNotFoundError) as error:
             print(f'{attempt} failed: {error}', file=sys.stderr)
             continue
-        (dest / 'chair.md').write_bytes(report.encode())
+        dest.write('chair.md', report)
+        dest.check()
         return
     raise ValueError('phase two UNMEASURED after two Chair attempts')
 
 
 def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
-    work = dest / attempt
-    work.mkdir()
-    shutil.copyfile(panel.__file__, work / 'panel.py')
-    (work / 'roster.json').write_text(json.dumps(seats))
+    work = dest.folder(attempt)
+    dest.write(f'{attempt}/panel.py', Path(panel.__file__).read_bytes())
+    dest.write(f'{attempt}/roster.json', json.dumps(seats))
     batches = {}
     requests = {}
-    with (dest / f'{attempt}.jsonl').open('wb') as out, (dest / f'{attempt}.err').open('wb') as err:
-        with subprocess.Popen(command('workspace-write'), cwd=work, stdin=subprocess.PIPE,
-                              stdout=out, stderr=err) as chair:
-            try:
-                chair.stdin.write(prompt.encode())
-                chair.stdin.close()
-                deadline = time.monotonic() + 900
-                while chair.poll() is None:
-                    require(time.monotonic() < deadline, 'Chair timed out')
-                    for batch in ('start', 'retry'):
-                        request = work / (batch + '.request')
-                        if batch in batches or not request.exists():
-                            continue
-                        snapshot = read_request(request, publishing=True)
-                        slots = json.loads(snapshot[0])
-                        panel.check_slots(slots, seats)
-                        require(slots and (set(slots) == set(seats) if batch == 'start'
-                                          else 'start' in batches), 'invalid batch')
-                        if batch == 'retry':
-                            check_retry(batches['start'], slots)
-                        requests[request.name] = snapshot
-                        if batch not in cache:
-                            cache[batch] = dispatch(slots, seats, messages,
-                                                    lambda text, h: validate(text, h, sealed),
-                                                    dest, batch)
-                        batches[batch] = cache[batch]
-                        ready = dest / (batch + '.ready')
-                        ready.write_text(json.dumps(cache[batch]))
-                        ready.replace(work / (batch + '.reply'))
-                    time.sleep(0.25)
-            finally:
-                if chair.poll() is None:
-                    chair.kill()
-    events = [json.loads(line) for line in (dest / f'{attempt}.jsonl').read_bytes().splitlines()]
-    require(chair.returncode == 0 and events and events[0]['type'] == 'thread.started' and events[-1]['type'] == 'turn.completed'
+
+    def serve():
+        for batch in ('start', 'retry'):
+            request = work / (batch + '.request')
+            if batch in batches or not request.exists():
+                continue
+            snapshot = read_request(request, publishing=True)
+            slots = json.loads(snapshot[0])
+            panel.check_slots(slots, seats)
+            require(slots and (set(slots) == set(seats) if batch == 'start'
+                              else 'start' in batches), 'invalid batch')
+            if batch == 'retry':
+                check_retry(batches['start'], slots)
+            requests[request.name] = snapshot
+            if batch not in cache:
+                cache[batch] = dispatch(slots, seats, messages,
+                                        lambda text, h: validate(text, h, sealed), dest, batch)
+            batches[batch] = cache[batch]
+            dest.publish(batch + '.ready', attempt, batch + '.reply', json.dumps(cache[batch]))
+
+    with dest.create(f'{attempt}.jsonl') as out, dest.create(f'{attempt}.err') as err:
+        code = session('workspace-write', work, prompt.encode(), out, err, CHAIR_SECONDS, serve)
+        events = read_events(out)
+    require(code == 0 and events and events[0]['type'] == 'thread.started' and events[-1]['type'] == 'turn.completed'
             and 'start' in batches, 'Chair failed or skipped dispatch')
     require(all(e['item']['type'] in ('agent_message', 'reasoning', 'command_execution',
                                       'file_change') for e in events if 'item' in e),
@@ -425,13 +586,18 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
         threads.extend(r['thread'] for r in results.values() if 'thread' in r)
     require(all(threads) and len(threads) == len(set(threads)), 'reused thread')
     retry = batches.get('retry', {})
-    check_retry(batches['start'], retry)
     notes = json.loads(receive(work / 'notes.json'))
     report = panel.render(seats, {**batches['start'], **retry}, notes)
     check_retry(retry, notes['unmeasured'])
     require(receive(work / 'chair.md') == report.encode(), 'altered roll-up')
     print(f"Verified slots {len(seats)}, retries {len(retry)}, UNMEASURED {len(notes['unmeasured'])}")
     return report
+
+
+def stop(number, _frame):
+    """Only note the signal. The wait loops see it, end their children and leave."""
+    global stopping
+    stopping = number
 
 
 def main():
@@ -444,6 +610,10 @@ def main():
     packet = json.load(sys.stdin)
     dest = Path(tempfile.mkdtemp(prefix='council-'))
     print('Private results directory', dest, flush=True)
+    # Children run in their own groups, so a terminal signal reaches only this process.
+    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        if signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, stop)
     action = blind if args.phase == 'blind' else run
     action(packet, HERE.parent, dest)
     return 0
@@ -452,5 +622,6 @@ def main():
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (ValueError, OSError) as error:
-        raise SystemExit(f'council: {error}') from None
+    except (Abort, ValueError, OSError) as error:
+        print(f'council: {error}', file=sys.stderr)
+        sys.exit(128 + stopping if stopping else 1)

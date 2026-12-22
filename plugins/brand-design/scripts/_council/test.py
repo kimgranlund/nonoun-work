@@ -1,20 +1,29 @@
 """Offline regression tests for the Codex council. Live model calls are replaced by a local stub."""
 
+from contextlib import nullcontext, redirect_stdout
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import uuid
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from council_codex import (blind, blind_messages, blind_rows, check_retry, command, dispatch,
-                                prepare, read_request, run, validate)
+from _council import panel as mailbox
+from council_codex import (Abort, Results, blind, blind_messages, blind_rows, check_retry, command,
+                           dispatch, prepare, read_request, run, validate)
+
+RUNNER = Path(__file__).resolve().parents[1] / "council_codex.py"
+EXCLUDES = ("sandbox_workspace_write.exclude_slash_tmp=true",
+            "sandbox_workspace_write.exclude_tmpdir_env_var=true")
 
 
 class Launch(unittest.TestCase):
@@ -26,6 +35,64 @@ class Launch(unittest.TestCase):
                 self.assertIn("--ignore-user-config", args)
                 self.assertEqual(args[args.index("--sandbox") + 1], sandbox)
                 self.assertIn(("--disable", "shell_snapshot"), list(zip(args, args[1:])))
+
+    def test_chair_sandbox_excludes_both_temporary_folders(self):
+        args = command("workspace-write")
+        for setting in EXCLUDES:
+            self.assertIn(("-c", setting), list(zip(args, args[1:])))
+
+
+class HostWrites(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.outside = self.root / "outside"
+        self.outside.mkdir()
+        (self.root / "results").mkdir()
+        self.results = Results(self.root / "results")
+
+    def test_existing_targets_are_refused(self):
+        keep = self.outside / "keep"
+        keep.write_text("mine")
+        self.results.folder("chair")
+        plants = dict(symlink=lambda p: p.symlink_to(keep), hardlink=lambda p: os.link(keep, p),
+                      dangling=lambda p: p.symlink_to(self.outside / "new"))
+        for name, plant in plants.items():
+            with self.subTest(plant=name):
+                plant(self.results.path / name)
+                plant(self.results.path / "chair" / name)
+                for act in (lambda: self.results.write(name, "host"),
+                            lambda: self.results.folder(name),
+                            lambda: self.results.write("chair/" + name, "host"),
+                            lambda: self.results.publish(name + ".ready", "chair", name, "host")):
+                    with self.assertRaises(Abort):
+                        act()
+        self.assertEqual(keep.read_text(), "mine")
+        self.assertEqual([p.name for p in self.outside.iterdir()], ["keep"])
+
+    def test_replaced_parent_folders_are_refused(self):
+        folder = self.results.folder("chair")
+        folder.rename(self.root / "moved")
+        folder.symlink_to(self.outside)
+        with self.assertRaises(Abort):
+            self.results.write("chair/roster.json", "host")
+        with self.assertRaises(Abort):
+            self.results.publish("start.ready", "chair", "start.reply", "host")
+        self.assertEqual(list(self.outside.iterdir()), [])
+        folder.unlink()
+        folder.mkdir()  # A real folder in its place is not the one the host made either.
+        with self.assertRaises(Abort):
+            self.results.write("chair/roster.json", "host")
+
+    def test_a_replaced_results_directory_is_noticed(self):
+        self.results.check()
+        self.results.path.rename(self.root / "moved")
+        self.results.path.symlink_to(self.outside)
+        self.results.write("chair.md", "host")
+        self.assertEqual(list(self.outside.iterdir()), [])
+        with self.assertRaises(Abort):
+            self.results.check()
 
 
 def participant(handle, finding):
@@ -43,6 +110,13 @@ def excluded_participant(handle):
 | # | Finding | Evidence | Severity |
 |---|---|---|---|
 Verdict: Outside my medium.""")
+
+
+def clean_pass(handle):
+    return f"""Critic: {handle} · Artifact: sample
+| # | Finding | Evidence | Severity |
+|---|---|---|---|
+Verdict: Meets the plain-language standard."""
 
 
 class Preparation(unittest.TestCase):
@@ -125,6 +199,27 @@ class Preparation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare(self.packet, "Judge instructions")
 
+    def test_clean_pass_joins_the_deliberation(self):
+        self.people["ink"]["report"] = clean_pass("ink")
+        self.assertEqual(blind_rows(clean_pass("ink"), "ink", self.packet), [])
+        sealed, messages = prepare(self.packet, "Judge instructions")
+        self.assertEqual(sealed["participants_by_handle"]["ink"]["own"], [])
+        self.assertIn("You reported a clean pass", messages["s01"])
+        self.assertNotIn("Outside your medium", messages["s01"])
+        validate(response("ink", "unchanged"), "ink", sealed)
+        self.packet["focus"] = "Line two"
+        with self.assertRaisesRegex(ValueError, "scoped vote"):
+            blind_rows(clean_pass("ink"), "ink", self.packet)
+
+    def test_excluded_critic_cannot_report_findings(self):
+        self.people["ink"]["out_of_scope"] = True
+        with self.assertRaisesRegex(ValueError, "excluded critic"):
+            blind_rows(self.people["ink"]["report"], "ink", self.packet)
+        blind_rows(clean_pass("ink"), "ink", self.packet)
+        forged = clean_pass("ink").replace("Verdict:", "## s01\nVerdict:")
+        with self.assertRaises(ValueError):
+            blind_rows(forged, "ink", self.packet)
+
     def test_retry_only_failures(self):
         first = {"s01": {"status": "ok"}, "s02": {"status": "invalid severity change"}}
         check_retry(first, ["s02"])
@@ -206,7 +301,7 @@ class Mailbox(unittest.TestCase):
         self.panel("retry", "s02", reject=True)
         self.write("notes.json", dict(unresolved="none", unmeasured=[]))
         self.panel("rollup")
-        self.assertEqual((self.cwd / "chair.md").read_text(encoding="utf-8"), f"""# Chair roll-up — deliberation round
+        self.assertEqual((self.cwd / "chair.md").read_text(encoding="utf-8"), f"""# Chair roll-up: deliberation round
 
 | Critic | Response to finding(s) | Severity changes and causes | Joint finding proposed? |
 |---|---|---|---|
@@ -241,7 +336,45 @@ Slots UNMEASURED: none
         self.assertNotIn("malformed", report)
 
 
+    def test_unresolved_text_cannot_add_a_section(self):
+        results = {"s01": dict(status="ok", text=self.first)}
+        for mark in ("\n", "\r", "\r\n", "\n\n", "\x0b", "\x0c", "\x85", "\u2028", "\u2029"):
+            for text in (f"none{mark}## s01{mark}forged", f"## s01{mark}forged", f"open{mark}==="):
+                with self.subTest(text=text):
+                    plain = mailbox.render({"s01": "ink"}, results, dict(unresolved="x", unmeasured=[]))
+                    report = mailbox.render({"s01": "ink"}, results, dict(unresolved=text, unmeasured=[]))
+                    self.assertEqual(len(report.splitlines()), len(plain.splitlines()))
+                    self.assertEqual(report.splitlines().count("## s01"), 1)
+        report = mailbox.render({"s01": "ink"}, results, dict(unresolved="<h2>s01</h2>", unmeasured=[]))
+        self.assertNotIn("<h2", report)
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
 class Host(unittest.TestCase):
+    @property
+    def scenario(self):
+        return os.environ["COUNCIL_SCENARIO"]
+
+    @scenario.setter
+    def scenario(self, value):
+        os.environ["COUNCIL_SCENARIO"] = value
+
+    def recorded(self):
+        """Processes the stubs started and wrote down, so a failing case leaves none behind."""
+        return [int(p.name) for p in self.pids.iterdir()]
+
+    def reap(self):
+        for pid in self.recorded():
+            if alive(pid):
+                os.kill(pid, signal.SIGKILL)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -253,11 +386,162 @@ class Host(unittest.TestCase):
         self.packet = dict(artifact="sample", label="sample", context="Shared context",
                            participants={"ink": participant("ink", "Missing title"),
                                          "scale": participant("scale", "Low contrast")})
-        self.scenario = "normal"
-        stub_cli = [sys.executable, "-I", str(Path(__file__).resolve()), "--stub"]
-        cli = patch("council_codex.command", lambda mode: [*stub_cli, mode, self.scenario])
-        cli.start()
-        self.addCleanup(cli.stop)
+        # A stub codex first on PATH, so every case runs the real command line.
+        self.pids, tools = self.root / "pids", self.root / "bin"
+        self.outside = self.root / "outside"
+        self.outside.write_text("mine")
+        for folder in (self.pids, tools, self.root / "tmp"):
+            folder.mkdir()
+        cli = tools / "codex"
+        cli.write_text(f'#!/bin/sh\nexec "{sys.executable}" -I "{Path(__file__).resolve()}" --stub "$@"\n')
+        cli.chmod(0o755)
+        env = patch.dict(os.environ, COUNCIL_SCENARIO="normal", COUNCIL_PIDS=str(self.pids),
+                         COUNCIL_OUTSIDE=str(self.outside),
+                         PATH=f"{tools}{os.pathsep}{os.environ['PATH']}")
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(self.reap)
+
+    def drop_reports(self):
+        for person in self.packet["participants"].values():
+            del person["report"]
+
+    def runner(self, phase, **env):
+        """Start the real command. Its private results stay inside this case's folder."""
+        return subprocess.Popen(
+            [sys.executable, "-I", str(RUNNER), phase], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, env=dict(os.environ, TMPDIR=str(self.root / "tmp"), **env),
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+
+    def refused_chair(self, scenario, calls=2):
+        """Both Chairs misbehave, so phase two ends UNMEASURED without a report."""
+        self.scenario = scenario
+        dest = self.root / scenario
+        dest.mkdir()
+        with patch("council_codex.dispatch", wraps=dispatch) as sent:
+            with self.assertRaisesRegex(ValueError, "phase two UNMEASURED"):
+                run(self.packet, self.root, dest)
+        self.assertEqual(sent.call_count, calls)
+        self.assertFalse((dest / "chair.md").exists())
+
+    def test_chair_cannot_redirect_a_host_write(self):
+        for scenario in ("plant-report", "plant-log", "plant-reply", "plant-manifest", "plant-second"):
+            with self.subTest(scenario=scenario):
+                self.scenario = scenario
+                dest = self.root / scenario
+                dest.mkdir()
+                with self.assertRaises(Abort):
+                    run(self.packet, self.root, dest)
+                self.assertEqual(self.outside.read_text(), "mine")
+
+    def test_chair_answers_are_checked_against_the_host_copy(self):
+        self.refused_chair("alter-reply")
+        self.refused_chair("link-notes")
+        self.refused_chair("link-report")
+
+    def test_host_matches_retries_and_unmeasured_slots(self):
+        self.refused_chair("retry-good-slot", calls=1)
+        self.refused_chair("skip-retry", calls=1)
+        self.refused_chair("hide-good-slot")
+
+    def test_untrusted_critic_turns_are_unmeasured(self):
+        self.drop_reports()
+        for scenario, status in (("tool-call", "unexpected tool call"), ("exit-code", "incomplete turn"),
+                                 ("cut-prompt", "ink: wrong blind report")):
+            with self.subTest(scenario=scenario):
+                self.scenario = scenario
+                dest = self.root / scenario
+                dest.mkdir()
+                blind(self.packet, self.root, dest)
+                attempts = json.loads((dest / "attempts.json").read_text())
+                self.assertEqual([a["s01"]["status"] for a in attempts.values()], [status] * 2)
+                self.assertEqual(json.loads((dest / "blind.json").read_text())["unmeasured"], ["ink", "scale"])
+
+    def test_reused_threads_are_refused(self):
+        self.scenario = "same-thread"
+        (self.root / "phase-two").mkdir()
+        with self.assertRaisesRegex(ValueError, "phase two UNMEASURED"):
+            run(self.packet, self.root, self.root / "phase-two")
+        self.drop_reports()
+        with self.assertRaisesRegex(ValueError, "reused thread"):
+            blind(self.packet, self.root, self.root)
+
+    def test_scoped_vote_takes_one_critic(self):
+        self.drop_reports()
+        self.packet["focus"] = "Read line two only"
+        with self.assertRaisesRegex(ValueError, "exactly one critic"):
+            blind_messages(self.packet, "Role")
+
+    def test_retry_waits_for_the_timed_out_group(self):
+        self.drop_reports()
+        self.scenario = "hang-once"
+        with patch("council_codex.CRITIC_SECONDS", 5):
+            blind(self.packet, self.root, self.root)
+        attempts = json.loads((self.root / "attempts.json").read_text())
+        self.assertEqual([r["status"] for r in attempts["start"].values()], ["timed out"] * 2)
+        self.assertEqual([r["status"] for r in attempts["retry"].values()], ["ok"] * 2)
+        self.assertEqual(len(self.recorded()), 6)
+        self.assertFalse((self.root / "overlap").exists(), "a retry started beside the old group")
+
+    def test_a_finished_critic_leaves_nothing_behind(self):
+        self.drop_reports()
+        self.scenario = "leave-child"
+        no_ps = patch("council_codex.subprocess.run", side_effect=FileNotFoundError("ps"))
+        for count, listing in ((2, nullcontext()), (4, no_ps)):
+            dest = self.root / str(count)
+            dest.mkdir()
+            with listing:
+                blind(self.packet, self.root, dest)
+            self.assertEqual(len(self.recorded()), count)
+            self.assertFalse([p for p in self.recorded() if alive(p)])
+
+    def test_signals_end_every_descendant(self):
+        deliberation = json.dumps(self.packet).encode()
+        self.drop_reports()
+        reviews = json.dumps(self.packet).encode()
+        self.scenario = "hang"
+        for phase, data, number, count in (("blind", reviews, signal.SIGTERM, 6),
+                                           ("blind", reviews, signal.SIGINT, 6),
+                                           ("deliberate", deliberation, signal.SIGTERM, 3)):
+            with self.subTest(phase=phase, number=number):
+                self.reap()
+                for old in self.pids.iterdir():
+                    old.unlink()
+                with self.runner(phase) as process:
+                    process.stdin.write(data)
+                    process.stdin.close()
+                    limit = time.monotonic() + 30
+                    while (len(self.recorded()) < count and process.poll() is None
+                           and time.monotonic() < limit):
+                        time.sleep(0.05)
+                    self.assertEqual(len(self.recorded()), count)
+                    process.send_signal(number)
+                    self.assertEqual(process.wait(timeout=30), 128 + number)
+                    self.assertFalse([p for p in self.recorded() if alive(p)])
+
+    def test_chair_that_never_reads_ends_at_the_deadline(self):
+        self.packet["context"] = "x" * 400_000  # Far more than a pipe holds.
+        self.scenario = "deaf"
+        start = time.monotonic()
+        with patch("council_codex.CHAIR_SECONDS", 1):
+            with self.assertRaisesRegex(ValueError, "phase two UNMEASURED"):
+                run(self.packet, self.root, self.root)
+        self.assertLess(time.monotonic() - start, 20)
+
+    def test_unavailable_runner_and_cut_packet_stop_before_a_round(self):
+        self.drop_reports()
+        packet = json.dumps(self.packet).encode()
+        empty = self.root / "empty"
+        empty.mkdir()
+        for data, env, reason in ((packet, dict(PATH=str(empty)), b"Codex CLI unavailable"),
+                                  (packet[:-40], {}, b"council: ")):
+            with self.subTest(reason=reason):
+                process = self.runner("blind", **env)
+                out, err = process.communicate(data, timeout=30)
+                self.assertEqual(process.returncode, 1)
+                self.assertIn(reason, err)
+                self.assertEqual(out, b"")
+                self.assertEqual(list((self.root / "tmp").iterdir()), [])
 
     def test_large_blind_exchange(self):
         self.packet["context"] = "UTF-8 sample • " * 6000
@@ -342,7 +626,7 @@ class Host(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(valid.replace("audio", "ink"), "ink", sealed)
         for bad in ("", "Abstention:   ", "Abstention: none", "Abstention: <medium mismatch>",
-                    "Abstention: —", "Unrelated text", reason + "\n" + reason,
+                    "Abstention: \u2014", "Unrelated text", reason + "\n" + reason,
                     "Abstention: Verdict: approve", reason + " Joint finding proposed: remove title",
                     reason + "\n| F001 | defend | line 2 | unchanged |",
                     reason + "\nVerdict: approve"):
@@ -449,26 +733,85 @@ def abstention(reason):
 Joint finding proposed: none"""
 
 
-def stub(mode, scenario):
+def hang(depth=2):
+    """Wait with one child in this group and one in its own, as Codex starts its shell commands."""
+    pids = Path(os.environ["COUNCIL_PIDS"])
+    for own_group in (False, True)[:depth]:
+        child = subprocess.Popen(["sleep", "45"], start_new_session=own_group,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        (pids / str(child.pid)).touch()
+    if depth == 2:
+        (pids / str(os.getpid())).touch()
+        time.sleep(45)
+        sys.exit(1)
+
+
+def plant(target):
+    Path(target).unlink() if os.path.lexists(target) else None
+    Path(target).symlink_to(os.environ["COUNCIL_OUTSIDE"])
+
+
+def stub(args):
+    scenario = os.environ["COUNCIL_SCENARIO"]
+    mode = args[args.index("--sandbox") + 1]
+    if mode == "workspace-write" and not set(EXCLUDES) <= set(args):
+        raise ValueError("the Chair could write to the temporary folders")
+    if scenario == "deaf":
+        (Path(os.environ["COUNCIL_PIDS"]) / str(os.getpid())).touch()
+        time.sleep(45)
+
     def panel(*args):
-        subprocess.run([sys.executable, "panel.py", *args], check=True, stdout=subprocess.DEVNULL)
+        if scenario == "normal":  # One case runs the copied file. The rest save the start-up time.
+            subprocess.run([sys.executable, "panel.py", *args], check=True, stdout=subprocess.DEVNULL)
+            return
+        with patch.object(sys, "argv", ["panel.py", *args]), redirect_stdout(io.StringIO()):
+            mailbox.main()
 
     data = sys.stdin.buffer.read()
     prompt = data.decode()
-    print(json.dumps(dict(type="thread.started", thread_id=str(uuid.uuid4()))))
+    thread = "one" if scenario == "same-thread" else str(uuid.uuid4())
+    print(json.dumps(dict(type="thread.started", thread_id=thread)))
+    if scenario == "hang":
+        hang()
     if mode == "workspace-write":
+        if scenario == "plant-reply":
+            plant("start.reply")
+            panel("start")
+            time.sleep(45)  # The host ends this Chair when it finds the link.
+        elif scenario == "plant-manifest":
+            plant("../manifest.json")
+        elif scenario == "plant-second":
+            plant("../replacement")
+            sys.exit(1)
         panel("start")
         panel("collect")
-        retry = "s03" if scenario.endswith("-reason") else "s02"
+        if scenario == "plant-log":
+            plant("../retry-s02.jsonl")
+        elif scenario == "plant-report":
+            plant("../chair.md")
+        elif scenario == "skip-retry":
+            Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=["s02"])))
+            panel("rollup")
+            print(json.dumps(dict(type="turn.completed")))
+            return
+        retry = "s03" if scenario.endswith("-reason") else "s01" if scenario == "retry-good-slot" else "s02"
         panel("retry", retry)
         panel("collect", "retry")
         missing = [] if scenario == "recover-reason" else [retry]
+        if scenario == "hide-good-slot":
+            missing.append("s01")
         Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=missing)))
         panel("rollup")
         if scenario == "alter-both" or (scenario == "alter-first" and Path.cwd().name == "chair"):
             Path("chair.md").write_text("tampered")
         start = Path("start.request")
-        if scenario == "mutate-start":
+        if scenario == "alter-reply":
+            Path("start.reply").write_text(Path("start.reply").read_text().replace("defend", "ideate"))
+        elif scenario in ("link-notes", "link-report"):
+            real = Path("notes.json" if scenario == "link-notes" else "chair.md")
+            real.rename("original")
+            real.symlink_to("original")
+        elif scenario == "mutate-start":
             start.write_text('["unknown"]')
         elif scenario == "restore-start":
             original = start.read_bytes()
@@ -496,6 +839,22 @@ def stub(mode, scenario):
         if "Blind phase only" in prompt:
             handle = "ink" if "Private lens for ink" in prompt else "scale"
             text = participant(handle, hashlib.sha256(data).hexdigest())["report"]
+            if scenario == "hang-once":
+                pids = Path(os.environ["COUNCIL_PIDS"])
+                first = pids.parent / (handle + "-ran")
+                if not first.exists():
+                    first.touch()
+                    hang()
+                if any(alive(int(p.name)) for p in pids.iterdir()):
+                    (pids.parent / "overlap").touch()
+            elif scenario == "leave-child":
+                hang(depth=1)
+            elif scenario == "tool-call":
+                print(json.dumps(dict(type="item.completed", item=dict(type="command_execution"))))
+            elif scenario == "cut-prompt":
+                # The reply format is the last thing in the prompt, so a cut one never shows it.
+                if "Begin with Critic:" not in prompt[:len(prompt) // 2]:
+                    text = "Which artifact should I review?"
         elif scenario.endswith("-reason"):
             if "Private lens for audio" in prompt:
                 marker = Path(os.environ["AUDIO_ATTEMPT"])
@@ -512,10 +871,26 @@ def stub(mode, scenario):
             text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged", own)
         print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text=text))))
     print(json.dumps(dict(type="turn.completed")))
+    if scenario == "exit-code" and mode == "read-only":
+        sys.exit(3)
+
+
+def run_all(shards=4):
+    """Run the cases in a few processes, since most of their time is waiting for a stub."""
+    classes = [c for c in globals().values() if isinstance(c, type) and issubclass(c, unittest.TestCase)]
+    names = [f"{c.__name__}.{n}" for c in classes for n in unittest.defaultTestLoader.getTestCaseNames(c)]
+    parts = [subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), *names[i::shards]],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for i in range(shards)]
+    outputs = [part.communicate()[0].decode() for part in parts]
+    failed = [text for part, text in zip(parts, outputs) if part.returncode]
+    print("\n".join(failed) if failed else f"PASS: {len(names)} cases")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--stub"]:
-        stub(sys.argv[2], sys.argv[3])
-    else:
+        stub(sys.argv[2:])
+    elif len(sys.argv) > 1:
         unittest.main()
+    else:
+        sys.exit(run_all())

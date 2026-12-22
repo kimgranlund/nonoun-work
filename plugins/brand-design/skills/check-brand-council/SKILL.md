@@ -210,7 +210,7 @@ single-context mode before dispatch if isolated CLI sessions are unavailable.
 
 **Full** (Claude Code / Cowork) — the whole procedure above: phase 1's `Agent`-tool fan-out to
 `brand-judge`, and — on `--deliberate` — phase 2's dispatch to `council-chair-agent`, which itself
-fans `brand-judge` back out for the deliberation round. **Project single-context** — no isolated
+fans `brand-judge` back out for the deliberation round. **Project single-context**: no isolated
 transport available: both phases run as **sequential persona simulation** (`council-rules`'
 `references/two-phase-model.md`) — the model embodies each critic in turn, in-context, never
 letting an earlier persona's read leak into a later one's. On `--deliberate` at this rung, the

@@ -20,10 +20,42 @@ snapshots for each critic and Chair session because concurrent ephemeral session
 The flag applies only to these calls. The CLI ignores user config for these sessions.
 Check that this is appropriate for the account and its required controls. Each critic
 starts in a fresh empty directory. Read-only permits reads. The runner rejects observed
-critic tool events. Only the Chair needs `workspace-write` in a disposable directory.
+critic tool events. Only the Chair needs `workspace-write`. It can write in its own disposable
+work folder and nowhere else: the call sets `sandbox_workspace_write.exclude_slash_tmp=true`
+and `sandbox_workspace_write.exclude_tmpdir_env_var=true`. On macOS a sandboxed `python3` may
+print a harmless `xcrun_db` cache warning for that reason.
 The mailbox needs hard links, atomic renames and POSIX inode change times with enough
 precision to distinguish writes within a round. If these prerequisites are unavailable,
 select the skill's disclosed Project mode before dispatch. Never downgrade after a failure.
+
+### Probe the return channel first
+
+Before you choose this route on a host, run one small real round and see that replies come
+back. It uses model calls. Skip it only when a round already worked in this environment.
+
+1. Pipe the packet from "Try the input format offline" into `blind`.
+2. Check `attempts.json`: both slots are `ok`, and each has its own `thread` ID.
+3. Check `blind.json`: it holds one report per handle and `unmeasured` is empty.
+4. For `--deliberate`, pipe that `blind.json` into `deliberate`. Check that the run prints
+   `Verified` and that `chair.md` holds both critics' replies. This proves the path from the
+   parent to the Chair to the critics and back. If the probe has no findings, `deliberate`
+   stops because there is nothing to discuss, and the Chair path stays unproven.
+
+If a check fails, use Project mode and say so. A small probe does not show that a large
+prompt fits.
+
+### When the runner is unavailable or a prompt is cut
+
+- No `codex` on `PATH`: the runner prints `council: Codex CLI unavailable` and exits 1 before
+  any session starts. Choose Project mode and disclose it.
+- Codex starts but cannot run, for example signed out or refused by the host: every slot ends
+  UNMEASURED after its one retry. Report that. Do not fill the gap with simulated critics.
+- A packet cut on its way to the runner is not valid JSON. The runner exits 1 and starts nothing.
+- A prompt goes to each session as a complete file, and `sha256` in `attempts.json` covers
+  those bytes. The runner cannot see how much of it the model used. The reply format is the last
+  thing in the prompt, so a critic that lost the end returns the wrong format. That and any turn
+  that does not complete get one retry, then UNMEASURED. A cut in the middle can pass unnoticed:
+  for a large packet, check that the evidence cites late parts of it.
 
 ## Blind inputs
 
@@ -52,7 +84,13 @@ python3 -I "$BRAND_DESIGN/scripts/council_codex.py" blind < "$INPUT"
 Read `blind.json` after success. It retains the original inputs, adds each accepted
 participant's verbatim `report` and lists failed handles under `unmeasured`. Check
 `attempts.json` for statuses, thread IDs and hashes of the bytes sent to stdin.
-A malformed or missing return gets one fresh retry with the same input.
+A malformed or missing return gets one fresh retry with the same input. An empty table with a
+verdict from an in-scope critic is a clean pass and counts as a valid report.
+
+A critic has 240 seconds and a Chair 900. At the limit, and on SIGTERM, SIGINT or SIGHUP, the
+runner ends the session with all its child processes, and a retry starts only after that. It
+cannot find a process that left its session's group and whose parent has already exited, and
+it cannot clean up after SIGKILL.
 
 Apply phase 1 steps 4–8 of the [procedure](../SKILL.md). Preserve all UNMEASURED slots.
 Keep `out_of_scope` reports visible as abstentions. They cannot supply quorum or vote.
@@ -89,7 +127,10 @@ the request files against the ones it accepted for dispatch. An added, missing, 
 or edited request invalidates that attempt. The host checks inode change time as well
 as contents to catch edits followed by restoration of the bytes and modification time.
 The host reconstructs the report from the original replies and checks byte equality.
-A second malformed Chair return leaves phase two
+The host writes only new files in the results directory. If a path it must write already
+exists, or a file it wrote was replaced, for example by a symlink, the whole run stops without a
+report. Line breaks and tags in the Chair's `unresolved` text are escaped, so it cannot add a
+section. A second malformed Chair return leaves phase two
 UNMEASURED. Preserve the blind results and disclose the failure. Keep unconfirmed joint
 proposals separate. Apply step 11 and Output in the procedure, including unresolved
 challenges, ownership and causes for changed ratings. The Chair never votes.
