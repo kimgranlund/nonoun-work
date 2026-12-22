@@ -73,6 +73,10 @@ Run commands from the repository root. Select checks for the affected behavior; 
 Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.
 If a required check cannot run, report it as unverified and explain the limitation. Do not silently substitute offline fixtures for live host validation.
 
+## Changelog entries
+
+A change that users notice adds one entry file, so two lanes never edit the same changelog: `python3 plugins/sdlc/scripts/changelog.py add T-NNNN --group Fixed "<text> (T-NNNN)"` writes `changelog.d/T-NNNN.md`. Add `--changelog plugins/<name>/CHANGELOG.md` for a plugin with its own changelog. `changelog.py check` checks and lists the pending entries, and [the release](release.md) joins them. An entry already under Unreleased stays valid.
+
 ## Completion
 
 Summarize the change, checks actually run, and remaining limitations. Update affected guidance, not every document that mentions the subsystem.

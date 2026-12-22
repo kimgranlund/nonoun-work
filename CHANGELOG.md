@@ -1,6 +1,6 @@
 # Changelog
 
-SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form. Each entry is built from the `T-NNNN:` commit subjects since the previous tag (`git log --format=%s <last tag>..HEAD`); the dated release report in `docs/reports/` holds the upgrade notes and the verification record. Releases before 0.23.0 are recorded only in those reports. The context plugin (formerly Progressive Context) is versioned separately in [plugins/context/CHANGELOG.md](plugins/context/CHANGELOG.md).
+SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form. An entry starts as a file in `changelog.d/` and joins its version at the release (`plugins/sdlc/scripts/changelog.py`); the dated release report in `docs/reports/` holds the upgrade notes and the verification record. Releases before 0.23.0 are recorded only in those reports. The context plugin (formerly Progressive Context) is versioned separately in [plugins/context/CHANGELOG.md](plugins/context/CHANGELOG.md).
 
 ## [Unreleased]
 
@@ -15,6 +15,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 - `brand-design`: a council counts each blind reply as findings, a clean pass, an abstention or a failure, and only a failure is retried; a critic can now abstain in the blind round. A joint finding carries two names only when both critics named the same two claim ids and the moderator confirms that their conclusions agree. `scripts/council_check.py` applies both rules in Claude Code and Codex (T-1263, #619).
 - `brand-design`: in Codex, `scripts/council_codex.py` runs the brand council as isolated Codex sessions: blind reviews, scoped votes and a Chair-led deliberation. The Chair can write only in its own work folder, a replaced host file stops the run, and a timeout or signal ends every child process (T-1261, #615).
 - `brand-design`: `make-council` sets up a project council for Claude Code, Codex or both: one council in the project and thin entries per host that point to it. `roster_check.py <council> --hosts claude,codex` judges each host alone and names the broken one. The project-local instructions no longer map the critic shell in the roster, which the check rejects (T-1264, #620).
+- `sdlc`: changes no longer meet in `CHANGELOG.md`. With `changelog: fragments` in `.sdlc/config`, `changelog.py add` writes each entry to its own `changelog.d/<ticket>.md`, `check` lists the pending ones and fails on a file a release left behind, and `join` puts them in the version's section. Without the line nothing changes; this repository uses it from now on (T-1272, #636).
 
 ### Fixed
 
