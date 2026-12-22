@@ -3,11 +3,14 @@ id: T-1284
 issue: 653
 title: "design: hide the Compare copy of every hidden control, not only a dropdown"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-22
+claimed_by: nonoun-author 2026-12-22
+branch: lane/T-1284-t1284
+worktree: ../nonoun-work.wt/T-1284-t1284
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 

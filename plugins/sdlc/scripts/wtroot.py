@@ -4,6 +4,7 @@
 Usage: wtroot.py main [--cwd D]                          print the main checkout of the repository holding D
        wtroot.py root [--cwd D]                          print the worktree root (see Root)
        wtroot.py legacy [--cwd D]                        print each legacy root, one per line (none for a bare clone)
+       wtroot.py dest REL [--runner] [--cwd D]           print where a legacy tree at REL belongs (see Destinations); . is the root
        wtroot.py scratch NAME [--cwd D]                  print (and create, with no marker) the scratch dir for NAME
        wtroot.py evidence TICKET [--cwd D]               print (and create) the evidence dir for TICKET
        wtroot.py mark DIR --pid N [--role R] [--ticket T] [--running F]
@@ -30,6 +31,13 @@ Legacy roots, still read and moved only by an explicit migrate-worktrees.sh --ap
 to T-1254). Nothing moves on upgrade. RESERVED names the folders under the root that are not lanes: tmp, fanout, host,
 finish, logs. A worktree Claude Code makes for itself
 under .claude/worktrees/ (Agent isolation: worktree, claude --worktree, EnterWorktree) is host-owned, not a root.
+
+Destinations (T-1279). A lane belongs under lanes_root(): a `lanes_root:` line of .sdlc/config, else root(), the folder
+lanes.py probe and open use. A role's throwaway tree belongs under root(), where run.sh, the reaper and the sweep look.
+destination(rel, cwd, runner) keeps the path relative to the legacy root. path_blocked(path, cwd) says why nothing may
+be made at path, reading only: a file or a folder this user cannot write in the way, or a symlink that sends it
+elsewhere. Followed are a link in a folder this user cannot write (/tmp and /var on macOS) and, outside the project's
+parent folder, a link that leads to that folder or that a configured root goes through. Any other link is refused.
 
 Host-owned. host_owned(path) names the host of a tree the host made for itself: Codex for ~/.codex/worktrees/* and
 $CODEX_HOME/worktrees/*, Claude Code for .claude/worktrees/agent-*. lanes.py sweep prints `kept <lane>: host-owned (<host>)` for one and never closes
@@ -491,6 +499,36 @@ def lanes_root(cwd='.'):
     return Path(os.path.normpath(os.path.join(top, conf))) if conf else root(cwd)
 
 
+def destination(rel, cwd='.', runner=False):
+    """Where the legacy tree at rel, relative to its legacy root, belongs (T-1279): under root() for a role's tree
+    (runner), else under lanes_root(). None outside a repository."""
+    home = root(cwd) if runner else lanes_root(cwd)  # LANES-ROOT
+    return home and Path(home, rel)
+
+
+def path_blocked(path, cwd='.'):
+    """Why no folder may be made at path, or None (T-1279; the docstring's Destinations). Reads only."""
+    path = Path(os.path.abspath(str(path)))
+
+    def followed(p):
+        if not os.access(p.parent, os.W_OK):  # SYSTEM-LINK
+            return True
+        near = os.path.realpath(bare_parent(cwd) or os.path.dirname(main_top(cwd) or os.path.abspath(str(cwd))))
+        if _under(p.parent, near):  # NEAR-LINK
+            return False
+        return _under(near, p) or any(r and (r == p or p in r.parents) for r in (lanes_root(cwd), root(cwd)))  # OWN-LINK
+    last = Path(path.anchor)
+    for p in [*reversed(path.parents), path]:
+        if not os.path.lexists(p):
+            break
+        if p.is_symlink() and not followed(p):  # REDIRECT
+            return f'{p} is a symlink to {os.path.realpath(p)}: name the real path instead'
+        if not p.is_dir():
+            return f'{p} is not a directory'
+        last = p
+    return None if os.access(last, os.W_OK | os.X_OK) else f'{last} is not writable'
+
+
 def host_dirs(cwd='.'):
     """Where host records live, as lanes.host_dirs reads them: <lanes root>/host (lanes_root), then the legacy roots'."""
     return [Path(r, 'host') for r in dict.fromkeys([lanes_root(cwd)] + legacy_roots(cwd)) if r]
@@ -894,6 +932,38 @@ def selftest():
         (repo / '.sdlc' / 'config').write_text('worktree_root: ../trees\nlanes_root: ../lanes-x\n', encoding='utf-8')
         expect('a relative worktree_root: and lanes_root: resolve against the primary checkout, from a linked tree too',
                root(lane) == base / 'trees' and lanes_root(lane) == base / 'lanes-x')
+        for conf, want, tmp_want in (('lanes_root: ../special\n', 'special', 'repo.wt'), ('worktree_root: ../trees\n', 'trees', 'trees'),
+                                     ('worktree_root: ../trees\nlanes_root: ../special\n', 'special', 'trees'), ('', 'repo.wt', 'repo.wt')):
+            (repo / '.sdlc' / 'config').write_text(conf, encoding='utf-8')
+            cli = subprocess.run([sys.executable, os.path.abspath(__file__), 'dest', 'inner/picker', '--cwd', str(lane)],
+                                 capture_output=True, text=True).stdout.strip()
+            expect('destination: with %r a lane keeps inner/picker under %s, a role tree goes under %s (T-1279)' % (conf, want, tmp_want),
+                   str(destination('inner/picker', lane)) == cli == str(base / want / 'inner' / 'picker')
+                   and destination('tmp/a/w', lane, True) == base / tmp_want / 'tmp' / 'a' / 'w')
+        expect('destination: a bare clone keeps <bare parent>/lanes', destination('.', kit / '.bare') == kit / 'lanes')
+
+        # T-1279: which links on the way to a new folder are followed. The project sits in near/, everything else is away
+        near, away, far = base / 'pb' / 'near', base / 'pb' / 'away', base / 'pb' / 'far'
+        proj = near / 'repo'
+        for d in (proj / '.sdlc', near / 'real', away / 'sys', far):
+            d.mkdir(parents=True)
+        g(proj, 'init', '-q', '-b', 'main')
+        (near / 'file').write_text('x')
+        for link, to in ((near / 'in', far), (near / 'up', near), (away / 'user', far), (away / 'alias', near), (away / 'sys' / 'os', far),
+                         (away / 'conf', far), (far / 'inner', near / 'real')):
+            os.symlink(str(to), str(link))
+        (away / 'sys').chmod(0o555)
+        (proj / '.sdlc' / 'config').write_text('worktree_root: %s\n' % (away / 'conf' / 'wt'), encoding='utf-8')
+        for path, tell in ((near / 'real' / 'new' / 'x', None), (near / 'in' / 'x', 'is a symlink to %s' % far), (near / 'up' / 'x', 'is a symlink'),
+                           (away / 'user' / 'x', 'is a symlink'), (away / 'alias' / 'real' / 'x', None), (away / 'alias' / 'in' / 'x', 'is a symlink'),
+                           (away / 'conf' / 'wt' / 'x', None), (away / 'conf' / 'inner' / 'x', 'is a symlink'), (near / 'file' / 'x', 'is not a directory')):
+            why = path_blocked(path, proj)
+            expect('path_blocked: %s is %s (T-1279)' % (path.relative_to(base / 'pb'), 'refused, it %s' % tell.split(' /')[0] if tell else 'allowed'),
+                   (tell in (why or '')) if tell else why is None)
+        if not os.access(away / 'sys', os.W_OK):  # root writes everywhere
+            expect('path_blocked: a link in a folder this user cannot write is followed, a new folder there is refused (T-1279)',
+                   path_blocked(away / 'sys' / 'os' / 'x', proj) is None and 'is not writable' in (path_blocked(away / 'sys' / 'x', proj) or ''))
+        (away / 'sys').chmod(0o755)
         (repo / '.sdlc' / 'config').unlink()
 
         tmp = base / 'tmpparent'
@@ -939,9 +1009,13 @@ def selftest():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='wtroot.py', description=__doc__.split('\n')[0])
-    sub = ap.add_subparsers(dest='cmd', metavar='{main,root,legacy,scratch,evidence,mark,sweep,reap,owner,selftest,owner-selftest}')
+    sub = ap.add_subparsers(dest='cmd', metavar='{main,root,legacy,dest,scratch,evidence,mark,sweep,reap,owner,selftest,owner-selftest}')
     for n in ('main', 'root', 'legacy'):
         sub.add_parser(n).add_argument('--cwd', default='.')
+    p = sub.add_parser('dest')
+    p.add_argument('rel')
+    p.add_argument('--runner', action='store_true')
+    p.add_argument('--cwd', default='.')
     p = sub.add_parser('scratch')
     p.add_argument('name')
     p.add_argument('--cwd', default='.')
@@ -982,6 +1056,10 @@ def main(argv=None):
         return 0 if top else 1
     if a.cmd == 'root':
         r = root(a.cwd)
+        print(r or '')
+        return 0 if r else 1
+    if a.cmd == 'dest':
+        r = destination(a.rel, a.cwd, a.runner)
         print(r or '')
         return 0 if r else 1
     if a.cmd == 'legacy':

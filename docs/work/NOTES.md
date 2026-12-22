@@ -1926,3 +1926,17 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/wtroot.py:304 the locked and edited reasons inside `scratch_block` and the ownerless-marker rule have no removed-once proof of their own; with them off, the unforced `git worktree remove` in `_collect` still refuses a locked or edited tree.
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh refused the brief's throwaway prefix `tmp:1278-verifier-L3` and allows only `../nonoun-work.worktrees/tmp`. No worktree was made; the base scripts were exported with `git archive d5ac4b21 plugins/sdlc` into the scratch dir instead. The hook's prefix and the dispatch brief's prefix disagree.
 - note: not run here: `check.sh --changed` (the builder reports 1297 s, over the 600 s foreground cap), the full lanes shard 1/4 (only the 11 T-1278 and LAST-CHECK mutants of it ran, plus 4 verifier-made ones), and the `dispatch.py` and `fanout.py` selftest shards. Those rest on the builder's report.
+
+## T-1285: brand-design: say when the Codex Chair logged a warning, apart from the verified result (2026-12-22)
+
+- note: plugins/brand-design/scripts/council_codex.py:514 the violation count matches the log target `codex_sandboxing::violation` from the ticket; no live Codex run checked it, as the ticket's constraints require.
+- note: the block-stray-worktree hook refused the throwaway worktree prefix named in the brief (it expects `nonoun-work.worktrees/tmp`), so the negative controls ran in a scratch copy of the plugin instead of a worktree.
+
+## T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22)
+
+- decide: plugins/sdlc/scripts/lanes.py:2758 a configured `lanes_root:` or `worktree_root:` that is itself a symlink beside the project is now refused by probe, open and migration (`root_blocked` asks `wtroot.path_blocked`); the base refused only the default root's own symlink. No record documented that layout, so criterion 2 holds, but a project that relies on such a link stops until it names the real path.
+- note: plugins/sdlc/scripts/migrate-worktrees.sh:15 an unmarked run.sh `<role>-<pid>` tree under a legacy root no longer moves (the base moved it on its folder name); only a whole, dead `.owner.json` counts, and the tree is left to `reap-tmp-worktrees.sh`.
+- decide: plugins/sdlc/scripts/migrate-worktrees.sh:500 the migration selftest took 7 min 24 s of wall clock here (114 s user, 160 s system) and lanes shard 3/4 took 9 min 20 s, with four selftests running at once on a busy host. The builder reports 77 s growing to about 140 s for the migration selftest alone; no timing alone was measured here.
+- note: plugins/sdlc/scripts/lanes.py:8039 shard 1/4 (all mutants) and shard 2/4 were not run, no criterion names them; only the 13 T-1279 mutants were replayed, all red.
+- note: plugins/sdlc/scripts/check.sh:154 the builder's `check.sh --changed` run was red in two jobs (shellcheck, dispatch-1). shellcheck is green here; the dispatch-1 timing case was not rechecked, no criterion names it and the diff touches no dispatch file.
+- decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh:1 the hook refused the brief's throwaway prefix `nonoun-work.wt/tmp/1279-verifier-L3` and names `nonoun-work.worktrees/tmp` as `$SDLC_TMP_WORKTREES`, so no throwaway worktree was made; the base behavior was observed from `git archive` of the Base sha's scripts in the scratch dir.
