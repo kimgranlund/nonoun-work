@@ -22,7 +22,7 @@ declares sdlc:hybrid or sdlc:live, an unknown mode is refused before any write) 
 either settings file already names an agent (then --mode did not apply, and stderr says so); other keys and malformed JSON are left untouched, and under
 SDLC_BACKEND=codex it writes no settings and says so on stderr. In a typed repo the root block's Work records section
 follows the session mode (T-1183): the agent a settings file names (sdlc:live or sdlc:hybrid; any other agent, or none,
-gives factory), else --mode with --init outside Codex; factory keeps the template 5 block byte for byte. In a new repo (tickets.new_repo) with no
+gives factory), else --mode with --init outside Codex; factory keeps the template 6 block byte for byte. In a new repo (tickets.new_repo) with no
 .sdlc/config, setup --init creates it as `work_root: docs/tickets`, and the blocks name docs/tickets/ (T-0857);
 an existing .sdlc/config is never changed.
 setup --dry-run prints a unified diff of every change on stdout and nothing else, and writes
@@ -466,7 +466,7 @@ def resolve_entries(root, check_import=True, check_links=True, contracts=True):
 # repo renders: the root block linking docs/CONTEXT.md and the CONTEXT.md shapes. A later change bumps only its set.
 TEMPLATE_VERSION = 1
 CONTRACT_VERSION = 2
-TYPED_VERSION = 5  # T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block; T-1183 adds live and hybrid Work records at v5 (ROOT_MODE_TEMPLATES)
+TYPED_VERSION = 6  # T-1254: v6 puts lanes in <repo>.wt/ and adds the probe rule; T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block; T-1183 adds live and hybrid Work records at v5 (ROOT_MODE_TEMPLATES)
 
 TEMPLATE_START = '<!-- sdlc:managed:start v<N> sha256:<H> -->'
 START_MARKER = '<!-- sdlc:managed:start v%d sha256:%s -->'
@@ -499,7 +499,7 @@ Managed by SDLC onboard, template <N>.
 `.sdlc/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`); run records live in the git-ignored `.sdlc/runtime/tasks/<folder>/`, and a closed ticket keeps only its `handoff.md` with its `## Outcome`.
 
 - Pick the lane first with `steps.py lane <task dir>` (in the plugin's `scripts/` folder): `solo` is the default for ticket levels L1 and L2, `/sdlc:fix` runs only when asked or when the lane script prints `fix`, and the full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
-- Worktrees: lanes live in `../<repo>.worktrees/` (`wtroot.py root`, in the plugin's `scripts/` folder). Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
+- Worktrees: lanes live in `../<repo>.wt/` (`wtroot.py root`, in the plugin's `scripts/` folder). Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
 - Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done (the Lanes section of the plugin's `AGENTS.md`).
 - Handoff files follow the `sdlc:handoff-format` skill.
 - Tickets are created, closed, and archived through the `sdlc:ticket` skill.
@@ -746,7 +746,9 @@ These rules cover the main session's chat with the user only, never role reports
 <!-- sdlc:talk:end -->
 """
 TALK_BLOCK = TALK_SECTION[TALK_SECTION.index('<!-- sdlc:talk:start -->'):]
-ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE.replace('The `.sdlc/CONTEXT.md` Folder layout',
+PROBE_RULE = ('Before making a branch or worktree run `lanes.py probe <name>`: stay in a checkout the host made, reuse only a lane of '
+              'the same task and owner, and report a blocker instead of choosing another folder. ')  # T-1254, typed set only
+ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE.replace('Lane open, the solo', PROBE_RULE + 'Lane open, the solo').replace('The `.sdlc/CONTEXT.md` Folder layout',
                                                      'The `.sdlc/INSTRUCTIONS.md` Folder layout')
                        .replace('Managed by SDLC onboard, template <N>.\n',
                                 'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n')
@@ -812,7 +814,7 @@ Model = collections.namedtuple('Model',
                                'name topics homes loose readme nested roadmap notes archive tickets lanes work_home '
                                'contracts declared kept typed mode',
                                defaults=((), '.sdlc/roadmap.md', '.sdlc/notes.md', '.sdlc/archive/', '.sdlc/',
-                                         '../<repo>.worktrees/', 'work/', frozenset(), False, frozenset(), False,
+                                         '../<repo>.wt/', 'work/', frozenset(), False, frozenset(), False,
                                          'factory'))
 Model.__doc__ = ('name: repository folder name. topics: list of Topic with one or more documents. '
                  'homes: list of Home that exist. loose: documents directly in docs/. '
@@ -925,7 +927,7 @@ def render_templates(model):
                                 t.block.replace('<N>', n).replace('.sdlc/roadmap.md', model.roadmap)
                                 .replace('.sdlc/notes.md', model.notes).replace('.sdlc/archive/', model.archive)
                                 .replace('`.sdlc/` holds', '`%s` holds' % (model.tickets or '.sdlc/'))
-                                .replace('`../<repo>.worktrees/`', '`%s`' % model.lanes),
+                                .replace('`../<repo>.wt/`', '`%s`' % model.lanes),
                                 t.after, rv)
     if model.tickets is None:
         out['AGENTS.md'] = out['AGENTS.md']._replace(block=''.join(
@@ -1105,7 +1107,7 @@ def _sdlc_paths(root, config_text=None):
 
 
 def _lane_root(root):
-    """The lane root as the block names it, from wtroot.root(): `../<repo>.worktrees/` for the default sibling
+    """The lane root as the block names it, from wtroot.root(): `../<repo>.wt/` for the default sibling
     root, `<bare parent>/<path>/` in a bare clone, else the path relative to the main checkout."""
     import pathlib
     import wtroot
@@ -1116,7 +1118,7 @@ def _lane_root(root):
         return '<bare parent>/' + rel(lanes, bare)
     top = wtroot.main_top(root)
     if lanes is None or top is None or lanes == wtroot.default_root(top):
-        return '../<repo>.worktrees/'
+        return '../<repo>.wt/'
     return rel(lanes, top)
 
 
@@ -3654,8 +3656,15 @@ LEGACY_DOCS = dict(RICH_DOCS, **NESTED_DOCS)
 
 
 def _managed_bytes(root):
-    """sha256 prefix per entry file, docs/layout.md and .sdlc/config in the fixture."""
-    return dict((p, hashlib.sha256(v).hexdigest()[:16]) for p, v in _snapshot(root).items()
+    """sha256 prefix per entry file, docs/layout.md and .sdlc/config in the fixture. The lane root in the root block is
+    not frozen: it is what wtroot.root() says (T-0607), .wt/ since T-1254, so it is read back as 1.0.21 wrote it."""
+    def old_root(p, v):
+        now, then = b'`' + DEFAULT_LANES.encode() + b'`', b'`../<repo>.worktrees/`'
+        if p != 'AGENTS.md' or now not in v:
+            return v
+        before, block, after = _parts(v.decode('utf-8'), p)
+        return (before + _region(block.version, block.text.replace(now.decode(), then.decode())) + after).encode('utf-8')
+    return dict((p, hashlib.sha256(old_root(p, v)).hexdigest()[:16]) for p, v in _snapshot(root).items()
                 if v is not None and (p.rsplit('/', 1)[-1] in ('AGENTS.md', 'CLAUDE.md', CONTRACT)
                                       or p in (LAYOUT_PATH, SDLC_CONFIG_PATH)))
 
@@ -4495,7 +4504,7 @@ def gate_block_paths(impl):
     with _fixture({'.sdlc/config': ''}) as root:
         block = _root_block(root, impl)
         expect('`%s`' % DEFAULT_LANES in block and '`.sdlc/` holds SDLC tickets' in block,
-               'a default repo block does not name ../<repo>.worktrees/ and .sdlc/')
+               'a default repo block does not name ../<repo>.wt/ and .sdlc/')
         expect('holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`)' in block,
                'the block does not say where plans go')
         # a bare clone with lanes beside it (gen-ui-kit: <dir>/.bare, <dir>/lanes/<lane>)

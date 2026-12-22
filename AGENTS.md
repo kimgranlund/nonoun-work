@@ -31,12 +31,12 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 - `.sdlc/messages/`: [CONTEXT.md](.sdlc/messages/CONTEXT.md) first
 - `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; [INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or changing a file there
 <!-- sdlc:routes:end -->
-<!-- sdlc:managed:start v5 sha256:68d7a9a8c837 -->
+<!-- sdlc:managed:start v6 sha256:4eec358bcdbd -->
 ## Documents
 
 Read [the docs contract](docs/CONTEXT.md) before adding or moving a document.
 
-Managed by SDLC onboard, template 5.
+Managed by SDLC onboard, template 6.
 
 Where this block and the repository's own guidance differ, the repository's guidance wins.
 
@@ -45,7 +45,7 @@ Where this block and the repository's own guidance differ, the repository's guid
 `docs/work/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`); run records live in the git-ignored `.sdlc/runtime/tasks/<folder>/`, and a closed ticket keeps only its `handoff.md` with its `## Outcome`.
 
 - Pick the lane first with `steps.py lane <task dir>` (in the plugin's `scripts/` folder): `solo` is the default for ticket levels L1 and L2, `/sdlc:fix` runs only when asked or when the lane script prints `fix`, and the full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
-- Worktrees: lanes live in `../<repo>.worktrees/` (`wtroot.py root`, in the plugin's `scripts/` folder). Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
+- Worktrees: lanes live in `../<repo>.wt/` (`wtroot.py root`, in the plugin's `scripts/` folder). Before making a branch or worktree run `lanes.py probe <name>`: stay in a checkout the host made, reuse only a lane of the same task and owner, and report a blocker instead of choosing another folder. Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
 - Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done (the Lanes section of the plugin's `AGENTS.md`).
 - Handoff files follow the `sdlc:handoff-format` skill.
 - Tickets are created, closed, and archived through the `sdlc:ticket` skill.

@@ -35,7 +35,7 @@ prep
   listed id, an uncommitted handoff, more lanes than --max-lanes, a planned-scope overlap unless --allow-overlap, a
   lanes dir inside the tree that is not gitignored) plus one more: the host-owned `.claude/worktrees/` must be gitignored, because the
   host puts each sub-agent worktree there (add it to .gitignore and exclude it from watchers). Every lane SDLC opens
-  lives in the sibling root outside the repo, <main checkout parent>/<name>.worktrees (T-0563, wtroot.py).
+  lives in the sibling root outside the repo, <main checkout parent>/<name>.wt (T-0563, wtroot.py).
   After the refusals it sweeps landed lanes as `run` does (lanes.sweep --apply, unless `lane_sweep: off`).
   Load (T-0700): it prints the live gate-lock holders from other repos, and when the load is over the gate lock's
   effective max_load it opens only the first regular lane (`prep: load <x> over <max>: opening 1 of <n> lanes`);
@@ -240,7 +240,7 @@ run
   The integration branch is --integration or fanout/<YYYY-MM-DD>; lane branches
   are <integration>-<lane> (a slash form would collide with the integration ref). --lanes-dir
   (relative to the cwd) defaults to <worktree root>/fanout, the root from wtroot.py: the sibling <main checkout
-  parent>/<name>.worktrees (T-0563; from the main checkout, not a lane, so a fanout started in a lane never nests),
+  parent>/<name>.wt (T-0563; from the main checkout, not a lane, so a fanout started in a lane never nests),
   outside the toplevel, so it needs no ignore check. The lanes dir is never the toplevel itself; inside the toplevel
   (a worktree_root: line or an explicit --lanes-dir there) it must be gitignored: `git check-ignore -q
   <its path relative to the toplevel>/x` run from the main checkout must pass, else it refuses naming that path to add
@@ -382,7 +382,7 @@ run
   Exit 0 only when every ticket is `merged`, else 1; 2 for a refusal. checkout, switch, reset and
   commit run only inside the lanes dir; nothing is pushed.
   Lane lifecycle (T-0452, through lanes.py; docs/specs/sdlc/lane-lifecycle.md). Sweep at start: after preflight
-  and the overlap refusal, before setup, `lanes.sweep(apply=True)` from the toplevel closes every landed plugin lane
+  and the overlap refusal, before setup, `lanes.sweep(apply=True)` from the toplevel removes every retired lane's tree
   and prints each result line as `lanes sweep: <line>`; `lane_sweep: off` in .sdlc/config skips it, and a sweep error
   prints and never blocks the run (a refusal, exit 2, still creates and removes nothing). Open: each regular lane is
   opened through lanes.open_lane as in setup above; the integration tree is a plain worktree beside merge.lock and
@@ -394,7 +394,7 @@ run
   that refuses, stays (tree and WIP commit kept) with `- lane still open: <path> (<outcome>)`, the lane's first
   non-`merged` outcome or the close outcome. The integration tree stays: `- lane still open: <integ dir>
   (integration: stays until main contains <integration>)`. These lines follow the Overlap lines and print with the
-  report. lanes.open_lane takes its flock at <lanes root>/lanes.lock (default the sibling <main checkout>.worktrees, outside
+  report. lanes.open_lane takes its flock at <lanes root>/lanes.lock (default the sibling <main checkout>.wt, outside
   the repo; a lanes root inside the repo must be gitignored even with an outside --lanes-dir).
 
 selftest
@@ -412,7 +412,7 @@ selftest
   a builder Status `done`, gives `merged`. A variant with builder Status `done` and a newer
   verifier Verdict `inherited red: test_v` proves the outcome names the verifier's tests,
   `inherited red: step-1: test_v`, not `done`.
-  A full stub-driver run in the default lanes dir under the sibling <name>.worktrees/fanout (case 6) proves lane
+  A full stub-driver run in the default lanes dir under the sibling <name>.wt/fanout (case 6) proves lane
   commits `<id>: <title>`, merges and closes, with `git status` in the main tree left clean and nothing ignored there.
   A one-lane case (case 7) with a driver that writes a file and exits 3
   proves the stopped lane is WIP-committed: a clean lane tree, a `wip(T-0001): driver failed
@@ -502,7 +502,7 @@ selftest
   that logs it. It proves alpha's tree and branch are gone with a refs/archive/<UTC date>/<integration>-alpha ref at
   its tip and `- closed alpha (ancestor)` in the report; beta's tree and branch remain with `lane still open: <beta
   path> (driver failed rc=3)`; the driver and gate saw the lane record's port, inside the range; the run start closed
-  the pre lane, logged as `lanes sweep: closed`. Control: the same fixture with `lane_sweep: off` leaves the pre lane
+  the pre lane (its ticket is done), its branch kept, logged as `lanes sweep: closed`. Control: the same fixture with `lane_sweep: off` leaves the pre lane
   open and prints no `lanes sweep:` line. Cases that read a merged lane's tree or branch after a run (1, 6, 8, 12,
   15) read it on the integration branch or at its archive ref, since the run closed the lane.
   Case 28 (settle archive): integration trees at <lanes dir>/<n>/integration beside merge.lock and logs/, as fanout
@@ -844,7 +844,7 @@ def norm_tid(x):
 
 def resolve_lanes_dir(a, cwd, top):
     """The lanes dir (--lanes-dir, else <worktree root>/fanout, the root from wtroot.py: the sibling <main checkout
-    parent>/<name>.worktrees, T-0563, or a worktree_root: line or a bare clone's <bare parent>/lanes, T-0561); inside the
+    parent>/<name>.wt, T-0563, or a worktree_root: line or a bare clone's <bare parent>/lanes, T-0561); inside the
     work tree it must be gitignored."""
     if not a.lanes_dir:
         top = pathlib.Path(wtroot.main_top(top) or top).resolve()
@@ -2235,8 +2235,9 @@ def refuse_overlap(ctx):
 
 
 def sweep_lanes(top):
-    """Close every landed plugin lane before a run starts (lanes.py sweep --apply), unless `lane_sweep: off` in
-    .sdlc/config. Prints each result line as `lanes sweep: <line>`; an error is printed too and never blocks the run."""
+    """Remove the tree of every retired plugin lane before a run starts (lanes.py sweep --apply), its branch kept, unless `lane_sweep: off` in
+    .sdlc/config. Prints each result line as `lanes sweep: <line>`, but not the rows of the primary checkout and of trees
+    without a lane record, which no run opened; an error is printed too and never blocks the run."""
     try:
         if lanes.config(top)['lane_sweep'] == 'off':
             return
@@ -2245,6 +2246,8 @@ def sweep_lanes(top):
         print(f'lanes sweep: {e}', flush=True)
         return
     for r in res:
+        if r.get('row') in ('primary', 'manual'):
+            continue
         for line in (r.get('message') or '').splitlines():
             print(f'lanes sweep: {line}', flush=True)
 
@@ -4092,10 +4095,10 @@ def selftest(spec=None, listing=False):
         # 2. --dry-run and refusals create nothing.
         rr, rl = tmp / 'refuse', tmp / 'rlanes'
         make_repo(rr, [('x', 'T-0001', 'ready'), ('y', 'T-0002', 'done')], {'.gitignore': '.claude/worktrees/\n'})  # host-owned
-        default_lanes = tmp / 'refuse.worktrees' / 'fanout'
+        default_lanes = tmp / 'refuse.wt' / 'fanout'
         proc = fanout(rr, '--dry-run', '--integration', 'fanout/dry', 'alpha=T-0001')
         expect(f'--dry-run exits 0 naming the lane branch and the default lanes dir under the sibling root '
-               f'<parent>/refuse.worktrees/fanout, outside the repo (T-0563), '
+               f'<parent>/refuse.wt/fanout, outside the repo (T-0563), '
                f'got {proc.returncode} stdout={proc.stdout!r} stderr={proc.stderr!r}',
                proc.returncode == 0 and 'fanout/dry-alpha' in proc.stdout and rr not in default_lanes.parents
                and f'integration worktree: {default_lanes / "integration"}' in proc.stdout
@@ -4137,20 +4140,20 @@ def selftest(spec=None, listing=False):
 
     @cases(1)
     def case_3():
-        # 3. T-0563: the default lanes dir is the sibling <parent>/<name>.worktrees/fanout, outside the repo, so a repo
+        # 3. T-0563: the default lanes dir is the sibling <parent>/<name>.wt/fanout, outside the repo, so a repo
         # with no ignore line runs; an explicit --lanes-dir inside the repo that is not ignored still refuses.
         ru = tmp / 'unignored'
         make_repo(ru, [('x', 'T-0001', 'ready')])
         proc = fanout(ru, '--dry-run', 'alpha=T-0001')
-        expect(f'no ignore line: default-dir --dry-run exits 0 with the lanes under {tmp / "unignored.worktrees" / "fanout"}, '
+        expect(f'no ignore line: default-dir --dry-run exits 0 with the lanes under {tmp / "unignored.wt" / "fanout"}, '
                f'got {proc.returncode} stdout={proc.stdout!r} stderr={proc.stderr!r}',
-               proc.returncode == 0 and f'worktree {tmp / "unignored.worktrees" / "fanout" / "alpha"}' in proc.stdout)
+               proc.returncode == 0 and f'worktree {tmp / "unignored.wt" / "fanout" / "alpha"}' in proc.stdout)
         proc = fanout(ru, '--dry-run', '--lanes-dir', 'inner', 'alpha=T-0001')
         expect(f'unignored --lanes-dir inner: --dry-run exits 2 naming .gitignore and inner/ (negative control), '
                f'got {proc.returncode} stderr={proc.stderr!r}',
                proc.returncode == 2 and '.gitignore' in proc.stderr and 'inner/' in proc.stderr
                and 'Traceback' not in proc.stderr)
-        expect('unignored: no lanes dir created', not (ru / 'inner').exists() and not (tmp / 'unignored.worktrees').exists())
+        expect('unignored: no lanes dir created', not (ru / 'inner').exists() and not (tmp / 'unignored.wt').exists())
         expect('unignored: no fanout/* branch', sh(ru, 'branch', '--list', 'fanout/*').stdout.strip() == '')
         expect('unignored: no worktree added',
                len([ln for ln in sh(ru, 'worktree', 'list').stdout.splitlines() if ln.strip()]) == 1)
@@ -4178,14 +4181,14 @@ def selftest(spec=None, listing=False):
                 expect(f'numbered fixture git {args} exited 0, got {q.returncode}', q.returncode == 0)
 
         def outcome(repo):
-            rep = repo.parent / (repo.name + '.worktrees') / 'fanout' / 'report.md'
+            rep = repo.parent / (repo.name + '.wt') / 'fanout' / 'report.md'
             for line in (rep.read_text() if rep.is_file() else '').splitlines():
                 c = [x.strip() for x in line.strip('|').split('|')]
                 if line.startswith('| ') and len(c) == 4 and c[1] == 'T-0001':
                     return c[2]
             return None
 
-        integ_clean = lambda repo: sh(repo.parent / (repo.name + '.worktrees') / 'fanout' / 'integration', 'status', '--porcelain').stdout == ''
+        integ_clean = lambda repo: sh(repo.parent / (repo.name + '.wt') / 'fanout' / 'integration', 'status', '--porcelain').stdout == ''
         nr = tmp / 'numbered-off'
         make_numbered(nr)
         proc = fanout(nr, '--dry-run', 'a=T-0001')
@@ -4355,7 +4358,7 @@ def selftest(spec=None, listing=False):
 
     @cases(8)
     def case_6():
-        # 6. A full stub-driver run in the default lanes dir (the sibling <parent>/<name>.worktrees/fanout, T-0563, no
+        # 6. A full stub-driver run in the default lanes dir (the sibling <parent>/<name>.wt/fanout, T-0563, no
         # --lanes-dir, no ignore line): lane commits, merges and closes, with the main tree's status left clean.
         fr = tmp / 'default-dir'
         make_repo(fr, [('a', 'T-0001', 'ready'), ('b', 'T-0002', 'ready')])
@@ -4364,7 +4367,7 @@ def selftest(spec=None, listing=False):
                       '--driver', shlex.quote(str(stub)), '--gate', 'true')
         expect(f'default lanes dir: run exits 0, got {proc.returncode} stdout={proc.stdout!r} stderr={proc.stderr!r}',
                proc.returncode == 0)
-        flanes = tmp / 'default-dir.worktrees' / 'fanout'
+        flanes = tmp / 'default-dir.wt' / 'fanout'
         expect(f'default lanes dir: {flanes / "report.md"} exists, outside the repo', (flanes / 'report.md').is_file()
                and fr not in flanes.parents)
         got = report_rows(flanes)
@@ -5523,7 +5526,7 @@ def selftest(spec=None, listing=False):
                f'lane records (T-0452), got {p1_files}',
                sh(p1, 'branch', '--list', 'fanout/*', 'worktree-*').stdout.strip() == ''
                and len(sh(p1, 'worktree', 'list').stdout.splitlines()) == 1 and not pl1.exists() and p1_files == []
-               and all((tmp / 'prep1.worktrees' / 'host' / f'{x}-solo.lane.json').is_file() for x in ('T-0001', 'T-0002', 'T-0003')))
+               and all((tmp / 'prep1.wt' / 'host' / f'{x}-solo.lane.json').is_file() for x in ('T-0001', 'T-0002', 'T-0003')))
         # T-0363: the list title is line 1 (ticket id first, at most 50 characters), Handoff is line 2, the description 3 to 5 words.
         for dd_ in (d1, d2):
             pl_ = dd_.get('prompt', '').splitlines()
@@ -6778,10 +6781,13 @@ def selftest(spec=None, listing=False):
                        '.sdlc/config': 'lane_ports: 47400-47499\nlane_min_age_hours: 0\n' + extra_cfg})
             op = subprocess.run([sys.executable, str(SCRIPTS / 'lanes.py'), 'open', 'pre', '--ticket', 'T-0003', '--no-claim'],
                                 cwd=str(r_), env=ENV, capture_output=True, text=True)
-            pre_ = tmp / (name + '.worktrees') / 'T-0003-pre'
+            pre_ = tmp / (name + '.wt') / 'T-0003-pre'
             if pre_.is_dir():
                 (pre_ / 'pre.txt').write_text('pre\n', encoding='utf-8')
                 sh(pre_, 'add', 'pre.txt')
+                done = pre_ / '.sdlc' / 'c' / 'handoff.md'  # T-1254: a lane whose ticket is open stays
+                done.write_text(done.read_text(encoding='utf-8').replace('status: ready', 'status: done'), encoding='utf-8')
+                sh(pre_, 'add', '.sdlc/c/handoff.md')
                 sh(pre_, 'commit', '-q', '-m', 'pre work')
                 sh(r_, 'worktree', 'unlock', str(pre_))  # its worker is done (T-0589: open locks; a locked lane is kept)
             mg = sh(r_, 'merge', '-q', '--no-ff', '-m', 'merge pre', 'lane/T-0003-pre')
@@ -6796,7 +6802,7 @@ def selftest(spec=None, listing=False):
         proc = fanout(lr, 'alpha=T-0001', 'beta=T-0002', '--integration', 'fanout/lc', '--driver', shlex.quote(str(lstub)),
                       '--gate', 'echo "${SDLC_LANE_PORT:-none}" >"$PORT_LOG/gate"', PORT_LOG=str(plog))
         ran = f'rc={proc.returncode} stdout={proc.stdout[-1500:]!r} stderr={proc.stderr[-500:]!r}'
-        llanes = tmp / 'lifecycle.worktrees' / 'fanout'
+        llanes = tmp / 'lifecycle.wt' / 'fanout'
         rep = llanes / 'report.md'
         text = rep.read_text() if rep.is_file() else ''
         got = report_rows(llanes)
@@ -6837,8 +6843,7 @@ def selftest(spec=None, listing=False):
         expect(f'case 29 lifecycle: sweep at start: the landed pre lane T-0003-pre is closed by the run start and logged as '
                f'lanes sweep: closed; got {ran}',
                'lanes sweep: closed T-0003-pre (ancestor)' in proc.stdout.splitlines() and not pre.exists()
-               and sh(lr, 'rev-parse', '--verify', '-q', 'refs/heads/lane/T-0003-pre').returncode != 0
-               and archived(lr, 'lane/T-0003-pre'))
+               and sh(lr, 'rev-parse', '--verify', '-q', 'refs/heads/lane/T-0003-pre').returncode == 0)  # T-1254: the branch stays
 
         lo, pre_off = lifecycle_repo('lifecycle-off', 'lane_sweep: off\n')
         plog_off = tmp / 'lifecycle-ports-off'
@@ -6859,7 +6864,7 @@ def selftest(spec=None, listing=False):
         sized_repo(hr, ['L1'], {'.gitignore': gi})
         hr_pin = ('--integration', 'fanout/h', '--lanes-dir', str(tmp / 'host-record-lanes'))
         hpp = verb(hr, 'prep', 'alpha=T-0001', *hr_pin, '--stagger', '0')
-        prov = tmp / 'host-record.worktrees' / 'host' / 'T-0001-solo.lane.json'
+        prov = tmp / 'host-record.wt' / 'host' / 'T-0001-solo.lane.json'
         prec = json.loads(prov.read_text()) if prov.is_file() else {}
         expect(f'case 30 host record: prep writes {prov} with kind host, ticket T-0001, branch worktree-T-0001-solo and into '
                f'fanout/h, and prints its path, got rc={hpp.returncode} rec={prec} out={hpp.stdout[-600:]!r} err={hpp.stderr!r}',
@@ -6872,7 +6877,7 @@ def selftest(spec=None, listing=False):
         sh(agent, 'add', '-A')
         sh(agent, 'commit', '-q', '-m', 'T-0001: Ticket t1')
         hl = verb(hr, 'land', 'worktree-agent-x', '--ticket', 'T-0001', *hr_pin, '--base', 'main', '--gate', 'test -e x.txt')
-        rebound = tmp / 'host-record.worktrees' / 'host' / 'agent-x.lane.json'
+        rebound = tmp / 'host-record.wt' / 'host' / 'agent-x.lane.json'
         rrec = json.loads(rebound.read_text()) if rebound.is_file() else {}
         expect(f'case 30 host record: a land from host-owned .claude/worktrees/agent-x rebinds the record to agent-x.lane.json (kind '
                f'host, branch worktree-agent-x, ticket T-0001, the prep base) and removes T-0001-solo.lane.json; the host '
@@ -6929,7 +6934,7 @@ def selftest(spec=None, listing=False):
                hwrec.returncode == 0 and hres.is_file() and hres.read_text() == 'solo report T-0740\n')
         hres.unlink(missing_ok=True)  # land carries the worktree copy into main without the record
         # T-0763: record --agent-id rebinds the provisional record to agent-y; land, started on a later main, rewrites nothing
-        hw_host = tmp / 'host-dirty.worktrees' / 'host'
+        hw_host = tmp / 'host-dirty.wt' / 'host'
         hw_rec = json.loads((hw_host / 'agent-y.lane.json').read_text()) if (hw_host / 'agent-y.lane.json').is_file() else {}
         (hw / 'later.txt').write_text('later\n', encoding='utf-8')
         sh(hw, 'add', 'later.txt')
@@ -7561,7 +7566,7 @@ def main(argv):
         rp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc)')
         rp.add_argument('--main', metavar='BRANCH', help='the branch to land on (default: the main worktree\'s branch)')
         rp.add_argument('--lanes-dir', help='where the rolling scratch worktree and the logs go '
-                        '(default <worktree root>/fanout: the sibling <main checkout>.worktrees/fanout)')
+                        '(default <worktree root>/fanout: the sibling <main checkout>.wt/fanout)')
         rp.add_argument('--gate', action='append', metavar='CMD', help='run in the scratch worktree after the merge; '
                         'red resets the merge and main stays (repeatable, in order)')
         rp.add_argument('--rewrite-refs', action='store_true', help='as for run')
@@ -7583,7 +7588,7 @@ def main(argv):
         lp.add_argument('--base', help='commit for a new integration branch (default HEAD)')
         lp.add_argument('--integration', help='integration branch (default fanout/<YYYY-MM-DD>)')
         lp.add_argument('--lanes-dir', help='where the integration worktree, logs and report go '
-                        '(default <worktree root>/fanout: the sibling <main checkout>.worktrees/fanout)')
+                        '(default <worktree root>/fanout: the sibling <main checkout>.wt/fanout)')
         lp.add_argument('--gate', action='append', metavar='CMD', help='run in the integration worktree after the '
                         'merge; red resets the merge (repeatable, in order)')
         lp.add_argument('--light-gate', action='append', metavar='CMD', help='the light set, run instead of --gate when '
@@ -7606,7 +7611,7 @@ def main(argv):
     ap.add_argument('--base', help='commit for a new integration branch (default HEAD)')
     ap.add_argument('--integration', help='integration branch (default fanout/<YYYY-MM-DD>)')
     ap.add_argument('--lanes-dir', help='where the worktrees, logs and report go '
-                    '(default <worktree root>/fanout: the sibling <main checkout>.worktrees/fanout, outside the repo); '
+                    '(default <worktree root>/fanout: the sibling <main checkout>.wt/fanout, outside the repo); '
                     'inside the repo it must be gitignored (add the dir to .gitignore) or run refuses with exit 2')
     ap.add_argument('--gate', action='append', metavar='CMD', help='run in the integration worktree after each merge; '
                     'red resets the merge (repeatable, in order)')

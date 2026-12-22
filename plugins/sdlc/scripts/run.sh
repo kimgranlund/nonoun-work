@@ -36,7 +36,7 @@
 # scripts/codex_roles.py resolve applies the same rule on Codex.
 # Throwaway worktrees: a real run (never a dry run) passes the role
 # SDLC_TMP_WORKTREES=<worktree root>/tmp/<role>-<pid of run.sh>, a prefix this run owns; the root is wtroot.py root,
-# the sibling <main checkout parent>/<name>.worktrees outside the repo (T-0563; the main checkout is the parent of
+# the sibling <main checkout parent>/<name>.wt outside the repo (T-0563; the main checkout is the parent of
 # git rev-parse --git-common-dir, so a run inside a lane never nests its prefix in the lane, T-0550), or a
 # worktree_root: config line or a bare clone's <bare parent>/lanes (T-0561). run.sh
 # does not create it; a role makes worktrees only under it (git worktree add --detach "$SDLC_TMP_WORKTREES/<name>"
@@ -470,10 +470,10 @@ toplevel="$(git rev-parse --show-toplevel)"
 # T-0550: the worktree root follows the main checkout (the parent of the common .git dir), never the current lane.
 main_top=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || main_top=""
 if [[ "${main_top##*/}" == .git ]]; then main_top="${main_top%/.git}"; else main_top="$toplevel"; fi
-# T-0563: wtroot.py root is the sibling <main checkout>.worktrees; it also honors a worktree_root: config line and a
+# T-0563: wtroot.py root is the sibling <main checkout>.wt; it also honors a worktree_root: config line and a
 # bare clone's <bare parent>/lanes (T-0561).
 wt_root=$(python3 "$plugin_root/scripts/wtroot.py" root 2>/dev/null) || wt_root=""
-[[ -n "$wt_root" ]] || wt_root="$main_top.worktrees"
+[[ -n "$wt_root" ]] || wt_root="$main_top.wt"
 wt_tmp="$wt_root/tmp/$role-$$"
 
 cmd=(claude -p

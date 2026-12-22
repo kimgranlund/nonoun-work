@@ -199,7 +199,7 @@ def lane_roots(repo):
     wtroot's default rule for repo as the main checkout."""
     r = wtroot.root(repo)
     found = ([r] + wtroot.legacy_roots(repo)) if r else [
-        wtroot.default_root(repo), os.path.join(repo, *wtroot.CLAUDE), os.path.join(repo, wtroot.LEGACY)]
+        wtroot.default_root(repo), os.path.join(repo, *wtroot.CLAUDE), os.path.join(repo, wtroot.LEGACY), repo + wtroot.OLD_SUFFIX]
     return [str(p) for p in found]
 
 
@@ -1485,21 +1485,22 @@ def selftest():
         rc, _o, _e = cli('collect', bare, '--since', 'nope')
         ok('bad --since: exit 2', rc == 2)
 
-        # T-0575: lane dirs under the sibling root (wtroot.py root, <parent>/<repo>.worktrees) git does not register
+        # T-0575: lane dirs under the sibling root (wtroot.py root, <parent>/<repo>.wt) git does not register
         sib = os.path.realpath(os.path.join(tmp, 'sibrepo'))
         os.makedirs(sib)
         subprocess.run(['git', '-C', sib, 'init', '-q'], check=True, capture_output=True)
-        write(os.path.join(sib + '.worktrees', 'fanout-a', '.sdlc', 't9', 'runs.jsonl'),
+        write(os.path.join(sib + '.wt', 'fanout-a', '.sdlc', 't9', 'runs.jsonl'),
               rows(rec('planner', 'S1', 1.0, 1000, '2026-10-05T10:00:00Z')))
         _r, linked = worktree_roots(sib)
-        ok('sibling root: an unregistered lane dir under <repo>.worktrees is a linked root',
-           os.path.join(sib + '.worktrees', 'fanout-a') in linked)
+        ok('sibling root: an unregistered lane dir under <repo>.wt is a linked root',
+           os.path.join(sib + '.wt', 'fanout-a') in linked)
         sr = collect_runs(sib, Window())
         ok('sibling root: its runs are read', isinstance(sr, dict) and sr['by_ticket'] == {'t9': {'planner': 1}})
         plain = os.path.realpath(os.path.join(tmp, 'plainrepo'))
-        write(os.path.join(plain + '.worktrees', 'l', 'x.txt'), 'x\n')
-        ok('sibling root: a repo outside git reads <repo>.worktrees too',
-           worktree_roots(plain)[1] == [os.path.join(plain + '.worktrees', 'l')])
+        write(os.path.join(plain + '.wt', 'l', 'x.txt'), 'x\n')
+        write(os.path.join(plain + '.worktrees', 'o', 'x.txt'), 'x\n')
+        ok('sibling root: a repo outside git reads <repo>.wt and the legacy <repo>.worktrees (T-1254)',
+           worktree_roots(plain)[1] == [os.path.join(plain + '.wt', 'l'), os.path.join(plain + '.worktrees', 'o')])
 
         # du timeout: a fake du that sleeps, killed cleanly
         fake = os.path.join(tmp, 'bin', 'slow-du')

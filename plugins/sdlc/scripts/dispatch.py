@@ -1475,7 +1475,7 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         result = records / (stem + '.md')
         # the execution tree's toplevel: a lane worktree handoff, a --tree lane, or a main-checkout handoff run from a lane all get the lane as Tree
         toplevel = git('rev-parse', '--show-toplevel', cwd=run_tree).stdout.strip() or git('rev-parse', '--show-toplevel').stdout.strip() or os.getcwd()
-        # T-0550, T-0563: the prefix sits under <worktree root>/tmp (the sibling <main checkout>.worktrees), never nested in a
+        # T-0550, T-0563: the prefix sits under <worktree root>/tmp (the sibling <main checkout>.wt), never nested in a
         # lane; scratch goes to $TMPDIR
         tmp_prefix = str((wtroot.tmp_root(toplevel) or wtroot.default_root(toplevel) / 'tmp') / name)
         scratch = str(wtroot.scratch_dir(name, toplevel))
@@ -3657,7 +3657,7 @@ def selftest(spec=None, listing=False):
         for key in ('subagent_type', 'model', 'effort', 'name', 'result', 'tmp_prefix', 'base_sha', 'prompt'):
             case('dispatch JSON has %s' % key, key in got and got[key] is not None)
         case('subagent type, Agent name, and result path', got['subagent_type'] == 'sdlc:builder-L1' and got['name'] == 'w-builder-L1'
-             and got['result'] == str(R(w) / 'builder-L1.md') and os.path.realpath(got['tmp_prefix']) == os.path.realpath(str(rr.parent / 'rr.worktrees' / 'tmp' / 'w-builder-L1')))
+             and got['result'] == str(R(w) / 'builder-L1.md') and os.path.realpath(got['tmp_prefix']) == os.path.realpath(str(rr.parent / 'rr.wt' / 'tmp' / 'w-builder-L1')))
         head = subprocess.run(['git', '-C', str(rr), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
         case('a builder gets its base sha, in the dispatch, base-sha, and the brief',
              got['base_sha'] == head and (R(w) / 'base-sha').read_text() == head + '\n' and 'Base sha: ' + head in got['prompt'])
@@ -3795,7 +3795,7 @@ def selftest(spec=None, listing=False):
         rcl, dl, _ = prep(rr, 'verifier', 'L1', str(lw / '.sdlc' / 'w' / 'handoff.md'), '--dry-run')
         case('a verifier prompt for a lane worktree handoff carries the worktree as Tree, not the cwd tree; its tmp prefix is under the sibling root of the main checkout (T-0550, T-0563)',
              rcl == 0 and dl['tree'] == os.path.realpath(str(lw)) and 'Tree: %s ' % dl['tree'] in dl['prompt']
-             and 'Tree: %s ' % rr not in dl['prompt'] and dl['tmp_prefix'].startswith(os.path.realpath(str(rr)) + '.worktrees/tmp/'))
+             and 'Tree: %s ' % rr not in dl['prompt'] and dl['tmp_prefix'].startswith(os.path.realpath(str(rr)) + '.wt/tmp/'))
         subprocess.run(['git', '-C', str(rr), 'worktree', 'remove', '--force', str(lw)], capture_output=True)
         # T-0693: a lane tree holding a port gets a Ports line after Tree; a tree with no port, or a lane record without one, gets none.
         (rr / '.lane.json').write_text('{"lane": "x", "port": 47410}\n')
@@ -3885,7 +3885,7 @@ def selftest(spec=None, listing=False):
 
         def names_lane(d, want=lane_tip2, avoid=main_head):
             return (d['tree'] == real_lane and 'Tree: %s ' % real_lane in d['prompt'] and 'Tree: %s ' % rr not in d['prompt']
-                    and d['tmp_prefix'].startswith(os.path.realpath(str(rr)) + '.worktrees/tmp/')
+                    and d['tmp_prefix'].startswith(os.path.realpath(str(rr)) + '.wt/tmp/')
                     and not d['tmp_prefix'].startswith(real_lane + '/')  # T-0550: never nested in the lane
                     and d['base_sha'] == want != avoid and 'Base sha: ' + want in d['prompt'])
         with clean_env(), cwd(lw2), contextlib.redirect_stderr(io.StringIO()):

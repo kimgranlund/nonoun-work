@@ -969,7 +969,7 @@ run "$rf" "$(rj sdlc:builder-L3 "$fmtc")" SDLC_ROLE=verifier >/dev/null; rc=$?
 run "$rf" "$(rj sdlc:verifier-L1 "$fmtc")" SDLC_ROLE=builder >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-repo-format: SDLC_ROLE=builder with a verifier agent_type: exit $rc, want 2"
 # The sub-agent role also gets the stray-worktree rule. With no SDLC_TMP_WORKTREES a sub-agent may add a detached
-# worktree only under <wtroot.py root>/tmp, the parent of its dispatch tmp prefix: the sibling <main checkout>.worktrees/tmp
+# worktree only under <wtroot.py root>/tmp, the parent of its dispatch tmp prefix: the sibling <main checkout>.wt/tmp
 # (T-0563), never the legacy <main checkout>/.claude/worktrees/tmp.
 srepo="$wtmp/repo"; mkdir -p "$srepo" "$wtmp/nogit"; git -C "$srepo" init -q
 stop=$(git -C "$srepo" rev-parse --show-toplevel)
@@ -980,7 +980,7 @@ swj() {
 }
 swroot=$(python3 "$scripts/wtroot.py" root --cwd "$stop")
 cw=.claude/worktrees  # the legacy 0.23 root; Claude Code also puts its host-owned agent-* trees there
-[[ "$swroot" == "$stop.worktrees" ]] || fail "wtroot.py root for $stop is '$swroot', want the sibling $stop.worktrees"
+[[ "$swroot" == "$stop.wt" ]] || fail "wtroot.py root for $stop is '$swroot', want the sibling $stop.wt"
 wtp="$swroot/tmp/verifier-L1-t"
 for c in "git worktree add -b x \"$wtp/w\" HEAD" "git worktree add --detach /tmp/y HEAD" \
   "git worktree add --detach \"$swroot/other/w\" HEAD" "git worktree add --detach \"$swroot/tmp/../w\" HEAD" \
@@ -1135,17 +1135,17 @@ rma=$(env -u SDLC_ROLE -u SDLC_TMP_WORKTREES "${rmenv[@]}" "$rmh" < <(rmj "rm -r
 jq -e '.hookSpecificOutput.permissionDecision == "allow"' <<<"$rma" >/dev/null 2>&1 || fail "block-role-rm: rm under the prefix printed no allow decision: '$rma'"
 rma=$(env -u SDLC_ROLE -u SDLC_TMP_WORKTREES "${rmenv[@]}" "$rmh" < <(rmj "rm -rf $rmp/scratch && curl x" ""))
 [[ -z "$rma" ]] || fail "block-role-rm: a command with more than rm and cd printed a decision: '$rma'"
-# A sub-agent has no prefix variable: the prefix is <wtroot.py root>/tmp (the sibling <main checkout>.worktrees/tmp,
+# A sub-agent has no prefix variable: the prefix is <wtroot.py root>/tmp (the sibling <main checkout>.wt/tmp,
 # T-0563), and the dispatch scratch root ${TMPDIR:-/tmp}/sdlc (T-0550).
 rmrepo="$wtmp/rmrepo"; mkdir -p "$rmrepo"; git -C "$rmrepo" init -q
 rmtop=$(git -C "$rmrepo" rev-parse --show-toplevel)
 rmsub() { jq -n --arg c "$1" --arg cwd "$rmrepo" '{tool_name:"Bash",tool_input:{command:$c},agent_type:"sdlc:verifier-L1",cwd:$cwd}'; }
-run "$rmh" "$(rmsub "rm -rf $rmtop.worktrees/tmp/verifier-L1-x/scratch")" >/dev/null; rc=$?
+run "$rmh" "$(rmsub "rm -rf $rmtop.wt/tmp/verifier-L1-x/scratch")" >/dev/null; rc=$?
 [[ $rc -eq 0 ]] || fail "block-role-rm allows a verifier sub-agent rm under the sibling tmp prefix: exit $rc, want 0"
 rmscr="${TMPDIR:-/tmp}"; rmscr="${rmscr%/}/sdlc/rmrepo-x/verifier-L1-x"
 run "$rmh" "$(rmsub "rm -rf $rmscr/probe.txt")" >/dev/null; rc=$?
 [[ $rc -eq 0 ]] || fail "block-role-rm allows a verifier sub-agent rm under its scratch root: exit $rc, want 0"
-for c in "rm -rf $rmtop/src" "rm -rf $rmtop.worktrees/other/x" "rm -rf $rmtop/.worktrees/tmp/verifier-L1-x/s" "rm -rf /tmp/x" \
+for c in "rm -rf $rmtop/src" "rm -rf $rmtop.wt/other/x" "rm -rf $rmtop/.worktrees/tmp/verifier-L1-x/s" "rm -rf /tmp/x" \
   "rm -rf $rmtop/$cw/tmp/verifier-L1-x/s" \
   "rm -rf ${rmscr%/sdlc/*}/other/x"; do
   run "$rmh" "$(rmsub "$c")" >/dev/null; rc=$?
@@ -1160,7 +1160,7 @@ for c in "rm -rf \$SDLC_TMP_WORKTREES/scratch" "rm -rf \${SDLC_TMP_WORKTREES}/sc
   ! grep -qF '$SDLC_TMP_WORKTREES/<name>' <<<"$out" || fail "block-role-rm '$c' with the variable unset: stderr offers \$SDLC_TMP_WORKTREES/<name> (T-0735)"
   run "$rmh" "$(rmsub "$c")" SDLC_TMP_WORKTREES= >/dev/null; rc=$?
   [[ $rc -eq 2 ]] || fail "block-role-rm denies '$c' for a sub-agent with SDLC_TMP_WORKTREES empty: exit $rc, want 2"
-  run "$rmh" "$(rmsub "$c")" SDLC_TMP_WORKTREES="$rmtop.worktrees/tmp/verifier-L1-x" >/dev/null; rc=$?
+  run "$rmh" "$(rmsub "$c")" SDLC_TMP_WORKTREES="$rmtop.wt/tmp/verifier-L1-x" >/dev/null; rc=$?
   [[ $rc -eq 0 ]] || fail "block-role-rm allows '$c' for a sub-agent with SDLC_TMP_WORKTREES set: exit $rc, want 0"
 done
 # T-0561: both hooks take the sub-agent prefix from wtroot.py root plus /tmp. A bare clone lane gets

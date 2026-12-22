@@ -48,7 +48,7 @@ mv docs/work/NNNN-<slug> docs/work/.NNNN-<slug>
 
 - Adding a document: follow `docs/CONTRIBUTING.md`.
 - Never push, tag or publish without the user.
-- Make worktrees only under `../<repo>.worktrees/`.
+- Make worktrees only under `../<repo>.wt/`.
 - Format only the files you changed, never the whole repository.
 - Stop a process by its PID, never by a name pattern (`pkill -f`, `killall`).
 

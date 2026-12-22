@@ -13,20 +13,25 @@ Usage: wtroot.py main [--cwd D]                          print the main checkout
        wtroot.py selftest | owner-selftest
 
 Root. Every worktree SDLC makes lives in a sibling folder outside the repo, <main checkout parent>/<main
-checkout name>.worktrees/ (T-0563), on both hosts, so no watcher, test runner, indexer or .sdlc walker in the repo
+checkout name>.wt/ (T-1254; .worktrees/ from T-0563 until then), on both hosts, so no watcher, test runner, indexer or .sdlc walker in the repo
 sees a lane: lanes (<root>/<lane>), fanout lanes (<root>/fanout/<lane>) and role throwaway trees
 (<root>/tmp/<agent name>/). The main checkout is the parent of git rev-parse --git-common-dir, never the current
 tree's toplevel, so a role started inside a lane gets the same root and never nests (<lane>/.worktrees/tmp/... was
-seen in maison, 2026-10-14). A non-bare, non-.git common dir falls back to --show-toplevel. A bare clone (core.bare,
+seen in maison, 2026-10-14). The name is the checkout's own folder name, never the remote's. A non-bare common dir not
+named .git (a submodule, a separate git dir) takes its core.worktree, else falls back to --show-toplevel; from a linked
+tree of a separate git dir with no core.worktree git cannot name the primary checkout, so root is None rather than a
+root nested in the linked tree (T-1254: git config core.worktree <primary checkout> settles it). A bare clone (core.bare,
 lanes beside the bare dir, T-0561) has no main checkout the agents may use: its root is <bare parent>/lanes, outside
 every lane. A `worktree_root: <path>` line in .sdlc/config overrides either default; a relative path resolves against
 the main checkout, or for a bare clone against the bare dir's parent (the config is read from the current lane).
-Legacy roots, still read for one release and moved by migrate-worktrees.sh: <main checkout>/.claude/worktrees
-(0.23.0 and 0.23.1, T-0550) and <main checkout>/.worktrees (before 0.23.0). A worktree Claude Code makes for itself
+Legacy roots, still read and moved only by an explicit migrate-worktrees.sh --apply: <main checkout>/.claude/worktrees
+(0.23.0 and 0.23.1, T-0550), <main checkout>/.worktrees (before 0.23.0) and the sibling <main checkout>.worktrees (T-0563
+to T-1254). Nothing moves on upgrade. RESERVED names the folders under the root that are not lanes: tmp, fanout, host,
+finish, logs. A worktree Claude Code makes for itself
 under .claude/worktrees/ (Agent isolation: worktree, claude --worktree, EnterWorktree) is host-owned, not a root.
 
-Host-owned. host_owned(path) names the host of a tree the host made for itself: Codex for ~/.codex/worktrees/*, Claude
-Code for .claude/worktrees/agent-*. lanes.py sweep prints `kept <lane>: host-owned (<host>)` for one and never closes
+Host-owned. host_owned(path) names the host of a tree the host made for itself: Codex for ~/.codex/worktrees/* and
+$CODEX_HOME/worktrees/*, Claude Code for .claude/worktrees/agent-*. lanes.py sweep prints `kept <lane>: host-owned (<host>)` for one and never closes
 it; dispatch.py never reports one as a stray (T-0564).
 
 Scratch. Files that are not worktrees (probe files, mutated copies) go to <system temp dir>/sdlc/<repo key>/<name>,
@@ -45,7 +50,8 @@ so a throwaway repo's scratch is swept too; an emptied scratch dir of a repo goe
 `unmarked: <path>` and is never deleted (legacy or hand-made); a live owner prints `kept <path>: owner live`; a dead
 owner younger than the limit (default 2 hours, lanes.py passes lane_min_age_hours) prints `kept <path>: recent`;
 else `would remove <path>` (dry run) or, with --apply, its registered worktrees are removed with git worktree remove
---force, the folder is deleted, and it prints `removed <path>`. An unmarked run.sh prefix (<role>-<pid>) is left to
+--force, the folder is deleted, and it prints `removed <path>`. No git worktree prune runs: another tree's registration is
+not this sweep's to drop (T-1254). An unmarked run.sh prefix (<role>-<pid>) is left to
 reap-tmp-worktrees.sh and not listed. lanes.py sweep and dispatch.py record call sweep() and print an unmarked folder only
 when mine() says it sits under this repo's scratch dir or tmp roots (T-0764); lanes.py sweep prints several as one line.
 
@@ -57,14 +63,16 @@ the lanes root a lanes_root: line of the main checkout's .sdlc/config as lanes.c
 host_dirs, lane_record; T-0750). owner_tree(kind, ticket, cwd) returns the first that exists; owner_rule(kind) the whole row,
 with the note naming a script that disagrees today. The rule table is in docs/references/sdlc-internals.md.
 
-Importable: main_top, bare_parent, default_root, root, legacy_roots, is_legacy, host_owned, tmp_root, tmp_roots,
+Importable: main_top, bare_parent, default_root, root, legacy_roots, RESERVED, is_legacy, host_owned, tmp_root, tmp_roots,
 scratch_root, scratch_dir, mine, cache_root, evidence_dir, mark, owner, live, sweep, OWNERS, owner_trees, owner_rule, owner_tree,
 lanes_root, host_dirs, lane_record.
 """
 import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
 Path = pathlib.Path
-SUFFIX = '.worktrees'  # the sibling root is <main checkout parent>/<main checkout name>.worktrees (T-0563)
+SUFFIX = '.wt'  # the sibling root is <main checkout parent>/<main checkout name>.wt (T-1254)
+OLD_SUFFIX = '.worktrees'  # the sibling root from T-0563 until T-1254, now legacy
+RESERVED = ('tmp', 'fanout', 'host', 'finish', 'logs')  # folders under the root that never name a lane
 CLAUDE = ('.claude', 'worktrees')  # the 0.23 root, now legacy; also where Claude Code puts its own worktrees
 LEGACY = '.worktrees'  # the root before 0.23.0
 MARKER = '.owner.json'
@@ -88,6 +96,10 @@ def main_top(cwd='.'):
         common = os.path.normpath(os.path.join(cwd, common))
         if os.path.basename(common) == '.git':
             return os.path.dirname(common)
+        if _git(cwd, 'config', '--bool', 'core.bare') != 'true':  # a separate git dir or a submodule names its checkout
+            top = _git(cwd, 'config', '--file', os.path.join(common, 'config'), 'core.worktree')
+            if top:
+                return os.path.normpath(os.path.join(common, top))
     top = _git(cwd, 'rev-parse', '--show-toplevel')
     return top or None
 
@@ -114,15 +126,22 @@ def _config_root(top, key='worktree_root'):
     return None
 
 
+def _primary_unknown(cwd, top):
+    """True when top is only the linked tree holding cwd: git names no primary checkout for it (a separate git dir with
+    no core.worktree), so a root derived from it would nest."""
+    gd = _git(os.path.abspath(str(cwd)), 'rev-parse', '--absolute-git-dir')
+    return os.path.basename(os.path.dirname(gd)) == 'worktrees' and os.path.realpath(top) == _top(cwd)
+
+
 def default_root(top):
-    """The sibling root of a main checkout: <its parent>/<its name>.worktrees (T-0563)."""
+    """The sibling root of a main checkout: <its parent>/<its name>.wt (T-1254)."""
     top = Path(os.path.abspath(str(top)))
     return top.parent / (top.name + SUFFIX)
 
 
 def root(cwd='.'):
     """The worktree root, or None outside a repository: a worktree_root: line in .sdlc/config (relative to the main
-    checkout, or to a bare clone's parent dir), else the sibling <main checkout parent>/<name>.worktrees (T-0563),
+    checkout, or to a bare clone's parent dir), else the sibling <main checkout parent>/<name>.wt (T-1254),
     else for a bare clone <bare parent>/lanes (T-0561)."""
     bare = bare_parent(cwd)
     if bare:
@@ -130,17 +149,20 @@ def root(cwd='.'):
         conf = _config_root(top) if top else None
         return Path(os.path.normpath(os.path.join(bare, conf))) if conf else Path(bare, 'lanes')
     top = main_top(cwd)
-    if not top:
+    if not top or _primary_unknown(cwd, top):  # NO-NESTED-ROOT
         return None
     conf = _config_root(top)
     return Path(os.path.normpath(os.path.join(top, conf))) if conf else default_root(top)
 
 
 def legacy_roots(cwd='.'):
-    """The legacy roots read for one release: <main checkout>/.claude/worktrees and <main checkout>/.worktrees; none for a
-    bare clone."""
+    """The legacy roots still read: <main checkout>/.claude/worktrees, <main checkout>/.worktrees and the sibling
+    <main checkout>.worktrees; none for a bare clone."""
     top = main_top(cwd)
-    return [Path(top, *CLAUDE), Path(top, LEGACY)] if top and not bare_parent(cwd) else []
+    if not top or bare_parent(cwd):
+        return []
+    top = Path(top)
+    return [Path(top, *CLAUDE), top / LEGACY, top.parent / (top.name + OLD_SUFFIX)]
 
 
 def is_legacy(path, cwd='.'):
@@ -149,9 +171,10 @@ def is_legacy(path, cwd='.'):
 
 
 def host_owned(path):
-    """'Codex' for a host-owned tree under ~/.codex/worktrees, 'Claude Code' for one under .claude/worktrees/agent-*,
-    else None: a worktree the host made for itself, never listed for removal (T-0564)."""
-    if _under(str(path), os.path.expanduser(os.path.join('~', '.codex', 'worktrees'))):
+    """'Codex' for a host-owned tree under ~/.codex/worktrees or $CODEX_HOME/worktrees, 'Claude Code' for one under
+    .claude/worktrees/agent-*, else None: a worktree the host made for itself, never listed for removal (T-0564)."""
+    homes = [os.path.expanduser(os.path.join('~', '.codex'))] + [h for h in [os.environ.get('CODEX_HOME')] if h]
+    if any(_under(str(path), os.path.join(h, 'worktrees')) for h in homes):
         return 'Codex'
     parts = Path(os.path.realpath(str(path))).parts
     if any(parts[i:i + 2] == CLAUDE and parts[i + 2].startswith('agent-') for i in range(len(parts) - 2)):
@@ -278,8 +301,10 @@ def sweep(cwd='.', hours=None, apply=False, now=None, parents=None):
                             ok = subprocess.run(['git', '-C', top, 'worktree', 'remove', '--force', '--force', line[9:]],
                                                 capture_output=True).returncode == 0 and ok
                 shutil.rmtree(d, ignore_errors=True)
-                if top:
-                    _git(top, 'worktree', 'prune')
+                if top:  # drop only this folder's own registrations, never a global prune (T-1254)
+                    for line in _git(top, 'worktree', 'list', '--porcelain').splitlines():
+                        if line.startswith('worktree ') and _under(line[9:], d):
+                            _git(top, 'worktree', 'remove', '--force', '--force', line[9:])
                 out.append(('removed' if ok and not d.exists() else 'failed', str(d)))
         if apply and Path(parent).parent == scratch_root(cwd).parent:
             try:
@@ -433,7 +458,7 @@ def owner_selftest():
         repo.mkdir()
         g(repo, 'init', '-q', '-b', 'main')
         g(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init')
-        sib = base / 'repo.worktrees'
+        sib = base / 'repo.wt'
         integ, lane, solo = sib / 'fanout' / 'integ', sib / 'fanout' / 'lane-a', sib / 'solo-b'
         g(repo, 'worktree', 'add', '-q', '-b', 'integ', str(integ), 'HEAD')
         g(repo, 'worktree', 'add', '-q', '-b', 'integ-lane-a', str(lane), 'HEAD')
@@ -515,12 +540,12 @@ def selftest():
         repo.mkdir()
         g(repo, 'init', '-q', '-b', 'main')
         g(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init')
-        sib = base / 'repo.worktrees'
+        sib = base / 'repo.wt'
         lane = sib / 'lane-a'
         g(repo, 'worktree', 'add', '-q', '--detach', str(lane), 'HEAD')
         old = repo / '.claude' / 'worktrees' / 'lane-old'
         g(repo, 'worktree', 'add', '-q', '--detach', str(old), 'HEAD')
-        expect('root from the main checkout is the sibling <parent>/<name>.worktrees, outside the main checkout (T-0563)',
+        expect('root from the main checkout is the sibling <parent>/<name>.wt, outside the main checkout (T-1254)',
                root(repo) == sib and not _under(str(root(repo)), str(repo)))
         expect('root from a lane is the same sibling root, not nested in the lane',
                root(lane) == sib and not _under(str(root(lane)), str(lane)))
@@ -531,13 +556,39 @@ def selftest():
         expect('host-owned: Claude Code for .claude/worktrees/agent-*, Codex for ~/.codex/worktrees/*, none for a lane',
                host_owned(host / 'sub') == 'Claude Code' and host_owned(os.path.expanduser('~/.codex/worktrees/ab/r')) == 'Codex'
                and host_owned(old) is None and host_owned(lane) is None)
-        expect('legacy roots are <main>/.claude/worktrees and <main>/.worktrees, from a lane too',
-               legacy_roots(lane) == [repo / '.claude' / 'worktrees', repo / '.worktrees'])
+        expect('legacy roots are <main>/.claude/worktrees, <main>/.worktrees and the sibling <main>.worktrees, from a lane too',
+               legacy_roots(lane) == [repo / '.claude' / 'worktrees', repo / '.worktrees', base / 'repo.worktrees'])
+        was = base / 'repo.worktrees' / 'lane-was'
+        g(repo, 'worktree', 'add', '-q', '--detach', str(was), 'HEAD')
+        expect('root from a lane under the legacy sibling <name>.worktrees is <name>.wt, and that lane is read as legacy',
+               root(was) == sib and is_legacy(was, repo) and not is_legacy(lane, repo))
+        g(repo, 'remote', 'add', 'origin', str(base / 'other-name.git'))
+        expect('a checkout named differently from its remote keeps its local folder name', root(lane) == sib)
+        saved = os.environ.get('CODEX_HOME')
+        os.environ['CODEX_HOME'] = str(base / 'chome')
+        expect('host-owned: Codex for $CODEX_HOME/worktrees/*', host_owned(base / 'chome' / 'worktrees' / 'ab' / 'r') == 'Codex')
+        os.environ.pop('CODEX_HOME')
+        expect('control: the same path is nobody\'s without CODEX_HOME', host_owned(base / 'chome' / 'worktrees' / 'ab' / 'r') is None)
+        if saved is not None:
+            os.environ['CODEX_HOME'] = saved
+        sep = base / 'sep-work'
+        g(base, 'init', '-q', '-b', 'main', '--separate-git-dir', str(base / 'sep-git'), str(sep))
+        g(sep, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init')
+        slane = base / 'sep-work.wt' / 'lane-s'
+        g(sep, 'worktree', 'add', '-q', '--detach', str(slane), 'HEAD')
+        expect('control: the linked tree of a separate git dir has a common dir not named .git, so the toplevel would nest',
+               os.path.basename(_git(slane, 'rev-parse', '--git-common-dir')) == 'sep-git'
+               and default_root(_git(slane, 'rev-parse', '--show-toplevel')) == slane.parent / 'lane-s.wt')
+        expect('separate git dir: root is the sibling from the primary checkout, and None, never nested, from a linked tree',
+               root(sep) == base / 'sep-work.wt' and root(slane) is None)
+        g(sep, 'config', 'core.worktree', str(sep))
+        expect('separate git dir with core.worktree: root is the same sibling from both',
+               (root(sep), root(slane)) == (base / 'sep-work.wt', base / 'sep-work.wt'))
         # negative control: the toplevel of the lane (the old rule) does nest
         expect('control: --show-toplevel from the lane is the lane itself (the nesting the rule avoids)',
                _git(lane, 'rev-parse', '--show-toplevel') == str(lane))
         expect('the sweep reads <root>/tmp, then the legacy tmp dirs', tmp_roots(lane) == [
-            sib / 'tmp', repo / '.claude' / 'worktrees' / 'tmp', repo / '.worktrees' / 'tmp'])
+            sib / 'tmp', repo / '.claude' / 'worktrees' / 'tmp', repo / '.worktrees' / 'tmp', base / 'repo.worktrees' / 'tmp'])
         expect('root outside a repository is None', root(base) is None)
         expect('scratch dir sits under the system temp dir, not the repo',
                _under(str(scratch_dir('x', repo)), tempfile.gettempdir()) and not _under(str(scratch_dir('x', repo)), str(repo)))
@@ -586,6 +637,9 @@ def selftest():
         (repo / '.sdlc' / 'config').write_text('worktree_root: %s\n' % (base / 'abs'), encoding='utf-8')
         expect('an absolute worktree_root: line in the main checkout config wins, from a lane too',
                root(repo) == base / 'abs' and root(lane) == base / 'abs')
+        (repo / '.sdlc' / 'config').write_text('worktree_root: ../trees\nlanes_root: ../lanes-x\n', encoding='utf-8')
+        expect('a relative worktree_root: and lanes_root: resolve against the primary checkout, from a linked tree too',
+               root(lane) == base / 'trees' and lanes_root(lane) == base / 'lanes-x')
         (repo / '.sdlc' / 'config').unlink()
 
         tmp = base / 'tmpparent'
@@ -601,6 +655,9 @@ def selftest():
         mark(tmp / 'running-old', dead.pid, role='builder', running=run_file, now=now - 3 * 3600)
         (tmp / 'unmarked').mkdir()
         (tmp / ('builder-%d' % dead.pid)).mkdir()
+        stale = base / 'elsewhere' / 'moved-away'
+        g(repo, 'worktree', 'add', '-q', '--detach', str(stale), 'HEAD')
+        shutil.rmtree(stale)
         dry = dict((Path(p).name, v) for v, p in sweep(repo, hours=2, now=now, parents=[tmp]))
         expect('dry run changes nothing', all((tmp / n).is_dir() for n in ('dead-old', 'dead-young', 'live-old', 'unmarked')))
         expect('dry run reports the dead old folder as would remove', dry.get('dead-old') == 'would remove')
@@ -608,6 +665,8 @@ def selftest():
         expect('sweep removes a dead-owner folder past the limit, and its worktree',
                res.get('dead-old') == 'removed' and not (tmp / 'dead-old').exists()
                and str(tmp / 'dead-old' / 'w') not in _git(repo, 'worktree', 'list'))
+        expect('sweep runs no global prune: another missing tree keeps its registration (T-1254)',
+               str(stale) in _git(repo, 'worktree', 'list'))
         expect('sweep keeps a dead owner younger than the limit', res.get('dead-young') == 'recent' and (tmp / 'dead-young').is_dir())
         expect('sweep keeps a live pid owner', res.get('live-old') == 'live' and (tmp / 'live-old').is_dir())
         expect('sweep keeps an owner whose running file exists', res.get('running-old') == 'live' and (tmp / 'running-old').is_dir())

@@ -866,7 +866,7 @@ def _git_sibling_root():
     with tempfile.TemporaryDirectory() as tmp:
         root = os.path.realpath(tmp)
         repo = _git_repo(root)
-        sib = os.path.join(root, 'repo.worktrees')  # T-0563: <parent>/<repo>.worktrees
+        sib = os.path.join(root, 'repo.wt')  # T-0563, T-1254: <parent>/<repo>.wt
         lane = os.path.join(sib, 'lane')
         tmpw = os.path.join(sib, 'tmp', 'builder-1', 'w')
         nest = os.path.join(sib, 'lane2', '.claude', 'worktrees', 'x')
@@ -889,12 +889,14 @@ def _ingest_lanes_sibling():
     with tempfile.TemporaryDirectory() as tmp:
         root = os.path.realpath(tmp)
         repo = _git_repo(root)
-        _write(root, 'repo.worktrees/fanout-a/report.md', '# report\n')
-        _write(root, 'repo.worktrees/plain/notes.txt', 'no report, no logs\n')
+        _write(root, 'repo.wt/fanout-a/report.md', '# report\n')
+        _write(root, 'repo.worktrees/fanout-b/report.md', '# report\n')  # the legacy sibling (T-1254)
+        _write(root, 'repo.wt/plain/notes.txt', 'no report, no logs\n')
         _write(repo, '.worktrees/fanout-old/report.md', '# report\n')
         got = ingest._lanes_dirs(repo, [])
-        assert got == [os.path.join(root, 'repo.worktrees', 'fanout-a'),
-                       os.path.join(repo, '.worktrees', 'fanout-old')], got
+        assert got == [os.path.join(root, 'repo.wt', 'fanout-a'),
+                       os.path.join(repo, '.worktrees', 'fanout-old'),
+                       os.path.join(root, 'repo.worktrees', 'fanout-b')], got
 
 
 # --- tickets ------------------------------------------------------------------------------------
@@ -1954,7 +1956,7 @@ def _hyg_t0730_known():
             for b in ('fanout/l-a', 'fanout/l-b', 'codex/other'):
                 _g(repo, 'branch', b)
             preview = os.path.join(repo, '.worktrees', 'tmp', 'preview')
-            lane_b = os.path.join(root, 'repo.worktrees', 'l-b')
+            lane_b = os.path.join(root, 'repo.wt', 'l-b')
             _g(repo, 'worktree', 'add', '-q', '--detach', preview, 'HEAD')
             added.append(preview)
             _g(repo, 'worktree', 'add', '-q', lane_b, 'fanout/l-b')

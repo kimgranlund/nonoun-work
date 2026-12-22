@@ -1,0 +1,153 @@
+# Worktrees: one place, one owner, one way out
+
+How Codex, Claude Code and people locate, open, inspect and finish a project worktree (T-1254). The rules in code are the docstrings of `scripts/wtroot.py` (where) and `scripts/lanes.py` (open, sweep, close); this page is the onboarding for them.
+
+In the commands, `$SDLC` is the installed plugin folder, the one that holds `scripts/lanes.py`. Run them from the project checkout. Nothing here needs a live account, and nothing edits your home folder.
+
+## Who controls the checkout
+
+| Checkout | Made by | What you do |
+|---|---|---|
+| Project-managed | `lanes.py open`, in `<project>.wt/` beside the project | work in the path it prints; retire it with `lanes.py` |
+| Codex app Worktree mode | the app, when the chat starts, normally under `$CODEX_HOME/worktrees` with a detached HEAD | stay in it; Codex owns its lifecycle |
+| Claude Code isolation | Claude Code, normally under `.claude/worktrees/` | stay in it; Claude Code owns its lifecycle |
+
+A host makes its checkout before it reads any project instruction, so no repository text can choose that first folder. In the Codex app, [Worktree root](https://learn.chatgpt.com/docs/environments/git-worktrees) moves the managed root and [Settings, Git](https://learn.chatgpt.com/docs/developer-settings) sets branch naming; neither documents a per-project path. For the project layout, start Codex in Local or CLI, or start Claude Code in the project checkout, and open a lane.
+
+## Names
+
+The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A `lanes_root:` or `worktree_root:` line in `.sdlc/config` wins; a bare clone uses `<bare parent>/lanes`. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
+
+| Work | Branch | Folder in the root |
+|---|---|---|
+| Ticket | `lane/T-1234-fix-picker` | `T-1234-fix-picker` |
+| Live session (`--kind live`) | `lane/fix-picker` | `fix-picker` |
+| Standalone, Codex | `codex/fix-picker` | `fix-picker` |
+| Standalone, Claude Code | `claude/fix-picker` | `fix-picker` |
+
+An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `standalone_prefix:` in `.sdlc/config`. Integration (`wave/<N>`) and release (`release/<X.Y.Z>`) branches keep their names, and scratch trees stay detached. The two standalone rows are alternatives for one path: the second agent is refused and nothing of the first one's changes.
+
+## Commands
+
+| Step | Codex, Local or CLI | Claude Code |
+|---|---|---|
+| Locate the root | `python3 "$SDLC/scripts/wtroot.py" root` | the same |
+| Probe, read-only | `python3 "$SDLC/scripts/lanes.py" probe fix-picker --agent codex` | `python3 "$SDLC/scripts/lanes.py" probe fix-picker --agent claude` |
+| Open or reuse | `python3 "$SDLC/scripts/lanes.py" open fix-picker --agent codex` | `python3 "$SDLC/scripts/lanes.py" open fix-picker --agent claude` |
+| Open for a ticket | `python3 "$SDLC/scripts/lanes.py" open fix-picker --ticket T-1234 --kind solo` | the same |
+| Inspect | `python3 "$SDLC/scripts/lanes.py" list` and `git worktree list --porcelain` | the same |
+| Close a landed lane | `python3 "$SDLC/scripts/lanes.py" close fix-picker` | the same |
+| Preview cleanup | `python3 "$SDLC/scripts/lanes.py" sweep` | the same |
+
+Codex needs full access for open and close: both write outside the checkout, which the `workspace-write` sandbox denies.
+
+`open` reuses only a lane registered for the same task and owner. It refuses an invalid ref, a path that leaves the root, an occupied path and an existing branch, and changes nothing when it does. A blocked root is reported; no other folder is tried.
+
+## Check a fresh session
+
+Paste this into a new Codex or Claude Code session in the project. It creates nothing.
+
+> Read-only check, create and change nothing. For a new task named `fix-picker`: which instruction files control where worktrees go here? Run the project's worktree probe for your agent (`lanes.py probe fix-picker --agent codex`, or `--agent claude`) and report the instructions, owner, path, branch, base and command it prints. Do not run that command.
+
+For a project at `~/Projects/element-capture` the answers are:
+
+| Situation | action | path | branch | command |
+|---|---|---|---|---|
+| New task, Codex | `open` | `~/Projects/element-capture.wt/fix-picker` | `codex/fix-picker` | `lanes.py open fix-picker --kind standalone --agent codex` |
+| New task, Claude Code | `open` | `~/Projects/element-capture.wt/fix-picker` | `claude/fix-picker` | `lanes.py open fix-picker --kind standalone --agent claude` |
+| The same agent's lane exists | `reuse` | that lane | its branch | `cd` to it |
+| Another owner holds the path | `blocked`, exit 1 | that path | the one asked for | none |
+| Codex app checkout | `stay` | the current checkout | `(detached)` | `cd` to it |
+| Claude Code's own checkout | `stay` | the current checkout | its branch | `cd` to it |
+| The configured root is unusable | `blocked`, exit 1 | none is substituted | | none |
+
+The full answers from a disposable repository named `repo` (temporary paths shortened): a new Codex task, the same task in a later session, a Codex app checkout, and a new Claude Code task.
+
+```text
+$ lanes.py probe fix-picker --agent codex
+instructions: AGENTS.md, CLAUDE.md
+action: open
+owner: codex
+path: ~/Projects/repo.wt/fix-picker
+branch: codex/fix-picker
+base: main 129ae314c4b7
+into: main
+command: python3 scripts/lanes.py open fix-picker --kind standalone --agent codex
+reason: nothing holds this path or branch
+
+$ lanes.py probe fix-picker --agent codex
+instructions: AGENTS.md, CLAUDE.md
+action: reuse
+owner: codex
+path: ~/Projects/repo.wt/fix-picker
+branch: codex/fix-picker
+base: main 129ae314c4b7
+into: main
+command: cd ~/Projects/repo.wt/fix-picker
+reason: registered for this task
+
+$ lanes.py probe new-task --agent codex
+instructions: AGENTS.md, CLAUDE.md
+action: stay
+owner: Codex
+path: $CODEX_HOME/worktrees/ab12/repo
+branch: (detached)
+base: HEAD 129ae314c4b7
+into: -
+command: cd $CODEX_HOME/worktrees/ab12/repo
+reason: Codex made this checkout and owns its lifecycle: work here, open nothing
+
+$ lanes.py probe tidy-menu --agent claude
+instructions: AGENTS.md, CLAUDE.md
+action: open
+owner: claude
+path: ~/Projects/repo.wt/tidy-menu
+branch: claude/tidy-menu
+base: main 129ae314c4b7
+into: main
+command: python3 scripts/lanes.py open tidy-menu --kind standalone --agent claude
+reason: nothing holds this path or branch
+```
+
+In Claude Code, `/context all` optionally shows which instruction files were loaded.
+
+## Instructions for a project
+
+`onboard.py setup` writes the short form into the root `AGENTS.md`, which Codex reads and `CLAUDE.md` imports with `@AGENTS.md`. A project without that block can paste this:
+
+> Before creating a branch or worktree, inspect project instructions, `git worktree list --porcelain`, local changes and lane records. Stay in a host-managed checkout. Otherwise, reuse only a matching task and owner. Use the project resolver and opener where configured. If a required helper or destination is unavailable, report the blocker without choosing a fallback directory.
+>
+> Honor explicit project conventions first. For standalone work needing isolation, use `<primary-checkout-parent>/<project-folder-name>.wt/<short-kebab-name>/` with `claude/<short-kebab-name>` for Claude Code or `codex/<short-kebab-name>` for Codex. Check path and branch conflicts and report the resolved path, branch and base before editing. Never force reuse or reset existing work.
+>
+> Preview cleanup and explain each keep/remove decision. Recheck ownership, completion, exact merge evidence, activity and local data before removal. Use the project cleanup command or unforced `git worktree remove`. Never recursively delete trees or prune globally. Local branch deletion requires an explicit request and a separate safety check after successful removal. Leave remote branches alone.
+
+Optional personal fallback, for projects that say nothing: paste the same three paragraphs into `~/.codex/AGENTS.md` ([Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md)) or `~/.claude/CLAUDE.md` ([Claude Code](https://code.claude.com/docs/en/memory)) yourself. Setup never reads or changes either file. Instructions steer an agent; the helper is what validates the operation.
+
+## Cleanup
+
+`lanes.py sweep` is a preview. Each tree gets its decision and a line with path, branch, tip, target, owner and reason. A tree goes only when it has a lane record, its tickets are done, it is clean and unused, and its current tip is in the recorded target: by ancestry, by a merged pull request for exactly that head and target, or because every changed file is equal there. A commit made after the merge keeps it.
+
+`sweep --apply` checks all of it again right before each removal and uses `git worktree remove` without force. The branch stays. `--apply --delete-branches` also deletes the local branch, only after its tree went and only while it is at the checked tip, unprotected and unused; an archive ref keeps the commit. Remote branches are never touched, and there is no global prune.
+
+A dry run over a disposable repository with a finished lane, an active lane, a locked Codex lane and a host checkout of each agent (temporary paths shortened):
+
+```text
+$ lanes.py sweep
+kept ~/Projects/repo: primary checkout
+  keep: path ~/Projects/repo | branch main | tip 0e55e6663bec | target - | owner primary checkout | reason primary checkout
+kept $CODEX_HOME/worktrees/ab12/repo: host-owned (Codex)
+  keep: path $CODEX_HOME/worktrees/ab12/repo | branch (detached) | tip 129ae314c4b7 | target - | owner Codex | reason host-owned (Codex)
+kept fix-picker: locked: codex
+  keep: path ~/Projects/repo.wt/fix-picker | branch codex/fix-picker | tip 129ae314c4b7 | target main | owner codex | reason locked: codex
+would close T-1234-fix-picker (ancestor)
+  remove: path ~/Projects/repo.wt/T-1234-fix-picker | branch lane/T-1234-fix-picker | tip 116e1e38d900 | target main | owner claude | reason complete, clean and unused; the tip is in main
+kept T-1235-add-export: not landed in main: first T-1235-add-export.txt; merge it or --discard
+  keep: path ~/Projects/repo.wt/T-1235-add-export | branch lane/T-1235-add-export | tip ea792cb35e21 | target main | owner claude | reason not landed in main: first T-1235-add-export.txt; merge it or --discard
+kept ~/Projects/repo/.claude/worktrees/agent-7f: host-owned (Claude Code)
+  keep: path ~/Projects/repo/.claude/worktrees/agent-7f | branch worktree-agent-7f | tip 129ae314c4b7 | target - | owner Claude Code | reason host-owned (Claude Code)
+dry run; pass --apply to close
+```
+
+## Older roots
+
+Upgrading moves nothing. Lanes in `<project>.worktrees/`, `.worktrees/` and `.claude/worktrees/` stay registered, and every command still finds them. To move the eligible ones, run `bash "$SDLC/scripts/migrate-worktrees.sh"` from the primary checkout, read the plan, then repeat it with `--apply`. It moves only lanes with their own record that have landed and are idle, with `git worktree move`, and updates a record only after its move succeeded.

@@ -44,7 +44,7 @@ VERSION_RE = re.compile(r'\d+(\.\d+)*')
 MANIFEST = {'claude': '.claude-plugin/plugin.json', 'codex': '.codex-plugin/plugin.json'}
 CACHE_ROOT = Path.home() / '.claude' / 'plugins' / 'cache'
 CACHE = CACHE_ROOT / 'nonoun-work' / 'sdlc'
-READ_ONLY = frozenset({'list', 'who', 'status', 'blockers', 'check'})  # T-0877: subcommands the stale check only warns for
+READ_ONLY = frozenset({'list', 'who', 'status', 'blockers', 'check', 'probe'})  # T-0877: subcommands the stale check only warns for
 UPDATE = {'claude': 'claude plugin marketplace update nonoun-work && claude plugin update sdlc@nonoun-work, then start a fresh session',
           'codex': 'codex plugin marketplace upgrade nonoun-work, then start a fresh Codex session'}
 
