@@ -9,8 +9,6 @@ priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-22
 claimed_by: nonoun-author 2026-12-22
-branch: lane/T-1280-t1280
-worktree: ../nonoun-work.wt/T-1280-t1280
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 budget_usd: 30
 ---
