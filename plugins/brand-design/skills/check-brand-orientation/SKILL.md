@@ -22,7 +22,7 @@ Optional focus: `$ARGUMENTS`
 ## Procedure
 
 1. **Inventory the corpus, via the ladder.** Resolve what's actually on hand through
-   `brand-corpus`'s corpus-resolution ladder (cited, not restated: MCP tools → filesystem corpus
+   `brand-corpus`'s corpus-resolution ladder (in short: MCP tools → filesystem corpus
    layout → Claude Project knowledge, queried fresh, never from memory) — strategy docs,
    positioning, the Foundation Canon, expression system, voice guidance, tokens, prior identity
    work. List what's found by pipeline stage (`research → strategy → expression → stewardship`).

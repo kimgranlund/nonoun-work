@@ -47,7 +47,8 @@ Working on: `$ARGUMENTS`
    Where that agent does not exist, write it in this session and say so.
    For either route, state a four-line brief before writing. Reader: who, in what situation. Decision:
    what they can choose or do after reading. Central promise: the claim, as one sentence. Proof: one
-   checkable detail that supports it, with its source and its limits. Check a title without its
+   checkable detail that supports it, with its source and its limits; never invent a
+   customer, a number or a quote. Check a title without its
    supporting copy: a stranger can say what it is about and why to read on. Reserve the independent
    verdict for review.
 5. **Lint before presenting a draft.** Once written material exists (strategy doc, expression
