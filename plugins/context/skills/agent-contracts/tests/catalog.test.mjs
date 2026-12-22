@@ -120,3 +120,32 @@ test('a deprecated stage cannot be promoted to an active record', (t) => {
   source.records[0].reference.stage = 'deprecated';
   assert.throws(build, /Deprecated resource cannot be active/);
 });
+
+test('scoped IDs disambiguate a shared label without giving a depiction authority', (t) => {
+  const { source, build, out } = setup(t);
+  const ids = ['control.history', 'icon.history'];
+  source.model.relations[0] = {
+    id: 'renders-icon',
+    meaning: 'Uses artwork',
+    from: 'resource',
+    to: 'resource',
+  };
+  for (const [i, id] of ids.entries()) {
+    source.records[i].id = id;
+    Object.assign(source.lexicon.terms[i], {
+      id,
+      label: 'History',
+      aliases: [i ? 'clock symbol' : 'change list'],
+    });
+  }
+  source.records[0].links = [{ rel: 'renders-icon', to: ids[1] }];
+  build();
+  const lookup = (q) => run(['resolve', out, q]);
+  assert.deepEqual(
+    lookup('history').choices.map((c) => c.id),
+    ids,
+  );
+  assert.deepEqual(lookup('clock symbol'), lookup('id:icon.history'));
+  assert.equal(lookup('change list').record.links[0].to, ids[1]);
+  assert.equal(run(['plan', out, 'id:control.history', 'unused', 'unused']).state, 'non-action');
+});
