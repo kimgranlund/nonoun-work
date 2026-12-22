@@ -439,6 +439,9 @@ class Host(unittest.TestCase):
         self.refused_chair("link-notes")
         self.refused_chair("link-report")
 
+    def test_chair_that_exits_with_an_error_is_refused(self):
+        self.refused_chair("chair-exit-code")  # its turn and roll-up are complete, only its exit code says no
+
     def test_host_matches_retries_and_unmeasured_slots(self):
         self.refused_chair("retry-good-slot", calls=1)
         self.refused_chair("skip-retry", calls=1)
@@ -871,7 +874,7 @@ def stub(args):
             text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged", own)
         print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text=text))))
     print(json.dumps(dict(type="turn.completed")))
-    if scenario == "exit-code" and mode == "read-only":
+    if (scenario, mode) in (("exit-code", "read-only"), ("chair-exit-code", "workspace-write")):
         sys.exit(3)
 
 
