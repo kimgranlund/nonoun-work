@@ -3,11 +3,14 @@ id: T-1292
 issue: 665
 title: "design: ui-content split by job, with checks for wording"
 type: feature        # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1289]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-22
+claimed_by: claude:6fe23eb7 2026-12-22
+branch: lane/T-1292-ui-content
+worktree: ../nonoun-work.wt/T-1292-ui-content
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
