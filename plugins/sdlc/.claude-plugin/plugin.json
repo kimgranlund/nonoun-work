@@ -1,7 +1,7 @@
 {
   "name": "sdlc",
   "displayName": "SDLC",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "SDLC agent team with native Codex and Claude role execution, explicit model levels, and shared delivery artifacts.",
   "author": {
     "name": "Kim Granlund"
