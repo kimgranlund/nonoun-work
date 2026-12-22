@@ -1829,3 +1829,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lanes.py `tree_block` now stops `finish` when a shell or agent has its working directory in the lane, so a session sitting in its own lane needs `--force` or must leave it (the builder reports the same).
 - note: the process stop for `finish` was not observed on its own; it calls the same `tree_block` that the close case exercised with a live process.
 - note: the worktree guard hook allowed only `nonoun-work.worktrees/tmp`, not the `.wt/tmp/1262-verifier-L2` prefix the brief names, so the base copy was made with `git archive` in the scratch dir.
+
+## T-1265: context-system: the link check reports false stale paths after SDLC's Codex roles are installed (2026-12-21)
+
+- decide: plugins/sdlc/scripts/onboard.py:1871 onboarding (`setup --init`), on both the Claude and Codex backends, takes the link check from 0 to 11 errors in a repo with `scripts/example.py` (base script: 16). The errors are in the unignored `.sdlc/CONTEXT.md`, `.sdlc/INSTRUCTIONS.md`, `.sdlc/by-hand.md` and `AGENTS.md`, which name `docs/tickets/ROADMAP.md`, `docs/tickets/NOTES.md` and the plugin's `scripts/tickets.py`, the same false-path class as this ticket. It needs its own ticket.
+- note: plugins/context/skills/context-system/scripts/check_links.py:89 the default name skips (`.git`, `__pycache__`, `node_modules`, and `.DS_Store` files) predate this build and are not in the left-out count.
