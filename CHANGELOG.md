@@ -4,6 +4,12 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.84] - 2026-12-21
+
+Report: [docs/reports/2026-12-21-release-1-0-84.md](docs/reports/2026-12-21-release-1-0-84.md)
+
+Marketplace release: `sdlc` 1.17.0, `context` 0.15.0, `design` 0.21.0, `brand-design` 0.22.0; `dev-tools` 0.8.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. SDLC repeats less work: a green full check counts once, new rules are proven before the first review, and each change writes its own changelog file. `ui-design-system` finds, links, matches and packs guide pages. Three pull requests from Codex: style lookup, a host page probe and a stylesheet scanner.
+
 ### Added
 
 - `sdlc`: changes no longer meet in `CHANGELOG.md`. With `changelog: fragments` in `.sdlc/config`, `changelog.py add` writes each entry to its own `changelog.d/<ticket>.md`, `check` lists the pending ones and fails on a file a release left behind, and `join` puts them in the version's section. Without the line nothing changes; this repository uses it from now on (T-1272, #636).
@@ -13,11 +19,17 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 - Design `ui-design-system`: two short references with worked examples, one for documenting a product whose design is older than its guide and one for comparing peer guides and ending with an ordered plan (T-1268, #630).
 - Design `ui-design-system`: the browser probe proves that a guide control and its product counterpart are the same component, part, data, variant and state before it compares them, names the property that differs, and reports a shared scale check apart from a matched comparison (T-1267, #629).
 - Design `ui-design-system`: find a control in the generated guide by name, ID, alias or the words the product shows, with its host or parent beside it, and link to one exact state of the bundled example. Shared visible labels go in the new `labels` field; aliases stay unique and agent lookup is unchanged. `scripts/guide-probe.mjs` checks both in a browser (T-1266, #628, #625, #624).
+- Design `ui-design-system`: pack a guide from a named commit, serve only its listed files below its real path and check every local link, fragment, example state and request there. `scripts/package.mjs` names missing files, root paths, HTML fallbacks and stale builds, checks a deployed copy against the same receipt, and publishes nothing (T-1274, #638).
+- `context`: `agent-contracts` can answer which style rule a component uses, or which components a design token reaches. The lookup is read-only and refuses stale records, unclear questions and claims that something shipped without proof (#639).
+- `design`: `ui-frameworks` has an optional Chromium probe, `probe-hosts.mjs`, that puts its real buttons on a page with conflicting CSS and reports what broke. It runs in the design browser suite (#640).
+- `design`: `ui-design-system` can list every style rule in a project's stylesheets with its layer, weight, owner and tokens, and flag the ones that break the project's own policy. New guides cover principles, CSS layers and selectors (#641).
 
 ### Fixed
 
 - Design `ui-design-system`: the same tokens give the same CSS on every Node version. Colour channels are written with ten decimals, so the check for a stale `generated.css` no longer fails after a Node change; regenerate the file once (T-1275)
 - Context `context-system`: the link check no longer reports false stale paths after an installer adds agents to a repository. `check_links.py` leaves out files Git ignores, in every rule, `--routes` and `--fragments`, and its last line says how many. A hand-written agent beside them and a tracked generated file are still checked; outside Git nothing changes (T-1265, #627).
+- `sdlc`: a finished CI result stands in for a local full run only on a clean tree, and `changelog.py add` refuses, instead of crashing, when a folder has the entry file's name (T-1276)
+- brand-design: the Codex council runner refuses a deliberation reply with a `defend` row that cites no finding of the reviewer's own, so the slot gets its retry instead of reaching the Chair; the prompt, the Codex guide and `brand-judge` state the rule (T-1277, #644).
 
 ## [1.0.83] - 2026-12-21
 

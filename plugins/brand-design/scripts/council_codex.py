@@ -70,6 +70,8 @@ Use any wording required by your persona. End with exactly "Joint finding propos
             instructions = f"""Cite F IDs in column one.
 Include every one of your own IDs. Group related IDs. Use cross-examine, defend or ideate
 in column two. Give evidence in column three.
+A defend row must cite at least one of your own IDs. A row that cites only peer IDs uses
+cross-examine or ideate, so with no IDs of your own never use defend.
 In column four write the single word unchanged, without a tier or explanation.
 Only these IDs are yours to revise: {allowed}. To revise one, put that ID alone in column one
 and write Original -> Revised because <cause> in column four using actual tiers.
@@ -128,6 +130,7 @@ def validate(text, handle, sealed):
         require(refs and refs <= tiers.keys(), 'unknown finding')
         covered.update(refs)
         require(kind.lower() in ('cross-examine', 'defend', 'ideate'), 'unknown type')
+        require(kind.lower() != 'defend' or refs & own, 'a defend row needs a finding of your own')
         # The role permits annotations such as "Major unchanged" and "unchanged (Major)".
         same = re.fullmatch(r'(?:(\w+) )?unchanged(?:[: ]+(\w+)| \((\w+)\))?', severity, re.I)
         if same:

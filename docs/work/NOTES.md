@@ -1898,3 +1898,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: .sdlc/runtime/tasks/1274-packaged-guide-check/1274-solo-L2.md:13 claims 24 of 24 browser-rule removals red; `remove-one-guard.py` lists those 24 but no log of their runs is saved (only `removals-node.log`), so that count is unverified beyond the removals `verifier-L2-2` repeated.
 - note: .sdlc/runtime/tasks/1274-packaged-guide-check/1274-solo-L2.md:5 says both `CHANGELOG.md` files changed, and line 3 says base `2b21d5457` with nothing committed; after the commit and merge of main the entries are fragments and HEAD is `3b536cebe`.
 - note: the verifier brief names throwaway prefix `nonoun-work.wt/tmp/1274-verifier-L2-3`, but the `block-stray-worktree.sh` hook allows only `nonoun-work.worktrees/tmp`; the control worktrees were made there and removed after use.
+
+## T-1277: brand-design: a council reply may defend only a row that holds a finding of its own (2026-12-21)
+
+- note: `plugins/brand-design/AGENTS.md:15` the new bullet has a blank line before it, which splits it from the list above; cosmetic.
+- note: `hooks/block-stray-worktree.sh` (sdlc 1.12.1) refused the brief's throwaway prefix `nonoun-work.wt/tmp/1277-verifier-L1` because it expects `nonoun-work.worktrees/tmp`; the rule-removed run used a copy in the brief's scratch dir instead, and no worktree was made.

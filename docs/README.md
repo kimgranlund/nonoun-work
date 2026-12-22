@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.84](reports/2026-12-21-release-1-0-84.md): a green full check counts once, rules are proven before review, a changelog file per change; `ui-design-system` finds, matches and packs guide pages; `sdlc` 1.17.0, `context` 0.15.0, `design` 0.21.0, `brand-design` 0.22.0.
 - [Release 1.0.83](reports/2026-12-21-release-1-0-83.md): lanes in `<project>.wt/` with a safe sweep; four new skills (`agent-contracts`, `ui-design-system`, `chrome-extension`, `figma-plugin`); the brand council in Codex; `sdlc` 1.16.0, `context` 0.14.0, `design` 0.20.0, `dev-tools` 0.8.0, `brand-design` 0.21.0.
 - [Release 1.0.82](reports/2026-12-21-release-1-0-82.md): worksheets for interviews; short and long answers, visible length limits, optional record actions and a by-item view with progress; the new `ui-style-frames` skill; `design` 0.19.0.
 - [Release 1.0.81](reports/2026-12-21-release-1-0-81.md): one context follow-up; the decision-questions growth guide asks for a promotion run the evaluator can pass; `context` 0.13.0.
