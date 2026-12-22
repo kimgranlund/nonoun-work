@@ -55,7 +55,8 @@
 # scripts/reap-tmp-worktrees.sh on <main checkout> at the start (before the stray snapshot) and again
 # after removing its own prefix. It removes prefixes under <worktree root>/tmp (and the legacy .claude/worktrees/tmp and .worktrees/tmp)
 # whose <pid> names no live
-# process, never this run's own, and never changes the exit code.
+# process, never this run's own, and never changes the exit code. A prefix it keeps, for a checkout that is foreign,
+# locked, in use or unsaved, is named on stderr at the start (T-1283).
 # Stray report: a real run (never a dry run) snapshots `git worktree list --porcelain` and the local
 # branches (refs/heads) before the role starts. Worktrees and branches that appeared during this run
 # (from a script, make target, or other program the hooks cannot see) are reported when they belong to
@@ -576,7 +577,7 @@ phys() {
 }
 # Reaps dead-owner prefixes under <worktree root>/tmp and the legacy tmp dirs, never this run's own (see the header). Never fails.
 reap_tmp() {
-  bash "$plugin_root/scripts/reap-tmp-worktrees.sh" "$main_top" "$wt_tmp" >/dev/null 2>&1 || :
+  bash "$plugin_root/scripts/reap-tmp-worktrees.sh" "$main_top" "$wt_tmp" >&2 2>/dev/null || :
 }
 # Removes every worktree under this run's prefix only. Runs without errexit; never fails.
 cleanup_worktrees() {
@@ -592,7 +593,7 @@ cleanup_worktrees() {
     done < <(git -C "$toplevel" worktree list --porcelain 2>/dev/null)
     rm -rf "$wt_tmp"
   done
-  reap_tmp
+  reap_tmp 2>/dev/null  # what it keeps was named at the start
   rmdir "$wt_root/tmp" >/dev/null 2>&1
   return 0
 }

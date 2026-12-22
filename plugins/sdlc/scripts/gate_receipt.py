@@ -1285,6 +1285,7 @@ RULES = (
 
 
 def selftest():
+    os.environ.pop('SDLC_BASE_SHA', None)  # a role exports it; the cases set their own
     misses = []
     with tempfile.TemporaryDirectory(prefix='gate-receipt-') as td:
         td = pathlib.Path(os.path.realpath(td))

@@ -1940,3 +1940,18 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lanes.py:8039 shard 1/4 (all mutants) and shard 2/4 were not run, no criterion names them; only the 13 T-1279 mutants were replayed, all red.
 - note: plugins/sdlc/scripts/check.sh:154 the builder's `check.sh --changed` run was red in two jobs (shellcheck, dispatch-1). shellcheck is green here; the dispatch-1 timing case was not rechecked, no criterion names it and the diff touches no dispatch file.
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh:1 the hook refused the brief's throwaway prefix `nonoun-work.wt/tmp/1279-verifier-L3` and names `nonoun-work.worktrees/tmp` as `$SDLC_TMP_WORKTREES`, so no throwaway worktree was made; the base behavior was observed from `git archive` of the Base sha's scripts in the scratch dir.
+
+## T-1284: design: hide the Compare copy of every hidden control, not only a dropdown (2026-12-22)
+
+- note: plugins/design/skills/explore-variants/assets/feedback.js:369: a stage moved into a card does not inherit `visibility` from its section (it is not in `INHERIT`), so by reading, a control inside a stage whose section is `visibility: hidden` would still show its copy; not run, `display: none` there is covered.
+- note: plugins/design/skills/explore-variants/assets/feedback.js:493: a hide caused by no attribute write (a media query, a new stylesheet) shows only at the next reopen or use of a copy; the builder's report says so.
+- note: the worktree hook refused the throwaway prefix the brief names (it expects `nonoun-work.worktrees/tmp`), so the old-module run used a copy in the scratch dir instead of a worktree.
+
+## T-1283: sdlc: guard the run-folder cleanup that still removes by force (2026-12-22)
+
+- fix-now: plugins/sdlc/scripts/wtroot.py:82 the `Importable:` list lost `destination, path_blocked` (T-1279) in merge 215b1335d; both functions still exist and main 68f605c19 lists them.
+- decide: plugins/sdlc/scripts/run.sh:591 the exit cleanup of a run's own prefix still removes with `--force --force` and `rm -rf` (line 594), with no look for a foreign or locked checkout; the ticket does not list it.
+- fix-now: plugins/sdlc/scripts/fanout.py:285 the help text still says the reaper removes each dead-owner prefix, with no mention that it now keeps a protected one.
+- note: plugins/sdlc/scripts/run-selftest.sh:543 the fixture changed: a dead run's tree that lost its `.git` file is now kept by the reaper, where it was removed before.
+- note: the `lanes.py` shards took 26 min and 11 min on a loaded host, so this run passed its 25m budget.
+- note: the worktree hook refused the brief's `nonoun-work.wt/tmp` throwaway prefix (it wants `nonoun-work.worktrees/tmp`), so no worktree was made; the base copy came from `git archive`.

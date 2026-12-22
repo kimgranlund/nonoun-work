@@ -439,6 +439,17 @@
   // often redraws through the section (`sec.querySelector(...)`), so while a copy drives the page's control every
   // card-held stage goes back into its section; then the stages return to their cards and the copies re-read the page. A copied button re-reads once more after the page's click settles (setTimeout 0), for a page that sets aria-pressed late.
   const pulls = [];
+  const syncs = []; // each copy shows or hides with its page control
+  // One rule for every copy (issue #653): hidden when the page draws no box for the control, or hides it by visibility.
+  // The walk is the control's place in the page: from a stage Compare holds in a card it goes on from the placeholder,
+  // so the card, the dialog and the move itself never count against the control.
+  const up = (e) => { const c = cards.find((x) => x.scope === e); return c ? c.hold.parentElement : e.parentElement; };
+  const off = (el) => {
+    if (getComputedStyle(el).visibility !== 'visible') return true;
+    for (let e = el; e; e = up(e)) if (getComputedStyle(e).display === 'none') return true;
+    return false;
+  };
+  const veil = (el, on) => { if (el.hidden !== on) el.hidden = on; }; // written on change only: the observer below sees writes
   const drive = (act) => {
     const held = cards.filter((c) => c.hold);
     for (const c of held) unmount(c);
@@ -449,31 +460,38 @@
     const k = c.cloneNode(true), lab = c.id && document.querySelector(`label[for="${c.id}"]`), wrap = document.createElement('label');
     k.removeAttribute('id'); k.removeAttribute('data-fb-control');
     wrap.append((lab ? lab.textContent.trim() : c.dataset.fbControl || c.id) + ' ', k); mirror.appendChild(wrap);
-    // A select the page hides itself (hidden, or display: none on it; not on a wrapper) hides its copy's whole label, caret
-    // included. The copy follows the attributes the page hides and shows with, so it never keeps the state it was cloned in.
+    // The copy follows the attributes the page hides and shows with, so it never keeps the state it was cloned in.
     const sync = () => {
-      if (c.tagName !== 'SELECT') return;
-      for (const a of ['hidden', 'style', 'class']) if (c.hasAttribute(a)) k.setAttribute(a, c.getAttribute(a)); else k.removeAttribute(a);
-      const off = c.hidden || getComputedStyle(c).display === 'none';
-      wrap.hidden = off;
+      for (const a of ['hidden', 'style', 'class']) {
+        const v = c.getAttribute(a);
+        if (v === null) k.removeAttribute(a); else if (k.getAttribute(a) !== v) k.setAttribute(a, v);
+      }
+      veil(wrap, off(c)); // the whole label, a dropdown's caret included
     };
     const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; sync(); };
     k.addEventListener('input', () => drive(() => {
       if (c.type === 'checkbox') c.checked = k.checked; else c.value = k.value;
       c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true }));
     }));
-    c.addEventListener('input', pull); pulls.push(pull);
-    new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+    c.addEventListener('input', pull); pulls.push(pull); syncs.push(sync);
   });
   document.querySelectorAll('[data-fb-control-group]').forEach((g) => {
     const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
+    const copies = [];
     g.querySelectorAll('button').forEach((b) => {
       const k = document.createElement('button'); k.type = 'button'; k.textContent = b.textContent.trim();
       k.addEventListener('click', () => { drive(() => b.click()); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
-      pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k);
+      pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k); copies.push([b, k]);
     });
     mirror.appendChild(wrap);
+    // a hidden button hides its copy; with no button left, the group's copy goes too, so it leaves no gap
+    const sync = () => { for (const [b, k] of copies) veil(k, off(b)); veil(wrap, copies.every(([b]) => off(b))); };
+    pulls.push(sync); syncs.push(sync);
   });
+  // One observer for every copy, while Compare is open: a page may hide a control by any attribute on it or around it
+  // (hidden, style, class, data-*). Opening Compare and every use of a copy read the page again.
+  const watch = new MutationObserver(() => { if (dlg.open) syncs.forEach((f) => f()); });
+  watch.observe(document.documentElement, { subtree: true, attributes: true });
 
   // Every dropdown in the header, the copied ones too, stays the native select with its label and listeners; a wrapper
   // gives it a decorative caret in a slot of its own, inside the label, so the two hide together. A list box has no caret.
