@@ -18,7 +18,7 @@ The one rule for every role (T-1270). A test that failed because the machine was
 
 1. When a full run with a receipt ends with one or two failed tests, run each one alone, once: `gate_receipt.py flaky <receipt> --test <name> --base <base sha> -- <command that runs only that test, with verbose output>`.
 2. On a pass the receipt covers its tree and command again. Report it as the command prints it, "passed with 1 flaky test: <name>", never as "passed".
-3. A second failure is a real failure: fix it. A refusal names its reason; fix the failure, or run the whole command again when the run itself was cut off.
+3. A second failure is a real failure: fix it. A refusal names its reason; fix the failure, or run the whole command again when the run itself was cut off or the runner is unittest, which does not say whether it stopped early.
 4. Treat a test of code the change touches as a real failure, even when it passes alone. The command refuses only when the failure names a file the change touches; the rest is yours to judge.
 5. Passing alone does not prove the code right. A test that failed only on a slow machine and passed alone three times was a real bug: a lock that counted its pauses instead of reading the clock. Read a flake that shows up as a time limit first as a possible timing bug in the product. The `dev-tools:flaky-gates` skill tells contention from regression.
 6. When the command prints `ticket wanted` (the same test flaky twice in 14 days), copy that text with both failures into the report; the session that owns the tickets files it.
