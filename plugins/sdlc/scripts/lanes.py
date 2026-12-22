@@ -101,7 +101,8 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   Mapping (T-1254, lane_names): lane/<leaf> names the tree <leaf>, and a prefix the name already carries (lane/, the
   ticket id, the agent's own claude/ or codex/) is not doubled. An explicit branch wins: --branch, else the `branch:`
   line of the ticket. A name with an empty, . or .. part, an invalid ref, a reserved leaf (wtroot.RESERVED), a tree
-  outside the root through a symlink, an occupied path and an existing branch are refused with nothing changed.
+  outside the root through a symlink, an occupied path and an existing branch are refused with nothing changed. So is, with
+  --path too, a folder above the tree or a root that is a symlink, a file or not writable (T-1279, wtroot.path_blocked).
   Reuse (T-1254, locate): the CLI open and solo_run first stay in a checkout its host made (`stay in <path>: ...`, exit
   1), then reuse a lane registered for the same ticket, or for the same path and branch, when same_owner says it is the
   requester's (`reused <leaf> at <path>; no lane opened`, exit 0); another owner's lane is refused. A worktree root that
@@ -2754,13 +2755,69 @@ def root_blocked(ctx):
         return 'git names no primary checkout here: set core.worktree or run from the primary checkout'
     if os.path.islink(root) and samepath(root.parent, wtroot.default_root(ctx.top).parent) and root.name == wtroot.default_root(ctx.top).name:
         return f'worktree root {root} is a symlink to {os.path.realpath(root)}: name that path in a worktree_root: line of .sdlc/config'
-    p = root
-    while not os.path.lexists(p) and p != p.parent:
-        p = p.parent
-    if not p.is_dir():
-        return f'worktree root {root} is blocked: {p} is not a directory'
-    if not os.access(p, os.W_OK | os.X_OK):
-        return f'worktree root {root} is blocked: {p} is not writable'
+    why = wtroot.path_blocked(root, ctx.top)
+    return f'worktree root {root} is blocked: {why}' if why else None
+
+
+def moved_by(ctx, path):
+    """('lane' or 'runner', None) when SDLC made the tree at path under a legacy root, else (None, why it stays): the
+    ownership test of migrate-worktrees.sh (T-1279). Git must register the tree here and the tree must be this
+    repository's checkout. A lane has a .lane.json with its name, a known kind and its branch, all as registered; a path or
+    base commit it names must match too, and records from before T-1254 name no path. A role's tree sits in a
+    <legacy root>/tmp/<name>/ whose .owner.json (wtroot.mark) is whole and dead. No folder name is proof."""
+    w = next((w for w in ctx.wts if samepath(w['path'], path)), None)
+    real, top, common = os.path.realpath(path), out(path, 'rev-parse', '--show-toplevel'), out(path, 'rev-parse', '--git-common-dir')
+    if not w or not top or not samepath(top, path) or not samepath(os.path.join(path, common or ''), ctx.common):  # REGISTERED
+        return None, 'not a registered checkout of this repository'
+    f = os.path.join(path, RECORD)
+    if os.path.lexists(f):
+        rec = {} if os.path.islink(f) else read_json(f) or {}
+        if not all(isinstance(rec.get(k), str) and rec[k] for k in ('lane', 'branch')) or rec.get('kind') not in KINDS:  # RECORD-WHOLE
+            return None, f'its {RECORD} is not a lane record'
+        for k, have in (('lane', os.path.basename(real)), ('branch', w['branch'])):
+            if rec[k] != have:  # RECORD-MATCH
+                return None, f'its {RECORD} names {k} {rec[k]}, not {have or "a detached HEAD"}'
+        if rec.get('path') and not samepath(rec['path'], real):  # MOVED-PATH
+            return None, f'its {RECORD} names path {rec["path"]}'
+        if rec.get('base_sha') and not has_ref(ctx.top, f'{rec["base_sha"]}^{{commit}}'):  # RECORD-BASE
+            return None, f'its {RECORD} names base {rec["base_sha"]}, not a commit here'
+        return 'lane', None
+    host = host_of(lane_of(ctx, w))
+    if host:
+        return None, f"{host}'s own worktree"
+    tmp = next((t for t in (r / 'tmp' for r in wtroot.legacy_roots(ctx.top)) if plain_under(real, t) and real != str(t)), None)
+    if not tmp:
+        return None, f'not managed by SDLC (no {RECORD})'
+    folder = tmp / Path(real).relative_to(tmp).parts[0]
+    at, mark = f'tmp/{folder.name}/{wtroot.MARKER}', folder / wtroot.MARKER
+    if not os.path.lexists(mark):
+        return None, f'not managed by SDLC (no {RECORD} and no {at})'
+    rec = {} if mark.is_symlink() else wtroot.owner(folder) or {}
+    whole = type(rec.get('pid')) is int and rec['pid'] >= 0 and type(rec.get('started')) in (int, float) and isinstance(rec.get('role'), str)
+    if not whole or not rec['role']:  # MARKER-WHOLE
+        return None, f'{at} is not an owner record'
+    if wtroot.RUNNER.match(folder.name) and folder.name.rsplit('-', 1)[1] != str(rec['pid']):  # MARKER-PID
+        return None, f'{at} names pid {rec["pid"]}'
+    run_ = rec.get('running')
+    if run_ and not (isinstance(run_, str) and any(under(run_, x['path']) for x in ctx.wts)):  # MARKER-REPO
+        return None, f'{at} names a run outside this repository: {run_}'
+    if wtroot.live(rec):  # MARKER-LIVE
+        return None, f'live owner ({at})'
+    return 'runner', None
+
+
+def move_blocked(ctx, dest, home):
+    """Why a legacy tree may not go to dest under the root home, or None (T-1279). Reads only."""
+    why = wtroot.path_blocked(dest.parent, ctx.top)  # MOVE-PARENTS
+    if why:
+        return f'destination {dest} is blocked: {why}'
+    if os.path.lexists(dest):
+        return f'destination {dest} exists'
+    if any(samepath(w['path'], dest) for w in ctx.wts):  # DEST-REGISTERED
+        return f'destination {dest} is registered for a missing worktree'
+    inside = next((p for p in dest.parents if plain_under(p, home) and os.path.lexists(p / '.git')), None)
+    if inside:  # DEST-NESTED
+        return f'destination {dest} lies in the checkout {inside}'
     return None
 
 
@@ -2854,6 +2911,10 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
             return done('blocked', why)
         if not samepath(tree.parent, ctx.root) or os.path.islink(tree):
             return done('blocked', f'tree {tree} leaves the worktree root {ctx.root}')
+    else:  # T-1279: the folders above an explicit path, and the root, where open keeps lanes.lock
+        why = wtroot.path_blocked(tree.parent, top) or wtroot.path_blocked(ctx.root, top)  # PATH-BLOCKED
+        if why:
+            return done('blocked', f'tree {tree} is blocked: {why}')
     taken = next((w for w in ctx.wts if samepath(w['path'], tree)), None)
     if taken:
         return done('blocked', f'tree {tree} is a worktree with no lane record (branch {taken["branch"] or "detached"}): nothing changed')
@@ -5224,6 +5285,13 @@ def case_open_path(script, base):
         fails.append(f'open path: want the tree on wave1-alpha with its record, got {rec}')
     if t.g('config', '--get', 'branch.wave1-alpha.description') != 'T-5 Five':
         fails.append('open path: the description lacks the ticket title')
+    os.symlink(str(t.dir), str(t.dir) + '-alias')  # T-1279: another spelling of the project's own folder, as /tmp is on macOS
+    for name, at in (('beta', t.dir / 'elsewhere' / 'new' / 'beta'), ('gamma', Path(str(t.dir) + '-alias', 'elsewhere', 'gamma'))):
+        real = Path(os.path.realpath(str(t.dir)), 'elsewhere', *at.parts[at.parts.index('elsewhere') + 1:])
+        prc, got = probe_of(t, name, '--agent', 'claude', '--path', str(at))
+        rc, o = t.lanes('open', name, '--agent', 'claude', '--path', str(at))
+        if prc or got.get('action') != 'open' or rc or (read_json(real / RECORD) or {}).get('path') != str(real):
+            fails.append(f'open path: a legitimate path {at} was refused: {prc} {got}, {rc}: {o}')
     return fails
 
 
@@ -6360,6 +6428,92 @@ def case_open_refusals(script, base):
     return fails
 
 
+def case_open_redirect(script, base):
+    """T-1279: an explicit path whose parent folder is a symlink to a sibling, one swapped in after the probe, a file in the
+    way, and a redirected root: probe and open refuse, the sibling stays empty and no ref, record or claim is made."""
+    t = Fixture(base, script, 'redirect')
+    me, fails, wt, sib = as_agent('claude'), [], t.tree('x').parent, t.dir / 'sibling'
+    sib.mkdir()
+    (wt / 'inner').mkdir(parents=True)
+    (wt / 'file').write_text('mine\n')
+    os.symlink(str(sib), str(wt / 'redirect'))
+    t.ticket(8, 'Eight')
+    swapped = ('swapped', '--agent', 'claude', '--path', '../repo.wt/inner/swapped')
+    rc, got = probe_of(t, *swapped, env=me)
+    if rc or got.get('action') != 'open' or got.get('path') != str(wt / 'inner' / 'swapped'):
+        fails.append(f'redirect: the probe of a plain parent: want open, got {rc}: {got}')
+    (wt / 'inner').rmdir()
+    os.symlink(str(sib), str(wt / 'inner'))
+    for label, args, tell in (('redirect parent', ('alternate', '--agent', 'claude', '--path', '../repo.wt/redirect/alternate'), 'redirect is a symlink to'),
+                              ('redirect above', ('deep', '--agent', 'claude', '--path', '../repo.wt/redirect/new/deep'), 'redirect is a symlink to'),
+                              ('redirect swapped', swapped, 'inner is a symlink to'),
+                              ('redirect ticket', ('eight', '--ticket', 'T-8', '--kind', 'solo', '--path', '../repo.wt/redirect/eight'), 'redirect is a symlink to'),
+                              ('redirect file', ('x', '--agent', 'claude', '--path', '../repo.wt/file/x'), 'file is not a directory')):
+        fixed(t, fails, label + ' probe', 'probe', *args, tell='action: blocked', env=me)
+        fixed(t, fails, label + ' open', 'open', *args, *(('--claim',) if '--ticket' in args else ()), tell=tell, env=me)
+    t.write({'.sdlc/config': 'lanes_root: ../special\n'})
+    os.symlink(str(sib), str(t.dir / 'special'))
+    for args in ((), ('--path', '../plain/other')):
+        fixed(t, fails, f'redirect root {args}', 'open', 'other', '--agent', 'claude', *args, tell='special is a symlink to', env=me)
+    if list(sib.iterdir()):
+        fails.append(f'redirect: the sibling holds {list(sib.iterdir())}')
+    return fails
+
+
+def case_moved_by(script, base):
+    """T-1279: which trees under a legacy root moved_by takes for SDLC's own, and which destinations move_blocked refuses."""
+    t = Fixture(base, script, 'movedby')
+    m, fails, old, head = load_script(script), [], t.top.parent / 'repo.worktrees', t.g('rev-parse', 'HEAD')
+    dead = subprocess.Popen([sys.executable, '-c', 'pass'])
+    dead.wait()
+    marker = dict(pid=dead.pid, started=1, role='builder-L1', running=str(t.top / '.sdlc' / 'x.running'))
+    trees = {  # tree under the legacy root: (its record: .lane.json, or a tmp folder's .owner.json, what moved_by says)
+        'whole': (dict(path=str(old / 'whole'), base_sha=head), 'lane'), 'before-t1254': ({}, 'lane'), 'manual': (None, 'not managed by SDLC (no .lane.json)'),
+        'empty': ('{}', 'is not a lane record'), 'text': ('not json', 'is not a lane record'), 'kindless': (dict(kind='mine'), 'is not a lane record'),
+        'linked': (dict(), 'is not a lane record'), 'renamed': (dict(lane='other'), 'names lane other'),
+        'branched': (dict(branch='lane/other'), 'names branch lane/other'), 'copied': (dict(path=str(old / 'whole')), 'names path'),
+        'foreign': (dict(base_sha='1' * 40), 'names base'), 'replaced': (dict(), 'not a registered checkout'),
+        f'tmp/builder-{dead.pid}/w': (marker, 'runner'), 'tmp/T-1-builder/w': (marker, 'runner'),
+        'tmp/notes-2147483646/w': (None, 'no tmp/notes-2147483646/.owner.json'), 'tmp/notes-2147483645/w': ('{}', 'is not an owner record'),
+        'tmp/builder-2147483644/w': (marker, 'names pid'), 'tmp/T-2-builder/w': (dict(marker, running='/nowhere/x.running'), 'names a run outside'),
+        'tmp/T-3-builder/w': (dict(marker, pid=os.getpid()), 'live owner')}
+    for rel, (rec, _) in trees.items():
+        leaf = rel.replace('/', '-')
+        t.g('worktree', 'add', '-q', '-b', 'lane/' + leaf, str(old / rel))
+        if rec is not None:
+            whole = json.dumps(dict(dict(lane=leaf, kind='fanout', branch='lane/' + leaf), **rec)) if isinstance(rec, dict) and rel[:4] != 'tmp/' else \
+                rec if isinstance(rec, str) else json.dumps(rec)
+            (old / rel / RECORD if rel[:4] != 'tmp/' else (old / rel).parent / wtroot.MARKER).write_text(whole)
+    os.rename(str(old / 'linked' / RECORD), str(t.dir / 'record'))
+    os.symlink(str(t.dir / 'record'), str(old / 'linked' / RECORD))
+    rec = (old / 'replaced' / RECORD).read_text()
+    shutil.rmtree(old / 'replaced')
+    t.sh(['git', 'clone', '-q', str(t.top), str(old / 'replaced')], t.dir)
+    t.g('checkout', '-q', '-b', 'lane/replaced', cwd=old / 'replaced')
+    (old / 'replaced' / RECORD).write_text(rec)
+    ctx = m.Ctx(t.top)
+    for rel, (_, want) in trees.items():
+        try:
+            kind, why = m.moved_by(ctx, str(old / rel))
+        except Exception as e:  # a mutant may trip over the record the rule keeps out
+            kind, why = None, repr(e)
+        if (want not in (why or '')) if ' ' in want else (kind, why) != (want, None):
+            fails.append(f'moved by {rel}: want {want!r}, got {kind} {why}')
+    home = t.tree('x').parent
+    home.mkdir()
+    os.symlink(str(t.dir), str(home / 'link'))
+    t.g('worktree', 'add', '-q', '--detach', str(home / 'gone'))
+    shutil.rmtree(home / 'gone')
+    t.g('worktree', 'add', '-q', '--detach', str(home / 'other'))
+    ctx = m.Ctx(t.top)
+    for rel, want in (('new/x', None), ('link/x', 'is a symlink to'), ('gone', 'registered for a missing worktree'), ('other', 'exists'),
+                      ('other/x', 'lies in the checkout')):
+        why = m.move_blocked(ctx, home / rel, home)
+        if (want not in (why or '')) if want else why:
+            fails.append(f'moved to {rel}: want {want!r}, got {why}')
+    return fails
+
+
 def case_upgrade_legacy(script, base):
     """A lane and a path claim made under <name>.worktrees/ before the default moved: still registered, claimed,
     reused and closed there, and nothing moves."""
@@ -6857,6 +7011,32 @@ MUTANTS = (
      'without the host test open makes a second lane from an app-owned checkout (T-1254)'),
     ('ROOT-BLOCKED', 'why = root_blocked(ctx)' + '  # ROOT-BLOCKED', 'why = None  # ROOT-BLOCKED', case_onboard_codex, 'codex blocked root',
      'without the root test a blocked root is not reported (T-1254)'),
+    ('PATH-BLOCKED', "why = wtroot.path_blocked(tree.parent, top) or wtroot.path_blocked(ctx.root, top)" + '  # PATH-BLOCKED', 'why = None  # PATH-BLOCKED', case_open_redirect, 'redirect parent open: something changed',
+     'without the parent check open makes the lane in the sibling (T-1279)'),
+    ('MOVE-PARENTS', "why = wtroot.path_blocked(dest.parent, ctx.top)" + '  # MOVE-PARENTS', 'why = None  # MOVE-PARENTS', case_moved_by, 'moved to link/x',
+     'without the parent check a move follows a symlink (T-1279)'),
+    ('DEST-REGISTERED', "if any(samepath(w['path'], dest) for w in ctx.wts):" + '  # DEST-REGISTERED', 'if False:  # DEST-REGISTERED', case_moved_by, 'moved to gone',
+     'without it a move takes the path of a missing tree (T-1279)'),
+    ('DEST-NESTED', "if inside:" + '  # DEST-NESTED', 'if False:  # DEST-NESTED', case_moved_by, 'moved to other/x',
+     'without it a move nests a tree in another (T-1279)'),
+    ('REGISTERED', "if not w or not top or not samepath(top, path) or not samepath(os.path.join(path, common or ''), ctx.common):" + '  # REGISTERED', 'if False:  # REGISTERED', case_moved_by, 'moved by replaced',
+     'without it a clone at a registered path is taken for the lane (T-1279)'),
+    ('RECORD-WHOLE', "if not all(isinstance(rec.get(k), str) and rec[k] for k in ('lane', 'branch')) or rec.get('kind') not in KINDS:" + '  # RECORD-WHOLE', 'if False:  # RECORD-WHOLE', case_moved_by, 'moved by kindless',
+     'without it a malformed record counts (T-1279)'),
+    ('RECORD-MATCH', "if rec[k] != have:" + '  # RECORD-MATCH', 'if False:  # RECORD-MATCH', case_moved_by, 'moved by branched',
+     'without it a record of another lane or branch counts (T-1279)'),
+    ('MOVED-PATH', "if rec.get('path') and not samepath(rec['path'], real):" + '  # MOVED-PATH', 'if False:  # MOVED-PATH', case_moved_by, 'moved by copied',
+     'without it a record copied from another tree counts (T-1279)'),
+    ('RECORD-BASE', "if rec.get('base_sha') and not has_ref(ctx.top, f'{rec[\"base_sha\"]}^{{commit}}'):" + '  # RECORD-BASE', 'if False:  # RECORD-BASE', case_moved_by, 'moved by foreign',
+     'without it a record from another repository counts (T-1279)'),
+    ('MARKER-WHOLE', "if not whole or not rec['role']:" + '  # MARKER-WHOLE', 'if False:  # MARKER-WHOLE', case_moved_by, 'moved by tmp/notes-2147483645/w',
+     'without it a malformed owner marker counts (T-1279)'),
+    ('MARKER-PID', "if wtroot.RUNNER.match(folder.name) and folder.name.rsplit('-', 1)[1] != str(rec['pid']):" + '  # MARKER-PID', 'if False:  # MARKER-PID', case_moved_by, 'moved by tmp/builder-2147483644/w',
+     'without it the marker of another run counts (T-1279)'),
+    ('MARKER-REPO', "if run_ and not (isinstance(run_, str) and any(under(run_, x['path']) for x in ctx.wts)):" + '  # MARKER-REPO', 'if False:  # MARKER-REPO', case_moved_by, 'moved by tmp/T-2-builder/w',
+     "without it the marker of another repository's run counts (T-1279)"),
+    ('MARKER-LIVE', "if wtroot.live(rec):" + '  # MARKER-LIVE', 'if False:  # MARKER-LIVE', case_moved_by, 'moved by tmp/T-3-builder/w',
+     'without it the tree of a live role moves (T-1279)'),
     ('OWNER-MATCH', 'if not same_owner(d, who, explicit, holder):' + '  # OWNER-MATCH', 'if False:  # OWNER-MATCH', case_onboard_claude,
      'codex on a claude ticket', 'without the owner match Codex reuses a Claude lane (T-1254)'),
     ('NO-DOUBLE-ID', "and len(short) > len(tid) + 1:" + '  # NO-DOUBLE-ID', 'and False:  # NO-DOUBLE-ID', case_onboard_claude, 'double id',
@@ -7680,7 +7860,8 @@ def run_selftest(script, src, base, cases):
         need('claim still open', [f for f in cs if not f.startswith('still_open')], 'close prints ticket still open')
         need('case pr ref', case_pr_ref(script, base), 'a local pr/1 beside refs/remotes/pr/1: only the local branch goes')
         need('open path', case_open_path(script, base),
-             '--path, --branch and --no-claim open an unclaimed ticket there with a record; without --no-claim it refuses')
+             '--path, --branch and --no-claim open an unclaimed ticket there with a record; without --no-claim it refuses; a new '
+             'folder outside the root and another spelling of the project folder open too (T-1279)')
         need('local settings', case_local_settings(script, base),
              'an ignored .claude/settings.local.json is copied into the lane and no other ignored file'),
         need('local settings unignored', case_local_settings_unignored(script, base),
@@ -7812,6 +7993,12 @@ def run_selftest(script, src, base, cases):
         need('open refusals', case_open_refusals(script, base),
              'traversal, an invalid ref, a symlink escape, a reserved or occupied path, an existing branch and an unmanaged '
              'tree refuse with nothing changed; standalone_prefix: is honored (T-1254)')
+        need('open redirect', case_open_redirect(script, base),
+             'probe and open refuse an explicit path or a root behind a symlink, one swapped in after the probe too: the '
+             'sibling stays empty and no tree, ref, record or claim is made (T-1279)')
+        need('moved by', case_moved_by(script, base),
+             'a whole lane record or a dead owner marker that matches the tree proves it; a manual tree, a folder name and a '
+             'malformed or mismatched record do not, and a move goes to no redirected, registered or nested path (T-1279)')
         need('upgrade legacy', case_upgrade_legacy(script, base),
              'a lane and claim under <name>.worktrees/ stay registered, claimed, reusable and closable, unmoved (T-1254)')
         need('retire evidence', case_retire_evidence(script, base),
