@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1270-t1270) |
 | T-1278 | [1278-scope-worktree-cleanup](https://github.com/kimgranlund/nonoun-work/issues/647) | bug: sdlc: Protect foreign and detached worktrees during cleanup | bug | L3 | P1 | none | 🟡 claimed |
 | T-1279 | [1279-validate-worktree-destinations](https://github.com/kimgranlund/nonoun-work/issues/648) | bug: sdlc: Validate migration ownership and worktree destinations | bug | L3 | P1 | none | 🟡 claimed |
-| T-1280 | [1280-hide-mirrored-select-caret](https://github.com/kimgranlund/nonoun-work/issues/649) | bug: design: Hide the Compare caret when its select is hidden | bug | L2 | P3 | none | 🔵 ready |
+| T-1280 | [1280-hide-mirrored-select-caret](https://github.com/kimgranlund/nonoun-work/issues/649) | bug: design: Hide the Compare caret when its select is hidden | bug | L2 | P3 | none | 🟡 claimed |
 | T-1281 | [1281-require-exact-landing-evidence](https://github.com/kimgranlund/nonoun-work/issues/650) | bug: sdlc: Require exact tip evidence before retiring a lane | bug | L3 | P1 | T-1278 | 🔵 ready |
 | T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🔵 ready |
 
@@ -17,14 +17,14 @@ Closed: 1237 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 3
-  - T-1280 bug: design: Hide the Compare caret when its select is hidden (1280-hide-mirrored-select-caret)
+- ready: 2
   - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence)
   - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse)
-- claimed: 3
+- claimed: 4
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21, branch lane/T-1270-t1270
   - T-1278 bug: sdlc: Protect foreign and detached worktrees during cleanup (1278-scope-worktree-cleanup), claimed by nonoun-author 2026-12-22
   - T-1279 bug: sdlc: Validate migration ownership and worktree destinations (1279-validate-worktree-destinations), claimed by nonoun-author 2026-12-22
+  - T-1280 bug: design: Hide the Compare caret when its select is hidden (1280-hide-mirrored-select-caret), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
 - done: 1237
