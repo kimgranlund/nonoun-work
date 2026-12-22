@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `sdlc`: solo and builder show each rule a change adds to code failing without it before the first review, one line per rule under `## Rule proofs` (`## Checks` for a builder) or `none: <reason>`. `results.py solo-report --base <sha> --root <tree>` refuses a report on a code diff without them, and the verifier repeats a sample of its own choosing (T-1271, #635).
 - `sdlc`: worktrees open in `<project>.wt/` beside the project, `lanes.py probe` shows the owner, path and branch first, and `lanes.py sweep` explains every keep or remove and leaves branches alone. Lanes in `<project>.worktrees/` keep working; `migrate-worktrees.sh` moves them only on request. Start with `plugins/sdlc/references/worktrees.md` (T-1254, #595).
 - Context `agent-contracts`: design, check and resolve the manifests and registries an agent reads at run time, with a validator and a worked example (#613).
 - Context `agent-contracts`: check a release's pinned files, versions and capabilities, and the evidence for each target, in an optional conformance profile (#616).
