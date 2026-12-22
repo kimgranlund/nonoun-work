@@ -6,5 +6,6 @@
 
 ## Skipped
 
-- planner: the design is docs/planning/sdlc/write-areas.md and the change is one mechanism in one script.
-- plan-reviewer: no plan; the independent verifier checked each criterion and the loosened sweep rule, which the maintainer approved.
+- skip: planner; step: all; reason: the design is docs/planning/sdlc/write-areas.md and the change is one mechanism in one script; decided: nonoun-author
+- skip: plan-reviewer; step: all; reason: no plan; the independent verifier checked each criterion and the sweep rule, which the maintainer approved; decided: nonoun-author
+- skip: filer; step: all; reason: filer runs only on request; decided: nonoun-author
