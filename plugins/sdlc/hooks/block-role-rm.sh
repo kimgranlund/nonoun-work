@@ -26,7 +26,7 @@
 # them are. With one the command gets no explicit allow, since the target may be any file, and an rm whose target is
 # missing or holds a substitution is denied.
 # Text stays text: single quotes, double quotes without a substitution, comments, arguments.
-# A command the hook cannot read (an unclosed quote, backtick or "$(, or over 8 heredocs that run inside one another) is denied when it holds rm, unlink or rmdir
+# A command the hook cannot read (an unclosed quote, backtick or "$(, or the body past 8 heredocs that run inside one another) is denied when it holds rm, unlink or rmdir
 # where a command could start, and passes without one. Fails open when python3 is missing.
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
@@ -59,6 +59,7 @@ DELIM = re.compile(r"""(?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|<>()'"\\])+""")
 BACKTICK = re.compile(r'`((?:\\.|[^`\\])*)`', re.S)
 CASE = re.compile(r'(?:case|esac)(?![\w-])')
 REDIRECT = re.compile(r'<<<|&>>?|>>|>[|&]?|<[&>]?')
+TARGET = re.compile(r'(?:(?<!\d)\d+)?(?:&>|[<>])[<>&|]*[ \t]*[^\s;&|()<>]*')  # a redirect and its target, in text no reader paired
 RUNS = re.compile('\\$(?:\0|[<>]?$)')  # a redirect target that holds a $(...), backticks or a <(...)
 SUB = re.compile('\\$\0([0-9]+)\0')
 BEFORE = re.compile(r'(?:^|[;&|()]|(?:^|[\s;&|()])(?:then|do|else|elif|if|while|until|coproc|!|\{))\s*$')
@@ -108,9 +109,10 @@ def redirects(words):
 
 def may_run(text):
     """Whether text whose quotes cannot be paired holds rm, unlink or rmdir where a command starts."""
-    text = text.replace('\\\n', '').replace('\\', '')
-    for quote in ('\n', ''):  # an unpaired quote may end a word or sit inside one
-        for part in re.split(r'[\n;&|()`]+', re.sub('[\'"]', quote, text)):
+    text = text.replace('\\\n', '')
+    for quote, space in (('\n', ' '), ('', ' '), ('\n', '_'), ('', '_')):  # an unpaired quote or an escaped space may end a word or sit inside one
+        plain = re.sub('[\'"]', quote, re.sub(r'\\[ \t]', space, text).replace('\\', ''))
+        for part in re.split(r'[\n;&|()`]+', TARGET.sub(' ', plain)):
             rest = head(part.split())[1]
             if rest and posixpath.basename(rest[0]) in RM:
                 return True
@@ -305,8 +307,9 @@ def substitutions(body):
 def splice(code, out):
     """Append code that a heredoc body runs. Code that cannot be read is left out, so it cannot open the rest."""
     global depth
-    if depth == DEEPEST:  # each level reads the rest of the body again
-        raise RecursionError
+    if depth == DEEPEST:  # each level reads the rest of the body again; the text around this body is still read in full
+        unread.append(may_run(code))
+        return
     part = []
     depth += 1
     try:

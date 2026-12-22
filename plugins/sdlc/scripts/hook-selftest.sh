@@ -1230,6 +1230,18 @@ for c in "rm '>' /etc/x" "rm \\> /etc/x" "rm $rmp/x '2>/dev/null'" "rm >'' /etc/
   run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
   [[ $rc -eq 2 ]] || fail "block-role-rm denies the redirect '$c': exit $rc, want 2"
 done
+# Past 8 heredocs that run inside one another only that body is left unread: the commands around it are read in full.
+deep=$(for k in 0 1 2 3 4 5 6 7 8; do echo "sh<<a$k"; done; echo "@"; for k in 8 7 6 5 4 3 2 1 0; do echo "a$k"; done)
+for c in "a=b\\ c rm /etc/x${nl}${deep/@/ls}" "/x\\ y/rm /etc/x${nl}${deep/@/ls}" "<<E rm /etc/x${nl}E${nl}${deep/@/ls}" "${deep/@/rm /etc/x}" \
+  "${deep/@/>/dev/null rm /etc/x}" "${deep/@/a=b\\ c rm /etc/x}" "${deep/@/ls}${nl}rm /etc/x" \
+  "echo 'a${nl}>/dev/null rm /etc/x" "echo 'a${nl}2>&1 rm /etc/x" "echo 'a${nl}a=b\\ c rm /etc/x"; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the deep or unread '$c': exit $rc, want 2"
+done
+for c in "${deep/@/ls}" "${deep/@/echo rm}" "${deep/@/ls > rm}" "${deep/@/ls}${nl}rm $rmp/x"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the deep '$c': exit $rc, want 0 (stderr: $out)"
+done
 # A substitution runs in the folder of its own command, a cd in a branch may not have run, and an operand with a
 # substitution stays unreadable.
 for c in "echo \"\$(rm x)\"; cd $rmp" "if false; then cd $rmp; fi; rm x" "rm \"$rmp/a/\$(echo x)\""; do
@@ -1290,6 +1302,7 @@ cases = [  # hook, role, tail, wanted exit
     ("block-role-rm.sh", "verifier", "<<E " * 2500 + "a " * 2500 + "\n" + "E\n" * 2500 + "rm /etc/x", 2),
     ("block-role-rm.sh", "verifier", "".join(f"sh<<a{k}\n" for k in range(100)) + "\n" * 18000
      + "".join(f"a{k}\n" for k in reversed(range(100))) + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "echo '" + "0" * 20000 + "\nrm /etc/x", 2),
     ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
     ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
