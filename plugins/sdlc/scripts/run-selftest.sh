@@ -28,7 +28,7 @@
 # and no legacy .claude/worktrees, and a dry run of a role that declares skills leaves no mktemp skill file behind.
 # Stale prefix: before a real run, detached worktrees are registered under <toplevel>.wt/tmp/builder-<pid
 # of an exited subshell>/w, under the legacy .claude/worktrees/tmp/builder-<that pid>/w, and under
-# <toplevel>.wt/tmp/builder-<pid of this selftest>/w; after the run both dead owner's prefixes are gone from
+# <toplevel>.wt/tmp/builder-<pid of this selftest>/w; after the run both dead owner's prefixes (clean, or with the folder missing) are gone from
 # disk and from git worktree list, and the live owner's worktree is still on disk and listed (then removed by the
 # case). Its failures read "stale prefix: <reason>".
 # Term cleanup: a stub claude adds a worktree under $SDLC_TMP_WORKTREES, ignores TERM (trap ''), writes
@@ -540,7 +540,7 @@ git -C "$wrepo" worktree add -q --detach "$wrepo.wt/tmp/builder-$$/w" HEAD >/dev
   || fail "stale prefix: could not add the live-owner worktree"
 git -C "$wrepo" worktree add -q --detach "$tmp/gone-wt" HEAD >/dev/null 2>&1 || fail "stale prefix: could not add gone-wt"
 rm -rf "$tmp/gone-wt"  # T-1262: another worktree whose folder is missing stays registered
-rm -f "$wrepo.wt/tmp/builder-$dead/w/.git"  # git refuses to remove it, so its entry must go after its folder
+rm -rf "$wrepo.wt/tmp/builder-$dead/w"  # its folder went without git, so only its entry is left to drop
 rm -f "$wrec"/*-L*.md "$wrec"/*.log "$wrec"/*.attempt.json "$wrec/runs.jsonl"
 src=0
 (cd "$wrepo" && STUB_MODE=ok PATH="$tmp/wbin:$PATH" "$here/run.sh" builder L1 h.md >/dev/null 2>"$tmp/werr") || src=$?

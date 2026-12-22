@@ -9,10 +9,11 @@
 # <main checkout>.worktrees/tmp/ (T-1254), named <role>-<pid> (matching
 # ^[a-z]+-[0-9]+$), the SDLC_TMP_WORKTREES of the run.sh whose pid it names. A prefix is skipped when
 # that pid names a live process (ps -p, so a process owned by another user counts as alive) or when
-# it is <own prefix> (compared by physical path). Every other prefix has a dead owner: each
-# registered worktree under it (paths compared by physical path, since macOS reports /private/var
-# for /var) gets git worktree remove --force --force, then the prefix is removed with rm -rf, and the
-# remove runs once more to drop an entry whose folder went without git. There is no global prune: another
+# it is <own prefix> (compared by physical path). Every other prefix has a dead owner and goes through
+# wtroot.py reap (T-1283): it stays, with its registrations, and `kept <prefix>: <why>` is printed, while
+# scratch_block finds a checkout this repo does not register, or one that is locked, in use, at a commit no ref
+# holds, or holding a file no commit has; else its registered worktrees go by an unforced git worktree remove
+# and then the folder. There is no global prune: another
 # tree's registration is not this script's to drop (T-1262). Then each tmp dir, and the legacy .worktrees, are removed only when empty
 # (the legacy .claude/worktrees itself is Claude Code's host-owned folder and stays).
 # Without ps on PATH liveness cannot be told, so it reaps nothing and exits 0.
@@ -41,7 +42,6 @@ for base in "$top/.claude/worktrees/tmp" "$top/.worktrees/tmp" "$top.worktrees/t
   [[ -d "$base" ]] || continue
   own_real=""
   [[ -n "$own" ]] && own_real=$(phys "$own")
-  wts=$(git -C "$top" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p') || wts=""
   for d in "$base"/*; do
     [[ -d "$d" && ! -L "$d" ]] || continue
     n="${d##*/}"
@@ -50,16 +50,7 @@ for base in "$top/.claude/worktrees/tmp" "$top/.worktrees/tmp" "$top.worktrees/t
     d_real=$(phys "$d")
     if [[ -n "$own" ]] && [[ "$d" == "$own" || "$d_real" == "$own_real" ]]; then continue; fi
     ps -p "$pid" >/dev/null 2>&1 && continue
-    for _ in 1 2; do
-      while IFS= read -r p; do
-        [[ -n "$p" ]] || continue
-        pr=$(phys "$p")
-        if [[ "$pr" == "$d_real"/* || "$p" == "$d"/* ]]; then
-          git -C "$top" worktree remove --force --force "$p" >/dev/null 2>&1
-        fi
-      done <<<"$wts"
-      rm -rf "$d"
-    done
+    python3 "$(dirname "$0")/wtroot.py" reap "$d" --cwd "$top" 2>/dev/null
   done
 done
 rmdir "$top/.claude/worktrees/tmp" "$top/.worktrees/tmp" "$top.worktrees/tmp" ${wt_tmp:+"$wt_tmp"} >/dev/null 2>&1  # legacy roots too
