@@ -44,6 +44,15 @@ try {
     ]);
     assert.deepEqual(token.value, inspect(original, 'ref.color.neutral.050').value);
   });
+  test('written channels stop before the digits that differ between Node versions', () => {
+    const { output } = compile(tokens, data.contrast, css);
+    const channels = [...output.matchAll(/color\(srgb ([^/]+) \//g)].flatMap((m) => m[1].trim().split(' '));
+    assert.equal(channels.length, 9);
+    assert.deepEqual(
+      channels.filter((n) => !/^\d(\.\d{1,10})?$/.test(n)),
+      [],
+    );
+  });
   test('wide gamut mapping leaves the master intact', () => {
     const t = structuredClone(tokens);
     t.ref.color.blue['700'].$value.components = [0.65, 0.32, 32];

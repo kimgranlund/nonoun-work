@@ -13,6 +13,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- Design `ui-design-system`: the same tokens give the same CSS on every Node version. Colour channels are written with ten decimals, so the check for a stale `generated.css` no longer fails after a Node change; regenerate the file once (T-1275)
 - Context `context-system`: the link check no longer reports false stale paths after an installer adds agents to a repository. `check_links.py` leaves out files Git ignores, in every rule, `--routes` and `--fragments`, and its last line says how many. A hand-written agent beside them and a tracked generated file are still checked; outside Git nothing changes (T-1265, #627).
 
 ## [1.0.83] - 2026-12-21
