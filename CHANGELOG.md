@@ -11,6 +11,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 - Design `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).
 - Design `ui-design-system`: create, document, extend or audit a whole design system, with a component taxonomy, sheet templates and a generator for an offline catalogue and its agent manifest (#612).
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
+- `brand-design`: in Codex, `scripts/council_codex.py` runs the brand council as isolated Codex sessions: blind reviews, scoped votes and a Chair-led deliberation. The Chair can write only in its own work folder, a replaced host file stops the run, and a timeout or signal ends every child process (T-1261, #615).
 
 ### Fixed
 
