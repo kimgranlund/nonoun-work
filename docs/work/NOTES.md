@@ -1859,3 +1859,17 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - fix-now: plugins/brand-design/AGENTS.md:80 still says "18 top-level scripts" while line 53 says 19 and there are 19; the builder report's "now says 19" holds for line 53 only.
 - note: plugins/brand-design/scripts/_council/collector.py:87 `drift` tests that pinned words are present, so (from reading, not run) a footer instruction added as prose outside the pinned fenced block would not fail a check.
+
+## T-1269: sdlc: a green check counts once: receipts bound to the tree and the command (2026-12-21)
+
+- fix-now: plugins/sdlc/agents/verifier.md:24 and plugins/sdlc/references/local-first.md:11 let a CI result for the head commit replace a local run without requiring a clean tree. A lane with an uncommitted build has files that result never ran on.
+- decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run).
+- note: no live role run followed the new role sentences; the builder report says so, and no criterion names one.
+- note: the verifier brief's throwaway prefix (`nonoun-work.wt/tmp/...`) is refused by hooks/block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`. I used a `git archive` copy in the scratch dir instead.
+
+## T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21)
+
+- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`.
+- decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`.
+- note: plugins/sdlc/scripts/results.py:471 only `-` and `*` lines are judged; a numbered or `+` line with no case passes beside a good one (probed, exit 0).
+- note: the installed 1.12.1 worktree hook refused the brief's `.wt/tmp` throwaway prefix, so I used a `git archive` copy in the scratch dir instead of a worktree.

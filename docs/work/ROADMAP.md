@@ -5,29 +5,25 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1269 | [1269-gate-receipts](https://github.com/kimgranlund/nonoun-work/issues/633) | sdlc: a green check counts once: receipts bound to the tree and the command | feature | L2 | P2 | none | 🟡 claimed |
 | T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed |
-| T-1271 | [1271-break-it-first](https://github.com/kimgranlund/nonoun-work/issues/635) | sdlc: the builder shows each new rule failing without it before the first review | feature | L2 | P2 | none | 🟡 claimed |
 | T-1272 | [1272-changelog-fragments](https://github.com/kimgranlund/nonoun-work/issues/636) | sdlc: one changelog file per change, joined at the release | feature | L2 | P2 | none | 🟡 claimed |
 | T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | 🟡 claimed |
-| T-1275 | [1275-node-independent-token-css](https://github.com/kimgranlund/nonoun-work/issues/642) | ui-design-system: the same tokens give the same CSS on every Node version | bug | L1 | P2 | none | ⏳ proposed |
+| T-1275 | [1275-node-independent-token-css](https://github.com/kimgranlund/nonoun-work/issues/642) | ui-design-system: the same tokens give the same CSS on every Node version | bug | L1 | P1 | none | 🟡 claimed |
 
-Closed: 1230 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1232 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1275 ui-design-system: the same tokens give the same CSS on every Node version (1275-node-independent-token-css)
+- proposed: 0
 - ready: 0
-- claimed: 5
-  - T-1269 sdlc: a green check counts once: receipts bound to the tree and the command (1269-gate-receipts), claimed by nonoun-author 2026-12-21
+- claimed: 4
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21
-  - T-1271 sdlc: the builder shows each new rule failing without it before the first review (1271-break-it-first), claimed by nonoun-author 2026-12-21
   - T-1272 sdlc: one changelog file per change, joined at the release (1272-changelog-fragments), claimed by nonoun-author 2026-12-21
   - T-1274 ui-design-system: check the packaged guide under the path it will be served from (1274-packaged-guide-check), claimed by nonoun-author 2026-12-21
+  - T-1275 ui-design-system: the same tokens give the same CSS on every Node version (1275-node-independent-token-css), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1230
+- done: 1232
 - dropped: 31
 
 ## Open follow-ups
@@ -79,3 +75,6 @@ Closed: 1230 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ui-design-system/scripts/probe.mjs:1 note: only Chromium was run here; the builder's WebKit and Firefox runs are unverified. (from T-1267: ui-design-system: prove it is the same control before comparing the guide with the product (2026-12-21))
 - decide: .sdlc/runtime/tasks/1267-matched-control-check/1267-solo-L2.md:1 note: `red-runs.txt` (main checkout run folder) has no entry for the `partSelector` rule; its red run is recorded only in the report addendum. (from T-1267: ui-design-system: prove it is the same control before comparing the guide with the product (2026-12-21))
 - decide: docs/work/1268-archaeology-and-peer-comparison/handoff.md Context asks the new references to link to what foundations, verification and conformance say; neither links to any of them. I saw no substantial repetition, and no criterion asks for the links. (from T-1268: ui-design-system: document a product older than its guide, and compare peer guides into a plan (2026-12-21))
+- decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run). (from T-1269: sdlc: a green check counts once: receipts bound to the tree and the command (2026-12-21))
+- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`. (from T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21))
+- decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`. (from T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21))

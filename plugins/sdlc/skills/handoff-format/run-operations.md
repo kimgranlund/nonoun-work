@@ -73,13 +73,15 @@ The factory runs merge operations through scripts, so no lane or tree waits for 
 
 ## Long gates
 
-A gate that can outlast the foreground tool timeout (a full test suite, a browser shard run) runs in the background and leaves a receipt:
+A gate that can outlast the foreground tool timeout (a full test suite, a browser shard run) runs in the background and leaves a receipt, which also spares the verifier and the merge step the same run:
 
 ```sh
 python3 <plugin-root>/scripts/gate_lock.py run --receipt /abs/path/gate.receipt.json --timeout <wait-seconds> -- <cmd> > /abs/path/gate.log 2>&1
 ```
 
-Start it with `run_in_background: true`. Interactive roles may (`hooks/block-background.sh` allows it for them). Then wait for the completion notice. Never poll with `sleep`. When it arrives, read the receipt (`outcome`, `rc`, `wait_ms`, `run_ms`) and the log; the receipt is written last, so a missing receipt means the gate has not finished or died.
+Start it with `run_in_background: true`. Interactive roles may (`hooks/block-background.sh` allows it for them). Then wait for the completion notice. Never poll with `sleep`. When it arrives, read the receipt (`outcome`, `rc`, `wait_ms`, `run_ms`, `tree`, `command`, `folder`, `host`, `finished_at`, `log`) and the log; the receipt is written last, so a missing receipt means the gate has not finished or died.
+
+`python3 <plugin-root>/scripts/gate_receipt.py covers -- <cmd>`, run in the same folder, exits 0 with `covered: <receipt>` and `log: <log>` when a green receipt covers the current tree and that command, and exits 1 with `run it: <reason>` when none does. `fanout.py land`, `cover` and `lanes.py finish` ask the same before each gate and print `gate reused: ...`. Give `<cmd>` as the land gate has it, and keep FILE outside the tree (or leave it out: `--receipt` alone stores one), since a new file in the tree changes what the receipt covers. `gate_receipts: off` in `.sdlc/config` turns reuse off. A receipt does not see ignored files or the environment, is not protected against a forged file, and is never read by `check.sh` or a release.
 
 `--timeout` bounds only the wait in the admission queue (exit 3, `gate_lock: timeout ...; command not run`), not the command's run time.
 
