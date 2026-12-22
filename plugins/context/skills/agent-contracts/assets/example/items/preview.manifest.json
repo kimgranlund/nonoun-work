@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "id": "preview",
+  "kind": "action",
+  "category": "delivery",
+  "owner": "example-library",
+  "purpose": "Render a local proof without publishing.",
+  "status": "active",
+  "links": [
+    {
+      "rel": "reads",
+      "to": "asset"
+    }
+  ],
+  "operation": {
+    "effect": "read",
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "svg"
+          ]
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "output": "A local preview handle with no public URL.",
+    "requires": [
+      "asset-selected"
+    ],
+    "recovery": "Select artwork first."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "asset",
+  "kind": "resource",
+  "category": "library",
+  "owner": "example-library",
+  "purpose": "The current artwork in the library.",
+  "status": "active",
+  "links": []
+}

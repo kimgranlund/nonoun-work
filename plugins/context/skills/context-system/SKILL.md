@@ -94,6 +94,7 @@ Worked examples: [routing corpus](examples/worked-corpus/README.md), [UI catalog
 
 ## Boundaries
 
+- `agent-contracts` specializes in runtime consumption when a descriptor must guide a tool choice, argument validation or a safe stop. Keep vocabulary, manifest ownership and corpus navigation here.
 - `context-fog-of-war` explains observed routing decisions from traces; use its evidence when a route's runtime behaviour is in question.
 - `classify-and-resolve` builds triage pipelines over a vocabulary scheme; `evaluation-system` owns suites, graders and gates (this skill's trigger suite uses its format).
 - `system-atlas` maps a whole system and its enforcement matrix; `generative-systems` owns generation from authoritative kits; `icm-architect` designs folder workspaces, including a first structure for a corpus that has none; run `check.py` on what it scaffolds. Its contracts name outputs that do not exist yet: write those with a placeholder (`output/<run>-draft.md`), because `check_links.py` reports a written path that names no file.
