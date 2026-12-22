@@ -21,16 +21,16 @@ From #656. The rule (#656, the maintainer): a skill does its whole job from its 
 3. Work a peer does better: name it as optional, and say what this skill does without it and what the result then lacks.
 4. A test that needs a peer's fixture: ship a small fixture, or move the test to the repository's own suite.
 
-Skills to fix, read from the check's list: `ship-digest` (imports `fill-worksheet/scripts/schema.mjs`), `ui-kit-inspector`, `wireframe-review` (imports two peers' checks), `browser-extension-verify` (its scripts re-export `chrome-extension`), and the links in `design-crit`, `ui-colors`, `ui-design-system`, `ui-frameworks` and `ui-geometry`. `ui-content` belongs to T-1292.
+Skills to fix, read from the check's list: `ship-digest` (imports `fill-worksheet/scripts/schema.mjs`), `ui-kit-inspector`, `wireframe-review` (imports two peers' checks), `browser-extension-verify` (its scripts re-export `chrome-extension`), and the links in `design-crit`, `ui-colors`, `ui-design-system`, `ui-frameworks` and `ui-geometry`. `ui-content` belongs to T-1292. The check also found `ui-materials` importing a script of `ui-colors`, and it counts, without failing, skills that run a peer's script as a process: `component-variants`, `ui-frameworks` and `wireframe-review` stop when that script is missing, so they count as broken here too.
 
 ## Acceptance criteria
 - [ ] 1. No design or dev-tools skill but `ui-content` is left in the list of known failures.
-- [ ] 2. `--run` of the check gives the same result alone and in place for `ship-digest`, `ui-kit-inspector`, `wireframe-review` and `browser-extension-verify`, or names why it is not established.
+- [ ] 2. `--run` of the check gives the same result alone and in place for `ship-digest`, `ui-kit-inspector`, `wireframe-review`, `component-variants`, `ui-materials`, `ui-frameworks` and `browser-extension-verify`, or names why it is not established.
 - [ ] 3. Each copied script has one source, a generated mark and a drift check that fails on a changed copy.
 - [ ] 4. Where a link into a peer went, the reader still gets the rule needed for the step, in the skill's own words.
 - [ ] 5. The design gate and each changed skill's own check stay green.
 
 ## Constraints
 - Copy only what the skill needs, never a whole reference. No behaviour change in any script.
-- Files: `plugins/design/skills/ship-digest/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/wireframe-review/**`, `plugins/design/skills/design-crit/**`, `plugins/design/skills/ui-colors/**`, `plugins/design/skills/ui-design-system/**`, `plugins/design/skills/ui-frameworks/**`, `plugins/design/skills/ui-geometry/**`, `plugins/dev-tools/skills/browser-extension-verify/**`, `plugins/dev-tools/skills/chrome-extension/**`
+- Files: `plugins/design/skills/ship-digest/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/wireframe-review/**`, `plugins/design/skills/design-crit/**`, `plugins/design/skills/ui-colors/**`, `plugins/design/skills/ui-design-system/**`, `plugins/design/skills/ui-frameworks/**`, `plugins/design/skills/ui-geometry/**`, `plugins/design/skills/ui-materials/**`, `plugins/design/skills/component-variants/**`, `plugins/dev-tools/skills/browser-extension-verify/**`, `plugins/dev-tools/skills/chrome-extension/**`
 - Shared: `scripts/skill-independence.json`, `scripts/check-design.sh`, `plugins/design/AGENTS.md`, `plugins/dev-tools/AGENTS.md`, `plugins/design/changelog.d/**`, `changelog.d/**`
