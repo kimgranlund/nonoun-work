@@ -41,6 +41,9 @@ Working on: `$ARGUMENTS`
    voice work (a full voice platform, a naming set, a long copy run), hand off to the
    `brand-writer` agent (an isolated maker context for sustained single-voice work) via the Agent
    tool; brief tactical copy (a headline, a tone check) stays in this session.
+   For either route, pass the reader, decision, central promise and proof from the
+   [editorial brief](../brand-methodology-rules/references/editorial-brief.md). Check a title without
+   its supporting copy. Reserve the independent verdict for review.
 5. **Lint before presenting a draft.** Once written material exists (strategy doc, expression
    spec, voice sample), run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/brand_lint.py" "<file>"...`
    (each path quoted; `--tree "<dir>"` for a whole folder) before showing it to the user. Exit 0: every

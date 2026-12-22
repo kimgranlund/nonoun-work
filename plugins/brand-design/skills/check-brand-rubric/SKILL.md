@@ -30,6 +30,9 @@ Artifact under review: `$ARGUMENTS`
    `rubric-brand-strategy.md`, `rubric-visual-identity.md`, `rubric-brand-voice.md`, or
    `rubric-creative-collaboration.md` (same directory). `brand-rubrics` owns the fuller library
    and the format-fitness caveat; don't re-derive either here.
+   For voice work, use [editorial review](../brand-rubrics/references/editorial-review.md) on a
+   representative passage and a difficult case when available. Keep passage diagnostics separate from
+   the rubric score. Flag missing evidence and label predicted reactions as hypotheses.
 3. **Run the structural lint alongside scoring.** `python3
    "${CLAUDE_PLUGIN_ROOT}/scripts/brand_lint.py" <artifact>` — advisory findings (archetype
    language, the VMV template, personas, brand-DNA word-clouds, values with no trade-off) feed

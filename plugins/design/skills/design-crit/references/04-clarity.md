@@ -14,6 +14,13 @@ Honest operation: consistent distinctions among actions, selections, navigation,
 - Does an error offer an available remedy, rather than blame or an action that cannot address its cause?
 - Can hierarchy distinguish the primary commitment, ordinary actions/menus, selected navigation, status and disability without relying on color alone?
 
+## Check the reader’s prediction
+
+Read the heading outline, then predict each action from the control and its group before trying it.
+Use [task language](../../ui-content/references/task-language.md) to compare the label, instruction,
+agent reply and recovery against one success and one failure where available. Cite the exact mismatch
+and a retest in the normal finding. Mark unobserved states pending. Keep existing review severity.
+
 ## Evaluate
 
 | Criterion | Supported when |

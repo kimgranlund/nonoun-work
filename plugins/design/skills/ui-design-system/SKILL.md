@@ -47,6 +47,8 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 | Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |
 | CSS ownership, cascade layers, selector budgets or host drift | [Style audit and shared regression suite](references/style-audit.md) |
 | Source, graph and release enforcement | [Lint strategy](references/lint.md) |
+| Labels, steps, errors and agent replies | [Task language](../ui-content/references/task-language.md). Record preferred terms, action, object, visible and accessible names, state, consequence and recovery in the existing component contract. Verify each affected surface. |
+| Editorial standards and content inventory | When available, use brand-design:brand-methodology-rules for the author brief and audit queue. Otherwise record audience, decision, evidence, canonical source, destinations, owner and retest. |
 | Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
 | TS or JSON, ownership, naming, lookup and publication | [Apply agent-contracts](references/contracts.md) |
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |

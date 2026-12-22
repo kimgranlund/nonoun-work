@@ -2,7 +2,7 @@
 name: brand-rubrics
 description: >-
   Use for how brand rubrics work; NOT scoring work now (check-brand-rubric or check-brand-council).
-  The four rubric families, the format-fitness caveat, severity, the trust boundary and the
+  Editorial headline and passage checks, the four rubric families, the format-fitness caveat, severity, the trust boundary and the
   cold-examiner posture: "which rubric family covers this", "how is severity classified".
 disable-model-invocation: false
 user-invocable: true
@@ -25,6 +25,7 @@ below, no `references/INDEX.md`.
 | Score a visual identity system (marks, type, color, expression) | `references/rubric-visual-identity.md` |
 | Score how a brand engagement was RUN — the three-seat process, not the artifact | `references/rubric-creative-collaboration.md` |
 | Score a brand's verbal system — voice, tone, nomenclature, copy | `references/rubric-brand-voice.md` |
+| Diagnose a headline, passage or excerpt | [Editorial review](references/editorial-review.md) supplies evidence within Voice. Keep the 0–2 diagnostic separate from formal 1–5 scores. |
 
 ## The Evaluate posture
 

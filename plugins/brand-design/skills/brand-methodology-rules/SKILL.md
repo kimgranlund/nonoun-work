@@ -2,7 +2,7 @@
 name: brand-methodology-rules
 description: >-
   Use for the brand-building methodology itself; NOT running a build now (`make-brand`). Research to
-  strategy to expression to stewardship, archaeology, positioning, the Foundation Canon, the three
+  strategy to expression to stewardship, editorial briefs, writer onboarding, copy audits, positioning, the Foundation Canon, the three
   seats: "what does the Canon reject". NOT marketing/performance or product strategy/UX.
 disable-model-invocation: false
 user-invocable: true
@@ -14,7 +14,7 @@ A brand is not a logo, a palette, or a personality deck. It is the **meaning a c
 
 This file is a table of contents. Load the reference and the role knowledge on demand.
 
-4 declared axes (pack-writing-rules' 3-7 threshold) across 9 reference files — full map:
+4 declared axes (pack-writing-rules' 3-7 threshold) across 11 references and a CSV template — full map:
 [`references/INDEX.md`](references/INDEX.md).
 
 ## Consult table
@@ -27,6 +27,8 @@ This file is a table of contents. Load the reference and the role knowledge on d
 | Cultural/competitive archaeology — primary sources, not market research | `references/competitive-archaeology.md` |
 | Writing the customer transformation story | `references/transformation-story.md` |
 | The brand's editorial voice/style discipline | `references/editorial-style-guide.md` |
+| Write a title, section or article with a defensible promise | [Editorial brief](references/editorial-brief.md) |
+| Onboard authors or audit a collection | [Adoption and audit](references/editorial-process.md) and [review queue](references/review-queue.csv) |
 | How the three seats (Muse · Team · Council) work | `references/creative-collaboration.md` |
 | How the seats staff each phase of an engagement | `references/team-operations-by-phase.md` |
 | Rendering the one-page Brand Stack condensation | `references/brand-stack.md` |

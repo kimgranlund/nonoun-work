@@ -22,3 +22,18 @@ the piece borrows from (a manual, a letter, a poster). Two variants that differ 
 - A visual direction is drawn with the page's own stand-in values unless it stands for a system; then it takes
   that system's values (see `ui.md`).
 - Aspects are what a reader can feel and say: "Sounds like us", "Clear on first read", "Holds up when short".
+
+## Compare the promises behind headlines
+
+Keep one audience, decision, proof and capability boundary. Vary the underlying promise, actor or reader’s
+choice. For example, an instrument someone can operate through an agent and a system that initiates edits
+make different claims. Reject an unsupported capability even if it makes a memorable headline.
+
+Use one shared reading control for title alone, section headings and full text. In the first view hide
+rationale, direction names and recommendation until the reader has a chance to form a view. Ask what
+the piece is about and what the reader expects to do. Reveal the lead and check what changed. Keep
+context-dependent utility labels with their controls. Separate observed responses from editorial predictions.
+
+When a round fails, state which premise failed. Preserve its record and test a new premise on the same material.
+For a broader editorial brief or review, use brand-design:brand-methodology-rules or brand-design:brand-rubrics
+when available.
