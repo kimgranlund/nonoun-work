@@ -3,7 +3,7 @@ id: T-1271
 issue: 635
 title: "sdlc: the builder shows each new rule failing without it before the first review"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,19 @@ Maintainer decision 2026-12-21. On that day the first check of T-1263 and of T-1
 - Changed role text stays as short as it is now: replace a sentence before adding one.
 - T-1269 changes `agents/verifier.md` rule 5 at the same time; keep this change to other sentences.
 - Files: `plugins/sdlc/**`, `.codex/**` and other generated copies, `CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3f6d003cb369
+- Changed: see commits
+- Commits: 379d8ba T-1271: record lane T-1271-t1271
+- Check: 1 solo and builder text: pass
+- Check: 2 one line per rule or `none:`, and `solo-report` refuses without them: pass
+- Check: 3 verifier sample: pass
+- Check: 4 fixture reports: pass
+- Check: 5 each new rule has a failing case, listed with its red run: pass
+- Check: 6 checks, generated copies, changelog: pass
+- Follow-up: decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/results.py:492 generated .toml adapters count... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/results.py:471 only - and lines are judged; a... -> notes.md
+- Follow-up: note: the installed 1.12.1 worktree hook refused the brief's .wt/tmp... -> notes.md

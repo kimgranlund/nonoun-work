@@ -1866,3 +1866,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run).
 - note: no live role run followed the new role sentences; the builder report says so, and no criterion names one.
 - note: the verifier brief's throwaway prefix (`nonoun-work.wt/tmp/...`) is refused by hooks/block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`. I used a `git archive` copy in the scratch dir instead.
+
+## T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21)
+
+- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`.
+- decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`.
+- note: plugins/sdlc/scripts/results.py:471 only `-` and `*` lines are judged; a numbered or `+` line with no case passes beside a good one (probed, exit 0).
+- note: the installed 1.12.1 worktree hook refused the brief's `.wt/tmp` throwaway prefix, so I used a `git archive` copy in the scratch dir instead of a worktree.
