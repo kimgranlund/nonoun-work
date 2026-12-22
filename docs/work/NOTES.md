@@ -1955,3 +1955,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/run-selftest.sh:543 the fixture changed: a dead run's tree that lost its `.git` file is now kept by the reaper, where it was removed before.
 - note: the `lanes.py` shards took 26 min and 11 min on a loaded host, so this run passed its 25m budget.
 - note: the worktree hook refused the brief's `nonoun-work.wt/tmp` throwaway prefix (it wants `nonoun-work.worktrees/tmp`), so no worktree was made; the base copy came from `git archive`.
+
+## T-1281: bug: sdlc: Require exact tip evidence before retiring a lane (2026-12-22)
+
+- decide: plugins/sdlc/scripts/lanes.py:789 a local target that tracks no remote, in a repo with two GitHub remotes, counts every remote as the target's repository; the probe returned `pr_gap` None for a merged pull request of the second remote's repository with the tip and base `main`. A remote-tracking target, a tracked local target and a single remote each kept that lane.
+- note: docs/specs/sdlc/lane-lifecycle.md:128 the row 10 line still reads `closed <lane> (content in <into>)` and line 267 still says `close` closes by content; only the sentence at line 395 says T-1281 replaced both.
+- note: plugins/sdlc/scripts/lanes.py:1306 the `# APPLY-RECHECK` marker has no `MUTANTS` entry, at the base commit too.
+- note: the full mutants shard `selftest --shard 1/4` and `check.sh --changed` were not run here; 17 of the 80 mutants were run one by one, each red. Shard 3/4 took over 10 minutes at a load average of 25.

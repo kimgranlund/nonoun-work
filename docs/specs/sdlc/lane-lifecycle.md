@@ -125,7 +125,7 @@ Truth table for `close` and `sweep`; the first matching row wins:
 | 7 | `sweep` only: no commit since `base_sha` | kept, `no commits` | 0 | nothing |
 | 8 | `sweep` only: a host lane queued in `prune.json` less than 6 hours ago | kept, `agent not pruned` | 0 | nothing |
 | 9 | Landed by ancestry | `closed <lane> (ancestor)` | 0 | record, archive, remove, delete, prune |
-| 10 | Landed by content | `closed <lane> (content in <into>)` | 0 | as row 9 |
+| 10 | Same content, no proof (T-1281) | `kept <lane>: <why no merged PR proves it>; equal files in <into> do not prove ...` | 1 | the tree, record and branch stay |
 | 11 | Not landed, no `--discard` | `not landed in <into>: first <path>; merge it or --discard` | 1 | nothing |
 | 12 | `--discard` on row 6, 7 or 11 | `closed <lane> (discarded <sha>)` | 0 | as row 9, plus `refs/sdlc/discarded/<b>` kept |
 
@@ -264,7 +264,7 @@ A repo under `mktemp -d` with a local bare repo as `origin` (no network) and the
 
 1. Two `lanes.py open` calls in parallel with `lane_ports` on: distinct ports, a record in each, `.lane.json` in `info/exclude`, `git status` clean in both.
 2. `fanout.py run` with a stub driver over two lanes and a gate that reads `$SDLC_LANE_PORT`, one lane made to stop: merged lanes are gone after the run, the stopped lane stays with its `lane still open` line; after `git merge --ff-only <integration>` in main, `lanes.py sweep` closes the integration tree, and `git worktree list` shows only main and the stopped lane.
-3. Squash: push a lane branch to the bare origin, `git merge --squash` it into main there, set `lane_into: origin/main`, and `close` closes by content. Negative: one more commit on another lane; `close` refuses, and its tree and branch remain.
+3. Squash: push a lane branch to the bare origin, `git merge --squash` it into main there, set `lane_into: origin/main`, and `close` keeps the lane until a merged PR of the same repository, tip and target proves it (T-1281). Negative: one more commit on another lane; `close` refuses, and its tree and branch remain.
 4. Missing target (`--into refs/remotes/origin/nope`) and the rename case both refuse.
 5. Claude host: one live L1 ticket through `fanout.py prep` and `land` in an interactive session. After `merged`, `tickets.py close` printed the `lane still open` line for the host tree; after TaskStop and `dispatch.py prune --done`, the tree and branch are gone and the session shows no host error.
 6. `--discard` on an unlanded lane: the branch is gone, `refs/sdlc/discarded/<b>` exists, and `git branch <b> <sha>` with the sha from `closed-lanes.txt` recreates it.
@@ -392,7 +392,7 @@ Consumer setup cost, paid once per repo and printed by `open --dry-run`:
 | in use | `sweep` only: a running process mentions the lane path (`ps`) | `kept <lane>: in use by pid <p>` |
 | locked | 17.3 | `kept <lane>: locked: <reason>` |
 
-The age, in use and locked rows sit after row 6 and before row 9. The landed test of section 7 runs ancestor first, then merged PR, then content, and its negative controls stay.
+The age, in use and locked rows sit after row 6 and before row 9. The landed test of section 7 runs ancestor first, then merged PR, then content, and its negative controls stay. Since T-1281 content is a diagnosis only: `close` and `sweep` retire a lane on ancestry or on a merged PR of the same repository, tip and target, so row 10 keeps the lane and the squash case of section 13 needs that PR or `--discard`.
 
 Default mode: a bare `lanes.py sweep` is a dry run, as sweep.py is, and `--apply` acts; this replaces `--dry-run` in section 5. The callers pass `--apply`, and none of them copies a rule:
 
