@@ -1,11 +1,12 @@
-// Review-shell geometry custom properties, derived at build time from the sibling ui-geometry skill.
+// Review-shell geometry custom properties, derived at build time by derive.mjs, this skill's generated copy of
+// ui-geometry's calculator.
 // Every value comes from `derive.mjs --json`; nothing here is a hand-typed length.
 import path from 'node:path';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const root=path.resolve(import.meta.dirname,'..');
-export const derivePath=path.resolve(root,'../ui-geometry/scripts/derive.mjs');
+export const derivePath=path.join(root,'scripts/derive.mjs');
 // Pinned dials: root text n, density, control curvature and card curvature/depth.
 export const dials={n:14,density:'default',kappa:0.75,kappaCard:0.5,card:4};
 // Token -> [stratum, symbol] in the derive output.
@@ -26,7 +27,7 @@ export const tokens={
   '--m-inset-page':['containers','page inset'],
 };
 export function derive(){
-  if(!fs.existsSync(derivePath))throw Error('Missing ui-geometry beside component-variants: '+derivePath);
+  if(!fs.existsSync(derivePath))throw Error('Missing scripts/derive.mjs, the geometry calculator this skill ships: '+derivePath);
   const args=['--json','--preset','ladder','--n',dials.n,'--density',dials.density,'--kappa',dials.kappa,'--kappa-card',dials.kappaCard,'--card',dials.card].map(String);
   const run=spawnSync(process.execPath,[derivePath,...args],{encoding:'utf8'});
   if(run.status!==0)throw Error('ui-geometry derive failed: '+(run.stderr||run.error?.message));

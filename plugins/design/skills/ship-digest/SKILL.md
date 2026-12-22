@@ -27,7 +27,7 @@ contract), `references/feedback.schema.json` (the JSON the page copies), `assets
 made-up learnings in the record shape), `assets/one-release.digest.json` (one release, no learnings),
 `scripts/schema-copy.mjs` (writes and checks sdlc's copy of the schema) and `scripts/check.mjs` (the skill's own
 check; run it before and after any change to the scripts or assets). The build and the check validate with
-`fill-worksheet/scripts/schema.mjs`, by relative path, so the two skills ship together.
+`scripts/schema.mjs`, a generated copy (`scripts/generated.json` names its source).
 
 ## The input
 
@@ -36,6 +36,9 @@ sdlc owns the data; this skill never reads `.sdlc/`. From the repository whose r
 ```
 python3 <sdlc plugin>/scripts/digest.py collect --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--link LABEL=URL]... > digest.json
 ```
+
+Without sdlc, write the JSON yourself from the release tags and notes, in the shape of `assets/sample.digest.json`: a value you
+cannot read is null and named in `unknown[]`. The page then lacks the costs, lane times and mined learnings.
 
 `references/digest.schema.json` is the contract, and its one home. sdlc keeps a byte-for-byte copy for its
 collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its selftest validates the collector's output and the committed real day against it); edit the home, run `node scripts/schema-copy.mjs`, and the design

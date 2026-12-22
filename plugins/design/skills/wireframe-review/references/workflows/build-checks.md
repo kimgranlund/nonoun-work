@@ -66,7 +66,7 @@ For popovers inside clipping/scrolling ancestors or repeated instances, verify a
 
 ## Generated assets and construction
 
-When changing a select source dependency, refresh its observations with observe-select.mjs, then run --check. After a geometry dial or ui-geometry change, run generate-geometry.mjs, then --check, then generate-token-index.mjs. Regenerate demos through build-demo-suite.mjs OUTPUT; refresh the portable zip after validation. Never describe an unrun check as passed.
+When changing a select source dependency, refresh its observations with observe-select.mjs, then run --check. After a change to a geometry dial or to `scripts/derive.mjs`, run generate-geometry.mjs, then --check, then generate-token-index.mjs. Regenerate demos through build-demo-suite.mjs OUTPUT; refresh the portable zip after validation. Never describe an unrun check as passed.
 
 `build.mjs` compiles select anatomy before delivery and injects the explicit dynamic control builder for review-shell controls. Generated artifacts have no select scanner, icon resolver or scripted menu-placement dependency. Application state and conditional workflow dialogs can still use JavaScript.
 

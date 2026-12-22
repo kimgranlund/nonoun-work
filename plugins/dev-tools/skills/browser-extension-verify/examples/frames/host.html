@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>Synthetic host</title>
+<!-- Synthetic editor host. It embeds the app directly (fixture=direct) or through an intermediate
+     frame on another origin (fixture=nested), and always replies straight to the app's window. -->
+<button id="open">Open app</button>
+<iframe id="sibling" src="/sibling.html" title="sibling"></iframe>
+<div id="slot"></div>
+<script>
+const APP_ORIGIN = '{{APP_ORIGIN}}', FRAME_ORIGIN = '{{FRAME_ORIGIN}}'
+const q = new URLSearchParams(location.search), fixture = q.get('fixture'), mode = q.get('mode')
+const LIMITS = { min: 80, max: 400 }, CAPABILITIES = ['pick']
+const frame = document.createElement('iframe')
+frame.id = 'embed'
+frame.title = 'app'
+frame.src = fixture === 'nested' ? `${FRAME_ORIGIN}/nested/${mode}/intermediate.html` : `${APP_ORIGIN}/direct/${mode}/app.html`
+document.getElementById('slot').append(frame)
+// The app's own window: the host's child, or the intermediate frame's child.
+const appWindow = () => fixture === 'nested' ? frame.contentWindow.frames[0] : frame.contentWindow
+// Requests reach the host from its child: the app itself, or the intermediate frame relaying it.
+const fromApp = (ev) => ev.source === frame.contentWindow && ev.origin === (fixture === 'nested' ? FRAME_ORIGIN : APP_ORIGIN)
+const requests = [], pending = new Map()
+let escapes = 0, listening = true
+function post(payload) { appWindow().postMessage(payload, APP_ORIGIN) }
+function onMessage(ev) {
+  if (!fromApp(ev)) return
+  const d = ev.data || {}
+  if (d.type === 'ready') post({ type: 'init', theme: 'dark' })
+  else if (d.type === 'request') { requests.push(d); pending.set(d.id, d) }
+  else if (d.type === 'resize') frame.style.height = Math.min(LIMITS.max, Math.max(LIMITS.min, Number(d.height) || LIMITS.min)) + 'px'
+  else if (d.type === 'dismissed') { pending.clear(); document.getElementById('open').focus() }
+}
+addEventListener('message', onMessage)
+addEventListener('keydown', (e) => { if (e.key === 'Escape') escapes++ })
+window.host = {
+  requests, post,
+  get escapes() { return escapes },
+  // Reply to a request by id. A replay is the same call made twice; the host does not guard it, the app must.
+  reply(id) {
+    const r = requests.find((x) => x.id === id)
+    post(r && CAPABILITIES.includes(r.op) ? { type: 'reply', id, ok: true, value: '#0047ab' } : { type: 'reply', id, ok: false, error: 'unavailable' })
+  },
+  teardown() { removeEventListener('message', onMessage); listening = false; pending.clear(); frame.remove() },
+  state() { return { listening, pending: pending.size, frames: document.querySelectorAll('#embed').length } },
+}
+</script>

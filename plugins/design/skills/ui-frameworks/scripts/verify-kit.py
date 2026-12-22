@@ -30,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
-ENV = dict(os.environ, SKILLS_DIR=str(SKILL.parent))
+ENV = {k: v for k, v in os.environ.items() if k != "SKILLS_DIR"}  # the shipped scripts/peers/, not another copy
 TARGETS = ["web-components", "react", "svelte"]
 DENSITIES = ["compact", "default", "loose"]
 failures = []
@@ -266,7 +266,7 @@ def consumed(where):
 
 
 def derived(config, density):
-    rows = json.loads(must(SKILL, SKILL.parent / "ui-geometry/scripts/derive.mjs", "--n", config["n"], "--density", density,
+    rows = json.loads(must(SKILL, SKILL / "scripts/peers/ui-geometry/scripts/derive.mjs", "--n", config["n"], "--density", density,
                            "--archetype", config["archetype"], "--kappa", config["kappa"], "--json"))
     return {"--" + row["id"].replace(".", "-"): row["px"] for row in rows}
 

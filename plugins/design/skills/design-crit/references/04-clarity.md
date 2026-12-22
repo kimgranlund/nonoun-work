@@ -17,8 +17,11 @@ Honest operation: consistent distinctions among actions, selections, navigation,
 ## Check the reader’s prediction
 
 Read the heading outline, then predict each action from the control and its group before trying it.
-Use [task language](../../ui-content/references/task-language.md) to compare the label, instruction,
-agent reply and recovery against one success and one failure where available. Cite the exact mismatch
+Compare the label, instruction, agent reply and recovery against one success and one failure where
+available. They pass when the label starts with the action and names its object if two are offered, one
+term names one thing in all four, a prerequisite or an irreversible consequence comes before the step,
+and the reply reports only a change that was verified, with what was kept and the next valid action.
+For a scored rubric, use `ui-content` (task language) if it is installed. Cite the exact mismatch
 and a retest in the normal finding. Mark unobserved states pending. Keep existing review severity.
 
 ## Evaluate

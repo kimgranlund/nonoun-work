@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Synthetic embedded app</title>
+<link rel="stylesheet" href="app.css">
+<!-- The fixture server writes the receiver's configuration; the embedder cannot choose whom it trusts. -->
+<script>window.RECEIVER_CONFIG = {{CONFIG}}</script>
+<script src="receiver.js"></script>
+<button id="act">Pick colour</button>
+<p id="status">idle</p>

@@ -3,12 +3,12 @@
 // { "translucent": { "paint-<use>": { of, alpha, … } } }, from which ui-colors generates the colours. With --css, for a
 // palette ui-colors did not generate, a stylesheet of every role as --colors-paint-<use>: light-dark(<light>, <dark>), from
 // base colours given as flags. Either way the alphas come from references/paint.json and the cast and recess alphas from
-// ui-geometry's elevation layers (its inset series for the recess). Node built-ins only; reads no network.
+// ui-geometry's elevation layers (its inset series for the recess), computed by derive.mjs, this skill's generated copy of its calculator. Node built-ins only; reads no network.
 //
 //   node scripts/request.mjs                          the fragment, on stdout
 //   node scripts/request.mjs --merge request.json     that request with the paint roles merged into its `translucent` key
 //   node scripts/request.mjs --layers 5               five cast layers (default: paint.json › cast.layers)
-//   node scripts/request.mjs --no-casts               without cast and recess roles (also what happens when ui-geometry is not installed)
+//   node scripts/request.mjs --no-casts               without cast and recess roles (also what happens when scripts/derive.mjs is missing)
 //   node scripts/request.mjs --css --shade <c> [--dark-shade <c>] --face <light> <dark> --ground <light> <dark> --signal <light> <dark>
 //                                                     the stylesheet; each <c> an opaque #hex or oklch(L C H). Lit is white and the
 //                                                     dark shade black (paint.json › bases) unless given; a base not given leaves its roles out
@@ -20,14 +20,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DERIVE = resolve(ROOT, '..', 'ui-geometry', 'scripts', 'derive.mjs');
+const DERIVE = join(ROOT, 'scripts', 'derive.mjs');
 const round = (x) => +x.toFixed(4);
 
 export const loadPaint = (file = join(ROOT, 'references', 'paint.json')) => JSON.parse(readFileSync(file, 'utf8'));
 
 /**
- * ui-geometry's cast alphas per scheme, { light: [α_0…], dark: [α_0…], recess: { light, dark } }, or null when ui-geometry
- * is not installed beside this skill. `recess` holds the alphas of its inset series (paint.json › recess), one per layer.
+ * ui-geometry's cast alphas per scheme, { light: [α_0…], dark: [α_0…], recess: { light, dark } }, or null when
+ * scripts/derive.mjs is missing. `recess` holds the alphas of its inset series (paint.json › recess), one per layer.
  */
 export function castAlphas(paint, layers = paint.cast.layers) {
   if (!existsSync(DERIVE)) return null;
@@ -49,7 +49,7 @@ export function fragment(paint, casts) {
       const series = r.cast != null ? casts : casts && casts.recess;
       if (!series) continue;
       const k = (r.cast ?? r.recess) - 1;
-      if (series.light[k] == null || series.dark[k] == null) continue;    // a layer this run of ui-geometry does not have
+      if (series.light[k] == null || series.dark[k] == null) continue;    // a layer this run of derive.mjs does not have
       e.alpha = round(series.light[k]); e.darkAlpha = round(series.dark[k]);
     } else {
       e.alpha = r.alpha;
@@ -108,7 +108,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const paint = val('--paint') ? loadPaint(val('--paint')) : loadPaint(), layers = val('--layers') ? Number(val('--layers')) : paint.cast.layers;
   if (!Number.isInteger(layers) || layers < 1) { process.stderr.write('request: --layers must be a whole number\n'); process.exit(2); }
   const casts = args.includes('--no-casts') ? null : castAlphas(paint, layers);
-  if (!casts && !args.includes('--no-casts')) process.stderr.write('request: ui-geometry is not installed beside this skill, so the cast and recess roles are left out\n');
+  if (!casts && !args.includes('--no-casts')) process.stderr.write('request: scripts/derive.mjs is missing, so the cast and recess roles are left out\n');
   if (args.includes('--css')) {
     if (args.includes('--merge')) { process.stderr.write('request: --css prints a stylesheet; it takes no --merge\n'); process.exit(2); }
     // Each base: its colours from the flags, else from paint.json when it names a colour literal there.

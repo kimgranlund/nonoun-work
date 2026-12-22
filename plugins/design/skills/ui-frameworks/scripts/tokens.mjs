@@ -3,7 +3,7 @@
 //   node scripts/tokens.mjs           write the file
 //   node scripts/tokens.mjs --check   exit 1 if the file differs from what the siblings and the recipes give now
 //
-// The sibling skills are looked up in the folder SKILLS_DIR names, then beside this skill, then in ~/.claude/skills (siblings.mjs).
+// The sibling skills are looked up in the folder SKILLS_DIR names, then in scripts/peers/, the copies this skill ships (siblings.mjs).
 //   colour:    ui-colors' system.css, unchanged, wrapped in the tokens cascade layer (T1)
 //   material:  ui-materials' base block from references/fills.md, its Flat values (T2)
 //   geometry:  the rows of ui-geometry's derive.mjs that some recipe reads, as literal lengths per density (T3 to T5)

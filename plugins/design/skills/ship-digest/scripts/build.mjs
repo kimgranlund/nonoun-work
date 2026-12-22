@@ -11,7 +11,7 @@
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validate } from '../../fill-worksheet/scripts/schema.mjs'
+import { validate } from './schema.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const read = (...p) => readFileSync(path.join(here, '..', ...p), 'utf8')

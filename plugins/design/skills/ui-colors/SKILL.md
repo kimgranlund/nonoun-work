@@ -74,7 +74,7 @@ Map natural language onto the contract (ask only about choices that change the o
 
 Deliver `preview.html`, `system.css`, `system.json`, `tokens.dtcg.json` (plus the adapters and split files requested); open the preview when a browser is available. Offer `showcase: true` when the system will be reviewed or shared, or the user wants everything on one page: `showcase.html` is 24 specimens in 8 groups at 1280 × 960, colored only by the run's variables, with every failure in `system.json` flagged. View it at that size before describing it, or say it wasn't viewed.
 
-A token reference page published with the system is checked by ui-kit-inspector's [token inventory check](../ui-kit-inspector/SKILL.md#checking-a-token-reference).
+A token reference page needs one row per declared token, its value true in every theme (script: `ui-kit-inspector`, if installed).
 
 Before you report, read:
 

@@ -1,0 +1,8 @@
+{
+  "$description": "The generated files of this skill and the source of each. Do not edit them: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.",
+  "files": {
+    "scripts/derive.mjs": "plugins/design/skills/ui-geometry/scripts/derive.mjs",
+    "scripts/contrast.mjs": "plugins/design/skills/ui-colors/scripts/system/contrast.js",
+    "scripts/peers.json": "ui-colors, ui-geometry and ui-showcase-bento (materialPeers() in the script)"
+  }
+}

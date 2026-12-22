@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Synthetic Crop Export",
+  "version": "1.0.0",
+  "description": "Synthetic fixture: crops the marked region of the active tab, then downloads it or copies a summary.",
+  "action": { "default_title": "Crop export" },
+  "background": { "service_worker": "sw.js" },
+  "permissions": ["activeTab", "scripting"],
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+K" } } }
+}

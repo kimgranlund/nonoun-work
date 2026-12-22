@@ -2,11 +2,11 @@
 // The skill's own check: does the build and the page do what SKILL.md says?
 //
 //   node scripts/check.mjs                                     the Node checks only (the design gate's row)
-//   node scripts/check.mjs <project-with-playwright> [chromium,webkit]   the Node checks, then the page in each engine
+//   node scripts/check.mjs [--input <digest.json>] <project-with-playwright> [chromium,webkit]   the Node checks, then the page in each engine
 //
 // Inputs: assets/sample.digest.json (three releases, four learnings), assets/one-release.digest.json (one release, no
-// learnings) and, in a checkout of the repository, sdlc's committed sample plugins/sdlc/scripts/fixtures/
-// digest-2026-12-19.json (the real day: eight releases, 76 tickets, 129 learnings), and long-token, the sample with a
+// learnings), with --input <digest.json> one more digest (the design gate's @digest-day row passes sdlc's plugins/sdlc/scripts/fixtures/
+// digest-2026-12-19.json, the real day: eight releases, 76 tickets, 129 learnings), and long-token, the sample with a
 // token of 200 Xs (no hyphen, slash or other place a browser may break it) in a learning, a ticket title and a link
 // label, built in memory. Its wrapping is checked by itself in each theme, so the optional fixture never decides it. Each check with a control runs twice: against
 // the skill as it is, where it must hold, and against a copy with one behaviour removed by a text edit, where it must
@@ -14,19 +14,20 @@
 // nothing. A browser check with "breaks" says what its control must show instead of only failing. The project path only supplies Playwright (or playwright-core) and its browsers.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { validate } from '../../fill-worksheet/scripts/schema.mjs'
+import { validate } from './schema.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const skill = path.join(here, '..')
 const args = process.argv.slice(2)
+const inputAt = args.indexOf('--input'), input = inputAt < 0 ? null : args.splice(inputAt, 2)[1]
+if (inputAt >= 0 && !input) { console.error('--input takes a digest JSON'); process.exit(2) }
 const load = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const INPUTS = { sample: path.join(skill, 'assets/sample.digest.json'), 'one-release': path.join(skill, 'assets/one-release.digest.json') }
-const fixture = path.join(skill, '../../../sdlc/scripts/fixtures/digest-2026-12-19.json')
-if (existsSync(fixture)) INPUTS.fixture = fixture
+if (input) INPUTS.fixture = path.resolve(input)
 const DATA = Object.fromEntries(Object.entries(INPUTS).map(([k, f]) => [k, load(f)]))
 const TOKEN = 'X'.repeat(200)
 DATA['long-token'] = (() => { const d = JSON.parse(JSON.stringify(DATA.sample))
@@ -44,13 +45,11 @@ const same = (x, y) => JSON.stringify(x) === JSON.stringify(y)
 let bad = 0
 const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${line}`) }
 
-// A copy of the skill (and the validator it imports) with edits: { 'scripts/build.mjs': (text) => text, ... }.
+// A copy of the skill with edits: { 'scripts/build.mjs': (text) => text, ... }.
 let copies = 0
 const skillCopy = (edits = {}) => {
   const root = path.join(tmp, `c${copies++}`), dir = path.join(root, 'ship-digest')
   for (const d of ['scripts', 'references', 'assets']) cpSync(path.join(skill, d), path.join(dir, d), { recursive: true })
-  mkdirSync(path.join(root, 'fill-worksheet/scripts'), { recursive: true })
-  cpSync(path.join(skill, '../fill-worksheet/scripts/schema.mjs'), path.join(root, 'fill-worksheet/scripts/schema.mjs'))
   for (const [file, fn] of Object.entries(edits)) { const f = path.join(dir, file); writeFileSync(f, fn(readFileSync(f, 'utf8'))) }
   return dir
 }
@@ -229,7 +228,6 @@ for (const c of NODE) for (const run of c.control ? ['module', 'control'] : ['mo
   const want = run === 'module'
   say(got === want, `node     ${want ? 'holds        ' : 'control fails'}  ${c.name}${got === want ? '' : note}`)
 }
-if (!existsSync(fixture)) console.log(`skip fixture: ${fixture} is not here (outside a checkout of the repository)`)
 
 if (!args[0]) {
   console.log('skip browser: pass a project with Playwright (node scripts/check.mjs <scratch>) to check the page in Chromium and WebKit')

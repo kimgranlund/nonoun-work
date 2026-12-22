@@ -1,0 +1,7 @@
+{
+  "$description": "The generated files of this skill and the source of each. Do not edit them: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.",
+  "files": {
+    "examples/inspector-panel/geometry-runtime/derive.js": "plugins/design/skills/ui-geometry/scripts/derive.mjs",
+    "examples/inspector-panel/geometry-runtime/provenance.json": "plugins/design/skills/ui-geometry/scripts/derive.mjs"
+  }
+}

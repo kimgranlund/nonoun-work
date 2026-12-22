@@ -21,7 +21,7 @@ Carry forward the baseline's icon family and actual assets as well as its tokens
 
 Inspect the existing implementation and use its stack when available. Implement real component behavior with local fixtures. Keep variants independently identifiable in code and avoid changing the live product's chosen component merely to demonstrate alternatives.
 
-For an existing app, prefer a small development-only review route or harness using the actual components. For a standalone exploration, use a small HTML entry with the local support module. Use a sensible local artifact location, follow repository instructions, and link the result. The standalone shell ships its own small kit and reads geometry from the sibling ui-geometry skill; it does not add dependencies to the product.
+For an existing app, prefer a small development-only review route or harness using the actual components. For a standalone exploration, use a small HTML entry with the local support module. Use a sensible local artifact location, follow repository instructions, and link the result. The standalone shell ships its own small kit and derives its geometry with `scripts/derive.mjs`, a generated copy of ui-geometry's calculator; it does not add dependencies to the product.
 
 Before standalone authoring or integration repair, read the small [template contract](references/template-contract.md) for the maintained template. Reuse unchanged reads; inspect helper internals only to resolve an integration question or change their owning implementation. Retrieve the baseline and only the applicable component/token/asset contracts; duplicate recipes and historical evidence are optional, not a default reading packet.
 
