@@ -449,12 +449,21 @@
     const k = c.cloneNode(true), lab = c.id && document.querySelector(`label[for="${c.id}"]`), wrap = document.createElement('label');
     k.removeAttribute('id'); k.removeAttribute('data-fb-control');
     wrap.append((lab ? lab.textContent.trim() : c.dataset.fbControl || c.id) + ' ', k); mirror.appendChild(wrap);
-    const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; };
+    // A select the page hides itself (hidden, or display: none on it; not on a wrapper) hides its copy's whole label, caret
+    // included. The copy follows the attributes the page hides and shows with, so it never keeps the state it was cloned in.
+    const sync = () => {
+      if (c.tagName !== 'SELECT') return;
+      for (const a of ['hidden', 'style', 'class']) if (c.hasAttribute(a)) k.setAttribute(a, c.getAttribute(a)); else k.removeAttribute(a);
+      const off = c.hidden || getComputedStyle(c).display === 'none';
+      wrap.hidden = off;
+    };
+    const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; sync(); };
     k.addEventListener('input', () => drive(() => {
       if (c.type === 'checkbox') c.checked = k.checked; else c.value = k.value;
       c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true }));
     }));
     c.addEventListener('input', pull); pulls.push(pull);
+    new MutationObserver(sync).observe(c, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
   });
   document.querySelectorAll('[data-fb-control-group]').forEach((g) => {
     const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
@@ -467,7 +476,7 @@
   });
 
   // Every dropdown in the header, the copied ones too, stays the native select with its label and listeners; a wrapper
-  // gives it a decorative caret in a slot of its own. A list box has no caret.
+  // gives it a decorative caret in a slot of its own, inside the label, so the two hide together. A list box has no caret.
   dlg.querySelectorAll('.fb-cmp-tools select').forEach((sel) => {
     if (sel.multiple || sel.size > 1) return;
     const box = document.createElement('span');
