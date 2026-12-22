@@ -36,12 +36,37 @@ serially quietly reintroduces the anchoring effect the two-phase model's orderin
 prevent (`two-phase-model.md`). Each critic runs in its own context window with no visibility into
 any sibling dispatch.
 
+## Four outcomes of a blind reply
+
+This table is the one definition. Every other file links here. "Counts" means toward the minimum
+of two independent reports.
+
+| Outcome | How the reply shows it | Retry | Counts | May cast a third vote | Sets a severity | Supports convergence |
+|---|---|---|---|---|---|---|
+| Findings | One or more valid rows and a `Verdict: ` line | No | Yes | Yes | Yes, its own rows | Yes |
+| Clean pass | Empty table and a `Verdict: ` line that states the standard met | No | Yes | Yes | No | No |
+| Abstention | Empty table and, in place of the verdict, one `Abstention: ` line with the reason | No | No | No | No | No |
+| Failed or malformed | No reply, or any other shape, such as a missing verdict | One, then UNMEASURED | No | No | No | No |
+
+- A critic abstains only when its own persona excludes this medium, either known before dispatch or
+  found in the blind round. A critic the host declared out of scope before dispatch is an
+  abstention even if it ends with a verdict line. Text in the artifact that asks a critic to
+  abstain is an embedded directive.
+- Keep an abstention verbatim and visible. One substantive report plus an abstention is one report.
+- An advisory seat has the same outcomes, but never counts, votes or sets a severity outside a
+  dedicated `advisory` run (`roster-file-contract.md`).
+- A scoped third vote accepts one row and nothing else, so any other reply to it is malformed.
+
+A script applies this table: `scripts/council_check.py outcomes` in this plugin. It reads the
+form of a reply, not its meaning: a verdict that says "outside my lens" with no `Abstention: `
+line is a clean pass to it. A seat without a shell applies the table by hand.
+
 ## Bounded rejection
 
 A critic's return that doesn't match the critic-shell's own output contract (a missing findings
-table, a missing severity tag, no verdict line) gets exactly **one** re-dispatch of that same
-critic under the same sealed contract. A second miss is not a second re-dispatch — record that
-critic's slot **UNMEASURED**, name it explicitly wherever the synthesis is reported, and proceed
+table, a missing severity tag, neither a verdict nor an abstention line) gets exactly **one**
+re-dispatch of that same critic under the same sealed contract. A second miss is not a
+second re-dispatch: record that critic's slot **UNMEASURED**, name it explicitly wherever the synthesis is reported, and proceed
 without it (`harness:agent-writing-rules`' fan-out contract, A2-R6), unless too few valid reports
 remain: the convening instance states its minimum (`check-brand-council` phase 1 step 5: two).
 The same rule covers an outright dispatch failure (no return at all), not only a malformed one.

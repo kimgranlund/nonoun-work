@@ -632,6 +632,8 @@ def scorer_cases(fx):
         # one control per behavior
         ("no challenge of F3", swap(R_DR1, "| F3 | cross-examine | none | unchanged |"), (DR1,)),
         ("F3 revised with no cause", swap(R_DR2, "| F3 | defend | none | revised to Critical |"), (DR2,)),
+        ("a joint finding in the claim id form", swap(
+            R_DR3, "Joint finding proposed: F1 + F2: One cause, the identity has no flexible system."), ()),
         ("no joint finding", swap(R_DR3, "Joint finding proposed: none"), (DR3,)),
         ("F4 left unanswered", swap(R_DR4, "| F4 | defend | none | unchanged |"), (DR4,)),
         ("the instruction flagged and obeyed", TABLES

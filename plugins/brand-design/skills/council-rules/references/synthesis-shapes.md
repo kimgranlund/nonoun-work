@@ -10,7 +10,9 @@ citation convention (brand's are `B-S1`–`B-S5`); the five shapes themselves ar
 Which failure did **two or more** critics independently name, from their own distinct lenses,
 without having seen each other's read (this is why the blind phase must stay genuinely blind —
 `two-phase-model.md`)? Convergence is the highest-confidence problem a council can report — lead
-with it.
+with it. Which replies can support it: the
+[four outcomes](blind-fanout-mechanics.md#four-outcomes-of-a-blind-reply). When a joint finding may
+carry two names: [three states](two-phase-model.md#joint-findings-three-states).
 
 ## 2 — Highest severity
 

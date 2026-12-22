@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v1 sha256:5bb056cf65cc -->
+<!-- sdlc:managed:start v1 sha256:71b3dc415939 -->
 # Working by hand
 
 Use this file when the SDLC plugin is not installed: it creates, claims, releases and closes a ticket with git and a POSIX shell. Run each block from the repository root after replacing `T-NNNN` and `NNNN` (the ticket id), `<slug>`, `<title>`, `<by>` (your name), `<one line>` and `YYYY-MM-DD` (today). `tickets.py roadmap` generates this block: do not edit inside it. `docs/work/ROADMAP.md` and the routers stay stale until the next plugin run regenerates them.
@@ -48,7 +48,7 @@ mv docs/work/NNNN-<slug> docs/work/.NNNN-<slug>
 
 - Adding a document: follow `docs/CONTRIBUTING.md`.
 - Never push, tag or publish without the user.
-- Make worktrees only under `../<repo>.worktrees/`.
+- Make worktrees only under `../<repo>.wt/`.
 - Format only the files you changed, never the whole repository.
 - Stop a process by its PID, never by a name pattern (`pkill -f`, `killall`).
 

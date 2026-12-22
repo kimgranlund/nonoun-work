@@ -112,14 +112,15 @@ than restated here. Application points: phase 1 step 4 (ADVISORY tagging), steps
    c. Issue every selected sub-council's dispatches in the SAME turn so they run concurrently —
       not one critic at a time, so an earlier critic's findings never bias a later one.
 3. **Bounded rejection** — `council-rules`' own convention: one re-dispatch on a malformed or
-   missing return, then UNMEASURED and named, never a second re-dispatch.
+   missing return, then UNMEASURED and named. A clean pass or an abstention is valid
+   ([four outcomes](../council-rules/references/blind-fanout-mechanics.md#four-outcomes-of-a-blind-reply)).
 4. **Collect** every critic's findings **verbatim** — never lossily paraphrased. Any critic seated
    with role `advisor` has its findings tagged **ADVISORY** at this step, carried through every
    later step's output.
-5. **Count the valid independent reports** before any vote, synthesis or Chair dispatch. Count
-   each in-scope lead or member with a valid phase-1 report once. In a dedicated `advisory` run,
-   count only in-scope advisors. Preserve explicit medium abstentions separately and exclude them
-   from the count and all votes. Name every UNMEASURED seat in every output. Worked case: `leads --deliberate`
+5. **Count the valid independent reports** before any vote, synthesis or Chair dispatch, by the
+   four outcomes: leads and members, or only advisors in an `advisory` run. With a shell use
+   [the checker](references/council-check.md), also in steps 3, 6, 9 and 11. Name every
+   abstention and UNMEASURED seat in every output. Worked case: `leads --deliberate`
    (`luke-s`, `paula-s`, `david-a`), failed seats already retried once:
 
    | Valid | Do | Worked case |
@@ -153,13 +154,11 @@ least two critics; name a sub-council or group") and stop before dispatching.
 ## Phase 2 — chair-moderated deliberation (`--deliberate` only)
 
 9. **Anonymize the phase-1 finding set, but keep the per-critic self-attributed map alongside
-   it.** Strip critic names from the collected findings for the shared set — claims only, so
-   deliberation is about substance, never about a critic defending their reputation against a
-   named peer (`council-rules`' `references/two-phase-model.md`) — AND separately retain, per
-   critic, which finding(s) in that set are that critic's own. A critic asked to defend or revise
-   its own severity (`agents/brand-judge.md`'s deliberation contract) cannot do so from the
-   anonymized set alone; self-attribution to one's own prior output is the one exception to
-   anonymization, never extended to a peer's.
+   it.** Give every claim an opaque id and strip critic names from the shared set, so
+   deliberation is about substance, not reputation (`council-rules`'
+   `references/two-phase-model.md`). Separately retain which ids are each critic's own: without
+   them it cannot defend or revise its own severity (`agents/brand-judge.md`). That
+   self-attribution is the one exception, never extended to a peer's.
 10. **Dispatch `council-chair-agent` ONCE, unnamed**, sealing its full input contract: the
     anonymized finding set, artifact/corpus context, every participating critic's persona file
     inlined, each critic's step-9 self-attributed finding(s), and the critic-shell agent's name
@@ -171,11 +170,12 @@ least two critics; name a sub-council or group") and stop before dispatching.
 11. **Fold the roll-up into synthesis.** The Chair's roll-up (revisions with stated cause, joint
     findings, unresolved cross-examinations, any UNMEASURED slots) is additional synthesis input —
     re-run B-S1–B-S5 (below) against the COMBINED phase-1 + phase-2 material, never phase-1 alone
-    once deliberation ran. Keep unilateral proposals unconfirmed. Only a joint finding with
-    matching proposals from both critics becomes its own row in the
-    per-critic findings output (attributed to both proposing critics); a revised severity with
-    stated cause supersedes that finding's phase-1 severity in the synthesis, with the revision
-    and its cause both stated, never silently swapped.
+    once deliberation ran. Give each joint proposal its state by claim id
+    ([three states](../council-rules/references/two-phase-model.md#joint-findings-three-states)).
+    Only a corroborated pair whose two conclusions you, the moderator, confirm to agree becomes
+    its own findings row, attributed to both critics. Any other proposal keeps its author's name
+    and state. A revised severity with stated cause supersedes that finding's phase-1 severity,
+    with the revision and its cause both stated.
 
 ## Synthesis prompts (B-S1–B-S5) — `council-rules`' five synthesis shapes
 
@@ -191,7 +191,7 @@ least two critics; name a sub-council or group") and stop before dispatching.
   not catch a typographic failure — name the gap and recommend the `design` sub-council; a design
   council will not catch a hollow positioning — recommend `strategy`.)
 - **B-S5 — Verdict + the three revisions** that would most raise the work, each attributed to the
-  critic(s) whose lens demands it — a deliberation-round revision or joint finding is eligible for
+  critic(s) whose lens demands it — a deliberation-round revision or confirmed joint finding is eligible for
   this list on the same footing as a phase-1 finding.
 
 ## Severity classes

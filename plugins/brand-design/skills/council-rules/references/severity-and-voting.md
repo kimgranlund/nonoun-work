@@ -26,7 +26,9 @@ first.
 
 **Eligibility.** This section is the one rule for who may cast the third verdict, in every scope: a
 single sub-council, a group, or `full`. The third critic is an active `lead` or `member` of the SAME
-sub-council as the two who disagree, is neither of those two, is in scope for this medium and has a valid blind report. A
+sub-council as the two who disagree, is neither of those two, and has a
+blind reply whose outcome may vote
+([four outcomes](blind-fanout-mechanics.md#four-outcomes-of-a-blind-reply)): an abstention never does. A
 critic from another sub-council is never eligible, `full` included: `full` seats more critics, not
 more critics of this discipline. A row seated with `role: advisor` (the reserved `advisory`
 sub-council, `roster-file-contract.md`) is never eligible either, neither as the contested finding
