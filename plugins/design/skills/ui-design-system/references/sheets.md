@@ -48,7 +48,7 @@ node --test
 
 Open `index.html` in the output directory printed by the command. Type “Fix selection” in the search box and open the one result, Repair selection. Follow it to the children, open the local simulation, check the disabled command, select the item and activate Repair. Confirm the announced result. The simulation never changes a file.
 
-For a project, replace the [example adapter](../scripts/example.mjs) with an export from its typed registry, JSON declarations, or a reviewed inventory. Keep the adapter in the project. Read committed files at a pinned revision or explicitly label a working copy. Never execute code extracted from unknown projects. Pass the resulting JSON, the source root and a **new** output directory. Existing destinations are refused. Omit `--link-examples` for portable output. Enable it only with trusted local HTML. Linked examples refer back to the original tree. The generator checks files, not anchors, bundlers or runtime behaviour.
+For a project, replace the [example adapter](../scripts/example.mjs) with an export from its typed registry, JSON declarations, or a reviewed inventory. Keep the adapter in the project. Read committed files at a pinned revision or explicitly label a working copy. Never execute code extracted from unknown projects. Pass the resulting JSON, the source root and a **new** output directory. Existing destinations are refused. Omit `--link-examples` for portable output. Enable it only with trusted local HTML. Linked examples refer back to the original tree, so a published guide has to carry them: [check the package](verification.md#check-the-packaged-guide). The generator checks files, not anchors, bundlers or runtime behaviour.
 
 ```json
 {
