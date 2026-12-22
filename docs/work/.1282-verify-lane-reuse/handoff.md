@@ -3,7 +3,7 @@ id: T-1282
 issue: 651
 title: "bug: sdlc: Reject partial lane matches and invalid targets"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1279]    # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -54,3 +54,16 @@ Run `python3 plugins/sdlc/scripts/lanes.py selftest --shard 3/4` against the onb
 3. **L2 · Verify compatibility.** Exercise the cases above, including a fresh session reopening the same task. Run `python3 plugins/sdlc/scripts/lanes.py selftest --shard 4/4` to check other open and close paths. Document the conflict behavior.
 
 Use only disposable local fixtures, an isolated temporary root and stubbed external services.
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3bd2f02801de
+- Changed: see commits
+- Commits: 119b783 T-1282: a probe or open never takes part of a lane for the whole
+- Check: 1 Probe and open reject the original/second collision, the converse path-only collision and a confl...: pass
+- Check: 2 Both commands reject `bad..ref` before any directory, ref, claim or record; a valid target succee...: pass
+- Check: 3 Exact repeats reuse one lane for Codex and Claude, ticket branch overrides, configured roots, leg...: pass
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:2879 bad_target accepts any... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1282-verify-lane-reuse/1282-solo-L2.md reports... -> notes.md
+- Follow-up: fix-now: plugins/sdlc/scripts/lanes.py case_open_identity_kept never repeats... -> notes.md
+- Follow-up: fix-now: the verifier brief names throwaway worktrees under... -> notes.md

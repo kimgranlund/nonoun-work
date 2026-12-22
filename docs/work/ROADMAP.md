@@ -5,19 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🟡 claimed |
 
-Closed: 1245 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1246 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse), claimed by nonoun-author 2026-12-22
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1245
+- done: 1246
 - dropped: 31
 
 ## Open follow-ups

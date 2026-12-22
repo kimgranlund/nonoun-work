@@ -1962,3 +1962,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: docs/specs/sdlc/lane-lifecycle.md:128 the row 10 line still reads `closed <lane> (content in <into>)` and line 267 still says `close` closes by content; only the sentence at line 395 says T-1281 replaced both.
 - note: plugins/sdlc/scripts/lanes.py:1306 the `# APPLY-RECHECK` marker has no `MUTANTS` entry, at the base commit too.
 - note: the full mutants shard `selftest --shard 1/4` and `check.sh --changed` were not run here; 17 of the 80 mutants were run one by one, each red. Shard 3/4 took over 10 minutes at a load average of 25.
+
+## T-1282: bug: sdlc: Reject partial lane matches and invalid targets (2026-12-22)
+
+- note: plugins/sdlc/scripts/lanes.py:2879 `bad_target` accepts any well-formed branch name that does not exist yet, so a typo such as `--into mian` still opens a lane. This is deliberate for fanout's integration branch.
+- note: .sdlc/runtime/tasks/1282-verify-lane-reuse/1282-solo-L2.md reports that the gate_receipt selftest fails when `SDLC_BASE_SHA` is exported. I did not check this.
+- fix-now: plugins/sdlc/scripts/lanes.py `case_open_identity_kept` never repeats a lane opened through a ticket's `branch:` line; only a hand run covers that positive control.
+- fix-now: the verifier brief names throwaway worktrees under `nonoun-work.wt/tmp`, but the `block-stray-worktree.sh` hook allows only `nonoun-work.worktrees/tmp`. I extracted the base scripts into the scratch dir with `git archive` instead.
