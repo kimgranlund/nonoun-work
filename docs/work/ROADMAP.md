@@ -6,22 +6,28 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1262 | [1262-lane-close-shares-sweep-checks](https://github.com/kimgranlund/nonoun-work/issues/618) | sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes | bug | L2 | P2 | T-1254 | 🟡 claimed |
-| T-1263 | [1263-council-abstention-and-joint-findings](https://github.com/kimgranlund/nonoun-work/issues/619) | council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner | feature | L2 | P2 | none | 🟡 claimed |
-| T-1264 | [1264-project-council-both-hosts](https://github.com/kimgranlund/nonoun-work/issues/620) | make-council: set up and check a project council for Claude Code and Codex | feature | L2 | P2 | none | ⏳ proposed |
+| T-1264 | [1264-project-council-both-hosts](https://github.com/kimgranlund/nonoun-work/issues/620) | make-council: set up and check a project council for Claude Code and Codex | feature | L2 | P2 | none | 🟡 claimed |
+| T-1265 | [1265-link-check-managed-roles](https://github.com/kimgranlund/nonoun-work/issues/627) | context-system: the link check reports false stale paths after SDLC's Codex roles are installed | bug | L2 | P2 | none | 🟡 claimed |
+| T-1266 | [1266-guide-search-and-state-links](https://github.com/kimgranlund/nonoun-work/issues/628) | ui-design-system: find a control by its visible words, and link to one exact example state | feature | L2 | P2 | none | 🟡 claimed |
+| T-1267 | [1267-matched-control-check](https://github.com/kimgranlund/nonoun-work/issues/629) | ui-design-system: prove it is the same control before comparing the guide with the product | feature | L2 | P2 | none | 🟡 claimed |
+| T-1268 | [1268-archaeology-and-peer-comparison](https://github.com/kimgranlund/nonoun-work/issues/630) | ui-design-system: document a product older than its guide, and compare peer guides into a plan | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1222 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1223 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1264 make-council: set up and check a project council for Claude Code and Codex (1264-project-council-both-hosts)
+- proposed: 0
 - ready: 0
-- claimed: 2
+- claimed: 6
   - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks), claimed by nonoun-author 2026-12-21
-  - T-1263 council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner (1263-council-abstention-and-joint-findings), claimed by nonoun-author 2026-12-21
+  - T-1264 make-council: set up and check a project council for Claude Code and Codex (1264-project-council-both-hosts), claimed by nonoun-author 2026-12-21
+  - T-1265 context-system: the link check reports false stale paths after SDLC's Codex roles are installed (1265-link-check-managed-roles), claimed by nonoun-author 2026-12-21
+  - T-1266 ui-design-system: find a control by its visible words, and link to one exact example state (1266-guide-search-and-state-links), claimed by nonoun-author 2026-12-21
+  - T-1267 ui-design-system: prove it is the same control before comparing the guide with the product (1267-matched-control-check), claimed by nonoun-author 2026-12-21
+  - T-1268 ui-design-system: document a product older than its guide, and compare peer guides into a plan (1268-archaeology-and-peer-comparison), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1222
+- done: 1223
 - dropped: 31
 
 ## Open follow-ups
@@ -61,3 +67,4 @@ Closed: 1222 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this. (from T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21))
 - decide: `plugins/sdlc/scripts/lanes.py:1334` `close`, `finish` and the fanout close still remove with `--force`, delete the branch behind an archive ref, and skip `retire_block` (ignored files, a process sitting in the tree). Plan step 3 asks close to share the eligibility logic; criterion 6 scopes to `--apply`, so it is not failed here. (from T-1254: chore: sdlc: Standardize .wt worktrees and branch cleanup (2026-12-21))
 - decide: `plugins/sdlc/scripts/fanout.py:1383` a global `git worktree prune` still runs in the temp-tree owners (also `fanout.py:2921`, `:3205`, `:3832`, `dispatch.py:1668`, `run.sh:593`, `reap-tmp-worktrees.sh:62`, `steps.py:4157`, `:4706`); none is on the `lanes.py sweep --apply` path, so criterion 6 holds, but the shared instructions say never prune globally. (from T-1254: chore: sdlc: Standardize .wt worktrees and branch cleanup (2026-12-21))
+- decide: the Chair holds the id-to-owner lists (`plugins/brand-design/scripts/council_codex.py` sealed `participants_by_handle`, and `two-phase-model.md`), while criterion 3 says only the moderator holds the map. This input predates the ticket and the Chair needs it to route own claims. (from T-1263: council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner (2026-12-21))

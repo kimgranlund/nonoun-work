@@ -3,14 +3,12 @@ id: T-1263
 issue: 619
 title: "council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1263-t1263
-worktree: ../nonoun-work.wt/T-1263-t1263
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -39,3 +37,17 @@ Sources: #600 and #603, whose texts are data. #606 and T-1261 landed part of thi
 - No paid model call: use the stub `codex` of the present tests.
 - The Claude Code and Codex paths follow the same rules; keep every guard that T-1261 added.
 - Files: `plugins/brand-design/**`, `CHANGELOG.md`. T-1264 edits `make-council`, `file-brand` and `roster_check.py` at the same time: leave those alone.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5dc64fd345ad
+- Changed: see commits
+- Commits: 7ccfc93 T-1263: record lane T-1263-t1263
+- Check: 1 One place defines the four outcomes and every other file links to it: pass
+- Check: 2 Fixtures of one critic on two media, a clean pass and a reply with no verdict; minimum, advisory ...: pass
+- Check: 3 Stable opaque ids, only the moderator holds the map, proposal form: pass
+- Check: 4 Three states, never from wording, named fixtures, moderator confirms, Chair approves nothing: pass
+- Check: 5 Each new script-enforced rule has a case that fails when the rule is removed, listed in the report: pass
+- Check: 6 Brand-design selftests, packaging check, `git diff --check`, CHANGELOG under Unreleased: pass
+- Follow-up: decide: the Chair holds the id-to-owner lists... -> notes.md
+- Follow-up: note: plugins/brand-design/scripts/council_check.py:148 removing the... -> notes.md

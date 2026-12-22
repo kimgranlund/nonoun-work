@@ -69,7 +69,7 @@ Keep all returned files local. The runner prints each private results directory 
 | `artifact`, `context` | Complete artifact text and common brand standard, including required project rules |
 | `participants` | Object keyed by active handle. Include each selected handle once and all its lenses |
 | `participants[handle]` | Full `persona` text, `panel` string and `role` of `lead`, `member` or `advisor` |
-| `out_of_scope` on a participant | Optional boolean for a known medium exclusion. Require an empty table and explanatory verdict |
+| `out_of_scope` on a participant | Optional boolean for a medium exclusion known before dispatch. Requires an empty table |
 | `scope` | Set to `advisory` only for the dedicated advisory run |
 | `focus` | Only for a scoped vote. Supply the contested point without prior scores or critic identities and a single eligible voter |
 
@@ -82,10 +82,11 @@ python3 -I "$BRAND_DESIGN/scripts/council_codex.py" blind < "$INPUT"
 ```
 
 Read `blind.json` after success. It retains the original inputs, adds each accepted
-participant's verbatim `report` and lists failed handles under `unmeasured`. Check
+participant's verbatim `report`, gives each handle its `outcomes` entry and lists failed handles
+under `unmeasured`. A critic who abstains in the blind round gets `out_of_scope: true`. Check
 `attempts.json` for statuses, thread IDs and hashes of the bytes sent to stdin.
-A malformed or missing return gets one fresh retry with the same input. An empty table with a
-verdict from an in-scope critic is a clean pass and counts as a valid report.
+A malformed or missing return gets one fresh retry with the same input. Nothing else does: see the
+[four outcomes of a blind reply](../../council-rules/references/blind-fanout-mechanics.md#four-outcomes-of-a-blind-reply).
 
 A critic has 240 seconds and a Chair 900. At the limit, and on SIGTERM, SIGINT or SIGHUP, the
 runner ends the session with all its child processes, and a retry starts only after that. It
@@ -93,8 +94,11 @@ cannot find a process that left its session's group and whose parent has already
 it cannot clean up after SIGKILL.
 
 Apply phase 1 steps 4–8 of the [procedure](../SKILL.md). Preserve all UNMEASURED slots.
-Keep `out_of_scope` reports visible as abstentions. They cannot supply quorum or vote.
-With fewer than two countable reports, stop before voting, panel synthesis or deliberation
+Keep abstentions visible. Take each scoped voter's seat from `blind.json`, without its `report`:
+the runner refuses one marked `out_of_scope`. To list the count and the eligible third voters, add
+`"contested": ["<handle>", "<handle>"]` to all of `blind.json`, reports included, and pipe it to
+`python3 -I "$BRAND_DESIGN/scripts/council_check.py" outcomes`; `panel` must hold the seat's
+sub-council names. With fewer than two countable reports, stop before voting, panel synthesis or deliberation
 and follow step 5 for the output. For each required third vote use a separate `blind` call with
 `focus` and the original artifact and context. Omit `focus` outside a vote. The host requires
 one row per scoped vote. Check manually that the row rates the exact disputed defect in
@@ -122,7 +126,11 @@ requests and responses. The host accepts the complete initial group and one retr
 containing exactly the failed slots. A replacement Chair gets the same inputs and
 replays completed batches. It cannot grant extra critic attempts.
 
-Read only the top-level `chair.md` after success. When the Chair exits, the host checks
+Read only the top-level `chair.md` and `joint.json` after success. `joint.json` gives each joint
+proposal its [state](../../council-rules/references/two-phase-model.md#joint-findings-three-states),
+from claim ids and the host's private ownership map, and shows the two conclusions of a
+corroborated pair for you to confirm. A proposal that is neither
+`<own id> + <peer id>: <conclusion>` with two known ids nor `none` is a malformed reply. When the Chair exits, the host checks
 the request files against the ones it accepted for dispatch. An added, missing, replaced
 or edited request invalidates that attempt. The host checks inode change time as well
 as contents to catch edits followed by restoration of the bytes and modification time.
@@ -131,8 +139,7 @@ The host writes only new files in the results directory. If a path it must write
 exists, or a file it wrote was replaced, for example by a symlink, the whole run stops without a
 report. Line breaks and tags in the Chair's `unresolved` text are escaped, so it cannot add a
 section. A second malformed Chair return leaves phase two
-UNMEASURED. Preserve the blind results and disclose the failure. Keep unconfirmed joint
-proposals separate. Apply step 11 and Output in the procedure, including unresolved
+UNMEASURED. Preserve the blind results and disclose the failure. Apply step 11 and Output in the procedure, including unresolved
 challenges, ownership and causes for changed ratings. The Chair never votes.
 
 ## Try the input format offline
@@ -160,3 +167,4 @@ PYTHON
 
 `python3 -I "$BRAND_DESIGN/scripts/council_codex.py" selftest` uses synthetic inputs and
 a local CLI stub. It needs neither credentials nor a running model.
+`python3 -I "$BRAND_DESIGN/scripts/council_check.py" selftest` runs the outcome and joint-finding fixtures.

@@ -250,6 +250,33 @@ class Preparation(unittest.TestCase):
         self.assertIn("Sam Quinn", claims)
 
 
+    def test_a_critic_who_abstains_in_the_blind_round_is_excluded(self):
+        self.people["audio"] = participant("audio", "Unused")
+        self.people["audio"]["report"] = blind_abstention("audio")
+        sealed, messages = prepare(self.packet, "Judge instructions")
+        self.assertTrue(sealed["participants_by_handle"]["audio"]["out_of_scope"])
+        self.assertIn("Outside your medium", messages["s03"])
+        del self.people["scale"]
+        with self.assertRaisesRegex(ValueError, "two countable critics"):
+            prepare(self.packet, "Judge instructions")
+
+    def test_joint_proposals_name_two_known_claims(self):
+        sealed, messages = prepare(self.packet, "Judge instructions")
+        self.assertIn("<your own ID> + <the peer ID>", messages["s01"])
+        own = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
+        reply = response("ink", "unchanged", own)
+        for good in ("F001 + F002: The page has no order.", "none", '"none"', "none, the causes differ"):
+            validate(reply.replace("proposed: none", "proposed: " + good), "ink", sealed)
+        for bad in ("The page has no order.", "F001 + F009: The page has no order.", "F001 + F001: Same",
+                    "F001 + F002", "F001 + F002: <text>"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "joint proposal"):
+                validate(reply.replace("proposed: none", "proposed: " + bad), "ink", sealed)
+
+
+def blind_abstention(handle):
+    return clean_pass(handle).rpartition("\n")[0] + "\nAbstention: A written page, my lens is spoken copy."
+
+
 def response(handle, change, claim="F001"):
     return f"""Critic: {handle} · Deliberation round
 | Finding | Response type | Evidence | Severity |
@@ -678,6 +705,39 @@ class Host(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "in-scope"):
                 blind_messages(self.packet, "Role")
 
+    def test_abstention_found_in_the_blind_round_uses_no_retry(self):
+        self.drop_reports()
+        self.scenario = "abstain"
+        blind(self.packet, self.root, self.root)
+        self.assertEqual(list(json.loads((self.root / "attempts.json").read_text())), ["start"])
+        result = json.loads((self.root / "blind.json").read_text())
+        self.assertEqual(result["outcomes"], {"ink": "findings", "scale": "abstention"})
+        self.assertEqual(result["unmeasured"], [])
+        seat = result["participants"]["scale"]
+        del seat["report"]
+        with self.assertRaisesRegex(ValueError, "in-scope"):
+            blind_messages(dict(result, participants={"scale": seat}, focus="Read line two only"), "Role")
+
+    def test_joint_states_are_written_beside_the_roll_up(self):
+        for scenario, states in (("joint", ["corroborated"] * 2), ("joint-one", ["unilateral"])):
+            self.scenario = scenario
+            dest = self.root / scenario
+            dest.mkdir()
+            run(self.packet, self.root, dest)
+            joint = json.loads((dest / "joint.json").read_text())
+            self.assertEqual([p["state"] for p in joint["proposals"]], states)
+            self.assertEqual(len(joint["corroborated"]), len(states) - 1)
+
+    def test_advisors_corroborate_in_an_advisory_run(self):
+        self.packet["scope"] = "advisory"
+        for person in self.packet["participants"].values():
+            person.update(role="advisor", panel="advisory")
+        self.scenario = "joint"
+        (self.root / "advisory").mkdir()
+        run(self.packet, self.root, self.root / "advisory")
+        joint = json.loads((self.root / "advisory" / "joint.json").read_text())
+        self.assertEqual([p["state"] for p in joint["proposals"]], ["corroborated"] * 2)
+
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
         report = (self.root / "chair.md").read_text(encoding="utf-8")
@@ -788,6 +848,11 @@ def stub(args):
             sys.exit(1)
         panel("start")
         panel("collect")
+        if scenario == "joint":
+            Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=[])))
+            panel("rollup")
+            print(json.dumps(dict(type="turn.completed")))
+            return
         if scenario == "plant-log":
             plant("../retry-s02.jsonl")
         elif scenario == "plant-report":
@@ -852,6 +917,8 @@ def stub(args):
                     (pids.parent / "overlap").touch()
             elif scenario == "leave-child":
                 hang(depth=1)
+            elif scenario == "abstain" and handle == "scale":
+                text = blind_abstention(handle)
             elif scenario == "tool-call":
                 print(json.dumps(dict(type="item.completed", item=dict(type="command_execution"))))
             elif scenario == "cut-prompt":
@@ -872,6 +939,11 @@ def stub(args):
             # The second critic fails twice. Only the first belongs in the report.
             own = prompt.split("Your own phase-one claims only:\n")[1].split()[0]
             text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged", own)
+            if scenario == "joint" or (scenario == "joint-one" and "Private lens for ink" in prompt):
+                handle = "ink" if "Private lens for ink" in prompt else "scale"
+                peer = "F002" if own == "F001" else "F001"
+                text = response(handle, "unchanged", own).replace(
+                    "proposed: none", f"proposed: {own} + {peer}: {handle} sees no order")
         print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text=text))))
     print(json.dumps(dict(type="turn.completed")))
     if (scenario, mode) in (("exit-code", "read-only"), ("chair-exit-code", "workspace-write")):
