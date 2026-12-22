@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "revision": "fixture-1",
+  "releaseSha256": "ee442aff1bd0ce7e51064669c171f3de6965c4bd5127e5ce3322ce6f20af4a49",
+  "assessments": [
+    {
+      "subject": "component.history",
+      "surface": "desktop",
+      "variant": "regular",
+      "environment": "sample light",
+      "checks": {
+        "declared": {
+          "status": "pass",
+          "evidence": "fictional-declared-receipt"
+        },
+        "resolved": {
+          "status": "pass",
+          "evidence": "fictional-resolved-receipt"
+        },
+        "rendered": {
+          "status": "pass",
+          "evidence": "fictional-rendered-receipt"
+        },
+        "behavioural": {
+          "status": "pass",
+          "evidence": "fictional-behavioural-receipt"
+        },
+        "accessible": {
+          "status": "pass",
+          "evidence": "fictional-accessible-receipt"
+        },
+        "published": {
+          "status": "pass",
+          "evidence": "fictional-published-receipt"
+        },
+        "verified": {
+          "status": "pass",
+          "evidence": "fictional-verified-receipt"
+        }
+      }
+    }
+  ]
+}

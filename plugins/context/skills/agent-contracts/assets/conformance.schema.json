@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/conformance/v1",
+  "title": "Release and evidence exchange v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/report"
+    },
+    {
+      "$ref": "#/$defs/release"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 512
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "release": {
+      "type": "object",
+      "required": [
+        "format",
+        "revision",
+        "root",
+        "audience",
+        "artifacts"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "root": {
+          "$ref": "#/$defs/id"
+        },
+        "audience": {
+          "enum": [
+            "public",
+            "internal"
+          ]
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "file",
+              "sha256"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9.-]*[.]json$",
+                "maxLength": 160
+              },
+              "sha256": {
+                "$ref": "#/$defs/hash"
+              }
+            },
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "dependency": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "capabilities"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "audience",
+        "provides",
+        "requires"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "audience": {
+          "enum": [
+            "public",
+            "internal"
+          ]
+        },
+        "provides": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true
+        },
+        "requires": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "uniqueItems": true
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/target"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "subject",
+        "surface",
+        "variant",
+        "environment",
+        "design",
+        "implementation"
+      ],
+      "properties": {
+        "subject": {
+          "$ref": "#/$defs/id"
+        },
+        "surface": {
+          "$ref": "#/$defs/id"
+        },
+        "variant": {
+          "$ref": "#/$defs/id"
+        },
+        "environment": {
+          "$ref": "#/$defs/text"
+        },
+        "design": {
+          "enum": [
+            "unknown",
+            "proposed",
+            "approved",
+            "retired"
+          ]
+        },
+        "implementation": {
+          "enum": [
+            "unknown",
+            "absent",
+            "simulation",
+            "implemented"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not-applicable",
+            "accepted-exception"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/text"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "owner": {
+          "$ref": "#/$defs/text"
+        },
+        "decision": {
+          "$ref": "#/$defs/text"
+        },
+        "reviewBy": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "report": {
+      "type": "object",
+      "required": [
+        "format",
+        "revision",
+        "releaseSha256",
+        "assessments"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "releaseSha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "assessments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "subject",
+              "surface",
+              "variant",
+              "environment",
+              "checks"
+            ],
+            "properties": {
+              "subject": {
+                "$ref": "#/$defs/id"
+              },
+              "surface": {
+                "$ref": "#/$defs/id"
+              },
+              "variant": {
+                "$ref": "#/$defs/id"
+              },
+              "environment": {
+                "$ref": "#/$defs/text"
+              },
+              "checks": {
+                "$ref": "#/$defs/checks"
+              }
+            },
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "checks": {
+      "type": "object",
+      "required": [
+        "declared",
+        "resolved",
+        "rendered",
+        "behavioural",
+        "accessible",
+        "published",
+        "verified"
+      ],
+      "properties": {
+        "declared": {
+          "$ref": "#/$defs/check"
+        },
+        "resolved": {
+          "$ref": "#/$defs/check"
+        },
+        "rendered": {
+          "$ref": "#/$defs/check"
+        },
+        "behavioural": {
+          "$ref": "#/$defs/check"
+        },
+        "accessible": {
+          "$ref": "#/$defs/check"
+        },
+        "published": {
+          "$ref": "#/$defs/check"
+        },
+        "verified": {
+          "$ref": "#/$defs/check"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

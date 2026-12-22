@@ -20,6 +20,7 @@ Start with one decision the running agent must make. Name the consumer, the poin
 | How should a manifest, tool, event or policy cross a runtime boundary? | [Schemas and interfaces](references/interfaces.md) |
 | What should the agent load, return, ask or refuse to infer? | [Runtime decisions](references/runtime.md) |
 | What changes across builds, versions and hosts? How do we prove the change? | [Delivery and evaluation](references/delivery.md) |
+| Need release dependency checks, scoped evidence, exceptions or adversarial fixtures? | [Conformance model and executable checks](references/conformance.md) |
 | Already have a domain registry, taxonomy or component inventory? | [Read-only resource catalogues](references/catalog.md) for producer projections, typed links, provenance and lookup |
 | Need a runnable example, a data model or an adapter starting point? | [Local walkthrough](references/example.md) and [JSON Schema](assets/contracts.schema.json) |
 

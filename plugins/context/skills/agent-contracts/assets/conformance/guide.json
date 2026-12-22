@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "audience": "public",
+  "requires": [
+    {
+      "id": "symbols",
+      "version": 2,
+      "capabilities": [
+        "small-master"
+      ]
+    }
+  ],
+  "provides": [],
+  "id": "guide",
+  "targets": [
+    {
+      "subject": "component.history",
+      "surface": "desktop",
+      "variant": "regular",
+      "environment": "sample light",
+      "design": "approved",
+      "implementation": "implemented"
+    }
+  ]
+}
