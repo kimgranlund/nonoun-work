@@ -143,9 +143,11 @@ async function selfTest(page) {
   const hover = 'rgb(51, 68, 85)';
   const lit = 'rgb(221, 238, 255)';
   const ring = { 'outline-style': 'solid', 'outline-color': 'rgb(170, 187, 204)', 'outline-width': '2px' };
+  // The kit's own sizes at its default font size. A peer on the same page moves with a rule that hits every button.
+  const size = { height: '32px', 'font-size': '14px', 'padding-left': '12px', 'padding-right': '12px', 'border-top-width': '0px', 'border-top-left-radius': '8px' };
   const save = { selector: '#save', match: '#peer', styles: { [face]: base }, within: '#panel' };
   const cases = {
-    rest: { ...save, token: { owner: 'main', name: '--button-face', value: 'rgb(9, 17, 23)', property: face } },
+    rest: { ...save, styles: { [face]: base, ...size }, token: { owner: 'main', name: '--button-face', value: 'rgb(9, 17, 23)', property: face } },
     hover: { ...save, state: 'hover', styles: { [face]: hover, 'outline-style': 'none' } },
     focus: { ...save, state: 'focus', styles: { [face]: base, ...ring } },
     both: { ...save, state: 'focus-hover', styles: { [face]: hover, ...ring } },
@@ -164,6 +166,10 @@ async function selfTest(page) {
   // One mutation at a time, with a specific witness. A different failure cannot stand in.
   const faults = [
     ['unlayered reset', host + 'ui-button { background: transparent }', cases.rest, 'host-style', face],
+    ['padding reset on every button', host + 'ui-button { padding: 0 }', cases.rest, 'host-style', 'padding-left'],
+    ['radius reset on every button', host + 'ui-button { border-radius: 0 }', cases.rest, 'host-style', 'border-top-left-radius'],
+    ['border on every button', host + 'ui-button { border: 1px solid }', cases.rest, 'host-style', 'border-top-width'],
+    ['font size on every button', host + 'ui-button { font-size: 20px }', cases.rest, 'host-style', 'font-size'],
     ['utility collision', host.replace('aside .stretch', '.stretch'), cases.rest, 'host-geometry', 'width'],
     ['material leak', host.replace(' to ([data-material="flat"])', ''), cases.inner, 'host-leak', face],
     ['inherited ink', host.replace('--button-ink: #456;', ''), cases.inner, 'host-leak', 'color'],
