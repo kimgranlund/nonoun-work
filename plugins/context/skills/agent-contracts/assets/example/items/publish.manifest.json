@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "publish",
+  "kind": "action",
+  "category": "delivery",
+  "owner": "example-library",
+  "purpose": "Publish the selected artwork to a named channel.",
+  "status": "active",
+  "links": [
+    {
+      "rel": "reads",
+      "to": "asset"
+    },
+    {
+      "rel": "writes",
+      "to": "channel"
+    }
+  ],
+  "operation": {
+    "effect": "external-write",
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "svg"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "team",
+            "public"
+          ]
+        }
+      },
+      "required": [
+        "format",
+        "channel"
+      ],
+      "additionalProperties": false
+    },
+    "output": "A publication receipt with its destination.",
+    "requires": [
+      "asset-selected",
+      "channel-ready"
+    ],
+    "recovery": "Select artwork and check destination availability before requesting approval."
+  }
+}

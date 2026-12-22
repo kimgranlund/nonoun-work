@@ -10,6 +10,7 @@ import sys
 import time
 
 import codex_roles
+import results
 
 
 def owner_alive(request):
@@ -54,6 +55,8 @@ def _wait_for_agent(role, level, prompt, model, effort, request_file, timeout):
     except (KeyError, TypeError):
         raise ValueError('native agent ' + agent + ' has no generated profile to bind; run codex_roles.py generate and install') from None
     context = '\n'.join(f'{key}={os.environ[key]}' for key in ('SDLC_BASE_SHA','SDLC_TMP_WORKTREES') if key in os.environ)
+    if role == 'verifier':
+        prompt += '\n\n' + results.VERIFIER_REQUEST_NOTE
     message = 'Project working directory: ' + str(Path.cwd()) + '\nRun all project commands from that directory, even if your default cwd differs.\n' + prompt + '\n\nRunner context (use these exact values in commands when needed):\n' + context
     payload = dict(request_id=uuid.uuid4().hex, owner_pid=os.getpid(), attempt_id=os.environ.get('SDLC_ATTEMPT_ID'), agent=agent, role=role, level=level, model=model, effort=effort,
                    profile_fingerprint=binding, prompt=message, response_path=str(response), status='waiting')

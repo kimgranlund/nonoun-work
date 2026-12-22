@@ -3,14 +3,12 @@ id: T-1251
 issue: 591
 title: "repo: a new skill without routing prompts passes the pull request checks and fails the release"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1251-t1251
-worktree: ../nonoun-work.worktrees/T-1251-t1251
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -28,3 +26,13 @@ Every model-invocable skill needs two positive and one near-miss request in `scr
 
 ## Constraints
 Local checks only.
+
+## Outcome
+
+2026-12-21 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 58da75976e6a
+- Changed: see commits
+- Commits: 7a24134 T-1251: check-packaging fails a skill without routing probes; 1534920 T-1251: record lane T-1251-t1251
+- Check: 1 check-packaging fails and names the skill and probes file: pass
+- Check: 2 one home for the rule: pass
+- Check: 3 `disable-model-invocation: true` needs no probe: pass
+- Check: 4 the three checks pass: pass

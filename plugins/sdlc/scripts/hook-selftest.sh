@@ -1182,6 +1182,25 @@ for spec in "$blane|$bkit/lanes/tmp|$blane/$cw/tmp" "$wrr|${wrr%/wrr}/wrr-root/t
   run "$rmh" "$(tj "rm -rf $old/verifier-L3/base")" >/dev/null; rc=$?
   [[ $rc -eq 2 ]] || fail "block-role-rm denies a sub-agent in $tcwd rm under the old prefix $old: exit $rc, want 2"
 done
+# T-1250: a line break outside quotes ends a command, so an rm on any line is judged; heredoc text and quoted
+# or continued lines are not commands, and a body a shell reads is.
+nl=$'\n'
+for c in "echo hi${nl}rm /etc/x" "cat <<'EOF'${nl}plain${nl}EOF${nl}rm /etc/x" "cat <<'EOF'${nl}it's${nl}EOF${nl}rm /etc/x" \
+  "cat <<EOF${nl}it's${nl}EOF${nl}rm /etc/x" "cat <<-EOF${nl}	it's${nl}	EOF${nl}rm /etc/x" "echo hi # it's${nl}rm /etc/x" \
+  "git commit -m \"\$(cat <<'EOF'${nl}it's \"q${nl}EOF${nl})\"${nl}rm /etc/x" "bash <<EOF${nl}rm /etc/x${nl}EOF" \
+  "cat <<'EOF' | sh${nl}rm /etc/x${nl}EOF" "cat <<EOF${nl}\$(rm /etc/x)${nl}EOF" "cat <<EOF${nl}\`rm /etc/x\`${nl}EOF" \
+  "echo \$((1<<n))${nl}rm /etc/x${nl}n" "cat <<EOF${nl}rm /etc/x" "rm $rmp/a${nl}rm /etc/x" \
+  "echo \`true # c\`; rm /etc/x"; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the multi-line '$c': exit $rc, want 2"
+done
+for c in "cat >/tmp/f <<'EOF'${nl}rm /etc/x${nl}it's; rm /etc/y${nl}EOF" "cat <<EOF${nl}rm /etc/x${nl}EOF${nl}echo done" \
+  "cat <<'EOF'${nl}\$(rm /etc/x)${nl}EOF" "echo \"a${nl}rm /etc/x\"" "echo 'a${nl}rm /etc/x'" "echo a \\${nl}rm /etc/x" \
+  "rm -f $rmp/a \\${nl}  $rmp/b" "cd $rmp${nl}rm -f out.txt${nl}rm $rmp/b" "# clean${nl}rm -rf $rmp/scratch" \
+  "cat >$rmp/n <<'EOF'${nl}it's${nl}EOF${nl}rm -f $rmp/n"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the multi-line '$c': exit $rc, want 0 (stderr: $out)"
+done
 # No prefix at all: every rm is denied. Other roles and no role pass.
 run "$rmh" "$(rmj "rm -rf /r/.worktrees/tmp/x/y" "")" SDLC_ROLE=verifier >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-role-rm with no prefix: exit $rc, want 2"
@@ -1213,8 +1232,7 @@ cases = [  # hook, role, tail, wanted exit
     ("block-publish.sh", "solo", "git status", 0), ("block-publish.sh", "solo", "git push origin x", 2),
     ("block-repo-format.sh", "builder", "ls", 0), ("block-repo-format.sh", "builder", "npm run format", 2),
     ("warn-risky-change.sh", "", "git status", 0), ("warn-risky-change.sh", "", "git commit -m x", 0),
-    # block-role-rm.sh reads a heredoc as one opaque command, so its 20 KB body is plain lines and the tail follows a ;
-    ("block-role-rm.sh", "verifier", "ls", 0, {"plain": 1}), ("block-role-rm.sh", "verifier", "rm -rf /etc/x", 2, {"plain": 1}),
+    ("block-role-rm.sh", "verifier", "echo rm", 0), ("block-role-rm.sh", "verifier", "rm -rf /etc/x", 2),
     ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
     ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
@@ -1224,7 +1242,7 @@ bad = [f"{os.path.basename(c.strip(chr(34)))} is registered on Bash in hooks.jso
        for c in reg if os.path.basename(c.strip(chr(34))) not in listed]
 for hook, role, tail, want, *extra in cases:
     opts = dict(extra[0]) if extra else {}
-    cmd = body + "\n;" + tail if opts.pop("plain", 0) else "cat > /tmp/x.txt <<'EOF2'\n" + body + "\nEOF2\n" + tail
+    cmd = "cat > /tmp/x.txt <<'EOF2'\n" + body + "\nEOF2\n" + tail
     env = {k: v for k, v in os.environ.items() if k not in ("SDLC_ROLE", "SDLC_HEADLESS", "SDLC_TMP_WORKTREES")}
     env["SDLC_ROLE"] = role
     try:

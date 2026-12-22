@@ -17,6 +17,9 @@
 # under a worktree_root: line or a bare clone's <bare parent>/lanes, T-0561), plus the dispatch scratch root
 # ${TMPDIR:-/tmp}/sdlc (scripts/wtroot.py). With no prefix every rm is denied.
 # The builder, solo, the factory, any other agent, and a session with no role pass untouched.
+# A line break outside quotes ends a command (T-1250), a backslash continuation joins lines, and comments and
+# heredoc bodies are cut first, except a body whose own line names a shell or evaluator (bash <<EOF, cat <<EOF | sh)
+# and the $(...) and backtick substitutions of an unquoted-delimiter body, which are judged as commands.
 # Fails open when python3 is missing or the command cannot be tokenized (an unterminated quote).
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
@@ -41,17 +44,160 @@ if [[ -z $prefix && -z "${SDLC_ROLE:-}" ]]; then
 fi
 
 read -r -d '' checker <<'PY' || true
-import posixpath, shlex, sys
+import posixpath, re, shlex, sys
+
+SHELL_WORD = re.compile(r'(?:^|[\s;&|(`{/])(?:bash|sh|zsh|dash|ksh|fish|eval|ssh|su|source)(?=$|[\s;&|)`}<>])')
+QUOTED = re.compile(r"\$'(?:\\.|[^'\\])*'|'[^']*'", re.S)
+DELIM = re.compile(r"""(?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|<>()'"\\])+""")
+heredocs = []
+
+
+def tokens(text):
+    lex = shlex.shlex(text, posix=True, punctuation_chars=';&|()')
+    lex.whitespace_split = True
+    lex.commenters = ''
+    return list(lex)
+
+
+def scan(s, i, stop, out):
+    """Copy s from i as shell code into out: an unquoted line break becomes ' ; ', comments and heredoc bodies
+    are cut. With stop, return the index of the ) that closes a $( ."""
+    n, depth, arith, line, pending, tick = len(s), 0, 0, len(out), [], False
+    while i < n:
+        c = s[i]
+        if c == '\\':
+            if s[i + 1:i + 2] != '\n':
+                out.append(s[i:i + 2])
+            i += 2
+            continue
+        if c == "'" or s.startswith("$'", i):
+            m = QUOTED.match(s, i)
+            out.append(m.group() if m else s[i:])
+            i = m.end() if m else n
+            continue
+        if c == '"':
+            i = dquote(s, i + 1, out)
+            continue
+        if c == '#' and (i == 0 or s[i - 1] in ' \t\n;&|()<>'):
+            j = s.find('\n', i)
+            j = n if j < 0 else j
+            k = s.find('`', i, j) if tick else -1  # inside backticks a comment ends at the closing one
+            i = j if k < 0 else k
+            continue
+        tick ^= c == '`'
+        if s.startswith('<<<', i):
+            out.append('<<<')
+            i += 3
+            continue
+        if s.startswith('<<', i) and i >= arith:
+            strip = s.startswith('-', i + 2)
+            j = i + 2 + strip
+            while j < n and s[j] in ' \t':
+                j += 1
+            m = DELIM.match(s, j)
+            if m and not m.group()[0].isdigit():  # 1<<2 is a shift
+                word = re.sub(r"""['"\\]""", '', m.group())
+                pending.append((word, strip, word != m.group()))
+                out.append(' ')
+                i = m.end()
+                continue
+        if s.startswith('((', i):
+            j = s.find('))', i + 2)
+            if j >= 0 and '\n' not in s[i:j]:
+                arith = j
+        if c == '\n':
+            owner = ''.join(out[line:])
+            out.append(' ; ')
+            i = bodies(s, i + 1, pending, owner, out)
+            pending, line = [], len(out)
+            continue
+        if stop and c == '(':
+            depth += 1
+        elif stop and c == ')':
+            if depth == 0:
+                return i
+            depth -= 1
+        out.append(c)
+        i += 1
+    return n
+
+
+def dquote(s, i, out):
+    out.append('"')
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == '\\':
+            if s[i + 1:i + 2] != '\n':
+                out.append(s[i:i + 2])
+            i += 2
+        elif s.startswith('$(', i):
+            out.append('$(')
+            i = scan(s, i + 2, True, out)
+        else:
+            out.append(c)
+            i += 1
+            if c == '"':
+                return i
+    return n
+
+
+def bodies(s, i, pending, owner, out):
+    """Skip each pending heredoc body and its terminator line. With no terminator the lines stay commands."""
+    for word, strip, quoted in pending:
+        j = i
+        while j < len(s):
+            end = s.find('\n', j)
+            end = len(s) if end < 0 else end
+            row = s[j:end]
+            if (row.lstrip('\t') if strip else row) == word:
+                heredocs.append(word)
+                if SHELL_WORD.search(owner):
+                    splice(s[i:j], out)
+                elif not quoted:
+                    for code in substitutions(s[i:j]):
+                        splice(code, out)
+                i = end + 1
+                break
+            j = end + 1
+    return i
+
+
+def substitutions(body):
+    stack, found = [], []
+    for m in re.finditer(r'\\.|\$\(|\(|\)|`[^`]*`', body, re.S):
+        t = m.group()
+        if t in ('$(', '('):
+            stack.append(m.end() if t == '$(' else None)
+        elif t == ')' and stack:
+            start = stack.pop()
+            if start is not None:
+                found.append(body[start:m.start()])
+        elif t.startswith('`'):
+            found.append(t[1:-1])
+    return found
+
+
+def splice(code, out):
+    """Append code that a heredoc body runs. Code that does not tokenize is left out, so it cannot open the rest."""
+    part = []
+    scan(code, 0, False, part)
+    part = ''.join(part)
+    try:
+        tokens(part)
+    except ValueError:
+        return
+    out.append(part + ' ; ')
+
 
 cmd, prefix, cwd, varset = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == '1'
 prefixes = [p.rstrip('/') for p in prefix.split('\n') if p.strip('/')]
 prefix = prefixes[0] if prefixes else ''
 try:
-    lex = shlex.shlex(cmd, posix=True, punctuation_chars=';&|()')
-    lex.whitespace_split = True
-    lex.commenters = ''
-    toks = list(lex)
-except ValueError:
+    parts = []
+    scan(cmd, 0, False, parts)
+    toks = tokens(''.join(parts))
+except (ValueError, RecursionError):
     print('open')
     sys.exit(0)
 SEP = {';', '&', '&&', '|', '||', '(', ')'}
@@ -67,7 +213,7 @@ for t in toks:
         cur.append(t)
 if cur:
     cmds.append(cur)
-reasons, only_rm_cd, cwd_known = [], True, True
+reasons, only_rm_cd, cwd_known = [], not heredocs, True
 for words in cmds:
     while words and (words[0] in WRAP or ('=' in words[0] and not words[0].startswith(('/', '.', '-')))):
         words = words[1:]

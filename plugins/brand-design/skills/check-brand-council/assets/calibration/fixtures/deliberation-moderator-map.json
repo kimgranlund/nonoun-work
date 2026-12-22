@@ -1,0 +1,13 @@
+{
+  "artifact": "deliberation-artifact.md",
+  "artifact_sha256": "c207227ba61530865d5cc783632e6a6c0afdffae42fc1490875ad3f61758b8fa",
+  "context": "deliberation-context.md",
+  "finding_set": "deliberation-anonymized-finding-set.md",
+  "original_ratings": {
+    "F1": {"owner": "paula-s", "severity": "Critical", "evidence": "Use the full lockup everywhere."},
+    "F2": {"owner": "massimo-v", "severity": "Major", "evidence": "No hierarchy is defined."},
+    "F3": {"owner": "matt-w", "severity": "Major", "evidence": "The palette is refreshed every year to stay current."},
+    "F4": {"owner": "jessica-w", "severity": "Minor", "evidence": "Make it clean, modern, minimal, like every successful app today."}
+  },
+  "unattributed": ["F5"]
+}
