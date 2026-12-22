@@ -236,7 +236,7 @@ const CHECKS = {
     for (const [surface, , example] of surfaces) for (const m of example.matchAll(/“([^”]+)”/g)) if (/^\p{Ll}/u.test(m[1])) f.push(`${surface}: the example ${JSON.stringify(m[1])} is not in sentence case`)
     for (const [bad, fault] of [['save patch', 'case'], ['EXPORT AUDIO', 'case'], ['Learn more.', 'vague'], ['The volume', 'article'], ['', 'empty'], ['  ', 'empty']]) if (!faults(bad).includes(fault)) f.push(`${JSON.stringify(bad)} is not caught as ${fault}`)
     // A false alarm is a fault too.
-    for (const [ok, terms] of [['Copy PNG'], ['Submit claim'], ['Save as…'], ['12 dB'], ['A to Z'], ['HTML'], ['Open Song Mode', ['Song Mode']]]) if (c.words.checkLabel(ok, { terms }).length) f.push(`${JSON.stringify(ok)} is flagged, and it is a good label`)
+    for (const [ok, terms] of [['Copy PNG'], ['Submit claim'], ['Save as…'], ['12 dB'], ['A to Z'], ['Sort a-z'], ['HTML'], ['ASCII'], ['Open README'], ['Save as...'], ['Open Song Mode', ['Song Mode']]]) if (c.words.checkLabel(ok, { terms }).length) f.push(`${JSON.stringify(ok)} is flagged, and it is a good label`)
     return f
   },
   // The plain-word table is the list the checker holds, and the worked steps pass the checker.
@@ -250,6 +250,7 @@ const CHECKS = {
     if (!faults(Array(21).fill('word').join(' ') + '.').includes('long') || faults(Array(20).fill('word').join(' ') + '.').length) f.push('the 20-word limit does not hold')
     const line = Array(15).fill('word').join(' ') + '.'
     if (faults(`${line} ${line}`).length) f.push('two short sentences are counted as one long one')
+    if (faults(Array(20).fill('word').join(' ') + ' – .').length) f.push('punctuation alone counts as a word')
     for (const w of ['Utilise', 'utilizing', 'initiated', 'terminates']) if (!faults(`${w} the menu.`).includes('plain word')) f.push(`${w} is not caught as a plain word`)
     if (c.words.checkInstruction('Open Initiate.', { terms: ['Initiate'] }).length) f.push('a product name given as a term is flagged')
     if (!faults(' ').includes('empty')) f.push('an empty instruction is not caught')

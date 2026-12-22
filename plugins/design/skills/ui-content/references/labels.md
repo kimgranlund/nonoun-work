@@ -26,7 +26,8 @@ One function has one label wherever it appears (WCAG 3.2.4).
 | Export Audio | Export audio | case |
 
 `node scripts/words.mjs label "Export audio"` finds these faults. Pass a product's own names with `--term`, so their
-capitals stay. It cannot tell whether a label is true: that takes a person and the control.
+capitals stay. It is for controls, columns and menu items: a heading written as a phrase may
+hold an article. It cannot tell whether a label is true: that takes a person and the control.
 
 ## Choose the words for the decision
 
