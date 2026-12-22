@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repair selection · example</title>
+<link rel="stylesheet" href="generated.css"><link rel="stylesheet" href="controls.css">
+<main>
+  <h1>Repair selection</h1>
+  <p>Simulation · No files will change.</p>
+  <label><input type="checkbox" id="selection"> Select editable item</label>
+  <button id="repair" disabled>Repair</button>
+  <p role="status" id="result">Select an editable item first.</p>
+</main>
+<script>
+const item = document.querySelector('#selection');
+const repair = document.querySelector('#repair');
+const output = document.querySelector('#result');
+item.onchange = () => {
+  repair.disabled = !item.checked;
+  output.textContent = item.checked ? 'One item selected.' : 'Select an editable item first.';
+};
+repair.onclick = () => {
+  if (item.checked) output.textContent = 'Repaired the selected item.';
+};
+</script>
+</html>

@@ -466,6 +466,16 @@
     mirror.appendChild(wrap);
   });
 
+  // Every dropdown in the header, the copied ones too, stays the native select with its label and listeners; a wrapper
+  // gives it a decorative caret in a slot of its own. A list box has no caret.
+  dlg.querySelectorAll('.fb-cmp-tools select').forEach((sel) => {
+    if (sel.multiple || sel.size > 1) return;
+    const box = document.createElement('span');
+    box.className = 'fb-cmp-select'; if (sel.dir) box.dir = sel.dir;
+    box.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M5 7l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+    sel.replaceWith(box); box.prepend(sel);
+  });
+
   let opener = null;
   function openCompare(moment, id) {
     if (dlg.open) return;

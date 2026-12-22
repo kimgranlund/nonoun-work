@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tokens": {
+      "type": "string",
+      "minLength": 1
+    },
+    "styles": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z][a-z0-9.-]*$"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "contrast": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fg": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]*$"
+          },
+          "bg": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]*$"
+          },
+          "minimum": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 21
+          }
+        },
+        "required": [
+          "fg",
+          "bg",
+          "minimum"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9.-]*$"
+          },
+          "kind": {
+            "enum": [
+              "component",
+              "action",
+              "term",
+              "family",
+              "token"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "design": {
+            "enum": [
+              "proposed",
+              "approved",
+              "deprecated"
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "minLength": 1
+          },
+          "delivery": {
+            "enum": [
+              "simulation",
+              "development",
+              "submitted",
+              "public"
+            ]
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true,
+            "minItems": 0
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rel": {
+                  "enum": [
+                    "belongs-to",
+                    "uses",
+                    "invokes",
+                    "names"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z][a-z0-9.-]*$"
+                }
+              },
+              "required": [
+                "rel",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "uniqueItems": true,
+            "minItems": 0
+          },
+          "example": {
+            "type": "string",
+            "minLength": 1
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9.-]*$"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9.-]*$"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recovery": {
+            "type": "string",
+            "minLength": 1
+          },
+          "releaseEvidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "owner",
+          "source",
+          "design",
+          "surface",
+          "delivery",
+          "links"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "product",
+    "revision",
+    "tokens",
+    "styles",
+    "contexts",
+    "contrast",
+    "records"
+  ],
+  "additionalProperties": false
+}

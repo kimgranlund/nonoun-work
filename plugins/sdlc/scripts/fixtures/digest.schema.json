@@ -79,9 +79,9 @@
       "properties": {
         "run_id": { "type": "integer" },
         "url": { "type": "string", "minLength": 1 },
-        "conclusion": { "type": "string" },
+        "conclusion": { "type": ["string", "null"] },
         "started_at": { "$ref": "#/$defs/time" },
-        "finished_at": { "$ref": "#/$defs/time" },
+        "finished_at": { "$ref": "#/$defs/timeOrNull" },
         "jobs": {
           "type": "array",
           "items": {

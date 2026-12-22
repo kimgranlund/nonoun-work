@@ -1,0 +1,6 @@
+{
+  "interaction": "Compare rest, hover, focus, press, selection, invalid, read-only and disabled where applicable. Which combinations win?",
+  "keyboard": "Which keys operate it? Show focus entry, activation, exit and cancellation.",
+  "api": "Document inputs, defaults, events, value domain, units and ownership.",
+  "recovery": "What prevents activation and what can the person do next?"
+}

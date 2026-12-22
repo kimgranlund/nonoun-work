@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The skill's own check: do the build and the page do what SKILL.md says?
 //
-//   node scripts/check.mjs <project-with-playwright> [chromium,webkit]
+//   node scripts/check.mjs <project-with-playwright> [chromium,webkit,firefox]   (chromium,webkit without the list)
 //
 // The project path only supplies Playwright (or playwright-core) and its browsers. Each check with a control runs
 // twice: against the skill as it is, where it must hold, and against a copy with one behaviour removed by a text edit,
@@ -9,7 +9,8 @@
 // never silently remove nothing. Build checks run once in Node; page checks run in each engine on a page built from
 // assets/demo.worksheet.json, with real clicks and keys, and read the JSON the page hands to the clipboard.
 // A strict check's control must show what the removed behaviour lets through (`expect`): a false result, a timeout, a
-// throw or a page error in a strict control is an invalid control, reported BAD. The field revision cases also rebuild
+// throw or a page error in a strict control is an invalid control, reported BAD. A defect only some engines have names
+// them in `controlIn`, and its control runs in those alone. The field revision cases also rebuild
 // their page at the same file URL in the same browser context, so the draft is really there.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
@@ -23,7 +24,7 @@ import { validate } from './schema.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const skill = path.join(here, '..')
 const args = process.argv.slice(2)
-if (!args[0]) { console.log('usage: node scripts/check.mjs <project-with-playwright> [chromium,webkit]'); process.exit(2) }
+if (!args[0]) { console.log('usage: node scripts/check.mjs <project-with-playwright> [chromium,webkit,firefox]'); process.exit(2) }
 const req = createRequire(path.join(path.resolve(args[0]), 'package.json'))
 let pw; try { pw = req('playwright') } catch (e) { pw = req('playwright-core') }
 const engines = (args[1] || 'chromium,webkit').split(',')
@@ -52,6 +53,7 @@ const items = (more = () => {}) => interview((s) => { s.view = 'by-item'
   for (const r of s.records) { r.group = 'Projects'; r.fields.forEach((f, j) => { f.input = j < 4 ? 'short' : 'long' }) }
   more(s) })
 const LONG = 'A very long project title about signs, lights and wayfinding for the northern quays and the ferry terminal'
+const WRAP_WORD = 'HarborWaterfrontRestorationAndRedevelopment', UNBROKEN = WRAP_WORD.repeat(2)
 // a group of one record with one open field and one settled field
 const oneMore = (s) => s.records.push({ id: 'solo', label: 'Pier', group: 'Archive', fields: [{ id: 'a', label: 'Year', kind: 'fact' }, { id: 'b', label: 'Status', kind: 'fact', status: 'decided', value: 'archived' }] })
 
@@ -178,6 +180,28 @@ const TIDE = [{ dictionary: 'organisations', id: 'org-tidewater', text: 'Tidewat
 // Client holds "Client Ti today" with the caret after "Ti" and the list open on its first match
 const midText = async (p) => { await choose(p, 'harbour-lights', 'client', 'own'); const i = p.locator(`${field('harbour-lights', 'client')} .fw-input`)
   await i.fill('Client Ti today'); await i.evaluate((e) => { e.focus(); e.setSelectionRange(9, 9) }); await p.keyboard.press('ArrowDown'); return i }
+
+// issue #593: showKind, two length limits and a long label
+const labelled = (make) => make((s) => { s.showKind = true; Object.assign(fieldOf(s, 'p0', 'q0'), { constraints: { maxLength: 20 } }); Object.assign(fieldOf(s, 'p0', 'q2'), { label: LONG, constraints: { maxLength: 40 } }) })
+// A field's label against the panel as painted. WebKit can paint a fieldset's background from below its box's top, so
+// the top comes from pixels: a column in the right padding, clear of the text and the round corner. A top
+// between two pixels paints one blended row, so a distance from it holds within 1.5 px.
+const panelOf = async (p, rec, f) => {
+  const fs = p.locator(field(rec, f)); await fs.evaluate((e) => window.scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 40))
+  const m = await fs.evaluate((e) => { const r = e.getBoundingClientRect(), lg = e.querySelector('legend'), cs = getComputedStyle(e), pad = parseFloat(cs.paddingTop), side = parseFloat(cs.paddingLeft)
+    const parts = [...lg.children].flatMap((c) => { const g = document.createRange(); g.selectNodeContents(c); return [c.getBoundingClientRect(), ...g.getClientRects()] })
+    const next = lg.nextElementSibling.getBoundingClientRect()
+    return { x: Math.round(r.right) - 16, y: Math.floor(r.top) - 8, pad, label: lg.querySelector('.fw-label').getBoundingClientRect().top, gap: next.top - Math.max(...[...lg.children].map((c) => c.getBoundingClientRect().bottom)),
+      top: Math.min(...parts.map((q) => q.top)), inside: parts.every((q) => q.left >= r.left + side - 1 && q.right <= r.right - side + 1 && q.bottom <= next.top) } })
+  const shot = (await p.screenshot({ clip: { x: m.x, y: m.y, width: 1, height: 60 } })).toString('base64')
+  const row = await p.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode()
+    const c = document.createElement('canvas'); c.width = 1; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0)
+    const d = g.getImageData(0, 0, 1, i.height).data, at = (y) => d.slice(y * 4, y * 4 + 4).join(), panel = at(i.height - 1)
+    let y = i.height - 1; while (y > 0 && at(y - 1) === panel) y--; return y }, shot)
+  if (!row) throw new Error('no edge of the panel in the picture')
+  const painted = m.y + row
+  return { pad: m.pad, gap: m.gap, label: m.label - painted, inside: m.inside && m.top >= painted + m.pad - 1.5 }
+}
 
 // issue #428: Years with a constraint the text "2" breaks as `broken`. Blank text is no answer in any place that shows one.
 async function blankAnswer(p, broken) {
@@ -592,6 +616,25 @@ const CHECKS = [
       await cx.rebuild(interview((s) => { s.showKind = false })); const off = await said()
       await cx.rebuild(interview((s) => { s.showKind = true })); const on = await said()
       return eq(off, plain) && eq(on, [['fact', 'StatusFact'], ['copy', 'Project nameCopy']]) && await p.locator('.fw-kind').first().isVisible() } },
+  // issue #593: WebKit laid the floated legend of a grid fieldset out over the panel's edge, and painted the panel lower
+  ...[['in the old grid layout (WebKit)', 'label above the painted panel', (t) => edit(t, 'display: block; }', 'display: grid; gap: 8px; }'), ['webkit']],
+    ['moved up by 8 px', 'label nearer the panel’s edge than the padding', (t) => edit(t, '.fw-legend { float: left;', '.fw-legend { margin-top: -8px; float: left;')],
+  ].map(([how, expect, css, controlIn]) => ({
+    name: `a field’s label and badges sit inside its painted panel, under the full top padding, and name the group, flat and by item at 1440 and 390 px; control: ${how}`,
+    strict: true, expect, spec: labelled(interview), control: { css }, controlIn,
+    fn: async (p, cx) => {
+      for (const make of [interview, items]) { await cx.rebuild(labelled(make))
+        for (const width of [1440, 390]) { await p.setViewportSize({ width, height: 900 })
+          for (const [f, name] of [['q0', 'Year Fact ≤ 20'], ['q1', 'Status Fact'], ['q2', LONG + ' Copy ≤ 40']]) {
+            const at = `${f}, ${make === items ? 'by item' : 'flat'}, ${width} px`, m = await panelOf(p, 'p0', f)
+            if (m.label < 0) return 'label above the painted panel'
+            if (m.label < m.pad - 1.5) return 'label nearer the panel’s edge than the padding'
+            if (m.label > m.pad + 1.5) return `label ${m.label} px inside the panel, not ${m.pad}`
+            if (!m.inside) return `text or badge outside the padding: ${at}`
+            if (Math.abs(m.gap - 8) > 1) return `${m.gap} px under the label: ${at}`
+            if (await p.getByRole('group', { name, exact: true }).and(p.locator(field('p0', f))).count() !== 1) return `wrong group name: ${at}`
+          } } }
+      return true } })),
   { name: 'a legend shows the smallest length limit that applies, a field’s or a rule’s, once, and none without a maximum; a longer answer still says what it breaks',
     strict: true, expect: '≤ 160 instead of ≤ 80',
     spec: interview((s) => { s.rules = [{ id: 'line', kind: 'length', max: 80, message: 'Keep it short' }, { id: 'some', kind: 'length', min: 3, message: 'Say more' }, { id: 'page', kind: 'length', max: 400, message: 'Too long' }]
@@ -656,17 +699,20 @@ const CHECKS = [
       await choose(p, 'p0', 'q0', 'unknown') // a save while the controls are off keeps the draft
       await cx.rebuild(interview())
       return fine && eq(await both(p, 'p0', '*'), star) && await sec.locator('.fw-flag input[value="merge"]').isChecked() && await sec.locator('.fw-flag-note').inputValue() === 'into Summit' } },
-  // issue #584: a source with Windows line endings. Each case runs its steps on an LF spec, then on the same spec with
-  // CRLF, so a control has to pass on LF and show its symptom on CRLF alone.
+  // issues #584 and #593: a source with Windows or lone CR line endings. Each case runs its steps on an LF spec, then on
+  // the same spec with CRLF, then with lone CR, so a control has to pass on LF and show its symptom on CRLF, or pass on
+  // both and show it on lone CR (the result then starts with "lone CR: ").
   ...(() => {
-    const NAME = 'Harbor\nHill', TOO_LONG = ['constraint:maxLength']
-    const spec = (sep) => () => ({ schema: 1, worksheet: sep === '\n' ? 'endings-lf' : 'endings-crlf', title: 'Line endings', round: 1,
-      dictionaries: { d: { label: 'Names', entries: [{ id: 'h', text: 'Harbor' + sep + 'Hill', firstMention: 'old' + sep + 'port' }] } },
+    const NAME = 'Harbor\nHill', SHEET = { '\n': 'endings-lf', '\r\n': 'endings-crlf', '\r': 'endings-cr' }, TOO_LONG = ['constraint:maxLength']
+    const spec = (sep) => () => ({ schema: 1, worksheet: SHEET[sep], title: 'Line endings', round: 1,
+      dictionaries: { d: { label: 'Names', entries: [{ id: 'h', text: 'Harbor' + sep + 'Hill', aliases: ['Port' + sep + 'Side'], firstMention: 'old' + sep + 'port' }] } },
       records: [{ id: 'one', label: 'Project', fields: [
         { id: 'name', kind: 'copy', label: 'Name', input: 'short', noSeeds: 'No drafts', constraints: { maxLength: 11 }, candidates: [{ id: 'm', value: 'Harbor' + sep + 'Hill', source: 'Example', refs: [{ dictionary: 'd', id: 'h' }] }] },
-        { id: 'place', kind: 'fact', label: 'Place', input: 'short', dictionaries: ['d'] }] }] })
+        { id: 'place', kind: 'fact', label: 'Place', input: 'short', dictionaries: ['d'] },
+        { id: 'story', kind: 'fact', label: 'Story', input: 'long', dictionaries: ['d'] }] }] })
     const each = (run) => async (p, cx) => { const plain = await run(p, '\n'); if (plain !== true) return 'LF: ' + plain
-      await cx.rebuild(spec('\r\n')); return run(p, '\r\n') }
+      await cx.rebuild(spec('\r\n')); const crlf = await run(p, '\r\n'); if (crlf !== true) return crlf
+      await cx.rebuild(spec('\r')); const cr = await run(p, '\r'); return cr === true || 'lone CR: ' + cr }
     const startEdit = (p) => p.locator(`${field('one', 'name')} .fw-edit`).click()
     // real keys at the end of the text; copying took the focus
     const atEnd = async (p, ...keys) => { await editor(p, 'one', 'name').evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length) }); for (const k of keys) await p.keyboard.press(k) }
@@ -688,7 +734,7 @@ const CHECKS = [
           await p.reload(); if (!await is(NAME, [])) return 'wrong after a reload'
           // the draft an earlier page saved: the source's own line ending in the text, then also for another revision
           const saved = (more) => p.evaluate(([w, text, m]) => { const k = `fill-worksheet:${w}:1`, d = JSON.parse(localStorage.getItem(k))
-            Object.assign(d.fields['one/name'], { text }, m); localStorage.setItem(k, JSON.stringify(d)) }, [sep === '\n' ? 'endings-lf' : 'endings-crlf', 'Harbor' + sep + 'Hill', more])
+            Object.assign(d.fields['one/name'], { text }, m); localStorage.setItem(k, JSON.stringify(d)) }, [SHEET[sep], 'Harbor' + sep + 'Hill', more])
           await saved({}); await p.reload(); if (!await is(NAME, [])) return 'wrong from an older draft'
           await saved({ revision: 'earlier' }); await p.reload(); if ((await seen(p, 'one', 'name')).held !== 1) return 'not held'
           await p.locator(`${field('one', 'name')} .fw-held-recover`).click()
@@ -719,6 +765,34 @@ const CHECKS = [
           await p.keyboard.type('X'); const e = await both(p, 'one', 'place')
           if (at.start === 12 && e.value === NAME + '+Xtail') return 'caret at 12, X after the +'
           return eq(at, { tag: 'TEXTAREA', focus: true, start: 11, end: 11 }) && e.value === NAME + 'X+tail' && e.decision === 'own' && eq(e.refs, refs(sep)) || `wrong: ${JSON.stringify([at, e.value, e.refs])}` }) },
+      { name: 'multiline completion: a name or alias typed through its line break is offered from the first character after Enter, and picking it replaces the whole typed prefix once',
+        strict: true, expect: 'typed prefix kept before the name', spec: spec('\n'),
+        control: { js: (t) => edit(t, '[e.text, ...(e.aliases || [])].map(lf)', '[e.text, ...(e.aliases || [])]') },
+        fn: each(async (p, sep) => {
+          const input = editor(p, 'one', 'story'), options = p.locator(`${field('one', 'story')} [role=option]`)
+          await choose(p, 'one', 'story', 'own')
+          for (const [word, next] of [['Harbor', 'H'], ['Port', 'S']]) {
+            await input.fill(''); await input.pressSequentially(word); await p.keyboard.press('Enter'); await p.keyboard.type(next)
+            const offered = await options.locator('span:first-child').allTextContents()
+            await p.keyboard.type('i'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter')
+            const e = await both(p, 'one', 'story'), shown = await input.inputValue()
+            if (e.value === word + '\n' + NAME && shown === e.value) return 'typed prefix kept before the name'
+            if (e.value !== NAME || shown !== NAME) return `wrong text: ${JSON.stringify([shown, e.value])}`
+            if (!eq(offered, ['Harbor' + sep + 'Hill'])) return `after ${word}, Enter, ${next}: ${JSON.stringify(offered)}`
+            if (e.decision !== 'own' || !eq(e.refs, refs(sep))) return 'reference lost or changed'
+          }
+          return true }) },
+      { name: 'lone CR: Edit and Add it copy LF alone, and approving the same candidate copies its own line ending and reference',
+        strict: true, expect: 'lone CR: CR in the edited JSON', spec: spec('\n'),
+        control: { js: (t) => edit(t, "t.replace(/\\r\\n?/g, '\\n')", "t.replace(/\\r\\n/g, '\\n')") },
+        fn: each(async (p, sep) => {
+          const is = async (text) => { const e = await both(p, 'one', 'name')
+            if (/\r/.test(e.value)) return 'CR in the edited JSON'
+            return e.value === text && e.decision === 'edit' && e.from === 'm' && eq(e.refs, refs(sep)) || `wrong edit: ${JSON.stringify(e)}` }
+          await startEdit(p); const edited = await is(NAME); if (edited !== true) return edited
+          await p.locator(`${field('one', 'name')} .fw-first-add`).click(); const added = await is(NAME + ', old\nport'); if (added !== true) return added
+          await choose(p, 'one', 'name', 'opt:m'); const e = await both(p, 'one', 'name')
+          return e.decision === 'approve' && e.value === 'Harbor' + sep + 'Hill' && e.from === 'm' && eq(e.refs, refs(sep)) || 'wrong approval' }) },
     ]
   })(),
   { name: 'by-item at 1440 px: the index takes at most a quarter, the panel is wider than 860 px, three short fields share a row and a long one spans it; at 360 px one column without a sideways scroll',
@@ -772,24 +846,28 @@ const CHECKS = [
       return whole && inField && back.value === SIX && skipped && stays && chosen && moved } },
   // issue #583: the full title of a cut index button stays readable near the window's edge and through a scroll
   ...(() => {
-    const listed = (n, at) => (s) => { s.view = 'by-item'; s.records = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, label: i === at ? LONG : 'Harbor ' + i, group: 'Projects',
+    const listed = (n, at, label = LONG) => (s) => { s.view = 'by-item'; s.records = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, label: i === at ? label : 'Harbor ' + i, group: 'Projects',
       fields: Array.from({ length: 8 }, (_, j) => ({ id: 'q' + j, label: 'Question ' + j, kind: 'fact', input: j < 4 ? 'short' : 'long' })) })) }
     const button = (p, id) => p.locator(`.fw-index-item[data-record="${id}"]`)
     // what a reader sees of a button's full title once the layout is still: 'shown', or the first thing wrong
-    const seen = async (p, id) => { await frames(p); return button(p, id).evaluate((b, full) => {
+    const seen = async (p, id, label = LONG) => { await frames(p); return button(p, id).evaluate((b, full) => {
       const tip = b.querySelector('.fw-index-tip'), cut = b.querySelector('.fw-index-title')
       if (cut.scrollHeight <= cut.clientHeight + 1) return 'not cut'
       if (!tip.getClientRects().length) return 'hidden'
       if (tip.textContent !== full) return 'other text'
-      const text = tip.firstChild, last = document.createRange(), all = document.createRange(), box = tip.getBoundingClientRect()
-      const from = full.lastIndexOf('the ferry terminal'); last.setStart(text, from); last.setEnd(text, full.length); all.selectNodeContents(tip)
+      const all = document.createRange(), box = tip.getBoundingClientRect(); all.selectNodeContents(tip)
       const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight
-      const inside = (r) => r.width > 0 && r.top >= Math.max(0, box.top) && r.bottom <= Math.min(H, box.bottom) && r.left >= Math.max(0, box.left) && r.right <= Math.min(W, box.right)
-      const onTop = (r) => tip.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2))
-      if (![...last.getClientRects()].every(inside)) return 'last line clipped'
-      if (![...all.getClientRects()].every((r) => inside(r) && onTop(r))) return 'a line clipped or covered'
+      const lines = [...all.getClientRects()].filter((r) => r.width > 0 && r.height > 0), tall = (r) => r.top >= 0 && r.bottom <= H
+      if (!lines.length) return 'no text'
+      if (lines.some((r) => r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom)) return 'text outside its box'
+      if (lines.some((r) => r.left < 0 || r.right > W)) return 'clipped at the side'
+      if (!tall(lines.at(-1))) return 'last line clipped'
+      if (!lines.every(tall)) return 'a line clipped'
+      if (!lines.every((r) => tip.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)))) return 'a line covered'
       return box.top >= 0 && box.left >= 0 && box.bottom <= H && box.right <= W ? 'shown' : 'tip outside the window'
-    }, LONG) }
+    }, label) }
+    const linesOf = (p, id) => button(p, id).locator('.fw-index-tip').evaluate((tip) => { const all = document.createRange(); all.selectNodeContents(tip)
+      return new Set([...all.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size })
     const topOf = (p, id) => button(p, id).evaluate((b) => b.getBoundingClientRect().top)
     const chosen = (p) => p.locator('.fw-index-item[aria-current="true"]').evaluateAll((xs) => xs.map((x) => x.dataset.record).join())
     const focused = (p) => p.evaluate(() => document.activeElement.dataset.record)
@@ -839,6 +917,44 @@ const CHECKS = [
           if (!await scrolled(p, 'p18', -20)) return 'no scroll after Escape'
           if (await seen(p, 'p18') !== 'hidden') return 'reopened after Escape'
           return await focused(p) === 'p18' && await chosen(p) === 'p0' ? true : 'the focus or the selection moved' } },
+      // issue #593: a resize, the window's side edge, and a title that is one long word
+      { name: 'index title after a resize: item 15 of 18 open at 1440 × 900 shows every line at 1440 × 768 with no scroll or new focus; once dismissed, a resize leaves it closed',
+        strict: true, expect: 'last line clipped', spec: interview(listed(18, 14)),
+        control: { js: (t) => edit(t, "window.addEventListener('resize', placeTips);", '') },
+        fn: async (p) => {
+          await p.setViewportSize({ width: 1440, height: 900 })
+          await button(p, 'p14').focus(); if (await seen(p, 'p14') !== 'shown') return 'not open before the resize'
+          await p.setViewportSize({ width: 1440, height: 768 })
+          const after = await seen(p, 'p14'); if (after !== 'shown') return after
+          if (await focused(p) !== 'p14' || await chosen(p) !== 'p0') return 'the focus or the selection moved'
+          await p.keyboard.press('Escape'); await p.setViewportSize({ width: 1440, height: 820 })
+          if (await seen(p, 'p14') !== 'hidden') return 'reopened by a resize'
+          return await focused(p) === 'p14' && await chosen(p) === 'p0' || 'Escape moved the focus or the selection' } },
+      { name: 'index title in a window made narrow: an open title hides while its button shows it whole, and comes back when the button cuts it off again',
+        strict: true, expect: 'a second title beside a whole one', spec: interview(listed(18, 4)),
+        control: { js: (t) => edit(t, 'tip.hidden = !cutOff(b) || ', 'tip.hidden = ') },
+        fn: async (p) => {
+          await p.setViewportSize({ width: 1440, height: 900 })
+          await button(p, 'p4').focus(); if (await seen(p, 'p4') !== 'shown') return 'not open before the resize'
+          await p.setViewportSize({ width: 700, height: 900 }); if (await seen(p, 'p4') !== 'not cut') return 'still cut'
+          if (await button(p, 'p4').locator('.fw-index-tip').isVisible()) return 'a second title beside a whole one'
+          await p.setViewportSize({ width: 1440, height: 900 }); return await seen(p, 'p4') === 'shown' || 'did not come back' } },
+      { name: 'index title at the side edge: with the index on the right at 960 × 900 the whole title stays inside the window',
+        strict: true, expect: 'clipped at the side', spec: interview(listed(18, 14)),
+        control: { js: (t) => edit(t, 'Math.max(EDGE, Math.min(r.right, W - EDGE - box.width))', 'r.right') },
+        fn: async (p) => {
+          await p.setViewportSize({ width: 960, height: 900 })
+          await p.addStyleTag({ content: '.fw-layout { direction: rtl } .fw-layout > * { direction: ltr }' })
+          await button(p, 'p14').focus(); const got = await seen(p, 'p14')
+          if (!await button(p, 'p14').evaluate((b) => b.getBoundingClientRect().right + b.querySelector('.fw-index-tip').getBoundingClientRect().width > document.documentElement.clientWidth)) return 'the fixture has room beside the button'
+          return got === 'shown' || got } },
+      { name: 'index title of one long word at 800 × 900: its exact text wraps to several lines, each inside the box and the window',
+        strict: true, expect: 'text outside its box', spec: interview(listed(18, 14, UNBROKEN)),
+        control: { css: (t) => edit(t, ' overflow-wrap: break-word; }', ' }') },
+        fn: async (p) => {
+          await p.setViewportSize({ width: 800, height: 900 })
+          await button(p, 'p14').focus(); const got = await seen(p, 'p14', UNBROKEN); if (got !== 'shown') return got
+          return await linesOf(p, 'p14') > 1 || 'one line' } },
     ]
   })(),
   { name: 'by-item progress counts answers to open fields per record and group, through a reload: no blank, note, held or settled answer and no record flag; the demo stays flat',
@@ -885,11 +1001,11 @@ const CHECKS = [
       const spaced = await head()
       return spaced.over <= 0 && spaced.inside && spaced.text === WRAP_SPACED && long.over <= 0 } },
 ]
-const WRAP_WORD = 'HarborWaterfrontRestorationAndRedevelopment', WRAP_SPACED = 'Harbor Waterfront Restoration And Redevelopment'
+const WRAP_SPACED = 'Harbor Waterfront Restoration And Redevelopment'
 
 for (const name of engines) {
   const browser = await pw[name].launch()
-  for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
+  for (const c of CHECKS) for (const run of c.control && (!c.controlIn || c.controlIn.includes(name)) ? ['module', 'control'] : ['module']) {
     let built
     try { built = build({ ...(c.spec ? { spec: c.spec } : {}), ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control       ${c.name} (${e.message.slice(0, 80)})`); continue }
     const url = built.url

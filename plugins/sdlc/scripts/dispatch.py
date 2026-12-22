@@ -3,6 +3,8 @@
 
   dispatch.py prepare [--dry-run] [--approved "<who: why>"] <role> <level> <handoff.md>
   dispatch.py record [--no-result] [--agent-id ID] [--tokens N] [--tool-uses N] [--duration-ms N] <dispatch.json>
+                                          run again after an exit 3 (invalid result) once the role corrected its report file: it closes the same
+                                          attempt completed and replaces its runs.jsonl row; an unchanged file exits 2 (T-1252)
   dispatch.py record --update <dispatch.json>   re-record a completed attempt whose agent was resumed by SendMessage and rewrote its
                                           report (a ui-designer changes-required review; builder, ui-designer and solo only): re-add the header, validate, store the new
                                           result_sha256, and for a builder rewrite end-sha so the verifier's Diff range ends at the fix;
@@ -1975,6 +1977,39 @@ def keep_earlier_fails(d, result, transcript):
     return kept
 
 
+def corrected(attempt, result):
+    """True when a refused report (attempt failed, exit 3) was rewritten since: the result file no longer matches the refused sha (T-1252)."""
+    if attempt.get('status') != 'failed' or attempt.get('exit_code') != 3 or not result.is_file():
+        return False
+    data = result.read_bytes()
+    return bool(data.strip()) and hashlib.sha256(data).hexdigest() != attempt.get('result_sha256')
+
+
+KEPT_COST = ('usage', 'cost_usd', 'cost_estimated', 'cost_basis', 'cost_reason', 'duration_ms', 'duration_source', 'resolved_model')
+
+
+def replace_row(path, line):
+    """Put line in place of the runs.jsonl row of the same attempt, so one attempt is one row and no cost counts twice (T-1252).
+    A row the correction could not price keeps the cost and duration already recorded. Appends when no row is there."""
+    rows, done = [], False
+    for raw in path.read_text(encoding='utf-8').splitlines() if path.is_file() else []:
+        try:
+            old = json.loads(raw)
+        except ValueError:
+            old = None
+        if isinstance(old, dict) and old.get('attempt_id') == line['attempt_id']:
+            if done:
+                continue
+            if line.get('cost_usd') is None and old.get('cost_usd') is not None:
+                line = {**{k: v for k, v in line.items() if k not in KEPT_COST + ('unpriced',)}, **{k: old[k] for k in KEPT_COST if k in old}}
+            line['agent_id'] = line.get('agent_id') or old.get('agent_id')
+            raw, done = json.dumps(line, separators=(',', ':')), True
+        rows.append(raw)
+    if not done:
+        rows.append(json.dumps(line, separators=(',', ':')))
+    path.write_text('\n'.join(rows) + '\n', encoding='utf-8')
+
+
 def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=None, validate=validate_result, resolved_model=None, transcript=None, no_result=False):
     """Validate, record, and close one dispatched role; returns the exit code (0 ok, 1 failed, 2 refused or no result yet, 3 invalid result).
 
@@ -1988,7 +2023,9 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     transcript's first to last timestamp, marked duration_source derived; an explicit duration_ms wins.
     With no file, empty stdin, and no transcript result, the attempt stays running and the exit is 2 (T-0412); no_result=True closes it failed (exit 1) as before.
     A result that fails validate from an attempt prepared under another plugin version (plugin_version missing or different)
-    with at least one ## heading is legacy (T-0678): closed completed (exit 0) with legacy_format, never failed."""
+    with at least one ## heading is legacy (T-0678): closed completed (exit 0) with legacy_format, never failed.
+    An attempt this refused (exit 3) is recorded again once its report file changed (corrected, T-1252): a valid one closes it
+    completed, an invalid one leaves it failed; refused_sha256 lists the refused reports, and its runs.jsonl row is replaced."""
     try:
         d = json.loads(Path(dispatch_file).read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
@@ -2006,7 +2043,13 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         raise Refuse(2, 'dispatch.py: cannot read attempt record %s: %s' % (attempt_path, e))
     if attempt.get('attempt_id') != d['attempt_id']:
         raise Refuse(2, 'dispatch.py: %s belongs to another attempt than %s' % (attempt_path, dispatch_file))
-    if attempt.get('status') not in ('running', 'limit-stopped'):  # T-0537: a limit-stopped agent resumed by SendMessage is recorded as usual
+    correcting = corrected(attempt, result)
+    if correcting:
+        attempt['refused_sha256'] = attempt.get('refused_sha256', []) + [attempt.get('result_sha256')]
+    elif attempt.get('status') == 'failed' and attempt.get('exit_code') == 3:
+        raise Refuse(2, 'dispatch.py: attempt %s was refused and its report %s is unchanged; have the %s correct it, then record it again'
+                     % (attempt_path.name, result, role))
+    elif attempt.get('status') not in ('running', 'limit-stopped'):  # T-0537: a limit-stopped agent resumed by SendMessage is recorded as usual
         raise Refuse(2, 'dispatch.py: attempt %s is %s, not running; nothing to record' % (attempt_path.name, attempt.get('status')))
 
     def close(status, rc, **extra):
@@ -2091,7 +2134,7 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     reason = validate(role, str(result))
     legacy = None
     prepared = attempt.get('plugin_version')
-    if reason is not None and prepared != plugin_min.running(PLUGIN, 'claude')[0] and re.search(r'^## ', body, re.M):
+    if reason is not None and not correcting and prepared != plugin_min.running(PLUGIN, 'claude')[0] and re.search(r'^## ', body, re.M):
         legacy, reason = reason, None  # T-0678: the schema changed between prepare and record; not the role's failure
         line['legacy_format'] = legacy
     if est is not None:
@@ -2110,8 +2153,11 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     kept = keep_earlier_fails(d, result, transcript)
     if kept:  # T-1176: a verifier resumed from a fail to a pass names the fails it replaced
         line['earlier_fails'] = kept
-    with (result.parent / 'runs.jsonl').open('a', encoding='utf-8') as f:
-        f.write(json.dumps(line, separators=(',', ':')) + '\n')
+    if correcting:
+        replace_row(result.parent / 'runs.jsonl', line)
+    else:
+        with (result.parent / 'runs.jsonl').open('a', encoding='utf-8') as f:
+            f.write(json.dumps(line, separators=(',', ':')) + '\n')
     if stale:
         say('stale input: %s changed while %s ran' % (handoff, role))
     if legacy:
@@ -2328,18 +2374,18 @@ def deliver(dispatch_file, quiet=False):
             say('verdict-delivery: attempt %s is still running; nothing to deliver yet' % attempt.get('name'))
         return 5
     state = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
-    if state.get('state') == 'sent':
+    word = verdict_word(d, attempt)
+    if state.get('state') == 'sent' and not (state.get('verdict') == 'invalid' and word != 'invalid'):  # T-1252: a corrected report is news
         if not quiet:
             say('verdict-delivery: already sent to %s (%s); nothing resent' % (receiver, state.get('message')))
         return 0
-    word = verdict_word(d, attempt)
     aid = d['attempt_id']
     topic = 'verdict %s-%s %s attempt %s' % (d['role'], d['level'], word, aid)
     state = dict(attempt_id=aid, receiver=receiver, re=d.get('notify_re') or '', topic=topic, state='sending', verdict=word)
     run_lifecycle.write(path, state)
     tree = d['tree']
     found = script('messages.py', 'list', '--receiver', receiver, cwd=tree)
-    prior = [l.split('\t')[2] for l in found.stdout.splitlines() if len(l.split('\t')) > 4 and ' attempt %s' % aid in l.split('\t')[4]] if found.returncode == 0 else []
+    prior = [l.split('\t')[2] for l in found.stdout.splitlines() if len(l.split('\t')) > 4 and ' %s attempt %s' % (word, aid) in l.split('\t')[4]] if found.returncode == 0 else []
     if prior:
         sent, how = prior[0], 'found'
     else:
@@ -4450,6 +4496,47 @@ def selftest(spec=None, listing=False):
                  rc == 0 and attempt_of(cgot)['status'] == 'completed'
                  and all(l.startswith(('dispatch.py: unpriced: ', 'dispatch.py: cleaned: ')) for l in err.splitlines()))  # T-0402: only the unpriced note; T-0426: and the cleanup count
 
+        # T-1252: a refused report the role then corrects: recording it again closes the same attempt completed, one row per attempt.
+        for name in ('cx1', 'cx2'):
+            put(rb / '.sdlc' / name / 'handoff.md')
+        contradicted = '## Verdict\npass\n\n## Criteria\n- #1 a: fail. Evidence: x\n'
+
+        def again(got_, body=None, **kw):
+            if body is not None:
+                Path(got_['result']).write_text(body, encoding='utf-8')
+            e_ = io.StringIO()
+            with contextlib.redirect_stderr(e_), contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    return record(got_['dispatch_file'], **kw), e_.getvalue()
+                except Refuse as r_:
+                    return r_.rc, '\n'.join(r_.lines)
+        rc, cx, _, _ = go(rb, 'verifier', 'L1', '.sdlc/cx1/handoff.md', body=contradicted, agent_id='ag-cx')
+        sha_bad = attempt_of(cx)['result_sha256']
+        priced = R(rb / '.sdlc' / 'cx1') / 'runs.jsonl'
+        other = {'role': 'solo', 'attempt_id': 'other', 'cost_usd': 9}
+        priced.write_text(json.dumps(other) + '\n' + json.dumps(dict(json.loads(priced.read_text()), usage={'subagent_tokens': 7}, cost_usd=0.5,
+                                                                    cost_estimated=True, unpriced=False)) + '\n')
+        rc2, err2 = again(cx)
+        case('T-1252: recording an unchanged refused report again exits 2 and the attempt stays failed',
+             rc == 3 and rc2 == 2 and 'unchanged' in err2 and (attempt_of(cx)['status'], attempt_of(cx)['exit_code']) == ('failed', 3))
+        rc3, _ = again(cx, contradicted.replace('Evidence: x', 'Evidence: y'))
+        case('T-1252: a correction that is still invalid exits 3 and the attempt still says failed',
+             rc3 == 3 and (attempt_of(cx)['status'], attempt_of(cx)['exit_code']) == ('failed', 3))
+        rc4, _ = again(cx, BODY['verifier'])
+        att, rows_cx = attempt_of(cx), lines_of(rb / '.sdlc' / 'cx1')
+        case('T-1252: a corrected report recorded after a refusal closes the attempt completed with exit_code 0 and keeps the refused sha',
+             rc4 == 0 and (att['status'], att['exit_code']) == ('completed', 0) and att.get('refused_sha256', [None])[0] == sha_bad
+             and len(att['refused_sha256']) == 2 and att['result_sha256'] == hashlib.sha256(Path(cx['result']).read_bytes()).hexdigest())
+        case('T-1252: runs.jsonl keeps one row for the corrected attempt, with the accepted sha and the cost already priced, and leaves other rows alone',
+             len(rows_cx) == 2 and rows_cx[0] == other and rows_cx[1]['result_sha256'] == att['result_sha256'] and rows_cx[1]['cost_usd'] == 0.5
+             and rows_cx[1]['agent_id'] == 'ag-cx')
+        case('T-1252: a completed correction is not recorded again', again(cx, BODY['verifier'] + '\nmore\n')[0] == 2)
+        rc, cx2, _, _ = go(rb, 'verifier', 'L1', '.sdlc/cx2/handoff.md', body=contradicted)
+        f_ = Path(cx2['attempt_file'])
+        f_.write_text(json.dumps(dict(json.loads(f_.read_text()), plugin_version='0.0.1')))
+        rc2, _ = again(cx2, contradicted + '\nedited\n')
+        case('T-1252: a still invalid correction is never recorded as legacy format', rc2 == 3 and attempt_of(cx2)['status'] == 'failed')
+
         # T-0678: an attempt prepared under an older plugin whose result fails a newer schema is recorded completed as legacy.
         running_version = plugin_min.running(PLUGIN, 'claude')[0]
         old_review = '## Mode\nreview\n\n## Decisions\nd\n\n## Findings\nNone\n\nVerdict: pass (0 blocking, 3 advisory)\n'
@@ -5886,6 +5973,15 @@ def selftest(spec=None, listing=False):
         rc6, got6, _ = notified('n6', body='not a report\n')
         words = [re.search(r'^verdict: (\S+)', m.read_text(), re.M).group(1) for m in msgs('codex')[3:]]
         case('a failed sub-agent and an invalid report each deliver failed and invalid', rc == 1 and rc6 == 3 and sorted(words) == ['failed', 'invalid'])
+        Path(got6['result']).write_text(BODY['verifier'], encoding='utf-8')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                record(got6['dispatch_file'])
+            except Refuse:
+                pass
+            deliver(got6['dispatch_file'])
+        words = [re.search(r'^verdict: (\S+)', m.read_text(), re.M).group(1) for m in msgs('codex')[3:]]
+        case('T-1252: a corrected report delivers its verdict once, after the invalid notice', sorted(words) == ['failed', 'invalid', 'pass'])
         rcx, _, errx = prep(vr, 'verifier', 'L1', '.sdlc/n1/handoff.md', '--notify', 'Bad Name', SDLC_DISPATCH_PARENT_PID=live_pid)
         case('prepare refuses a malformed receiver name', rcx == 2 and '--notify' in errx)
 

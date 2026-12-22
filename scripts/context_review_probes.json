@@ -928,6 +928,33 @@
    "request": "Restructure our AGENTS.md so a fresh agent can find things."
   },
   {
+   "id": "context.agent-contracts.p1",
+   "set": "positive",
+   "skill": "context:agent-contracts",
+   "expected": [
+    "context:agent-contracts"
+   ],
+   "request": "Give our agent a runtime manifest and resolver so a command alias selects the right tool and checks its input contract."
+  },
+  {
+   "id": "context.agent-contracts.p2",
+   "set": "positive",
+   "skill": "context:agent-contracts",
+   "expected": [
+    "context:agent-contracts"
+   ],
+   "request": "Audit the capability bundle our assistant loads before acting. How do we prevent a stale registry or missing host facts from causing a bad call?"
+  },
+  {
+   "id": "context.agent-contracts.n1",
+   "set": "near-miss",
+   "skill": "context:agent-contracts",
+   "expected": [
+    "context:context-system"
+   ],
+   "request": "Organize our repository vocabulary, author guidance and entry files so new agents find the right documentation."
+  },
+  {
    "id": "context.context-system.p1",
    "set": "positive",
    "skill": "context:context-system",
@@ -1332,6 +1359,33 @@
     "design:ui-geometry"
    ],
    "request": "What type scale and sizes should our UI use?"
+  },
+  {
+   "id": "design.ui-design-system.p1",
+   "set": "positive",
+   "skill": "design:ui-design-system",
+   "expected": [
+    "design:ui-design-system"
+   ],
+   "request": "Build a design system reference linking our brand rules, tokens, components and their states to a searchable agent manifest."
+  },
+  {
+   "id": "design.ui-design-system.p2",
+   "set": "positive",
+   "skill": "design:ui-design-system",
+   "expected": [
+    "design:ui-design-system"
+   ],
+   "request": "Audit our component sheets against the shipped plugin and website and identify any missing or conflicting specifications."
+  },
+  {
+   "id": "design.ui-design-system.n1",
+   "set": "near-miss",
+   "skill": "design:ui-design-system",
+   "expected": [
+    "design:ui-frameworks"
+   ],
+   "request": "Write the React implementation of an accessible combobox for our existing UI kit."
   },
   {
    "id": "design.ui-frameworks.p1",

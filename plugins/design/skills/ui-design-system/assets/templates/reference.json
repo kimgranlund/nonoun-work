@@ -1,0 +1,5 @@
+{
+  "meaning": "What information must survive without colour, motion or imagery?",
+  "format": "Show units, precision, fallback, missing values and boundary examples.",
+  "updates": "How are changes announced? Define the quiet case too."
+}

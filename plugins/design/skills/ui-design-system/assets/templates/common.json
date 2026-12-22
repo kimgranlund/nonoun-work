@@ -1,0 +1,13 @@
+{
+  "anatomy": "Name the parts, slots and optional children in reading order.",
+  "geometry": "Record dimensions, alignment, spacing, corners and hit areas at actual size.",
+  "tokens": "Name the part, CSS property, semantic token, effective fallback and test for a wrong binding.",
+  "variants": "Which combinations of appearance, tier, density and host are supported?",
+  "states": "Show the persistent cue after blur, focus separately and overlapping states in forced colours.",
+  "accessibility": "Identify semantics, accessible name, value, reading order and non-visual equivalents.",
+  "content": "Name supported formatting, input limits, boundary cases, fallback, wrapping and translation rules.",
+  "responsive": "Show the smallest host, zoom, touch, overflow and direction changes.",
+  "motion": "Specify trigger, duration, interruption, settling and reduced motion.",
+  "alternatives": "When should the author choose a different pattern?",
+  "verification": "Link revision, surface, variant and environment to observed evidence, gaps and dated exceptions."
+}

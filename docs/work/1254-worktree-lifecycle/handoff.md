@@ -9,6 +9,8 @@ priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
+branch: lane/T-1254-t1254
+worktree: ../nonoun-work.worktrees/T-1254-t1254
 issue: 595
 budget_usd: 60
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
@@ -67,6 +69,11 @@ Separate the two creation paths in onboarding.
 1. **L1 · Define the contract.** Update the resolver, naming examples, agent onboarding and bare-repo guidance together. Keep the shared repo instructions and Claude import in sync. Provide optional global examples for both agents. Give Codex and Claude Code copyable commands to locate, open, inspect and finish a tree. Distinguish project-controlled creation from host-owned sessions.
 2. **L2 · Route creation and migration.** Use the shared resolver and registration checks at each creation entry point. Extend legacy discovery and opt-in migration. Apply standalone prefixes only after resolving explicit project policy and host ownership. Add disposable Git fixtures for path precedence, cross-agent collisions and reuse.
 3. **L2 · Unify retirement checks.** Share eligibility logic between close, sweep preview and apply. Add the protections and negative cases above. Run all listed selftests and show one dry-run transcript covering a completed tree, an active tree and host-owned trees for both agents.
+
+## Scope
+
+- Files: `plugins/sdlc/**`, `docs/**`, `plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md`, `.sdlc/INSTRUCTIONS.md`, `.sdlc/by-hand.md`, `CHANGELOG.md`, and the host-loaded files that carry the old path: `AGENTS.md`, `.claude/agents/nonoun-author.md`
+- Decided at review: `close` and `finish` name one lane, so they stay explicit requests that remove it behind an archive ref. Sharing the ignored-file and process checks with them is T-1262.
 
 ## Constraints
 

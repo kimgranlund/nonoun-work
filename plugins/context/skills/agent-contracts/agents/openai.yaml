@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Contracts"
+  short_description: "Build and verify runtime documents for agents"
+  default_prompt: "Use $agent-contracts to trace one runtime decision to its sources, design the smallest contract and test both a valid choice and a safe stop."

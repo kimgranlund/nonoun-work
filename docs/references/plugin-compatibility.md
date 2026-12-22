@@ -1,6 +1,6 @@
 # Plugin compatibility and validation
 
-Updated: 2026-12-18. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
+Updated: 2026-12-21. Marketplace `nonoun` ships seven plugins: `sdlc`, `context`, `design`, `dev-tools`, `brand-design`, `rsi`, and `code-projects`; each plugin's manifest holds its version. The standard these follow is [the plugin card](../specs/doc-standards/plugins.md).
 
 ## Shipped scope
 
@@ -71,6 +71,7 @@ Codex CLI 0.166.0 in a throwaway git project outside this repo, with `brand-desi
 - [V] Registration: `codex mcp list` shows `brand-corpus` with args `scripts/brand_corpus_mcp.py` and cwd resolved to the installed plugin root `~/.codex/plugins/cache/<marketplace>/brand-design/0.11.9/.` (the marketplace was named `nonoun` then) (`05-mcp-list.log`).
 - [V] Startup with `BRAND_CORPUS_DIR` unset: app-server `mcpServerStatus/list` reports `serverInfo` `brand-corpus` 0.1.0, no `toolsError`, and the five tools `fetch_brand_section`, `get_brand_tokens`, `list_brand_documents`, `outline_brand_document`, `search_brand` (`06-appserver-mcp-status.json`).
 - [V] Tool call with `BRAND_CORPUS_DIR` set in the environment: `codex exec` called `list_brand_documents` and got `strategy.md` from a one-file scratch corpus, with no shell command (`08-mcp-call-approved.last.txt`, `08-mcp-call-approved.jsonl`). Under `-s read-only` with approval `never` the same call was refused for approval (`07-mcp-call.last.txt`), which is Codex policy, not a startup failure.
+- The open project, checked 2026-12-21 for T-1256 without a live run: Codex documents no way for a plugin's MCP server to learn it. [The plugin page](https://developers.openai.com/codex/plugins/build) names `PLUGIN_ROOT` and `PLUGIN_DATA` for hook commands only, and no MCP roots, variable or placeholder for the project; the MCP page and the part of the config reference that was read name none either. In the `rust-v0.166.0` source, `codex-mcp/README.md` calls the `codex/sandbox-state` request metadata, which holds a working directory, an opaque policy. So the server refuses and gives the project-scoped setup. [U] That setup in a live Codex session.
 - [V] Undo: plugin and marketplace removed, `config.toml` restored byte-identical to the pre-run copy (the bypass run had added a trusted-project entry for the throwaway project), empty `~/.codex/plugins/cache/nonoun` removed (`90-undo.log`).
 - [U] Claude Code: `.mcp.json` and the Claude manifest are unchanged, so Claude Code launch is unchanged by construction; a fresh Claude session was not run.
 
@@ -115,7 +116,7 @@ Packaging then: Progressive Context 0.1.0 and SDLC 0.16.0, two plugin roots.
 - Claude plugin validator: both plugins and the repository marketplace pass.
 - Codex CLI 0.155.0 app-server `plugin/read`, using the repository marketplace path: discovers Progressive Context's one skill and all 24 SDLC skills. Both return zero Codex hooks. No installation or user configuration changes were required.
 - New entry-point skills pass `quick_validate.py`. Progressive Context passes the cross-harness validator.
-- `scripts/check-packaging.py` checks catalog membership/source paths, manifest identity parity, required entry points, skill description limits (at most 1024 characters after YAML parsing, no `<...>` tag), Codex routing, hook separation, and Progressive Context reference links. A copied marketplace with a wrong/missing plugin path was rejected as a negative control.
+- `scripts/check-packaging.py` checks catalog membership/source paths, manifest identity parity, required entry points, skill description limits (at most 1024 characters after YAML parsing, no `<...>` tag), Codex routing, hook separation, Progressive Context reference links, and the routing probes of every model-invocable skill. A copied marketplace with a wrong/missing plugin path was rejected as a negative control.
 - `bash plugins/sdlc/scripts/check.sh`: exit 0. Role-table checks, decomposition, tickets, board, steps, ordering, fanout, runner, hooks, offline live-probe selftests, shellcheck, and Claude validation all pass. The metadata/role consistency check was rerun after the final skill edits and also passed.
 
 These checks demonstrate packaging, discovery, and the covered script behavior. They do not demonstrate model adherence to every workflow, installed-session implicit routing, browser portability, or comparative effectiveness against ICM Architect.

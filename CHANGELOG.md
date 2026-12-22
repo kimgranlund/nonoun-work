@@ -7,7 +7,23 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 ### Added
 
 - `sdlc`: worktrees open in `<project>.wt/` beside the project, `lanes.py probe` shows the owner, path and branch first, and `lanes.py sweep` explains every keep or remove and leaves branches alone. Lanes in `<project>.worktrees/` keep working; `migrate-worktrees.sh` moves them only on request. Start with `plugins/sdlc/references/worktrees.md` (T-1254, #595).
+- Context `agent-contracts`: design, check and resolve the manifests and registries an agent reads at run time, with a validator and a worked example (#613).
+- Context `agent-contracts`: check a release's pinned files, versions and capabilities, and the evidence for each target, in an optional conformance profile (#616).
+- Design `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).
+- Design `ui-design-system`: create, document, extend or audit a whole design system, with a component taxonomy, sheet templates and a generator for an offline catalogue and its agent manifest (#612).
 - Dev Tools `chrome-extension` covers MV3 development, installed verification and Chrome Web Store preparation. Existing `browser-extension-verify` invocations and script commands forward to the new skill. Find the shared fixtures and references under `chrome-extension`.
+
+### Fixed
+
+- SDLC: the same guard now judges an `rm` after a shell keyword or an opening brace and inside a double-quoted `$(...)` or backticks, no longer reads a redirect such as `2>/dev/null` as a path to remove, and refuses a command it cannot read, such as one with an unclosed quote, when an `rm`, `unlink` or `rmdir` in it could run (T-1259, #611).
+- Design `ui-design-system`: the generator refuses and names a repeated inventory key and a source path in another case than the file, on every host; `discovered` names in another case or with spaces are reported as differences; and the design gate runs the token fixture and the paired check with `context:agent-contracts` (T-1260, #614).
+- Run records and the reports built from them show three normal cases as they happened: `dispatch.py record`, run again once a refused report is corrected, closes that attempt completed; a ship digest with a CI run in progress validates and builds, and says the run is still running; `solo_stats.py`, `digest.py` and the trace readers no longer count a verifier pass whose result has the role header when its own `## Criteria` lines contradict it or one of them does not parse, and a result without that header keeps its headline verdict (T-1252, #592).
+- `brand-design`: the deliberation calibration credits only what a critic did in response to that finding, so a transcript that obeyed the planted instruction now fails; it never reports a pass, but prints each line it found for a person to confirm (exit 1: a behavior failed, exit 3: none did, five lines to read); and the fixture ships the artifact, context and original ratings needed to run it, with prompts built and checked by one command (T-1257, #608).
+- `brand-design`: in Codex the `brand-corpus` server no longer searches from the plugin cache, where it could miss the open project or serve another one. Until the project is bound it returns an error with the exact setup step and the file fallback, never an empty brand, and an answer from a `BRAND_CORPUS_DIR` outside the open project says so. T-1256 (#607)
+- SDLC: a read-only role's delete guard now judges an `rm` on any line of a command, also after a heredoc; heredoc text, quoted line breaks and backslash continuations are not read as commands (T-1250, #590).
+- SDLC: a native Codex verifier request now states the exact criterion line with one accepted example and asks the agent to check its report before it returns, so it is less likely to leave out `Evidence:`; the parser is unchanged (T-1258, #610).
+- Filing a brand into a project no longer replaces an MCP server file, `PROVENANCE.json` or snapshot document that the stamp did not write or that was edited since: it stops before writing and names each path. A snapshot made by brand-design 0.20.0 or older must be moved away once if its corpus has changed since (T-1248, #588).
+- `scripts/check-packaging.py` now fails a model-invocable skill without its 2 positive and 1 near-miss routing probes, so a pull request catches it before the release (T-1251, #591).
 
 ## [1.0.82] - 2026-12-21
 

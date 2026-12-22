@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "revision": "sample.1",
+  "available": [
+    "preview",
+    "publish"
+  ],
+  "facts": [
+    "asset-selected"
+  ]
+}
