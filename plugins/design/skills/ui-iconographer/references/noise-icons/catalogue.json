@@ -1,0 +1,219 @@
+{
+  "title": "NOISE / Optical sizing studies",
+  "referencePx": 24,
+  "icons": [
+    {
+      "id": "undo-heavy",
+      "group": "editing",
+      "box": [256,256],
+      "step": 16,
+      "size": 16,
+      "paths": [
+        {
+          "d": "M104 24L40 88L104 152M40 88L152 88C187 88 216 117 216 152C216 187 187 216 152 216L56 216",
+          "stroke": 24
+        }
+      ],
+      "guides": {
+        "points": [
+          [104,24],
+          [40,88],
+          [104,152],
+          [40,88],
+          [152,88],
+          [216,152],
+          [152,216],
+          [56,216]
+        ],
+        "handles": [
+          [152,88,187,88],
+          [216,152,216,117],
+          [216,152,216,187],
+          [152,216,187,216]
+        ]
+      },
+      "note": "Control sample. A 24-unit stroke paints 1.5 pixels at 1×. Inspect the arrow junction."
+    },
+    {
+      "id": "undo",
+      "group": "editing",
+      "box": [256,256],
+      "step": 16,
+      "size": 16,
+      "paths": [
+        {
+          "d": "M104 24L40 88L104 152M40 88L152 88C187 88 216 117 216 152C216 187 187 216 152 216L56 216",
+          "stroke": 16
+        }
+      ],
+      "guides": {
+        "points": [
+          [104,24],
+          [40,88],
+          [104,152],
+          [40,88],
+          [152,88],
+          [216,152],
+          [152,216],
+          [56,216]
+        ],
+        "handles": [
+          [152,88,187,88],
+          [216,152,216,117],
+          [216,152,216,187],
+          [152,216,187,216]
+        ]
+      },
+      "note": "Same skeleton, one-pixel stroke. Check the opening above the return and the fitted horizontal runs."
+    },
+    {
+      "id": "redo",
+      "group": "editing",
+      "box": [256,256],
+      "step": 16,
+      "size": 16,
+      "paths": [
+        {
+          "d": "M152 24L216 88L152 152M216 88L104 88C69 88 40 117 40 152C40 187 69 216 104 216L200 216",
+          "stroke": 16
+        }
+      ],
+      "guides": {
+        "points": [
+          [152,24],
+          [216,88],
+          [152,152],
+          [216,88],
+          [104,88],
+          [40,152],
+          [104,216],
+          [200,216]
+        ],
+        "handles": [
+          [104,88,69,88],
+          [40,152,40,117],
+          [40,152,40,187],
+          [104,216,69,216]
+        ]
+      },
+      "note": "Reflect all points and handles about x = 128. The arrow opening should match Undo."
+    },
+    {
+      "id": "patch",
+      "group": "routing",
+      "box": [256,256],
+      "step": 16,
+      "size": 18,
+      "paths": [
+        {
+          "d": "M32 64a32 32 0 1 0 64 0a32 32 0 1 0 -64 0M160 64a32 32 0 1 0 64 0a32 32 0 1 0 -64 0M64 96V152C64 187 93 216 128 216C163 216 192 187 192 152V96",
+          "stroke": 16
+        }
+      ],
+      "guides": {
+        "points": [
+          [64,96],
+          [64,152],
+          [128,216],
+          [192,152],
+          [192,96]
+        ],
+        "handles": [
+          [64,152,64,187],
+          [128,216,93,216],
+          [128,216,163,216],
+          [192,152,192,187]
+        ],
+        "radii": [
+          [64,64,96,64],
+          [192,64,224,64]
+        ]
+      },
+      "note": "Protect the socket axes. The vertical leads meet a round bottom with a horizontal tangent."
+    },
+    {
+      "id": "connector",
+      "group": "routing",
+      "box": [256,256],
+      "step": 16,
+      "size": 18,
+      "paths": [
+        {
+          "d": "M24 128a104 104 0 1 0 208 0a104 104 0 1 0 -208 0M104 229V184H152V229",
+          "stroke": 16, "nativeStroke": 14.2222
+        }
+      ],
+      "guides": {
+        "keyline": {"shape":"ellipse","width":216,"height":216},
+        "radii": [
+          [128,128,232,128]
+        ],
+        "points": [
+          [104,229],
+          [104,184],
+          [152,184],
+          [152,229]
+        ]
+      },
+      "note": "Compare the fitted ring with Patch. This exercise keeps a 12-unit pin radius independent of stroke weight.",
+      "dots": [
+        [60,128,12],
+        [80,80,12],
+        [128,60,12],
+        [176,80,12],
+        [196,128,12]
+      ]
+    },
+    {
+      "id": "play",
+      "group": "transport",
+      "box": [16,16],
+      "step": 1,
+      "size": 16,
+      "paths": [
+        {
+          "d": "M4 2L14 8L4 14Z"
+        }
+      ],
+      "guides": {
+        "points": [
+          [4,2],
+          [14,8],
+          [4,14]
+        ]
+      },
+      "note": "Compare the mass left of centre with the long tip. Inspect the vertical edge on the native grid."
+    },
+    {
+      "id": "caret-base",
+      "group": "select / comparison",
+      "box": [256,256], "step": 16, "size": 11,
+      "paths": [{"d":"M64 96L128 160L192 96","stroke":16}],
+      "guides": {"points":[[64,96],[128,160],[192,96]],"keyline":{"shape":"rect","width":160,"height":160}},
+      "note": "The base width leaves a fine hairline at 11 px. Compare the ends and vertex with Caret."
+    },
+    {
+      "id": "caret",
+      "group": "select / fitted",
+      "box": [256,256], "step": 16, "size": 11,
+      "paths": [{"d":"M64 96L128 160L192 96","stroke":16,"nativeStroke":23.2727}],
+      "guides": {"points":[[64,96],[128,160],[192,96]],"keyline":{"shape":"rect","width":160,"height":160}},
+      "note": "Same skeleton. Fit the 11 px drawing to one pixel. Both reference drawings should match at 24 px."
+    },
+    {
+      "id": "clasp",
+      "group": "status / mixed",
+      "box": [256,256], "step": 16, "size": 12,
+      "paths": [
+        {"d":"M48 112H208V208H48Z"},
+        {"d":"M80 112V84C80 20 176 20 176 84V112","stroke":16,"nativeStroke":21.3333}
+      ],
+      "guides": {
+        "keyline":{"shape":"rect","width":160,"height":192},
+        "points":[[48,112],[208,112],[208,208],[48,208],[80,112],[80,84],[176,84],[176,112]],
+        "handles":[[80,84,80,20],[176,84,176,20]]
+      },
+      "note": "Fit only the arch. Check its opening above the filled body at 12 px."
+    }
+  ]
+}

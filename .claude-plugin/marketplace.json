@@ -22,7 +22,7 @@
     {
       "name": "design",
       "source": "./plugins/design",
-      "description": "UI design systems, UI construction, UI geometry, UI colors, UI materials, content, interactions, UI kits, variant exploration, bento showcases, portfolio style frames, inspector jigs, component variants, wireframe review, design critique, twelve designer agents and five data-visualization director agents (Claude Code only)."
+      "description": "UI design systems, UI construction, UI geometry, UI iconography, UI colors, UI materials, content, interactions, UI kits, variant exploration, bento showcases, portfolio style frames, inspector jigs, component variants, wireframe review, design critique, twelve designer agents and five data-visualization director agents (Claude Code only)."
     },
     {
       "name": "brand-design",
