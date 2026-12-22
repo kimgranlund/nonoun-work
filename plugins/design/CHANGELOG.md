@@ -4,6 +4,17 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-22
+
+### Added
+
+- New skill `ui-iconographer`: draw, audit and document custom UI icon families and Apple app icons, with a 32 × 32 construction grid, optical sizing, proof sheets and a reader that returns one section or record at a time (#587)
+
+### Fixed
+
+- `explore-variants`: a select the page hides (`hidden` or `display: none` on it) no longer leaves its label and caret in Compare's header. The copied label, select and caret now hide and show together, also while Compare is open. (T-1280, #649)
+- `explore-variants`: every copied control in Compare now hides and shows with the page's own control, whatever its type: a range, number, checkbox, select or button group the page hides (`hidden`, `display: none` or `visibility: hidden`, on it or around it) leaves no label, gap or tab stop. (T-1284, #653)
+
 ## [0.21.0] - 2026-12-21
 
 ### Added

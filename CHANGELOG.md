@@ -4,6 +4,25 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.85] - 2026-12-22
+
+Report: [docs/reports/2026-12-22-release-1-0-85.md](docs/reports/2026-12-22-release-1-0-85.md)
+
+Marketplace release: `sdlc` 1.18.0, `design` 0.22.0, `brand-design` 0.22.1; `context` 0.15.0, `dev-tools` 0.8.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Worktree cleanup, migration, reuse and removal act only on what SDLC can prove is its own and finished. One flaky test no longer costs a whole rerun. New skill `ui-iconographer`, from Codex.
+
+### Added
+
+- SDLC: one flaky test no longer costs a whole rerun. `gate_receipt.py flaky` runs the one failed test of a red receipt alone, once, and on a pass the receipt counts as "passed with 1 flaky test" and names it. It reads pytest, node:test, vitest, jest and Playwright; a failed `unittest` run is always repeated whole, because its log does not say whether it stopped early. A test file the change touches is refused, and a test flaky twice in 14 days asks for a ticket. Roles also keep other projects' Playwright browsers when they install one (T-1270, #634).
+
+### Fixed
+
+- Cleanup keeps every checkout that is not an idle, owned one of the current repository: the scratch sweep no longer reads another repository's folders or deletes a folder holding a foreign, locked, used or unsaved checkout, and `lanes.py sweep`, `close` and `finish` keep a detached, switched or mismatched lane tree, checked again as the tree is removed; an unattended sweep keeps a lane with a path claim (T-1278, #647)
+- `migrate-worktrees.sh` moves only trees whose record proves SDLC made them, never on a folder name, and moves lanes to the root `lanes.py probe` names (`lanes_root:` included); migration, probe and open refuse a destination behind a symlink, for `--path` too (T-1279, #648)
+- `lanes.py sweep` and `close` retire a lane only when its exact tip is proven merged: by ancestry, or by a merged pull request of the same repository, head and target. Equal files alone, as after a local squash, a lost file mode or a later empty commit, now keep the tree and branch with the reason, and the evidence is checked again before the tree and the branch go; `close --discard` still closes such a lane (T-1281, #650)
+- `lanes.py probe` and `open` reuse a lane only when its task, owner, path, branch and target all match the request, name the fields that differ, and refuse an invalid target such as `bad..ref` before anything is made (T-1282, #651)
+- Run-folder cleanup keeps what is not its own to drop. The reaper of a killed run's folder and `dispatch.py record` keep, and name with the reason, a folder holding a locked, used or foreign checkout; the reaper also keeps an edited one or one at a commit no ref holds. `record` names the folders its sweep keeps, and a lane kept at the last check of `close` leaves no copied records in the main checkout. (T-1283, #652)
+- brand-design: a Codex council run whose Chair wrote to stderr now says so in one line, apart from the verified result, with the line and sandbox-violation counts and the file name (T-1285, #654)
+
 ## [1.0.84] - 2026-12-21
 
 Report: [docs/reports/2026-12-21-release-1-0-84.md](docs/reports/2026-12-21-release-1-0-84.md)
