@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The worked examples of SKILL.md in a real page, with scripts/values.mjs loaded as it is:
+// The worked examples of references/values.md in a real page, with scripts/values.mjs loaded as it is:
 //
 //   node scripts/check-examples-browser.mjs [draft|dimensions] [<project-with-playwright>]
 //

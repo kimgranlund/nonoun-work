@@ -3,11 +3,14 @@ id: T-1292
 issue: 665
 title: "design: ui-content split by job, with checks for wording"
 type: feature        # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1289]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-22
+claimed_by: claude:6fe23eb7 2026-12-22
+branch: lane/T-1292-ui-content
+worktree: ../nonoun-work.wt/T-1292-ui-content
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -31,3 +34,5 @@ The voice manifest that point 7 of #657 reads does not exist yet; T-1293 defines
 ## Constraints
 - Files: `plugins/design/skills/ui-content/**`
 - Shared: `scripts/skill-independence.json`, `plugins/design/AGENTS.md`, `plugins/design/changelog.d/**`
+
+base: 38b943014a97bc0d02c2afa1b5e004c2255ecc8f
