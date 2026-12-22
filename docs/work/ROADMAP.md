@@ -8,13 +8,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed |
 | T-1272 | [1272-changelog-fragments](https://github.com/kimgranlund/nonoun-work/issues/636) | sdlc: one changelog file per change, joined at the release | feature | L2 | P2 | none | 🟡 claimed |
 | T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | 🟡 claimed |
+| T-1276 | [1276-review-leftovers-1-0-84](https://github.com/kimgranlund/nonoun-work/issues/643) | sdlc: three small gaps the 1.0.84 checks noted | chore | L1 | P2 | none | 🔵 ready |
 
 Closed: 1233 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 0
+- ready: 1
+  - T-1276 sdlc: three small gaps the 1.0.84 checks noted (1276-review-leftovers-1-0-84)
 - claimed: 3
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21
   - T-1272 sdlc: one changelog file per change, joined at the release (1272-changelog-fragments), claimed by nonoun-author 2026-12-21
