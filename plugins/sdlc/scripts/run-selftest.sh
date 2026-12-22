@@ -538,6 +538,9 @@ git -C "$wrepo" worktree add -q --detach "$legacy/tmp/builder-$dead/w" HEAD >/de
   || fail "stale prefix: could not add the legacy dead-owner worktree"
 git -C "$wrepo" worktree add -q --detach "$wrepo.wt/tmp/builder-$$/w" HEAD >/dev/null 2>&1 \
   || fail "stale prefix: could not add the live-owner worktree"
+git -C "$wrepo" worktree add -q --detach "$tmp/gone-wt" HEAD >/dev/null 2>&1 || fail "stale prefix: could not add gone-wt"
+rm -rf "$tmp/gone-wt"  # T-1262: another worktree whose folder is missing stays registered
+rm -f "$wrepo.wt/tmp/builder-$dead/w/.git"  # git refuses to remove it, so its entry must go after its folder
 rm -f "$wrec"/*-L*.md "$wrec"/*.log "$wrec"/*.attempt.json "$wrec/runs.jsonl"
 src=0
 (cd "$wrepo" && STUB_MODE=ok PATH="$tmp/wbin:$PATH" "$here/run.sh" builder L1 h.md >/dev/null 2>"$tmp/werr") || src=$?
@@ -548,6 +551,10 @@ swl=$(git -C "$wrepo" worktree list --porcelain)
 ! grep -qF "/builder-$dead/w" <<<"$swl" \
   || fail "stale prefix: dead-owner worktree builder-$dead/w is still in git worktree list"
 [[ -d "$wrepo.wt/tmp/builder-$$/w" ]] || fail "stale prefix: live-owner worktree builder-$$/w was removed from disk"
+grep -qF "/gone-wt" <<<"$swl" || fail "stale prefix: run.sh dropped the registration of a missing worktree it does not own (T-1262)"
+bash "$here/reap-tmp-worktrees.sh" "$wtop"
+grep -qF "/gone-wt" <<<"$(git -C "$wrepo" worktree list)" \
+  || fail "stale prefix: reap-tmp-worktrees.sh dropped the registration of a missing worktree it does not own (T-1262)"
 grep -qF "/builder-$$/w" <<<"$swl" \
   || fail "stale prefix: live-owner worktree builder-$$/w is no longer in git worktree list"
 git -C "$wrepo" worktree remove --force --force "$wrepo.wt/tmp/builder-$$/w" >/dev/null 2>&1 || true
