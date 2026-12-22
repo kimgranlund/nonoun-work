@@ -5,20 +5,72 @@
 <main>
   <h1>Repair selection</h1>
   <p>Simulation · No files will change.</p>
+  <p role="alert" id="notice" hidden>This link names a state the example does not have. The page shows the default state instead.</p>
   <label><input type="checkbox" id="selection"> Select editable item</label>
   <button id="repair" disabled>Repair</button>
   <p role="status" id="result">Select an editable item first.</p>
+  <button id="recover" hidden></button>
+  <fieldset>
+    <legend>Shown state</legend>
+    <label>Variant <select id="variant"><option>regular<option>compact</select></label>
+    <label>Theme <select id="theme"><option>light<option>dark</select></label>
+    <label>Outcome <select id="outcome"><option>empty<option>ready<option>repaired<option>failed</select></label>
+    <p><a id="link" href="#regular.light.empty">Link to this state</a></p>
+    <p>Simulated edits since this page opened: <output id="edits">0</output></p>
+  </fieldset>
 </main>
 <script>
-const item = document.querySelector('#selection');
-const repair = document.querySelector('#repair');
-const output = document.querySelector('#result');
-item.onchange = () => {
-  repair.disabled = !item.checked;
-  output.textContent = item.checked ? 'One item selected.' : 'Select an editable item first.';
+const $ = (id) => document.getElementById(id);
+// One fragment names one state: #variant.theme.outcome. Every value is a fixed fixture, never reader data.
+const choices = { variant: ['regular', 'compact'], theme: ['light', 'dark'] };
+const outcomes = {
+  empty: { message: 'Select an editable item first.' },
+  ready: { message: 'One item selected.' },
+  repaired: { message: 'Repaired the selected item.', recover: 'Restore item', to: 'ready' },
+  failed: { message: 'The repair failed. The item is unchanged.', recover: 'Try again', to: 'repaired' },
 };
-repair.onclick = () => {
-  if (item.checked) output.textContent = 'Repaired the selected item.';
+const initial = { variant: 'regular', theme: 'light', outcome: 'empty' };
+let state = initial;
+const idOf = (s) => [s.variant, s.theme, s.outcome].join('.');
+function parse(id) {
+  const [variant, theme, outcome, ...rest] = id.split('.');
+  const known = choices.variant.includes(variant) && choices.theme.includes(theme) && Object.hasOwn(outcomes, outcome);
+  return known && !rest.length ? { variant, theme, outcome } : undefined;
+}
+// Show what the fragment names. This only draws: it never calls edit().
+function show() {
+  const id = location.hash.slice(1);
+  const known = parse(id);
+  state = known ?? initial;
+  $('notice').hidden = !id || !!known;
+  const { message, recover } = outcomes[state.outcome];
+  document.documentElement.dataset.variant = state.variant;
+  document.documentElement.dataset.theme = state.theme;
+  $('selection').checked = state.outcome !== 'empty';
+  $('repair').disabled = state.outcome === 'empty';
+  $('result').textContent = message;
+  $('recover').hidden = !recover;
+  $('recover').textContent = recover ?? '';
+  for (const key of ['variant', 'theme', 'outcome']) $(key).value = state[key];
+  $('link').href = '#' + idOf(state);
+}
+// A new fragment adds a history entry, and hashchange draws it. Back and Forward take the same route.
+const go = (change) => { location.hash = idOf({ ...state, ...change }); };
+function edit(outcome) {
+  $('edits').value = Number($('edits').value) + 1;
+  go({ outcome });
+}
+$('selection').onchange = (e) => go({ outcome: e.target.checked ? 'ready' : 'empty' });
+$('repair').onclick = () => edit('repaired');
+$('recover').onclick = () => {
+  const { to } = outcomes[state.outcome];
+  // The recovery button disappears after a restore, so keep keyboard focus on the command.
+  if (to === 'ready') $('repair').focus();
+  edit(to);
 };
+for (const key of ['variant', 'theme', 'outcome']) $(key).onchange = (e) => go({ [key]: e.target.value });
+addEventListener('hashchange', show);
+// Runs after the browser restores form fields, on a load, a reload and a return from the page cache.
+addEventListener('pageshow', show);
 </script>
 </html>

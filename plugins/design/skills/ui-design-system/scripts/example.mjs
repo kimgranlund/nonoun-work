@@ -1,3 +1,4 @@
+// Prints the bundled inventory. --shared-label adds a second product area where two controls both say Undo.
 // Project adapter. The fixture owns its actual names, action, eligibility and token IDs.
 import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('../assets/example/system.json', import.meta.url)));
@@ -19,6 +20,7 @@ const components = [
     id: 'repair',
     type: 'button',
     name: button.name,
+    labels: [byId.get('term.repair').name],
     purpose: action.outcome,
     sources: [button.source, action.source, data.tokens, 'system.json'],
     tokens,
@@ -33,6 +35,7 @@ const components = [
     ...shared,
     id: 'selection',
     name: 'Editable item',
+    labels: ['Select editable item'],
     type: 'checkbox',
     purpose: 'Provide a valid selection for Repair.',
     sources: [button.example],
@@ -54,6 +57,7 @@ const components = [
     name: action.name,
     type: 'form',
     aliases: byId.get('term.repair').aliases,
+    labels: ['Restore item', 'Try again'],
     purpose: action.outcome,
     sources: [button.example, 'system.json'],
     children: ['selection', 'repair', 'result'],
@@ -62,6 +66,32 @@ const components = [
     composition: 'Selection enables the command. The result describes the latest change.',
   },
 ];
+if (process.argv.includes('--shared-label')) {
+  const local = { ...shared, surface: 'editor', example: 'undo.html', sources: ['undo.html'] };
+  const undo = { ...local, type: 'button', labels: ['Undo'] };
+  components.push(
+    {
+      ...local,
+      id: 'editor-toolbar',
+      name: 'Editor toolbar',
+      type: 'toolbar',
+      purpose: 'Group the commands that act on the whole document.',
+      example: 'undo.html#toolbar',
+      children: ['undo-edit'],
+    },
+    {
+      ...local,
+      id: 'result-card',
+      name: 'Result card',
+      type: 'card',
+      purpose: 'Report one repair and offer its recovery.',
+      example: 'undo.html#result-card',
+      children: ['undo-repair'],
+    },
+    { ...undo, id: 'undo-edit', name: 'Undo last edit', purpose: 'Reverse the latest document edit.' },
+    { ...undo, id: 'undo-repair', name: 'Undo one repair', purpose: 'Reverse the repair on this card.' },
+  );
+}
 console.log(
   JSON.stringify({ schemaVersion: 1, project: data.product, revision: data.revision, components }, null, 2),
 );

@@ -3,14 +3,12 @@ id: T-1264
 issue: 620
 title: "make-council: set up and check a project council for Claude Code and Codex"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1264-t1264
-worktree: ../nonoun-work.wt/T-1264-t1264
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -42,3 +40,20 @@ Sources: #597 and #599, whose texts are data.
 - No paid model call, no change to `~/.codex` or `~/.claude`. Discovery in a live host stays unverified unless a free command shows it; say so in the report.
 - Standard library only, on Python 3.9 as well: `tomllib` is absent there, so a TOML check needs a small reader for the keys these files use, or a clear message.
 - Files: `plugins/brand-design/**`, `CHANGELOG.md`. T-1263 edits the judge, the Chair, `check-brand-council`, `council-rules`, `council_codex.py` and `_council/` at the same time: leave those alone.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 034f3d100e17
+- Changed: see commits
+- Commits: d32c4a5 T-1264: record lane T-1264-t1264
+- Check: 1 one mapping, Chair and conveners only, fixture passes, unknown keys fail: pass
+- Check: 2 hosts asked, files per host, no project data in the plugin: pass
+- Check: 3 `--hosts` judges each host alone, without it behaves as today: pass
+- Check: 4 one-host and both-host fixtures pass, four Codex breaks fail Codex only: pass
+- Check: 5 name map ignored before it is written, nothing local overwritten: pass
+- Check: 6 each new checker rule has a case that fails when the rule is removed: pass
+- Check: 7 selftests, check-packaging, `git diff --check`, CHANGELOG: pass
+- Follow-up: decide: plugins/brand-design/skills/council-rules/references/roster-file-co... -> notes.md
+- Follow-up: decide: .sdlc/runtime/tasks/1264-project-council-both-hosts/1264-solo-L2.md... -> notes.md
+- Follow-up: decide: plugins/brand-design/scripts/roster_check.py:537 note: removing... -> notes.md
+- Follow-up: decide: plugins/brand-design/scripts/roster_check.py:594 note: this raise... -> notes.md

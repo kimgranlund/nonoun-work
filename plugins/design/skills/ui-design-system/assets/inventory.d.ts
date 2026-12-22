@@ -24,7 +24,10 @@ export interface Component {
   design?: string;
   delivery?: string;
   template?: 'control' | 'reference' | 'composite' | 'workflow';
+  /** Other names for this component. Each resolves to one ID, so no two components may share one. */
   aliases?: string[];
+  /** Text the product shows on it, as written there. Components may share a label. Search only, never lookup. */
+  labels?: string[];
   children?: string[];
   anatomy?: Detail;
   geometry?: Detail;
