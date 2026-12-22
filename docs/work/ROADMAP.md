@@ -9,22 +9,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1264 | [1264-project-council-both-hosts](https://github.com/kimgranlund/nonoun-work/issues/620) | make-council: set up and check a project council for Claude Code and Codex | feature | L2 | P2 | none | 🟡 claimed |
 | T-1265 | [1265-link-check-managed-roles](https://github.com/kimgranlund/nonoun-work/issues/627) | context-system: the link check reports false stale paths after SDLC's Codex roles are installed | bug | L2 | P2 | none | 🟡 claimed |
 | T-1266 | [1266-guide-search-and-state-links](https://github.com/kimgranlund/nonoun-work/issues/628) | ui-design-system: find a control by its visible words, and link to one exact example state | feature | L2 | P2 | none | 🟡 claimed |
-| T-1267 | [1267-matched-control-check](https://github.com/kimgranlund/nonoun-work/issues/629) | ui-design-system: prove it is the same control before comparing the guide with the product | feature | L2 | P2 | none | ⏳ proposed |
+| T-1267 | [1267-matched-control-check](https://github.com/kimgranlund/nonoun-work/issues/629) | ui-design-system: prove it is the same control before comparing the guide with the product | feature | L2 | P2 | none | 🟡 claimed |
 | T-1268 | [1268-archaeology-and-peer-comparison](https://github.com/kimgranlund/nonoun-work/issues/630) | ui-design-system: document a product older than its guide, and compare peer guides into a plan | feature | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1223 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 2
-  - T-1267 ui-design-system: prove it is the same control before comparing the guide with the product (1267-matched-control-check)
+- proposed: 1
   - T-1268 ui-design-system: document a product older than its guide, and compare peer guides into a plan (1268-archaeology-and-peer-comparison)
 - ready: 0
-- claimed: 4
+- claimed: 5
   - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks), claimed by nonoun-author 2026-12-21
   - T-1264 make-council: set up and check a project council for Claude Code and Codex (1264-project-council-both-hosts), claimed by nonoun-author 2026-12-21
   - T-1265 context-system: the link check reports false stale paths after SDLC's Codex roles are installed (1265-link-check-managed-roles), claimed by nonoun-author 2026-12-21
   - T-1266 ui-design-system: find a control by its visible words, and link to one exact example state (1266-guide-search-and-state-links), claimed by nonoun-author 2026-12-21
+  - T-1267 ui-design-system: prove it is the same control before comparing the guide with the product (1267-matched-control-check), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1223
