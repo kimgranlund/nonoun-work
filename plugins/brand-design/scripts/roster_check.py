@@ -15,8 +15,14 @@ a `leads:` entry) is a named WARNING at the same severity; a zero-member `adviso
 sub-council is a named INFO line, narrower still — it is that reserved sub-council's
 normal steady state until a user mints one via /make-critic.
 
+With --hosts it also checks a project council's entry points, each host alone (T-1264):
+make-council's references/project-council.md holds the layout and an example. The project is
+--project, or the nearest folder above the council that holds .git. The role agents are then
+judged per host instead of beside the roster.
+
 Usage:
   roster_check.py <council-skill-dir>   # e.g. brand-design/skills/check-brand-council
+  roster_check.py <council-skill-dir> --hosts claude,codex [--project <dir>]
   roster_check.py selftest
 
 Exit codes: 0 = clean (warnings/infos allowed), 1 = a real violation found, 2 = usage
@@ -24,6 +30,7 @@ error (missing roster.md, missing critics/ dir, bad arguments). Stdlib only (Pyt
 """
 import os
 import re
+import subprocess
 import sys
 
 ROLE_ENUM = {"lead", "member", "advisor"}
@@ -147,8 +154,9 @@ def _parse_role_agents(text):
     return mapping
 
 
-def check_roster(roster_dir):
+def check_roster(roster_dir, per_host=False):
     """roster_dir: a council skill's directory (e.g. .../check-brand-council).
+    per_host: leave the role agents' files to check_hosts, which judges them for each host.
     Returns (violations, warnings, infos) — three lists of strings."""
     roster_path = os.path.join(roster_dir, "references", "roster.md")
     critics_dir = os.path.join(roster_dir, "references", "critics")
@@ -317,7 +325,7 @@ def check_roster(roster_dir):
             )
             violations.append(f"'## Role agents' names '{role}' as a key, but {reason}")
             continue
-        if not _agent_resolves(handle, agents_dir):
+        if not per_host and not _agent_resolves(handle, agents_dir):
             violations.append(
                 f"'## Role agents' entry '{role}' -> '{handle}' has no matching "
                 f"agents/{handle}.md file (beside the roster or in brand-design's own agents/)"
@@ -349,11 +357,374 @@ def _agent_resolves(handle, agents_dir):
     return os.path.isfile(os.path.join(PLUGIN_AGENTS_DIR, f"{bare}.md"))
 
 
+HOSTS = {
+    # option value: (name in the output, skill folder, role folder, role file extension)
+    "claude": ("Claude Code", ".claude/skills", ".claude/agents", ".md"),
+    "codex": ("Codex", ".agents/skills", ".codex/agents", ".toml"),
+}
+NAME_MAP = ".name-map.md"
+
+
+class Problem(Exception):
+    """One thing wrong with one file; the message names the file."""
+
+
+class Missing(Problem):
+    """The path does not exist, in any case."""
+
+
+def _on_disk(root, rel, links=0):
+    """The path of rel below root with every symlink followed, still relative to root. Each part
+    must be spelled as its folder lists it: isfile() accepts any case on macOS and Windows, and
+    the same path then fails in a checkout on Linux."""
+    if os.path.isabs(rel):
+        raise Problem(f"{rel} is an absolute path, not one from the project root")
+    if links > 20:
+        raise Problem(f"{rel} goes through a loop of symlinks")
+    done = []
+    parts = [p for p in rel.split("/") if p not in ("", ".")]
+    for i, part in enumerate(parts):
+        if part == "..":
+            if not done:
+                raise Problem(f"{rel} leaves the project")
+            done.pop()
+            continue
+        folder = os.path.join(root, *done)
+        names = os.listdir(folder) if os.path.isdir(folder) else []
+        if part not in names:
+            other = [n for n in names if n.casefold() == part.casefold()]
+            if other:
+                raise Problem(f"{rel} is in the wrong case: on disk '{part}' is '{other[0]}'")
+            raise Missing(f"{rel} does not exist")
+        full = os.path.join(folder, part)
+        if os.path.islink(full):
+            target = os.readlink(full)
+            if os.path.isabs(target):
+                raise Problem(f"{rel} goes through a symlink to the absolute path {target}")
+            return _on_disk(root, "/".join(done + [target] + parts[i + 1:]), links + 1)
+        done.append(part)
+    return "/".join(done)
+
+
+def _git_ignores(root, rel):
+    """True or False, or None when root is not in a Git checkout. The user's global ignore file
+    does not count: nobody else's checkout has it."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        code = subprocess.run(
+            ["git", "-C", root, "-c", f"core.excludesFile={os.devnull}", "check-ignore", "-q",
+             "--", rel], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    except OSError:
+        return None
+    return {0: True, 1: False}.get(code)
+
+
+def _load(root, rel):
+    """(path as on disk, text) of a file that a clean checkout will also have."""
+    path = _on_disk(root, rel)
+    try:
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        raise Problem(f"{rel} cannot be read: {e}")
+    # Git answers for a symlink, not for a path behind one, so ask for the first link and the file.
+    parts = rel.split("/")
+    links = (p for p in ("/".join(parts[:i + 1]) for i in range(len(parts)))
+             if os.path.islink(os.path.join(root, p)))
+    for name in (next(links, None), path):
+        if name and _git_ignores(root, name):
+            raise Problem(f"{name} is ignored by Git, so a clean checkout lacks it")
+    return path, text
+
+
+def _frontmatter(text):
+    """The top-level keys of a Markdown header; a folded or block value is joined."""
+    m = re.match(r"---[ \t]*\n(.*?)\n---[ \t]*(?:\n|$)", text, re.S)
+    data, key = {}, None
+    for line in m.group(1).split("\n") if m else []:
+        top = re.match(r"([\w-]+):(?:\s+(.*))?$", line)
+        if top:
+            key, value = top.group(1), (top.group(2) or "").strip()
+            data[key] = "" if re.fullmatch(r"[>|][+-]?", value) else value.strip("\"'")
+        elif key and line[:1] in (" ", "\t"):
+            data[key] = (data[key] + " " + line.strip()).strip()
+    return data
+
+
+_ESCAPES = {"b": "\b", "t": "\t", "n": "\n", "f": "\f", "r": "\r", '"': '"', "\\": "\\"}
+_TOML_SPACE = re.compile(r"(?:[ \t\r\n]|#[^\n]*)*")
+_TOML_KEY = re.compile(r"([A-Za-z0-9_-]+)[ \t]*=[ \t]*")
+_TOML_TABLE = re.compile(r"\[\[[^\[\]\n]+\]\]|\[[^\[\]\n]+\]")
+_TOML_STRING = re.compile(
+    r'"""(?P<mb>(?:[^"\\]|\\.|"{1,2}(?!"))*)"""'
+    r"|'''(?P<ml>(?:[^']|'{1,2}(?!'))*)'''"
+    r'|"(?!"")(?P<b>(?:[^"\\\n]|\\[^\n])*)"'
+    r"|'(?!'')(?P<l>[^'\n]*)'", re.S)
+_TOML_PLAIN = re.compile(r"(?:true|false|[+-]?\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.:+-])")
+
+
+def _toml_value(text, pos):
+    if text[pos:pos + 1] == "[":
+        items, pos = [], _TOML_SPACE.match(text, pos + 1).end()
+        while text[pos:pos + 1] != "]":
+            value, pos = _toml_value(text, pos)
+            items.append(value)
+            pos = _TOML_SPACE.match(text, pos).end()
+            if text[pos:pos + 1] == ",":
+                pos = _TOML_SPACE.match(text, pos + 1).end()
+            elif text[pos:pos + 1] != "]":
+                raise ValueError("an array is not closed")
+        return items, pos + 1
+    m = _TOML_STRING.match(text, pos)
+    if not m:
+        m = _TOML_PLAIN.match(text, pos)
+        if not m:
+            raise ValueError("a value is missing, not closed, or of a kind this check does not read")
+        return m.group(), m.end()
+    kind = m.lastgroup
+    raw = m.group(kind)
+    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", raw):
+        raise ValueError("a string holds a control character")
+    if kind in ("mb", "ml") and raw[:1] == "\n":
+        raw = raw[1:]
+    if kind in ("l", "ml"):
+        return raw, m.end()
+    if kind == "mb":
+        raw = re.sub(r"(?<!\\)((?:\\\\)*)\\[ \t]*\n\s*", r"\1", raw)
+
+    def char(e):
+        code = e.group(1)
+        if code[0] in "uU" and len(code) > 1:
+            if 0xD800 <= int(code[1:], 16) <= 0xDFFF:
+                raise ValueError(f"\\{code} is not a character")
+            return chr(int(code[1:], 16))
+        if code not in _ESCAPES:
+            raise ValueError(f"unknown escape \\{code}")
+        return _ESCAPES[code]
+    return re.sub(r"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)", char, raw), m.end()
+
+
+def _parse_toml(text):
+    """The top-level keys of an agent file. Python 3.9 has no tomllib, so every version uses this
+    reader and gives the same verdict. It reads strings, arrays and plain values, and skips over
+    tables; anything else is a ValueError with the line, never a silent pass."""
+    text = text.replace("\r\n", "\n")
+    data, seen, pos = {}, set(), 0
+    table = None
+    while True:
+        pos = _TOML_SPACE.match(text, pos).end()
+        if pos >= len(text):
+            return data
+        line = text.count("\n", 0, pos) + 1
+        header = _TOML_TABLE.match(text, pos)
+        key = _TOML_KEY.match(text, pos)
+        if header:
+            if header.group() in seen and not header.group().startswith("[["):
+                raise ValueError(f"line {line}: {header.group()} is set twice")
+            seen.add(header.group())
+            pos, table = header.end(), (header.group(), pos)
+        elif key:
+            if (table, key.group(1)) in seen:
+                raise ValueError(f"line {line}: '{key.group(1)}' is set twice")
+            seen.add((table, key.group(1)))
+            try:
+                value, pos = _toml_value(text, key.end())
+            except (ValueError, OverflowError) as e:
+                raise ValueError(f"line {line}: {e}")
+            if table is None:
+                data[key.group(1)] = value
+        else:
+            raise ValueError(f"line {line}: expected 'key = value' or a table, "
+                             f"with plain keys")
+        if not re.compile(r"[ \t]*(?:#[^\n]*)?(?:\n|$)").match(text, pos):
+            raise ValueError(f"line {line}: unexpected text after the value")
+
+
+def _source(text, rel):
+    """The path on the file's `Source:` line, or None when it has none."""
+    found = re.findall(r"^Source: `([^`\n]+)`", text, re.M)
+    if len(found) > 1:
+        raise Problem(f"{rel} has {len(found)} 'Source:' lines, expected one")
+    return found[0] if found else None
+
+
+def _require(data, keys, rel):
+    for key in keys:
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            raise Problem(f"{rel} has no '{key}'")
+
+
+def _check_skill_entry(root, host, council):
+    """The host's skill folder holds an entry named like the council that leads to its SKILL.md."""
+    name = os.path.basename(council)
+    rel = f"{HOSTS[host][1]}/{name}/SKILL.md"
+    path, text = _load(root, rel)
+    front = _frontmatter(text)
+    _require(front, ("name", "description"), rel)
+    if front["name"] != name:
+        raise Problem(f"{rel} has the name '{front['name']}', expected '{name}'")
+    procedure = f"{council}/SKILL.md"
+    if path == procedure:
+        return  # the council itself lives here, or the entry is a symlink to it
+    source = _source(text, rel)
+    if source is None:
+        raise Problem(f"{rel} has no 'Source: `{procedure}`' line")
+    try:
+        target, _ = _load(root, source)
+    except Problem as e:
+        raise Problem(f"{rel} points to a bad skill path: {e}")
+    if target != procedure:
+        raise Problem(f"{rel} points to {source}, expected {procedure}")
+
+
+def _check_role_entry(root, host, role, handle):
+    """The host can dispatch this role by its handle. Returns a warning or None."""
+    label, _, folder, ext = HOSTS[host]
+    bare = handle[len(PLUGIN_NAME) + 1:] if handle.startswith(PLUGIN_NAME + ":") else handle
+    if not re.fullmatch(r"[\w.-]+", bare):
+        raise Problem(f"role '{role}' names '{handle}', which is not a project or "
+                      f"{PLUGIN_NAME} agent")
+    rel = f"{folder}/{bare}{ext}"
+    in_plugin = f"{bare}.md" in os.listdir(PLUGIN_AGENTS_DIR)
+    if bare == handle:
+        try:
+            _on_disk(root, rel)
+        except Missing:
+            if not in_plugin:
+                raise Problem(f"role '{role}' -> '{handle}': {rel} does not exist")
+        else:
+            in_plugin = False
+    elif not in_plugin:
+        raise Problem(f"role '{role}' -> '{handle}': {PLUGIN_NAME} has no such agent")
+    if in_plugin:
+        # The council runner reads the Chair's text from the plugin. Codex registers no plugin
+        # agent, so any other role needs a project file there.
+        if host == "codex" and role != CHAIR:
+            raise Problem(f"role '{role}' -> '{handle}': {label} has no {PLUGIN_NAME} agents, "
+                          f"map the role to a project agent with a {folder}/<name>{ext}")
+        return None
+    path, text = _load(root, rel)
+    if ext == ".toml":
+        try:
+            data = _parse_toml(text)
+        except ValueError as e:
+            raise Problem(f"{rel} is not readable TOML: {e}")
+        _require(data, ("name", "description", "developer_instructions"), rel)
+        text = data["developer_instructions"]
+    else:
+        data = _frontmatter(text)
+        _require(data, ("name", "description"), rel)
+    if data["name"] != handle:
+        raise Problem(f"{rel} has the name '{data['name']}', but role '{role}' maps to '{handle}'")
+    source = _source(text, rel)
+    if source is None:
+        return f"{rel} has no 'Source:' line, so it is judged as the whole role text"
+    try:
+        _, body = _load(root, source)
+    except Problem as e:
+        raise Problem(f"{rel} points to a bad role path: {e}")
+    if _frontmatter(body).get("name") != handle:
+        raise Problem(f"{rel} points to {source}, which is not the role text of '{handle}'")
+    return None
+
+
+def check_hosts(council_dir, hosts, project=None):
+    """Check a project council's entry points. Returns {label: (violations, warnings)} with the
+    label 'Council' for what every host shares, then one per host, each judged alone."""
+    council_dir = os.path.realpath(council_dir)
+    root = os.path.realpath(project) if project else council_dir
+    while not project and not os.path.exists(os.path.join(root, ".git")):
+        if os.path.dirname(root) == root:
+            raise RosterError("no Git checkout above the council; name the project with --project")
+        root = os.path.dirname(root)
+    try:
+        council = _on_disk(root, os.path.relpath(council_dir, root).replace(os.sep, "/"))
+    except Problem as e:
+        raise RosterError(f"the council is not inside {root}: {e}")
+    if not council:
+        raise RosterError("the council folder and the project folder are the same")
+
+    violations, warnings = [], []
+    results = {"Council": (violations, warnings)}
+    name_map = f"{council}/{NAME_MAP}"
+    ignored = _git_ignores(root, name_map)
+    if ignored is None:
+        warnings.append(f"{root} is not a Git checkout, so no ignore rule was checked")
+    elif not ignored:
+        violations.append(f"{name_map} is not ignored by Git: add '/{name_map}' to .gitignore "
+                          f"before you write the map")
+    critics = sorted(os.listdir(os.path.join(council_dir, "references", "critics")))
+    for rel in ["roster.md"] + [f"critics/{c}" for c in critics if c.startswith("critic-")]:
+        try:
+            _load(root, f"{council}/references/{rel}")
+        except Problem as e:
+            violations.append(str(e))
+
+    with open(os.path.join(council_dir, "references", "roster.md"), encoding="utf-8") as f:
+        text = f.read()
+    # an illegal key already failed in check_roster; no host has to serve it
+    legal = {CHAIR} | set(_parse_groups(text)[1].get("leads", {})) - set(RESERVED)
+    mapping = {r: h for r, h in (_parse_role_agents(text) or {}).items() if r in legal}
+    for host in hosts:
+        violations, warnings = results.setdefault(HOSTS[host][0], ([], []))
+        try:
+            _check_skill_entry(root, host, council)
+        except Problem as e:
+            violations.append(str(e))
+        for role, handle in mapping.items():
+            try:
+                warning = _check_role_entry(root, host, role, handle)
+                if warning:
+                    warnings.append(warning)
+            except Problem as e:
+                violations.append(str(e))
+    return results
+
+
+def _main_hosts(argv):
+    import argparse
+    parser = argparse.ArgumentParser(prog="roster_check.py")
+    parser.add_argument("council")
+    parser.add_argument("--hosts", required=True, help="comma-separated: " + ", ".join(HOSTS))
+    parser.add_argument("--project", help="project root (default: the Git checkout)")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as e:
+        return e.code
+    hosts = list(dict.fromkeys(h.strip() for h in args.hosts.split(",")))
+    unknown = [h for h in hosts if h not in HOSTS]
+    if unknown:
+        sys.stderr.write(f"roster-check: unknown host {unknown}, expected {', '.join(HOSTS)}\n")
+        return 2
+    try:
+        violations, warnings, infos = check_roster(args.council, per_host=True)
+        results = check_hosts(args.council, hosts, args.project)
+    except RosterError as e:
+        sys.stderr.write(f"roster-check: {e}\n")
+        return 2
+    results["Council"] = (violations + results["Council"][0], warnings + results["Council"][1])
+    for i in infos:
+        print(f"INFO: Council: {i}")
+    for label, (_, warns) in results.items():
+        for w in warns:
+            print(f"WARN: {label}: {w}")
+    for label, (fails, _) in results.items():
+        for v in fails:
+            print(f"FAIL: {label}: {v}")
+    for label, (fails, warns) in results.items():
+        verdict = f"FAIL ({len(fails)})" if fails else "OK"
+        print(f"roster-check: {label}: {verdict}, {len(warns)} warning(s)")
+    return 1 if any(fails for fails, _ in results.values()) else 0
+
+
 def main(argv):
     if argv and argv[0] in ("selftest", "--selftest"):
         return selftest()
+    if any(a.split("=")[0] in ("--hosts", "--project") for a in argv):
+        return _main_hosts(argv)
     if len(argv) != 1:
-        sys.stderr.write("usage: roster_check.py <council-skill-dir>|selftest\n")
+        sys.stderr.write("usage: roster_check.py <council-skill-dir> "
+                         "[--hosts claude,codex [--project <dir>]]|selftest\n")
         return 2
     try:
         violations, warnings, infos = check_roster(argv[0])
@@ -660,6 +1031,8 @@ def selftest():
             rc = main([d])
             expect(rc == 1, f"{name}: main() should exit 1, got {rc}")
 
+    _selftest_hosts(expect)
+
     # usage-error path: missing roster.md / missing critics dir -> exit 2
     with tempfile.TemporaryDirectory() as tmp:
         empty_dir = os.path.join(tmp, "nope")
@@ -683,8 +1056,207 @@ def selftest():
           "not-failure, zero-advisor-is-info-not-failure, advisory<->advisor exact pairing both "
           "directions, empty-ordinary-sub-council-is-warning, '## Role agents' mapping "
           "(dangling handle FAIL, plugin-agent fallback bare and brand-design:-qualified, unmapped role WARNING incl. section-absent, reserved-name and "
-          "undeclared-key FAIL), and both usage-error paths all correctly caught)")
+          "undeclared-key FAIL), both usage-error paths, and with --hosts the make-council "
+          "example for one host and both plus one broken copy per rule, all correctly caught)")
     return 0
+
+
+EXAMPLE = os.path.join(PLUGIN_AGENTS_DIR, os.pardir, "skills", "make-council", "references",
+                       "project-council.md")
+
+
+def _example_files():
+    """{path: text} from the 'File `path`:' blocks of make-council's example."""
+    with open(EXAMPLE, encoding="utf-8") as f:
+        return dict(re.findall(r"^File `([^`]+)`:\n\n```\w*\n(.*?)^```$", f.read(), re.M | re.S))
+
+
+def _selftest_hosts(expect):
+    import contextlib
+    import io
+    import tempfile
+
+    files = _example_files()
+    council = "council/skills/bakery-council"
+    roster = council + "/references/roster.md"
+    convener = "bakery-label-convener"
+    claude_skill, codex_skill = (f"{d}/skills/bakery-council/SKILL.md" for d in (".claude", ".agents"))
+    claude_role, codex_role = f".claude/agents/{convener}.md", f".codex/agents/{convener}.toml"
+    body = f"council/agents/{convener}.md"
+
+    def run(change=None, hosts="claude,codex", git=True, links=(), extra=()):
+        """Write a changed copy of the example, check it, return (exit code, output)."""
+        tree = dict(files)
+        for path, text in (change or {}).items():
+            if text is None:
+                del tree[path]
+            else:
+                tree[path] = text
+        with tempfile.TemporaryDirectory() as tmp:
+            for path, text in tree.items():
+                full = os.path.join(tmp, path)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, "w", encoding="utf-8") as f:
+                    f.write(text)
+            for path, target in links:
+                os.makedirs(os.path.dirname(os.path.join(tmp, path)), exist_ok=True)
+                os.symlink(target.replace("TMP", tmp), os.path.join(tmp, path))
+            if git:
+                env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+                subprocess.run(["git", "init", "-q", tmp], check=True, env=env)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                rc = main([os.path.join(tmp, council)] + (["--hosts", hosts] if hosts else [])
+                          + ([] if git or not hosts else ["--project", tmp])
+                          + [a.replace("TMP", tmp) for a in extra])
+            return rc, out.getvalue()
+
+    def edit(path, old, new):
+        expect(files[path].count(old) >= 1, f"example {path} no longer holds {old!r}")
+        return {path: files[path].replace(old, new)}
+
+    def moved(old, new):
+        return {old: None, new: files[old]}
+
+    # the example passes: plain, for each host with only that host's files, and for both
+    for name, change, hosts in (
+        ("plain", {}, None), ("both", {}, "claude,codex"),
+        ("claude only", {codex_skill: None, codex_role: None}, "claude"),
+        ("codex only", {claude_skill: None, claude_role: None}, "codex"),
+        ("whole role text in the TOML, no Markdown role", {
+            claude_skill: None, claude_role: None, body: None,
+            codex_role: f'name = "{convener}"\ndescription = "d"\ndeveloper_instructions = "Do it."\n'},
+         "codex"),
+        ("bare Chair handle", edit(roster, "brand-design:council", "council"), "claude,codex"),
+    ):
+        rc, out = run(change, hosts)
+        expect(rc == 0 and "FAIL" not in out, f"example, {name}: expected a pass, got {rc}: {out}")
+        expect(("no 'Source:' line" in out) == name.startswith("whole"), f"example, {name}: {out}")
+
+    # the mapping shown in SKILL.md is the example's
+    with open(os.path.join(os.path.dirname(EXAMPLE), os.pardir, "SKILL.md"), encoding="utf-8") as f:
+        expect(_parse_role_agents(f.read()) == _parse_role_agents(files[roster]),
+               "make-council's SKILL.md and its example show different role mappings")
+
+    # a council that already lives in a host's skill folder, and an entry that is a symlink
+    rc, out = run({codex_skill: None}, links=[(".agents/skills/bakery-council", "../../" + council)])
+    expect(rc == 0, f"a relative symlink as the entry should pass: {out}")
+    rc, out = run({codex_skill: None}, links=[(".agents/skills/bakery-council", "TMP/" + council)])
+    expect(rc == 1 and "FAIL: Codex" in out and "absolute path" in out, f"absolute symlink: {out}")
+
+    rc, out = run({codex_skill: None}, links=[(".agents/skills/bakery-council", "bakery-council")])
+    expect(rc == 1 and "FAIL: Codex" in out and "loop of symlinks" in out, f"symlink loop: {out}")
+    rc, out = run({codex_skill: None, ".gitignore": files[".gitignore"] + "/.agents/skills/*\n"},
+                  links=[(".agents/skills/bakery-council", "../../" + council)])
+    expect(rc == 1 and "FAIL: Codex" in out and "clean checkout lacks it" in out,
+           f"ignored symlink: {out}")
+
+    # without Git the ignore rules are named as unchecked, not passed over in silence
+    rc, out = run(git=False)
+    expect(rc == 0 and "no ignore rule was checked" in out, f"no Git checkout: {out}")
+
+    # each broken copy fails for the named part only, and the other parts stay OK
+    toml, md = files[codex_role], files[claude_role]
+    source = f"Source: `{council}/SKILL.md`"
+    for name, part, change, expected in (
+        ("unknown role key judge", "Council",
+         edit(roster, "- chair:", "- judge: brand-design:brand-judge\n- chair:"), "neither 'chair' nor"),
+        ("unknown role key critic-shell", "Council",
+         edit(roster, "- chair:", "- critic-shell: brand-design:brand-judge\n- chair:"),
+         "neither 'chair' nor"),
+        ("name map not ignored", "Council", {".gitignore": "x\n"}, "is not ignored by Git"),
+        ("persona ignored", "Council",
+         {".gitignore": files[".gitignore"] + "critic-crumb-c.md\n"}, "clean checkout lacks it"),
+        ("missing skill entry", "Codex", {codex_skill: None}, "does not exist"),
+        ("broken skill path", "Codex", edit(codex_skill, source, "Source: `council/none/SKILL.md`"),
+         "bad skill path"),
+        ("skill path out of the project", "Codex", edit(codex_skill, source, "Source: `../SKILL.md`"),
+         "leaves the project"),
+        ("absolute skill path", "Codex", edit(codex_skill, source, f"Source: `/{council}/SKILL.md`"),
+         "is an absolute path"),
+        ("skill path to a folder", "Codex", edit(codex_skill, source, f"Source: `{council}`"),
+         "cannot be read"),
+        ("skill path to another file", "Codex", edit(codex_skill, source, f"Source: `{body}`"),
+         "expected council/"),
+        ("skill entry without a source", "Codex", edit(codex_skill, source, "Read the council."),
+         "has no 'Source:"),
+        ("two sources", "Codex", edit(codex_skill, source, source + "\n" + source), "expected one"),
+        ("skill entry name", "Codex", edit(codex_skill, "name: bakery-council", "name: bakery"),
+         "has the name 'bakery'"),
+        ("skill entry description", "Codex", edit(codex_skill, "description:", "about:"),
+         "has no 'description'"),
+        ("skill folder case", "Codex", moved(codex_skill, codex_skill.replace("bakery", "Bakery")),
+         "wrong case"),
+        ("skill path case", "Codex", edit(codex_skill, source, source.replace("bakery", "Bakery")),
+         "wrong case"),
+        ("role folder case", "Codex", moved(codex_role, codex_role.replace(".codex", ".Codex")),
+         "wrong case"),
+        ("skill entry ignored", "Codex", {".gitignore": files[".gitignore"] + "/.agents/\n"},
+         "clean checkout lacks it"),
+        ("missing role file", "Codex", {codex_role: None}, f"{codex_role} does not exist"),
+        ("malformed TOML", "Codex", {codex_role: toml.replace(f'"{convener}"', f'"{convener}', 1)},
+         "not readable TOML"),
+        ("wrong role name", "Codex", {codex_role: toml.replace(f'"{convener}"', '"other"', 1)},
+         "has the name 'other'"),
+        ("role without instructions", "Codex", edit(codex_role, "developer_instructions", "notes"),
+         "has no 'developer_instructions'"),
+        ("broken role path", "Codex", edit(codex_role, body, "council/agents/none.md"), "bad role path"),
+        ("role path to another role", "Codex", edit(codex_role, body, roster), "not the role text"),
+        ("Claude Code role name", "Claude Code", {claude_role: md.replace(convener, "other", 1)},
+         "has the name 'other'"),
+        ("Claude Code skill entry", "Claude Code", {claude_skill: None}, "does not exist"),
+    ):
+        rc, out = run(change)
+        failed = {line.split(":")[1].strip() for line in out.splitlines() if line.startswith("FAIL")}
+        expect(rc == 1 and failed == {part} and expected in out,
+               f"{name}: expected only {part} to fail with {expected!r}, got {rc}: {out}")
+        for other in {"Council", "Claude Code", "Codex"} - {part}:
+            expect(f"roster-check: {other}: OK" in out, f"{name}: {other} should be OK: {out}")
+        if part == "Codex":
+            rc, out = run(change, hosts="claude")
+            expect(rc == 0, f"{name}: Claude Code alone should pass: {out}")
+
+    # role handles: a plugin agent, a plugin agent Codex cannot dispatch, and unknown ones
+    for name, handle, bad, expected in (
+        ("plugin convener", "brand-design:strategy-convener", {"Codex"}, "map the role to"),
+        ("unknown plugin agent", "brand-design:none", {"Claude Code", "Codex"},
+         "brand-design has no such agent"),
+        ("another plugin", "other:council-chair-agent", {"Claude Code", "Codex"},
+         "not a project or brand-design agent"),
+    ):
+        rc, out = run(edit(roster, f"- label: {convener}", f"- label: {handle}"))
+        failed = {line.split(":")[1].strip() for line in out.splitlines() if line.startswith("FAIL")}
+        expect(failed == bad and expected in out,
+               f"{name}: expected {bad} to fail with {expected!r}, got {out}")
+
+    # the TOML reader
+    for text, value in (
+        ('a = "x\\n\\u00e9" # c\n', "x\n\u00e9"), ("a = 'C:\\x'", "C:\\x"),
+        ('a = """\nx "y" \\\n  z"""', 'x "y" z'), ("a = '''\nit's'''\n", "it's"),
+        ('a = "k"\nb = ["x", # c\n  "y",]\n[t]\na = 1\n[[u.v]]\na = true\n[[u.v]]\na = false\n', "k"),
+        ('a = "k"\r\nb = 2\r\n', "k"),
+    ):
+        try:
+            got = _parse_toml(text).get("a")
+        except ValueError as e:
+            got = e
+        expect(got == value, f"TOML {text!r}: expected {value!r}, got {got!r}")
+    for text in ('a = "x', 'a = x', 'a "x"', 'a = "x" y', 'a = "x"\na = "y"', 'a = "\\q"', 'a =',
+                 'a = ["x"', 'a = """x', '[t\na = 1', 'a = "x\ty\x01"', 'a = "\\U99999999"',
+                 'a = "\\ud800"', 'a = 1x', 'a = "x"\n[t]\n[t]'):
+        try:
+            expect(False, f"TOML {text!r} should be refused, got {_parse_toml(text)}")
+        except ValueError:
+            pass
+
+    # usage errors
+    for argv in (["--hosts", "pi"], ["--hosts", ""], ["--hosts"], ["--hosts", "claude", "--project", os.devnull]):
+        rc, out = run(hosts=None, extra=argv)
+        expect(rc == 2, f"{argv} should exit 2, got {rc}: {out}")
+    rc, out = run(hosts=None, git=False, extra=["--hosts", "claude"])
+    expect(rc == 2 and "name the project with --project" in out, f"no project found: {rc}: {out}")
+    rc, out = run(hosts=None, extra=["--hosts", "claude", "--project", "TMP/" + council])
+    expect(rc == 2 and "are the same" in out, f"council is the project: {rc}: {out}")
 
 
 if __name__ == "__main__":
