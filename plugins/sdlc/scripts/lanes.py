@@ -191,20 +191,28 @@ Truth table for close and sweep; the first matching row wins.
              it anyway`. finish checks before its commit step too, so nothing is merged. --force passes both; --discard does
              not. Not counted: untracked files (row 6 judges them), the command lines of this command's own parents, and
              an ignored file unchanged since open, lane_setup: or a fanout gate wrote it (tool_files, <git dir>/sdlc-tool-files.json)
+  moved      (T-1278, identity_block) sweep, close and finish, after row 5's branch test: the checkout is not the one its
+             record describes. Its registration, folder, repository, record (unchanged since it was read, its path: this
+             tree), symbolic HEAD (the lane branch, never detached) and tip must all match, or `kept <lane>: <reason>`,
+             exit 0 in sweep and 1 in close. --force and --discard do not pass it: they archive the branch, not that HEAD.
+             finish asks before its commit step. A tree that is gone is judged by the HEAD its registration still holds.
   The rest is sweep only, on a landed lane, and each prints `kept <lane>: <reason>`, exit 0 (T-1254, retire_block):
   stale      landed by content only, but a pull request of the branch merged another head, or the branch changes nothing
-  moved      the branch or its tree is off the checked tip          user files  an ignored file no commit, cache rule or copy in the primary checkout holds
-  active     a ticket of the record is not done or dropped          open pr     a pull request from the branch is open, or GitHub cannot say
+  user files  an ignored file no commit, cache rule or copy in the primary checkout holds
+  active     a ticket of the record is not done or dropped, or the lane holds a path claim, of any age (T-1278, path_claims; a
+             named close or finish releases the claims once the lane is gone, a sweep never does)
+  open pr    a pull request from the branch is open, or GitHub cannot say
   in use     also a process whose working directory is in the tree, a live .owner.json, a *.running marker
   primary    the primary checkout; manual: a tree with no lane record, or a runner tmp tree: listed, never touched
   Rows 1 to 5 and locked refuse even with --discard. In sweep a refusing row prints `kept <lane>: <outcome>` and the
   sweep goes on; its exit is 0 unless a close step failed. Sweep keeps any branch in lane_keep:, acts only on plugin
   lanes, deletes no branch that has no lane, and never touches the main worktree or the current checkout. A bare
   sweep is a dry run that prints `would close <lane> (<how>)`; --apply closes. It then runs the wtroot.py crash sweep
-  over <worktree root>/tmp (and the legacy tmp dirs) and the scratch dirs with lane_min_age_hours as the limit: `would remove
+  over <worktree root>/tmp (and the legacy tmp dirs) and this repo's own scratch dir with lane_min_age_hours as the limit: `would remove
   <path>` or `removed <path>` for a dead owner past the limit, `unmarked: <path>` for a folder with no owner marker
-  (never deleted; one line, `unmarked: <n> folders, first <path>` for several, and only for this repo's own tmp and scratch dirs,
-  never a folder under another repo's scratch dir; T-0764); a live or recent owner is kept silently.
+  (never deleted; one line, `unmarked: <n> folders, first <path>` for several, T-0764), `kept <path>: <why>` for a folder that
+  holds a foreign, locked, used or unsaved checkout (T-1278); a live or recent owner is kept silently, and another repo's
+  scratch dir is never read.
 
 Sweep (T-1254) removes the tree and keeps the branch: it checks every row again at --apply and once more right before
 `git worktree remove`, which runs without --force, so a file written in between makes git refuse and the lane stays (exit
@@ -216,15 +224,17 @@ its branch too, by the steps below.
 Close steps (rows 9, 10, pr merged, 12), in order, so a failure leaves a lane a rerun closes:
   1. Copy the tree's untracked and ignored .sdlc/ files (and the work_root: dir's untracked files when set), and the ignored
      .sdlc/runtime/tasks/ records (minus *.log, *.running, *.run.lock), to <git common dir>/sdlc-lane-archive/<lane>/; a
-     failed write stops the close here. Then check the tree once more (rows user files and in use; for sweep every row).
+     failed write stops the close here. Then, under the lanes.lock flock a path claim takes too, held until the tree is gone,
+     check the tree once more (rows moved, user files, in use and 6; for sweep every row).
   2. Write an annotated tag object (git mktag, never a ref under refs/tags) whose message holds the branch
      description `<ticket> <title>`, the reason (ancestor, pr merged, content in <into>, discarded), into, the tip
      sha and the UTC time; point refs/archive/<UTC date>/<branch> at it with update-ref and a zero old value. If that
      fails, retry once with the leaf <branch>.<sha7>; a second failure stops the close with the branch intact.
   3. Unless discarded, carry each local ticket's records dir into the main checkout's runtime records dir, keeping a
      file there at least as new (T-0566), and print `records: <path>`: after the last check, so a kept lane leaves nothing there (T-1262).
-  4. git worktree unlock <path> when the lane holds its own lock, then git worktree remove --force <path>; a missing
-     tree skips this step.
+  4. Take the tree's own HEAD.lock, so git moves its HEAD no more, and compare the checkout a last time (row moved; a stop
+     here drops the archive ref again, T-1278). Then git worktree unlock <path> when the lane holds its own lock, and git
+     worktree remove --force <path>; a missing tree skips this step.
   5. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read.
   6. Remove a host record; print `port <n> still listening (pid <p>)` when a listener holds
      the lane's port.
@@ -1047,6 +1057,68 @@ def unfinished(ctx, d, into):
     return None
 
 
+def identity_block(ctx, d, tip=None):
+    """(row, why) when the checkout at the lane's path is not the one its record describes, else None (T-1278): sweep's
+    preview, close and finish share it, and do_close asks again right before the removal, each time from git and the disk
+    rather than from d. The landed test reads the recorded branch, so it says nothing about a tree that is detached, on
+    another branch, moved, or another repository's. --force and --discard never pass it: what they archive is the branch."""
+    path, b = d['path'], d['branch']
+    tip = tip or out(ctx.top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}')
+    w = next((w for w in worktrees(ctx.top) if samepath(w['path'], path)), None)
+    if not os.path.lexists(path):  # only a registration can be left, and its HEAD may be the last hold on a commit
+        off = w and (w['branch'] != b or w['head'] != tip)
+        return ('moved', f'its tree is gone and its registration is at {(w["head"] or "-")[:12]}, not on branch {b}') if off else None
+    if w is None:
+        return 'moved', f'no worktree of this repository is registered at {path}'
+    common, top = (out(path, 'rev-parse', *a) for a in (('--git-common-dir',), ('--show-toplevel',)))
+    if not common or not samepath(os.path.join(path, common), ctx.common) or not top or not samepath(top, path):
+        return 'moved', f'{path} is not the checkout this repository registered there'
+    if d['record'] is not None:
+        rec = read_json(d['record_path'])
+        if rec != d['record']:  # RECORD-SAME
+            return 'moved', f'its lane record changed since it was read: {d["record_path"]}'
+        if rec.get('path') and not samepath(rec['path'], path):  # RECORD-PATH
+            return 'moved', f'its lane record names another path, {rec["path"]}; correct "path" in {d["record_path"]} if the tree was moved'
+    ref = out(path, 'symbolic-ref', '-q', 'HEAD')
+    head = out(path, 'rev-parse', '--verify', '-q', 'HEAD')
+    if ref != f'refs/heads/{b}':  # LIVE-HEAD
+        at = f'on {short_branch(ref)}' if ref else 'detached'
+        return 'moved', f'its HEAD is {at} at {(head or "-")[:12]}, not on branch {b}; keep that work on a branch, then git switch {b} there'
+    if not tip or head != tip or out(ctx.top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != tip:
+        return 'moved', f'branch {b} or its tree moved off the checked tip {(tip or "-")[:12]}'
+    if w['locked'] != d['locked']:
+        return 'locked', f'locked: {w["locked"] or "no reason"}' if w['locked'] is not None else 'its lock changed since it was read'
+    return None
+
+
+@contextlib.contextmanager
+def hold_head(path):
+    """Hold git's own HEAD.lock of the worktree at path, so no checkout, switch or commit moves its HEAD while the body
+    checks and removes it (T-1278). Yields None, or why it cannot be held: another git command is moving HEAD."""
+    gd = out(path, 'rev-parse', '--absolute-git-dir')
+    lock = Path(gd or path, 'HEAD.lock')
+    try:
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except OSError as e:
+        yield f'cannot hold its HEAD: {lock}: {e.strerror}'
+        return
+    try:
+        yield None
+    finally:
+        with contextlib.suppress(OSError):  # gone with the worktree when the removal succeeded
+            lock.unlink()
+
+
+def path_claims(ctx, path):
+    """Why the path claims of the lane at path keep an unattended sweep off it, or None (T-1278): a claim says someone
+    still works there, and only a named close or finish, or claim --release, may drop it."""
+    p = claims_file(ctx)
+    if p.exists() and read_json(p) is None:
+        return f'cannot read the path claims in {p}'
+    held = sorted(g for g, hs in read_claims(ctx).items() if any(samepath(h['path'], path) for h in hs))
+    return f'active path claim: {", ".join(held)}; lanes.py close or claim --release drops it' if held else None
+
+
 def tree_block(ctx, path, asked=False):
     """(row, why) when removing the tree would lose a file or pull it from under a process, else None: the checks sweep,
     close and finish share (T-1262). asked: a person or a run named this lane, so untracked files are not judged again
@@ -1066,12 +1138,10 @@ def tree_block(ctx, path, asked=False):
     return None
 
 
-def retire_block(ctx, d, tip, into, lanes):
+def retire_block(ctx, d, into, lanes):
     """(row, why) that keeps a landed lane in sweep, or None (T-1254). The preview runs it, --apply runs it again, and
-    do_close once more right before the removal, so the tree that goes is the tree that was checked."""
+    do_close once more right before the removal, each after identity_block, so the tree that goes is the tree that was checked."""
     path, b = d['path'], d['branch']
-    if out(ctx.top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != tip or out(path, 'rev-parse', 'HEAD') != tip:
-        return 'moved', f'branch {b} or its tree moved off the checked tip {tip[:12]}'
     lock = next((w['locked'] for w in worktrees(ctx.top) if samepath(w['path'], path)), None)
     if lock is not None:
         return 'locked', f'locked: {lock or "no reason"}'
@@ -1082,6 +1152,9 @@ def retire_block(ctx, d, tip, into, lanes):
     if held:
         return held
     why = unfinished(ctx, d, into)  # ACTIVE-CLAIM
+    if why:
+        return 'active', why
+    why = path_claims(ctx, path)  # PATH-CLAIM
     if why:
         return 'active', why
     pulls = gh_pulls(ctx.top, 'open', b)
@@ -1133,6 +1206,9 @@ def evaluate(ctx, d, lanes, mode, discard=False, into=None, fetch=True, pr=True)
     if not hb:
         return '5', f'cannot decide: branch {b} not found', 1, {}
     tip = out(top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}')
+    moved = identity_block(ctx, d, tip)  # IDENTITY
+    if moved:
+        return moved[0], f'kept {name}: {moved[1]}' if mode == 'close' else moved[1], 1, {}
     target = into or d['into'] or ctx.cfg['lane_into'] or ctx.main
     ref, note = resolve_into(ctx, target, fetch)
     if ref is None:
@@ -1173,7 +1249,7 @@ def evaluate(ctx, d, lanes, mode, discard=False, into=None, fetch=True, pr=True)
                 return 'stale', f'stale merge evidence: no merged pull request into {target} has the tip {tip[:12]}', 1, {}
             if not git(top, 'diff', '--quiet', out(top, 'merge-base', ref, tip) or tip, tip).returncode:
                 return 'stale', f'no merge evidence: the commits of {name} change no file and are not in {target}', 1, {}
-        blocked = retire_block(ctx, d, tip, target, lanes) if d['exists'] else None  # APPLY-RECHECK
+        blocked = retire_block(ctx, d, target, lanes) if d['exists'] else None  # APPLY-RECHECK
         if blocked:
             return blocked[0], blocked[1], 1, {}
     if how == 'ancestor':
@@ -1383,6 +1459,9 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
     top, name, b, sha, how, into = ctx.top, d['lane'], d['branch'], info['sha'], info['how'], info['into']
     pre = [info['note']] if info.get('note') else []
 
+    def kept(row, why, rc=1):
+        return result(rc, '\n'.join(pre + [f'kept {name}: {why}']), lane=name, path=d['path'], branch=b, row=row, kept=True)
+
     def held():
         block = tree_block(ctx, d['path'], asked=True) if retire is None and d['exists'] and force is not True else None  # CLOSE-CHECK
         if not block or block[0] == force:
@@ -1405,35 +1484,49 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
         if e:
             return result(1, '\n'.join(pre + [f'cannot archive the .sdlc files of {name}: {e}; lane not closed']),
                           lane=name, path=d['path'], branch=b)
-        if retire is not None:
-            blocked = retire_block(ctx, d, sha, into, retire['lanes'])  # LAST-CHECK
+    with flock(ctx.root / 'lanes.lock'):  # T-1278: no path claim lands between the last check and the removal
+        moved = identity_block(ctx, d, sha)  # CLOSE-IDENTITY
+        if moved:
+            return kept(*moved, rc=0 if retire is not None else 1)
+        if d['exists'] and retire is not None:
+            blocked = retire_block(ctx, d, into, retire['lanes'])  # LAST-CHECK
             if blocked:
-                return result(0, '\n'.join(pre + [f'kept {name}: {blocked[1]}']), lane=name, path=d['path'], branch=b, row=blocked[0], kept=True)
-        stop = held()  # CLOSE-LAST
-        if stop:
-            return stop
-    if retire is None:
-        ref, e = write_archive(ctx, b, sha, desc, reason, into)
-        if e:
-            return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
-    if d['exists']:
-        if how != 'discarded':  # a discarded lane's verdict must not close the ticket in main
-            try:
-                carried = carry_lane_records(ctx, d)  # CARRY-LAST (T-1262: nothing reaches the primary checkout before the last check)
-            except OSError as e:
-                kept_ref = f'archive ref {ref} kept, ' if ref else ''
-                return result(1, '\n'.join(pre + [f'cannot carry the records of {name} into the main checkout: {e}; '
-                                                  f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
-        if retire is not None:
-            r = git(top, 'worktree', 'remove', d['path'])  # NO-FORCE
-        else:
-            if d['locked'] is not None:  # only the lane's own lock gets here (evaluate); a locked tree needs a second --force
-                git(top, 'worktree', 'unlock', d['path'])
-            r = git(top, 'worktree', 'remove', '--force', d['path'])
-        if r.returncode:
-            return result(1, '\n'.join(pre + [f'cannot remove {d["path"]}: {err(r)}']), lane=name, path=d['path'], branch=b)
-    elif any(samepath(w['path'], d['path']) for w in ctx.wts):  # a registered tree that is gone: drop its entry alone
-        git(top, 'worktree', 'remove', d['path'])
+                return kept(*blocked, rc=0)
+        elif d['exists']:
+            stop = held()  # CLOSE-LAST
+            if stop:
+                return stop
+            dirty, e = first_dirty(d['path']) if how != 'discarded' else (None, None)  # CLOSE-DIRTY
+            if e or dirty:
+                return kept('6', f'cannot decide: {e}' if e else f'uncommitted changes in {name}: {dirty}')
+        if retire is None:
+            ref, e = write_archive(ctx, b, sha, desc, reason, into)
+            if e:
+                return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
+        if d['exists']:
+            if how != 'discarded':  # a discarded lane's verdict must not close the ticket in main
+                try:
+                    carried = carry_lane_records(ctx, d)  # CARRY-LAST (T-1262: nothing reaches the primary checkout before the last check)
+                except OSError as e:
+                    kept_ref = f'archive ref {ref} kept, ' if ref else ''
+                    return result(1, '\n'.join(pre + [f'cannot carry the records of {name} into the main checkout: {e}; '
+                                                      f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
+            with hold_head(d['path']) as busy:
+                moved = ('in use', busy) if busy else identity_block(ctx, d, sha)  # HEAD-HELD
+                if moved:
+                    if ref:
+                        git(top, 'update-ref', '-d', ref)  # nothing was closed, so nothing is archived
+                    return kept(*moved, rc=0 if retire is not None else 1)
+                if retire is not None:
+                    r = git(top, 'worktree', 'remove', d['path'])  # NO-FORCE
+                else:
+                    if d['locked'] is not None:  # only the lane's own lock gets here (evaluate); a locked tree needs a second --force
+                        git(top, 'worktree', 'unlock', d['path'])
+                    r = git(top, 'worktree', 'remove', '--force', d['path'])
+            if r.returncode:
+                return result(1, '\n'.join(pre + [f'cannot remove {d["path"]}: {err(r)}']), lane=name, path=d['path'], branch=b)
+        elif any(samepath(w['path'], d['path']) for w in ctx.wts):  # a registered tree that is gone: drop its entry alone
+            git(top, 'worktree', 'remove', d['path'])
     branch_line = []
     if retire is not None:
         ref, line = None, f'branch kept: {b} at {sha[:12]} (--delete-branches deletes it)'
@@ -1449,7 +1542,8 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
     if d['owner'] == 'host' and d['record_path']:
         with contextlib.suppress(OSError):
             os.unlink(d['record_path'])
-    released = drop_claims(ctx, d['path'])  # T-0874: a closed lane's path claims go with it
+    # T-0874: a closed lane's path claims go with it; a sweep has no say over a claim, and takes no lane that holds one (T-1278)
+    released = drop_claims(ctx, d['path']) if retire is None else []
     cleared, done = clear_integration_record(ctx, d, into, owner)
     # T-0713: a ticket the integration tree cleared stays byte-identical in main (merging into brings the clear); any
     # other clear in main is committed there when into is another branch, so a land never leaves main dirty
@@ -1649,14 +1743,13 @@ def sweep(apply=False, cwd='.', branches=False):
             lanes = discover(ctx)
     # T-0550: the crash sweep of run folders (<root>/tmp, the scratch dir): a dead owner past lane_min_age_hours goes,
     # a live or recent one stays, an unmarked one is reported and never deleted
-    # T-0764: an unmarked folder under another repo's scratch dir is that repo's to name; this repo's get one line
+    # T-1278: only this repo's own dirs are read, so another repo's folders are neither named nor removed; unmarked ones get one line
     unmarked = []
     for v, p in wtroot.sweep(ctx.top, hours=ctx.cfg['lane_min_age_hours'], apply=apply):
         if v in ('live', 'recent'):
             continue
         if v == 'unmarked':
-            if wtroot.mine(p, ctx.top):  # SWEEP-MINE
-                unmarked.append(p)
+            unmarked.append(p)
             continue
         res.append(result(1 if v == 'failed' else 0, wtroot.lines([(v, p)])[0], path=p, row='run folder'))
         rc = 1 if v == 'failed' else rc
@@ -1987,6 +2080,9 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     if stray:
         return stop('scope', f'host-loaded root files the {tid} handoff does not name: {", ".join(stray)}; remove them '
                     'from the lane, or name each in the handoff; nothing committed or merged')
+    moved = identity_block(ctx, d)  # FINISH-IDENTITY
+    if moved:  # T-1278: a commit made here would not be on the lane's branch
+        return stop('lane', f'{moved[1]}; nothing committed or merged')
     held = None if force else tree_block(ctx, str(tree), asked=True)  # FINISH-CHECK
     if held:  # T-1262: the lane step would stop on it after the merge
         return stop('lane', f'{held[1]}; nothing committed or merged (--force removes it with the lane)')
@@ -2168,6 +2264,9 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
         return stop('scope', f'host-loaded root files with no ticket handoff to name them: {", ".join(stray)}; remove them '
                     'from the lane, or land them on purpose with --allow-root; nothing committed or merged')
 
+    moved = identity_block(ctx, d)  # FINISH-IDENTITY-NT
+    if moved:  # T-1278: a commit made here would not be on the lane's branch
+        return stop('lane', f'{moved[1]}; nothing committed or merged')
     held = None if force else tree_block(ctx, str(tree), asked=True)  # FINISH-CHECK-NT
     if held:  # T-1262: the lane step would stop on it after the merge
         return stop('lane', f'{held[1]}; nothing committed or merged (--force removes it with the lane)')
@@ -6479,6 +6578,118 @@ def case_retire_branch(script, base):
     return fails
 
 
+def case_live_checkout(script, base):
+    """T-1278: the landed test reads the recorded branch, so sweep, close and finish read the checkout too. A detached
+    tree (with a commit of its own or at the merged tip), a switched branch, a record naming another path and a path claim
+    keep the tree, its refs, record and claim; the clean lane goes once and keeps its branch; a named close drops the claim."""
+    names = ('unique', 'same', 'switched', 'elsewhere', 'claimed', 'clean')
+    t, ls = retire_fixture(script, base, 'live', names)
+    fails, env = [], as_agent()
+    for n in names:
+        t.merge(ls[n][2])
+    tree = {n: ls[n][1] for n in names}
+    for n in ('unique', 'same'):
+        t.g('checkout', '-q', '--detach', cwd=tree[n])
+    t.commit('only here', {'unique2.txt': 'u\n'}, cwd=tree['unique'])
+    sha = t.g('rev-parse', 'HEAD', cwd=tree['unique'])
+    t.g('switch', '-q', '-c', 'other', cwd=tree['switched'])
+    rec = tree['elsewhere'] / RECORD
+    rec.write_text(json.dumps(dict(read_json(rec), path=str(t.dir / 'other-tree'))))
+    t.lanes('claim', ls['claimed'][0], 'README', env=env)
+    want = dict(unique=f'its HEAD is detached at {sha[:12]}, not on branch {ls["unique"][2]}', same='its HEAD is detached at ',
+                switched='its HEAD is on other at ', elsewhere=f'its lane record names another path, {t.dir / "other-tree"}',
+                claimed='active path claim: README')
+    refs = t.g('for-each-ref')
+    o = fixed(t, fails, 'live preview', 'sweep', want=0, tell=f'would close {ls["clean"][0]} (ancestor)', env=env)
+    rc, o2 = t.lanes('sweep', '--apply', env=env)
+    for n, why in want.items():
+        if not all(f'kept {ls[n][0]}: {why}' in x for x in (o, o2)) or not (tree[n] / RECORD).is_file():
+            fails.append(f'live {n}: want its tree kept in the preview and the apply with {why!r}: {o2}')
+    if rc or tree['clean'].exists() or f'closed {ls["clean"][0]} (ancestor)' not in o2 or t.g('for-each-ref') != refs \
+            or str(tree['clean']) in t.g('worktree', 'list'):
+        fails.append(f'live clean: want only its tree and registration gone and every ref kept, got {rc}: {o2}')
+    fixed(t, fails, 'live again', 'sweep', '--apply', want=0, env=env)
+    for n in ('unique', 'same', 'switched', 'elsewhere'):
+        for args in (('--dry-run',), (), ('--discard', '--force')) if n == 'unique' else ((),):
+            fixed(t, fails, f'live close {n} {args}', 'close', ls[n][0], *args, want=1, tell=f'kept {ls[n][0]}: {want[n]}', env=env)
+    if fails:
+        return fails
+    goes(t, fails, 'live close claimed', 'close', ls['claimed'][0], tell=f'released {ls["claimed"][0]} README', env=env)
+    if 'README' in t.lanes('owners', env=env)[1]:
+        fails.append('live close claimed: the claim outlived the named close')
+    return fails
+
+
+def case_live_race(script, base):
+    """T-1278: what changes after the inspection stops sweep --apply and close at the last check: a detach, a rewritten
+    record, a claim (sweep) and an edit (close) during the copy leave no archive ref and no carried record, and a detach
+    right before git removes the tree leaves the tree. Once the removal has begun, git itself refuses the detach."""
+    fails = []
+    for how in ('sweep', 'close'):
+        names = ('copied', 'record', 'typed', 'last', 'removing')
+        t, ls = retire_fixture(script, base, f'liverace{how}', names)
+        for n in names:
+            t.merge(ls[n][2])
+        tree, key = {n: ls[n][1] for n in names}, '.sdlc/runtime/tasks/0001-t'
+        t.write({'.sdlc/0001-t/handoff.md': (t.top / '.sdlc/0001-t/handoff.md').read_text(), f'{key}/verifier-L2.md': 'lane\n'}, cwd=tree['copied'])
+        mod, tried = load_script(script), []
+        real_copy, real_carry, real_git = mod.copy_sdlc, mod.carry_lane_records, mod.git
+
+        def copy(path, dest):
+            if samepath(path, tree['copied']):
+                t.g('checkout', '-q', '--detach', cwd=path)
+            elif samepath(path, tree['record']):
+                Path(path, RECORD).write_text(json.dumps(dict(read_json(Path(path, RECORD)), owner='codex:s9')))
+            elif samepath(path, tree['typed']) and how == 'sweep':
+                mod.claim_paths(ls['typed'][0], ['README'], cwd=str(t.top))
+            elif samepath(path, tree['typed']):
+                t.write({'keep.txt': 'edited\n'}, path)
+            return real_copy(path, dest)
+
+        def carry(ctx, d):
+            if samepath(d['path'], tree['last']):
+                t.g('checkout', '-q', '--detach', cwd=d['path'])
+            return real_carry(ctx, d)
+
+        def git_(cwd, *a, **kw):
+            if a[:2] == ('worktree', 'remove') and a[-1] == str(tree['removing']):
+                tried.append(real_git(tree['removing'], 'checkout', '-q', '--detach').returncode)
+            return real_git(cwd, *a, **kw)
+        mod.copy_sdlc, mod.carry_lane_records, mod.git = copy, carry, git_
+        refs = t.g('for-each-ref')
+        res = mod.sweep(apply=True, cwd=str(t.top))[0] if how == 'sweep' else [mod.close_lane(ls[n][0], cwd=str(t.top)) for n in names[:4]]
+        said = '\n'.join(x['message'] for x in res)
+        want = dict(copied='its HEAD is detached at', record='its lane record changed', last='its HEAD is detached at',
+                    typed='active path claim: README' if how == 'sweep' else f'uncommitted changes in {ls["typed"][0]}: keep.txt')
+        for n, why in want.items():
+            if f'kept {ls[n][0]}: {why}' not in said or not (tree[n] / RECORD).is_file():
+                fails.append(f'live race {how} {n}: want the tree kept with {why!r}: {said}')
+        if t.g('for-each-ref') != refs or (t.top / key / 'verifier-L2.md').exists():
+            fails.append(f'live race {how}: a stopped removal changed a ref or carried a record: {said}')
+        if how == 'close':
+            said = mod.close_lane(ls['removing'][0], cwd=str(t.top))['message']
+        if tried in ([], [0]) or tree['removing'].exists() or f'closed {ls["removing"][0]}' not in said:
+            fails.append(f'live race {how} removing: want the detach refused and the lane closed, got {tried}: {said}')
+        if list((t.top / '.git' / 'worktrees').glob('*/HEAD.lock')):
+            fails.append(f'live race {how}: a HEAD.lock was left behind')
+    return fails
+
+
+def case_live_finish(script, base):
+    """T-1278: finish, with a ticket or without, stops on a detached lane tree before its commit step, --force too."""
+    t, leaf, tree, b = finish_fixture(script, base, 'live-finish')
+    live = t.open('live', None, '--kind', 'integration')
+    t.work(live[1], {'live.txt': 'live\n'})
+    fails = []
+    for label, name, where, args in (('no-ticket', live[0], live[1], ('--no-ticket',)), ('ticketed', leaf, tree, ())):
+        t.g('checkout', '-q', '--detach', cwd=where)
+        for force in ((), ('--force',)):
+            o = fixed(t, fails, f'live finish {label} {force}', 'finish', name, *args, *force, want=1, tell='its HEAD is detached at', env=FIN_ENV)
+            if 'nothing committed or merged' not in o:
+                fails.append(f'live finish {label} {force}: want the stop before the commit step: {o}')
+    return fails
+
+
 def goes(t, fails, label, *a, tell, env):
     rc, o = t.lanes(*a, env=env)
     if rc or tell not in o:
@@ -6613,6 +6824,26 @@ MUTANTS = (
      'finish check ticketed: a ref', 'without the early check a ticketed finish merges before it stops (T-1262)'),
     ('FINISH-CHECK-NT', 'held = None if force else tree_block(ctx, str(tree), asked=True)' + '  # FINISH-CHECK-NT', 'held = None', case_finish_check,
      'finish check no-ticket: a ref', 'without the early check finish --no-ticket merges before it stops (T-1262)'),
+    ('IDENTITY', 'moved = identity_block(ctx, d, tip)' + '  # IDENTITY', 'moved = None  # IDENTITY', case_live_checkout, 'live close unique',
+     'without the check the preview of a close passes a detached tree (T-1278)'),
+    ('LIVE-HEAD', "if ref != f'refs/heads/{b}':" + '  # LIVE-HEAD', 'if False:  # LIVE-HEAD', case_live_checkout, 'live same',
+     'without the symbolic HEAD test sweep takes a tree detached at the merged tip (T-1278)'),
+    ('RECORD-PATH', "if rec.get('path') and not samepath(rec['path'], path):" + '  # RECORD-PATH', 'if False:  # RECORD-PATH', case_live_checkout,
+     'live elsewhere', 'without the path test sweep takes a tree whose record belongs to another (T-1278)'),
+    ('PATH-CLAIM', 'why = path_claims(ctx, path)' + '  # PATH-CLAIM', 'why = None  # PATH-CLAIM', case_live_checkout, 'live claimed',
+     'without the claim test sweep takes a lane that holds a path claim (T-1278)'),
+    ('CLOSE-IDENTITY', 'moved = identity_block(ctx, d, sha)' + '  # CLOSE-IDENTITY', 'moved = None  # CLOSE-IDENTITY', case_live_race,
+     'a stopped removal changed a ref or carried', 'without the recheck a close has carried the records before it stops (T-1278)'),
+    ('RECORD-SAME', "if rec != d['record']:" + '  # RECORD-SAME', 'if False:  # RECORD-SAME', case_live_race, 'live race sweep record',
+     'without the comparison sweep takes a lane another owner took over (T-1278)'),
+    ('CLOSE-DIRTY', "first_dirty(d['path']) if how != 'discarded' else (None, None)" + '  # CLOSE-DIRTY', '(None, None)  # CLOSE-DIRTY', case_live_race,
+     'live race close typed', 'without the recheck close deletes an edit made since the inspection (T-1278)'),
+    ('HEAD-HELD', "moved = ('in use', busy) if busy else identity_block(ctx, d, sha)" + '  # HEAD-HELD', 'moved = None  # HEAD-HELD', case_live_race,
+     'live race close last', 'without the last look a detach right before the removal loses the tree (T-1278)'),
+    ('FINISH-IDENTITY', 'moved = identity_block(ctx, d)' + '  # FINISH-IDENTITY\n', 'moved = None\n', case_live_finish, 'live finish ticketed',
+     'without the check a ticketed finish commits off the branch (T-1278)'),
+    ('FINISH-IDENTITY-NT', 'moved = identity_block(ctx, d)' + '  # FINISH-IDENTITY-NT', 'moved = None', case_live_finish, 'live finish no-ticket',
+     'without the check finish --no-ticket commits off the branch (T-1278)'),
     ('HOST-OWNED', 'host = host_of(d0)' + '  # HOST-OWNED', 'host = None  # HOST-OWNED', case_host_owned,
      'host-owned tree listed', 'without the host-owned test sweep lists a Codex or agent-x tree'),
     ('HOST-STAY', 'if host:' + '  # HOST-STAY', 'if False:  # HOST-STAY', case_onboard_codex, 'codex app-owned',
@@ -6642,7 +6873,7 @@ MUTANTS = (
      'apply ignored', 'without the ignored-file test the removal deletes my.env (T-1254)'),
     ('CWD-USER', 'pid = in_use(path, ancestors() if asked else ()) or ' + 'cwd_user(path)' + '  # CWD-USER', 'pid = in_use(path)  # CWD-USER', case_retire_apply, 'apply shell',
      'without the cwd test sweep takes a tree a process sits in (T-1254)'),
-    ('LAST-CHECK', "blocked = retire_block(ctx, d, sha, into, retire['lanes'])" + '  # LAST-CHECK', 'blocked = None  # LAST-CHECK', case_retire_race,
+    ('LAST-CHECK', "blocked = retire_block(ctx, d, into, retire['lanes'])" + '  # LAST-CHECK', 'blocked = None  # LAST-CHECK', case_retire_race,
      'race inside the apply', 'without the last check a file written during the apply is lost (T-1254)'),
     ('NO-FORCE', "r = git(top, 'worktree', 'remove', d['path'])" + '  # NO-FORCE', "r = git(top, 'worktree', 'remove', '--force', d['path'])  # NO-FORCE",
      case_retire_race, 'race refused removal', 'a forced removal takes a file written after the last check (T-1254)'),
@@ -6677,8 +6908,6 @@ MUTANTS = (
      'without the ancestor test a removed host tree with unmerged work no longer holds the integration tree open'),
     ('LIVE-OPEN', "if kind == 'live':" + '  # LIVE-OPEN', 'if False:  # LIVE-OPEN', case_live_lane, 'open live:',
      'without the live branch of open_lane a live lane does not open'),
-    ('SWEEP-MINE', 'if wtroot.mine(p, ctx.top):' + '  # SWEEP-MINE', 'if True:  # SWEEP-MINE', case_sweep_other_repo,
-     'sweep other repo', "without the own-repo test the sweep names another repo's unmarked folders"),
     ('MARKER-STAGED', "hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))" + '  # MARKER-STAGED',
      'hit = None  # MARKER-STAGED', case_finish_markers, 'staged marker committed',
      'without the staged marker guard finish --no-ticket commits a conflict marker in the lane'),
@@ -7594,6 +7823,14 @@ def run_selftest(script, src, base, cases):
         need('close check', case_close_check(script, base),
              'close stops on an ignored file and on a process in the tree, dry run and --discard too, with no archive ref; --force '
              'closes; tooling files and the calling shell never stop it (T-1262)')
+        need('live checkout', case_live_checkout(script, base),
+             'a detached tree, with a commit of its own or at the merged tip, a switched branch, a record of another path and a path '
+             'claim keep tree, refs and record; the clean lane goes once, its branch kept; a named close drops the claim (T-1278)')
+        need('live race', case_live_race(script, base),
+             'a detach, a new record, a claim or an edit after the inspection stops the removal with nothing archived or carried; '
+             'so does a detach right before it, and git refuses one during it (T-1278)')
+        need('live finish', case_live_finish(script, base),
+             'finish and finish --no-ticket stop on a detached tree before the commit step, --force too (T-1278)')
         need('close carry', case_close_carry(script, base),
              'a close stopped by its last check carried no record and left no archive ref (T-1262)')
         need('finish check', case_finish_check(script, base),
