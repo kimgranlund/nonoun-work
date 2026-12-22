@@ -11,12 +11,16 @@ const geometry = [
   ...['top-left', 'top-right', 'bottom-left', 'bottom-right'].map(corner => 'border-' + corner + '-radius'),
 ];
 
+const keys = ['selector', 'state', 'match', 'within', 'styles', 'allow', 'token', 'code'];
+
 // Supply trusted, self-contained markup and CSS, in production order. Each observation starts fresh.
 export async function probeHost(page, { css, html, checks }) {
   assert(typeof css === 'string' && html && Array.isArray(checks) && checks.length, 'Missing host fixture');
   const findings = [];
   for (const check of checks) {
     const { selector, state = 'rest', match, within, styles = {}, allow = [], token } = check;
+    const unknown = Object.keys(check).filter(key => !keys.includes(key));
+    assert(!unknown.length, 'Unknown check option ' + unknown);
     assert(['rest', 'hover', 'focus', 'focus-hover', 'disabled-hover'].includes(state), 'Unknown state');
     assert(Object.keys(styles).length || match || within || token, 'Empty host check');
     assert(allow.every(key => match && geometry.includes(key)), 'Unknown geometry exception');
@@ -56,7 +60,10 @@ export async function probeHost(page, { css, html, checks }) {
         const refStyle = getComputedStyle(other);
         for (const key of geometry) {
           if (allow.includes(key)) continue;
-          if (key === 'width' || key === 'height') compare('host-geometry', key, reference[key], box[key]);
+          if (key === 'width' || key === 'height') {
+            // Equal grid tracks can differ by a fraction of a pixel.
+            if (Math.abs(reference[key] - box[key]) > 0.5) compare('host-geometry', key, reference[key], box[key]);
+          }
           else compare('host-geometry', key, refStyle.getPropertyValue(key), read(key));
         }
       }
@@ -120,7 +127,7 @@ async function selfTest(page) {
     <aside><ui-button class="stretch" id="outside">Save</ui-button></aside>`;
   const host = `
     @layer base { ui-button { padding: 0; background: transparent; } }
-    @layer utilities { aside .stretch { width: 101px; } }
+    @layer utilities { aside .stretch { width: 101px; padding-inline: 5px; } }
     main {
       --button-face: #123;
       --button-face-hover: #345;
@@ -156,7 +163,7 @@ async function selfTest(page) {
     outer: { selector: '#outer', styles: { [face]: lit, color: 'rgb(255, 238, 221)' } },
     inner: { selector: '#inner', styles: { [face]: base, color: 'rgb(68, 85, 102)' }, code: 'host-leak' },
     reverse: { selector: '#reverse', styles: { [face]: lit, color: 'rgb(255, 238, 221)' } },
-    outside: { selector: '#outside', styles: { width: '101px' } },
+    outside: { selector: '#outside', styles: { width: '101px', 'padding-left': '5px' } },
     narrow: { selector: '#panel .row', styles: { 'flex-direction': 'column' }, within: '#panel' },
     wide: { selector: '#wide .row', styles: { 'flex-direction': 'row' }, within: '#wide' },
   };
@@ -171,6 +178,7 @@ async function selfTest(page) {
     ['border on every button', host + 'ui-button { border: 1px solid }', cases.rest, 'host-style', 'border-top-width'],
     ['font size on every button', host + 'ui-button { font-size: 20px }', cases.rest, 'host-style', 'font-size'],
     ['utility collision', host.replace('aside .stretch', '.stretch'), cases.rest, 'host-geometry', 'width'],
+    ['utility below the recipe', host.replace('@layer utilities', '@layer base'), cases.outside, 'host-style', 'padding-left'],
     ['material leak', host.replace(' to ([data-material="flat"])', ''), cases.inner, 'host-leak', face],
     ['inherited ink', host.replace('--button-ink: #456;', ''), cases.inner, 'host-leak', 'color'],
     ['viewport query', host.replace('@container', '@media'), cases.narrow, 'host-style', 'flex-direction'],
@@ -180,6 +188,12 @@ async function selfTest(page) {
     ['hover hides focus', host + '#save:hover { outline: none }', cases.both, 'host-style', 'outline-style'],
     ['disabled hover', host + '#off:hover { background: #345 }', cases.off, 'host-style', face],
     ['extra variant padding', host + '#large { padding-left: 77px }', cases.large, 'host-geometry', 'padding-left'],
+    ['extra variant font size', host + '#large { font-size: 20px }', cases.large, 'host-geometry', 'font-size'],
+    ['extra variant border', host + '#large { border-left: 3px solid }', cases.large, 'host-geometry', 'border-left-width'],
+    ['invisible control', host + '#save { opacity: 0 }', cases.rest, 'host-state', 'rendered'],
+    ['enabled control in a disabled check', host, { ...save, state: 'disabled-hover' }, 'host-state', 'disabled'],
+    ['clipped label', host + '#save { width: 40px; overflow: hidden }', cases.rest, 'host-overflow', 'content scroll excess'],
+    ['outside the panel', host + '#save { position: relative; left: -30px }', cases.rest, 'host-overflow', 'outside panel (px)'],
     ['Tab misses target', host + '#save { visibility: hidden }', cases.focus, 'host-state', ':focus-visible'],
     ['equal literal', host + '#save { background: #123 }', cases.rest, 'host-token', face],
   ];
@@ -189,7 +203,27 @@ async function selfTest(page) {
     if (label === 'viewport query') assert(errors.some(item => item.code === 'host-overflow'), 'Narrow panel still fit');
     if (label === 'equal literal') assert.deepEqual(errors.map(item => item.code), ['host-token']);
   }
-  console.log(`ok: ${checks.length} host checks and ${faults.length} broken controls in Chromium`);
+  // A mistake in the check itself is refused. It must never read as a pass.
+  const token = { owner: 'main', name: '--button-face', value: 'rgb(9, 17, 23)', property: face };
+  const refused = [
+    [{ selector: '#save', within: '#panel', style: { [face]: base } }, /Unknown check option style/],
+    [{ ...save, state: 'pressed' }, /Unknown state/],
+    [{ selector: '#save' }, /Empty host check/],
+    [{ ...save, allow: ['margin'] }, /Unknown geometry exception/],
+    [{ ...save, selector: 'ui-button' }, /Expected one host target/],
+    [{ ...save, match: '#save' }, /Expected one distinct element/],
+    [{ ...save, match: 'ui-button' }, /Expected one distinct element/],
+    [{ ...save, within: '#wide' }, /Wrong container/],
+    [{ ...save, token: { ...token, owner: '#wide' } }, /Invalid token or owner/],
+    [{ ...save, token: { ...token, value: base } }, /Choose a distinct computed sentinel/],
+  ];
+  for (const [check, message] of refused) await assert.rejects(run(host, [check]), message);
+  await assert.rejects(run(host, []), /Missing host fixture/);
+  const thirds = '.grid { display: grid; grid-template-columns: repeat(3, 1fr); width: 1000px }';
+  const grid = '<div class="grid"><ui-button id="a">A</ui-button><ui-button id="b">A</ui-button><ui-button id="c">A</ui-button></div>';
+  for (const selector of ['#b', '#c'])
+    assert.deepEqual(await probeHost(page, { css: kit + thirds, html: grid, checks: [{ selector, match: '#a' }] }), []);
+  console.log(`ok: ${checks.length} host checks and ${faults.length} broken controls in Chromium, ${refused.length + 1} bad fixtures refused`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

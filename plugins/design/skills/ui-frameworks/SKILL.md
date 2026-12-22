@@ -87,6 +87,6 @@ Run from the kit's parent folder (this folder, or a project that copied `scripts
 - `kit/styles/`: `reset.css`, `tokens.css`, `icons.css`, `kit.css`, `kit.config.json`.
 - `docs/specs/`: vocabulary, state matrix, foundation, CSS contract, manifest, component sheet, icons, patterns (the rules of every component, J1 onwards), targets. `docs/decisions.md`: why.
 - `examples/component-sheet.mjs`: an optional guide and sheet over one shared composition.
-- `references/`: `manifest.schema.json`, `states.json`, `terms.json`.
+- `references/`: `manifest.schema.json`, `states.json`, `terms.json`, `hosts.md`.
 
 Browser floor: Chrome 129, Firefox 147, Safari 26.4.
