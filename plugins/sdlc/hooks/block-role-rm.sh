@@ -26,7 +26,7 @@
 # them are. With one the command gets no explicit allow, since the target may be any file, and an rm whose target is
 # missing or holds a substitution is denied.
 # Text stays text: single quotes, double quotes without a substitution, comments, arguments.
-# A command the hook cannot read (an unclosed quote, backtick or "$( ) is denied when it holds rm, unlink or rmdir
+# A command the hook cannot read (an unclosed quote, backtick or "$(, or over 8 heredocs that run inside one another) is denied when it holds rm, unlink or rmdir
 # where a command could start, and passes without one. Fails open when python3 is missing.
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
@@ -66,6 +66,7 @@ WRAP = {'sudo', 'command', 'env', 'nohup', 'exec', 'time', 'nice'}
 KEYWORD = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'coproc', '!', '{'}
 RM = {'rm', 'unlink', 'rmdir'}
 heredocs, subs, rows, unread = [], [], {}, []
+DEEPEST, depth = 8, 0  # heredocs that run inside one another
 
 
 class Unclosed(ValueError):
@@ -303,7 +304,11 @@ def substitutions(body):
 
 def splice(code, out):
     """Append code that a heredoc body runs. Code that cannot be read is left out, so it cannot open the rest."""
+    global depth
+    if depth == DEEPEST:  # each level reads the rest of the body again
+        raise RecursionError
     part = []
+    depth += 1
     try:
         scan(code, 0, False, part)
         part = ''.join(part)
@@ -311,6 +316,8 @@ def splice(code, out):
     except ValueError:
         unread.append(may_run(code))
         return
+    finally:
+        depth -= 1
     out.append(part + ' ; ')
 
 

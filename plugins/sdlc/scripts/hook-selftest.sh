@@ -1288,6 +1288,8 @@ cases = [  # hook, role, tail, wanted exit
     ("block-role-rm.sh", "verifier", "<<a\n" * 5000 + "rm /etc/x", 2),
     ("block-role-rm.sh", "verifier", "<<E\n" * 2500 + "\n" * 10400 + "\tE\n" + "rm /etc/x", 2),
     ("block-role-rm.sh", "verifier", "<<E " * 2500 + "a " * 2500 + "\n" + "E\n" * 2500 + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "".join(f"sh<<a{k}\n" for k in range(100)) + "\n" * 18000
+     + "".join(f"a{k}\n" for k in reversed(range(100))) + "rm /etc/x", 2),
     ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
     ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
