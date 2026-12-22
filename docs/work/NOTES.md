@@ -1820,3 +1820,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: .sdlc/runtime/tasks/1264-project-council-both-hosts/1264-solo-L2.md:3 note: the report says nothing is committed, but the build is commits `785ad7a6f` and `9f2e3e4b2`.
 - decide: plugins/brand-design/scripts/roster_check.py:537 note: removing this raise stays green, but it is equivalent: line 540 refuses every input it catches, and only the message differs.
 - decide: plugins/brand-design/scripts/roster_check.py:594 note: this raise is redundant, `_load` reports the same "does not exist", so removing it stays green without changing the verdict.
+
+## T-1262: sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (2026-12-21)
+
+- fix-now: docs/references/sdlc-internals.md:13 still says `reap-tmp-worktrees.sh` removes each dead-owner prefix "with its registered worktrees, then prunes"; the script no longer prunes.
+- decide: plugins/sdlc/skills/bench/SKILL.md:32 still tells the reader to run a global `git worktree prune` in its cleanup step, against the Goal's "no cleanup step" wording; it is not one of the scripts the Expected lines name.
+- decide: plugins/sdlc/scripts/lanes.py `ignored_files` walks every file under a top-level ignored `node_modules/` (only subfolder names are filtered), so `tool_files` can stamp a whole install into `sdlc-tool-files.json` at open and at each gate (from reading the code, not measured).
+- note: plugins/sdlc/scripts/lanes.py `tree_block` now stops `finish` when a shell or agent has its working directory in the lane, so a session sitting in its own lane needs `--force` or must leave it (the builder reports the same).
+- note: the process stop for `finish` was not observed on its own; it calls the same `tree_block` that the close case exercised with a live process.
+- note: the worktree guard hook allowed only `nonoun-work.worktrees/tmp`, not the `.wt/tmp/1262-verifier-L2` prefix the brief names, so the base copy was made with `git archive` in the scratch dir.

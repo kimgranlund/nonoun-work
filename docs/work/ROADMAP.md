@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1262 | [1262-lane-close-shares-sweep-checks](https://github.com/kimgranlund/nonoun-work/issues/618) | sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes | bug | L2 | P2 | T-1254 | 🟡 claimed |
 | T-1265 | [1265-link-check-managed-roles](https://github.com/kimgranlund/nonoun-work/issues/627) | context-system: the link check reports false stale paths after SDLC's Codex roles are installed | bug | L2 | P2 | none | 🟡 claimed |
 | T-1266 | [1266-guide-search-and-state-links](https://github.com/kimgranlund/nonoun-work/issues/628) | ui-design-system: find a control by its visible words, and link to one exact example state | feature | L2 | P2 | none | 🟡 claimed |
 | T-1267 | [1267-matched-control-check](https://github.com/kimgranlund/nonoun-work/issues/629) | ui-design-system: prove it is the same control before comparing the guide with the product | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1267-t1267) |
@@ -17,7 +16,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1273 | [1273-council-wrapper-contract](https://github.com/kimgranlund/nonoun-work/issues/637) | brand-design: find a copied council collector that rejects the judge's abstention | bug | L2 | P2 | none | 🟡 claimed |
 | T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | ⏳ proposed |
 
-Closed: 1224 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1225 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -25,8 +24,7 @@ Closed: 1224 done, 31 dropped (git log or .NNNN-* folders)
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule)
   - T-1274 ui-design-system: check the packaged guide under the path it will be served from (1274-packaged-guide-check)
 - ready: 0
-- claimed: 9
-  - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks), claimed by nonoun-author 2026-12-21
+- claimed: 8
   - T-1265 context-system: the link check reports false stale paths after SDLC's Codex roles are installed (1265-link-check-managed-roles), claimed by nonoun-author 2026-12-21
   - T-1266 ui-design-system: find a control by its visible words, and link to one exact example state (1266-guide-search-and-state-links), claimed by nonoun-author 2026-12-21
   - T-1267 ui-design-system: prove it is the same control before comparing the guide with the product (1267-matched-control-check), claimed by nonoun-author 2026-12-21, branch lane/T-1267-t1267
@@ -37,7 +35,7 @@ Closed: 1224 done, 31 dropped (git log or .NNNN-* folders)
   - T-1273 brand-design: find a copied council collector that rejects the judge's abstention (1273-council-wrapper-contract), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1224
+- done: 1225
 - dropped: 31
 
 ## Open follow-ups
@@ -82,3 +80,5 @@ Closed: 1224 done, 31 dropped (git log or .NNNN-* folders)
 - decide: .sdlc/runtime/tasks/1264-project-council-both-hosts/1264-solo-L2.md:3 note: the report says nothing is committed, but the build is commits `785ad7a6f` and `9f2e3e4b2`. (from T-1264: make-council: set up and check a project council for Claude Code and Codex (2026-12-21))
 - decide: plugins/brand-design/scripts/roster_check.py:537 note: removing this raise stays green, but it is equivalent: line 540 refuses every input it catches, and only the message differs. (from T-1264: make-council: set up and check a project council for Claude Code and Codex (2026-12-21))
 - decide: plugins/brand-design/scripts/roster_check.py:594 note: this raise is redundant, `_load` reports the same "does not exist", so removing it stays green without changing the verdict. (from T-1264: make-council: set up and check a project council for Claude Code and Codex (2026-12-21))
+- decide: plugins/sdlc/skills/bench/SKILL.md:32 still tells the reader to run a global `git worktree prune` in its cleanup step, against the Goal's "no cleanup step" wording; it is not one of the scripts the Expected lines name. (from T-1262: sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (2026-12-21))
+- decide: plugins/sdlc/scripts/lanes.py `ignored_files` walks every file under a top-level ignored `node_modules/` (only subfolder names are filtered), so `tool_files` can stamp a whole install into `sdlc-tool-files.json` at open and at each gate (from reading the code, not measured). (from T-1262: sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (2026-12-21))
