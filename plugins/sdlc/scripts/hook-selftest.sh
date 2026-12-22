@@ -1201,6 +1201,69 @@ for c in "cat >/tmp/f <<'EOF'${nl}rm /etc/x${nl}it's; rm /etc/y${nl}EOF" "cat <<
   out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
   [[ $rc -eq 0 ]] || fail "block-role-rm allows the multi-line '$c': exit $rc, want 0 (stderr: $out)"
 done
+# T-1259: an rm after a shell keyword or a brace, or inside a quoted substitution, is judged by the same rule: each
+# shape is denied outside the prefix (@ is /etc) and passes under it.
+for c in "if true; then rm @/x; fi" "for f in a; do rm @/x; done" "{ rm @/x; }" 'echo "$(rm @/x)"' "echo \$'it\\'s'${nl}rm @/x" \
+  "if false; then :; else rm @/x; fi" "if false; then :; elif rm @/x; then :; fi" "if rm @/x; then :; fi" "while rm @/x; do :; done" \
+  "until rm @/x; do :; done" "! rm @/x" "time rm @/x" "time -p rm @/x" "f() { rm @/x; }" 'echo "`rm @/x`"' 'echo `rm @/x`' \
+  'echo "$(if true; then rm @/x; fi)"' 'echo "$(case a in a) rm @/x;; esac)"' 'x="$(rm @/x)"' "echo \"\$((1<<n))\"${nl}rm @/x${nl}n"; do
+  run "$rmh" "$(rmj "${c//@//etc}" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the compound '${c//@//etc}': exit $rc, want 2"
+  out=$(run "$rmh" "$(rmj "${c//@/$rmp}" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the compound '${c//@/$rmp}': exit $rc, want 0 (stderr: $out)"
+done
+# T-1259: a redirect and its target are no operand of rm, and hide none that follows; coproc is one more keyword.
+for c in "if true; then rm -f @/x 2>/dev/null; fi" "{ rm -f @/x 2>/dev/null; }" "rm @/x 2>/dev/null" "rm @/x > /dev/null 2>&1" \
+  "rm @/x &>/dev/null" "rm @/x &>> /dev/null" "rm @/x >|/dev/null" "rm @/x </dev/null" "rm @/x < /dev/null" "rm @/x <<< a" \
+  "rm @/x>/dev/null" "rm 2>/dev/null @/x" "rm 2> /dev/null @/x" "rm 2>&1 @/x" "rm &>/dev/null @/x" "rm >\"\$LOG\" @/x" \
+  ">/dev/null rm @/x" "coproc rm @/x" "coproc { rm @/x; }" "coproc N { rm @/x; }"; do
+  run "$rmh" "$(rmj "${c//@//etc}" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the redirect or coproc '${c//@//etc}': exit $rc, want 2"
+  out=$(run "$rmh" "$(rmj "${c//@/$rmp}" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the redirect or coproc '${c//@/$rmp}': exit $rc, want 0 (stderr: $out)"
+  [[ -z $out ]] || fail "block-role-rm: '${c//@/$rmp}' printed a decision: '$out'"
+done
+# A quoted or escaped > is an operand, and a target that holds a command is not read.
+for c in "rm '>' /etc/x" "rm \\> /etc/x" "rm $rmp/x '2>/dev/null'" "rm >'' /etc/x" "rm $rmp/x 2>\$(rm /etc/x)" "rm $rmp/x 2>\$(echo a) /etc/x" \
+  "rm $rmp/x 2>\"\$(echo a)\"" "rm $rmp/x 2>\`echo a\`" "rm $rmp/x 2> >(cat) /etc/x" "rm $rmp/x 2>>(cat) /etc/x" "rm x2>/dev/null" \
+  "coproc cd $rmp; rm x" "coproc rm { /etc/x"; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the redirect '$c': exit $rc, want 2"
+done
+# Past 8 heredocs that run inside one another only that body is left unread: the commands around it are read in full.
+deep=$(for k in 0 1 2 3 4 5 6 7 8; do echo "sh<<a$k"; done; echo "@"; for k in 8 7 6 5 4 3 2 1 0; do echo "a$k"; done)
+for c in "a=b\\ c rm /etc/x${nl}${deep/@/ls}" "/x\\ y/rm /etc/x${nl}${deep/@/ls}" "<<E rm /etc/x${nl}E${nl}${deep/@/ls}" "${deep/@/rm /etc/x}" \
+  "${deep/@/>/dev/null rm /etc/x}" "${deep/@/a=b\\ c rm /etc/x}" "${deep/@/ls}${nl}rm /etc/x" \
+  "echo 'a${nl}>/dev/null rm /etc/x" "echo 'a${nl}2>&1 rm /etc/x" "echo 'a${nl}a=b\\ c rm /etc/x" \
+  "${deep/@/ls >\`rm /etc/x\`}" "${deep/@/cat <<<\`rm /etc/x\`}" "echo 'a${nl}cat <<<\`rm /etc/x\`" "echo 'a${nl}ls 2> \`rm /etc/x\`"; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the deep or unread '$c': exit $rc, want 2"
+done
+for c in "${deep/@/ls}" "${deep/@/echo rm}" "${deep/@/ls > rm}" "${deep/@/ls}${nl}rm $rmp/x"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows the deep '$c': exit $rc, want 0 (stderr: $out)"
+done
+# A substitution runs in the folder of its own command, a cd in a branch may not have run, and an operand with a
+# substitution stays unreadable.
+for c in "echo \"\$(rm x)\"; cd $rmp" "if false; then cd $rmp; fi; rm x" "rm \"$rmp/a/\$(echo x)\""; do
+  run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies '$c': exit $rc, want 2"
+done
+# Text is not a command, and an unreadable command without an rm that could run passes.
+for c in "echo 'then rm /etc/x'" 'echo "then rm /etc/x"' "# then rm /etc/x${nl}ls" "cat <<'EOF'${nl}then rm /etc/x${nl}EOF" \
+  "grep then rm-notes.md" "grep then rm /etc/x" "echo '\$(rm /etc/x)'" 'echo "\$(rm /etc/x)"' 'echo "\`rm /etc/x\`"' \
+  "for f in rm /etc/x; do :; done" "if true; then cd $rmp; rm x; fi" "cd $rmp && echo \"\$(rm x)\"" \
+  "echo \"don't rm x" "echo 'rm /etc/x' \"" "# rm /etc/x${nl}echo \"a" "echo rm \"a"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows '$c': exit $rc, want 0 (stderr: $out)"
+done
+# A command the hook cannot read is denied, with the reason, when an rm, unlink or rmdir in it could run.
+for c in "echo \"abc${nl}rm /etc/x" "echo \"abc${nl}rm $rmp/x" "rm $rmp/x; echo 'a" "echo \"a; unlink /etc/x" "echo \"a & /bin/rmdir /etc/x" \
+  'echo "$(rm /etc/x' 'echo `rm /etc/x' "bash <<EOF${nl}echo \"a${nl}rm /etc/x${nl}EOF"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 2 ]] || fail "block-role-rm denies the unreadable '$c': exit $rc, want 2"
+  grep -q 'cannot read this command' <<<"$out" || fail "block-role-rm '$c': stderr does not say the command is unreadable"
+done
 # No prefix at all: every rm is denied. Other roles and no role pass.
 run "$rmh" "$(rmj "rm -rf /r/.worktrees/tmp/x/y" "")" SDLC_ROLE=verifier >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-role-rm with no prefix: exit $rc, want 2"
@@ -1233,6 +1296,14 @@ cases = [  # hook, role, tail, wanted exit
     ("block-repo-format.sh", "builder", "ls", 0), ("block-repo-format.sh", "builder", "npm run format", 2),
     ("warn-risky-change.sh", "", "git status", 0), ("warn-risky-change.sh", "", "git commit -m x", 0),
     ("block-role-rm.sh", "verifier", "echo rm", 0), ("block-role-rm.sh", "verifier", "rm -rf /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "echo \"$(rm /etc/x)\"", 2), ("block-role-rm.sh", "verifier", "echo 'a\nrm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "cat <<EOF\n" + "$(" * 5000 + ")" * 5000 + "\nEOF\nrm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "<<a\n" * 5000 + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "<<E\n" * 2500 + "\n" * 10400 + "\tE\n" + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "<<E " * 2500 + "a " * 2500 + "\n" + "E\n" * 2500 + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "".join(f"sh<<a{k}\n" for k in range(100)) + "\n" * 18000
+     + "".join(f"a{k}\n" for k in reversed(range(100))) + "rm /etc/x", 2),
+    ("block-role-rm.sh", "verifier", "echo '" + "0" * 20000 + "\nrm /etc/x", 2),
     ("block-background.sh", "solo", "git status", 0), ("block-background.sh", "solo", "git status", 2, {"run_in_background": True}),
     ("close-role-stdin.sh", "solo", "git status", "wrap"),
 ]
