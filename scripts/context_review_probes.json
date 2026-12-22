@@ -1361,6 +1361,33 @@
    "request": "What type scale and sizes should our UI use?"
   },
   {
+   "id": "design.ui-design-system.p1",
+   "set": "positive",
+   "skill": "design:ui-design-system",
+   "expected": [
+    "design:ui-design-system"
+   ],
+   "request": "Build a design system reference linking our brand rules, tokens, components and their states to a searchable agent manifest."
+  },
+  {
+   "id": "design.ui-design-system.p2",
+   "set": "positive",
+   "skill": "design:ui-design-system",
+   "expected": [
+    "design:ui-design-system"
+   ],
+   "request": "Audit our component sheets against the shipped plugin and website and identify any missing or conflicting specifications."
+  },
+  {
+   "id": "design.ui-design-system.n1",
+   "set": "near-miss",
+   "skill": "design:ui-design-system",
+   "expected": [
+    "design:ui-frameworks"
+   ],
+   "request": "Write the React implementation of an accessible combobox for our existing UI kit."
+  },
+  {
    "id": "design.ui-frameworks.p1",
    "set": "positive",
    "skill": "design:ui-frameworks",

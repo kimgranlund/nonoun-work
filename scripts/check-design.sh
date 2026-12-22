@@ -43,6 +43,7 @@ done
 # The checks: <skill>|<folder inside the skill>|<command>. Every one runs headless with no arguments. The skill @repo is
 # the repository root: its command runs there (about 70 s, stubs only, no browser).
 CHECKS='ui-colors|.|node scripts/check.mjs
+ui-design-system|.|node --test
 ui-geometry|.|node --test
 ui-geometry|.|node scripts/docs.mjs --check
 ui-geometry|.|node scripts/terms.mjs --check

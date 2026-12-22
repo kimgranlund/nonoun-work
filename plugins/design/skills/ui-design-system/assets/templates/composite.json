@@ -1,0 +1,7 @@
+{
+  "composition": "Identify child controls and ownership of state, positioning, selection and dismissal.",
+  "keyboard": "Where does focus start and return? Distinguish Tab stops from internal navigation.",
+  "interaction": "Describe nested hit areas, outside presses, pointer capture and a non-drag path.",
+  "api": "Specify parent and child defaults, state synchronisation and change events.",
+  "recovery": "Show unavailable children, partial data, interruption and focus repair."
+}

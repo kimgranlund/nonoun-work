@@ -1,0 +1,120 @@
+:root {
+  color-scheme: light dark;
+  --rule: color-mix(in srgb, CanvasText 24%, Canvas);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+main {
+  max-width: 64rem;
+  padding: 1.5rem clamp(1rem, 5vw, 4rem) 5rem;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+header,
+nav,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.25rem;
+}
+header {
+  justify-content: space-between;
+  padding-block-end: 1rem;
+  border-bottom: 1px solid;
+}
+header,
+.meta,
+small,
+dt,
+code {
+  font:
+    0.875rem/1.5 ui-monospace,
+    monospace;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.22em;
+}
+a:hover {
+  text-decoration-thickness: 0.16em;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid;
+  outline-offset: 3px;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.06;
+  margin: 0.45em 0;
+}
+h2 {
+  font-size: 1.375rem;
+  margin: 2rem 0 0.75rem;
+}
+.lead {
+  max-width: 48ch;
+  font-size: 1.25rem;
+}
+.row,
+dl > div {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule);
+}
+.row > :first-child {
+  flex: 1 1 16rem;
+  font-weight: 600;
+}
+dl > div {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 1rem;
+}
+dt {
+  text-transform: capitalize;
+}
+dd {
+  min-width: 0;
+  margin: 0;
+}
+ul {
+  padding-inline-start: 1.3rem;
+  margin: 0;
+}
+li + li {
+  margin-top: 0.35rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details {
+  border-block-start: 1px solid;
+  padding-block: 1rem;
+  margin-block: 2rem;
+}
+details ul {
+  margin-top: 1rem;
+}
+@media (max-width: 36rem) {
+  dl > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}
+@media print {
+  .row,
+  dl > div {
+    break-inside: avoid;
+  }
+}

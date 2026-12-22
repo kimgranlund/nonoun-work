@@ -1,0 +1,6 @@
+body { color: var(--semantic-color-text-primary); background: var(--semantic-color-surface-canvas); font: 100%/1.5 system-ui; }
+main { margin: 10vh auto; max-inline-size: 30rem; padding: var(--semantic-space-control-inset); }
+button { display: block; margin-block-start: var(--semantic-space-control-inset); padding: var(--semantic-space-control-inset); font: inherit; background: var(--component-button-face); color: var(--component-button-ink); border: thin solid currentColor; }
+button:disabled { opacity: .55; }
+button:focus-visible { outline: medium solid var(--semantic-color-text-primary); outline-offset: .2em; }
+@media (hover: hover) { button:enabled:hover { text-decoration: underline; } }
