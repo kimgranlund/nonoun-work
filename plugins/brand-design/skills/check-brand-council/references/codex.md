@@ -116,7 +116,11 @@ The host builds the shuffled claim set, per-critic ownership lists and complete 
 messages from the same rows. It masks participating handles and their standard
 first-name and last-initial display forms. Review for incidental names, nonstandard
 aliases and ordinary words that match handles. Each in-scope critic must address every
-one of their own finding IDs. An unchanged tier annotation must match all cited findings.
+one of their own finding IDs. A `defend` row, in any letter case, must cite at least one of
+those IDs; it may group related peer findings with it. A row that cites only peer findings uses
+`cross-examine` or `ideate`, so a critic with no findings of their own cannot defend. A project
+that writes its own adapter applies the same rule. An unchanged tier annotation must match all
+cited findings.
 For a medium exclusion, phase 2 requires an empty table, a single `Abstention: ` line
 explaining the mismatch and the exact footer `Joint finding proposed: none`. A malformed
 reply gets one retry, then UNMEASURED. Check the reason against the persona during review.

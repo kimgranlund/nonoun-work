@@ -153,8 +153,33 @@ class Preparation(unittest.TestCase):
         claim = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
         change = "Major → Minor because the heading repeats"
         validate(response("ink", change, claim), "ink", sealed)
-        with self.assertRaises(ValueError):
-            validate(response("scale", change, claim), "scale", sealed)
+        own = sealed["participants_by_handle"]["scale"]["own"][0].split()[0]
+        peer_change = reply("scale", (own, "defend", "unchanged"), (claim, "cross-examine", change))
+        with self.assertRaisesRegex(ValueError, "invalid severity change"):
+            validate(peer_change, "scale", sealed)
+
+    def test_a_defense_needs_an_own_finding(self):
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        own, peer = [sealed["participants_by_handle"][h]["own"][0].split()[0] for h in ("ink", "scale")]
+        for kind in ("defend", "Defend", "DEFEND"):
+            for severity in ("unchanged", "Major unchanged", "unchanged (Major)"):
+                with self.subTest(kind=kind, severity=severity):
+                    text = reply("ink", (own, "defend", "unchanged"), (peer, kind, severity))
+                    with self.assertRaisesRegex(ValueError, "finding of your own"):
+                        validate(text, "ink", sealed)
+
+    def test_a_critic_with_no_findings_cannot_defend(self):
+        self.people["ink"]["report"] = clean_pass("ink")
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        with self.assertRaisesRegex(ValueError, "finding of your own"):
+            validate(response("ink", "unchanged"), "ink", sealed)
+
+    def test_peer_findings_still_take_every_other_response(self):
+        sealed, _ = prepare(self.packet, "Judge instructions")
+        own, peer = [sealed["participants_by_handle"][h]["own"][0].split()[0] for h in ("ink", "scale")]
+        validate(response("ink", "unchanged", f"{own}, {peer}"), "ink", sealed)
+        validate(reply("ink", (own, "defend", "unchanged"), (peer, "cross-examine", "unchanged"),
+                       (peer, "ideate", "unchanged")), "ink", sealed)
 
     def test_each_own_finding_requires_a_response(self):
         self.people["ink"]["report"] = self.people["ink"]["report"].replace(
@@ -206,7 +231,8 @@ class Preparation(unittest.TestCase):
         self.assertEqual(sealed["participants_by_handle"]["ink"]["own"], [])
         self.assertIn("You reported a clean pass", messages["s01"])
         self.assertNotIn("Outside your medium", messages["s01"])
-        validate(response("ink", "unchanged"), "ink", sealed)
+        for kind in ("cross-examine", "ideate"):
+            validate(reply("ink", ("F001", kind, "unchanged")), "ink", sealed)
         self.packet["focus"] = "Line two"
         with self.assertRaisesRegex(ValueError, "scoped vote"):
             blind_rows(clean_pass("ink"), "ink", self.packet)
@@ -277,12 +303,17 @@ def blind_abstention(handle):
     return clean_pass(handle).rpartition("\n")[0] + "\nAbstention: A written page, my lens is spoken copy."
 
 
-def response(handle, change, claim="F001"):
+def reply(handle, *rows):
+    body = "\n".join(f"| {claim} | {kind} | line 2 | {change} |" for claim, kind, change in rows)
     return f"""Critic: {handle} · Deliberation round
 | Finding | Response type | Evidence | Severity |
 |---|---|---|---|
-| {claim} | defend | line 2 | {change} |
+{body}
 Joint finding proposed: none"""
+
+
+def response(handle, change, claim="F001"):
+    return reply(handle, (claim, "defend", change))
 
 
 class Mailbox(unittest.TestCase):
@@ -738,6 +769,15 @@ class Host(unittest.TestCase):
         joint = json.loads((self.root / "advisory" / "joint.json").read_text())
         self.assertEqual([p["state"] for p in joint["proposals"]], ["corroborated"] * 2)
 
+    def test_a_peer_only_defense_retries_only_that_seat(self):
+        self.scenario = "peer-defense"
+        run(self.packet, self.root, self.root)
+        first = json.loads((self.root / "chair/start.reply").read_text(encoding="utf-8"))
+        self.assertEqual(first["s01"]["status"], "ok")
+        self.assertEqual(first["s02"]["status"], "a defend row needs a finding of your own")
+        self.assertEqual(json.loads((self.root / "chair/retry.request").read_text()), ["s02"])
+        self.assertIn("Slots UNMEASURED: scale", (self.root / "chair.md").read_text(encoding="utf-8"))
+
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
         report = (self.root / "chair.md").read_text(encoding="utf-8")
@@ -939,6 +979,9 @@ def stub(args):
             # The second critic fails twice. Only the first belongs in the report.
             own = prompt.split("Your own phase-one claims only:\n")[1].split()[0]
             text = "malformed" if "Private lens for scale" in prompt else response("ink", "unchanged", own)
+            if scenario == "peer-defense" and "Private lens for scale" in prompt:
+                peer = "F002" if own == "F001" else "F001"
+                text = reply("scale", (own, "defend", "unchanged"), (peer, "defend", "unchanged"))
             if scenario == "joint" or (scenario == "joint-one" and "Private lens for ink" in prompt):
                 handle = "ink" if "Private lens for ink" in prompt else "scale"
                 peer = "F002" if own == "F001" else "F001"
