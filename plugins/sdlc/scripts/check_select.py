@@ -24,6 +24,7 @@ Usage:
 Paths are relative to the repository top. The job map comes from check.sh itself (each `job <tier> <name>
 <command...>` line), so a new job needs no second edit here. Rules, first match per path:
   - docs/: check.py and docs-repo
+  - a CHANGELOG.md or a changelog.d/ file outside plugins/sdlc/ and docs/: changelog-repo
   - outside plugins/sdlc/ and docs/: the jobs whose command names the path (`$root/../dev-tools/...`), else nothing
   - scripts/check.sh, scripts/check_pool.py: every job
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
@@ -145,6 +146,8 @@ class Selector:
         if path.startswith('docs/'):
             return {'check.py', 'docs-repo'}
         if not path.startswith(PREFIX):
+            if posixpath.basename(path) == 'CHANGELOG.md' or 'changelog.d' in path.split('/')[:-1]:
+                return {'changelog-repo'}
             return set(self.owners(posixpath.relpath(path, PREFIX.rstrip('/'))))
         rel = path[len(PREFIX):]
         if rel in ('scripts/check.sh', 'scripts/check_pool.py'):
@@ -238,7 +241,7 @@ def snapshot(plugin=PLUGIN):
     os.close(fd)
     try:
         if os.path.exists(index):
-            shutil.copyfile(index, tmp)
+            shutil.copy2(index, tmp)  # keeps the mtime, by which git spots a file edited in the second the index was written
         else:
             os.remove(tmp)
         env = dict(os.environ, GIT_INDEX_FILE=tmp)
@@ -477,6 +480,8 @@ def selftest():
     docs = s.select(['docs/references/sdlc-internals.md'])
     check('docs-only path: check.py and docs-repo', set(docs) == {'check.py', 'docs-repo'}, docs)
     check('outside the plugin: nothing', s.select(['README.md', '.sdlc/tickets/x.md', 'plugins/design/x.md']) == [])
+    check('changelog and its entry files: their check', s.select(['CHANGELOG.md']) == ['changelog-repo']
+          and s.select(['plugins/design/changelog.d/T-1.md']) == ['changelog-repo'])
     check('check.sh itself: all', s.select([PREFIX + 'scripts/check.sh']) == s.names)
     check('check_pool.py: all', s.select([PREFIX + 'scripts/check_pool.py']) == s.names)
     check('unmapped plugin path: all', s.select([PREFIX + 'output-styles/x.md']) == s.names)

@@ -1829,3 +1829,66 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lanes.py `tree_block` now stops `finish` when a shell or agent has its working directory in the lane, so a session sitting in its own lane needs `--force` or must leave it (the builder reports the same).
 - note: the process stop for `finish` was not observed on its own; it calls the same `tree_block` that the close case exercised with a live process.
 - note: the worktree guard hook allowed only `nonoun-work.worktrees/tmp`, not the `.wt/tmp/1262-verifier-L2` prefix the brief names, so the base copy was made with `git archive` in the scratch dir.
+
+## T-1265: context-system: the link check reports false stale paths after SDLC's Codex roles are installed (2026-12-21)
+
+- decide: plugins/sdlc/scripts/onboard.py:1871 onboarding (`setup --init`), on both the Claude and Codex backends, takes the link check from 0 to 11 errors in a repo with `scripts/example.py` (base script: 16). The errors are in the unignored `.sdlc/CONTEXT.md`, `.sdlc/INSTRUCTIONS.md`, `.sdlc/by-hand.md` and `AGENTS.md`, which name `docs/tickets/ROADMAP.md`, `docs/tickets/NOTES.md` and the plugin's `scripts/tickets.py`, the same false-path class as this ticket. It needs its own ticket.
+- note: plugins/context/skills/context-system/scripts/check_links.py:89 the default name skips (`.git`, `__pycache__`, `node_modules`, and `.DS_Store` files) predate this build and are not in the left-out count.
+
+## T-1266: ui-design-system: find a control by its visible words, and link to one exact example state (2026-12-21)
+
+- decide: plugins/design/AGENTS.md:88 asks a new browser check outside wireframe-review for a row in `inventory()`, a case in `launch()` and a stub in the gate's test; `guide-probe.mjs` has none (as `probe.mjs` has none), the new sentence at :92 says to run it by hand, and those scripts are outside the ticket's Files list.
+- note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:77 has no rule asserting that emptied families and their nav links hide, that a query restored after Back is re-applied, or that focus moves to Repair after "Restore item" (read, not mutated).
+- note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:1 was run in Chromium only here; the builder's WebKit and Firefox runs are unverified.
+- note: ~/Library/Caches/ms-playwright lost cached builds chromium-1259, chromium_headless_shell-1223, chromium_headless_shell-1259, firefox-1586 and webkit-2405 when the verifier ran `playwright install chromium webkit` in its scratch project; run `npx playwright install` in any project that still needs them.
+- note: .sdlc/runtime/tasks/1266-guide-search-and-state-links/verifier-L2.dispatch.json:1 the brief's worktree prefix (`nonoun-work.wt/tmp`) is refused by block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`; the base comparison used a `git archive` export in scratch instead.
+
+## T-1267: ui-design-system: prove it is the same control before comparing the guide with the product (2026-12-21)
+
+- decide: plugins/design/skills/ui-design-system/scripts/probe.mjs:1 note: only Chromium was run here; the builder's WebKit and Firefox runs are unverified.
+- decide: .sdlc/runtime/tasks/1267-matched-control-check/1267-solo-L2.md:1 note: `red-runs.txt` (main checkout run folder) has no entry for the `partSelector` rule; its red run is recorded only in the report addendum.
+
+## T-1268: ui-design-system: document a product older than its guide, and compare peer guides into a plan (2026-12-21)
+
+- note: scripts/check-packaging.py:184 does not catch a broken reference link inside a design skill: it exited 0 on a scratch copy with the SKILL.md archaeology route pointed at a missing file.
+- decide: docs/work/1268-archaeology-and-peer-comparison/handoff.md Context asks the new references to link to what foundations, verification and conformance say; neither links to any of them. I saw no substantial repetition, and no criterion asks for the links.
+- note: plugins/design/skills/ui-design-system/references/comparison.md:71 F6 cites only a peer observation, while the recipe at line 10 says to cite the target's own evidence for each finding.
+- note: the verifier brief names the throwaway prefix nonoun-work.wt/tmp, but block-stray-worktree.sh only allows nonoun-work.worktrees/tmp; the controls ran on a scratch copy instead.
+
+## T-1273: brand-design: find a copied council collector that rejects the judge's abstention (2026-12-21)
+
+- fix-now: plugins/brand-design/AGENTS.md:80 still says "18 top-level scripts" while line 53 says 19 and there are 19; the builder report's "now says 19" holds for line 53 only.
+- note: plugins/brand-design/scripts/_council/collector.py:87 `drift` tests that pinned words are present, so (from reading, not run) a footer instruction added as prose outside the pinned fenced block would not fail a check.
+
+## T-1269: sdlc: a green check counts once: receipts bound to the tree and the command (2026-12-21)
+
+- fix-now: plugins/sdlc/agents/verifier.md:24 and plugins/sdlc/references/local-first.md:11 let a CI result for the head commit replace a local run without requiring a clean tree. A lane with an uncommitted build has files that result never ran on.
+- decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run).
+- note: no live role run followed the new role sentences; the builder report says so, and no criterion names one.
+- note: the verifier brief's throwaway prefix (`nonoun-work.wt/tmp/...`) is refused by hooks/block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`. I used a `git archive` copy in the scratch dir instead.
+
+## T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21)
+
+- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`.
+- decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`.
+- note: plugins/sdlc/scripts/results.py:471 only `-` and `*` lines are judged; a numbered or `+` line with no case passes beside a good one (probed, exit 0).
+- note: the installed 1.12.1 worktree hook refused the brief's `.wt/tmp` throwaway prefix, so I used a `git archive` copy in the scratch dir instead of a worktree.
+
+## T-1275: ui-design-system: the same tokens give the same CSS on every Node version (2026-12-21)
+
+- note: plugins/design/skills/ui-design-system/scripts/fixture-check.cjs:52 the pattern rejects exponent notation, which `Number()` produces for a nonzero channel under 1e-6 (valid CSS, and no channel in this example is that small).
+- decide: the throwaway prefix in the verifier brief (`nonoun-work.wt/tmp/...`) is refused by `hooks/block-stray-worktree.sh` (sdlc 1.12.1 path, while `verifier-L2.dispatch.json` says `plugin_version` 1.16.0), which reads `$SDLC_TMP_WORKTREES` as `nonoun-work.worktrees/tmp`; the base control used `git archive` copies in the scratch dir.
+- note: plugins/design/skills/ui-design-system/package.json allows Node >=20 and the handoff Expected says Node 20 and later; Node 20 was not run (none among the installs checked), and the criteria name only 22 and 24.
+
+## T-1272: sdlc: one changelog file per change, joined at the release (2026-12-21)
+
+- fix-now: plugins/sdlc/scripts/changelog.py:82 has no case. `rollback` plants only a failing delete. With the `raise` in `write` removed, all 54 cases stay green, and a probe with a failing `os.replace` shows `join` reporting `joined` and changing the tree. The code at HEAD is correct; plant a failing write in a case.
+- note: plugins/sdlc/scripts/changelog.py:320 has no case for the path normalisation. Without it, `add --changelog <absolute path outside the repository>` writes outside it; `outside_home` passes only `../CHANGELOG.md`. The code at HEAD refuses both.
+- note: plugins/sdlc/scripts/changelog.py:81 (temp file removal), :113 and :259 (`rstrip`) can each be deleted with no case failing.
+- note: plugins/sdlc/scripts/changelog.py:343 `add T-3` when `changelog.d/T-3.md` is a folder ends in an `IsADirectoryError` traceback, not a refusal. The `os.path.isfile` guard removed from `load` since try 2 did decide this case. Nothing is written.
+- note: 1272-solo-L2.md lists the cases added after try 2 by name only; their rules and red runs are in the `MUTANTS` table and the `selftest` output.
+
+## T-1276: sdlc: three small gaps the 1.0.84 checks noted (2026-12-21)
+
+- note: plugins/sdlc/scripts/changelog.py:666 `case_failed_write` fails the first and only write, so nothing needs restoring there; restoring is covered by `case_rollback` (a failed delete) and by this run's two-changelog probe.
+- note: the brief's throwaway prefix `nonoun-work.wt/tmp/1276-verifier-L2` was refused by `block-stray-worktree.sh`, which allows only `nonoun-work.worktrees/tmp`. No worktree was made; mutations ran on a `git archive` copy in the scratch dir.

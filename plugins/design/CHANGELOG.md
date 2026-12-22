@@ -10,6 +10,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 - `ui-design-system`: the browser probe proves that a guide control and its product counterpart are the same component, part, data, variant and state before it compares them, names the property that differs, and reports a shared scale check apart from a matched comparison (T-1267, #629).
 - `ui-design-system`: find a control in the generated guide by name, ID, alias or the words the product shows, with its host or parent beside it, and link to one exact state of the bundled example. Shared visible labels go in the new `labels` field; aliases stay unique and agent lookup is unchanged. `scripts/guide-probe.mjs` checks both in a browser (T-1266, #628, #625, #624).
 
+### Fixed
+
+- `ui-design-system`: the same tokens give the same CSS on every Node version. Colour channels are written with ten decimals, so the check for a stale `generated.css` no longer fails after a Node change; regenerate the file once (T-1275)
+
 ## [0.20.0] - 2026-12-21
 
 ### Added

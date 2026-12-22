@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "revision": "sample-42",
+  "tokens": [
+    { "id": "--slider-face", "source": "theme.css:3" },
+    { "id": "--slider-hover-face", "source": "theme.css:4" }
+  ],
+  "declarations": [
+    { "id": "thumb.hover", "source": "slider.css:14", "selector": ".slider:hover .thumb", "property": "background-color", "value": "var(--slider-hover-face)" },
+    { "id": "thumb.base", "source": "slider.css:8", "selector": ".slider .thumb", "property": "background-color", "value": "var(--slider-face)" }
+  ],
+  "targets": [
+    {
+      "context": "guide.light.hover", "consumer": "slider.thumb", "surface": "guide",
+      "state": "hover", "variant": "regular", "environment": "Chromium 130 light 1280x800",
+      "design": "approved", "implementation": "simulation",
+      "candidates": ["thumb.hover", "thumb.base"],
+      "trace": {
+        "evidence": "probe-18#guide", "matched": ["thumb.hover", "thumb.base"],
+        "winner": "thumb.hover", "computed": "rgb(36, 92, 176)", "verification": "review-32#guide"
+      }
+    },
+    {
+      "context": "product.light.hover", "consumer": "slider.thumb", "surface": "product",
+      "state": "hover", "variant": "regular", "environment": "Chromium 130 light 1280x800",
+      "design": "approved", "implementation": "implemented",
+      "candidates": ["thumb.hover", "thumb.base"],
+      "trace": {
+        "evidence": "probe-18#product", "matched": ["thumb.hover", "thumb.base"],
+        "winner": "thumb.hover", "computed": "rgb(36, 92, 176)", "verification": "review-32#product"
+      },
+      "delivery": "release-42#desktop"
+    }
+  ]
+}

@@ -26,7 +26,8 @@
 # ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
 # ui-kit-inspector/check-token-inventory:fixtures, then the single-skill browser checks (T-1240):
 # ui-interaction-dev/check-inputs, ui-content/check-examples-browser, ui-geometry/check-fit-browser,
-# ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-materials/check-paint, component-variants/check-build,
+# ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-frameworks/probe-hosts, ui-materials/check-paint,
+# component-variants/check-build,
 # ui-kit-inspector/check-jig:<round-trip|view|effects> and ui-colors/browser-modes. The full run, --list, --only and --summary read the same inventory.
 # The checks, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
@@ -150,6 +151,7 @@ inventory() {
   echo "ui-geometry/check-fit-browser|ui-geometry|node scripts/check-fit-browser.mjs --playwright <scratch>"
   # verify-kit.py and check-jig.mjs --fixtures take one case a run; verify-kit.py icons needs no browser (check-design.sh).
   for e in geometry shadow sheet; do echo "ui-frameworks/verify-kit:$e|ui-frameworks|PW=<scratch> python3 scripts/verify-kit.py $e"; done
+  echo "ui-frameworks/probe-hosts|ui-frameworks|node scripts/probe-hosts.mjs <scratch>"
   echo "ui-materials/check-paint|ui-materials|node scripts/check-paint.mjs <scratch>"
   echo "component-variants/check-build|component-variants|node scripts/check-build.mjs <scratch>"
   for e in round-trip view effects; do echo "ui-kit-inspector/check-jig:$e|ui-kit-inspector|node scripts/check-jig.mjs --fixtures $e (in <scratch>)"; done
@@ -474,7 +476,7 @@ launch() {
       cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-token-inventory.mjs" --fixtures ;;
     ui-kit-inspector/check-jig:*)
       cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-jig.mjs" --fixtures "${1#*:}" ;;
-    ui-interaction-dev/check-inputs | ui-content/check-examples-browser)
+    ui-interaction-dev/check-inputs | ui-content/check-examples-browser | ui-frameworks/probe-hosts)
       cd "$skills/$skill" || exit 127; exec node "scripts/${1#*/}.mjs" "$scratch" ;;
     ui-materials/check-paint | component-variants/check-build)
       # Both keep a temp folder; here it goes with this call's.

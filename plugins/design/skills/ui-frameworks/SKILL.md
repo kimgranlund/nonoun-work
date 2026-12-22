@@ -17,6 +17,7 @@ Contents: [Route](#route) · [Create a kit](#create-a-kit) · [Use a component](
 | How one component is used: markup, attributes, keys, tokens | `kit/components/<id>/<id>.manifest.json` | [Use a component](#use-a-component) |
 | Change colours, density, font size or icons | `kit/styles/kit.config.json` | [Restyle](#restyle) |
 | Override one component's look | The `tokens` list of its manifest | Set the public token on any ancestor: `--button-face: …` |
+| Integrate a kit with host resets, utilities, nested materials or narrow panels | [Host CSS checks](references/hosts.md) | Compare matched controls, state styles and token bindings in the host |
 | A new component or recipe | `docs/specs/css-contract.md`, `docs/specs/foundation.md`, `docs/specs/manifest.md` | [Extend](#extend) |
 | React | `docs/specs/targets.md` | `create-kit.mjs --target react`; [Use a component](#use-a-component) |
 | Svelte 5 | `docs/specs/targets.md`, Svelte | `create-kit.mjs --target svelte`; [Use a component](#use-a-component) |
@@ -71,6 +72,7 @@ Run from the kit's parent folder (this folder, or a project that copied `scripts
 
 - `node scripts/manifests.mjs`: checks every manifest, writes `kit/registry.json` and `kit/styles/kit.css`. `--check` writes nothing. In a kit made with `create-kit.mjs`, `kit/kit.json` names its one target, and only that target's files are asked for: keep the file.
 - `node scripts/lint-recipes.mjs`: holds every recipe to the CSS contract and names the rule it finds broken.
+- `node scripts/probe-hosts.mjs <scratch>` (optional, from this skill): checks the shipped button in Chromium against host CSS conflicts and broken controls. See [host fixtures and API](references/hosts.md).
 - `node scripts/props.mjs`: writes each `<id>.props.js` from its manifest.
 - `node scripts/tokens.mjs`, `node scripts/icons.mjs`: write `tokens.css` and `icons.css`.
 - `node scripts/targets.mjs`: writes the React and Svelte recipes (in a one-target kit, only those of components added there); `node scripts/panda.mjs`: writes the Panda preset.
@@ -85,6 +87,6 @@ Run from the kit's parent folder (this folder, or a project that copied `scripts
 - `kit/styles/`: `reset.css`, `tokens.css`, `icons.css`, `kit.css`, `kit.config.json`.
 - `docs/specs/`: vocabulary, state matrix, foundation, CSS contract, manifest, component sheet, icons, patterns (the rules of every component, J1 onwards), targets. `docs/decisions.md`: why.
 - `examples/component-sheet.mjs`: an optional guide and sheet over one shared composition.
-- `references/`: `manifest.schema.json`, `states.json`, `terms.json`.
+- `references/`: `manifest.schema.json`, `states.json`, `terms.json`, `hosts.md`.
 
 Browser floor: Chrome 129, Firefox 147, Safari 26.4.

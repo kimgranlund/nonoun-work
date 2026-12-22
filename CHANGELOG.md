@@ -6,6 +6,9 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `sdlc`: changes no longer meet in `CHANGELOG.md`. With `changelog: fragments` in `.sdlc/config`, `changelog.py add` writes each entry to its own `changelog.d/<ticket>.md`, `check` lists the pending ones and fails on a file a release left behind, and `join` puts them in the version's section. Without the line nothing changes; this repository uses it from now on (T-1272, #636).
+- `sdlc`: solo and builder show each rule a change adds to code failing without it before the first review, one line per rule under `## Rule proofs` (`## Checks` for a builder) or `none: <reason>`. `results.py solo-report --base <sha> --root <tree>` refuses a report on a code diff without them, and the verifier repeats a sample of its own choosing (T-1271, #635).
+- SDLC: a full check that passed counts once. `gate_lock.py run --receipt` now records the tree, command, folder, host, finish time and log, `gate_receipt.py covers -- <cmd>` says whether a green run covers the current tree or why to run it, and the verifier and the merge step reuse one from the last 24 hours. A merge that differs from the tested tree runs the gate, a release runs everything, and `gate_receipts: off` in `.sdlc/config` turns reuse off (T-1269, #633).
 - `brand-design`: `council_check.py collector -- <command>` tells a project with its own council collector, before a paid run, whether it would reject a valid abstention or misread another reply. It calls no model. The upgrade note in `check-brand-council/references/council-check.md` says who is affected; prefer the shared parser over a copy (T-1273, #637).
 - Design `ui-design-system`: two short references with worked examples, one for documenting a product whose design is older than its guide and one for comparing peer guides and ending with an ordered plan (T-1268, #630).
 - Design `ui-design-system`: the browser probe proves that a guide control and its product counterpart are the same component, part, data, variant and state before it compares them, names the property that differs, and reports a shared scale check apart from a matched comparison (T-1267, #629).
@@ -13,6 +16,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- Design `ui-design-system`: the same tokens give the same CSS on every Node version. Colour channels are written with ten decimals, so the check for a stale `generated.css` no longer fails after a Node change; regenerate the file once (T-1275)
 - Context `context-system`: the link check no longer reports false stale paths after an installer adds agents to a repository. `check_links.py` leaves out files Git ignores, in every rule, `--routes` and `--fragments`, and its last line says how many. A hand-written agent beside them and a tracked generated file are still checked; outside Git nothing changes (T-1265, #627).
 
 ## [1.0.83] - 2026-12-21

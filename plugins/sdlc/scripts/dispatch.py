@@ -747,7 +747,7 @@ def lane_gate(role, directory, plugin):
 SCOPE_DIFF = ('Scope: diff (T-0799: a solo ticket at L1 or L2 whose criteria are all commands): (1) run each acceptance criterion '
               'command as written; (2) read only the diff from Base sha to Review sha (the Diff range when one is given) and the files '
               'it touches, nothing wider; (3) confirm each failing-first claim in the Outcome by reverting the fix in a throwaway '
-              'worktree, for at most one case; (4) when the diff touches a file outside the handoff\'s named scope or a criterion '
+              'worktree, for at most one case beside the Rule proofs sample; (4) when the diff touches a file outside the handoff\'s named scope or a criterion '
               'cannot run, do not judge: the Verdict is fail and `## For the next attempt` starts with `escalate: full: <why>`, '
               'so the next verifier gets the full brief.')
 ESCALATE_RE = re.compile(r'^## For the next attempt\s*\n\s*escalate: full', re.M)
