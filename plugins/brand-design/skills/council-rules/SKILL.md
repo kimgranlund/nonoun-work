@@ -32,11 +32,11 @@ instead of citing it (restated machinery, or a collapsed blind-phase independenc
 |---|---|
 | What a roster/persona is, how sub-councils group it | `references/roster-and-personas.md` |
 | The roster FILE schema (`roster.md` table + `## Groups` + `## Role agents`, bijection, `VACANT` leads, the reserved `advisory`/`advisor` non-voting sub-council) | `references/roster-file-contract.md` |
-| How the blind fan-out actually executes (dispatch shape, concurrency, bounded rejection) | `references/blind-fanout-mechanics.md` |
+| How the blind fan-out actually executes (dispatch shape, concurrency, bounded rejection), and what a finding, clean pass, abstention or failed reply counts for | `references/blind-fanout-mechanics.md` |
 | The severity taxonomy and 2-of-3 contested-finding voting | `references/severity-and-voting.md` |
 | The five synthesis shapes a council's findings resolve into | `references/synthesis-shapes.md` |
 | Why and how a council proves it still works (calibration fixtures, promoted scripts) | `references/calibration-discipline.md` |
-| The two-phase model — blind, then deliberation — and why the order is load-bearing | `references/two-phase-model.md` |
+| The two-phase model — blind, then deliberation — and why the order is load-bearing; when a joint finding may carry two names | `references/two-phase-model.md` |
 | What a role agent is, its scoped convene semantics, empty-bench handling, and the reserved-name rule | `references/role-agents.md` |
 | The shared template behind the four `*-facts` role-family grounding packs (declared-axes framing, retrieval discipline, the Ask/Load table with each pack's lens count) | `references/role-pack-scaffolding.md` |
 

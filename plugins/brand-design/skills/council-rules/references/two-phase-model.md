@@ -28,9 +28,40 @@ as independent.
 Deliberation is not a second blind pass — the anonymized phase-1 finding set is shared context
 every participating critic now sees, and a critic's phase-2 job (see the domain critic-shell's own
 deliberation-round extension) is to respond to it: cross-examine a peer's finding, defend its own
-against a peer's challenge, or propose a joint finding two lenses converge on once they can compare
+against a peer's challenge, or propose a joint finding (below) once they can compare
 notes. **Anonymized** means the finding set names the CLAIM, not the critic — deliberation is about
 the substance of a finding, not a critic defending their reputation against a named peer.
+
+## Joint findings: three states
+
+This section is the one definition. Every other file links here.
+
+**Ids.** Each anonymous claim gets an opaque id (`F001`, `F002`, in shuffled order) that stays the
+same for the whole round. Only the moderator holds the map from ids to names. The moderator is the
+procedure that convened the council. Its Chair gets the ownership lists only to route each critic's
+own claims. A critic is told which ids are its own and nothing about the owner of any other.
+
+**Proposal.** Each critic ends with exactly one line, with one own id, one peer id and the
+conclusion both claims share, or `none`:
+
+```
+Joint finding proposed: F003 + F007: <shared conclusion>
+Joint finding proposed: none
+```
+
+**States.** `scripts/council_check.py joints` in this plugin compares ids and owners. It never
+compares wording.
+
+| State | When | In synthesis |
+|---|---|---|
+| Corroborated | Two in-scope critics name the same pair, each owning one of its claims | Under both names, once the moderator has read both conclusions side by side and confirmed that they agree. If they do not, report two proposals |
+| Unilateral | Only one of the two owners names the pair, or one of the two seats does not count (advisory) | Under its author's name only, marked unconfirmed |
+| Unresolved | The ids do not settle it: only own claims, only peer claims, an unknown id, free text, more than one proposal from a critic, or a match with such a proposal | Under its author's name only, marked unresolved |
+
+- Several critics may name one claim. Only the pair that both of its owners name is corroborated.
+  The others stay unilateral.
+- `none`, with or without a reason, is a decline and never a match.
+- The Chair relays proposals and approves nothing. A similar theme is not a match.
 
 ## The Chair: orchestrates, never judges
 
