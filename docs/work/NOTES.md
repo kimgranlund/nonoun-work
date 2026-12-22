@@ -1873,3 +1873,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`.
 - note: plugins/sdlc/scripts/results.py:471 only `-` and `*` lines are judged; a numbered or `+` line with no case passes beside a good one (probed, exit 0).
 - note: the installed 1.12.1 worktree hook refused the brief's `.wt/tmp` throwaway prefix, so I used a `git archive` copy in the scratch dir instead of a worktree.
+
+## T-1275: ui-design-system: the same tokens give the same CSS on every Node version (2026-12-21)
+
+- note: plugins/design/skills/ui-design-system/scripts/fixture-check.cjs:52 the pattern rejects exponent notation, which `Number()` produces for a nonzero channel under 1e-6 (valid CSS, and no channel in this example is that small).
+- decide: the throwaway prefix in the verifier brief (`nonoun-work.wt/tmp/...`) is refused by `hooks/block-stray-worktree.sh` (sdlc 1.12.1 path, while `verifier-L2.dispatch.json` says `plugin_version` 1.16.0), which reads `$SDLC_TMP_WORKTREES` as `nonoun-work.worktrees/tmp`; the base control used `git archive` copies in the scratch dir.
+- note: plugins/design/skills/ui-design-system/package.json allows Node >=20 and the handoff Expected says Node 20 and later; Node 20 was not run (none among the installs checked), and the criteria name only 22 and 24.

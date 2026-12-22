@@ -3,7 +3,7 @@ id: T-1275
 issue: 642
 title: "ui-design-system: the same tokens give the same CSS on every Node version"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,17 @@ The committed `assets/example/generated.css` matches on Node 20 and later.
 
 ## Constraints
 - Files: `plugins/design/skills/ui-design-system/**`, `docs/references/release.md`, `CHANGELOG.md`, `plugins/design/CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L2 (sonnet) · base: ea11e930c267
+- Changed: see commits
+- Commits: ecb6235 T-1275: record lane T-1275-t1275
+- Check: 1 `scripts/tokens.cjs` writes each channel with fixed decimals, contrast still from the unrounded c...: pass
+- Check: 2 `node scripts/check-packages.mjs fixture` passes on Node 22 and 24: pass
+- Check: 3 a case fails when the rounding is removed, on any Node version, and the report shows the red run: pass
+- Check: 4 `docs/references/release.md` names the Node version for the design gate: pass
+- Check: 5 `node --test`, `pair`, `check-packaging.py`, `git diff --check`, both changelogs: pass
+- Follow-up: note: plugins/design/skills/ui-design-system/scripts/fixture-check.cjs:52... -> notes.md
+- Follow-up: decide: the throwaway prefix in the verifier brief nonoun-work.wt/tmp/.. -> notes.md
+- Follow-up: note: plugins/design/skills/ui-design-system/package.json allows Node... -> notes.md
