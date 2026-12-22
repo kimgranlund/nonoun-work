@@ -93,7 +93,7 @@ function inventory(root, hashes, path) {
   hashes[path] = digest(readFileSync(location));
 }
 
-export function generate(input, rootDir, outDir, { linkExamples = false } = {}) {
+export function generate(input, rootDir, outDir, { linkExamples = false, sourceUrl } = {}) {
   const root = realpathSync(rootDir);
   const path = resolve(outDir);
   const out = join(realpathSync(dirname(path)), basename(path));
@@ -275,7 +275,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
         return local.split(sep).map(encodeURIComponent).join('/') + (anchor ? '#' + anchor : '');
       }
     : null;
-  Object.assign(files, render(manifest, pages, coverage, asset, exampleUrl));
+  Object.assign(files, render(manifest, pages, coverage, asset, exampleUrl, sourceUrl));
   // Build all bytes before creation. Refuse an existing destination, even an empty one.
   mkdirSync(out);
   for (const [name, body] of Object.entries(files)) writeFileSync(join(out, name), body, { flag: 'wx' });

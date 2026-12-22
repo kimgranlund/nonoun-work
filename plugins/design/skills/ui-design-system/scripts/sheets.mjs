@@ -12,7 +12,7 @@ const row = (label, body) => `<div><dt>${escape(label)}</dt><dd>${body}</dd></di
 const section = (title, body) => (body ? `<h2>${title}</h2><dl>${body}</dl>` : '');
 // The text of every [data-term] is what search.js matches. Keep each one visible.
 const term = (value) => `<span data-term>${escape(value)}</span>`;
-export function render(manifest, pages, coverage, asset, exampleUrl) {
+export function render(manifest, pages, coverage, asset, exampleUrl, sourceUrl) {
   const { registry, project, revision } = manifest;
   const template = asset('templates/page.html');
   function frame(title, body) {
@@ -86,7 +86,7 @@ export function render(manifest, pages, coverage, asset, exampleUrl) {
       : '';
     const trace =
       row('Owner', escape(p.owner)) +
-      row('Sources', show(p.sources)) +
+      row('Sources', sourceUrl ? list(p.sources.map((path) => link(sourceUrl(path), path))) : show(p.sources)) +
       (p.children.length ? row('Includes', related(p.children)) : '') +
       (p.usedBy.length ? row('Used by', related(p.usedBy)) : '') +
       (p.labels.length ? row('Shown as', show(p.labels)) : '') +
