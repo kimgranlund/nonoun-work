@@ -22,7 +22,7 @@ Depends on T-1269 (receipts). Maintainer decision 2026-12-21: rerun only the fai
 
 ## Acceptance criteria
 1. One command takes a red receipt, the failed test's name and the command that runs only that test, runs it once through the queue, and on a pass writes the flake to the receipt: test, first failure text, load at both runs, and the single run's result. The receipt then covers its tree and command as T-1269 defines, and everything that prints it says "passed with 1 flaky test" and names it, never just "passed".
-2. A second failure keeps the receipt red. More than two failed tests, a run that was stopped or timed out as a whole, and a tree that differs from the receipt's are refused, each with its reason.
+2. A second failure keeps the receipt red. More than two failed tests, a run that was stopped or timed out as a whole, and a tree that differs from the receipt's are refused, each with its reason. A red run of Python's unittest is always refused, whole or stopped early, because its log does not say which; the rule serves pytest, node:test, vitest, jest and Playwright. (Replan, maintainer decision 2026-12-22: four checks each found one more unittest run that stopped early and counted as green.)
 3. The change's own tests are not excused: a test in a file the change touches is refused, and the text tells the role to treat a test of code the change touches as a real failure.
 4. The same test recorded as flaky twice within 14 days in one repository prints a line that asks for a ticket, with both failure texts. The text says a flake that shows up as a time limit is first read as a possible timing bug in the product.
 5. Builder, solo, verifier and factory text say the same rule once, in one home, and link to it.
