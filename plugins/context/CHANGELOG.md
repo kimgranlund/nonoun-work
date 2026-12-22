@@ -6,6 +6,7 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ### Added
 
+- `agent-contracts`: check a release's pinned files, versions and capabilities, and the evidence for each target, in an optional conformance profile (#616).
 - `agent-contracts`: design, check and resolve the manifests and registries an agent reads at run time, with a validator and a worked example (#613).
 
 ## [0.13.0] - 2026-12-21
