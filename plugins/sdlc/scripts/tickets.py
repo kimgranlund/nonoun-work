@@ -2583,6 +2583,22 @@ def issue_ticket(root, ref, numbered):
     return td, numbered, tid, it, name, path, (path.read_text(encoding='utf-8') if path.is_file() else None)
 
 
+def handoff_text(root, tid):
+    """T-1286: the handoff text of ticket tid: its local folder's, else in the github store what claim would write from
+    its issue; None when neither has it. Writes nothing."""
+    if not root.is_dir():
+        return None
+    td = ticket_dir(root)
+    hit = next((s for s, m in load(td) if m.get('id') == tid), None)
+    if hit:
+        return (td / hit / 'handoff.md').read_text(encoding='utf-8')
+    if config_ticket_store(root) != 'github':
+        return None
+    import ticket_issues as ti
+    it = issue_store(root).find(tid)
+    return ti.local_text(it.get('body'), it.get('number'), ti.label_fields(it)) if it else None
+
+
 def publish(root, it, path, name, tid):
     """PATCH issue it with the local handoff at path: its body and the label set from its front matter."""
     import ticket_issues as ti
@@ -3102,6 +3118,9 @@ PLACEHOLDER_KEEP = frozenset({
     'a decision or a recommendation with cited evidence, written back into this file',
     'timebox. no production code lands from a spike',
     'if do needs more steps than this level allows (l1-l2 3, l3 6, l4 10, l5 15), file two tickets',  # T-0553 sizing rule
+    'in `files:` list the files this ticket changes, or the smallest folder, never a whole plugin; in `shared:` the files it only adds '
+    'to, such as a changelog folder. use backticks and paths from the repository root. the writer releases what it will not change once it has read the code, claims a '
+    'further file before it edits it, and stops when that claim is refused',  # T-1286
 })
 PLACEHOLDER_SHOWN = 5  # warning lines printed per check, newest ticket first; the rest are counted in one line
 LABEL_ONLY_RE = re.compile(r'(?:[-*]|\d+[.)])?[ \t]*[^:]{1,40}:')  # fullmatch: a bare `- Do:` label

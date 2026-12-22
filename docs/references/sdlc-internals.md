@@ -191,6 +191,8 @@ Owner trees (T-0752): lanes.py picks the tree for records, `branch:` and `worktr
 - `lane_disposable: <glob>...`, default none; ignored files `sweep` may drop beside the built-in caches; any other ignored file keeps the lane (T-1254).
 - `standalone_prefix: <prefix>`, default `claude/` or `codex/` by agent; the branch prefix of a standalone lane (T-1254).
 - `lane_keep: <branch>...`, default none; sweep keeps these branches.
+- `write_areas: on`, default off: `open` claims the paths of the ticket's `Files:` (own) and `Shared:` (append) lines in the locked step that makes the lane, and refuses an overlap (T-1286). The rules are the Write areas part of the `lanes.py` docstring; the user's view is in [worktrees.md](../../plugins/sdlc/references/worktrees.md#write-areas).
+- `max_writers: <n>`, default 4, and `shared_paths: <glob>...`, default none: read only with `write_areas: on`; the writer lanes open at once, and the paths always claimed as append (T-1286).
 - `lane_names: <value>`, default none; read and returned only.
 - `lane_sweep: <value>`, default none; read and returned only, fanout reads it (ticket B).
 - `land_gate: <cmd>`, default none; the gate `lanes.py finish` passes to `fanout.py land` and `settle` (T-0594).

@@ -17,3 +17,6 @@ Where the idea came from and what it would unlock. Triage turns this into a feat
 
 ## Constraints
 What must not change. "None" if none.
+- Files:
+- Shared:
+- In `Files:` list the files this ticket changes, or the smallest folder, never a whole plugin; in `Shared:` the files it only adds to, such as a changelog folder. Use backticks and paths from the repository root. The writer releases what it will not change once it has read the code, claims a further file before it edits it, and stops when that claim is refused.

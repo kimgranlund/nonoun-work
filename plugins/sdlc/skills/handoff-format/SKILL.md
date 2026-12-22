@@ -104,7 +104,7 @@ router: .sdlc/AGENTS.md   # stamped by new: the folder rules (.sdlc/tickets/AGEN
 ---
 ```
 
-The rules for `depends` entries (`file:`, `cap:`), `successor:`, how scripts read front matter, `size`, and `status`: `references/ticket-fields.md`. Front matter is purely additive: a handoff with no front matter keeps working unchanged. `size` is the ticket level (L1 and L2 go to the `solo` lane by default); `status` is a person's decision, not build progress. The ticket templates this plugin ships are in `skills/ticket/templates/`.
+The rules for `depends` entries (`file:`, `cap:`), `successor:`, the `Files:` and `Shared:` lines, how scripts read front matter, `size`, and `status`: `references/ticket-fields.md`. `size` is the ticket level (L1 and L2 go to the `solo` lane by default); `status` is a person's decision, not build progress. The ticket templates this plugin ships are in `skills/ticket/templates/`.
 
 ## Task handoff (`<work root>/<task>/handoff.md`)
 
@@ -119,7 +119,7 @@ Written by /clarify: literal ask, level, verify, deltas, do, non-goals, done whe
 Decisions already made, relevant paths, links. Point to `design.md` and `decompose/report.md` when they exist. Everything a clean-context agent needs; it sees nothing else.
 
 ## Constraints
-What must not change, limits, deadlines. "None" if none.
+What must not change, limits, deadlines. "None" if none. A ticket adds `- Files:` and `- Shared:`: what it writes.
 
 ## Question
 Only for scout, archaeologist, or researcher runs: the exact question.
