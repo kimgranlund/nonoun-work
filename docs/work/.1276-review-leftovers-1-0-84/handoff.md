@@ -3,7 +3,7 @@ id: T-1276
 issue: 643
 title: "sdlc: three small gaps the 1.0.84 checks noted"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -27,3 +27,14 @@ Source: the Notes of the verifier reports of T-1269 and T-1272. None is wrong be
 
 ## Constraints
 - Files: `plugins/sdlc/agents/**`, `plugins/sdlc/adapters/codex/agents/**`, `plugins/sdlc/references/local-first.md`, `plugins/sdlc/scripts/check.py`, `plugins/sdlc/scripts/changelog.py`, `changelog.d/**`
+
+## Outcome
+
+2026-12-21 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L2 (sonnet) · base: b6fe1255faa0
+- Changed: see commits
+- Commits: none
+- Check: 1 CI result stands in only on a clean tree, `check.py` holds the phrase: pass
+- Check: 2 `changelog.py` failed write, outside path, folder entry: pass
+- Check: 3 gates and changelog entry: pass
+- Follow-up: note: plugins/sdlc/scripts/changelog.py:666 case_failed_write fails the... -> notes.md
+- Follow-up: note: the brief's throwaway prefix nonoun-work.wt/tmp/1276-verifier-L2... -> notes.md

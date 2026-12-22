@@ -1887,3 +1887,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/changelog.py:81 (temp file removal), :113 and :259 (`rstrip`) can each be deleted with no case failing.
 - note: plugins/sdlc/scripts/changelog.py:343 `add T-3` when `changelog.d/T-3.md` is a folder ends in an `IsADirectoryError` traceback, not a refusal. The `os.path.isfile` guard removed from `load` since try 2 did decide this case. Nothing is written.
 - note: 1272-solo-L2.md lists the cases added after try 2 by name only; their rules and red runs are in the `MUTANTS` table and the `selftest` output.
+
+## T-1276: sdlc: three small gaps the 1.0.84 checks noted (2026-12-21)
+
+- note: plugins/sdlc/scripts/changelog.py:666 `case_failed_write` fails the first and only write, so nothing needs restoring there; restoring is covered by `case_rollback` (a failed delete) and by this run's two-changelog probe.
+- note: the brief's throwaway prefix `nonoun-work.wt/tmp/1276-verifier-L2` was refused by `block-stray-worktree.sh`, which allows only `nonoun-work.worktrees/tmp`. No worktree was made; mutations ran on a `git archive` copy in the scratch dir.
