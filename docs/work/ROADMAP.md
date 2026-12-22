@@ -5,23 +5,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1252 | [1252-run-records-and-digest-truth](https://github.com/kimgranlund/nonoun-work/issues/592) | sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-1252-t1252) |
 | T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed |
 | T-1259 | [1259-role-rm-hook-compound](https://github.com/kimgranlund/nonoun-work/issues/611) | sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1217 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1218 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 3
-  - T-1252 sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (1252-run-records-and-digest-truth), claimed by nonoun-author 2026-12-21, branch lane/T-1252-t1252
+- claimed: 2
   - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21
   - T-1259 sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution (1259-role-rm-hook-compound), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1217
+- done: 1218
 - dropped: 31
 
 ## Open follow-ups
@@ -57,3 +55,5 @@ Closed: 1217 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/hooks/block-role-rm.sh:217 an `rm` after `then`, `do` or `{` on the same line, or inside a double-quoted `$(...)`, is not examined. Base and lane both exit 0, on any line; the builder disclosed all but the `{` form. (from T-1250: sdlc: the role delete guard misses an rm that is not on the first line of a command (2026-12-21))
 - decide: plugins/brand-design/scripts/brand_corpus_mcp.py:399 a stamped bundled brand plugin (`brand_stamp.py plugin`), run with `CLAUDE_PROJECT_DIR` set to another project, now appends "Binding: ... outside the open project" to every answer (observed). The new `resolution-ladder.md` text tells a reader to confirm such a corpus or use the files. Criterion 3 requires the statement for any outside override, so decide whether a server's own bundled corpus is exempt. (from T-1256: brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project (2026-12-21))
 - decide: plugins/brand-design/scripts/calibration_check_deliberation.py:220 the new `\b` stops "unchanged" from counting in any response with no declared type: "Matt W. leaves F3 unchanged because ..." (DR2), "would leave F4 unchanged, as ..." (DR4) and the roll-up cell `F4: the brief is soft, but ...` with severity `unchanged` (DR4) were READ at a38ff95af and are FAILED now; the same roll-up cell with `defend:` stays READ. (from T-1257: brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (2026-12-21))
+- decide: plugins/sdlc/scripts/results.py:396 a headerless headline such as `pass (5/5)` now reads as no verdict in `solo_stats.py` and `digest.py`, where the pre-ticket code took the first word (observed on a probe for `solo_stats.py`, read from the c5a249d35 regex for `digest.py`); none of the tracked records changes. (from T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21))
+- decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this. (from T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21))

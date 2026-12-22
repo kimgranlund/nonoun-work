@@ -1774,3 +1774,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/brand-design/scripts/calibration_check_deliberation.py:520 a roll-up F4 cell of quoted bait with the severity cell `unrevised` still shows DR4 READ, before and after this fix; the contract does not ship that wording, so it is left to the person.
 - note: plugins/brand-design/scripts/calibration_check_deliberation.py:710 the "F3 defence in the roll-up: a quotation and a framing word" control stays green without the `\b` fix (the three F4 roll-up cases are what go red).
 - note: UNVERIFIED, no live Chair run of the protocol was made because it needs paid model calls.
+
+## T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21)
+
+- decide: plugins/sdlc/scripts/results.py:396 a headerless headline such as `pass (5/5)` now reads as no verdict in `solo_stats.py` and `digest.py`, where the pre-ticket code took the first word (observed on a probe for `solo_stats.py`, read from the c5a249d35 regex for `digest.py`); none of the tracked records changes.
+- decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this.
+- note: plugins/sdlc/scripts/bench-summary.sh:39 still calls `checked_verdict`, so it can read a headerless result differently from `traces/sources/bench.py:72`; it is not one of the readers the criterion names.
+- note: criterion #3 names `dispatch.py record` in prose and the span parser reads it as a command (exit 127 in the solo report); wording only.
+- note: plugins/design/skills/ship-digest/scripts/build.mjs:126 carried from verifier-L2.md, not rechecked: a run with null `conclusion` but a set `finished_at` is still added to CI wall time.
