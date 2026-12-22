@@ -3,14 +3,12 @@ id: T-1272
 issue: 636
 title: "sdlc: one changelog file per change, joined at the release"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1272-t1272
-worktree: ../nonoun-work.wt/T-1272-t1272
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -33,3 +31,21 @@ Maintainer decision 2026-12-21. This repository has a root `CHANGELOG.md` and on
 - Standard library only, Python 3.9. Disposable repositories and state folders only; never the live gate queue.
 - Changed role text stays as short as it is now: replace a sentence before adding one.
 - Files: `plugins/sdlc/**`, `.sdlc/config`, `scripts/**`, `docs/references/**`, `AGENTS.md`, `plugins/*/AGENTS.md`, `CHANGELOG.md`, `plugins/*/CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 11a70f156a0a
+- Changed: see commits
+- Commits: 96f7a58 T-1272: a case for every rule of the changelog script; f2f7599 T-1272: record lane T-1272-t1272
+- Check: 1 One entry file per change beside its changelog, with one command each to write, check and join: pass
+- Check: 2 Join order, groups, kept Unreleased entries, removal, idempotence and refusals that leave the tre...: pass
+- Check: 3 Two branches that each add an entry merge in either order without a conflict: pass
+- Check: 4 Opt-in by one config line, with this repository opted in and guidance, release steps and checks t...: pass
+- Check: 5 The release step prints what it joined, and a leftover file fails the check: pass
+- Check: 6 Each new rule has a case that fails when the rule is removed: pass
+- Check: 7 `check.py`, `check-packaging.py`, `git diff --check`, selftests of touched scripts, regenerated c...: pass
+- Follow-up: fix-now: plugins/sdlc/scripts/changelog.py:82 has no case -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/changelog.py:320 has no case for the path... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/changelog.py:81 temp file removal, :113 and... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/changelog.py:343 add T-3 when... -> notes.md
+- Follow-up: note: 1272-solo-L2.md lists the cases added after try 2 by name only... -> notes.md

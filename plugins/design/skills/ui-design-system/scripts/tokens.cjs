@@ -111,7 +111,9 @@ function compile(data, pairs, css) {
         const target = original.to('srgb').toGamut({ method: 'css' });
         if (!original.inGamut('srgb', { epsilon: 0 }))
           mapped.push({ id, deltaEOK: original.deltaEOK(target) });
-        result = { target, css: 'color(srgb ' + target.coords.join(' ') + ' / ' + alpha + ')' };
+        // The last digits of a converted channel differ between Node versions, so only the written value is rounded.
+        const channels = target.coords.map((n) => Number(n.toFixed(10)));
+        result = { target, css: 'color(srgb ' + channels.join(' ') + ' / ' + alpha + ')' };
       }
     }
     active.delete(id);

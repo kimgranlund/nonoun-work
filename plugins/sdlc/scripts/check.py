@@ -147,7 +147,8 @@
    `work_root: docs/work` a spelling under docs/work/.0001-a/ is allowed (flagged without the work root) and one under docs/specs/ is flagged.
 35. Gate lock: scripts/gate_lock.py names `SLOT-CAP`, `SDLC_GATE_WORKERS`, `SDLC_GATE_SLOTS`, `sdlc-gate-locks`, `SDLC_GATE_DIR`, and `SDLC_GATE_GRANT`; scripts/check.sh runs `gate_lock.py" selftest`;
    scripts/fanout.py names `gate_lock.py` and `--no-gate-lock`; agents/factory.md names `gate_lock.py run`; and, where docs/references/sdlc-internals.md exists,
-   it names `gate_lock.py`. Negative controls: each phrase removed from each file must be flagged.
+   it names `gate_lock.py`. The receipt rules (T-1269): agents/solo.md and agents/builder.md run a full check with `--receipt`; agents/verifier.md and
+   references/local-first.md hold the reuse, the limits and the finished-CI rule. Negative controls: each phrase removed from each file must be flagged.
 36. Fleet retro: skills/fleet-retro/SKILL.md names `fleet_collect.py`, `fleet_detect.py`, `SendMessage`, `interview.md`, `rubric.md`, `AskUserQuestion`,
    `review-traces`, `Codex host`, `SDLC_HEADLESS`, and the stages `## 1. Collect` to `## 6. File`, and holds no `harness:` reference; skills/fleet-retro/rubric.md names
    gates `G1` to `G5`, criteria `C1` to `C5`, `7 of 10`, and `Outcome check`; skills/fleet-retro/fixtures.md names `F1`, `F2`, `F3`; skills/sdlc/SKILL.md and
@@ -231,6 +232,8 @@
    `git grep`, `plan defect: scope misses`, `plan defect: <criterion>`, and `results.py" solo-report`; scripts/results.py names `solo_report_error`
    and `criterion_spans`; the generated solo-L1, solo-L2, and solo-L3 carry both handles. Negative controls: each phrase removed from each file
    must be flagged, and a `verify: needed` report missing one criterion exit-code line must fail `solo_report_error`.
+   Rule proofs (T-1271): agents/solo.md and agents/builder.md carry the RULE_PROOFS phrases, agents/verifier.md the sample it repeats, and
+   scripts/results.py names `rule_proofs_error`; the same negative controls hold.
 56. Merge ops (T-0492): agents/factory.md, skills/fanout/SKILL.md, and skills/handoff-format/run-operations.md each name `fanout.py land <branch>`,
    `lanes.py sweep --apply`, `lanes.py list --stale`, `board.py --lanes`, and `--priority 1`, and carry the same settle command, the factory's
    `fanout.py settle <integration> --forward`; the factory and run-operations.md carry `Merge ops` and the factory also `## Merge ops`. Negative
@@ -1256,11 +1259,18 @@ if (_repo/'.git').exists():
 # Gate lock (docstring item 35): the semaphore script, its selftest wiring, the fanout wrapper, and the factory and internals mentions.
 GATE_LOCK_NEEDS = (('gate_lock.py', ('SLOT-CAP', 'SDLC_GATE_WORKERS', 'SDLC_GATE_SLOTS', 'sdlc-gate-locks', 'SDLC_GATE_DIR', 'SDLC_GATE_GRANT')),
                    ('check.sh', ('gate_lock.py" selftest',)), ('fanout.py', ('gate_lock.py', '--no-gate-lock')),
-                   ('factory', ('gate_lock.py run',)), ('internals', ('gate_lock.py',)))
+                   ('factory', ('gate_lock.py run',)), ('internals', ('gate_lock.py',)),
+                   # T-1269: who writes a receipt, who may count one, and what still runs
+                   ('solo', ('gate_lock.py run --receipt',)), ('builder', ('gate_lock.py run --receipt',)),
+                   ('verifier', ('gate_receipt.py covers -- <cmd>', 'spend the time trying to break the change', 'not protected against a forged file',
+                                 'run the narrow checks, every `(red)` check and your own controls yourself',
+                                 'on a clean tree a finished CI result for the exact head commit may replace a local full run, but never start, rerun or wait for one')),
+                   ('local-first', ('not protected against a forged file', 'when the tree has no uncommitted change and it is for the exact head commit and green', 'A release reads no receipt')))
 def gate_lock_bad(texts):
     return [f'{name} missing "{ph}"' for name, phrases in GATE_LOCK_NEEDS for ph in phrases if name in texts and ph not in texts[name]]
 _gl_texts = {'gate_lock.py': _rd(root/'scripts/gate_lock.py'), 'check.sh': _rd(root/'scripts/check.sh'), 'fanout.py': _rd(root/'scripts/fanout.py'),
-             'factory': _rd(root/'agents/factory.md')}
+             'factory': _rd(root/'agents/factory.md'), 'solo': _rd(root/'agents/solo.md'), 'builder': _rd(root/'agents/builder.md'),
+             'verifier': _rd(root/'agents/verifier.md'), 'local-first': _rd(root/'references/local-first.md')}
 if (root/'../../docs/references/sdlc-internals.md').is_file(): _gl_texts['internals'] = _rd(root/'../../docs/references/sdlc-internals.md')
 errors.extend(f'check.py: gate lock: {m}' for m in gate_lock_bad(_gl_texts))
 for _name, _phrases in GATE_LOCK_NEEDS:
@@ -1496,8 +1506,10 @@ for _rel in ('agents/planner.md', 'agents/planner-L1.md', 'agents/planner-L2.md'
     if all(ph in _text for ph in PLANNER_PROBE) and not [ph for ph in PLANNER_PROBE if ph not in _text.replace(PLANNER_PROBE[0], '')]:
         errors.append(f'check.py: planner probe negative control not flagged for {_rel}')
 # Solo dependents and verbatim criteria (docstring item 55, T-0471): the two Loop rules and the report detect rule.
-SOLO_RULES = (('agents/solo.md', ('Search-dependents', 'Run-verbatim', 'git grep', 'plan defect: scope misses', 'plan defect: <criterion>', 'results.py" solo-report', 'Regenerate:', 'Scan-diff:')),
-              ('scripts/results.py', ('def solo_report_error', 'def criterion_spans')),
+RULE_PROOFS = ('Rule proofs: ', 'remove it alone in a scratch copy', 'gets one or is removed', 'not a sample', 'This does not apply to text', '| red: <', '`none: <reason>`')  # T-1271
+SOLO_RULES = (('agents/solo.md', ('Search-dependents', 'Run-verbatim', 'git grep', 'plan defect: scope misses', 'plan defect: <criterion>', 'results.py" solo-report', 'Regenerate:', 'Scan-diff:') + RULE_PROOFS),
+              ('agents/builder.md', RULE_PROOFS), ('agents/verifier.md', ('Rule proofs: ', 'Pick at least two yourself', 'a rule the list leaves out', 'is a `fail` that names it')),
+              ('scripts/results.py', ('def solo_report_error', 'def criterion_spans', 'def rule_proofs_error')),
               ('agents/solo-L1.md', ('Search-dependents', 'Run-verbatim', 'Regenerate:', 'Scan-diff:')), ('agents/solo-L2.md', ('Search-dependents', 'Run-verbatim', 'Regenerate:', 'Scan-diff:')),
               ('agents/solo-L3.md', ('Search-dependents', 'Run-verbatim', 'Regenerate:', 'Scan-diff:')))
 def solo_rules_bad(rel, text): return [f'{rel} missing "{ph}"' for r, phrases in SOLO_RULES if r == rel for ph in phrases if ph not in text]

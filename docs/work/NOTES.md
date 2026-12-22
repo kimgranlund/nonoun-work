@@ -1859,3 +1859,36 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - fix-now: plugins/brand-design/AGENTS.md:80 still says "18 top-level scripts" while line 53 says 19 and there are 19; the builder report's "now says 19" holds for line 53 only.
 - note: plugins/brand-design/scripts/_council/collector.py:87 `drift` tests that pinned words are present, so (from reading, not run) a footer instruction added as prose outside the pinned fenced block would not fail a check.
+
+## T-1269: sdlc: a green check counts once: receipts bound to the tree and the command (2026-12-21)
+
+- fix-now: plugins/sdlc/agents/verifier.md:24 and plugins/sdlc/references/local-first.md:11 let a CI result for the head commit replace a local run without requiring a clean tree. A lane with an uncommitted build has files that result never ran on.
+- decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run).
+- note: no live role run followed the new role sentences; the builder report says so, and no criterion names one.
+- note: the verifier brief's throwaway prefix (`nonoun-work.wt/tmp/...`) is refused by hooks/block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`. I used a `git archive` copy in the scratch dir instead.
+
+## T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21)
+
+- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`.
+- decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`.
+- note: plugins/sdlc/scripts/results.py:471 only `-` and `*` lines are judged; a numbered or `+` line with no case passes beside a good one (probed, exit 0).
+- note: the installed 1.12.1 worktree hook refused the brief's `.wt/tmp` throwaway prefix, so I used a `git archive` copy in the scratch dir instead of a worktree.
+
+## T-1275: ui-design-system: the same tokens give the same CSS on every Node version (2026-12-21)
+
+- note: plugins/design/skills/ui-design-system/scripts/fixture-check.cjs:52 the pattern rejects exponent notation, which `Number()` produces for a nonzero channel under 1e-6 (valid CSS, and no channel in this example is that small).
+- decide: the throwaway prefix in the verifier brief (`nonoun-work.wt/tmp/...`) is refused by `hooks/block-stray-worktree.sh` (sdlc 1.12.1 path, while `verifier-L2.dispatch.json` says `plugin_version` 1.16.0), which reads `$SDLC_TMP_WORKTREES` as `nonoun-work.worktrees/tmp`; the base control used `git archive` copies in the scratch dir.
+- note: plugins/design/skills/ui-design-system/package.json allows Node >=20 and the handoff Expected says Node 20 and later; Node 20 was not run (none among the installs checked), and the criteria name only 22 and 24.
+
+## T-1272: sdlc: one changelog file per change, joined at the release (2026-12-21)
+
+- fix-now: plugins/sdlc/scripts/changelog.py:82 has no case. `rollback` plants only a failing delete. With the `raise` in `write` removed, all 54 cases stay green, and a probe with a failing `os.replace` shows `join` reporting `joined` and changing the tree. The code at HEAD is correct; plant a failing write in a case.
+- note: plugins/sdlc/scripts/changelog.py:320 has no case for the path normalisation. Without it, `add --changelog <absolute path outside the repository>` writes outside it; `outside_home` passes only `../CHANGELOG.md`. The code at HEAD refuses both.
+- note: plugins/sdlc/scripts/changelog.py:81 (temp file removal), :113 and :259 (`rstrip`) can each be deleted with no case failing.
+- note: plugins/sdlc/scripts/changelog.py:343 `add T-3` when `changelog.d/T-3.md` is a folder ends in an `IsADirectoryError` traceback, not a refusal. The `os.path.isfile` guard removed from `load` since try 2 did decide this case. Nothing is written.
+- note: 1272-solo-L2.md lists the cases added after try 2 by name only; their rules and red runs are in the `MUTANTS` table and the `selftest` output.
+
+## T-1276: sdlc: three small gaps the 1.0.84 checks noted (2026-12-21)
+
+- note: plugins/sdlc/scripts/changelog.py:666 `case_failed_write` fails the first and only write, so nothing needs restoring there; restoring is covered by `case_rollback` (a failed delete) and by this run's two-changelog probe.
+- note: the brief's throwaway prefix `nonoun-work.wt/tmp/1276-verifier-L2` was refused by `block-stray-worktree.sh`, which allows only `nonoun-work.worktrees/tmp`. No worktree was made; mutations ran on a `git archive` copy in the scratch dir.

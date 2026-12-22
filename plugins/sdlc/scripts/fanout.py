@@ -158,6 +158,9 @@ Gate class (T-0481; docs/references/sdlc-internals.md, fanout gate class)
   same. The class prints as `gate: light` or `gate: full (<reason>)`, is the `gate` key of the land.jsonl line, and a
   solo close reason ends `; gate: <class>`. --light-gate with no `merge_gate: light` line refuses (exit 2, nothing
   created) in run, prep and land; land_command passes each --light-gate on; roll has no flag and is always full.
+  Before each gate the merge and `cover` ask gate_receipt.reuse for a green receipt of the same command on the merged
+  tree (T-1269); one prints `gate reused: <gate> (receipt <path>, log <path>)` in place of the run, and a merge whose
+  tree differs from the tested one runs the gate. `gate_receipts: off` in .sdlc/config turns that off.
   A light merge into an integration tree with a package.json and no node_modules first runs the full set's install-only
   gates (`npm ci`, `pnpm install` and the like) unless a light gate installs itself (T-0742, issue #70); prep and the
   dry run note a light gate that runs an npm script when no gate installs.
@@ -171,7 +174,7 @@ cover (T-0481)
   integration, from (the previous entry's `to`, else `git merge-base <integration> HEAD`), to (the tip), gates, rc,
   log (gates and log with no absolute path: tickets.relative_paths, the log as `logs:cover-<run_id>-<k>.log` under
   the lanes dir, T-0662) and merges ([{sha, ticket}] from the first-parent `Merge <branch>: <id>` commits in
-  from..to), and commits it there (`git add -f`, message `cover <to7>: rc=<rc>`); the primary checkout is never written. Red prints
+  from..to) and, only when a receipt stood in for a gate, reused ([{gate: its number, receipt: its id}]), and commits it there (`git add -f`, message `cover <to7>: rc=<rc>`); the primary checkout is never written. Red prints
   `git bisect start <to> <from> --first-parent` and exits 1; green exits 0.
 
 queue (T-0687)
@@ -539,6 +542,8 @@ import wtroot  # same scripts/ dir: the worktree root under the main checkout (T
 import lanes  # same scripts/ dir: the lane lifecycle (open, close, sweep)
 import plugin_min  # same scripts/ dir: the stale-install warning (T-0679) and refusal (T-0808)
 import shards  # same scripts/ dir: the selftest cases as check.sh shard jobs (T-0860)
+import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
+from gate_receipt import INSTALL_WORDS, VACUOUS_GATE
 
 SCRIPTS = pathlib.Path(__file__).resolve().parent
 PLUGIN = SCRIPTS.parent
@@ -575,7 +580,6 @@ def solo_verifier(handoff):
         return SOLO_VERIFIER
 MAX_LANES_DEFAULT, MAX_LANES_HARD, STAGGER_DEFAULT = 4, 16, 20
 # A test gate that ran nothing: unittest "Ran 0 tests", pytest "no tests ran" or exit code 5 (nothing collected).
-VACUOUS_GATE = re.compile(r'\bRan 0 tests\b|\bno tests ran\b|\bcollected 0 items\b', re.M)
 SOLO_PROMPT = ('Brief: deliver ticket {handoff} end to end in this session as the solo agent. Read the ticket and the '
                'files it names, make the smallest change that meets its done criterion, run every check command it '
                'names and after a fix rerun the checks that fix can affect (every check when unsure), keeping any `(red)` control, and report files changed, each check with its outcome, and '
@@ -728,6 +732,11 @@ def gate_argv(ctx, lane, t, gate):
             pre += ['--timeout', f'{wait:g}']
         argv = [*pre, '--', *argv]
     return argv
+
+
+def receipt_line(gate, got):
+    """The line the merge step prints for a gate a receipt stands in for (gate_receipt.reuse, T-1269)."""
+    return f"gate reused: {' '.join(gate.split())} (receipt {got['receipt']}, log {got['log']})"
 
 
 def gate_timeout(rc, text):
@@ -1280,7 +1289,6 @@ def plan_overlap(ctx):
     return out
 
 
-INSTALL_WORDS = re.compile(r'\b(npm (ci|install|i)|pnpm (i|install)|yarn( install)?|bun install)\b')
 INSTALL_ONLY = re.compile(r'\s*(npm (ci|install|i)|pnpm (i|install)|yarn( install)?|bun install)(\s+-\S+)*\s*')
 SCRIPT_WORDS = re.compile(r'\b(npm (run|test|t|start)|npx|pnpm (run|test|exec)|yarn (run|test)|bun (run|test))\b')
 
@@ -2062,6 +2070,10 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
             say(ctx, lane, t.id, f'{lane.branch} already merged: nothing new, gates skipped')
             gates = []
         for k, gate in enumerate(gates, 1):
+            got = gate_receipt.reuse(integ, gates[k - 1:], (integ / rel, ctx['root']))
+            if got:  # REUSE-MERGE
+                say(ctx, lane, t.id, receipt_line(gate, got))
+                continue
             stem = f'gate-{lane.name}-{t.id}-{k}-a'
             pat = re.compile(re.escape(stem) + r'(\d+)\.log$')
             n = 1 + max((int(m.group(1)) for f in ctx['logs'].iterdir() if (m := pat.match(f.name))), default=0)
@@ -2395,7 +2407,7 @@ def subagent_dispatch(ctx, t, tier):
             'model': model, 'effort': effort,
             'prompt': SOLO_SUBAGENT_PROMPT.format(head=subagent_head(t.id, t.title, tier), handoff=handoff, id=t.id, title=t.title,
                                                   artifacts=dispatch.handoff_locator(pathlib.Path(artifacts).as_posix()),
-                                                  report=solo_run.report_lines(host_report, handoff),
+                                                  report=solo_run.report_lines(host_report, handoff, base_sha),
                                                   host_report=host_report,
                                                   sync=SOLO_SYNC.format(sha=base_sha, export=dispatch.base_export(base_sha)) if base_sha else ''),
             'run_in_background': os.environ.get('SDLC_HEADLESS') != '1', 'isolation': 'worktree',
@@ -3656,7 +3668,13 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
     frm = (prior[-1].get('to') if prior else None) or git(cwd, 'merge-base', a.integration, 'HEAD').stdout.strip()
     rc, log = 0, ''
     who = types.SimpleNamespace(name='cover')
+    reused = []
     for k, gate in enumerate(a.gate, 1):
+        got = gate_receipt.reuse(wt, a.gate[k - 1:], (ledger.parent,))
+        if got:  # REUSE-COVER
+            print(receipt_line(gate, got))
+            reused.append({'gate': k, 'receipt': pathlib.Path(got['receipt']).stem})  # no machine path in the ledger
+            continue
         glog = logs / f"cover-{ctx['run_id']}-{k}.log"
         log = str(glog)
         rc = run_gate(gate_argv(ctx, who, types.SimpleNamespace(id=to[:7]), gate), str(wt),
@@ -3680,7 +3698,7 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
     rel = lambda x: tickets.relative_paths(x, bases=bases, extra_lanes=[logs.parent])
     entry = {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'run_id': ctx['run_id'],
              'integration': a.integration, 'from': frm, 'to': to, 'gates': [rel(g) for g in a.gate], 'rc': rc,
-             'log': rel(log), 'merges': merges}
+             'log': rel(log), 'merges': merges, **({'reused': reused} if reused else {})}
     ledger.parent.mkdir(parents=True, exist_ok=True)
     with open(ledger, 'a', encoding='utf-8') as f:
         f.write(json.dumps(entry) + '\n')
@@ -5492,6 +5510,8 @@ def selftest(spec=None, listing=False):
                and f'\nArtifacts dir: {os.path.relpath(t1_rd, p1)}\nReport file: {r1_rel} (before you end' in d1.get('prompt', '')
                and f'\nEnd with one line: `solo <status> {r1_rel}`' in d1.get('prompt', '')
                and [r.get('file') for r in t1_rows if r.get('role') == 'solo'] == ['T-0001-solo.md'])
+        expect('case 22 prep: the report check in the solo brief names the base the lane starts from (T-1271)',
+               bool(d1.get('base_sha')) and f' --base {d1["base_sha"]}; ' in d1.get('prompt', ''))
         # T-0356: the positive control: a `verifier: L3` line in the handoff prepares verifier L3; the others stay L2
         pv = tmp / 'prep-verifier'
         sized_repo(pv, ['L2', 'L2', 'L2'], {'.gitignore': gi})
@@ -6651,6 +6671,78 @@ def selftest(spec=None, listing=False):
         fn = verb(sg, 'settle', 'fanout/x', '--forward')
         expect(f'T-0489 settle --forward without --gate exits 2 naming --gate, got rc={fn.returncode} err={fn.stderr!r}',
                fn.returncode == 2 and '--gate' in fn.stderr)
+
+    @cases(20)
+    def t1269():
+        # T-1269: land and cover take a green receipt of the same command on the merged tree in place of the gate, say
+        # which, and run the gate for any other tree or with `gate_receipts: off`
+        def receipts(name, script):
+            r_, lanes_, count, flag = tmp / name, tmp / f'{name}-lanes', tmp / f'{name}-count', tmp / f'{name}-flag'
+            gate = f'echo ran | tee -a {shlex.quote(str(count))}; test -e {shlex.quote(str(flag))}'
+            runs = lambda: len(count.read_text().splitlines()) if count.is_file() else 0
+            bad = []
+
+            def step(label, got, want_runs, want_rc, reused):
+                if (got.returncode, runs(), 'gate reused: ' in got.stdout) != (want_rc, want_runs, reused):
+                    bad.append(f'{label}: want rc={want_rc} runs={want_runs} reused={reused}, got rc={got.returncode} '
+                               f'runs={runs()} out={got.stdout[-500:]!r} err={got.stderr[-300:]!r}')
+
+            def go(name_, *args):
+                return subprocess.run([sys.executable, str(script), name_, *args], cwd=str(r_), env=gate_env(),
+                                      capture_output=True, text=True, timeout=300)
+
+            def tested(cwd):
+                subprocess.run([sys.executable, str(SCRIPTS / 'gate_lock.py'), 'run', '--receipt', '--', 'bash', '-c', gate],
+                               cwd=str(cwd), env=gate_env(), capture_output=True, text=True, timeout=300)
+            sized_repo(r_, ['L1', 'L1'], {'.gitignore': gi})
+            make_branch(r_, 'worktree-T-0001-solo', {'f1.txt': 'one\n'}, 'T-0001: Ticket t1')
+            flag.touch()
+            sh(r_, 'worktree', 'add', '-q', '--detach', str(tmp / f'{name}-lane'), 'worktree-T-0001-solo')
+            tested(tmp / f'{name}-lane')
+            flag.unlink()
+            land = ('land', 'worktree-T-0001-solo', '--integration', 'fanout/x', '--lanes-dir', str(lanes_), '--base', 'main',
+                    '--gate', gate)
+            (r_ / 'main.txt').write_text('moved\n', encoding='utf-8')
+            subprocess.run([sys.executable, str(SCRIPTS / 'tickets.py'), '--root', '.sdlc', 'roadmap'], cwd=str(r_), env=ENV,
+                           capture_output=True, text=True)  # the merge regenerates these files, so main has them current
+            sh(r_, 'add', '-A')
+            sh(r_, 'commit', '-q', '-m', 'main moved')
+            step('a merge that differs from the tested tree', go(*land), 2, 1, False)
+            flag.touch()
+            merged = tmp / f'{name}-merged'
+            sh(r_, 'worktree', 'add', '-q', '--detach', str(merged), 'fanout/x')
+            sh(merged, 'merge', '-q', '--no-ff', '--no-edit', 'worktree-T-0001-solo')
+            tested(merged)
+            step('land on the tested tree', go(*land), 3, 0, True)
+            cover = ('cover', 'fanout/x', '--gate', gate)
+            tested(lanes_ / 'integration')
+            step('cover of the tested tree', go(*cover), 4, 0, True)
+            led = [json.loads(x) for x in sh(r_, 'show', 'fanout/x:.sdlc/gate-ledger.jsonl').stdout.splitlines()]
+            if not led or [x.get('gate') for x in led[-1].get('reused', [])] != [1] or str(tmp) in json.dumps(led[-1]['reused']):
+                bad.append(f'the ledger names the reused gate and no machine path, got {led[-1:]}')
+            step('cover of another tree', go(*cover), 5, 0, False)
+            tested(lanes_ / 'integration')
+            (r_ / '.sdlc' / 'config').write_text('gate_receipts: off\n', encoding='utf-8')
+            step('cover with gate_receipts: off', go(*cover), 7, 0, False)
+            return bad
+
+        me = pathlib.Path(__file__).resolve()
+        got = receipts('rc-real', me)
+        expect(f'T-1269 receipts: {got}', not got)
+        for mark, tell in (('REUSE-MERGE', 'land on the tested tree'), ('REUSE-COVER', 'cover of the tested tree')):
+            mdir = tmp / f'rc-{mark}'
+            mdir.mkdir()
+            for f in me.parent.iterdir():
+                if f.name not in (me.name, '__pycache__'):
+                    (mdir / f.name).symlink_to(f)
+            line = 'if got:' + f'  # {mark}'
+            src_ = me.read_text(encoding='utf-8')
+            expect(f'T-1269 negative control: the {mark} line is in the script once', src_.count(line) == 1)
+            (mdir / me.name).write_text(src_.replace(line, 'if False:'), encoding='utf-8')
+            got = receipts(f'rcm-{mark}', mdir / me.name)
+            expect(f'T-1269 negative control: without {mark} the case fails at {tell!r}, got {got}', any(x.startswith(tell) for x in got))
+            if got:
+                print(f'fanout selftest: red without the rule ({mark}): {got[0][:140]}')
 
     @cases(13)
     def t0701():
