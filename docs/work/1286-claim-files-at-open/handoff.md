@@ -3,11 +3,12 @@ id: T-1286
 issue: 659
 title: "sdlc: a ticket claims the files it writes when its lane opens"
 type: feature        # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-22
+claimed_by: nonoun-author 2026-12-22
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
