@@ -53,7 +53,7 @@ Host (maintainer, 2026-12-19): the collector is an sdlc script, because the data
 | `schema`, `period` | `1`; `{kind: day or week, start, end, tz}` | arguments |
 | `repo` | `{name, url}` | `git remote` |
 | `releases[]` | `version`, `tag`, `tagged_at`, `commit`, `report_url`, `plugins[]` (name and version), `tickets[]` (ids) | `git for-each-ref refs/tags`, the release report's `Marketplace release:` line and Contents table |
-| `releases[].ci` | `run_id`, `url`, `conclusion`, `started_at`, `finished_at`, `jobs[]` (`name`, `seconds`, `conclusion`) | `gh run view --json` on the tag's run |
+| `releases[].ci` | `run_id`, `url`, `conclusion`, `started_at`, `finished_at` (both `conclusion` and `finished_at` null while the run is going), `jobs[]` (`name`, `seconds`, `conclusion`) | `gh run view --json` on the tag's run |
 | `releases[].local_checks[]` | `name`, `result`, `seconds`, `sha` | the report's Verification table |
 | `tickets[]` | `id`, `title`, `plugin`, `issues[]` (urls), `merge_sha`, `lane.opened_at`, `lane.landed_at` | the handoff's front matter and title; `lane.opened_at` is the time of the `T-<n>: record lane` commit, `lane.landed_at` and `merge_sha` the lane's merge commit |
 | `tickets[].cost` | `usd`, `estimated` (bool), `runs` | `runs.jsonl` `cost_usd` and `cost_estimated`, summed per ticket |

@@ -10,6 +10,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Fixed
 
+- `ship-digest`: a digest with a CI run in progress (null `conclusion` and `finished_at`) validates and builds; the tiles, clock, job times and links say "still running", and the CI wall time counts only finished runs (T-1252, #592).
 - `explore-variants`: the dropdowns in the Compare header, copied page controls included, keep clear space between the value, the arrow and the field's edge, the same in Chromium and WebKit (T-1255, #605).
 - `fill-worksheet`: autocomplete replaces a whole multi-line name or alias once whatever its line endings, an open index title stays whole after a resize and when it is one long word, and field labels sit inside their panels in WebKit (T-1253, #593).
 - `ui-materials`: `check-paint.mjs edges` now fails when any one line of the forced-colours recipe is removed; it also reads the field's edge and focus ring colours, and needs Playwright's Firefox as well as Chromium (T-1249, #589).

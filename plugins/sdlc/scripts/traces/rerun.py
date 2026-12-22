@@ -3,7 +3,7 @@
 run(repo, rows, thresholds=None) returns a list of records, one per span run (or per step dir
 whose base worktree could not be made). It takes each step dir the rows name (a row with a step
 number; paths are relative to repo) whose newest verifier result (order.newest) has verdict pass
-(steps.verdict_or_none) and that holds a `base-sha` file, and from its handoff.md the command
+(results.recorded_verdict) and that holds a `base-sha` file, and from its handoff.md the command
 spans of each acceptance criterion line (steps.line_spans over steps.criteria_indexed), minus
 the (guard) spans (steps.guard_spans) and minus the spans steps.guard_skipped flags. Each span
 runs through steps.run_guard (`bash -c`, own session, killed on timeout) with SDLC_BASE_SHA set
@@ -76,7 +76,7 @@ def criteria(handoff):
 
 def _passed(d):
     newest = order.newest(d, 'verifier')
-    return bool(newest) and steps.verdict_or_none(newest) == 'pass'
+    return bool(newest) and steps.results.recorded_verdict(newest) == 'pass'
 
 
 def run(repo, rows, thresholds=None):
