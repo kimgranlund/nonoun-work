@@ -79,7 +79,7 @@ with the note naming a script that disagrees today. The rule table is in docs/re
 
 Importable: main_top, bare_parent, default_root, root, legacy_roots, RESERVED, is_legacy, host_owned, tmp_root, tmp_roots,
 scratch_root, scratch_roots, scratch_dir, scratch_block, mine, cache_root, evidence_dir, mark, owner, live, sweep, reap, OWNERS, owner_trees, owner_rule, owner_tree,
-lanes_root, host_dirs, lane_record.
+lanes_root, destination, path_blocked, host_dirs, lane_record.
 """
 import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
