@@ -3,7 +3,7 @@ id: T-1270
 issue: 634
 title: "sdlc: rerun only the failed test alone, and record it as flaky on the receipt"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,21 @@ Depends on T-1269 (receipts). Maintainer decision 2026-12-21: rerun only the fai
 - Standard library only, Python 3.9. Disposable repositories and state folders only; never the live gate queue.
 - Changed role text stays as short as it is now: replace a sentence before adding one.
 - Files: `plugins/sdlc/**`, `.codex/**` and other generated copies, `docs/specs/sdlc/**`, `docs/references/sdlc-internals.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 73561a43b1b3
+- Changed: see commits
+- Commits: 900eb4e T-1270: a red unittest run is always repeated whole; 6322492 T-1270: refuse a unittest run that reports more failures than it shows; 5803e27 T-1270: read from the log that a unittest run may have stopped early; b9982d1 T-1270: read the short stop-at-first-failure flags
+- Check: 1 one command reruns the failed test and records the flake: pass
+- Check: 2 a second failure stays red; over two failures, a stopped or timed-out run, another tree and any r...: pass
+- Check: 3 a test in a file the change touches is refused: pass
+- Check: 4 the same test flaky twice in 14 days asks for a ticket: pass
+- Check: 5 the rule has one home and the four roles link to it: pass
+- Check: 6 `local-first.md` says how a role gets a browser: pass
+- Check: 7 each new rule has a case that fails without it, listed: pass
+- Check: 8 gates, selftests, generated copies and changelog entry: pass
+- Follow-up: decide: 1270-factory-fix.md gives the red run of the unittest rule by... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/gate_receipt.py:329 the unittest failure-count... -> notes.md
+- Follow-up: note: the pytest, vitest, jest and playwright log formats are checked... -> notes.md
+- Follow-up: note: this attempt ran past its 25 minute budget, mostly waiting on the... -> notes.md

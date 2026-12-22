@@ -1909,3 +1909,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only selects follow the source's visibility, so a hidden mirrored range, number or checkbox still shows its label, and a select inside a hidden wrapper still shows too (read from the code, not run; outside the ticket's select-and-caret goal).
 - note: plugins/design/skills/explore-variants/assets/feedback.js:457 a class-based `display: none` on the select has no check in `check.mjs`; the probe saw it hide, and show again when the class was removed, in both engines.
 - note: plugins/design/skills/explore-variants/SKILL.md:106 the edited line was joined to 228 characters, longer than the wrapped lines around it.
+
+## T-1270: sdlc: rerun only the failed test alone, and record it as flaky on the receipt (2026-12-22)
+
+- decide: 1270-factory-fix.md gives the red run of the unittest rule by reference to the selftest and does not quote it.
+- note: plugins/sdlc/scripts/gate_receipt.py:329 the unittest failure-count pattern can no longer count anything, because `UNITTEST_RED` at line 421 refuses those logs first.
+- note: the pytest, vitest, jest and playwright log formats are checked only against written samples; node:test was run live.
+- note: this attempt ran past its 25 minute budget, mostly waiting on the `fanout.py` and `lanes.py` selftests on a loaded machine.

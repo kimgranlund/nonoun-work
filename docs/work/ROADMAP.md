@@ -5,13 +5,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1270-t1270) |
 | T-1278 | [1278-scope-worktree-cleanup](https://github.com/kimgranlund/nonoun-work/issues/647) | bug: sdlc: Protect foreign and detached worktrees during cleanup | bug | L3 | P1 | none | 🟡 claimed |
 | T-1279 | [1279-validate-worktree-destinations](https://github.com/kimgranlund/nonoun-work/issues/648) | bug: sdlc: Validate migration ownership and worktree destinations | bug | L3 | P1 | none | 🟡 claimed |
 | T-1281 | [1281-require-exact-landing-evidence](https://github.com/kimgranlund/nonoun-work/issues/650) | bug: sdlc: Require exact tip evidence before retiring a lane | bug | L3 | P1 | T-1278 | 🔵 ready |
 | T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🔵 ready |
 
-Closed: 1238 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1239 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -19,13 +18,12 @@ Closed: 1238 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence)
   - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse)
-- claimed: 3
-  - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21, branch lane/T-1270-t1270
+- claimed: 2
   - T-1278 bug: sdlc: Protect foreign and detached worktrees during cleanup (1278-scope-worktree-cleanup), claimed by nonoun-author 2026-12-22
   - T-1279 bug: sdlc: Validate migration ownership and worktree destinations (1279-validate-worktree-destinations), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1238
+- done: 1239
 - dropped: 31
 
 ## Open follow-ups
@@ -82,3 +80,4 @@ Closed: 1238 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`. (from T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21))
 - decide: the throwaway prefix in the verifier brief (`nonoun-work.wt/tmp/...`) is refused by `hooks/block-stray-worktree.sh` (sdlc 1.12.1 path, while `verifier-L2.dispatch.json` says `plugin_version` 1.16.0), which reads `$SDLC_TMP_WORKTREES` as `nonoun-work.worktrees/tmp`; the base control used `git archive` copies in the scratch dir. (from T-1275: ui-design-system: the same tokens give the same CSS on every Node version (2026-12-21))
 - decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only selects follow the source's visibility, so a hidden mirrored range, number or checkbox still shows its label, and a select inside a hidden wrapper still shows too (read from the code, not run; outside the ticket's select-and-caret goal). (from T-1280: bug: design: Hide the Compare caret when its select is hidden (2026-12-22))
+- decide: 1270-factory-fix.md gives the red run of the unittest rule by reference to the selftest and does not quote it. (from T-1270: sdlc: rerun only the failed test alone, and record it as flaky on the receipt (2026-12-22))
