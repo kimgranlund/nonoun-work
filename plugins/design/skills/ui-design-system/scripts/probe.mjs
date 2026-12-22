@@ -75,8 +75,8 @@ export async function compareType(reference, actual) {
 
 // Matched controls. Each side is { host, component, part, fixture, variant, state, role, name, page, context, control,
 // partSelector, proof }. Selectors locate, and the page has to prove what they found: `context` is { selector, role,
-// name }, `control` is looked up inside it, `partSelector` inside the control (leave it out to measure the control
-// itself). `proof` maps component, variant and state to a selector the control matches, and fixture to one that the
+// name }, `control` is looked up inside it, `partSelector` inside the control. Every part needs one, except the part
+// named `control`, which is the control itself. `proof` maps component, variant and state to a selector the control matches, and fixture to one that the
 // control or an ancestor matches. Playwright 1.49 or later.
 const PROVEN = ['component', 'fixture', 'variant', 'state'];
 const SHARED = ['component', 'part', 'fixture', 'variant', 'state', 'role', 'name'];
@@ -133,6 +133,8 @@ export function unproven(side, facts) {
   return problems;
 }
 
+const WHOLE = 'control'; // the part name for the control itself
+
 // Pure: whether two descriptions name one control in one situation.
 export function mismatched(guide, product) {
   const problems = [];
@@ -140,6 +142,14 @@ export function mismatched(guide, product) {
     for (const field of ['host', ...SHARED])
       if (typeof side[field] !== 'string' || !side[field].trim())
         problems.push(`${side.host || 'a side'}: ${field} is missing`);
+  // A part that nobody located must never be named in a result.
+  for (const side of [guide, product])
+    if ((side.part === WHOLE) === Boolean(side.partSelector))
+      problems.push(
+        side.part === WHOLE
+          ? `${side.host}: part ${WHOLE} is the control itself and takes no partSelector`
+          : `${side.host}: part ${side.part} has no partSelector`,
+      );
   if (guide.host === product.host) problems.push(`both sides are ${guide.host}`);
   for (const field of SHARED)
     if (guide[field] !== product[field])
@@ -325,6 +335,14 @@ async function exerciseMatched(browser, page, options, refuses) {
   await broken(page.locator('#product footer'), (el) => (el.dataset.record = 'note-8'), /not prove fixture note-7/);
   await broken(inProduct, (el) => el.focus(), /not prove state rest/);
   await broken(label, (el) => el.classList.remove('app-label'), /0 parts match label/);
+  // A named part that neither side locates: the control would be measured in its place, and the padding missed.
+  const unlocated = { partSelector: undefined };
+  await refuses(
+    matched({ ...guide, ...unlocated }, { ...product, ...unlocated }, properties),
+    /guide: part label has no partSelector\n  product: part label has no partSelector/,
+  );
+  const whole = { part: 'control', partSelector: undefined };
+  assert.match((await matched({ ...guide, ...whole }, { ...product, ...whole }, ['height'])).shows, /part control, /);
   await refuses(compare({ ...product, context: { ...product.context, selector: 'section' } }), /2 contexts match/);
   await refuses(compare({ ...product, control: 'footer > *' }), /2 controls match/);
   await refuses(matched(guide, product, ['paddding']), /No computed value for paddding/);

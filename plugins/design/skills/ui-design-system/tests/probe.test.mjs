@@ -13,6 +13,7 @@ const side = (host, over = {}) => ({
   name: 'Save draft',
   context: { selector: '#' + host, role: 'region', name: host },
   control: 'button',
+  partSelector: '.label',
   ...over,
 });
 const facts = (over = {}) => ({
@@ -42,6 +43,20 @@ test('a missing field and one host given twice are refused', () => {
     'product: variant is missing',
   ]);
   assert.deepEqual(mismatched(side('guide'), side('guide')), ['both sides are guide']);
+});
+
+test('a named part needs a selector on each side, and the control itself takes none', () => {
+  const none = { partSelector: undefined };
+  const whole = { part: 'control', ...none };
+  assert.deepEqual(mismatched(side('guide', none), side('product', none)), [
+    'guide: part label has no partSelector',
+    'product: part label has no partSelector',
+  ]);
+  assert.deepEqual(mismatched(side('guide'), side('product', none)), ['product: part label has no partSelector']);
+  assert.deepEqual(mismatched(side('guide', whole), side('product', whole)), []);
+  assert.deepEqual(mismatched(side('guide', whole), side('product', { part: 'control' })), [
+    'product: part control is the control itself and takes no partSelector',
+  ]);
 });
 
 test('the page has to show every declared fact', () => {

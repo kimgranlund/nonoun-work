@@ -46,7 +46,7 @@ Two buttons of equal height are not a matching pair. Prove which control and par
 Describe each side for `matched(guide, product, properties)`:
 
 - **Same on both sides:** `component`, `part`, `fixture` (the data), `variant`, `state`, `role` and `name`. Take the ids from the component's own manifest.
-- **Own to each side:** `host`, `page`, `context` (`selector`, `role`, `name`), `control` (a selector inside the context), `partSelector` (inside the control; leave it out to measure the control itself) and `proof`.
+- **Own to each side:** `host`, `page`, `context` (`selector`, `role`, `name`), `control` (a selector inside the context), `partSelector` (inside the control; required for every `part`, except the part named `control`, which is the control itself) and `proof`.
 - **`proof`:** a selector for each of `component`, `fixture`, `variant` and `state` that is true in that host's native markup. The fixture's selector may match an ancestor. For a control at rest use `:enabled:not(:hover, :focus-within, :active)`, and add the persistent value, such as `[aria-checked=false]`. A selector that matches anything proves nothing.
 
 The check finds each control by its place, then requires the browser's accessible role and name, one part, every proof and the same viewport, scale, colour scheme, forced colours and motion setting. Only then does it read the part's size and the listed properties. An identity failure names both sides; a difference names the property and both values. Sizes may differ by one layout step (0.02 px), styles not at all. If the two hosts need different names for one action, record that as a finding first. `actionSides` in [probe.mjs](../scripts/probe.mjs) is a worked pair with different native markup.
