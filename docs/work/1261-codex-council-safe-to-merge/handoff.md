@@ -28,8 +28,8 @@ Source: #606 (`codex/brand-council`, head `689f21236`), which answers #598 and #
 4. After a critic timeout, SIGTERM or SIGINT, no child of the runner is alive, grandchildren included, and a retry starts only once the timed-out group has ended.
 5. The Chair's deadline covers the prompt write: a Chair that never reads its input ends at the deadline.
 6. `plugins/brand-design/README.md` has as many cells in each row as its table's header, `references/codex.md` tells the reader to probe the return channel before choosing the route (#604) and says what happens when the runner is unavailable or the prompt is cut (#598), and the text #606 adds holds no em dash.
-7. Each guard named in the review (critic tool call, altered reply, thread reuse, symlink check, single-critic focus, host retry match, blind scope, return code, critic timeout, unmeasured match, `--sandbox` in the command) has a case that fails when that guard is removed; the report lists the guard, the case and the red run.
-8. All brand-design script selftests, `python3 scripts/check-packaging.py`, `bash plugins/sdlc/scripts/check.sh --changed` and `git diff --check` pass, and both changelogs name the runner under Unreleased.
+7. Each guard named in the review (critic tool call, altered reply, thread reuse, symlink check, single-critic focus, host retry match, blind scope, return code of a critic and of the Chair, critic timeout, unmeasured match, `--sandbox` in the command) has a case that fails when that guard is removed; the report lists the guard, the case and the red run.
+8. All brand-design script selftests, `python3 scripts/check-packaging.py`, `bash plugins/sdlc/scripts/check.sh --changed` and `git diff --check` pass, and the root `CHANGELOG.md` names the runner under Unreleased (brand-design has no changelog of its own).
 
 ## Constraints
 
