@@ -1,6 +1,6 @@
 // Consumes a trusted, freshly generated guide. The companion owns evidence semantics.
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, lstatSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -147,7 +147,11 @@ export function matrix(dir, plan, out) {
   for (const [file, bytes] of files) writeFileSync(join(out, file), bytes, { flag: 'wx' });
   return { targets: rows.size, unrecorded: rows.size - seen.size, coverage };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const [dir, file, out, ...extra] = process.argv.slice(2);
   assert(dir && file && out && !extra.length, 'Usage: node scripts/matrix.mjs GUIDE PLAN.json NEW_DIRECTORY');
   console.log(JSON.stringify(matrix(dir, JSON.parse(readFileSync(file)), out), null, 2));

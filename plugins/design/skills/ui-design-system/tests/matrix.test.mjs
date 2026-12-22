@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, appendFileSync, existsSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, readFileSync, appendFileSync, existsSync, symlinkSync } from 'node:fs';
 import { generate } from '../scripts/generate.mjs';
 import { matrix } from '../scripts/matrix.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -61,4 +61,29 @@ test('a composite with its own example still needs explicit children', (t) => {
   );
   const parent = matrix(guide, plan, out).coverage.find((c) => c.subject === 'repair-selection');
   assert(parent.direct && parent.needsOrchestration);
+});
+
+test('both checkers execute when invoked through a symlink', (t) => {
+  const { guide, out } = setup(t);
+  for (const name of ['matrix', 'probe']) {
+    const link = out + '-' + name + '.mjs';
+    try {
+      symlinkSync(join(root, 'scripts', name + '.mjs'), link, 'file');
+    } catch (err) {
+      if (err.code === 'EPERM') return t.skip('symlinks unavailable');
+      throw err;
+    }
+    const missing = spawnSync(process.execPath, [link], { encoding: 'utf8' });
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /Usage:/);
+    if (name === 'matrix') {
+      const result = execFileSync(process.execPath, [
+        link,
+        guide,
+        join(root, 'assets/conformance/plan.json'),
+        out,
+      ]);
+      assert.equal(JSON.parse(result).targets, 10);
+    }
+  }
 });

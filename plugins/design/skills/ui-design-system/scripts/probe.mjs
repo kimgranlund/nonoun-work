@@ -1,5 +1,6 @@
 // Run only in a disposable page with a trusted Playwright install.
 import assert from 'node:assert/strict';
+import { existsSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -149,7 +150,11 @@ async function exercise(browser, width, forcedColors) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const [file, engine = 'chromium', ...extra] = process.argv.slice(2);
   assert(
     file && !extra.length && ['chromium', 'webkit', 'firefox'].includes(engine),
