@@ -87,6 +87,12 @@ const week = (hours = 0) => { const d = clone(DATA['one-release']), by = (t) => 
   for (const t of d.tickets) t.lane = { opened_at: by(t.lane.opened_at), landed_at: by(t.lane.landed_at) }
   return d }
 const IGNORE_COVERAGE = { 'scripts/build.mjs': (t) => edit(t, 'const unread = new Set(d.unknown)', 'const unread = new Set()') }
+// The sample with the CI run of its newest release still going, as the collector writes it; `only` keeps that release alone.
+const going = (only) => { const d = clone(DATA.sample), r = d.releases.at(-1)
+  Object.assign(r.ci, { conclusion: null, finished_at: null }); Object.assign(r.ci.jobs.at(-1), { seconds: null, conclusion: null })
+  d.unknown.push(`releases[${r.tag}].ci.conclusion`, `releases[${r.tag}].ci.finished_at`)
+  if (only) d.releases = [r]
+  return d }
 const repeated = () => { const d = clone(DATA['one-release']); d.releases[0].tickets.push('T-1161'); return d }
 
 // ---- Node checks. A control edits a copy of the skill; the check imports that copy.
@@ -182,6 +188,18 @@ const NODE = [
         same(axis(page(wide)), ['12-16', '12-17', '12-18', '12-19']) &&
         /The week in numbers.*The week on a clock/.test(textOf(a)) && !/Today in numbers|The day on/.test(textOf(a)) &&
         /Today in numbers.*The day on a clock/.test(textOf(day)) && /1\.0\.63 tagged 14:04, 2 tickets/.test(partOf(day, 'releases')) && axis(day).length === 0 && !/2026-12-/.test(partOf(day, 'clock')) } })),
+  ...[['the schema', { 'references/digest.schema.json': (t) => edit(t, '"finished_at": { "$ref": "#/$defs/timeOrNull" }', '"finished_at": { "$ref": "#/$defs/time" }') }],
+    ['the word', { 'scripts/build.mjs': (t) => edit(t, "ci.conclusion === null ? 'still running'", "ci.conclusion === null ? 'unknown'") }],
+    ['the wall time', { 'scripts/build.mjs': (t) => edit(t, 'const timed = withCi.filter((r) => r.ci.finished_at)', 'const timed = withCi') }]].map(([what, control]) => ({
+    name: `a CI run in progress validates and builds, and the tiles, clock, jobs and links say it is still running (control: ${what}) (#592)`, control,
+    fn: async (dir) => { const { page, problems } = await builder(dir), d = going(), one = going(true), html = page(d), v = d.releases.at(-1).version
+      const secs = d.releases.slice(0, -1).reduce((s, r) => s + (Date.parse(r.ci.finished_at) - Date.parse(r.ci.started_at)) / 1000, 0), m = Math.round(secs / 60)
+      const wall = m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`, s = statesOf(html)
+      return problems(d).length === 0 && problems(one).length === 0 && s.matched === s.all && s.wordless === 0 && !/NaN/.test(html) && !/NaN/.test(page(one)) &&
+        tileOf(html, 'CI runs green') === '2 of 3 1 still running' && tileOf(html, 'CI wall time') === `${wall} 2 runs, start to finish, 1 still running` &&
+        tileOf(page(one), 'CI wall time') === 'unknown 1 still running' &&
+        new RegExp(`<title>CI from [^<]*, still running</title>`).test(html) && /still running/.test(partOf(html, 'compare')) &&
+        new RegExp(`${v.replaceAll('.', '\\.')} Release report CI run \\d+ still running`).test(partOf(html, 'links')) && !/still running/.test(page(DATA.sample)) } })),
   { name: 'a ticket listed twice in one release is refused with its tag and id, and no page is written (#441)',
     control: { 'scripts/build.mjs': (t) => edit(t, 'for (const r of d.releases) for (const id of new Set(', 'for (const r of []) for (const id of new Set(') },
     fn: async (dir) => { const { page } = await builder(dir), src = path.join(dir, 'dup.json'), out = path.join(dir, 'dup.html')

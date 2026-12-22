@@ -1,0 +1,30 @@
+# Foundations and coverage
+
+Start with evidence from one frequent workflow, one edge case and one outward-facing surface where available. Ask which constraints define the product, where expression can expand, and who can approve a departure. Keep a coverage ledger with area, applicability, owner, existing evidence, gaps, next action and test. “Unknown” warrants investigation. “Out of scope” needs a reason.
+
+## Brand minimum
+
+Write one sentence saying who the product serves, what it enables and the idea that connects visual and verbal choices. Keep claims tied to evidence. Identify a few characteristic words and what each changes in the work. For each candidate territory show a comparable product moment and brand application, the recurring visual device, what to avoid and how to choose. Preserve the difference between direction and adoption.
+
+Inventory the mark, wordmark, horizontal and stacked lockups, colour and inverse treatments, small-size variants, motion permission and assets. Measure alignment from a declared landmark, including asymmetric optical centres. Record clear space, minimum legible use, background restrictions, production formats and rights. Include a failure specimen. A missing mark is an open design task. Derive voice from real labels, instructions, errors and confirmations. Include a tone shift for bad news.
+
+## Separate independent axes
+
+- **Expression** — functional product, editorial or guidance, and expressive brand are useful starting points. List what carries across and what can vary, including type, illustration, colour and motion. Shared product controls embedded on marketing pages keep their interaction rules.
+- **Environment** — record supported themes, contrast preferences, input methods, platforms, direction, density, host overrides and reduced motion independently. Define defaults, unsupported combinations and override order. Test interactions between axes.
+- **Token structure** — raw values → semantic roles → optional component bindings. A role explains intent. A component binding earns its place when it needs independent evolution. Avoid duplicating a value for every combination of axes.
+
+## Visual decisions
+
+| Area | What to establish | Proof |
+|---|---|---|
+| Colour | Neutral and accent ramps, text and icon roles, status and data palettes, foreground/background pairs including overlays, disabled and selected combinations | Resolve both sides on the real backdrop, measure after compositing, check colour-independent cues and forced colours |
+| Surfaces and materials | Canvas, panel, control, recess, floating layer and scrim. For each specify fill, ink, edge, occlusion, elevation, pressed response and fallback when transparency or blur is unavailable | Compare adjacent levels in context. Separate contact, cast and highlight only when justified. A shadow cannot carry the only essential boundary |
+| Typography | Families, licences, fallbacks, role scale, weight, leading, tracking, measure, numerals, units, signs and truncation | Test real UI, long text, accents, mixed scripts, large text and font failure. Evaluate native spacing first |
+| Iconography | Families, metaphors, grid, keylines, weight, joins, caps, curves, angles, counters, optical size, label policy, RTL mirroring and motion | Compare related marks at equal and deployed sizes, then enlarged. Inspect junctions, clipping, dot placement, optical alignment and high contrast |
+| Geometry | Choose a base unit from baseline, type and hit targets. Define spacing factors, optical exceptions, insets, strokes, nested corners, curvature and fallback radii | Measure visible face, content box, hit box and focus ring separately. Test nested surfaces and fractional zoom |
+| Layout | Content-driven breakpoints, max measures, column count, margin, gutter, stack rhythm, alignment, safe areas, scroll ownership, overlays and density | Stress long labels, RTL, container widths, line wrap, zoom, sticky elements and portal positioning |
+
+For equal columns use (available width − both margins − total gutters) / column count. Check minimum usable width before adding a column. For controls, (face height − type size) / 2 is a possible inline inset to test, distinct from line-box centring. Adapt for icons and stroke thickness. An inner concentric circular corner usually starts at outer radius minus inset, clamped to zero. Test the rendered curvature. None of these relationships dictates one product’s pixel sizes.
+
+Build a specimen using the same content, subject and scale in every alternative. Name the variable and the decision criterion. Keep the identity artwork and the live UI palette separately addressable even where they share colours.

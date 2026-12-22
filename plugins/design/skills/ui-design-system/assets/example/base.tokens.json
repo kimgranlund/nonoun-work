@@ -1,0 +1,112 @@
+{
+  "ref": {
+    "color": {
+      "neutral": {
+        "900": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.11025,
+              0.11025,
+              0.10375
+            ]
+          }
+        },
+        "050": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.970125,
+              0.96875,
+              0.953125
+            ]
+          }
+        }
+      },
+      "blue": {
+        "700": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.4312,
+              0.15775,
+              259.65
+            ]
+          }
+        }
+      }
+    },
+    "space": {
+      "100": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "200": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        }
+      },
+      "300": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "semantic": {
+    "color": {
+      "text": {
+        "primary": {
+          "$type": "color",
+          "$value": "{ref.color.neutral.900}"
+        }
+      },
+      "surface": {
+        "canvas": {
+          "$type": "color",
+          "$value": "{ref.color.neutral.050}"
+        }
+      },
+      "action": {
+        "primary": {
+          "$type": "color",
+          "$value": "{ref.color.blue.700}"
+        }
+      },
+      "on-action": {
+        "primary": {
+          "$type": "color",
+          "$value": "{ref.color.neutral.050}"
+        }
+      }
+    },
+    "space": {
+      "control-inset": {
+        "$type": "dimension",
+        "$value": "{ref.space.300}"
+      }
+    }
+  },
+  "component": {
+    "button": {
+      "face": {
+        "$type": "color",
+        "$value": "{semantic.color.action.primary}"
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "{semantic.color.on-action.primary}"
+      }
+    }
+  }
+}

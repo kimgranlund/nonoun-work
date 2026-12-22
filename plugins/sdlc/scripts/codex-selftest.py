@@ -800,6 +800,33 @@ message = "<!-- SDLC Codex project factory: example -->"
         finally:
             if proc.poll() is None:proc.kill();proc.communicate()
 
+    # T-1258: a native verifier request shows the criterion line the parser accepts; another role's request does not.
+    def request_prompt(self,role,level):
+        import codex_exchange,contextlib,io
+        request=self.step/(role+'-form.request.json')
+        with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+            codex_exchange.wait_for_agent(role,level,'Read seed',codex_roles.models()[role][level][0],'low',str(request),0)
+        return json.loads(request.read_text())['prompt']
+
+    def test_native_verifier_request_states_the_criterion_line(self):
+        import dispatch,results
+        prompt=self.request_prompt('verifier','L2')
+        shown=[l for l in prompt.splitlines() if results.CRITERION_RE.match(l)]
+        self.assertEqual(len(shown),1,prompt)
+        self.assertIn('Before you return, check every line under ## Criteria',prompt)
+        report=self.step/'verifier-form.md'
+        def checked(line):
+            report.write_text(VHEAD+'## Verdict\npass\n\n## Criteria\n'+line+'\n')
+            return dispatch.validate_result('verifier',str(report))
+        self.assertIsNone(checked(shown[0]))
+        self.assertEqual([c['state'] for c in results.criteria_states(str(report))],['pass'])
+        self.assertIn('unparsed',checked(shown[0].replace(' Evidence:','')) or '')
+        self.assertIn('unparsed',checked('- #1 packaging: pass. check-packaging.py returned PASS.') or '')
+        self.assertIn('is fail',checked(shown[0].replace(': pass.',': fail.')) or '')
+        other=self.request_prompt('scout','L1')
+        self.assertFalse([l for l in other.splitlines() if results.CRITERION_RE.match(l)],other)
+        self.assertNotIn('Evidence:',other)
+
     def test_fanout_uses_codex(self):
         import fanout
         previous=os.environ.get('SDLC_BACKEND')

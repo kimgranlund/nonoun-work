@@ -42,7 +42,8 @@ collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its 
 gate fails while the copy differs. In short: `period` (day or week, with its zone), `repo`, `releases[]` (tag, time,
 report, plugins, tickets, CI run and jobs, local checks), `tickets[]` (title, plugin, issues, lane times, cost),
 `learnings[]` (below), `links[]` and `unknown[]`. Null is a field the collector could not read, named in `unknown[]`;
-the page prints "unknown" and never guesses. An empty list named there was not read either: with
+the page prints "unknown" and never guesses, except a CI run in progress: its `conclusion` and `finished_at` are null
+and the page says "still running". An empty list named there was not read either: with
 `releases[<tag>].tickets` or `tickets[<id>].issues` in `unknown[]` the page says tickets or issues are unknown where it
 would count them and marks the totals partial; an empty list not named there is a known zero. The build refuses a
 release that lists one ticket twice.

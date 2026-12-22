@@ -65,6 +65,8 @@ const isUrl = (s) => typeof s === 'string' && /^https?:\/\/\S+$/.test(s)
 const a = (url, text) => `<a href="${esc(url)}">${esc(text)}</a>`
 const UNKNOWN = '<span class="sd-q">unknown</span>'
 const state = (word) => `<span class="sd-state" data-state="${esc(word)}">${esc(word)}</span>`
+// A run's result as its word. The collector writes a null conclusion while the run is going.
+const ciWord = (ci) => (ci.conclusion === null ? 'still running' : ci.conclusion || 'unknown')
 const issueLabel = (url) => { const m = /\/(?:issues|pull)\/(\d+)\/?$/.exec(url); return m ? `#${m[1]}` : 'issue' }
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`
 // FNV-1a over what a learning says and whether it is resolved: the revision an answer is saved with. The status is in
@@ -120,17 +122,20 @@ export function render(d) {
   const known = costs.filter((t) => t.cost.usd != null)
   const usd = known.reduce((s, t) => s + t.cost.usd, 0)
   const estimated = known.some((t) => t.cost.estimated)
-  const wall = withCi.reduce((s, r) => s + (ms(r.ci.finished_at) - ms(r.ci.started_at)) / 1000, 0)
+  // the wall time counts only runs whose finish is known
+  const timed = withCi.filter((r) => r.ci.finished_at), running = withCi.filter((r) => r.ci.conclusion === null).length
+  const untimed = withCi.length - timed.length - withCi.filter((r) => r.ci.conclusion === null && !r.ci.finished_at).length
+  const wall = timed.reduce((s, r) => s + (ms(r.ci.finished_at) - ms(r.ci.started_at)) / 1000, 0)
   const open = d.learnings.filter((l) => l.status === 'open').length
   const cards = shownLearnings(d.learnings), shownN = new Set(cards.map((l) => l.n))
   const tile = (label, value, note = '') => `<div class="sd-tile"><dt>${label}</dt><dd>${value}${note ? `<small>${note}</small>` : ''}</dd></div>`
   const numbers = `<dl class="sd-tiles">${[
     tile('Releases', rels.length),
     tile('Tickets landed', partial && !ticketIds.length ? 'unknown' : ticketIds.length, partial ? `${ticketIds.length ? 'partial: ' : ''}${partialNote}` : ''),
-    tile('CI runs green', `${green} of ${rels.length}`, rels.length - withCi.length ? `${rels.length - withCi.length} run unknown` : ''),
+    tile('CI runs green', `${green} of ${rels.length}`, [running ? `${running} still running` : '', rels.length - withCi.length ? `${rels.length - withCi.length} run unknown` : ''].filter(Boolean).join(', ')),
     tile('Agent cost', known.length || (!ticketIds.length && !partial) ? money(usd) : 'unknown', [estimated ? 'estimated' : known.length ? 'recorded' : '', !ticketIds.length && !partial ? 'no tickets' : '',
       ticketIds.length - known.length ? `${plural(ticketIds.length - known.length, 'ticket')} unknown` : '', partial ? `${known.length ? 'partial: ' : ''}${partialNote}` : ''].filter(Boolean).join(', ')),
-    tile('CI wall time', withCi.length ? dur(wall) : 'unknown', withCi.length ? `${plural(withCi.length, 'run')}, start to finish` : ''),
+    tile('CI wall time', timed.length ? dur(wall) : 'unknown', [timed.length ? `${plural(timed.length, 'run')}, start to finish` : '', running ? `${running} still running` : '', untimed ? `${untimed} finish unknown` : ''].filter(Boolean).join(', ')),
     tile('Open learnings', `${open} of ${d.learnings.length}`),
   ].join('')}</dl>`
 
@@ -166,13 +171,15 @@ export function render(d) {
     // pins closer than 22 px stack in lanes, so each number stays readable
     const pins = placed.map(({ l, px, lane }) => `<g class="sd-pin" data-n="${l.n}"><title>Learning ${l.n} at ${when(ms(l.at))}</title><circle cx="${px}" cy="${36 + dy + lane * 24}" r="10"/><text x="${px}" y="${40 + dy + lane * 24}">${l.n}</text></g>`)
     const bars = rows.map((o, i) => {
-      const y = top + i * rowH + 6, ci = o.r.ci, word = ci ? ci.conclusion || 'unknown' : 'unknown'
+      const y = top + i * rowH + 6, ci = o.r.ci, word = ci ? ciWord(ci) : 'unknown'
       const cls = word === 'success' ? 'sd-ci-success' : word === 'failure' || word === 'cancelled' ? `sd-ci-${word}` : 'sd-ci-other'
+      // no finish time: a mark at the start, never a guessed length
+      const c1 = Number.isFinite(o.c1) ? o.c1 : o.c0, span = Number.isFinite(o.c1) ? `CI ${when(o.c0)} to ${when(o.c1)}` : `CI from ${when(o.c0)}${ci?.conclusion === null ? '' : ', finish unknown'}`
       const early = Number.isFinite(o.b0) && o.b0 < t0
       return `<text x="8" y="${y + 15}">${esc(o.r.version)}</text>` +
         (Number.isFinite(o.b0) ? `<g data-kind="build"><title>Build: first lane ${early ? `opened ${C.day(o.b0)} ${C.hm(o.b0)}` : when(o.b0)} to tag ${when(o.tag)}</title><rect class="sd-build" x="${x(o.b0)}" y="${y + 3}" width="${Math.max(2, x(o.tag) - x(o.b0))}" height="16" rx="3"/>${early ? `<text class="sd-q" x="${x(o.b0) + 4}" y="${y + 15}">from ${C.day(o.b0).slice(5)} ${C.hm(o.b0)}</text>` : ''}</g>` : '') +
         `<g data-kind="tag"><title>Tag ${esc(o.r.tag)} at ${when(o.tag)}</title><line class="sd-hatch-line" x1="${x(o.tag)}" x2="${x(o.tag)}" y1="${y}" y2="${y + 22}"/></g>` +
-        (ci ? `<g data-kind="ci" data-state="${esc(word)}"><title>CI ${when(o.c0)} to ${when(o.c1)}, ${esc(word)}</title><rect class="${cls}" x="${x(o.c0)}" y="${y + 3}" width="${Math.max(2, x(o.c1) - x(o.c0))}" height="16" rx="3"/><text class="sd-q" x="${x(o.c1) + 4}" y="${y + 15}">${esc(word)}</text></g>` : `<text class="sd-q" x="${x(o.tag) + 6}" y="${y + 15}">CI unknown</text>`)
+        (ci ? `<g data-kind="ci" data-state="${esc(word)}"><title>${span}, ${esc(word)}</title><rect class="${cls}" x="${x(o.c0)}" y="${y + 3}" width="${Math.max(2, x(c1) - x(o.c0))}" height="16" rx="3"/><text class="sd-q" x="${x(c1) + 4}" y="${y + 15}">${esc(word)}</text></g>` : `<text class="sd-q" x="${x(o.tag) + 6}" y="${y + 15}">CI unknown</text>`)
     })
     const h = top + rows.length * rowH + 8
     clock = `<p class="sd-sub">Times in ${esc(d.period.tz)}${weekly ? `, from ${when(t0)} to ${when(t1)}` : ''}. Per release: a grey build bar from its first ticket lane to its tag, the tag line, then the CI run with its result.${partial ? ` ${partialNote}: a build bar there is missing or may start late.` : ''}${cards.length ? ` Numbered pins are the learnings shown as cards${cards.length < d.learnings.length ? ` (${cards.length} of ${d.learnings.length})` : ''}, at the time of their evidence.` : ''}</p>` +
@@ -206,7 +213,7 @@ export function render(d) {
       const y = 8 + i * jRow
       return `<text x="8" y="${y + 13}">${esc(r.version)}</text>` + (r.ci ? jobs.map((name, k) => {
         const j = r.ci.jobs.find((x) => x.name === name), yy = y + k * (jH + 4), s = j?.seconds
-        return `<g data-kind="job"><rect class="sd-build" x="${L + 90}" y="${yy}" width="${s ? (s / maxS) * (W - L - 230) : 0}" height="${jH}" rx="3"/><text class="sd-q" x="${L}" y="${yy + 12}">${esc(name)}</text><text x="${L + 96 + (s ? (s / maxS) * (W - L - 230) : 0)}" y="${yy + 12}">${s == null ? 'unknown' : `${s} s`}</text></g>`
+        return `<g data-kind="job"><rect class="sd-build" x="${L + 90}" y="${yy}" width="${s ? (s / maxS) * (W - L - 230) : 0}" height="${jH}" rx="3"/><text class="sd-q" x="${L}" y="${yy + 12}">${esc(name)}</text><text x="${L + 96 + (s ? (s / maxS) * (W - L - 230) : 0)}" y="${yy + 12}">${s == null ? (j && j.conclusion === null && r.ci.conclusion === null ? 'still running' : 'unknown') : `${s} s`}</text></g>`
       }).join('') : `<text class="sd-q" x="${L}" y="${y + 13}">CI unknown</text>`)
     })
     compare = `<h3 class="sd-sub">Tickets by plugin</h3>${legend}<div class="sd-scroll"><svg viewBox="0 0 ${W} ${16 + rels.length * rowH}" role="img" aria-label="Tickets by plugin per release">${hatch}${tRows.join('')}</svg></div>${counts}` +
@@ -297,7 +304,7 @@ export function render(d) {
   const others = d.links.filter((l) => !reportUrls.has(l.url))
   const links = `<ul class="sd-rows">${[...rels].reverse().map((r) => `<li class="sd-row"><b>${esc(r.version)}</b>` +
     `<span>${r.report_url ? a(r.report_url, 'Release report') : 'report unknown'}</span>` +
-    `<span>${r.ci ? `${a(r.ci.url, `CI run ${r.ci.run_id}`)} ${state(r.ci.conclusion || 'unknown')}` : 'CI run unknown'}</span>` +
+    `<span>${r.ci ? `${a(r.ci.url, `CI run ${r.ci.run_id}`)} ${state(ciWord(r.ci))}` : 'CI run unknown'}</span>` +
     `<span>${issueLinks(issuesOf(r), cover.contents(r) || r.tickets.some(cover.issues), 'no issues')}</span></li>`).join('')}</ul>` +
     (others.length ? `<h3 class="sd-sub">Other links of the period</h3><ul class="sd-rows">${others.map((l) => `<li class="sd-row">${isUrl(l.url) ? a(l.url, l.label) : esc(l.label)}<span class="sd-q">${esc(l.kind)}</span></li>`).join('')}</ul>` : '') +
     (d.unknown.length ? `<details class="sd-unknown"><summary>${plural(d.unknown.length, 'field')} the collector could not read</summary><ul>${d.unknown.map((u) => `<li>${esc(u)}</li>`).join('')}</ul></details>` : '')

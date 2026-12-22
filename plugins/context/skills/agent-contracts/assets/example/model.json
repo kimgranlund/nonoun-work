@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "revision": "sample.1",
+  "categories": [
+    {
+      "id": "library",
+      "label": "Library"
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery",
+      "parent": "library"
+    }
+  ],
+  "relations": [
+    {
+      "id": "reads",
+      "from": "action",
+      "to": "resource",
+      "meaning": "Requires the resource as input. Access is checked by the host."
+    },
+    {
+      "id": "writes",
+      "from": "action",
+      "to": "resource",
+      "meaning": "Changes an external resource. The host must check authority at dispatch."
+    }
+  ]
+}

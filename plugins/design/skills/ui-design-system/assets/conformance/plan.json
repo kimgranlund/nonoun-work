@@ -1,0 +1,17 @@
+{
+  "surfaces": [
+    {"surface": "fixture", "environment": "desktop light"},
+    {"surface": "app", "environment": "narrow forced colours"}
+  ],
+  "variants": {"repair": ["regular", "compact"]},
+  "examples": [
+    {"sheet": "repair", "illustrates": "repair"},
+    {"sheet": "repair-selection", "illustrates": "selection"},
+    {"sheet": "repair-selection", "illustrates": "result"},
+    {"sheet": "repair-selection", "illustrates": "repair-selection"}
+  ],
+  "adoption": [
+    {"subject": "repair", "surface": "fixture", "variant": "regular", "environment": "desktop light", "design": "proposed", "implementation": "simulation"},
+    {"subject": "repair", "surface": "app", "variant": "compact", "environment": "narrow forced colours", "design": "approved", "implementation": "absent"}
+  ]
+}

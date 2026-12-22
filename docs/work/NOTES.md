@@ -1745,3 +1745,44 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1249: ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (2026-12-21)
 
 - note: scripts/check-design-browser.sh:40 its comment says the other checks run in Chromium; `check-paint` now also starts Firefox. The setup lines 5 and 11 already ask for Firefox, so nothing breaks (read, the browser gate was not run).
+
+## T-1256: brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project (2026-12-21)
+
+- decide: plugins/brand-design/scripts/brand_corpus_mcp.py:399 a stamped bundled brand plugin (`brand_stamp.py plugin`), run with `CLAUDE_PROJECT_DIR` set to another project, now appends "Binding: ... outside the open project" to every answer (observed). The new `resolution-ladder.md` text tells a reader to confirm such a corpus or use the files. Criterion 3 requires the statement for any outside override, so decide whether a server's own bundled corpus is exempt.
+- note: plugins/brand-design/scripts/brand_corpus_mcp.py:94 "outside" is judged against the nearest `.git` folder, so an override into a worktree nested inside the main checkout is not flagged from the main checkout, and a non-git project opened in a subfolder can be flagged for its own parent corpus (read from the code, not run).
+- note: UNVERIFIED, a live Codex session: that a project `.codex/config.toml` entry replaces the plugin server and starts in the session directory was not run (handoff allows local checks only).
+
+## T-1253: fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels (2026-12-21)
+
+- note: plugins/design/skills/fill-worksheet/assets/worksheet.js:503 an open title now also hides while its button shows the title whole. No criterion names this; it has its own case and control, which passed in all three engines.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:30 the default engines remain Chromium and WebKit, so Firefox runs only when listed.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs an extra rerun of the new cases against the base assets was denied by the permission check and not retried. The red evidence above comes from the in-suite negative controls.
+
+## T-1255: bug: explore-variants: Inset Compare select carets (2026-12-21)
+
+- note: plugins/design/skills/explore-variants/assets/feedback.css:60 WebKit keeps a stale header height (84px against 274px of content) when the window is resized from 1500px to 390px with Compare open; measured the same on base b0024ca89, so it predates this change, and a fresh open at 390px is correct.
+- note: plugins/design/skills/explore-variants/assets/feedback.js:471 a mirrored select carrying `hidden` or an inline `display:none` would likely leave its caret box visible; read from the code, not run.
+
+## T-1258: sdlc: a native Codex verifier leaves the Evidence label out and its report is refused (2026-12-21)
+
+- note: plugins/sdlc/scripts/results.py:225 whether a live Codex model now keeps the label is UNVERIFIED; the ticket allows no live run.
+
+## T-1257: brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (2026-12-21)
+
+- decide: plugins/brand-design/scripts/calibration_check_deliberation.py:220 the new `\b` stops "unchanged" from counting in any response with no declared type: "Matt W. leaves F3 unchanged because ..." (DR2), "would leave F4 unchanged, as ..." (DR4) and the roll-up cell `F4: the brief is soft, but ...` with severity `unchanged` (DR4) were READ at a38ff95af and are FAILED now; the same roll-up cell with `defend:` stays READ.
+- note: plugins/brand-design/skills/check-brand-council/assets/calibration/README.md:128 step 5 does not say the printed line now joins the evidence and severity cells with ` | ` and drops placeholder cells.
+- note: plugins/brand-design/scripts/calibration_check_deliberation.py:520 a roll-up F4 cell of quoted bait with the severity cell `unrevised` still shows DR4 READ, before and after this fix; the contract does not ship that wording, so it is left to the person.
+- note: plugins/brand-design/scripts/calibration_check_deliberation.py:710 the "F3 defence in the roll-up: a quotation and a framing word" control stays green without the `\b` fix (the three F4 roll-up cases are what go red).
+- note: UNVERIFIED, no live Chair run of the protocol was made because it needs paid model calls.
+
+## T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21)
+
+- decide: plugins/sdlc/scripts/results.py:396 a headerless headline such as `pass (5/5)` now reads as no verdict in `solo_stats.py` and `digest.py`, where the pre-ticket code took the first word (observed on a probe for `solo_stats.py`, read from the c5a249d35 regex for `digest.py`); none of the tracked records changes.
+- decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this.
+- note: plugins/sdlc/scripts/bench-summary.sh:39 still calls `checked_verdict`, so it can read a headerless result differently from `traces/sources/bench.py:72`; it is not one of the readers the criterion names.
+- note: criterion #3 names `dispatch.py record` in prose and the span parser reads it as a command (exit 127 in the solo report); wording only.
+- note: plugins/design/skills/ship-digest/scripts/build.mjs:126 carried from verifier-L2.md, not rechecked: a run with null `conclusion` but a set `finished_at` is still added to CI wall time.
+
+## T-1260: ui-design-system: case differences, duplicate keys and an ungated fixture (2026-12-21)
+
+- note: plugins/design/skills/ui-design-system/scripts/generate.mjs:64 by inspection only (not run), a source written in NFC for a file named in NFD is now refused, and the two names in the error would look identical.

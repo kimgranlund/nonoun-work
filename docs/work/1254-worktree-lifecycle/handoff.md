@@ -70,6 +70,11 @@ Separate the two creation paths in onboarding.
 2. **L2 · Route creation and migration.** Use the shared resolver and registration checks at each creation entry point. Extend legacy discovery and opt-in migration. Apply standalone prefixes only after resolving explicit project policy and host ownership. Add disposable Git fixtures for path precedence, cross-agent collisions and reuse.
 3. **L2 · Unify retirement checks.** Share eligibility logic between close, sweep preview and apply. Add the protections and negative cases above. Run all listed selftests and show one dry-run transcript covering a completed tree, an active tree and host-owned trees for both agents.
 
+## Scope
+
+- Files: `plugins/sdlc/**`, `docs/**`, `plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md`, `.sdlc/INSTRUCTIONS.md`, `.sdlc/by-hand.md`, `CHANGELOG.md`, and the host-loaded files that carry the old path: `AGENTS.md`, `.claude/agents/nonoun-author.md`
+- Decided at review: `close` and `finish` name one lane, so they stay explicit requests that remove it behind an archive ref. Sharing the ignored-file and process checks with them is T-1262.
+
 ## Constraints
 
 Use disposable local repositories and fixture metadata for verification. No live account, CI run, tag push or changes to contributors' existing worktrees are required.
