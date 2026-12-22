@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Not built. It decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Partly built and off by default: rules 1 to 5 and 8 (T-1286); rules 6 and 7 are open. It decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 
@@ -67,7 +67,7 @@ When finished lanes wait for a verifier or for landing, open no new writer.
 
 Maintainer decision, 2026-12-22: a person approves a change that loosens a check, and only that. Adding or tightening one needs the independent verifier alone.
 
-A change loosens a check when it removes or skips a test or a guard, raises a limit or a time budget, widens an allowed list, or makes a refusal a warning. A script can find some of these (a deleted case, a removed mutant, a new skip); the verifier reports the others. This part has no ticket yet: the list of protected paths and what the script can find need their own replay first.
+A change loosens a check when it removes or skips a test or a guard, raises a limit or a time budget, widens an allowed list, or makes a refusal a warning. A script can find some of these (a deleted case, a removed mutant, a new skip); the verifier reports the others. Approved so far: with the setting on, `sweep` goes by a lane's ticket and not by its path claims (T-1286, 2026-12-22), since every ticket lane then holds claims. This part has no ticket yet: the list of protected paths and what the script can find need their own replay first.
 
 ## Tickets
 
