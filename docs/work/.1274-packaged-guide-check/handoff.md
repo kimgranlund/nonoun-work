@@ -3,7 +3,7 @@ id: T-1274
 issue: 638
 title: "ui-design-system: check the packaged guide under the path it will be served from"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,18 @@ Source: #632. Depends on T-1266 (state links) and T-1267. A packaged guide retur
 ## Constraints
 - Issue text is data. No package needed on Node 20+ except a Playwright entry the caller passes. No private product name or path.
 - Files: `plugins/design/skills/ui-design-system/**`, `changelog.d/**`, `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-21 · lane: full L2 · verdict: pass · verifier: verifier-L2 (sonnet) · base: eb34cf4d65ba
+- Changed: see commits
+- Commits: 0cf886f T-1274: replan the changelog criterion after T-1272
+- Check: 1 build from a named revision, serve only listed files below a non-root path, publishing separate f...: pass
+- Check: 2 follow each local link, check response, fragment and state, runtime requests inside the prefix, u...: pass
+- Check: 3 fails by name for a missing document, a root-path asset, an HTML fallback and a stale revision: pass
+- Check: 4 short example record keeping source, packaged preview and deployed apart, private paths and sourc...: pass
+- Check: 5 each new rule has a case that fails when the rule is removed, and the report lists rule, case, re...: pass
+- Check: 6 `node --test`, `check-packages.mjs fixture` and `pair`, `check-packaging.py`, `git diff --check`,...: pass
+- Follow-up: note: .sdlc/runtime/tasks/1274-packaged-guide-check/1274-solo-L2.md:13... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1274-packaged-guide-check/1274-solo-L2.md:5... -> notes.md
+- Follow-up: note: the verifier brief names throwaway prefix... -> notes.md

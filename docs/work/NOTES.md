@@ -1892,3 +1892,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/changelog.py:666 `case_failed_write` fails the first and only write, so nothing needs restoring there; restoring is covered by `case_rollback` (a failed delete) and by this run's two-changelog probe.
 - note: the brief's throwaway prefix `nonoun-work.wt/tmp/1276-verifier-L2` was refused by `block-stray-worktree.sh`, which allows only `nonoun-work.worktrees/tmp`. No worktree was made; mutations ran on a `git archive` copy in the scratch dir.
+
+## T-1274: ui-design-system: check the packaged guide under the path it will be served from (2026-12-21)
+
+- note: .sdlc/runtime/tasks/1274-packaged-guide-check/1274-solo-L2.md:13 claims 24 of 24 browser-rule removals red; `remove-one-guard.py` lists those 24 but no log of their runs is saved (only `removals-node.log`), so that count is unverified beyond the removals `verifier-L2-2` repeated.
+- note: .sdlc/runtime/tasks/1274-packaged-guide-check/1274-solo-L2.md:5 says both `CHANGELOG.md` files changed, and line 3 says base `2b21d5457` with nothing committed; after the commit and merge of main the entries are fragments and HEAD is `3b536cebe`.
+- note: the verifier brief names throwaway prefix `nonoun-work.wt/tmp/1274-verifier-L2-3`, but the `block-stray-worktree.sh` hook allows only `nonoun-work.worktrees/tmp`; the control worktrees were made there and removed after use.
