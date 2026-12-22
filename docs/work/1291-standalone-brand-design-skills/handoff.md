@@ -21,7 +21,7 @@ From #656. The rule (#656, the maintainer): a skill does its whole job from its 
 3. Work a peer does better: name it as optional, and say what this skill does without it and what the result then lacks.
 4. A test that needs a peer's fixture: ship a small fixture, or move the test to the repository's own suite.
 
-Skills to fix, read from the check's list: `brand-corpus`, `brand-methodology-rules`, `check-brand-rubric`, `make-brand`, `make-brand-guidelines`, `make-brand-stack`. The council skills (`council-rules`, `check-brand-council`, `make-council` and their peers) wait for a maintainer decision and are not part of this ticket.
+Skills to fix, read from the check's list: `brand-corpus`, `brand-methodology-rules`, `check-brand-rubric`, `make-brand`, `make-brand-guidelines`, `make-brand-stack`. The council skills (`council-rules`, `check-brand-council`, `make-council` and their peers) count as one unit (maintainer decision, 2026-12-22), so links among them stay. A link from one of them to a skill outside the set still has to go.
 
 Follow-ups from the independent review of #655:
 - `brand-methodology-rules/SKILL.md`: the new description dropped "archaeology", which the skill's own trigger case t04 expects.
