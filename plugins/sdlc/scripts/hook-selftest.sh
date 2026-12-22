@@ -1234,7 +1234,8 @@ done
 deep=$(for k in 0 1 2 3 4 5 6 7 8; do echo "sh<<a$k"; done; echo "@"; for k in 8 7 6 5 4 3 2 1 0; do echo "a$k"; done)
 for c in "a=b\\ c rm /etc/x${nl}${deep/@/ls}" "/x\\ y/rm /etc/x${nl}${deep/@/ls}" "<<E rm /etc/x${nl}E${nl}${deep/@/ls}" "${deep/@/rm /etc/x}" \
   "${deep/@/>/dev/null rm /etc/x}" "${deep/@/a=b\\ c rm /etc/x}" "${deep/@/ls}${nl}rm /etc/x" \
-  "echo 'a${nl}>/dev/null rm /etc/x" "echo 'a${nl}2>&1 rm /etc/x" "echo 'a${nl}a=b\\ c rm /etc/x"; do
+  "echo 'a${nl}>/dev/null rm /etc/x" "echo 'a${nl}2>&1 rm /etc/x" "echo 'a${nl}a=b\\ c rm /etc/x" \
+  "${deep/@/ls >\`rm /etc/x\`}" "${deep/@/cat <<<\`rm /etc/x\`}" "echo 'a${nl}cat <<<\`rm /etc/x\`" "echo 'a${nl}ls 2> \`rm /etc/x\`"; do
   run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}" >/dev/null; rc=$?
   [[ $rc -eq 2 ]] || fail "block-role-rm denies the deep or unread '$c': exit $rc, want 2"
 done

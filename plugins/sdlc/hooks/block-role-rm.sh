@@ -59,7 +59,7 @@ DELIM = re.compile(r"""(?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|<>()'"\\])+""")
 BACKTICK = re.compile(r'`((?:\\.|[^`\\])*)`', re.S)
 CASE = re.compile(r'(?:case|esac)(?![\w-])')
 REDIRECT = re.compile(r'<<<|&>>?|>>|>[|&]?|<[&>]?')
-TARGET = re.compile(r'(?:(?<!\d)\d+)?(?:&>|[<>])[<>&|]*[ \t]*[^\s;&|()<>]*')  # a redirect and its target, in text no reader paired
+TARGET = re.compile(r'(?:(?<!\d)\d+)?(?:&>|[<>])[<>&|]*[ \t]*[^\s;&|()<>`]*')  # a redirect and its target, in text no reader paired
 RUNS = re.compile('\\$(?:\0|[<>]?$)')  # a redirect target that holds a $(...), backticks or a <(...)
 SUB = re.compile('\\$\0([0-9]+)\0')
 BEFORE = re.compile(r'(?:^|[;&|()]|(?:^|[\s;&|()])(?:then|do|else|elif|if|while|until|coproc|!|\{))\s*$')
@@ -112,10 +112,11 @@ def may_run(text):
     text = text.replace('\\\n', '')
     for quote, space in (('\n', ' '), ('', ' '), ('\n', '_'), ('', '_')):  # an unpaired quote or an escaped space may end a word or sit inside one
         plain = re.sub('[\'"]', quote, re.sub(r'\\[ \t]', space, text).replace('\\', ''))
-        for part in re.split(r'[\n;&|()`]+', TARGET.sub(' ', plain)):
-            rest = head(part.split())[1]
-            if rest and posixpath.basename(rest[0]) in RM:
-                return True
+        for view in (plain, TARGET.sub(' ', plain)):  # a redirect may stand before the command; dropping it only adds a reading
+            for part in re.split(r'[\n;&|()`]+', view):
+                rest = head(part.split())[1]
+                if rest and posixpath.basename(rest[0]) in RM:
+                    return True
     return False
 
 
