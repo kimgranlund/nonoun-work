@@ -6,6 +6,7 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Added
 
+- `ui-design-system`: the browser probe proves that a guide control and its product counterpart are the same component, part, data, variant and state before it compares them, names the property that differs, and reports a shared scale check apart from a matched comparison (T-1267, #629).
 - `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).
 - `ui-design-system`: create, document, extend or audit a whole design system, with a taxonomy of 133 component types, sheet templates and a generator for an offline catalogue and its agent manifest (#612).
 - `ui-style-frames`: silent loops for the six wide Element Capture artworks, and all twelve Element Capture portfolio boards as stills and loops in wide and square formats. The plugin download grows from 62 MB to 115 MB.
