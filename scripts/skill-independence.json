@@ -48,6 +48,7 @@
     "ui-geometry: plugins/design/skills/ui-geometry/references/equations.md: link: plugins/design/skills/wireframe-review/assets/recipes/native-select.html",
     "ui-kit-inspector: plugins/design/skills/ui-kit-inspector/examples/inspector-panel/README.md: link: plugins/design/skills/ui-geometry/SKILL.md",
     "ui-kit-inspector: plugins/design/skills/ui-kit-inspector/examples/inspector-panel/examples/geometry.test.mjs: import: plugins/design/skills/ui-geometry/scripts/derive.mjs",
+    "ui-materials: plugins/design/skills/ui-materials/scripts/check-paint.mjs: import: plugins/design/skills/ui-colors/scripts",
     "wireframe-review: plugins/design/skills/wireframe-review/references/artifact-styling.md: link: plugins/design/skills/ui-colors/references/system.md",
     "wireframe-review: plugins/design/skills/wireframe-review/scripts/check-review-patterns.mjs: import: plugins/design/skills/ui-geometry/scripts/check-emit-browser.mjs",
     "wireframe-review: plugins/design/skills/wireframe-review/scripts/check-review-patterns.mjs: import: plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs"

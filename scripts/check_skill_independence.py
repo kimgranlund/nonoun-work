@@ -6,12 +6,13 @@ Usage:
       The static part: read every plugins/<plugin>/skills/<skill>/ and print each reference that leaves the skill's
       unit as `<skill>: <file>:<line>: <kind>: <target>`. Kinds:
         link    a relative Markdown or HTML link (not in a code fence, code span or comment)
-        import  a module specifier, a sourced shell file, a CSS @import, or a Python module path
-        path    a ${CLAUDE_PLUGIN_ROOT} path, also in a fence, because a fence holds commands
+        import  a module specifier, a sourced shell file, a CSS @import, or a Python module path, also when code builds
+                the path in the import or in variables of the same file
+        path    a ${CLAUDE_PLUGIN_ROOT} or ${CLAUDE_SKILL_DIR} path, also in a fence, because a fence holds commands
         cache   a path into a versioned plugin cache folder, also in a fence
       Exit 0 when the findings equal the known list, 1 on a new finding, on a listed one that is gone, or on a bad
       list. Two uses are counted and never fail: a skill's use of its own plugin outside skills/ (scripts/, agents/),
-      and a code line that builds a path into a peer (whether the skill copes without the peer is what --run shows).
+      and a code line that builds a path into a peer and does not import it (whether the skill copes without the peer is what --run shows).
   check_skill_independence.py --run <skill> [--timeout <seconds per command>]
       Copy that one skill into an empty temporary folder, run its own checks in place and there, and compare exit code
       and output. <skill> is a folder name or <plugin>/<skill>. Its own checks are, together: its rows in the CHECKS
@@ -30,6 +31,7 @@ The list file (default scripts/skill-independence.json) holds:
   checks  {"P/skill": [command, ...]}: a skill's own checks that --run cannot find by name.
 """
 import argparse
+import bisect
 from collections import Counter, namedtuple
 import json
 import os
@@ -49,6 +51,7 @@ MARKUP = {'.md', '.html'}
 SCRIPT = {'.mjs', '.js', '.cjs', '.ts', '.tsx', '.jsx', '.svelte'}
 CODE = SCRIPT | {'.py', '.sh', '.css', '.html'}
 TEXT = MARKUP | CODE | {'.json', '.yaml', '.yml', '.toml', '.txt'}
+SPAN = 2000  # the longest expression read, in characters
 SKIP_DIRS = {'node_modules', '__pycache__', '.git'}
 
 MD_LINK = re.compile(r'\]\(\s*<?([^)\s>]+)')
@@ -57,13 +60,20 @@ HTML_LINK = re.compile(r'\b(?:href|src)\s*=\s*["\']([^"\']+)["\']')
 JS_IMPORT = re.compile(r'''(?:\bfrom|\bimport|\b(?:import|require)\s*\()\s*(["'`])(\.\.?/[^"'`]+)\1''')
 CSS_IMPORT = re.compile(r'''@import\s+(?:url\(\s*)?["']?([^"')\s;]+)''')
 SH_SOURCE = re.compile(r'(?:^|[;&|]\s*)(?:source|\.)\s+[^\n;]*?((?:\.\./)+[^\s"\';]+)', re.M)
-PY_MODULE = re.compile(r'sys\.path\.(?:insert|append)|spec_from_file_location|run_path|import_module')
-ROOT_PATH = re.compile(r'\$\{?[A-Z_]*PLUGIN_ROOT\}?["\']?/([^\s"\'`)\]>,;]+)')
+# An import whose path is an expression: read the argument, and the variables in it (built_imports).
+JS_LOAD = re.compile(r'\b(?:import|require)\s*\(')
+PY_LOAD = re.compile(r'\bsys\.path\.(?:insert|append|extend)\s*\(|\b(?:spec_from_file_location|run_path|import_module)\s*\('
+                     r'|\bsys\.path(?:\[[^\]\n]*\])?\s*\+?=(?!=)')
+SH_LOAD = re.compile(r'(?:^|[;&|]\s*)(?:source|\.)[ \t]+', re.M)
+ASSIGN = re.compile(r'(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?::[^=\n(){}]{1,80})?=(?![=>])')
+ROOT_PATH = re.compile(r'\$\{?[A-Z_]*(PLUGIN_ROOT|SKILL_DIR)\}?["\']?/([^\s"\'`)\]>,;]+)')
 # A path into a peer that code builds: the skill's name, then one of its own top-level entries, as one string or as
 # join() arguments. A list of skill names or a bare mention is not a path.
 PEER_PATH = re.compile(r'''(?<![\w-])(?=([a-z][a-z0-9-]*)(?:/|["'`]\s*[,/]\s*["'`])([\w-][\w.-]*))'''
                        r'''|(?<=/skills/)([a-z][a-z0-9-]*)(?=["'`])''')
-CACHE = re.compile(r'''plugins/cache/(?:[^\s/"'`)]+/)*?(?:v?\d+\.\d+[^\s"'`)]*|<[^>\s]*version[^>\s]*>[^\s"'`)]*)''')
+# A path that ends at a peer's folder, with the rest joined on elsewhere.
+PEER_FOLDER = re.compile(r'''(?:\.\./|[/,]\s*["'`])([a-z][a-z0-9-]*)(?=["'`])''')
+CACHE = re.compile(r'''plugins/cache/(?:[^\s/"'`)]+/)*?(?:v?\d+\.\d+[^\s"'`)]*|<[^>\s]*version[^>\s]*>[^\s"'`)]*|\*[^\s"'`)]*)''')
 VERSION = re.compile(r'v?\d+\.\d+(\.\d+)?([-+].*)?$')
 
 Finding = namedtuple('Finding', 'skill file line kind target')
@@ -98,6 +108,28 @@ def mask_markdown(text):
             out.append(line)
     text = re.sub(r'<!--.*?-->', blank, '\n'.join(out), flags=re.S)
     return re.sub(r'(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)', '', text)
+
+
+def expression(text, start, stop=',;\n'):
+    """The expression at `start`: to a character of `stop` or a closing bracket, over lines in brackets."""
+    depth, quote, i = 0, '', start
+    while i < min(len(text), start + SPAN):
+        c = text[i]
+        if quote:
+            i += c == '\\'
+            quote = '' if c == quote or (c == '\n' and quote != '`') else quote
+        elif c in '"\'`':
+            quote = c
+        elif c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth < 0:
+                break
+        elif depth == 0 and c in stop:
+            break
+        i += 1
+    return text[start:i]
 
 
 def mask_comments(text, suffix):
@@ -193,9 +225,10 @@ class Repo:
         if 'plugins/cache/' in text:
             for m in CACHE.finditer(text):
                 findings.append(Finding(skill, rel, text.count('\n', 0, m.start()) + 1, 'cache', m.group().rstrip('.,:')))
-        if 'PLUGIN_ROOT' in text:
+        if 'PLUGIN_ROOT' in text or 'SKILL_DIR' in text:
             for m in ROOT_PATH.finditer(text):
-                add('path', text, m.start(), m.group(1), f'plugins/{plugin}')
+                add('path', text, m.start(), m.group(2),
+                    f'plugins/{plugin}' + (f'/skills/{skill}' if m.group(1) == 'SKILL_DIR' else ''))
         if path.suffix in MARKUP and '../' in text:
             body = mask_markdown(text) if path.suffix == '.md' else mask_comments(text, '.html')
             for pattern in (MD_LINK, MD_REF, HTML_LINK) if path.suffix == '.md' else (HTML_LINK,):
@@ -214,21 +247,62 @@ class Repo:
         if path.suffix not in SCRIPT | {'.py', '.sh'}:
             return
         seen = {f.line for f in findings[imported:]}
-        for m in PEER_PATH.finditer(body):
-            name, entry = m.group(1) or m.group(3), m.group(2) or ''
-            full = self.by_name.get(name, ())
-            if not full or home in full:
-                continue
-            full = [s for s in full if s.split('/')[0] == plugin] or full
-            line = body.count('\n', 0, m.start()) + 1
-            if (line in seen or not (self.skills[full[0]] / entry).exists()
-                    or any({home, full[0]} <= u for u in self.units)):
-                continue
-            seen.add(line)
-            target = f'plugins/{full[0].split("/")[0]}/skills/{name}/{entry}'.rstrip('/')
-            source = body[body.rfind('\n', 0, m.start()) + 1:m.start()]
-            is_import = path.suffix == '.py' and PY_MODULE.search(source)
-            (findings if is_import else built).append(Finding(skill, rel, line, 'import' if is_import else 'code', target))
+        for start, target, defined in self.built_imports(home, body, path.suffix):
+            line = body.count('\n', 0, start) + 1
+            if line not in seen:
+                findings.append(Finding(skill, rel, line, 'import', target))
+            seen |= {line} | {body.count('\n', 0, d) + 1 for d in defined}
+        for start, target in self.peer_paths(home, body):
+            line = body.count('\n', 0, start) + 1
+            if line not in seen:
+                seen.add(line)
+                built.append(Finding(skill, rel, line, 'code', target))
+
+    def peer(self, home, name, entry=''):
+        """The repository path of a peer skill's folder or entry, None when it is no peer or one of the same unit."""
+        full = self.by_name.get(name, ())
+        if not full or home in full:
+            return None
+        full = ([s for s in full if s.split('/')[0] == home.split('/')[0]] or full)[0]
+        if not (self.skills[full] / entry).exists() or any({home, full} <= u for u in self.units):
+            return None
+        return f'plugins/{full.split("/")[0]}/skills/{name}/{entry}'.rstrip('/')
+
+    def peer_paths(self, home, code):
+        for m in PEER_PATH.finditer(code):
+            target = self.peer(home, m.group(1) or m.group(3), m.group(2) or '')
+            if target:
+                yield m.start(), target
+
+    def built_imports(self, home, body, suffix):
+        """[(offset, target, offsets of the variables it came through)]: imports whose path code builds, in the
+        import itself or through variables of the same file."""
+        load = JS_LOAD if suffix in SCRIPT else PY_LOAD if suffix == '.py' else SH_LOAD
+        loads = [(m.start(), m.end()) for m in load.finditer(body)]
+        # Follow each peer path outward: into an import, or into a variable and then to each use of that variable.
+        todo = [(at, target, frozenset()) for at, target in self.peer_paths(home, body)] if loads else []
+        todo += [(m.start(1), self.peer(home, m.group(1)), frozenset()) for m in PEER_FOLDER.finditer(body) if loads]
+        todo = sorted((t for t in todo if t[1]), key=lambda t: t[0])
+        if not todo:
+            return []
+        assigned = [(m.end(), m.start(), m.group(1)) for m in ASSIGN.finditer(body)]
+        # A variable's name in a plain string is text; `${NAME}`, f-strings and shell words are uses.
+        code = body if suffix == '.sh' else re.sub(r"""(?<![fF])(["'])(?:\\.|(?!\1)[^\\\n])*\1""", lambda m: ' ' * len(m.group()), body)
+        found, known = {}, set()
+        while todo:
+            at, target, through = todo.pop(0)
+            for start, end in loads:
+                if end <= at <= end + len(expression(body, end, '' if body[end - 1] == '(' else ';\n')):
+                    found.setdefault(start, (target, through))
+            first = bisect.bisect_left(assigned, (at - SPAN,))
+            for end, start, name in assigned[first:bisect.bisect_right(assigned, (at + 1,))]:
+                # A path inside a function's body is a step of it, not its value.
+                if (name not in known and at <= end + len(expression(body, end))
+                        and not re.search(r'=>\s*\{|\bfunction\b', body[end:at])):
+                    known.add(name)
+                    todo += [(m.start(), target, through | {start})
+                             for m in re.finditer(rf'(?<![\w.]){re.escape(name)}(?!\w)', code) if m.start() != start]
+        return [(start, *found[start]) for start in sorted(found)]
 
 
 def compare(findings, known):
@@ -272,7 +346,7 @@ def static(root, list_file):
 # --run -----------------------------------------------------------------------------------------------------------
 
 NEEDS = re.compile(r"playwright|chromium|browser|\bchrome\b|Cannot find (?:package|module) '[^./]|No module named", re.I)
-SKIPPED = re.compile(r'^\s*skip(?:ped)?\b.*$|^\W*skipped [1-9]\d*$|skipped=[1-9]\d*', re.M | re.I)
+SKIPPED = re.compile(r'^\s*skip(?:ped)?\b(?! 0$).*$|^(?:\W|\u2139)*skipped [1-9]\d*$|skipped=[1-9]\d*', re.M | re.I)
 Run = namedtuple('Run', 'rc text')  # rc None: the time limit
 
 
@@ -432,11 +506,33 @@ def selftest():
             ('a peer require', 'scripts/m.cjs', "require('../../two/scripts/lib.mjs')", ['1: import: plugins/p/skills/two/scripts/lib.mjs']),
             ('a Python peer import', 'scripts/m.py', "import sys\nsys.path.insert(0, str(ROOT.parent / 'two' / 'scripts'))\n",
              ['2: import: plugins/p/skills/two/scripts']),
+            ('a JS import through a variable', 'scripts/m.mjs',
+             "const ROOT = resolve(here, '..'), LIB = resolve(ROOT, '../two/scripts');\nconst { x } = await import(pathToFileURL(join(LIB, 'lib.mjs')));\n",
+             ['2: import: plugins/p/skills/two/scripts']),
+            ('a JS import through two variables', 'scripts/m.mjs',
+             "const PEER = join(SKILLS, 'two')\nconst LIB = `${PEER}/scripts/lib.mjs`\nawait import(LIB)\n", ['3: import: plugins/p/skills/two']),
+            ('a JS import that joins the peer path', 'scripts/m.mjs', "\nawait import(join(SKILLS, 'two', 'scripts', 'lib.mjs'))",
+             ['2: import: plugins/p/skills/two/scripts']),
+            ('a Python import through a variable', 'scripts/m.py',
+             "DIR = ROOT.parent / 'two' / 'scripts'\nsys.path.insert(0, str(DIR))\n", ['2: import: plugins/p/skills/two/scripts']),
+            ('a Python import from a joined peer folder', 'scripts/m.py',
+             "DIR = ROOT.parent / 'two'\nsys.path.insert(\n    0, str(DIR / 'scripts'))\n", ['2: import: plugins/p/skills/two']),
+            ('a shell source through a variable', 'scripts/m.sh', 'lib="$here/../../two/scripts"\n. "$lib/lib.sh"\n',
+             ['2: import: plugins/p/skills/two/scripts']),
+            ('a peer path that is run, not imported', 'scripts/m.mjs',
+             "const LIB = resolve(ROOT, '../two/scripts/lib.mjs')\nspawnSync(node, [LIB])\nawait import(join(ROOT, 'LIB', 'x.mjs'))\n", []),
+            ('an import of an own copy that a function made beside a peer', 'scripts/m.mjs',
+             "const copy = (to) => {\n  cp(join(SKILLS, 'two', 'scripts'), to)\n  return to\n}\nconst dir = copy(tmp)\nawait import(join(dir, 'x.mjs'))\n", []),
+            ('an import of its own file through a variable', 'scripts/m.py', "DIR = ROOT / 'scripts'\nsys.path.insert(0, str(DIR))\n", []),
             ('a sourced peer file', 'scripts/m.sh', '. "$(dirname "$0")/../../two/scripts/lib.sh"\n', ['1: import: plugins/p/skills/two/scripts/lib.sh']),
             ('a peer plugin-root path', 'ref.md', 'x\nRead `${CLAUDE_PLUGIN_ROOT}/skills/two/SKILL.md`.', ['2: path: plugins/p/skills/two/SKILL.md']),
             ('a peer plugin-root path in a fence', 'ref.md', '```bash\ncat "${CLAUDE_PLUGIN_ROOT}/skills/two/SKILL.md"\n```\n',
              ['2: path: plugins/p/skills/two/SKILL.md']),
             ('a plugin-root path into another plugin', 'ref.md', '$CLAUDE_PLUGIN_ROOT/../q/scripts/x.py', ['1: path: plugins/q/scripts/x.py']),
+            ('a skill-folder path to a peer', 'ref.md', 'x\nRead ${CLAUDE_SKILL_DIR}/../two/SKILL.md', ['2: path: plugins/p/skills/two/SKILL.md']),
+            ('its own skill-folder path', 'ref.md', '${CLAUDE_SKILL_DIR}/scripts/lib.mjs', []),
+            ('a cache path with * as the version', 'ref.md', 'ls ~/.claude/plugins/cache/shop/p/*/skills',
+             ['1: cache: plugins/cache/shop/p/*/skills']),
             ('a cache path', 'ref.md', 'cat ~/.claude/plugins/cache/shop/p/1.2.3/skills/two/SKILL.md', ['1: cache: plugins/cache/shop/p/1.2.3/skills/two/SKILL.md']),
             ('a relative link through a version folder', 'ref.md', '[t](../../../q/1.2.3/skills/far/SKILL.md)', ['1: cache: ../../../q/1.2.3/skills/far/SKILL.md']),
             ('a link inside the skill', 'refs/ref.md', '[s](../SKILL.md) [m](../../one/scripts/lib.mjs)', []),
@@ -516,6 +612,8 @@ def selftest():
         put(one + 'scripts/slow.py', 'import time; time.sleep(60)')
         put(one + 'scripts/browser.py', 'raise SystemExit("needs Playwright and a browser")')
         put(one + 'scripts/skips.py', 'print("skip: no Chrome")')
+        put(one + 'scripts/node_skip.py', r'print("\u2139 pass 2\n\u2139 skipped 1")')
+        put(one + 'scripts/node_none.py', r'print("\u2139 pass 3\n\u2139 skipped 0")')
         put(one + 'scripts/noisy.py', 'import os; print(os.getpid())')
         for name, script, limit, code, word in [
                 ('a check that passes alone is the same', 'ok', 30, 0, 'SAME'),
@@ -524,6 +622,8 @@ def selftest():
                 ('a time limit is not established', 'slow', 1, 3, 'time limit'),
                 ('a missing browser is not established', 'browser', 30, 3, 'needs Playwright'),
                 ('a check that skips is not established', 'skips', 30, 3, 'no Chrome'),
+                ('a test the node reporter skipped is not established', 'node_skip', 30, 3, '\u2139 skipped 1'),
+                ('no skipped test in the node reporter is the same', 'node_none', 30, 0, 'SAME'),
                 ('unstable output is not established', 'noisy', 30, 3, 'changes between two runs')]:
             got = verdict(limit, a=f'python3 scripts/{script}.py')
             expect(f'--run: {name}', got[0] == code and word in got[1], got)
