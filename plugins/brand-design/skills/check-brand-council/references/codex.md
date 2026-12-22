@@ -96,7 +96,7 @@ it cannot clean up after SIGKILL.
 Apply phase 1 steps 4–8 of the [procedure](../SKILL.md). Preserve all UNMEASURED slots.
 Keep abstentions visible. Take each scoped voter's seat from `blind.json`, without its `report`:
 the runner refuses one marked `out_of_scope`. To list the count and the eligible third voters, add
-`"contested": ["<handle>", "<handle>"]` to that object and pipe it to
+`"contested": ["<handle>", "<handle>"]` to all of `blind.json`, reports included, and pipe it to
 `python3 -I "$BRAND_DESIGN/scripts/council_check.py" outcomes`; `panel` must hold the seat's
 sub-council names. With fewer than two countable reports, stop before voting, panel synthesis or deliberation
 and follow step 5 for the output. For each required third vote use a separate `blind` call with

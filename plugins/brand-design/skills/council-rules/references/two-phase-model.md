@@ -55,7 +55,7 @@ compares wording.
 | State | When | In synthesis |
 |---|---|---|
 | Corroborated | Two in-scope critics name the same pair, each owning one of its claims | Under both names, once the moderator has read both conclusions side by side and confirmed that they agree. If they do not, report two proposals |
-| Unilateral | Only one of the two owners names the pair, or one of the two seats does not count (advisory) | Under its author's name only, marked unconfirmed |
+| Unilateral | Only one of the two owners names the pair, or one of the two seats does not count (an advisor in a full run, anyone else in an advisory run) | Under its author's name only, marked unconfirmed |
 | Unresolved | The ids do not settle it: only own claims, only peer claims, an unknown id, free text, more than one proposal from a critic, or a match with such a proposal | Under its author's name only, marked unresolved |
 
 - Several critics may name one claim. Only the pair that both of its owners name is corroborated.
@@ -65,7 +65,7 @@ compares wording.
 
 ## The Chair: orchestrates, never judges
 
-Phase 2 is moderated by a **Chair** — a strict router/moderator seat, patterned on
+Phase 2 is run by a **Chair** — a strict router seat, patterned on
 `teamwork:fleet-marshal`'s own contract (a named mention in prose, never a cross-plugin preload or
 `${CLAUDE_PLUGIN_ROOT}` path across plugins; the pattern is borrowed, the implementation is local
 to whatever plugin hosts the council). The Chair:

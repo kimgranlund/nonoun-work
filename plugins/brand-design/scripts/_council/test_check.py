@@ -105,12 +105,13 @@ def joint(*values):
 
 
 class Joints(unittest.TestCase):
-    people = dict(ink=seat("", "lead"), scale=seat(""), third=seat(""), guide=seat("", "advisor", "advisory"))
-    ownership = dict(ink=["F1", "F4"], scale=["F2", "F5"], third=["F3"], guide=["F6"])
+    people = dict(ink=seat("", "lead"), scale=seat(""), third=seat(""), guide=seat("", "advisor", "advisory"),
+                  sage=seat("", "advisor", "advisory"))
+    ownership = dict(ink=["F1", "F4"], scale=["F2", "F5"], third=["F3"], guide=["F6"], sage=["F7"])
 
-    def states(self, **replies):
+    def states(self, advisory=False, **replies):
         result = match_joints(self.people, self.ownership, {h: joint(*([v] if isinstance(v, str) else v))
-                                                           for h, v in replies.items()})
+                                                           for h, v in replies.items()}, advisory)
         return {p["by"]: p["state"] for p in result["proposals"]}, result["corroborated"]
 
     def test_reciprocal_match(self):
@@ -120,7 +121,8 @@ class Joints(unittest.TestCase):
                                       conclusions=dict(ink="Nothing can flex", scale="The system is rigid"))])
 
     def test_unilateral_and_explicit_decline(self):
-        for answer in ("none", "none. The causes differ", "None, F1 + F2 are separate"):
+        for answer in ("none", '"none"', "none. The causes differ", "None, F1 + F2 are separate",
+                       "none because the causes differ", "none \u2014 the causes differ"):
             states, pairs = self.states(ink="F1 + F2: Nothing can flex", scale=answer)
             self.assertEqual((states, pairs), (dict(ink="unilateral"), []))
 
@@ -155,6 +157,14 @@ class Joints(unittest.TestCase):
         states, pairs = self.states(ink="F1 + F6: Rigid", guide="F6 + F1: Rigid")
         self.assertEqual((states, pairs), (dict(ink="unilateral", guide="unilateral"), []))
 
+    def test_only_advisors_corroborate_in_an_advisory_run(self):
+        pair = dict(guide="F6 + F7: Rigid", sage="F7 + F6: Rigid")
+        states, pairs = self.states(advisory=True, **pair)
+        self.assertEqual((states, len(pairs)), (dict(guide="corroborated", sage="corroborated"), 1))
+        self.assertEqual(self.states(**pair), (dict(guide="unilateral", sage="unilateral"), []))
+        states, pairs = self.states(advisory=True, ink="F1 + F6: Rigid", guide="F6 + F1: Rigid")
+        self.assertEqual((states, pairs), (dict(ink="unilateral", guide="unilateral"), []))
+
     def test_free_text_and_unknown_claims_are_unresolved(self):
         states, _ = self.states(ink="Nothing can flex", scale="F2 + F9: Rigid", third="F3 + F9: Rigid", guide=())
         self.assertEqual(states, dict.fromkeys(("ink", "scale", "third", "guide"), "unresolved"))
@@ -178,6 +188,11 @@ class CommandLine(unittest.TestCase):
         code, out, _ = self.call("joints", dict(participants=people, ownership=owned,
                                                 replies=dict(ink=joint(pair), scale=joint(pair))))
         self.assertEqual((code, len(json.loads(out)["corroborated"])), (0, 1))
+        advisors = {h: dict(p, role="advisor", panel="advisory") for h, p in people.items()}
+        for scope, count in (("advisory", 1), ("full", 0)):
+            code, out, _ = self.call("joints", dict(participants=advisors, ownership=owned, scope=scope,
+                                                    replies=dict(ink=joint(pair), scale=joint(pair))))
+            self.assertEqual((code, len(json.loads(out)["corroborated"])), (0, count))
         people.pop("third")
         people["ink"]["report"] = reply("ink", ABSTAINS)
         code, _, err = self.call("claims", packet(**people))

@@ -156,7 +156,7 @@ def anonymize(packet):
 def read_proposal(value):
     """Return (pair of claim ids, conclusion), or None for `none` with or without a reason."""
     value = value.strip()
-    if re.fullmatch(r'none(?:\s*[.,;:(-].*)?', value, re.I):
+    if re.fullmatch(r'''["'`*]*none["'`*]*(?:\s*[^\w\s].*|\s+because\s.*)?''', value, re.I):
         return None
     match = re.fullmatch(r'(F\d+)\s*\+\s*(F\d+)\s*:\s*([^<\s].*)', value)
     require(match and match[1] != match[2] and any(c.isalpha() for c in match[3]),

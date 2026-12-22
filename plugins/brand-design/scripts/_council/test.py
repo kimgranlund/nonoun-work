@@ -265,7 +265,7 @@ class Preparation(unittest.TestCase):
         self.assertIn("<your own ID> + <the peer ID>", messages["s01"])
         own = sealed["participants_by_handle"]["ink"]["own"][0].split()[0]
         reply = response("ink", "unchanged", own)
-        for good in ("F001 + F002: The page has no order.", "none", "none, the causes differ"):
+        for good in ("F001 + F002: The page has no order.", "none", '"none"', "none, the causes differ"):
             validate(reply.replace("proposed: none", "proposed: " + good), "ink", sealed)
         for bad in ("The page has no order.", "F001 + F009: The page has no order.", "F001 + F001: Same",
                     "F001 + F002", "F001 + F002: <text>"):
@@ -727,6 +727,16 @@ class Host(unittest.TestCase):
             joint = json.loads((dest / "joint.json").read_text())
             self.assertEqual([p["state"] for p in joint["proposals"]], states)
             self.assertEqual(len(joint["corroborated"]), len(states) - 1)
+
+    def test_advisors_corroborate_in_an_advisory_run(self):
+        self.packet["scope"] = "advisory"
+        for person in self.packet["participants"].values():
+            person.update(role="advisor", panel="advisory")
+        self.scenario = "joint"
+        (self.root / "advisory").mkdir()
+        run(self.packet, self.root, self.root / "advisory")
+        joint = json.loads((self.root / "advisory" / "joint.json").read_text())
+        self.assertEqual([p["state"] for p in joint["proposals"]], ["corroborated"] * 2)
 
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
