@@ -46,24 +46,19 @@ to whatever plugin hosts the council). The Chair:
 - **Never** judges an artifact itself, never revises a critic's severity on its own authority, and
   never casts a vote in the 2-of-3 sense (`severity-and-voting.md`) — those stay the critics' own.
 
-## The hard mechanics constraint — why the Chair's collection channel is load-bearing
+## Collection depends on the host
 
-**Named agent dispatches strand their reports at the root session.** A further-nested dispatch
-made from inside an already-dispatched seat — the Chair dispatching each critic for its
-deliberation-round response is exactly this shape — completes to the ROOT session when it is
-NAMED (teammate/mailbox mode), never back to the Chair that dispatched it. The callback
-structurally never arrives; the Chair stalls waiting on a report that is never coming back to it.
-This is not a hypothetical: it is the same finding `teamwork:dispatch-ticket`'s own no-nested-wait
-section documents for build dispatches, and it bit this exact council-generalization work as a live
-incident before this pack was written.
+The Chair must receive each final reply itself. Choose the collection protocol before
+dispatch. In Claude Code a named teammate's completion goes to the root. Use unnamed,
+synchronous `Agent` calls there. This restriction concerns the return channel. A neutral
+Codex task name alone says nothing about where the result arrives.
 
-**The fix, mechanically:** the Chair collects every deliberation contribution through dispatches
-whose results return to the Chair itself — unnamed, synchronous `Agent`-tool calls (the same shape
-`blind-fanout-mechanics.md` already uses for phase 1), or an explicit collection protocol the
-orchestrating procedure states up front (e.g., each critic's response landing in a shared record
-the Chair reads back, rather than being pushed to the Chair by name). **Never** rely on a named
-teammate's own completion routing to deliver a deliberation-round response to the Chair — that
-channel does not deliver to the Chair at all, it delivers to whatever session happens to be root.
+An explicit collection protocol may instead let the Chair request a batch and inspect
+a local record of replies. The [brand Codex procedure](../../check-brand-council/references/codex.md)
+uses this route. The host transports complete prompts and responses. The Chair owns
+the round, and only the orchestrating procedure owns synthesis. For any other transport,
+verify isolation, complete delivery, capacity and actual returns to the Chair before use.
+A short round-trip test alone cannot establish fidelity for large prompts.
 
 ## The Project single-context degraded mode
 

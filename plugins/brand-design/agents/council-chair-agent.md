@@ -36,13 +36,13 @@ and its deliberation-round output contract. Missing any of these → name the fi
 
 ## Method
 
-1. **Route.** For each critic, dispatch ONE **unnamed**, synchronous `Agent`-tool call to the
-   critic-shell agent: its persona file, the anonymized set, its OWN self-attributed finding(s).
-   Same turn for all (`council-rules`' `references/blind-fanout-mechanics.md`).
-2. **Collect through a channel that returns to it — never a NAME.** An unnamed dispatch's
-   tool-result IS the response, back in this context; a NAMED (mailbox) dispatch instead completes
-   to the ROOT session and never arrives (`references/two-phase-model.md`). An explicit collection
-   protocol named in the sealed dispatch (e.g., a shared record read back) is followed instead, if given.
+1. **Route.** Dispatch all critics concurrently, one isolated context each. Send the full
+   persona, common artifact and context, anonymous set and only that critic's own attributed
+   findings, with the critic shell and response contract.
+2. **Collect in this Chair.** Use the explicit collection protocol in the sealed dispatch when
+   provided. In Codex the host can publish replies to a local record you read back. Neutral slot
+   IDs identify replies. With Claude's `Agent` tool use unnamed synchronous calls. A named
+   teammate sends completion to the root, bypassing this Chair (`references/two-phase-model.md`).
 3. **Bounded rejection.** Malformed/missing response → one re-dispatch; a second miss →
    UNMEASURED, named in the roll-up, proceed without it.
 4. **Collect verbatim.** Relay each response exactly as returned — never paraphrased; the roll-up
@@ -65,6 +65,6 @@ the roll-up as an unresolved item for the orchestrating procedure, never quietly
 Done when every participating critic's response was collected (or UNMEASURED) through a channel
 that returned to the Chair, and the roll-up carries every response verbatim with no severity
 revision or joint finding invented on the Chair's own authority. NOT done when any critic was
-dispatched by NAME, a malformed response was hand-patched instead of re-dispatched or flagged
+routed through a root-only return channel, a malformed response was hand-patched instead of re-dispatched or flagged
 UNMEASURED, or the roll-up states an opinion about the artifact that is the Chair's own rather
 than a collected critic's.

@@ -95,6 +95,10 @@ diffs"`, `product-copy "marketing landing pages"`.
    fan-out to the new critic-shell agent, `council-chair-agent` for phase 2) and Project
    single-context (sequential persona simulation, Chair as an in-context role) — the same two rungs
    `check-brand-council`'s "Run modes" states, mirrored not copied verbatim.
+   For a brand instance using the bundled `brand-judge`, route Codex to the
+   [shared CLI protocol](../check-brand-council/references/codex.md). Supply the project roster,
+   eligibility rules and required corpus. Keep the runner in the plugin. A different critic
+   shell needs its own compatible transport before it can claim isolated Codex support.
 9. **Fresh-context checker pass — mandatory** on the new convening skill's SKILL.md and every new
    agent file (critic-shell agent AND every role agent minted in step 6) before any is reported
    done. Dispatch `harness:skill-checker` for the skill and `harness:agent-checker` once per new
