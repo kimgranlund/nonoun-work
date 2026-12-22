@@ -21,9 +21,10 @@ EXCLUDED = ABSTENTION + 'This is a written page and my lens is spoken copy.'
 # parser in council_check.py and these lines together. White space is ignored.
 JUDGE_SECTION = '## Output contract (blind phase)'
 JUDGE_WORDS = (
-    'Critic: <persona name> · Artifact: <path/label>',
-    '| # | Finding | Evidence (quote/file:line) | Severity |',
-    'Verdict: <1–2 sentences, this persona\'s own voice>',
+    # The whole block, so an added, dropped or reordered line shows too.
+    '``` Critic: <persona name> · Artifact: <path/label> '
+    '| # | Finding | Evidence (quote/file:line) | Severity | '
+    'Verdict: <1–2 sentences, this persona\'s own voice> ```',
     'With no defect, keep the table header and separator with zero rows and state the standard met in '
     'the verdict.',
     'When your persona explicitly excludes this medium, keep the empty table and end with one line '
@@ -34,6 +35,10 @@ CODEX_WORDS = (
     '"Abstention: " and the reason, in place of the verdict.',
     f'Begin with Critic: {SEAT} · Artifact: {LABEL}',
     'End with Verdict: and your verdict on one line, unless you abstain.',
+)
+CODEX_EXCLUDED_WORDS = (
+    'This medium is outside your lens. Give an empty table and end with one line "Abstention: " and the '
+    'reason, in place of the verdict.',
 )
 
 
@@ -63,19 +68,22 @@ def packet(text='', excluded=False):
     return dict(label=LABEL, artifact='A synthetic page.', context='None.', participants={SEAT: seat})
 
 
-def codex_prompt():
-    """The Codex runner's own instructions, without the judge text it inlines."""
-    blank = packet()
+def codex_prompt(excluded=False):
+    """The Codex runner's own instructions to an in-scope or a declared out-of-scope critic, without
+    the judge text it inlines."""
+    blank = packet(excluded=excluded)
     del blank['participants'][SEAT]['report']
     return blind_messages(blank, '')['s01']
 
 
-def drift(judge, codex):
+def drift(judge, codex, codex_excluded):
     """List each instruction the replies rely on that a judge text no longer gives."""
     section = judge.partition('\n' + JUDGE_SECTION + '\n')[2].partition('\n## ')[0]
     return [f'{source}: {words}'
             for source, text, wanted in (('agents/brand-judge.md', section, JUDGE_WORDS),
-                                         ('scripts/council_codex.py', codex, CODEX_WORDS))
+                                         ('scripts/council_codex.py', codex, CODEX_WORDS),
+                                         ('scripts/council_codex.py, out of scope', codex_excluded,
+                                          CODEX_EXCLUDED_WORDS))
             for words in wanted if words not in ' '.join(text.split())]
 
 
@@ -123,7 +131,7 @@ def compare(command):
 
 def main(command):
     judge = (HERE.parent / 'agents' / 'brand-judge.md').read_text(encoding='utf-8')
-    stale = drift(judge, codex_prompt())
+    stale = drift(judge, codex_prompt(), codex_prompt(excluded=True))
     require(not stale, 'the synthetic replies no longer match the judge instructions. Missing from '
             + '; '.join(stale))
     differences, silent = compare(command)

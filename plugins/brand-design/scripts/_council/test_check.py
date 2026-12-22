@@ -306,23 +306,35 @@ class Collector(unittest.TestCase):
         differences, _ = collector.compare([str(SCRIPT.parent / "no-such-command")])
         self.assertEqual(len(differences), len(collector.CASES))
 
+    def test_a_collector_that_hangs_is_a_difference(self):
+        with mock.patch.object(collector, "SECONDS", 0.2):
+            differences, _ = collector.compare([sys.executable, "-c", "import time; time.sleep(5)"])
+        self.assertEqual(len(differences), len(collector.CASES))
+        self.assertIn("no answer (", differences[0][1])
+        self.assertIn("timed out", differences[0][1])
+
     def test_the_replies_follow_the_installed_judge(self):
         judge = (SCRIPT.parents[1] / "agents/brand-judge.md").read_text(encoding="utf-8")
-        codex = collector.codex_prompt()
-        self.assertEqual(collector.drift(judge, codex), [])
+        codex, excluded = collector.codex_prompt(), collector.codex_prompt(excluded=True)
+        drift = collector.drift
+        self.assertEqual(drift(judge, codex, excluded), [])
         blind, rest = judge.split("## Deliberation-round contract")
         for old, new in (("Verdict: <", "Conclusion: <"), ("`Abstention: <", "`Outside my lens: <"),
-                         ("in place of the verdict", "after the verdict"), ("zero rows", "one empty row")):
+                         ("in place of the verdict", "after the verdict"), ("zero rows", "one empty row"),
+                         ("own voice>\n", "own voice>\nConfidence: <low or high>\n")):
             with self.subTest(old=old):
                 self.assertIn(old, blind)
                 changed = blind.replace(old, new) + "## Deliberation-round contract" + rest
-                self.assertEqual(len(collector.drift(changed, codex)), 1)
+                self.assertEqual(len(drift(changed, codex, excluded)), 1)
         # The same words under another heading do not count.
-        self.assertEqual(len(collector.drift(judge.replace(collector.JUDGE_SECTION, "## Notes"), codex)),
+        self.assertEqual(len(drift(judge.replace(collector.JUDGE_SECTION, "## Notes"), codex, excluded)),
                          len(collector.JUDGE_WORDS))
         for old in ("Abstention: ", "End with Verdict:", "Begin with Critic:"):
             with self.subTest(old=old):
-                self.assertEqual(len(collector.drift(judge, codex.replace(old, "Closing: "))), 1)
+                self.assertEqual(len(drift(judge, codex.replace(old, "Closing: "), excluded)), 1)
+        for old in ("Abstention: ", "outside your lens", "in place of the verdict"):
+            with self.subTest(excluded=old):
+                self.assertEqual(len(drift(judge, codex, excluded.replace(old, "Closing: "))), 1)
 
     def test_the_command_refuses_stale_replies(self):
         with mock.patch.object(collector, "JUDGE_WORDS", ("Ruling: <text>",)):
