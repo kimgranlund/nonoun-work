@@ -102,10 +102,12 @@ three-rung order: [`references/resolution-ladder.md`](references/resolution-ladd
 
 A finished corpus is stamped into one of four forms: a **plugin** (corpus + the stdio MCP), a
 **cloud skill** (corpus in `references/`, no MCP/scripts), a **standalone MCP**, or the corpus
-repo itself (**project**, in place). To do it from here: ask which form, never guess; name the
-maturity stage and get `01-foundation` decided first; run `python3
+repo itself (**project**, in place). To do it from here: ask which form, never guess. Name the
+maturity stage and what is missing: any stage may be stamped, but below a decided `01-foundation`
+(stage 1) say plainly that it ships scaffolding. Confirm the corpus path, brand name and stage with
+the user before writing anything. Then run `python3
 "${CLAUDE_PLUGIN_ROOT}/scripts/brand_stamp.py" {plugin|skill|mcp} "<corpus>" --name "<brand>"
---stage <0..6> -o "<out>"` (`project` takes no `-o`); then run its `verify`. Forms, private layers
+--stage <0..6> -o "<out>"` (`project` takes no `-o`), and run its `verify`. Forms, private layers
 and the verify command: [`references/stamping.md`](references/stamping.md).
 
 If `file-brand` is installed, the user can run it for the guided version (user-only, the Skill tool

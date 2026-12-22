@@ -18,7 +18,7 @@ One domain, one 2x2, one recorded choice. The model proposes, the designer choos
 Order: mark, voice, color, type, expression, governance. The designer can jump. Governance goes last because it
 codifies the others. If `01-foundation` holds no decided brand idea, stop: no option can trace to it.
 
-Cross two axes into a 2x2. Swap a default pair only with a stated reason. The names below are the ledger's spelling.
+Cross two axes into a 2x2. Swap a default pair only with a stated reason; the designer may override it. The names below are the ledger's spelling.
 
 | Domain | Default axes | Decisions that make it complete (`resolves` keys) |
 |---|---|---|
@@ -33,7 +33,7 @@ These are all seven axes.
 
 ## Cards
 
-One card per quadrant, A to D. Each names a mechanism, never "modern", "bold" or "on-brand":
+One card per quadrant, A to D. Each names a mechanism, never "modern", "bold", "clean" or "on-brand":
 
 ```text
 [B] expressive + restrained
@@ -49,13 +49,14 @@ A signature accent on a near-neutral base: one hot color, used sparingly.
 
 Show the grid and the four cards, then ask for one quadrant and free comments. A comment may amend the move ("B, but
 warmer") or blend two ("B's base with C's energy"). Write the amended card and get it confirmed before you record it.
-A blend is one amended choice, not two picks.
+Record the amended move word for word. A blend is one amended choice, not two picks. In a rendered round the amended
+card is a new proof.
 
 ## Record the choice
 
 Append one entry to `00-sources/guidelines-elicitation.json` under the corpus root, then run
-`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" validate <ledger>`. `template` prints an empty ledger and
-`schema` prints every allowed value.
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" validate <ledger>`. Validate after every write.
+`template` prints a starter ledger whose one entry and one `graph` edge are samples to replace, and `schema` prints the allowed values.
 
 ```json
 { "id": "color-r1", "domain": "color", "round": 1,
@@ -64,22 +65,30 @@ Append one entry to `00-sources/guidelines-elicitation.json` under the corpus ro
   "comment": "warmer: terracotta, not blue",
   "move": { "move": "one terracotta accent on a near-neutral base", "rationale": "...", "expected_effect": "...",
             "exemplar_evidence": [{ "brand": "...", "what": "...", "why_cited": "..." }], "confidence": 0.8 },
-  "contributors": [{ "who": "designer", "role": "chooser", "date": "2026-06-20" }],
+  "contributors": [{ "who": "designer", "role": "chooser", "date": "2026-06-20" },
+                   { "who": "make-brand-guidelines", "role": "proposer", "date": "2026-06-20" }],
   "supersedes": null }
 ```
+
+`move` may carry `severity`: `must`, `should` (the default) or `may`.
 
 Append only. A change of mind is a new entry whose `supersedes` names the old one.
 
 ## Rendered proofs
 
 The proof id is `<entry id>-<quadrant>-v<revision>`, fixed before the designer sees it. Keep the file at
-`00-sources/proofs/<proof id>.svg` or `.png`. A change renders the next revision and never edits a proof. The entry gains:
+`00-sources/proofs/<proof id>.svg` or `.png`. A change renders the next revision and never edits a proof.
+For a mark, show each card at the same sizes (for example 16, 32, 64 and 256 px) on light, dark and brand-color grounds.
+The entry gains:
 
 ```json
 "proof": { "id": "color-r1-B-v2", "revision": 2, "from": ["color-r1-B-v1"],
            "artifact": "00-sources/proofs/color-r1-B-v2.svg",
            "text": "what the proof shows, for a reader who cannot see it" }
 ```
+
+`from` lists the earlier proofs this one revises or blends. A proof id is used once. A change after the entry is
+recorded is a new entry with `supersedes`, and its proof's `from` names the old entry's proof; the old entry and file stay.
 
 ## Drill down and track progress
 
@@ -88,24 +97,35 @@ One choice sets a direction only. Next, run a finer 2x2 inside the chosen quadra
 
 | State | When |
 |---|---|
-| absent | no live choice |
-| direction chosen | a choice, with every decision still open |
-| in development | some decisions resolved or deferred |
+| absent | no live choice, and nothing resolved or deferred |
+| direction chosen | a live choice, with every decision still open |
+| in development | some decisions resolved or deferred, some open |
 | specified | every decision resolved or deferred |
-| verified | specified, plus a verification that covers every live entry and links to an application |
+| verified | specified, plus a current verification that covers every live entry and links to an application |
 
-Defer a decision in the top-level `deferrals`: `domain`, `decision`, `reason`, `who`, `date`. Record a verification in
-`verifications`: `domain`, `covers` (entry ids), `evidence` (a list of `application` and `link`), `who`, `date`. The
-frontier is every domain not yet specified.
+Defer a decision in the top-level `deferrals`: `domain`, `decision`, `reason`, `who`, `date`. The reason is
+required, and a later choice that resolves the decision overrides the deferral. Record a verification in
+`verifications`: `domain`, `covers` (entry ids), `evidence` (a list of `application` and `link`), `who`, `date`. It goes
+`stale`, and the domain drops back to specified, when a covered entry is superseded or a live entry is added that it does
+not cover. On a domain not yet specified it is `premature` and verifies nothing. The frontier is every domain not yet
+specified.
 
 ## Coherence
 
 Before framing a domain, run `coherence <ledger> --domain <domain>`. It prints earlier commitments and any
 contradiction. Write cards that honor the commitments. Flag a contradiction to the designer; do not forbid it.
+A choice that bears on another domain or entry can add an edge to the ledger's `graph`: `from`, `to`, `relationship`
+(such as `supports`, `constrains` or `contradicts`).
 
 ## Assemble
 
 When the domains are specified, `assemble <ledger> --out <corpus>` previews the corpus documents and `--apply` writes
 them: mark to `03-identity`, color, type and expression to `04-expression`, voice to `05-voice`, governance to
-`07-guidelines`. It never overwrites a document written by hand; it writes an `.elicited.md` file beside it to
-reconcile. Scoring the result is a separate seat: `check-brand-rubric`, if it is installed.
+`07-guidelines`. It refuses a corpus that mixes flat and folder layers.
+
+A document written by hand is kept: the new version goes beside it as `<name>.elicited.md`, to reconcile. If that file
+is written by hand too, the preview and `--apply` both name the conflict, exit 1 and write nothing. `--force` replaces
+the hand-written document, so use it only when the user asks for that.
+
+Then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/corpus_provenance.py" <corpus>`. Exit 1 is a `sources:` line that names
+no file in the corpus: fix it before calling the assembly done. Scoring the result is a separate seat: `check-brand-rubric`, if it is installed.
