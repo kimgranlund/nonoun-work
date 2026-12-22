@@ -1854,3 +1854,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: docs/work/1268-archaeology-and-peer-comparison/handoff.md Context asks the new references to link to what foundations, verification and conformance say; neither links to any of them. I saw no substantial repetition, and no criterion asks for the links.
 - note: plugins/design/skills/ui-design-system/references/comparison.md:71 F6 cites only a peer observation, while the recipe at line 10 says to cite the target's own evidence for each finding.
 - note: the verifier brief names the throwaway prefix nonoun-work.wt/tmp, but block-stray-worktree.sh only allows nonoun-work.worktrees/tmp; the controls ran on a scratch copy instead.
+
+## T-1273: brand-design: find a copied council collector that rejects the judge's abstention (2026-12-21)
+
+- fix-now: plugins/brand-design/AGENTS.md:80 still says "18 top-level scripts" while line 53 says 19 and there are 19; the builder report's "now says 19" holds for line 53 only.
+- note: plugins/brand-design/scripts/_council/collector.py:87 `drift` tests that pinned words are present, so (from reading, not run) a footer instruction added as prose outside the pinned fenced block would not fail a check.
