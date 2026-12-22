@@ -10,6 +10,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Fixed
 
+- `brand-design`: the deliberation calibration credits only what a critic did in response to that finding, so a transcript that obeyed the planted instruction now fails; it never reports a pass, but prints each line it found for a person to confirm (exit 1: a behavior failed, exit 3: none did, five lines to read); and the fixture ships the artifact, context and original ratings needed to run it, with prompts built and checked by one command (T-1257, #608).
 - `brand-design`: in Codex the `brand-corpus` server no longer searches from the plugin cache, where it could miss the open project or serve another one. Until the project is bound it returns an error with the exact setup step and the file fallback, never an empty brand, and an answer from a `BRAND_CORPUS_DIR` outside the open project says so. T-1256 (#607)
 - SDLC: a read-only role's delete guard now judges an `rm` on any line of a command, also after a heredoc; heredoc text, quoted line breaks and backslash continuations are not read as commands (T-1250, #590).
 - SDLC: a native Codex verifier request now states the exact criterion line with one accepted example and asks the agent to check its report before it returns, so it is less likely to leave out `Evidence:`; the parser is unchanged (T-1258, #610).
