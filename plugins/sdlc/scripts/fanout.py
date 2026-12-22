@@ -2407,7 +2407,7 @@ def subagent_dispatch(ctx, t, tier):
             'model': model, 'effort': effort,
             'prompt': SOLO_SUBAGENT_PROMPT.format(head=subagent_head(t.id, t.title, tier), handoff=handoff, id=t.id, title=t.title,
                                                   artifacts=dispatch.handoff_locator(pathlib.Path(artifacts).as_posix()),
-                                                  report=solo_run.report_lines(host_report, handoff),
+                                                  report=solo_run.report_lines(host_report, handoff, base_sha),
                                                   host_report=host_report,
                                                   sync=SOLO_SYNC.format(sha=base_sha, export=dispatch.base_export(base_sha)) if base_sha else ''),
             'run_in_background': os.environ.get('SDLC_HEADLESS') != '1', 'isolation': 'worktree',
@@ -5510,6 +5510,8 @@ def selftest(spec=None, listing=False):
                and f'\nArtifacts dir: {os.path.relpath(t1_rd, p1)}\nReport file: {r1_rel} (before you end' in d1.get('prompt', '')
                and f'\nEnd with one line: `solo <status> {r1_rel}`' in d1.get('prompt', '')
                and [r.get('file') for r in t1_rows if r.get('role') == 'solo'] == ['T-0001-solo.md'])
+        expect('case 22 prep: the report check in the solo brief names the base the lane starts from (T-1271)',
+               bool(d1.get('base_sha')) and f' --base {d1["base_sha"]}; ' in d1.get('prompt', ''))
         # T-0356: the positive control: a `verifier: L3` line in the handoff prepares verifier L3; the others stay L2
         pv = tmp / 'prep-verifier'
         sized_repo(pv, ['L2', 'L2', 'L2'], {'.gitignore': gi})

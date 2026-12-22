@@ -232,6 +232,8 @@
    `git grep`, `plan defect: scope misses`, `plan defect: <criterion>`, and `results.py" solo-report`; scripts/results.py names `solo_report_error`
    and `criterion_spans`; the generated solo-L1, solo-L2, and solo-L3 carry both handles. Negative controls: each phrase removed from each file
    must be flagged, and a `verify: needed` report missing one criterion exit-code line must fail `solo_report_error`.
+   Rule proofs (T-1271): agents/solo.md and agents/builder.md carry the RULE_PROOFS phrases, agents/verifier.md the sample it repeats, and
+   scripts/results.py names `rule_proofs_error`; the same negative controls hold.
 56. Merge ops (T-0492): agents/factory.md, skills/fanout/SKILL.md, and skills/handoff-format/run-operations.md each name `fanout.py land <branch>`,
    `lanes.py sweep --apply`, `lanes.py list --stale`, `board.py --lanes`, and `--priority 1`, and carry the same settle command, the factory's
    `fanout.py settle <integration> --forward`; the factory and run-operations.md carry `Merge ops` and the factory also `## Merge ops`. Negative
@@ -1504,8 +1506,10 @@ for _rel in ('agents/planner.md', 'agents/planner-L1.md', 'agents/planner-L2.md'
     if all(ph in _text for ph in PLANNER_PROBE) and not [ph for ph in PLANNER_PROBE if ph not in _text.replace(PLANNER_PROBE[0], '')]:
         errors.append(f'check.py: planner probe negative control not flagged for {_rel}')
 # Solo dependents and verbatim criteria (docstring item 55, T-0471): the two Loop rules and the report detect rule.
-SOLO_RULES = (('agents/solo.md', ('Search-dependents', 'Run-verbatim', 'git grep', 'plan defect: scope misses', 'plan defect: <criterion>', 'results.py" solo-report', 'Regenerate:', 'Scan-diff:')),
-              ('scripts/results.py', ('def solo_report_error', 'def criterion_spans')),
+RULE_PROOFS = ('Rule proofs: ', 'remove it alone in a scratch copy', 'gets one or is removed', 'not a sample', 'This does not apply to text', '| red: <', '`none: <reason>`')  # T-1271
+SOLO_RULES = (('agents/solo.md', ('Search-dependents', 'Run-verbatim', 'git grep', 'plan defect: scope misses', 'plan defect: <criterion>', 'results.py" solo-report', 'Regenerate:', 'Scan-diff:') + RULE_PROOFS),
+              ('agents/builder.md', RULE_PROOFS), ('agents/verifier.md', ('Rule proofs: ', 'Pick at least two yourself', 'a rule the list leaves out', 'is a `fail` that names it')),
+              ('scripts/results.py', ('def solo_report_error', 'def criterion_spans', 'def rule_proofs_error')),
               ('agents/solo-L1.md', ('Search-dependents', 'Run-verbatim', 'Regenerate:', 'Scan-diff:')), ('agents/solo-L2.md', ('Search-dependents', 'Run-verbatim', 'Regenerate:', 'Scan-diff:')),
               ('agents/solo-L3.md', ('Search-dependents', 'Run-verbatim', 'Regenerate:', 'Scan-diff:')))
 def solo_rules_bad(rel, text): return [f'{rel} missing "{ph}"' for r, phrases in SOLO_RULES if r == rel for ph in phrases if ph not in text]

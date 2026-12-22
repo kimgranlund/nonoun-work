@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- `sdlc`: solo and builder show each rule a change adds to code failing without it before the first review, one line per rule under `## Rule proofs` (`## Checks` for a builder) or `none: <reason>`. `results.py solo-report --base <sha> --root <tree>` refuses a report on a code diff without them, and the verifier repeats a sample of its own choosing (T-1271, #635).
 - SDLC: a full check that passed counts once. `gate_lock.py run --receipt` now records the tree, command, folder, host, finish time and log, `gate_receipt.py covers -- <cmd>` says whether a green run covers the current tree or why to run it, and the verifier and the merge step reuse one from the last 24 hours. A merge that differs from the tested tree runs the gate, a release runs everything, and `gate_receipts: off` in `.sdlc/config` turns reuse off (T-1269, #633).
 - `brand-design`: `council_check.py collector -- <command>` tells a project with its own council collector, before a paid run, whether it would reject a valid abstention or misread another reply. It calls no model. The upgrade note in `check-brand-council/references/council-check.md` says who is affected; prefer the shared parser over a copy (T-1273, #637).
 - Design `ui-design-system`: two short references with worked examples, one for documenting a product whose design is older than its guide and one for comparing peer guides and ending with an ordered plan (T-1268, #630).
