@@ -10,29 +10,29 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1267 | [1267-matched-control-check](https://github.com/kimgranlund/nonoun-work/issues/629) | ui-design-system: prove it is the same control before comparing the guide with the product | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1267-t1267) |
 | T-1268 | [1268-archaeology-and-peer-comparison](https://github.com/kimgranlund/nonoun-work/issues/630) | ui-design-system: document a product older than its guide, and compare peer guides into a plan | feature | L2 | P2 | none | 🟡 claimed |
 | T-1269 | [1269-gate-receipts](https://github.com/kimgranlund/nonoun-work/issues/633) | sdlc: a green check counts once: receipts bound to the tree and the command | feature | L2 | P2 | none | 🟡 claimed |
-| T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | ⏳ proposed |
+| T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed |
 | T-1271 | [1271-break-it-first](https://github.com/kimgranlund/nonoun-work/issues/635) | sdlc: the builder shows each new rule failing without it before the first review | feature | L2 | P2 | none | 🟡 claimed |
 | T-1272 | [1272-changelog-fragments](https://github.com/kimgranlund/nonoun-work/issues/636) | sdlc: one changelog file per change, joined at the release | feature | L2 | P2 | none | 🟡 claimed |
 | T-1273 | [1273-council-wrapper-contract](https://github.com/kimgranlund/nonoun-work/issues/637) | brand-design: find a copied council collector that rejects the judge's abstention | bug | L2 | P2 | none | 🟡 claimed |
-| T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | ⏳ proposed |
+| T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1225 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 2
-  - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule)
-  - T-1274 ui-design-system: check the packaged guide under the path it will be served from (1274-packaged-guide-check)
+- proposed: 0
 - ready: 0
-- claimed: 8
+- claimed: 10
   - T-1265 context-system: the link check reports false stale paths after SDLC's Codex roles are installed (1265-link-check-managed-roles), claimed by nonoun-author 2026-12-21
   - T-1266 ui-design-system: find a control by its visible words, and link to one exact example state (1266-guide-search-and-state-links), claimed by nonoun-author 2026-12-21
   - T-1267 ui-design-system: prove it is the same control before comparing the guide with the product (1267-matched-control-check), claimed by nonoun-author 2026-12-21, branch lane/T-1267-t1267
   - T-1268 ui-design-system: document a product older than its guide, and compare peer guides into a plan (1268-archaeology-and-peer-comparison), claimed by nonoun-author 2026-12-21
   - T-1269 sdlc: a green check counts once: receipts bound to the tree and the command (1269-gate-receipts), claimed by nonoun-author 2026-12-21
+  - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21
   - T-1271 sdlc: the builder shows each new rule failing without it before the first review (1271-break-it-first), claimed by nonoun-author 2026-12-21
   - T-1272 sdlc: one changelog file per change, joined at the release (1272-changelog-fragments), claimed by nonoun-author 2026-12-21
   - T-1273 brand-design: find a copied council collector that rejects the judge's abstention (1273-council-wrapper-contract), claimed by nonoun-author 2026-12-21
+  - T-1274 ui-design-system: check the packaged guide under the path it will be served from (1274-packaged-guide-check), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1225
