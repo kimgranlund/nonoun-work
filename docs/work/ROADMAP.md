@@ -9,10 +9,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | ⏳ proposed |
 | T-1290 | [1290-standalone-design-and-dev-tools-skills](https://github.com/kimgranlund/nonoun-work/issues/663) | design, dev-tools: skills work without their peer skills | chore | L2 | P2 | T-1289 | 🟡 claimed |
 | T-1291 | [1291-standalone-brand-design-skills](https://github.com/kimgranlund/nonoun-work/issues/664) | brand-design: skills work without their peer skills; editorial follow-ups | chore | L2 | P2 | T-1289 | 🟡 claimed |
-| T-1292 | [1292-ui-content-by-job](https://github.com/kimgranlund/nonoun-work/issues/665) | design: ui-content split by job, with checks for wording | feature | L2 | P2 | T-1289 | 🟡 claimed |
 | T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | ⏳ proposed |
 
-Closed: 1248 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1249 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -20,14 +19,13 @@ Closed: 1248 done, 31 dropped (git log or .NNNN-* folders)
   - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing)
   - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice)
 - ready: 0
-- claimed: 4
+- claimed: 3
   - T-1287 sdlc: a verdict counts only for the commit it judged (1287-verdict-tied-to-commit), claimed by nonoun-author 2026-12-22
   - T-1290 design, dev-tools: skills work without their peer skills (1290-standalone-design-and-dev-tools-skills), claimed by nonoun-author 2026-12-22
   - T-1291 brand-design: skills work without their peer skills; editorial follow-ups (1291-standalone-brand-design-skills), claimed by nonoun-author 2026-12-22
-  - T-1292 design: ui-content split by job, with checks for wording (1292-ui-content-by-job), claimed by claude:6fe23eb7 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1248
+- done: 1249
 - dropped: 31
 
 ## Open follow-ups

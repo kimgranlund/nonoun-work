@@ -3,7 +3,7 @@ id: T-1292
 issue: 665
 title: "design: ui-content split by job, with checks for wording"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1289]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,9 @@ The voice manifest that point 7 of #657 reads does not exist yet; T-1293 defines
 - Shared: `scripts/skill-independence.json`, `plugins/design/AGENTS.md`, `plugins/design/changelog.d/**`
 
 base: 38b943014a97bc0d02c2afa1b5e004c2255ecc8f
+
+## Outcome
+
+2026-12-22 · lane: full L2 · verdict: closed by reason (built in another session on lane/T-1292-ui-content; its independent verifier (L2, Sonnet) passed at 9120f27 after one failed round; the factory reviewed the last commit and reran the skill check, the independence check, packaging and the design gate on the merged code) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
