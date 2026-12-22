@@ -6,20 +6,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1270 | [1270-flaky-test-rule](https://github.com/kimgranlund/nonoun-work/issues/634) | sdlc: rerun only the failed test alone, and record it as flaky on the receipt | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1270-t1270) |
-| T-1277 | [1277-council-defend-own-finding](https://github.com/kimgranlund/nonoun-work/issues/645) | brand-design: a council reply may defend only a row that holds a finding of its own | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1236 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1237 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21, branch lane/T-1270-t1270
-  - T-1277 brand-design: a council reply may defend only a row that holds a finding of its own (1277-council-defend-own-finding), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1236
+- done: 1237
 - dropped: 31
 
 ## Open follow-ups
