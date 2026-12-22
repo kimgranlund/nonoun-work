@@ -35,7 +35,7 @@ timed out or cut short as a whole, another tree, a failure that names a file cha
 whose failures it cannot count or name (it reads pytest, unittest, node:test, vitest, jest and playwright). The single
 run must pass exactly one test and name it, so use the runner's verbose output. Each flake is kept for 14 days in
 `<gate state root>/flakes.jsonl`; the second one of a test in a repository prints both failures and asks for a ticket.
-It cannot see a script that chains commands behind `npm test`, or a stop-at-first-failure set in a config file.
+It cannot see a script or make target that stops at its first failing suite (`npm test`, `bash test.sh`), or a stop-at-first-failure set in a config file.
 
 Limits: ignored files (node_modules, caches), the environment and tool versions are not in the id. A receipt is evidence
 from the side that ran the command and is not protected against a forged file. A release reads none: check.sh and
@@ -316,7 +316,12 @@ FLAKE_WINDOW = 14 * 24 * 3600
 BLOCK = 40  # lines of failure text kept per test
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
 SHELL_LIST = re.compile(r'&&|\|\||[;|&\n]')
-FIRST_ONLY = re.compile(r'(^|\s)(-x|--exitfirst|--maxfail|--failfast|--bail|--max-failures)\b')
+# Stop at the first failure, short flags and their clusters too. `-f` is unittest's --failfast (a .py file may call
+# unittest.main) and make's makefile; `-b` is jest's --bail and unittest's --buffer. pytest's `-rx` only reports.
+FIRST_ONLY = re.compile(
+    r'(^|\s)(-[lqsv]*x[a-z]*|--exitfirst|--maxfail|--failfast|--bail|--max-failures)\b'
+    r'|(\bunittest|\.py)\b.*\s(-[bcqv]*f[bcqv]*k?|--f(a|ai|ail|ailf\w*)?)(\s|$)'
+    r'|^(?!.*(\bunittest|\.py)\b).*\s-[iouv]*b[iouv]*(=\S*)?(\s|$)', re.S)
 CUT_SHORT = re.compile(r'^!{3,} .* !{3,}$|^Bail out!|Testing stopped early after|Timed out waiting .* for the (entire )?test (run|suite)', re.M)
 # How many tests failed: the first group of each match is a number to add ('' counts one). A failure that is no test (a
 # file that did not load, a test that never ran) is added too, so it is never taken for the test that passed alone.
@@ -1152,7 +1157,11 @@ def parse_misses(failed, passed, names):
 def case_words():
     cut = ('!!!!! KeyboardInterrupt !!!!!', 'Bail out! no', 'Testing stopped early after 1 maximum allowed failures.',
            'Timed out waiting 60s for the entire test run', 'Timed out waiting 60s for the test suite to run')
-    stop = ('pytest -x', 'pytest --exitfirst', 'pytest --maxfail=2', 'vitest --bail 1', 'playwright test --max-failures=1', 'python3 -m unittest --failfast')
+    stop = ('pytest -x', 'pytest --exitfirst', 'pytest --maxfail=2', 'vitest --bail 1', 'playwright test --max-failures=1', 'python3 -m unittest --failfast',
+            'pytest -xq', 'pytest -vx t.py', 'playwright test -x', 'python3 -m unittest -f -v t.a', 'python3 -m unittest -vf', 'python3 -m unittest -fv t',
+            'python3 -m unittest --fail', 'python3 t/test_a.py -f', 'jest -b', 'npx jest -ib', 'npm test -- -b=1')
+    whole = ('npx vitest run', 'npm run fix-x', 'pytest -rx', 'pytest -vs t.py', 'make -f ci.mk test', 'python3 -m unittest -b -v t.a', 'python3 -m unittest -k f',
+             'python3 t/test_a.py -b', 'python3 run.py --format x', 'jest -i', 'node --test')
     fail = 'test at t.js:1:1\nFAIL: test_x (m.T)\n'
     blocks = ((fail + 'boom\n' + '=' * 70 + '\nnoise', 'boom'), (fail + 'boom\nFAILED (failures=1)\nnoise', 'boom'),
               (fail + 'line\n' * 60, 'line\n' * (BLOCK - 3) + 'line'), (fail + 'x\n' + fail + 'longer', 'longer'))
@@ -1160,7 +1169,7 @@ def case_words():
              ('/x/data.py', 'a.py', 0), ('b/a.py', 'c/a.py', 0))
     return ([f'not read as cut short: {x}' for x in cut if not CUT_SHORT.search('ok\n' + x)]
             + [f'not read as stopping at the first failure: {x}' for x in stop if not FIRST_ONLY.search(x)]
-            + [f'npx is read as -x: {x}' for x in ('npx vitest run', 'npm run fix-x') if FIRST_ONLY.search(x)]
+            + [f'read as stopping at the first failure: {x}' for x in whole if FIRST_ONLY.search(x)]
             + [f'the failure text is {failures(t)}, wanted {want!r}' for t, want in blocks if failures(t) != {'test_x (m.T)': fail + want}]
             + [f'same_file{x}' for x in files if same_file(*x[:2]) != bool(x[2])])
 
@@ -1212,6 +1221,13 @@ RULES = (
     ('a full run that timed out', case_whole_timeout, 'gate_receipt.py', "if r.get('rc') == 124:  # WHOLE-TIMEOUT", 'if False:'),
     ('a list of shell commands', case_shell_list, 'gate_receipt.py', "SHELL_LIST.search(' '.join(cmd)):  # SHELL-LIST", 'False:'),
     ('a command that stops at the first failure', case_first_only, 'gate_receipt.py', "if FIRST_ONLY.search(' '.join(cmd)):  # FIRST-ONLY", 'if False:'),
+    ('a cluster of short flags with -x', case_parser, 'gate_receipt.py', '(-[lqsv]*x[a-z]*|', '(-x|'),
+    ('the short --failfast of unittest', case_parser, 'gate_receipt.py', '(-[bcqv]*f[bcqv]*k?|--f', '(--f'),
+    ('a short --failfast in a cluster', case_parser, 'gate_receipt.py', '(-[bcqv]*f[bcqv]*k?|--f', '(-f|--f'),
+    ('an abbreviated --failfast', case_parser, 'gate_receipt.py', '|--f(a|ai|ail|ailf', '|--f(ailf'),
+    ('a -f that is no --failfast', case_parser, 'gate_receipt.py', r"r'|(\bunittest|\.py)\b.*\s(-[bc", r"r'|.*\s(-[bc"),
+    ('the short --bail of jest', case_parser, 'gate_receipt.py', r'\s-[iouv]*b[iouv]*(=', r'\s-NONE(='),
+    ('a -b that is no --bail', case_parser, 'gate_receipt.py', r'|^(?!.*(\bunittest|\.py)\b).*\s-[iouv]*b', r'|^.*\s-[iouv]*b'),
     ('a log that says the run was cut short', case_cut_short, 'gate_receipt.py', 'if CUT_SHORT.search(text):  # CUT-SHORT', 'if False:'),
     ('a tree changed during the red run', case_red_changed, 'gate_receipt.py', "if not r.get('tree') or r.get('tree_after') != r['tree']:  # RED-CHANGED", 'if False:'),
     ('a tree that differs from the red receipt', case_red_other_tree, 'gate_receipt.py', "if tree != r['tree']:  # OTHER-TREE", 'if False:'),

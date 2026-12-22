@@ -265,5 +265,5 @@ GitHub issue #634: one test that fails on a busy machine cost a rerun of the who
 - Count. The number of failed tests is read from the log, never taken from the caller: pytest, unittest, node:test, vitest, jest and playwright summaries. Any other log is refused, as is a command that is a shell list or stops at the first failure.
 - Touched files. The files the failure text, the test's name and the single command name are compared with the diff from the base to the tree. One the change touches is refused; so is a failure that names no file.
 - History. `flakes.jsonl` in the state root keeps 14 days, apart from the receipts, which go after 7. The second flake of a test in a repository prints both failure texts and asks for a ticket.
-- Limits. A package script that chains commands, and a stop-at-first-failure set in a config file, are not seen.
+- Limits. A package script, shell script or make target that stops at its first failing suite, and a stop-at-first-failure set in a config file, are not seen.
 - Proof. The `gate_receipt.py selftest` rows marked T-1270, `t1269` in `fanout.py selftest` and `finish receipt` in `lanes.py selftest`.

@@ -122,7 +122,7 @@ Measured on `05513dd71` with Playwright 1.60.0.
 
 ```bash
 python3 -m venv "$TMPDIR/pw" && "$TMPDIR/pw/bin/pip" install playwright
-"$TMPDIR/pw/bin/python" -m playwright install chromium firefox webkit
+PLAYWRIGHT_SKIP_BROWSER_GC=1 "$TMPDIR/pw/bin/python" -m playwright install chromium firefox webkit
 "$TMPDIR/pw/bin/python" -B "${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/scripts/cache_probe.py" --json "$TMPDIR/cache-probe.json"
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/scripts/cache_probe.py" selftest
 ```
