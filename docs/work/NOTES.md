@@ -1834,3 +1834,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/onboard.py:1871 onboarding (`setup --init`), on both the Claude and Codex backends, takes the link check from 0 to 11 errors in a repo with `scripts/example.py` (base script: 16). The errors are in the unignored `.sdlc/CONTEXT.md`, `.sdlc/INSTRUCTIONS.md`, `.sdlc/by-hand.md` and `AGENTS.md`, which name `docs/tickets/ROADMAP.md`, `docs/tickets/NOTES.md` and the plugin's `scripts/tickets.py`, the same false-path class as this ticket. It needs its own ticket.
 - note: plugins/context/skills/context-system/scripts/check_links.py:89 the default name skips (`.git`, `__pycache__`, `node_modules`, and `.DS_Store` files) predate this build and are not in the left-out count.
+
+## T-1266: ui-design-system: find a control by its visible words, and link to one exact example state (2026-12-21)
+
+- decide: plugins/design/AGENTS.md:88 asks a new browser check outside wireframe-review for a row in `inventory()`, a case in `launch()` and a stub in the gate's test; `guide-probe.mjs` has none (as `probe.mjs` has none), the new sentence at :92 says to run it by hand, and those scripts are outside the ticket's Files list.
+- note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:77 has no rule asserting that emptied families and their nav links hide, that a query restored after Back is re-applied, or that focus moves to Repair after "Restore item" (read, not mutated).
+- note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:1 was run in Chromium only here; the builder's WebKit and Firefox runs are unverified.
+- note: ~/Library/Caches/ms-playwright lost cached builds chromium-1259, chromium_headless_shell-1223, chromium_headless_shell-1259, firefox-1586 and webkit-2405 when the verifier ran `playwright install chromium webkit` in its scratch project; run `npx playwright install` in any project that still needs them.
+- note: .sdlc/runtime/tasks/1266-guide-search-and-state-links/verifier-L2.dispatch.json:1 the brief's worktree prefix (`nonoun-work.wt/tmp`) is refused by block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`; the base comparison used a `git archive` export in scratch instead.
