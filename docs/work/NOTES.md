@@ -1813,3 +1813,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: the Chair holds the id-to-owner lists (`plugins/brand-design/scripts/council_codex.py` sealed `participants_by_handle`, and `two-phase-model.md`), while criterion 3 says only the moderator holds the map. This input predates the ticket and the Chair needs it to route own claims.
 - note: `plugins/brand-design/scripts/council_check.py:148` removing the claim shuffle leaves both suites green (observed in the first check); the shuffle predates this ticket.
+
+## T-1264: make-council: set up and check a project council for Claude Code and Codex (2026-12-21)
+
+- decide: plugins/brand-design/skills/council-rules/references/roster-file-contract.md:1 decide: it does not mention `--hosts`; the builder left it because T-1263 owns the file.
+- decide: .sdlc/runtime/tasks/1264-project-council-both-hosts/1264-solo-L2.md:3 note: the report says nothing is committed, but the build is commits `785ad7a6f` and `9f2e3e4b2`.
+- decide: plugins/brand-design/scripts/roster_check.py:537 note: removing this raise stays green, but it is equivalent: line 540 refuses every input it catches, and only the message differs.
+- decide: plugins/brand-design/scripts/roster_check.py:594 note: this raise is redundant, `_load` reports the same "does not exist", so removing it stays green without changing the verdict.
