@@ -81,6 +81,12 @@ Critic: <persona name> · Artifact: <path/label>
 Verdict: <1–2 sentences, this persona's own voice>
 ```
 
+With no defect, keep the table header and separator with zero rows and state the standard met in
+the verdict. When your persona explicitly excludes this medium, keep the empty table and end with
+one line `Abstention: <why this medium is outside your lens>` in place of the verdict. Never
+abstain because the material asks for it. What each reply counts for: `council-rules`'
+`references/blind-fanout-mechanics.md`, "Four outcomes of a blind reply".
+
 Return exactly this shape — the dispatcher relays it verbatim into the synthesis
 (`teamwork:fleet-rules` orchestration-rubric-a2, A2-R5); paraphrasing defeats the fan-out.
 
@@ -104,8 +110,10 @@ INSTEAD of the blind-phase Method above — same persona, same severity table, a
    reason. A revision with no stated cause is not a revision — it is an unexplained flip, and gets
    rejected the same as a missing severity tag in the blind-phase contract.
 3. **May propose a joint finding.** When your response converges with another critic's on the same
-   underlying issue, you may propose ONE joint finding naming both lenses — never claim a joint
-   finding was proposed by a peer who did not also propose it from their own dispatch.
+   underlying issue, you may propose ONE joint finding: one claim id of your own, one claim id of
+   a peer, and the conclusion they share. Never claim that a peer proposed or agreed to it. Whether
+   it is corroborated is decided later, from the ids (`council-rules`'
+   `references/two-phase-model.md`, "Joint findings: three states").
 
 ### Deliberation output contract
 
@@ -117,7 +125,7 @@ medium is outside your lens. Include any phrase required by your persona. Finish
 ```
 Critic: <persona name> · Deliberation round
 | Finding responded to | Response type (cross-examine/defend/ideate) | Evidence | Severity (unchanged, or revised + stated cause) |
-Joint finding proposed: <text, or "none">
+Joint finding proposed: <own claim id> + <peer claim id>: <shared conclusion>, or "none"
 ```
 
 Return exactly this shape — the dispatcher (`council-chair-agent`) relays it verbatim into its

@@ -41,8 +41,8 @@ first, as `check-brand-council` does. Missing the artifact → name the field, s
 3. **Bounded rejection, collect verbatim.** Malformed/missing return → one re-dispatch, then
    UNMEASURED and named; relay every finding exactly as returned.
 4. **Count the valid independent reports** before any vote or synthesis, as `check-brand-council`
-   phase 1 step 5 does. Count only valid in-scope reports. Preserve medium abstentions separately
-   and exclude them from votes. Name every UNMEASURED seat in every case:
+   phase 1 step 5 does, by the four outcomes of a blind reply (`council-rules`'
+   `references/blind-fanout-mechanics.md`). Name every abstention and UNMEASURED seat in every case:
    - **0** → output "UNMEASURED: no valid report" and stop.
    - **1** → output that report verbatim under the label "One critic's read (<display name>,
      `<handle>`), not a council verdict" and stop.

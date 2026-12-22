@@ -27,7 +27,7 @@ contract violation, return it corrected.
 
 ## Input contract — inlined only, never a path
 
-Every dispatch carries, inlined: (1) the anonymized phase-1 finding set (claims, not critic
+Every dispatch carries, inlined: (1) the anonymized phase-1 finding set (claims with opaque ids, not critic
 names), (2) the artifact and context under review, (3) one persona file per participating critic,
 (4) that same critic's OWN phase-1 finding(s), self-attributed — the one exception to
 anonymization, since defending/revising one's own severity (`agents/brand-judge.md`) is
@@ -54,6 +54,9 @@ and its deliberation-round output contract. Missing any of these → name the fi
    Unresolved cross-examinations: <list, or "none">
    Slots UNMEASURED: <list, or "none">
    ```
+   Relay each joint proposal with its claim ids as written. Approve, match or merge none: the
+   orchestrating procedure does that by id (`council-rules`' `references/two-phase-model.md`,
+   "Joint findings: three states").
    Nothing here is a verdict — it is raw material for the orchestrating procedure's own synthesis.
 
 ## Trust boundary

@@ -28,6 +28,7 @@ plan-2026-08-brand-design-bloat-overhaul dedup).
 ## Fan-out mechanics
 
 - `blind-fanout-mechanics.md` — the unnamed/synchronous dispatch shape, same-turn concurrency,
+  the four outcomes of a blind reply (retry, count, vote, severity, convergence),
   bounded rejection, why a further-nested named dispatch strands its report
 
 ## Severity & voting
@@ -48,7 +49,7 @@ plan-2026-08-brand-design-bloat-overhaul dedup).
 ## Two-phase model
 
 - `two-phase-model.md` — blind first, deliberation second: the anchoring/groupthink rationale for
-  the order, the chair's collection contract, the Project single-context degraded mode
+  the order, the three states of a joint finding, the chair's collection contract, the Project single-context degraded mode
 
 ## Role agents
 
