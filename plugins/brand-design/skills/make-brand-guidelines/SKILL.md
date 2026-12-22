@@ -26,21 +26,18 @@ Domain to work, or resume the frontier if blank: `$ARGUMENTS` (one of `mark | vo
    and its open decisions from `guidelines_ledger.py coverage`; a named domain → work that one,
    starting from its open decisions. Where coverage prints a `proof:` line, name that exact proof
    id and open its kept artifact before framing the next round.
-2. **Hand off to the mechanism.** Read the `brand-guidelines` skill's file,
-   [`../brand-guidelines/SKILL.md`](../brand-guidelines/SKILL.md), and follow it: the skill is
-   user-only, so the Skill tool cannot load it. It owns the full loop (the
-   six domains, the seven axes + default pair, the design-move card, the pick model, drill-down,
-   coherence, the ledger CLI, coverage and assembly). This skill does not restate that mechanism —
-   read that file and
-   `${CLAUDE_PLUGIN_ROOT}/skills/brand-guidelines/references/the-loop.md` for it.
-3. **Ground in the corpus first.** Before generating any option, `brand-guidelines`'s own
-   procedure reads `01-foundation` plus the existing choice-ledger under the default corpus root
-   `./brand-corpus` (the same default `file-brand-corpus` and `make-brand-stack` use) — this skill
-   doesn't re-check that; it's `brand-guidelines`'s own Step 2.
+2. **Ground in the corpus first.** Before generating any option, read `01-foundation` and the
+   existing choice-ledger, `00-sources/guidelines-elicitation.json`, under the corpus root (default
+   `./brand-corpus`). Every option must trace to the brand idea there.
+3. **Run one round** from [the guided round](references/guided-round.md): pick the domain's two axes,
+   write four cards, ask for one pick and a comment, confirm any amendment, append the choice,
+   validate. For more depth (cited exemplars per domain, mark variants and the transparency check,
+   palette proofing), the user can load `brand-guidelines` if it is installed (it is user-only, so the
+   Skill tool cannot). Without it the round is complete, but its exemplars come from your own
+   knowledge: mark each one unverified unless you checked it, and say so.
 4. **Report the round.** Relay the domain worked, the pick captured (with its proof id and
-   revision in rendered mode), and the coverage state
-   `brand-guidelines` returns (the domain's state and its open decisions; a domain with one
-   choice is at direction chosen, not done); don't re-summarize the mechanism.
+   revision in rendered mode), and the coverage state (the domain's state and its open decisions; a
+   domain with one choice is at direction chosen, not done); don't re-explain the mechanism.
 
 ## Run modes
 
@@ -51,8 +48,8 @@ everything constant except the move: a mark at the same sizes, scale and backgro
 identical copy, color on identical artwork, expression on comparable applications, each with a
 readable text equivalent. A revision or blend renders a new proof at the next revision for
 confirmation before the append, and the entry's `proof.from` keeps the earlier proof ids as its
-revision history. The cards, foundation trace, rationale and citations are unchanged. Detail and a
-worked mark round: `the-loop.md` § Rendered comparison mode. **Text fallback:** when rendering or
+revision history. The cards, foundation trace, rationale and citations are unchanged. The
+record's fields: [the guided round](references/guided-round.md#rendered-proofs). **Text fallback:** when rendering or
 keeping files is unavailable, say so before the round and run the text cards with no `proof`; a
 rendering that was not kept is disclosed as unsaved, never recorded as a proof.
 
@@ -79,11 +76,9 @@ persisted either.
 
 ## Done / NOT done
 
-**Full mode:** done when `brand-guidelines`'s own stopping condition for the round is met (a
-choice appended and validated, with its `proof` when the round was rendered) and the coverage
-state is relayed. **Project mode:** done when the
+**Full mode:** done when a choice is appended and validated, with its `proof` when the round was
+rendered, and the coverage state is relayed. **Project mode:** done when the
 round's pick is captured in the in-chat ledger table (disclosed as degraded, per Run modes) and
 the updated table is relayed in full. Either mode, NOT done if a design-move card was generated
-without tracing it to `01-foundation`, or this skill re-implemented any part of the loop mechanism
-itself instead of deferring to `brand-guidelines` (the sanctioned in-chat ledger render is the
-disclosed Project-mode substitute, not a re-implementation, and is exempt from this ban).
+without tracing it to `01-foundation`, an amended or blended pick was appended before the designer
+confirmed it, or the ledger was edited in place instead of superseded.

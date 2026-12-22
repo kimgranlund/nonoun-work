@@ -2,8 +2,8 @@
 name: brand-methodology-rules
 description: >-
   Use for the brand-building methodology itself; NOT running a build now (`make-brand`). Research to
-  strategy to expression to stewardship, editorial briefs, writer onboarding, copy audits, positioning, the Foundation Canon, the three
-  seats: "what does the Canon reject". NOT marketing/performance or product strategy/UX.
+  strategy to expression to stewardship, archaeology, positioning, the Foundation Canon, editorial
+  briefs, writer onboarding, copy audits, the three seats: "what does the Canon reject". NOT marketing/performance or product strategy/UX.
 disable-model-invocation: false
 user-invocable: true
 ---

@@ -31,19 +31,25 @@ Working on: `$ARGUMENTS`
    survive `check-brand-rubric` or `check-brand-council`. Offer to ground the strategy first, or
    proceed with the caveat on the record — never silently comply.
 3. **Name the pull before converging (soft gate).** State at least one sentence of direction the
-   work reaches for; it will evolve. Resolve prior brand material via `brand-corpus`'s
-   corpus-resolution ladder (cited, not restated) first and extend it rather than reinvent it. No
+   work reaches for; it will evolve. Resolve prior brand material first and extend it rather than reinvent it: query the
+   `brand-corpus` MCP if one is configured, else read the corpus folder (default `./brand-corpus`),
+   else use the files uploaded to the Project. After a miss say "not found at the paths searched",
+   never "missing". No
    aspiration stated, or the first idea
    is already hardening into "the" answer → set a provisional pull, or invoke `make-brand-muse`
    first. Clearing this gate means naming a direction, not stopping.
-4. **Run the methodology.** Invoke the `brand-methodology-rules` skill and run the stage it names
-   — it owns the method; this skill sets posture, routes, and keeps the work honest. For extended
+4. **Run the methodology.** Run the stage from § The method in short. If `brand-methodology-rules` is
+   installed, invoke it for the full method of that stage; without it the short method still
+   holds, and you tell the user the work lacks its per-component guides and worked examples. For extended
    voice work (a full voice platform, a naming set, a long copy run), hand off to the
    `brand-writer` agent (an isolated maker context for sustained single-voice work) via the Agent
    tool; brief tactical copy (a headline, a tone check) stays in this session.
-   For either route, pass the reader, decision, central promise and proof from the
-   [editorial brief](../brand-methodology-rules/references/editorial-brief.md). Check a title without
-   its supporting copy. Reserve the independent verdict for review.
+   Where that agent does not exist, write it in this session and say so.
+   For either route, state a four-line brief before writing. Reader: who, in what situation. Decision:
+   what they can choose or do after reading. Central promise: the claim, as one sentence. Proof: one
+   checkable detail that supports it, with its source and its limits. Check a title without its
+   supporting copy: a stranger can say what it is about and why to read on. Reserve the independent
+   verdict for review.
 5. **Lint before presenting a draft.** Once written material exists (strategy doc, expression
    spec, voice sample), run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/brand_lint.py" "<file>"...`
    (each path quoted; `--tree "<dir>"` for a whole folder) before showing it to the user. Exit 0: every
@@ -56,18 +62,32 @@ Working on: `$ARGUMENTS`
    (`make-brand-muse`) sets the pull, this skill makes, the council reviews — no seat judges its
    own work.
 
+## The method in short
+
+| Stage | Produce | Gate before the next stage |
+|---|---|---|
+| Research | the culture the brand comes from: primary sources, fieldwork, originators, lived practice | every claim traces to a root, not to a competitor |
+| Strategy | the six foundation parts, on three pages at most | a competitor could not sign it, and each value names what it costs |
+| Expression | identity, voice and the system that joins them | each choice traces to a line in the strategy |
+| Stewardship | guidelines, an owner, a decision log, exceptions with end dates | a stranger can extend the brand from the documents alone |
+
+The six foundation parts: the cultural root; the position, including who it is not for; the point of
+view ("we believe X, so we refuse Y"); the enemy or tension; who the customer becomes; three to seven
+editorial principles written as we do / we don't. Reject what feels like strategy and decides
+nothing: archetypes, vision/mission/values triplets, personas and brand-DNA word lists.
+
 ## Run modes
 
 **Full** (Claude Code / Cowork) — the whole procedure: `brand_lint.py` in step 5, and an Agent-tool
-handoff to the `brand-writer` agent for extended voice work in step 4. **Project single-context**
-— no bundled scripts, no Agent tool: corpus state resolves via `brand-corpus`'s corpus-resolution
-ladder (cited, not restated) at its Project-knowledge rung; step 5's lint is skipped and disclosed
+handoff to the `brand-writer` agent for extended voice work in step 4. **Project
+single-context** (no bundled scripts, no Agent tool): corpus state comes from the files uploaded to
+the Project (one that is absent there may still exist elsewhere, so ask); step 5's lint is skipped and disclosed
 as such (never silently); extended voice work that would hand off to `brand-writer` stays
 in-session instead, named as the degraded single-context substitute, not a second implementation.
 
 ## Failure branches
 
-- No rung of the corpus-resolution ladder reaches material → say so, proceed from what the user
+- No source in step 3 holds prior material → say so, proceed from what the user
   states directly.
 - User insists on expression with no strategy after the flag → proceed, but the caveat goes into
   the record (a note in the response), never silently.
@@ -75,7 +95,7 @@ in-session instead, named as the degraded single-context substitute, not a secon
 ## Done / NOT done
 
 Done when the stage is named, the order gate has been checked (cleared or flagged), a pull is at
-least provisionally named, the methodology skill has been invoked for the classified stage, and
+least provisionally named, the method (short or full) has been run for the classified stage, and
 the response states the stage, the gate verdict, the pull, and (Full mode) whether lint findings
-surfaced. NOT done if expression work started with an unflagged missing strategy, or the
-methodology handoff was skipped in favor of freelancing the method here.
+surfaced. NOT done if expression work started with an unflagged missing strategy, or the work
+followed neither the method above nor `brand-methodology-rules`.

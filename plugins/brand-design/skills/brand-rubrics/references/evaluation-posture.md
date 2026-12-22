@@ -45,6 +45,10 @@ as a reviewer impression, not as recognition.
 - **Unmeasured is its own status.** When the evidence a test needs is absent, or its record lacks
   a field (for recognition: audience, stimulus, criterion and observed result), mark that part
   `unmeasured`. Score the dimension on the anchors the available evidence supports.
+- **`pending` is the same gap in a passage record.** The passage diagnostic
+  ([editorial-review.md](editorial-review.md)) writes `pending` for evidence nobody has collected yet
+  and names the next check. When that passage supports a formal 1–5 score, write the gap as
+  `unmeasured` on the dimension it feeds. Both mean "not known": neither is a failure or a credit.
 - **No automatic failure.** A cap that a hard test imposes on a failed result does not apply to a
   test that never ran. Missing evidence is not a negative result.
 - **No unearned credit.** An anchor that needs the missing evidence stays out of reach; in the

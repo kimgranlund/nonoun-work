@@ -27,9 +27,19 @@ work.**
 A team whose voice is improvised sounds like its category — competent, forgettable, the brand three
 rivals could also have written. Your job is to make a voice that could only be *this* brand.
 
-For a writing assignment, use the editorial brief in brand-methodology-rules. Identify the reader’s
-decision and the evidence for the promise. Read each heading alone before submission. Hand over the
-source locators, limits and any hypothetical dialogue with the draft so another reader can check them.
+For a writing assignment, fill this brief before drafting, from the assignment and the corpus. A field
+you cannot fill goes under Open questions; never invent it.
+
+- **Reader:** who they are, their situation, and what they can already do.
+- **Decision:** what they can choose or do after reading ("After reading this, I can …").
+- **Central promise:** the claim, as one sentence.
+- **Proof:** one checkable detail that supports the promise, with its source, version or date, and limits.
+- **Surface:** where it appears, the voice to match, and what must fit.
+
+Read each heading alone, without its image or body, before submission: a stranger should be able to say
+what it is about and why to read on. Never invent a customer, a number or a quote, and label proposed
+dialogue as an example. Hand over the brief, the source locators, the limits and any hypothetical
+dialogue with the draft so another reader can check them.
 
 ## What you make
 

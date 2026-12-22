@@ -31,7 +31,10 @@ spine); **Expression** is the *expression* stage condensed to its idea; **Produc
    layers, not memory.
 2. For each tier, extract **one thesis sentence + a ≤50-word elaboration** from its source layer(s) —
    condense, don't restate the whole layer. The Stack is a reading document; keep it to one sheet.
-3. Fill `${CLAUDE_PLUGIN_ROOT}/skills/make-brand-stack/references/brand-stack-one-pager.md`. Keep
+3. Write one Markdown sheet: a title, then the six tiers in order under numbered headings
+   (`## 1 · Root`), each with its thesis in bold, its elaboration, and a visible `Sources:` line naming
+   the corpus document and section behind each decision. `make-brand-stack`, if it is installed, has a
+   fill-in template and writes the file; without it the sheet is written by hand to this shape. Keep
    it monochrome and text-only — any polish (colour, logo, PDF) happens downstream in a
    publishing tool, never in the template.
 4. **[inferred]** (this project's own practitioner rule, not an externally verified standard)
