@@ -7,6 +7,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_skill_independence
 import context_review
 
 SKILL_LIMIT = 18000
@@ -76,6 +77,7 @@ def check(root):
     errors += check_personal_script_paths(root)
     errors += check_workflows(root)
     errors += check_routing_probes(root)
+    errors += check_skill_independence.check(root)  # each skill works from its own folder (T-1289)
     return errors
 
 
@@ -252,4 +254,4 @@ if __name__ == '__main__':
         print('FAIL:', error, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes')
+    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence')
