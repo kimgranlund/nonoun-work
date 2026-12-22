@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>Offline state and binding fixture</title>
 <style>
-:root { --control-height: 32px; --other-height: 32px; --indent: 10px; }
+:root { --control-height: 32px; --other-height: 32px; --indent: 10px; --action-indent: 8px; }
 body { font: 16px/1.4 sans-serif; }
 button { font: inherit; display: flex; align-items: center; gap: 10px;
   height: var(--control-height, 28px); padding-inline: var(--indent); border: 1px solid; border-radius: 8px }
@@ -12,11 +12,18 @@ button[aria-checked=true]::after { border-radius: 0; background: currentColor }
 @media (forced-colors: active) {
   .broken[aria-checked=true]::after { border-radius: 50%; background: transparent }
 }
+.action, .app-action { width: 140px; padding: 0 }
+.action::after, .app-action::after { content: none }
+.label, .app-label { flex: 1; padding-inline: var(--action-indent) }
 output { display: block; overflow-wrap: anywhere }
 </style>
 <button role="switch" aria-checked="false">Monitor</button>
-<section aria-label="Guide"><h2>Items</h2></section>
-<section aria-label="Product"><h2>Items</h2><output></output></section>
+<section id="guide" aria-label="Guide"><h2>Items</h2>
+  <div data-record="note-7"><button class="action" data-variant="quiet" data-slot="primary"><span class="label">Save draft</span></button></div>
+</section>
+<section id="product" aria-label="Product"><h2>Items</h2><output></output>
+  <footer data-record="note-7"><button class="app-action app-quiet"><span class="app-label">Save draft</span></button><a href="#help">Help</a></footer>
+</section>
 <script>
 function renderChoices(labels) {
   document.querySelector('output').textContent =

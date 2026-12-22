@@ -46,7 +46,7 @@ node scripts/generate.mjs "$work/inventory.json" assets/example "$work/guide" --
 node --test
 ```
 
-Open `index.html` in the output directory printed by the command. Follow Repair selection to the children, open the local simulation, check the disabled command, select the item and activate Repair. Confirm the announced result. The simulation never changes a file.
+Open `index.html` in the output directory printed by the command. Type “Fix selection” in the search box and open the one result, Repair selection. Follow it to the children, open the local simulation, check the disabled command, select the item and activate Repair. Confirm the announced result. The simulation never changes a file.
 
 For a project, replace the [example adapter](../scripts/example.mjs) with an export from its typed registry, JSON declarations, or a reviewed inventory. Keep the adapter in the project. Read committed files at a pinned revision or explicitly label a working copy. Never execute code extracted from unknown projects. Pass the resulting JSON, the source root and a **new** output directory. Existing destinations are refused. Omit `--link-examples` for portable output. Enable it only with trusted local HTML. Linked examples refer back to the original tree. The generator checks files, not anchors, bundlers or runtime behaviour.
 
@@ -69,9 +69,32 @@ For a project, replace the [example adapter](../scripts/example.mjs) with an exp
 
 Replace the example path with a real file. [Inventory](../assets/inventory.d.ts) defines the TypeScript input. Use `satisfies Inventory` when exporting typed data. JSON is checked at runtime. A key given twice in one object is refused and named. Write each source path in the case the file has on disk: another case is refused on every host. Each ID is unique lowercase kebab case. Choose proposed, documented, implemented or deprecated based on evidence. Record approval in `design`, host in `surface`, provenance in `delivery` and test scope in `verification`. A source path does not establish deployment. Use a local HTML path with an optional simple fragment for `example`. Use component IDs for `children`, and project token IDs for `tokens`. These token names are references for inspection. Validate actual values separately with the [token checks](contracts.md).
 
+### Find a control by its visible words
+
+The index searches names, IDs, `aliases` and `labels`. The same words are printed in each row, so they stay readable and findable with scripts off. Every word of the query must occur in one component's terms.
+
+- `aliases` are other names for one component. The manifest resolves each to one ID, and an alias on two components stops the build.
+- `labels` are the words the product shows, copied as written. Two components may share one. Labels go into the record and the index, never into `lexicon` or the agent contracts, so agent lookup does not change. Take them from reviewed source data where it exists.
+- Give each control that shares a label its own `name`, and set `surface` (its host) or list it in a parent's `children`. The index prints both beside the link and ties them to it for a screen reader.
+
+For a worked case, run `node scripts/example.mjs --shared-label` in place of `node scripts/example.mjs` above. Search for “Undo”: one result is in the Editor toolbar, the other in the Result card.
+
+### Link to one state of an example
+
+Give a live example one fragment per state when reviewers need to discuss that state. The [bundled example](../assets/example/index.html) reads `#variant.theme.outcome`, such as `#compact.dark.failed`. Use it in `example` too: `index.html#compact.dark.failed`.
+
+- **Shareable:** the variant, theme and outcome, each from a fixed list of fixture values. The outcome decides the message and the recovery action on offer.
+- **Temporary:** focus, scroll position and the count of simulated edits. A reload clears them.
+- **History:** each new state adds an entry. Back and Forward change what is shown. They do not undo or repeat an edit.
+- **Opening a link only draws the state.** It never runs the command that would lead there. Keep drawing and editing in separate functions.
+- **Retiring a fixture:** remove its ID and never reuse it for another state. An old link then shows a visible notice and the default state. Update the links you own in the same change.
+- **Never put real data in a link:** no document text, names, account IDs, tokens or credentials. A fragment stays in browser history, chat logs and screenshots.
+
+The generator checks that the file exists, not that the page restores the fragment. [Check that in a browser](verification.md#check-the-guide-in-a-browser).
+
 ## Retrieve and reconcile
 
-1. Read `manifest.json`. Resolve an ID, label or alias through `lexicon` (normalize to NFC, trim, lowercase, collapse whitespace). Read only that ID's `registry` entry and its `record` or `sheet`. For example, “Fix selection” leads to `repair-selection`.
+1. Read `manifest.json`. Resolve an ID, name or alias through `lexicon` (normalize to NFC, trim, lowercase, collapse whitespace). Read only that ID's `registry` entry and its `record` or `sheet`. For example, “Fix selection” leads to `repair-selection`.
 2. Each record belongs to one type in one family. Follow ordered `children` for composition and generated `usedBy` for consumers. Cycles and ambiguous aliases block generation. `sources.json` maps paths to SHA-256 file digests. The inventory digest covers the parsed input serialized as two-space JSON with a trailing newline.
 3. Check `coverage.json` for open questions. Pass an optional independent array of IDs as `discovered` to compare implementations with declarations. A null comparison means no discovery. An empty array means discovery found nothing. Write each name as found: `Repair` or `repair button` is kept as written and listed in `onlyDiscovered`. A blank, repeated or non-text entry is refused and named. Compare like scopes. A guide-only workflow can legitimately have no separate anatomy entry. Investigate case, aliases, grouping and host boundaries before treating differences as defects.
 4. Regenerate in a clean directory and diff. Review differences in source hashes, names, types, children, prompts and behaviour. Keep generated files read-only. Restrict internal paths and notes to trusted reviewers. Publish a separately reviewed projection.
