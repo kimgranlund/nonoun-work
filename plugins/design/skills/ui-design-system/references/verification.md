@@ -12,6 +12,8 @@ Start with a consequential mismatch a real person might encounter. Work from sou
 - **Publication** — Validate deep links, examples, actual downloads, printed sheets, assets, licensing, version compatibility and package entry points. Compare exported and served artifacts with the intended build. Check that public claims match the public channel and that private paths, secrets and unsupported controls are absent.
 - **Failure injection** — In a disposable fixture break a token ID, point an example at a missing file, duplicate a synonym, omit a prerequisite or label a simulation shipped. Verify a specific failure. Restore or discard the fixture. Run behavioural checks on the original.
 
+Use [the conformance workflow](conformance.md) to generate a matrix, verify actual bindings and record gaps and exceptions against the specific release.
+
 ## Report
 
 For each issue list severity, scope, intended authority, observed evidence, reproduction, accountable source and smallest fix, then the regression test. Separate proven drift, allowed exceptions, proposals and unverified cases. Report how many cases were exercised out of those applicable. Never claim release parity from an isolated pass, a locally merged tree or a screenshot.
