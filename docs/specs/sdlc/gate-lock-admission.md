@@ -254,3 +254,16 @@ GitHub issue #633: three repositories ran the same full check up to four times p
 - Merge. `fanout.py land`, `roll`, `cover`, `settle --forward` and `lanes.py finish` ask before each gate, on the merged tree, and print `gate reused: <gate> (receipt <path>, log <path>)`. A merge that differs from the tested tree runs the gate. A gate that installs dependencies is skipped only when no later gate still has to run. `gate_receipts: off` in `.sdlc/config` turns reuse off.
 - Limits. Ignored files (`node_modules`, caches), the environment and tool versions are outside the tree id. A receipt is evidence from the builder's side and is not protected against a forged file. `check.sh` and `gate_lock.py run` never read one.
 - Proof. `gate_receipt.py selftest` runs one case per rule and again on a copy with that rule removed, which must fail; the merge rules do the same in `fanout.py selftest` (`t1269`) and `lanes.py selftest` (`finish receipt`).
+
+## 19. One failed test, run alone (T-1270, 2026-12-21)
+
+GitHub issue #634: one test that fails on a busy machine cost a rerun of the whole suite, 15 to 20 minutes. The maintainer's decision (2026-12-21): rerun only the failed test alone; if it passes, record it as flaky and go on. The rule for roles is "One failed test in a full run" in `plugins/sdlc/references/local-first.md`.
+
+- Run. `gate_receipt.py flaky <receipt> --test NAME [--base REF] [--cwd DIR] -- <cmd>` runs the command once through the queue with one compute unit. Exit 0: the receipt covers. Exit 1: it stays red (failed again, or another failed test has not passed alone). Exit 2: refused.
+- Record. Every receipt now holds `load`, the 1-minute load average at its end. The red receipt keeps its `outcome` and `rc` and gains `failed_tests` and `alone`: per test the name, the first failure text, `load_full`, `load_alone`, the result and the single run. It is green evidence only when every failed test passed alone; the other rules of section 18 still hold. The entry is written before the run starts, so a killed run counts as the one try.
+- Say. `covers`, the `gate reused:` lines and the `reused` ledger entry name the flaky tests.
+- Count. The number of failed tests is read from the log, never taken from the caller: pytest, node:test, vitest, jest and playwright summaries. Any other log is refused, as is a command that is a shell list or stops at the first failure. unittest does not say when `--failfast` stopped it, so every red unittest run is refused and repeated whole.
+- Touched files. The files the failure text, the test's name and the single command name are compared with the diff from the base to the tree. One the change touches is refused; so is a failure that names no file.
+- History. `flakes.jsonl` in the state root keeps 14 days, apart from the receipts, which go after 7. The second flake of a test in a repository prints both failure texts and asks for a ticket.
+- Limits. A package script, shell script or make target that stops at its first failing suite, and a stop-at-first-failure set in a config file, are not seen.
+- Proof. The `gate_receipt.py selftest` rows marked T-1270, `t1269` in `fanout.py selftest` and `finish receipt` in `lanes.py selftest`.

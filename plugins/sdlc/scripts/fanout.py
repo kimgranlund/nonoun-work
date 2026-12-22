@@ -174,7 +174,7 @@ cover (T-0481)
   integration, from (the previous entry's `to`, else `git merge-base <integration> HEAD`), to (the tip), gates, rc,
   log (gates and log with no absolute path: tickets.relative_paths, the log as `logs:cover-<run_id>-<k>.log` under
   the lanes dir, T-0662) and merges ([{sha, ticket}] from the first-parent `Merge <branch>: <id>` commits in
-  from..to) and, only when a receipt stood in for a gate, reused ([{gate: its number, receipt: its id}]), and commits it there (`git add -f`, message `cover <to7>: rc=<rc>`); the primary checkout is never written. Red prints
+  from..to) and, only when a receipt stood in for a gate, reused ([{gate: its number, receipt: its id, and flaky: the tests that passed only alone}]), and commits it there (`git add -f`, message `cover <to7>: rc=<rc>`); the primary checkout is never written. Red prints
   `git bisect start <to> <from> --first-parent` and exits 1; green exits 0.
 
 queue (T-0687)
@@ -736,7 +736,13 @@ def gate_argv(ctx, lane, t, gate):
 
 def receipt_line(gate, got):
     """The line the merge step prints for a gate a receipt stands in for (gate_receipt.reuse, T-1269)."""
-    return f"gate reused: {' '.join(gate.split())} (receipt {got['receipt']}, log {got['log']})"
+    return f"gate reused: {' '.join(gate.split())} (receipt {got['receipt']}, log {got['log']}){flaky_text(got)}"
+
+
+def flaky_text(got):
+    """`: passed with 1 flaky test: <name>` for a receipt that is green only through a rerun (T-1270), else ''."""
+    note = gate_receipt.flaky_note(got)
+    return f': {note}' if note else ''
 
 
 def gate_timeout(rc, text):
@@ -3673,7 +3679,8 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
         got = gate_receipt.reuse(wt, a.gate[k - 1:], (ledger.parent,))
         if got:  # REUSE-COVER
             print(receipt_line(gate, got))
-            reused.append({'gate': k, 'receipt': pathlib.Path(got['receipt']).stem})  # no machine path in the ledger
+            reused.append({'gate': k, 'receipt': pathlib.Path(got['receipt']).stem,  # no machine path in the ledger
+                           **({'flaky': gate_receipt.flaky(got)} if gate_receipt.flaky(got) else {})})  # FLAKY-LEDGER
             continue
         glog = logs / f"cover-{ctx['run_id']}-{k}.log"
         log = str(glog)
@@ -6716,10 +6723,18 @@ def selftest(spec=None, listing=False):
             step('land on the tested tree', go(*land), 3, 0, True)
             cover = ('cover', 'fanout/x', '--gate', gate)
             tested(lanes_ / 'integration')
-            step('cover of the tested tree', go(*cover), 4, 0, True)
+            rec = max((pathlib.Path(gate_env()['SDLC_GATE_DIR']) / 'receipts').glob('*.json'), key=lambda p: p.stat().st_mtime_ns)
+            rec.write_text(json.dumps(dict(json.loads(rec.read_text()), outcome='child_failed', rc=1, failed_tests=1,
+                                           alone=[{'test': 't.py::test_x', 'result': 'passed'}])))
+            got = go(*cover)
+            step('cover of the tested tree', got, 4, 0, True)
+            if ': passed with 1 flaky test: t.py::test_x\n' not in got.stdout:
+                bad.append(f'the reused line names the flaky test, got {got.stdout[-500:]!r}')
             led = [json.loads(x) for x in sh(r_, 'show', 'fanout/x:.sdlc/gate-ledger.jsonl').stdout.splitlines()]
             if not led or [x.get('gate') for x in led[-1].get('reused', [])] != [1] or str(tmp) in json.dumps(led[-1]['reused']):
                 bad.append(f'the ledger names the reused gate and no machine path, got {led[-1:]}')
+            if not led or [x.get('flaky') for x in led[-1].get('reused', [])] != [['t.py::test_x']]:
+                bad.append(f'the ledger names the flaky test, got {led[-1:]}')
             step('cover of another tree', go(*cover), 5, 0, False)
             tested(lanes_ / 'integration')
             (r_ / '.sdlc' / 'config').write_text('gate_receipts: off\n', encoding='utf-8')
@@ -6729,16 +6744,19 @@ def selftest(spec=None, listing=False):
         me = pathlib.Path(__file__).resolve()
         got = receipts('rc-real', me)
         expect(f'T-1269 receipts: {got}', not got)
-        for mark, tell in (('REUSE-MERGE', 'land on the tested tree'), ('REUSE-COVER', 'cover of the tested tree')):
+        for mark, line, less, tell in (
+                ('REUSE-MERGE', 'if got:' + '  # REUSE-MERGE', 'if False:', 'land on the tested tree'),
+                ('REUSE-COVER', 'if got:' + '  # REUSE-COVER', 'if False:', 'cover of the tested tree'),
+                ('FLAKY-LINE', "log {got['log']})" + '{flaky_text(got)}"', "log {got['log']})" + '"', 'the reused line names'),
+                ('FLAKY-LEDGER', "if gate_receipt.flaky(got) else {})})" + '  # FLAKY-LEDGER', 'if False else {})})', 'the ledger names the flaky')):
             mdir = tmp / f'rc-{mark}'
             mdir.mkdir()
             for f in me.parent.iterdir():
                 if f.name not in (me.name, '__pycache__'):
                     (mdir / f.name).symlink_to(f)
-            line = 'if got:' + f'  # {mark}'
             src_ = me.read_text(encoding='utf-8')
             expect(f'T-1269 negative control: the {mark} line is in the script once', src_.count(line) == 1)
-            (mdir / me.name).write_text(src_.replace(line, 'if False:'), encoding='utf-8')
+            (mdir / me.name).write_text(src_.replace(line, less), encoding='utf-8')
             got = receipts(f'rcm-{mark}', mdir / me.name)
             expect(f'T-1269 negative control: without {mark} the case fails at {tell!r}, got {got}', any(x.startswith(tell) for x in got))
             if got:

@@ -148,7 +148,8 @@
 35. Gate lock: scripts/gate_lock.py names `SLOT-CAP`, `SDLC_GATE_WORKERS`, `SDLC_GATE_SLOTS`, `sdlc-gate-locks`, `SDLC_GATE_DIR`, and `SDLC_GATE_GRANT`; scripts/check.sh runs `gate_lock.py" selftest`;
    scripts/fanout.py names `gate_lock.py` and `--no-gate-lock`; agents/factory.md names `gate_lock.py run`; and, where docs/references/sdlc-internals.md exists,
    it names `gate_lock.py`. The receipt rules (T-1269): agents/solo.md and agents/builder.md run a full check with `--receipt`; agents/verifier.md and
-   references/local-first.md hold the reuse, the limits and the finished-CI rule. Negative controls: each phrase removed from each file must be flagged.
+   references/local-first.md hold the reuse, the limits and the finished-CI rule; local-first.md also holds the failed-test rule (T-1270), to which solo, builder,
+   verifier and factory link, and the browser rule. Negative controls: each phrase removed from each file must be flagged.
 36. Fleet retro: skills/fleet-retro/SKILL.md names `fleet_collect.py`, `fleet_detect.py`, `SendMessage`, `interview.md`, `rubric.md`, `AskUserQuestion`,
    `review-traces`, `Codex host`, `SDLC_HEADLESS`, and the stages `## 1. Collect` to `## 6. File`, and holds no `harness:` reference; skills/fleet-retro/rubric.md names
    gates `G1` to `G5`, criteria `C1` to `C5`, `7 of 10`, and `Outcome check`; skills/fleet-retro/fixtures.md names `F1`, `F2`, `F3`; skills/sdlc/SKILL.md and
@@ -1257,15 +1258,20 @@ if (_repo/'.git').exists():
     if not name_bad(dict(_names, **{'docs/x.md': 'a ' + NAME_BANNED[0] + ' b'})): errors.append('check.py: product name negative control not flagged for a planted spelling')
     if name_bad({'docs/reports/x.md': 'a ' + NAME_BANNED[1] + ' b'}): errors.append('check.py: product name allowlist did not suppress a docs/reports path')
 # Gate lock (docstring item 35): the semaphore script, its selftest wiring, the fanout wrapper, and the factory and internals mentions.
+ONE_FAILED = 'references/local-first.md`, also for rerunning one failed test)'  # T-1270: each role links to the one rule
 GATE_LOCK_NEEDS = (('gate_lock.py', ('SLOT-CAP', 'SDLC_GATE_WORKERS', 'SDLC_GATE_SLOTS', 'sdlc-gate-locks', 'SDLC_GATE_DIR', 'SDLC_GATE_GRANT')),
                    ('check.sh', ('gate_lock.py" selftest',)), ('fanout.py', ('gate_lock.py', '--no-gate-lock')),
                    ('factory', ('gate_lock.py run',)), ('internals', ('gate_lock.py',)),
                    # T-1269: who writes a receipt, who may count one, and what still runs
-                   ('solo', ('gate_lock.py run --receipt',)), ('builder', ('gate_lock.py run --receipt',)),
-                   ('verifier', ('gate_receipt.py covers -- <cmd>', 'spend the time trying to break the change', 'not protected against a forged file',
+                   ('solo', ('gate_lock.py run --receipt', ONE_FAILED)), ('builder', ('gate_lock.py run --receipt', ONE_FAILED)), ('factory', (ONE_FAILED,)),
+                   ('verifier', (ONE_FAILED, 'gate_receipt.py covers -- <cmd>', 'spend the time trying to break the change', 'not protected against a forged file',
                                  'run the narrow checks, every `(red)` check and your own controls yourself',
                                  'on a clean tree a finished CI result for the exact head commit may replace a local full run, but never start, rerun or wait for one')),
-                   ('local-first', ('not protected against a forged file', 'when the tree has no uncommitted change and it is for the exact head commit and green', 'A release reads no receipt')))
+                   ('local-first', ('not protected against a forged file', 'when the tree has no uncommitted change and it is for the exact head commit and green', 'A release reads no receipt',
+                                    # T-1270: the one home of the failed-test rule, and how a role gets a browser
+                                    '## One failed test in a full run', 'gate_receipt.py flaky <receipt> --test <name>', 'never as "passed"',
+                                    'Treat a test of code the change touches as a real failure', 'a possible timing bug in the product',
+                                    'PLAYWRIGHT_SKIP_BROWSER_GC=1', 'its cached browser builds')))
 def gate_lock_bad(texts):
     return [f'{name} missing "{ph}"' for name, phrases in GATE_LOCK_NEEDS for ph in phrases if name in texts and ph not in texts[name]]
 _gl_texts = {'gate_lock.py': _rd(root/'scripts/gate_lock.py'), 'check.sh': _rd(root/'scripts/check.sh'), 'fanout.py': _rd(root/'scripts/fanout.py'),
