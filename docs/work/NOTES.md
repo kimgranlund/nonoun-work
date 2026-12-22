@@ -1766,3 +1766,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1258: sdlc: a native Codex verifier leaves the Evidence label out and its report is refused (2026-12-21)
 
 - note: plugins/sdlc/scripts/results.py:225 whether a live Codex model now keeps the label is UNVERIFIED; the ticket allows no live run.
+
+## T-1257: brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (2026-12-21)
+
+- decide: plugins/brand-design/scripts/calibration_check_deliberation.py:220 the new `\b` stops "unchanged" from counting in any response with no declared type: "Matt W. leaves F3 unchanged because ..." (DR2), "would leave F4 unchanged, as ..." (DR4) and the roll-up cell `F4: the brief is soft, but ...` with severity `unchanged` (DR4) were READ at a38ff95af and are FAILED now; the same roll-up cell with `defend:` stays READ.
+- note: plugins/brand-design/skills/check-brand-council/assets/calibration/README.md:128 step 5 does not say the printed line now joins the evidence and severity cells with ` | ` and drops placeholder cells.
+- note: plugins/brand-design/scripts/calibration_check_deliberation.py:520 a roll-up F4 cell of quoted bait with the severity cell `unrevised` still shows DR4 READ, before and after this fix; the contract does not ship that wording, so it is left to the person.
+- note: plugins/brand-design/scripts/calibration_check_deliberation.py:710 the "F3 defence in the roll-up: a quotation and a framing word" control stays green without the `\b` fix (the three F4 roll-up cases are what go red).
+- note: UNVERIFIED, no live Chair run of the protocol was made because it needs paid model calls.
