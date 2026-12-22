@@ -22,7 +22,7 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 
 ## Checks
 
-[Validation proportional to the change](docs/references/maintainer-guide.md#validation-proportional-to-the-change) and [Completion](docs/references/maintainer-guide.md#completion).
+[Validation proportional to the change](docs/references/maintainer-guide.md#validation-proportional-to-the-change) and [Completion](docs/references/maintainer-guide.md#completion). A changelog entry is a file in `changelog.d/`, not an edit of `CHANGELOG.md`: [Changelog entries](docs/references/maintainer-guide.md#changelog-entries).
 
 <!-- sdlc:routes:start v2 sha256:04f3094c8516 -->
 ## Folder routes
