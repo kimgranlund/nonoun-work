@@ -56,7 +56,7 @@ The same 40 tickets in a simulated queue, where a ticket waits while its files a
 |---|---|---|
 | When | The file lists meet, a list is missing, shared code must change first, or a decision is open | None of these holds |
 | Writers | 1 | Up to 4 |
-| Readers | Up to 2: one checks the last commit, one scouts the next ticket | A shared pool |
+| Readers | As many as have separate questions, and one checker per finished ticket | The same |
 | Tests | Affected tests per ticket, one full check per batch | The same |
 
 Both can hold in one wave: tickets that meet form a queue, and the others run beside it. The scripts can check file lists and the writer limit. A person or the factory still judges an open decision, unsettled shared code, and two tickets that wait on the same slow suite.
