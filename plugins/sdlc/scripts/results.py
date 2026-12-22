@@ -6,8 +6,10 @@ Usage: results.py validate <result.md> [--role R] [--headerless]
                                                     --headerless (needs --role): the file has no header yet, dispatch.py record adds it
        results.py schema [--role R]                 print <role> TAB <key> TAB <allowed|-> TAB <sections>, one line per role
        results.py key <role>                        print the key section name of the role
-       results.py solo-report <report.md> --handoff <handoff.md>
-                                                    exit 0, or print the spans a `verify: needed` solo report left without an exit-code line and exit 1
+       results.py solo-report <report.md> --handoff <handoff.md> [--base SHA] [--root DIR]
+                                                    exit 0, or print the spans a `verify: needed` solo report left without an exit-code line and
+                                                    what its `## Rule proofs` section lacks (rule_proofs_error), and exit 1; --base is the commit the
+                                                    build started from, --root its tree (default: the current directory)
        results.py selftest                          prove the rules on temp fixtures
 
 SCHEMA below is the only copy of the table. Each role has a key section (required), an allowed set for the
@@ -446,6 +448,51 @@ def solo_report_error(report_text, spans):
     return 'verify: needed without an exit-code line for: ' + '; '.join(f'`{s}`' for s in missing)
 
 
+RULE_PROOFS = '## Rule proofs'
+RULE_LINE = re.compile(r'[-*] (.*?) \| (.*) \| red: (.*)')
+RULE_FIX = (f'under `{RULE_PROOFS}` write one line per rule the change adds to code, `- <rule> | <case> | red: <what the case '
+            'printed with the rule removed>`, or `none: <reason>` when it adds none')
+
+
+def rule_proofs_error(report_text, base=None, root='.'):
+    """None, or why a solo report does not show each rule its change adds failing without it (T-1271). A `## Rule proofs`
+    section is judged by its bullets and its `none:` line, whatever the diff; without one, the diff of root against base
+    decides: a changed path that is not docs, a record or a .md file needs the section. A report whose first line is
+    `blocked:` or `already fixed:` has nothing to prove, and with no base a report without the section passes (an older one)."""
+    def says(text):
+        return re.search(r'\w', text)
+    lines = [ln.strip() for ln in report_text.splitlines()]
+    if next(filter(None, lines), '').startswith(('blocked:', 'already fixed:')):
+        return None
+    if RULE_PROOFS in lines:
+        body = lines[lines.index(RULE_PROOFS) + 1:]
+        body = body[:next((i for i, ln in enumerate(body) if ln.startswith(('# ', '## '))), len(body))]
+        none = [ln for ln in body if re.match(r'(?:[-*] )?none:', ln)]
+        rules = [ln for ln in body if ln.startswith(('- ', '* ')) and ln not in none]
+        bad = [ln for ln in rules if not (m := RULE_LINE.fullmatch(ln)) or not all(says(g) for g in m.groups())]
+        if bad:
+            return f'rule proof without a rule, a case and a red run: {bad[0]}; {RULE_FIX}'
+        if any(not says(ln.split('none:', 1)[1]) for ln in none):
+            return f'`none:` without a reason; {RULE_FIX}'
+        if bool(rules) == bool(none):
+            return f'`{RULE_PROOFS}` holds {"both rules and `none:`" if rules else "no rule and no `none:`"}; {RULE_FIX}'
+        return None
+    if not base:
+        return None
+    import verify_scope  # local: it imports this module
+    top = verify_scope.toplevel(root)
+    if not top:
+        return f'{root} is not in a git repository; pass --root <the tree the change is in>'
+    try:
+        paths = verify_scope.changed_paths(top, base)
+    except ValueError as e:
+        return f'cannot read the diff ({e}); pass --base <the commit the build started from> and --root <its tree>'
+    if not paths:
+        return f'no changes against {base} in {top}; pass --root <the tree the change is in>'
+    code = next((p for p in paths if not verify_scope.docs_path(p) and not p.endswith('.md')), None)
+    return code and f'the diff touches code ({code}) and the report has no `{RULE_PROOFS}` section; {RULE_FIX}'
+
+
 def schema_lines(role=None):
     out = []
     for r in ROLES:
@@ -490,6 +537,83 @@ def _steps_cases(case):
             f.write('<!-- role=builder level=L2 model=opus effort=low -->\n## Status\ndone\n')
         case('steps.py next on a valid builder result prints verify L1',
              first_line(os.path.join(here, 'steps.py')), 'verify L1')
+
+
+def _rule_proof_cases(case):
+    """T-1271: `solo-report` as the solo runs it, on fixture reports against disposable repositories with a code diff, a
+    text-only diff and no diff. Each want is (exit code, a phrase of stderr)."""
+    good = '- a limit of 3 | selftest: four is refused | red: want 1, got 0\n'
+    with tempfile.TemporaryDirectory(prefix='results-rules-') as tmp:
+        git = lambda d, *a: subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', *a],
+                                           check=True, capture_output=True, text=True).stdout.strip()
+        repos = {}
+        for name, change in (('code', 'sub/a.py'), ('new', 'sub/new.py'), ('text', 'agents/a.md'), ('docs', 'docs/a.json'), ('same', None)):
+            d = repos[name] = os.path.join(tmp, name)
+            for f in ('sub/a.py', 'agents/a.md', 'docs/a.json'):
+                os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+                with open(os.path.join(d, f), 'w', encoding='utf-8') as fh:
+                    fh.write('1\n')
+            git(d, 'init', '-q')
+            git(d, 'add', '-A')
+            git(d, 'commit', '-q', '-m', 'base')
+            if change:
+                with open(os.path.join(d, change), 'w', encoding='utf-8') as fh:
+                    fh.write('2\n')
+        bases = {n: git(d, 'rev-parse', 'HEAD') for n, d in repos.items()}
+        handoff, report = os.path.join(tmp, 'handoff.md'), os.path.join(tmp, 'report.md')
+        with open(handoff, 'w', encoding='utf-8') as fh:
+            fh.write('## Acceptance criteria\n- [ ] `python3 a.py check` exits 0\n')
+
+        def run(section, repo='code', base=True, root=None, cwd=tmp, head='files: a.py\n- `python3 a.py check` exit 0\n'):
+            with open(report, 'w', encoding='utf-8') as fh:
+                fh.write(head + section)
+            cmd = [sys.executable, os.path.abspath(__file__), 'solo-report', report, '--handoff', handoff]
+            cmd += ['--base', bases[repo] if base is True else base] if base else []
+            cmd += ['--root', root or repos[repo]] if root != '' else []
+            p = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+            return p.returncode, p.stderr
+
+        def check(name, got, rc, phrase=''):
+            ok = got[0] == rc and (phrase in got[1] if phrase else not got[1])
+            case('T-1271 ' + name, True if ok else got, True)
+
+        sec = RULE_PROOFS + '\n'
+        missing, shape, how = 'the diff touches code (sub/a.py)', 'rule proof without a rule, a case and a red run', '`- <rule> | <case> | red: '
+        check('complete: a rule line passes on a code diff', run(sec + good + 'verify: needed\n'), 0)
+        check('complete: a `*` bullet, an indented one and a field holding ` | ` pass', run(sec + '* a | b | c | red: x | y\n  ' + good), 0)
+        check('missing: a code diff with no section is refused', run('verify: needed\n'), 1, missing)
+        check('missing: the refusal says how to fix it', run(''), 1, how)
+        check('missing: refused without a verify: needed line too', run('verify: skipped (tests-gate)\n'), 1, missing)
+        check('missing: a new untracked code file counts', run('', 'new'), 1, 'the diff touches code (sub/new.py)')
+        check('missing: --root below the top level still reads the whole diff', run('', 'new', root=os.path.join(repos['new'], 'agents')), 1, 'sub/new.py')
+        check('missing: without --root the current directory is read', run('', root='', cwd=repos['code']), 1, missing)
+        check('both defects are printed: the span line', run('verify: needed\n', head=''), 1, 'without an exit-code line')
+        check('both defects are printed: the section', run('verify: needed\n', head=''), 1, missing)
+        check('none: with a reason passes', run(sec + 'none: a rename\n'), 0)
+        check('none: as a bullet passes', run(sec + '- none: a rename\n* none: generated files\n'), 0)
+        check('none: without a reason is refused', run(sec + 'none:\n'), 1, '`none:` without a reason')
+        check('none: with only punctuation is refused', run(sec + '- none: -\n'), 1, '`none:` without a reason')
+        check('none: beside a rule is refused', run(sec + good + 'none: a rename\n'), 1, 'both rules and `none:`')
+        check('an empty section is refused', run(sec + 'later\n'), 1, 'no rule and no `none:`')
+        for end in ('## Open\n', '# Open\n'):
+            check(f'the section ends at {end.strip()}', run(sec + good + end + '- not a rule\n'), 0)
+            check(f'a rule after {end.strip()} does not count', run(sec + end + good), 1, 'no rule and no `none:`')
+        for name, line in (('no case', '- a limit | red: x'), ('an empty rule', '-  | b | red: x'), ('an empty case', '- a |  | red: x'),
+                           ('an empty red run', '- a | b | red: -'), ('a run that stayed green', '- a | b | green'),
+                           ('a `*` bullet with no case', '* a limit'), ('an indented bullet with no case', '  - a limit')):
+            check(f'a rule line with {name} is refused beside a good one', run(sec + good + line + '\n'), 1, shape)
+        check('text-only: a role text diff needs no section', run('', 'text'), 0)
+        check('text-only: a docs or record diff needs no section', run('', 'docs'), 0)
+        check('text-only: a section that is there is still judged', run(sec + 'none:\n', 'text'), 1, '`none:` without a reason')
+        check('no diff at all is refused, not taken for text', run('', 'same'), 1, 'no changes against')
+        check('an unknown base is refused', run('', base='nope'), 1, 'cannot read the diff')
+        check('a root outside git is refused', run('', root=tmp), 1, 'is not in a git repository')
+        check('an older report with no section and no --base passes with a note', run('', base=None), 0, 'note: no --base')
+        check('without --base a good section passes with no note', run(sec + good, base=None), 0)
+        check('without --base a section is still judged', run(sec + 'none:\n', base=None), 1, '`none:` without a reason')
+        for first in ('blocked: which limit?', 'already fixed: a.py:3'):
+            check(f'a report that starts `{first.split(":")[0]}:` needs no section', run('', head=f'\n{first}\n'), 0)
+        check('control: `blocked:` below the first line does not excuse it', run('blocked: x\n'), 1, missing)
 
 
 def selftest():
@@ -775,6 +899,7 @@ def selftest():
     p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results.py'),
                         'solo-report', rp, '--handoff', hp], capture_output=True, text=True)
     case('solo-report exits 0 on the full report', p.returncode, 0)
+    _rule_proof_cases(case)
 
     for name in os.listdir(tmp):
         os.remove(os.path.join(tmp, name))
@@ -802,6 +927,8 @@ def main(argv):
     r = sub.add_parser('solo-report', help='check a solo report that says verify: needed against its handoff')
     r.add_argument('report')
     r.add_argument('--handoff', required=True)
+    r.add_argument('--base', help='the commit the build started from; without it a missing Rule proofs section is not refused')
+    r.add_argument('--root', default='.', help='the tree the change is in (default: the current directory)')
     sub.add_parser('selftest', help='run the selftest')
     a = ap.parse_args(argv)
     if a.cmd == 'validate':
@@ -818,11 +945,13 @@ def main(argv):
         return 0
     if a.cmd == 'solo-report':
         with open(a.report, encoding='utf-8') as f, open(a.handoff, encoding='utf-8') as h:
-            reason = solo_report_error(f.read(), criterion_spans(h.read()))
-        if reason is None:
-            return 0
-        print(f'results.py: {a.report}: {reason}', file=sys.stderr)
-        return 1
+            text = f.read()
+            reasons = [e for e in (solo_report_error(text, criterion_spans(h.read())), rule_proofs_error(text, a.base, a.root)) if e]
+        for reason in reasons:
+            print(f'results.py: {a.report}: {reason}', file=sys.stderr)
+        if not a.base and RULE_PROOFS not in text:
+            print('results.py: note: no --base, so the diff was not read for rules to prove', file=sys.stderr)
+        return 1 if reasons else 0
     return selftest()
 
 

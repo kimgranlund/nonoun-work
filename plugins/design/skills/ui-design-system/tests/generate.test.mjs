@@ -251,3 +251,54 @@ test('discovered names in another case or with spaces are differences; a refused
   assert.deepEqual(diff.onlyDiscovered, ['Repair', 'repair selection']);
   assert.deepEqual(diff.onlyDeclared, ['repair', 'repair-selection']);
 });
+
+const shared = () =>
+  JSON.parse(execFileSync(process.execPath, [join(base, 'scripts/example.mjs'), '--shared-label']));
+test('a visible label may be shared, stays out of agent lookup and is readable in the index with its place', (t) => {
+  const { out, dir } = setup(t);
+  const data = shared();
+  const m = generate(data, source, out);
+  assert.ok(!Object.hasOwn(m.lexicon, 'undo'));
+  for (const id of ['undo-edit', 'undo-repair']) {
+    const record = json(join(out, m.registry[id].record));
+    assert.deepEqual(record.labels, ['Undo']);
+    assert.deepEqual(record.aliases, []);
+    assert.match(read(join(out, m.registry[id].sheet)), /<dt>Shown as<\/dt><dd><ul><li>Undo</);
+  }
+  const html = read(join(out, 'index.html'));
+  assert.equal(html.match(/Shown as <span data-term>Undo</g).length, 2);
+  for (const place of ['In Editor toolbar · Host editor', 'In Result card · Host editor'])
+    assert.ok(html.includes(place), place);
+  assert.ok(html.includes('Also called <span data-term>Fix selection<'));
+  // The lookup and the agent contracts are the same with and without labels.
+  const plain = generate(
+    { ...data, components: data.components.map(({ labels, ...c }) => c) },
+    source,
+    join(dir, 'plain'),
+  );
+  assert.deepEqual(plain.lexicon, m.lexicon);
+  const terms = (folder) => json(join(folder, 'agent-contracts.json')).lexicon;
+  assert.deepEqual(terms(join(dir, 'plain')), terms(out));
+});
+test('a shared canonical alias still stops the build, also when it is a shared label', (t) => {
+  const { out } = setup(t);
+  const data = shared();
+  for (const c of data.components) if (c.id.startsWith('undo-')) c.aliases = ['Undo'];
+  assert.throws(() => generate(data, source, out), /Ambiguous term undo/);
+  assert.ok(!existsSync(out));
+});
+test('labels are escaped in the index, and an empty or repeated label is refused', (t) => {
+  const { data, out } = setup(t);
+  for (const labels of [[], [' '], ['Undo', 'Undo'], 'Undo']) {
+    data.components[0].labels = labels;
+    assert.throws(() => generate(data, source, out), /repair\.labels/);
+  }
+  data.components[0].labels = ['<img src=x>'];
+  generate(data, source, out);
+  const html = read(join(out, 'index.html'));
+  assert.ok(html.includes('&lt;img src=x&gt;') && !html.includes('<img'));
+});
+test('the labels in the example inventory are the words in the example pages', () => {
+  for (const { id, labels = [], example } of shared().components)
+    for (const label of labels) assert.ok(read(join(source, example.split('#')[0])).includes(label), id + ': ' + label);
+});

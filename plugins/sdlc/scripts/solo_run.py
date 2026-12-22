@@ -161,13 +161,15 @@ def refuse_template(task_dir):
         raise Refuse(f'{handoff}: still the unfilled {kind.group(1)} template; write its Goal, Intent and Context first')
 
 
-def report_lines(result, handoff):
+def report_lines(result, handoff, base=None, tree=None):
     """The Report file and pointer lines of a solo brief (T-0682), as dispatch.py prepare writes them for every other role
     (T-0646): the solo writes its report to result and ends with one short line, so the completion notice stays short.
-    Then the search scope line every brief carries (T-0702)."""
+    Then the search scope line every brief carries (T-0702). The check command names the base and the tree the solo builds in,
+    so it can read the diff for rules the report must show red (T-1271)."""
     import dispatch  # same scripts/ dir
-    return (f'Report file: {result} (before you end, write your report to exactly this path with the Write tool; when it says '
-            f'`verify: needed`, check it with python3 {SCRIPTS / "results.py"} solo-report <file> --handoff {handoff}; '
+    diff = (f' --base {base}' if base else '') + (f' --root {shlex.quote(os.path.realpath(str(tree)))}' if tree else '')
+    return (f'Report file: {result} (before you end, write your report to exactly this path with the Write tool; then '
+            f'check it with python3 {SCRIPTS / "results.py"} solo-report <file> --handoff {handoff}{diff}; '
             'dispatch.py record reads the file)\n'
             f'End with one line: `solo <status> {result}` (status is done, blocked, or already-fixed), nothing else.\n'
             + dispatch.SEARCH_SCOPE)  # T-0702
@@ -204,7 +206,7 @@ def dispatch_json(task_dir, tier, brief, worktree=None, tree=None):
     # T-0753: a sub-agent's shell has no SDLC_BASE_SHA; the base and the export sentence match dispatch.py prepare (T-0735)
     base_line = f'Base sha: {d["base_sha"]} (the commit this build started from). {dispatch.base_export(d["base_sha"])}\n' if d['base_sha'] else ''
     d['prompt'] = (f'{dispatch.list_title(tdir, "solo", tier, 1)}\nHandoff: {dispatch.handoff_locator(d["handoff"])}\nArtifacts dir: '
-                   f'{dispatch.handoff_locator(d["artifacts_dir"])}\n{report_lines(d["result"], dispatch.handoff_locator(d["handoff"]))}\n{base_line}{brief}')
+                   f'{dispatch.handoff_locator(d["artifacts_dir"])}\n{report_lines(d["result"], dispatch.handoff_locator(d["handoff"]), d["base_sha"], worktree or tree)}\n{base_line}{brief}')
     tree = worktree or tree  # T-0550: a --worktree lane gets the same Tree line dispatch.py prepare writes; the lane wins
     if tree:
         d['tree'] = os.path.realpath(str(tree))
@@ -1333,7 +1335,8 @@ def selftest():
         lines = disp['prompt'].splitlines()
         expect('T-0682 the solo brief carries Report file: <result> and End with one line: `solo <status> <result>` after Artifacts dir, '
                'and the runs row file names the report', lines[2].startswith('Artifacts dir: ')
-               and lines[3].startswith(f"Report file: {disp['result']} (before you end") and 'results.py solo-report' in lines[3]
+               and lines[3].startswith(f"Report file: {disp['result']} (before you end") and 'then check it with python3 ' in lines[3]
+               and 'results.py solo-report' in lines[3] and ' --base' not in lines[3]  # T-1271: every report, and no base outside a repo
                and lines[4].startswith(f"End with one line: `solo <status> {disp['result']}`")
                and lines[5] == dispatch.SEARCH_SCOPE  # T-0702
                and pathlib.Path(disp['result']).name == f"{disp['name']}.md" and pathlib.Path(disp['result']).parent.samefile(order.records_dir(d))
@@ -1429,7 +1432,10 @@ def selftest():
         dc = cli('--cwd', str(other))
         expect('run --cwd: base_sha is the --cwd HEAD and the prompt names that tree as Tree (T-0546)',
                dc.get('base_sha') == other_head != sess_head and dc.get('tree') == real and f'\nTree: {real} ' in dc.get('prompt', ''))
+        expect('T-1271 the report check names the base and the tree the solo builds in',
+               f' --base {other_head} --root {shlex.quote(real)}; ' in dc.get('prompt', ''))
         dn = cli()
+        expect('T-1271 without a tree the report check names the base only', f' --base {sess_head}; ' in dn.get('prompt', ''))
         expect('negative control: without --cwd the base is the session checkout HEAD and the prompt has no Tree line',
                dn.get('base_sha') == sess_head != other_head and '\nTree: ' not in dn.get('prompt', '') and 'tree' not in dn)
         # T-0587: a reused --worktree lane already ahead of the session checkout: base_sha is the lane HEAD, matching tree.
@@ -1440,6 +1446,9 @@ def selftest():
         dl = cli(*lane)
         expect('run --worktree reuse: base_sha is the lane HEAD (ahead of the session checkout), matching tree (T-0587)',
                dl.get('base_sha') == head_sha(lane_tree) != sess_head and dl.get('tree') == os.path.realpath(str(lane_tree)))
+        expect('T-1271 the report check of a --worktree lane names the lane tree, not --cwd, and quotes a spaced path',
+               f' --root {shlex.quote(os.path.realpath(str(lane_tree)))}; ' in dl.get('prompt', '')
+               and " --root '/no such/tree'; " in report_lines('r.md', 'h.md', 'abc', '/no such/tree'))
         # T-0596: run (the maintainer's --no-worktree path included) refuses with exit 2 when plugin_min: is above the
         # running plugin's version, before any record; an equal version dispatches.
         have = json.loads((PLUGIN / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))['version']

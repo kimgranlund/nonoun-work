@@ -2,7 +2,19 @@
 
 How Codex, Claude Code and people locate, open, inspect and finish a project worktree (T-1254). The rules in code are the docstrings of `scripts/wtroot.py` (where) and `scripts/lanes.py` (open, sweep, close); this page is the onboarding for them.
 
-In the commands, `$SDLC` is the installed plugin folder, the one that holds `scripts/lanes.py`. Run them from the project checkout. Nothing here needs a live account, and nothing edits your home folder.
+In the commands, `$SDLC` is the installed plugin folder, the one that holds `scripts/lanes.py`. Set it once per shell, to the newest installed version. In Claude Code:
+
+```sh
+SDLC="$(find "$HOME/.claude/plugins/cache/nonoun-work/sdlc" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+```
+
+In Codex:
+
+```sh
+SDLC="$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache/nonoun-work/sdlc" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+```
+
+An empty result means the plugin is not installed there. Run the commands from the project checkout. Nothing here needs a live account, and nothing edits your home folder.
 
 ## Who controls the checkout
 
@@ -128,6 +140,8 @@ Optional personal fallback, for projects that say nothing: paste the same three 
 `lanes.py sweep` is a preview. Each tree gets its decision and a line with path, branch, tip, target, owner and reason. A tree goes only when it has a lane record, its tickets are done, it is clean and unused, and its current tip is in the recorded target: by ancestry, by a merged pull request for exactly that head and target, or because every changed file is equal there. A commit made after the merge keeps it.
 
 `sweep --apply` checks all of it again right before each removal and uses `git worktree remove` without force. The branch stays. `--apply --delete-branches` also deletes the local branch, only after its tree went and only while it is at the checked tip, unprotected and unused; an archive ref keeps the commit. Remote branches are never touched, and there is no global prune.
+
+`close` and `finish` stop at the same two checks for local data and use: an ignored file that only the lane holds, and a process in the tree. They name the file or pid and remove nothing; `finish` stops before it commits or merges. Move the file or end the process, or pass `--force` to remove the lane anyway. Run records, caches, `lane_disposable:` matches and files written by `lane_setup:` or a land gate do not count until someone edits them.
 
 A dry run over a disposable repository with a finished lane, an active lane, a locked Codex lane and a host checkout of each agent (temporary paths shortened):
 

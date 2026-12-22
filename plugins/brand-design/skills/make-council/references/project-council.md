@@ -204,6 +204,10 @@ A role file without a `Source:` line may hold the whole role text; that is a war
 equals `name` is this check's convention, so a role is easy to find. Outside a Git checkout, name the
 project with `--project`; the ignore rules are then reported as not checked.
 
+A project with its own code to read the replies also runs the
+[collector check](../../check-brand-council/references/council-check.md#check-a-projects-own-collector)
+before its first paid run.
+
 ## What it cannot show
 
 The check reads files. It does not start a host. Status for Codex CLI 0.166.0, 2026-12-21:

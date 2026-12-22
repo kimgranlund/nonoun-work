@@ -17,7 +17,7 @@
 # --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only --no-renames <base>` (both paths of a rename) (default $SDLC_BASE_SHA when set, else HEAD) plus
 # untracked files: the incremental tier during a ticket. The full run, every job, stays the land gate.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
-# untracked files, each job's exit code and seconds). --rerun reruns the record's failed jobs plus the ones check_select.py
+# untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py
 # picks for the paths changed since the recorded tree, and merges the results back into the record. Jobs are listed slowest first so the long ones start at once.
 # The fanout.py, dispatch.py and lanes.py selftests run as shard jobs (`selftest --shard i/n`, shards.py); the shards-closure
 # job fails when a case is in no shard job or in two.
@@ -117,6 +117,7 @@ job fast claude_roles-generate python3 "$root/scripts/claude_roles.py" generate 
 job fast cite_check python3 "$root/scripts/cite_check.py" selftest
 job fast changelog python3 "$root/scripts/changelog.py" selftest
 job fast budget python3 "$root/scripts/budget.py" selftest
+job fast gate_receipt python3 "$root/scripts/gate_receipt.py" selftest
 job fast check_select python3 "$root/scripts/check_select.py" selftest
 job fast check_pool python3 "$root/scripts/check_pool.py" selftest
 job fast shards python3 "$root/scripts/shards.py" selftest

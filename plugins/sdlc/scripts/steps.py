@@ -4118,6 +4118,15 @@ def review_action(task):
             f'{runs} consecutive plan reviews with no verdict after {pname} (newest {rname}); ask the user', read)
 
 
+def drop_tree(top, tree, holder):
+    """Remove the throwaway worktree tree and its holder folder; the second remove drops the entry of a tree the first
+    left registered. No global prune: another missing tree's registration is not ours to drop (T-1262)."""
+    remove = ['git', '-C', top, 'worktree', 'remove', '--force', '--force', str(tree)]
+    subprocess.run(remove, capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
+    shutil.rmtree(holder, ignore_errors=True)
+    subprocess.run(remove, capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
+
+
 def red_at_base(plan, task_dir):
     """The runnable (red) spans of every step of plan that exit 0 at the base sha, as (n, span) in order (T-0657).
     They run once, through red_first, in a throwaway detached worktree at base_sha under the worktree root tmp prefix
@@ -4151,11 +4160,7 @@ def red_at_base(plan, task_dir):
         (holder / 'spans').mkdir()
         red_first(items, str(tree), str(tree), base, ran, tmp=str(holder / 'spans'))
     finally:
-        subprocess.run(['git', '-C', top, 'worktree', 'remove', '--force', str(tree)], capture_output=True,
-                       stdin=subprocess.DEVNULL, timeout=120)
-        shutil.rmtree(holder, ignore_errors=True)
-        subprocess.run(['git', '-C', top, 'worktree', 'prune'], capture_output=True, stdin=subprocess.DEVNULL,
-                       timeout=120)
+        drop_tree(top, tree, holder)
     return [(n, span) for n, span, rc in ran if rc == 0]
 
 
@@ -4700,11 +4705,7 @@ def red_green_at_base(d, target, base, timeout):
                 why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
                 return f'`{s}` is not green at base {base} ({why})'
     finally:
-        subprocess.run(['git', '-C', top, 'worktree', 'remove', '--force', str(tree)], capture_output=True,
-                       stdin=subprocess.DEVNULL, timeout=120)
-        shutil.rmtree(holder, ignore_errors=True)
-        subprocess.run(['git', '-C', top, 'worktree', 'prune'], capture_output=True, stdin=subprocess.DEVNULL,
-                       timeout=120)
+        drop_tree(top, tree, holder)
     return None
 
 
@@ -7109,6 +7110,9 @@ def selftest():
                 rt_control(d, span, **control)
             return t, d
 
+        gone = tmp / 'retag-gone'  # T-1262: another worktree whose folder is missing stays registered
+        subprocess.run(rt_g + ['worktree', 'add', '-q', '--detach', str(gone)], check=True, capture_output=True)
+        shutil.rmtree(gone)
         t, d = rt_task()
         offered = a_next(d, 'amend L2')
         want = (d / 'handoff.md').read_text(encoding='utf-8').replace(rt_line(), rt_line(tag='(guard)'))
@@ -7122,6 +7126,8 @@ def selftest():
         check('(amend) T-0765: a (red) line green at base retags to (guard) after the replan is spent, '
               'records retag applied:, and a rerun is already applied',
               applied and rc == 0 and out.strip() == 'amend: already applied' and snapshot(t) == before)
+        check('(amend) T-1262: the base run keeps the registration of a missing worktree it does not own',
+              'retag-gone' in subprocess.run(rt_g + ['worktree', 'list'], capture_output=True, text=True).stdout)
         check('(amend) T-0765: next offers amend for a retag pair after the replan is spent', offered)
         t, d = rt_task(task_handoff='## Goal\ng\n')
         rc, _, _ = run_main(['amend', str(d)])
@@ -7895,11 +7901,14 @@ def selftest():
               and worktree_list(d) == wt_before and porcelain(d) == tree_before
               and not list(d.parents[2].glob('*.worktrees/tmp/review-red-*')))
         d = o_repo('(red) `test -f absent.txt`', commit='README.md')
+        gone = d.parents[2] / 'gone-wt'  # T-1262: another worktree whose folder is missing stays registered
+        subprocess.run(['git', '-C', str(d.parents[1]), 'worktree', 'add', '-q', '--detach', str(gone)], check=True, capture_output=True)
+        shutil.rmtree(gone)
         wt_before = worktree_list(d)
         rc, out, err = run_main(['review', str(d)])
         check('(r) red-at-base negative: a (red) span red at base reviews as before (split, no defect line)',
               rc == 0 and out.splitlines()[0] == 'split' and 'red-at-base' not in out
-              and worktree_list(d) == wt_before)
+              and worktree_list(d) == wt_before and 'gone-wt' in wt_before)
         # (T-0715) a line meant for a tracked handoff holds no absolute home path: review prints repo-relative read:
         # paths, and the ## Plan review appends strip the repo prefix from a quoted path.
         d = o_repo('(red) `test -f absent.txt`', commit='README.md')

@@ -241,7 +241,7 @@ def snapshot(plugin=PLUGIN):
     os.close(fd)
     try:
         if os.path.exists(index):
-            shutil.copyfile(index, tmp)
+            shutil.copy2(index, tmp)  # keeps the mtime, by which git spots a file edited in the second the index was written
         else:
             os.remove(tmp)
         env = dict(os.environ, GIT_INDEX_FILE=tmp)
