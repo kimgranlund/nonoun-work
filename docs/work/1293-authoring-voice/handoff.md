@@ -33,5 +33,5 @@ From #658, which holds the manifest's contents, the four things the skill does a
 
 ## Constraints
 - Invented examples only: no real person's or private product's writing.
-- Files: `plugins/brand-design/skills/authoring-voice/**`, `plugins/brand-design/skills/brand-rubrics/references/editorial-review.md`, `plugins/design/skills/ui-content/**`
-- Shared: `plugins/brand-design/AGENTS.md`, `plugins/design/AGENTS.md`, `plugins/design/changelog.d/**`, `changelog.d/**`
+- Files: `plugins/brand-design/skills/authoring-voice/**`, `plugins/brand-design/skills/brand-rubrics/references/editorial-review.md`, `plugins/design/skills/ui-content/**`, `plugins/brand-design/skills/brand-methodology-rules/references/editorial-brief.md`, `plugins/brand-design/README.md`, `plugins/brand-design/.claude-plugin/plugin.json`, `plugins/brand-design/.codex-plugin/plugin.json`
+- Shared: `scripts/check-design.sh`, `scripts/context_review_probes.json`, `plugins/brand-design/AGENTS.md`, `plugins/design/AGENTS.md`, `plugins/design/changelog.d/**`, `changelog.d/**`
