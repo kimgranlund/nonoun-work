@@ -3,11 +3,14 @@ id: T-1270
 issue: 634
 title: "sdlc: rerun only the failed test alone, and record it as flaky on the receipt"
 type: feature        # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
+claimed_by: nonoun-author 2026-12-21
+branch: lane/T-1270-t1270
+worktree: ../nonoun-work.wt/T-1270-t1270
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -23,8 +26,9 @@ Depends on T-1269 (receipts). Maintainer decision 2026-12-21: rerun only the fai
 3. The change's own tests are not excused: a test in a file the change touches is refused, and the text tells the role to treat a test of code the change touches as a real failure.
 4. The same test recorded as flaky twice within 14 days in one repository prints a line that asks for a ticket, with both failure texts. The text says a flake that shows up as a time limit is first read as a possible timing bug in the product.
 5. Builder, solo, verifier and factory text say the same rule once, in one home, and link to it.
-6. Each new rule has a case that fails when the rule is removed; the report lists the rule, the case and the red run.
-7. `python3 plugins/sdlc/scripts/check.py`, `python3 scripts/check-packaging.py` and `git diff --check` pass, and so does the selftest of every script the change touches; generated agent copies are regenerated; `CHANGELOG.md` names the change under Unreleased.
+6. `references/local-first.md` says how a role gets a browser: use the installed Playwright and its cached builds; when an install is needed, set `PLAYWRIGHT_SKIP_BROWSER_GC=1`, because a plain `playwright install` deletes cached builds other projects share (a verifier did that on 2026-12-21).
+7. Each new rule has a case that fails when the rule is removed; the report lists the rule, the case and the red run.
+8. `python3 plugins/sdlc/scripts/check.py`, `python3 scripts/check-packaging.py` and `git diff --check` pass, and so does the selftest of every script the change touches; generated agent copies are regenerated; `CHANGELOG.md` names the change under Unreleased.
 
 ## Constraints
 - Standard library only, Python 3.9. Disposable repositories and state folders only; never the live gate queue.

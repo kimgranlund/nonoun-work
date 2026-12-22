@@ -3,13 +3,16 @@
   council_check.py outcomes < packet.json  # each blind reply's outcome, retries, the count, third voters
   council_check.py claims < packet.json    # anonymous claims with opaque ids, and the ownership map
   council_check.py joints < round.json     # the state of each joint proposal
+  council_check.py collector -- <command>  # does a project's own collector agree with `outcomes`?
   council_check.py selftest
 
 A packet is the blind input of check-brand-council/references/codex.md with each critic's verbatim
 `report`. Add `contested`, two handles, to list who may cast the third verdict. A round is
 {"participants": ..., "ownership": ..., "replies": {handle: deliberation reply}}, with an optional
-`scope`. The rules live in council-rules: references/blind-fanout-mechanics.md (outcomes) and
-references/two-phase-model.md (joint findings). `council_codex.py` uses the same functions.
+`scope`. `collector` sends synthetic packets to a project's command, as described in
+check-brand-council/references/council-check.md. The rules live in council-rules:
+references/blind-fanout-mechanics.md (outcomes) and references/two-phase-model.md (joint findings).
+`council_codex.py` uses the same functions.
 """
 import argparse
 import json
@@ -227,8 +230,17 @@ def match_joints(people, ownership, replies, advisory=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=('outcomes', 'claims', 'joints', 'selftest'))
-    command = parser.parse_args().command
+    parser.add_argument('command', choices=('outcomes', 'claims', 'joints', 'collector', 'selftest'))
+    parser.add_argument('project_command', nargs=argparse.REMAINDER, help='only for collector, after --')
+    args = parser.parse_args()
+    command = args.command
+    project = args.project_command[args.project_command[:1] == ['--']:]
+    if bool(project) != (command == 'collector'):
+        parser.error('collector needs a command after --, and nothing else takes one')
+    if command == 'collector':
+        sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves it out.
+        from _council import collector
+        return collector.main(project)
     if command == 'selftest':
         tests = Path(__file__).resolve().parent / '_council' / 'test_check.py'
         return subprocess.call([sys.executable, '-I', str(tests)])

@@ -12,7 +12,7 @@ thresholds' rerun_timeout_secs.
 
 Worktrees live under $SDLC_TMP_WORKTREES/traces-rerun-<pid> when that variable is set, else
 under a tempfile.mkdtemp() dir (outside repo). In `finally` each one is removed with
-`git worktree remove --force`, then `git worktree prune` runs and the root dir is deleted, so
+`git worktree remove --force` and the root dir is deleted, with no global prune (T-1262), so
 `git worktree list` of repo is unchanged by a run.
 
 A record is {step_dir, handoff, line (1-based, in handoff), span, base_sha, exit_code (None on
@@ -118,9 +118,10 @@ def run(repo, rows, thresholds=None):
                 out.append({'step_dir': rel, 'handoff': handoff, 'line': line, 'span': span,
                             'base_sha': base, 'exit_code': rc, 'timed_out': rc is None})
     finally:
-        for wt, _ in made.values():
-            if wt:
-                _git(repo, 'worktree', 'remove', '--force', wt)
-        _git(repo, 'worktree', 'prune')
+        trees = [wt for wt, _ in made.values() if wt]
+        for wt in trees:
+            _git(repo, 'worktree', 'remove', '--force', wt)
         shutil.rmtree(root, ignore_errors=True)
+        for wt in trees:  # a tree the first pass left registered
+            _git(repo, 'worktree', 'remove', '--force', '--force', wt)
     return out

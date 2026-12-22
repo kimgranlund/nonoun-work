@@ -7,9 +7,9 @@
   lanes.py open <name> [--base REF] [--into REF] [--ticket ID]... [--tickets ID,ID] [--kind fanout|integration|live|solo|standalone]
                 [--agent claude|codex] [--title TEXT] [--root .sdlc] [--path DIR] [--branch NAME]
                 [--no-claim | --claim [--by AGENT]] [--dry-run]
-  lanes.py close <name|path> [--into REF] [--discard] [--dry-run]
+  lanes.py close <name|path> [--into REF] [--discard] [--force] [--dry-run]
   lanes.py finish <name|path> [--backup REMOTE/REF] [--transcript JSONL] [--verifier-transcript JSONL]
-                  [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]]
+                  [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]] [--force]
                                            --no-ticket (T-0821): a lane with no local ticket commits, merges into a scratch
                                            tree at into, runs the land gate there, fast-forwards into and closes the lane;
                                            no record, verdict or ticket close; a hash_bound: path needs a pass verdict
@@ -186,6 +186,11 @@ Truth table for close and sweep; the first matching row wins.
 
   merging    sweep --apply only: a lane whose parent dir holds merge.lock   kept <lane>: merging (merge.lock held)              0
              while another process holds that flock (a land is merging)
+  user files, in use (T-1262, tree_block): close and finish stop at these two sweep rows as well, exit 1, before an archive
+             ref, a carried record or a removal: `kept <lane>: <file, pid or marker>; lanes.py close <path> --force removes
+             it anyway`. finish checks before its commit step too, so nothing is merged. --force passes both; --discard does
+             not. Not counted: untracked files (row 6 judges them), the command lines of this command's own parents, and
+             an ignored file unchanged since open, lane_setup: or a fanout gate wrote it (tool_files, <git dir>/sdlc-tool-files.json)
   The rest is sweep only, on a landed lane, and each prints `kept <lane>: <reason>`, exit 0 (T-1254, retire_block):
   stale      landed by content only, but a pull request of the branch merged another head, or the branch changes nothing
   moved      the branch or its tree is off the checked tip          user files  an ignored file no commit, cache rule or copy in the primary checkout holds
@@ -203,24 +208,25 @@ Truth table for close and sweep; the first matching row wins.
 
 Sweep (T-1254) removes the tree and keeps the branch: it checks every row again at --apply and once more right before
 `git worktree remove`, which runs without --force, so a file written in between makes git refuse and the lane stays (exit
-1). --delete-branches deletes the local branch after its tree went, behind the archive ref of step 1, only at the checked
+1). --delete-branches deletes the local branch after its tree went, behind the archive ref of step 2, only at the checked
 tip, not in lane_keep:, not main, lane_into:, a release/ branch or another lane's target, and checked out nowhere. No
 remote ref is deleted and nothing prunes globally. Naming a lane to close or finish is the explicit request to retire
 its branch too, by the steps below.
 
 Close steps (rows 9, 10, pr merged, 12), in order, so a failure leaves a lane a rerun closes:
-  1. Write an annotated tag object (git mktag, never a ref under refs/tags) whose message holds the branch
+  1. Copy the tree's untracked and ignored .sdlc/ files (and the work_root: dir's untracked files when set), and the ignored
+     .sdlc/runtime/tasks/ records (minus *.log, *.running, *.run.lock), to <git common dir>/sdlc-lane-archive/<lane>/; a
+     failed write stops the close here. Then check the tree once more (rows user files and in use; for sweep every row).
+  2. Write an annotated tag object (git mktag, never a ref under refs/tags) whose message holds the branch
      description `<ticket> <title>`, the reason (ancestor, pr merged, content in <into>, discarded), into, the tip
      sha and the UTC time; point refs/archive/<UTC date>/<branch> at it with update-ref and a zero old value. If that
      fails, retry once with the leaf <branch>.<sha7>; a second failure stops the close with the branch intact.
-  2. Unless discarded, carry each local ticket's records dir into the main checkout's runtime records dir, keeping a
-     file there at least as new (T-0566), and print `records: <path>`. Then copy the tree's untracked and ignored
-     .sdlc/ files (and the work_root: dir's untracked files when set), and the ignored .sdlc/runtime/tasks/ records (minus *.log,
-     *.running, *.run.lock), to <git common dir>/sdlc-lane-archive/<lane>/; a failed write stops the close here.
-  3. git worktree unlock <path> when the lane holds its own lock, then git worktree remove --force <path>; a missing
+  3. Unless discarded, carry each local ticket's records dir into the main checkout's runtime records dir, keeping a
+     file there at least as new (T-0566), and print `records: <path>`: after the last check, so a kept lane leaves nothing there (T-1262).
+  4. git worktree unlock <path> when the lane holds its own lock, then git worktree remove --force <path>; a missing
      tree skips this step.
-  4. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read.
-  5. Remove a host record; print `port <n> still listening (pid <p>)` when a listener holds
+  5. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read.
+  6. Remove a host record; print `port <n> still listening (pid <p>)` when a listener holds
      the lane's port.
   Restore with `lanes.py archive restore <date>/<branch>` (git branch <branch> <ref>; refuses an existing branch).
   archive list reads tag and plain commit targets alike.
@@ -369,7 +375,7 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
                             with package.json and no lane_setup: line, open prints a note instead (T-0773)
   lane_ports: <lo>-<hi>     off when absent; open picks the lowest free port under a flock on <lanes root>/lanes.lock
   lane_stale_days: <n>      default 10        lane_min_age_hours: <n>  default 2
-  lane_disposable: <glob>...  ignored files sweep may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
+  lane_disposable: <glob>...  ignored files sweep, close and finish may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
   standalone_prefix: <p>    the branch prefix of standalone lanes, in place of claude/ and codex/
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
@@ -422,6 +428,7 @@ SNAPSHOT_SUBJECT = 'sdlc ready snapshot:'
 SNAPSHOT_SKIP = (':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock', ':(exclude,glob)**/*.running')
 CLAIMS = 'claims.json'  # T-0874: <lanes root>/claims.json, the path claims every worktree shares
 DISPOSABLE = ('node_modules', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.DS_Store')  # T-1254: rebuilt, never user data
+TOOL_FILES = 'sdlc-tool-files.json'  # T-1262: in a tree's own git dir, the ignored files its tooling wrote
 EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'  # meets(): an index entry needs a sha, never its object
 
 
@@ -877,7 +884,18 @@ def prune_queued(ctx, name):
     return False
 
 
-def in_use(path):
+def ancestors():
+    """The pids above this process: the shell or agent that typed the command, whose command line may name the lane."""
+    r = run(['ps', '-axo', 'pid=,ppid='], '/', timeout=15)
+    up = dict(l.split() for l in r.stdout.splitlines() if len(l.split()) == 2) if r is not None and not r.returncode else {}
+    pids, pid = set(), str(os.getpid())
+    while up.get(pid, '0') != '0' and int(up[pid]) not in pids:
+        pid = up[pid]
+        pids.add(int(pid))
+    return pids
+
+
+def in_use(path, skip=()):
     r = run(['ps', '-axo', 'pid=,command='], '/', timeout=15)
     if r is None or r.returncode:
         return None
@@ -887,7 +905,7 @@ def in_use(path):
     me = os.getpid()
     for line in r.stdout.splitlines():
         parts = line.strip().split(None, 1)
-        if len(parts) == 2 and parts[0].isdigit() and int(parts[0]) != me and pat.search(parts[1]):
+        if len(parts) == 2 and parts[0].isdigit() and int(parts[0]) != me and int(parts[0]) not in skip and pat.search(parts[1]):
             return int(parts[0])
     return None
 
@@ -920,14 +938,72 @@ def cwd_user(path):
     return None
 
 
-def user_file(ctx, path):
-    """(first file a removal would lose, its kind, error): untracked, or ignored and not SDLC's own (T-1254). git
-    worktree remove deletes ignored files without a word, so each one must be the lane record, a trail file the close
-    copies to the lane archive, a DISPOSABLE cache, a lane_disposable: glob, or a byte copy of the primary checkout's."""
+def ignored_files(path):
+    """(code, repo-relative path) of each untracked ('??') and ignored ('!!') file of a tree, ignored folders walked but
+    for the DISPOSABLE ones. A failed git status raises LaneError."""
     r = git(path, 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching')
     if r.returncode:
-        return None, None, f'git status failed in {path}: {err(r)}'
+        raise LaneError(f'git status failed in {path}: {err(r)}')
+    for e in r.stdout.split('\0'):
+        code, rel = e[:2], e[3:]
+        if code not in ('??', '!!'):
+            continue
+        if code == '??' or not rel.endswith('/') or os.path.islink(os.path.join(path, rel.rstrip('/'))):
+            yield code, rel.rstrip('/')
+            continue
+        for root, dirs, files in os.walk(os.path.join(path, rel)):
+            dirs[:] = [x for x in dirs if x not in DISPOSABLE]
+            links = [x for x in dirs if os.path.islink(os.path.join(root, x))]
+            for f in sorted(files + links):
+                yield code, os.path.relpath(os.path.join(root, f), path)
+
+
+def tool_stamps(path):
+    """{ignored file: [size, mtime_ns]} of a tree."""
+    stamps = {}
+    for code, rel in ignored_files(path):
+        if code == '!!':
+            with contextlib.suppress(OSError):
+                st = os.lstat(os.path.join(path, rel))
+                stamps[rel] = [st.st_size, st.st_mtime_ns]
+    return stamps
+
+
+def tool_record(path):
+    gd = out(path, 'rev-parse', '--absolute-git-dir')
+    return Path(gd, TOOL_FILES) if gd else None
+
+
+@contextlib.contextmanager
+def tool_files(path, fresh=False):
+    """T-1262: record the ignored files the body (open's setup, a land gate) writes in the tree, by size and mtime, in
+    the tree's own git dir, so user_file tells them from a file a person made or edited later. fresh: the tree is new,
+    so every ignored file in it is the tooling's. Never raises for its own part."""
+    before = {}
+    if not fresh:
+        with contextlib.suppress(LaneError, OSError):
+            before = tool_stamps(path)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(LaneError, OSError):
+            rec = tool_record(path)
+            made = (read_json(rec) if rec else None) or {}
+            # a file that was there before the body stays a person's, whatever the body did to it
+            new = {k: v for k, v in tool_stamps(path).items() if k not in before or made.get(k) == before[k] != v}
+            if new and rec:
+                rec.write_text(json.dumps(dict(made, **new)), encoding='utf-8')
+
+
+def user_file(ctx, path, untracked=True):
+    """(first file a removal would lose, its kind, error): untracked, or ignored and not SDLC's own (T-1254). git
+    worktree remove deletes ignored files without a word, so each one must be the lane record, a trail file the close
+    copies to the lane archive, a DISPOSABLE cache, a lane_disposable: glob, a byte copy of the primary checkout's, or
+    unchanged since the lane's own tooling wrote it (tool_files). untracked False passes over untracked files: a close
+    has judged them (row 6) and archives the trail's."""
     prefixes = trail_prefixes(path)
+    rec = tool_record(path)
+    made = (read_json(rec) if rec else None) or {}
 
     def keep(rel):
         if rel == RECORD or any(rel.startswith(x) for x in prefixes) or any(x in DISPOSABLE for x in rel.split('/')) or rel.endswith('.pyc') \
@@ -935,26 +1011,20 @@ def user_file(ctx, path):
             return False
         a, b = Path(path, rel), Path(ctx.top, rel)
         try:
+            st = os.lstat(a)
+            if made.get(rel) == [st.st_size, st.st_mtime_ns]:  # TOOL-FILES
+                return False
             return a.is_symlink() or not b.is_file() or a.read_bytes() != b.read_bytes()
         except OSError:
             return True
-    for e in r.stdout.split('\0'):
-        code, rel = e[:2], e[3:]
-        if code == '??':
-            return rel, 'untracked', None
-        if code != '!!':
-            continue
-        if not rel.endswith('/') or os.path.islink(os.path.join(path, rel.rstrip('/'))):
-            if keep(rel.rstrip('/')):
+    try:
+        for code, rel in ignored_files(path):
+            if code == '??' and untracked:
+                return rel, 'untracked', None
+            if code == '!!' and keep(rel):
                 return rel, 'ignored', None
-            continue
-        for root, dirs, files in os.walk(os.path.join(path, rel)):
-            dirs[:] = [x for x in dirs if x not in DISPOSABLE]
-            links = [x for x in dirs if os.path.islink(os.path.join(root, x))]
-            for f in sorted(files + links):
-                one = os.path.relpath(os.path.join(root, f), path)
-                if keep(one):
-                    return one, 'ignored', None
+    except LaneError as e:
+        return None, None, str(e)
     return None, None, None
 
 
@@ -977,6 +1047,25 @@ def unfinished(ctx, d, into):
     return None
 
 
+def tree_block(ctx, path, asked=False):
+    """(row, why) when removing the tree would lose a file or pull it from under a process, else None: the checks sweep,
+    close and finish share (T-1262). asked: a person or a run named this lane, so untracked files are not judged again
+    and the command lines above this process, which may name the lane, do not count."""
+    f, what, e = user_file(ctx, path, untracked=not asked)  # USER-FILES
+    if e or f:
+        return 'user files', f'cannot decide: {e}' if e else f'{what} file {f} is in no commit'
+    own = wtroot.owner(path)
+    if own and wtroot.live(own):
+        return 'in use', f'owner live (pid {own.get("pid")})'
+    mark = next((m for x in trail_prefixes(path) for m in sorted(Path(path, x).glob('**/*.running'))), None)
+    if mark:
+        return 'in use', f'running marker {os.path.relpath(mark, path)}'
+    pid = in_use(path, ancestors() if asked else ()) or cwd_user(path)  # CWD-USER
+    if pid:
+        return 'in use', 'cannot tell whether a process uses it' if pid == '?' else f'in use by pid {pid}'
+    return None
+
+
 def retire_block(ctx, d, tip, into, lanes):
     """(row, why) that keeps a landed lane in sweep, or None (T-1254). The preview runs it, --apply runs it again, and
     do_close once more right before the removal, so the tree that goes is the tree that was checked."""
@@ -989,18 +1078,9 @@ def retire_block(ctx, d, tip, into, lanes):
     dirty, e = first_dirty(path)
     if e or dirty:
         return '6', f'cannot decide: {e}' if e else f'uncommitted changes in {d["lane"]}: {dirty}'
-    f, what, e = user_file(ctx, path)  # USER-FILES
-    if e or f:
-        return 'user files', f'cannot decide: {e}' if e else f'{what} file {f} is in no commit'
-    own = wtroot.owner(path)
-    if own and wtroot.live(own):
-        return 'in use', f'owner live (pid {own.get("pid")})'
-    mark = next((m for x in trail_prefixes(path) for m in sorted(Path(path, x).glob('**/*.running'))), None)
-    if mark:
-        return 'in use', f'running marker {os.path.relpath(mark, path)}'
-    pid = in_use(path) or cwd_user(path)  # CWD-USER
-    if pid:
-        return 'in use', 'cannot tell whether a process uses it' if pid == '?' else f'in use by pid {pid}'
+    held = tree_block(ctx, path)
+    if held:
+        return held
     why = unfinished(ctx, d, into)  # ACTIVE-CLAIM
     if why:
         return 'active', why
@@ -1295,41 +1375,56 @@ def local_tickets(top):
         return []
 
 
-def do_close(ctx, d, outcome, info, dry, retire=None):
-    """Close lane d. retire None is close, finish and fanout: archive ref, tree, branch. A dict is sweep's rule
+def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
+    """Close lane d. retire None is close, finish and fanout: archive ref, tree, branch, stopped by tree_block unless
+    force (T-1262; True passes every row, 'in use' that row alone, for fanout.py settle --force). A dict is sweep's rule
     (T-1254): the tree goes by an unforced git worktree remove after one last retire_block, and the branch stays unless
     retire['branch'] asks for it."""
     top, name, b, sha, how, into = ctx.top, d['lane'], d['branch'], info['sha'], info['how'], info['into']
     pre = [info['note']] if info.get('note') else []
+
+    def held():
+        block = tree_block(ctx, d['path'], asked=True) if retire is None and d['exists'] and force is not True else None  # CLOSE-CHECK
+        if not block or block[0] == force:
+            return None
+        return result(1, '\n'.join(pre + [f'kept {name}: {block[1]}; lanes.py close {shlex.quote(d["path"])} --force removes it anyway']),
+                                lane=name, path=d['path'], branch=b, row=block[0], kept=True)
+    stop = held()
+    if stop:
+        return stop
     if dry:
         return result(0, '\n'.join(pre + ['would close ' + outcome[len('closed '):]]), lane=name, path=d['path'], branch=b, row=how)
     desc = out(top, 'config', '--get', f'branch.{b}.description') or ''
     reason = {'content': f'content in {into}'}.get(how, how)
-    ref = None
-    if retire is None:
-        ref, e = write_archive(ctx, b, sha, desc, reason, into)
-        if e:
-            return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
-    kept_ref = f'archive ref {ref} kept, ' if ref else ''
-    carried = []
+    ref, carried = None, []
     # T-0752: the tree that owns the branch: and worktree: lines, read while the lane record still exists
     owner = wtroot.owner_tree('branch', None, d['path']) if d['exists'] else None
     closer = wtroot.owner_tree('ticket-close', None, d['path']) if d['exists'] else None  # T-0769, read at the end
     if d['exists']:
-        if how != 'discarded':  # a discarded lane's verdict must not close the ticket in main
-            try:
-                carried = carry_lane_records(ctx, d)
-            except OSError as e:
-                return result(1, '\n'.join(pre + [f'cannot carry the records of {name} into the main checkout: {e}; '
-                                                  f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
         e = copy_sdlc(d['path'], ctx.common / 'sdlc-lane-archive' / name)
         if e:
-            return result(1, '\n'.join(pre + [f'cannot archive the .sdlc files of {name}: {e}; {kept_ref}lane not closed']),
+            return result(1, '\n'.join(pre + [f'cannot archive the .sdlc files of {name}: {e}; lane not closed']),
                           lane=name, path=d['path'], branch=b)
         if retire is not None:
             blocked = retire_block(ctx, d, sha, into, retire['lanes'])  # LAST-CHECK
             if blocked:
                 return result(0, '\n'.join(pre + [f'kept {name}: {blocked[1]}']), lane=name, path=d['path'], branch=b, row=blocked[0], kept=True)
+        stop = held()  # CLOSE-LAST
+        if stop:
+            return stop
+    if retire is None:
+        ref, e = write_archive(ctx, b, sha, desc, reason, into)
+        if e:
+            return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
+    if d['exists']:
+        if how != 'discarded':  # a discarded lane's verdict must not close the ticket in main
+            try:
+                carried = carry_lane_records(ctx, d)  # CARRY-LAST (T-1262: nothing reaches the primary checkout before the last check)
+            except OSError as e:
+                kept_ref = f'archive ref {ref} kept, ' if ref else ''
+                return result(1, '\n'.join(pre + [f'cannot carry the records of {name} into the main checkout: {e}; '
+                                                  f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
+        if retire is not None:
             r = git(top, 'worktree', 'remove', d['path'])  # NO-FORCE
         else:
             if d['locked'] is not None:  # only the lane's own lock gets here (evaluate); a locked tree needs a second --force
@@ -1464,7 +1559,7 @@ def commit_clear(ctx, wt, pre, cleared, lane):
     return [f'not committed in {where}: the cleared record is left in the tree; commit it yourself']
 
 
-def close_lane(target, into=None, discard=False, dry_run=False, cwd='.'):
+def close_lane(target, into=None, discard=False, dry_run=False, cwd='.', force=False):
     ctx = Ctx(cwd)
     lanes = discover(ctx)
     d, refusal = find(ctx, lanes, str(target))
@@ -1473,7 +1568,7 @@ def close_lane(target, into=None, discard=False, dry_run=False, cwd='.'):
     row, outcome, rc, info = evaluate(ctx, d, lanes, 'close', discard=discard, into=into)
     if rc:
         return result(rc, outcome, lane=d['lane'], path=d['path'], branch=d['branch'], row=row)
-    return do_close(ctx, d, outcome, info, dry_run)
+    return do_close(ctx, d, outcome, info, dry_run, force=force)
 
 
 def sweep_row(ctx, d, x, action, reason, target=None):
@@ -1774,17 +1869,19 @@ def agent_flags(agent_id, transcript):
 
 
 def finish(target, backup=None, transcript=None, verifier_transcript=None, cwd='.', say=print, solo_agent_id=None,
-           verifier_agent_id=None, no_ticket=False, allow_root=False):
+           verifier_agent_id=None, no_ticket=False, allow_root=False, force=False):
     """Finish one lane end to end (see the docstring, finish); say prints each step's line. Returns the exit code, 1
     at least when the previous background backup push failed (T-0802): read before this run's own push rewrites the log."""
     prev = failed_backup(Ctx(cwd).top)
-    rc = finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket, allow_root)
+    rc = finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket, allow_root,
+                      force)
     if prev:
         say(f'backup: previous push failed (exit {prev[0]}), see {prev[1]}')
     return rc or (1 if prev else 0)
 
 
-def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket=False, allow_root=False):
+def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket=False, allow_root=False,
+                 force=False):
     ctx = Ctx(cwd)
     top = ctx.top
     lanes = discover(ctx)
@@ -1818,7 +1915,7 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
             return stop('lane', f'--no-ticket takes a lane with no local ticket; the record lists {", ".join(ids)}')
         if not has_ref(top, f'refs/heads/{into}'):
             return stop('lane', f'the lane lands into {into}, which is no local branch')
-        return finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verifier_transcript, allow_root)
+        return finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verifier_transcript, allow_root, force)
     if into != ctx.main:
         return stop('lane', f'the lane lands into {into}, not {ctx.main} (the branch of the main checkout {top})')
     if len(ids) != 1:
@@ -1890,6 +1987,9 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     if stray:
         return stop('scope', f'host-loaded root files the {tid} handoff does not name: {", ".join(stray)}; remove them '
                     'from the lane, or name each in the handoff; nothing committed or merged')
+    held = None if force else tree_block(ctx, str(tree), asked=True)  # FINISH-CHECK
+    if held:  # T-1262: the lane step would stop on it after the merge
+        return stop('lane', f'{held[1]}; nothing committed or merged (--force removes it with the lane)')
     if porcelain(tree):
         r = git(tree, 'add', '-A', '--', '.', ':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock',
                 ':(exclude,glob)**/*.running')
@@ -1976,7 +2076,7 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
 
     # 7. lane: close_lane (landed by ancestry), then commit what its close wrote in main (the ticket's branch: line)
     pre = porcelain(top)
-    r = close_lane(str(tree), cwd=top)
+    r = close_lane(str(tree), cwd=top, force=force)
     if r['rc']:
         return stop('lane', r['message'].splitlines()[-1] if r['message'] else f'rc={r["rc"]}')
     sha = commit_new(top, pre, f'{tid}: lane {name} closed')
@@ -2032,7 +2132,7 @@ def claims_stop(ctx, lanes, d, say):
     return None
 
 
-def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verifier_transcript, allow_root=False):
+def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verifier_transcript, allow_root=False, force=False):
     """finish --no-ticket (T-0821): a lane with no local ticket (a live session's lane) lands behind the land gate with
     no record, verdict or ticket close. A lane touching a hash_bound: path stops unless --verifier-agent-id names a
     verifier whose verdict is pass. Steps: commit (refused when the staged change adds a conflict marker), land (refused
@@ -2068,6 +2168,9 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
         return stop('scope', f'host-loaded root files with no ticket handoff to name them: {", ".join(stray)}; remove them '
                     'from the lane, or land them on purpose with --allow-root; nothing committed or merged')
 
+    held = None if force else tree_block(ctx, str(tree), asked=True)  # FINISH-CHECK-NT
+    if held:  # T-1262: the lane step would stop on it after the merge
+        return stop('lane', f'{held[1]}; nothing committed or merged (--force removes it with the lane)')
     if porcelain(tree):
         r = git(tree, 'add', '-A', '--', '.', ':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock',
                 ':(exclude,glob)**/*.running')
@@ -2145,7 +2248,7 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
                 say(f'after-land: skipped (no worktree has {into} checked out)')
 
     pre = porcelain(top)
-    r = close_lane(str(tree), cwd=top)
+    r = close_lane(str(tree), cwd=top, force=force)
     if r['rc']:
         return stop('lane', r['message'].splitlines()[-1] if r['message'] else f'rc={r["rc"]}')
     sha = commit_new(top, pre, f'lane {name} closed')
@@ -2853,6 +2956,8 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
                 break
         write_record(tree, rec)
         lines.append(f'setup: {rec["setup"]}')
+    with tool_files(tree, fresh=True):  # T-1262: what open, the role install and lane_setup: wrote is not a person's
+        pass
     return result(0, '\n'.join(lines), lane=leaf, path=tree, branch=branch, port=rec['port'])
 
 
@@ -3770,6 +3875,7 @@ def main(argv=None):
     p.add_argument('target')
     p.add_argument('--into')
     p.add_argument('--discard', action='store_true')
+    p.add_argument('--force', action='store_true', help='remove the lane although an ignored file or a process in it would stop the close (T-1262)')
     p.add_argument('--dry-run', action='store_true')
     p = sub.add_parser('finish')
     p.add_argument('target')
@@ -3780,6 +3886,7 @@ def main(argv=None):
     p.add_argument('--solo-agent-id', metavar='ID', help='record the solo from its sub-agent transcript and prune it (T-0800)')
     p.add_argument('--no-ticket', action='store_true', help='land a lane with no ticket behind the land gate, no verdict and no close (T-0821)')
     p.add_argument('--allow-root', action='store_true', help='with --no-ticket, land new or changed host-loaded root files (.mcp.json, .claude/**, AGENTS.md ...) on purpose (T-0942)')
+    p.add_argument('--force', action='store_true', help='close the lane although an ignored file or a process in it would stop it (T-1262)')
     p = sub.add_parser('ready')
     p.add_argument('target', nargs='?')
     p.add_argument('--ticket')
@@ -3867,13 +3974,13 @@ def main(argv=None):
             print(json.dumps(r, indent=2) if a.json else '\n'.join(probe_lines(r)))
             return 1 if r['action'] == 'blocked' else 0
         if a.cmd == 'close':
-            r = close_lane(a.target, into=a.into, discard=a.discard, dry_run=a.dry_run)
+            r = close_lane(a.target, into=a.into, discard=a.discard, dry_run=a.dry_run, force=a.force)
             print(r['message'])
             return r['rc']
         if a.cmd == 'finish':
             return finish(a.target, backup=a.backup, transcript=a.transcript, verifier_transcript=a.verifier_transcript,
                           solo_agent_id=a.solo_agent_id, verifier_agent_id=a.verifier_agent_id, no_ticket=a.no_ticket,
-                          allow_root=a.allow_root)
+                          allow_root=a.allow_root, force=a.force)
         if a.cmd == 'ready':
             r = ready(a.target, ticket=a.ticket, notify_cmd=a.notify_cmd)
             print(r['message'])
@@ -6379,8 +6486,140 @@ def case_retire_branch(script, base):
     return fails
 
 
+def goes(t, fails, label, *a, tell, env):
+    rc, o = t.lanes(*a, env=env)
+    if rc or tell not in o:
+        fails.append(f'{label}: want exit 0 and {tell!r}, got {rc}: {o}')
+
+
+def case_close_check(script, base):
+    """T-1262: close stops where sweep does, on an ignored file or a process in the tree, before an archive ref or a
+    removal; --force alone passes it. What the lane's own tooling wrote, and the shell that typed the close, never stop it."""
+    names = ('ignored', 'shell', 'clean', 'tools', 'edited')
+    t, ls = retire_fixture(script, base, 'closecheck', names)
+    fails, env = [], as_agent()
+    for n in names:
+        t.merge(ls[n][2])
+    t.write({'my.env': 'SECRET=1\n'}, ls['ignored'][1])
+    t.write({'.sdlc/config': 'lane_setup: echo 1 > made.env\n'})
+    for n in ('tools', 'edited'):  # opened under the new config, so lane_setup: runs in them
+        t.lanes('close', ls[n][0], env=env)
+        ls[n] = t.open(n + '2', None, '--kind', 'integration')
+        t.work(ls[n][1], {f'{n}2.txt': 'x\n'})
+        t.merge(ls[n][2])
+        if not (ls[n][1] / 'made.env').is_file():
+            fails.append(f'close check fixture: lane_setup: wrote no made.env in {n}')
+    t.write({'node_modules/a/index.js': 'x\n', '.sdlc/runtime/n.txt': 'n\n'}, ls['tools'][1])
+    t.write({'made.env': 'typed by a person\n'}, ls['edited'][1])
+    refs = t.archive_refs()
+    child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(300)'], cwd=str(ls['shell'][1]))
+    try:
+        for n, why in (('ignored', 'ignored file my.env is in no commit'), ('shell', f'in use by pid {child.pid}'),
+                       ('edited', 'ignored file made.env is in no commit')):
+            for args in (('--dry-run',), (), ('--discard',)):
+                o = fixed(t, fails, f'close check {n} {args}', 'close', ls[n][0], *args, want=1, tell=why, env=env)
+                if '--force' not in o or not ls[n][1].is_dir() or not t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls[n][2]}'):
+                    fails.append(f'close check {n} {args}: want the tree, the branch and a --force hint: {o}')
+        if t.archive_refs() != refs:
+            fails.append(f'close check: a stopped close left an archive ref: {t.archive_refs()}')
+        for n in ('ignored', 'shell'):
+            goes(t, fails, f'close check {n} forced', 'close', ls[n][0], '--force', tell='closed ', env=env)
+    finally:
+        child.terminate()
+        child.wait()
+    goes(t, fails, 'close check tools', 'close', ls['tools'][0], tell='closed ', env=env)
+    r = subprocess.run(['sh', '-c', f'{shlex.quote(sys.executable)} {shlex.quote(str(script))} close {shlex.quote(str(ls["clean"][1]))} ; exit $?'],
+                       cwd=str(t.top), capture_output=True, text=True, env=dict(os.environ, **env))
+    if r.returncode or ls['clean'][1].exists():
+        fails.append(f'close check parent: the shell that names the lane stopped its close: {r.returncode}: {r.stdout}{r.stderr}')
+    return fails
+
+
+def case_close_carry(script, base):
+    """T-1262: a close stopped by its last check, on a file written during the close, leaves no record in the primary
+    checkout and no archive ref."""
+    t, ls = retire_fixture(script, base, 'closecarry', ('a',))
+    leaf, tree, b = ls['a']
+    t.merge(b)
+    key = '.sdlc/runtime/tasks/0001-t'
+    t.write({'.sdlc/0001-t/handoff.md': (t.top / '.sdlc/0001-t/handoff.md').read_text(), f'{key}/verifier-L2.md': 'lane\n'}, cwd=tree)
+    mod = load_script(script)
+    real = mod.copy_sdlc
+
+    def copy(path, dest):
+        t.write({'my.env': 'typed during the close\n'}, tree)
+        return real(path, dest)
+    mod.copy_sdlc = copy
+    r = mod.close_lane(leaf, cwd=str(t.top))
+    fails = []
+    if r['rc'] != 1 or not (tree / 'my.env').is_file():
+        fails.append(f'close carry: want exit 1 and my.env kept: {r["rc"]}: {r["message"]}')
+    if (t.top / key / 'verifier-L2.md').exists():
+        fails.append('close carry: records reached the primary checkout before the last check')
+    if t.archive_refs():
+        fails.append(f'close carry: a stopped close left {t.archive_refs()}')
+    return fails
+
+
+def case_finish_check(script, base):
+    """T-1262: finish, with a ticket or without, stops before its commit step on an ignored file a person made; --force
+    lands it, and an ignored file the land gate builds in the integration tree never stops the settle."""
+    t, leaf, tree, b = finish_fixture(script, base, 'finish-check', gate='test -e fin2.txt && echo b > built.env')
+    live = t.open('live', None, '--kind', 'integration')
+    t.work(live[1], {'live.txt': 'live\n'})
+    with (t.top / '.git' / 'info' / 'exclude').open('a') as f:
+        f.write('*.env\n')
+    fails = []
+    for label, name, where, args in (('no-ticket', live[0], live[1], ('--no-ticket',)), ('ticketed', leaf, tree, ())):
+        t.write({'my.env': 'SECRET=1\n'}, cwd=where)
+        was = everything(t)
+        o = fixed(t, fails, f'finish check {label}', 'finish', name, *args, want=1, tell='ignored file my.env is in no commit', env=FIN_ENV)
+        if everything(t) != was or 'nothing committed or merged' not in o:
+            fails.append(f'finish check {label}: a ref or tree changed before the stop: {o}')
+    goes(t, fails, 'finish check forced', 'finish', leaf, '--force', tell=f'finish: {leaf} done', env=FIN_ENV)
+    return fails
+
+
+def case_no_prune(script, base):
+    """T-1262: no sdlc script runs a global git worktree prune; run-selftest.sh prunes its own throwaway repo."""
+    call = re.compile(r"""worktree['"]?,?\s+['"]?prune(['"]|\s*(>|$))""")
+    return [f'global prune: {p.name}:{i}' for p in sorted([*HERE.glob('*.py'), *HERE.glob('*.sh'), *HERE.glob('traces/*.py')])
+            if p.name != 'run-selftest.sh' for i, line in enumerate(p.read_text(encoding='utf-8').splitlines(), 1)
+            if call.search(line) and not line.lstrip().startswith('#')]
+
+
+def case_sdlc_variable(script, base):
+    """T-1262: references/worktrees.md sets $SDLC, per host, before its first use, and each command finds the newest
+    installed version."""
+    text = (HERE.parent / 'references' / 'worktrees.md').read_text(encoding='utf-8')
+    cmds = re.findall(r'^SDLC=.*$', text, re.M)
+    if len(cmds) != 2 or '"$SDLC/' not in text or text.index(cmds[-1]) > text.index('"$SDLC/'):
+        return [f'sdlc variable: want one SDLC= command per host before the first use, got {cmds}']
+    home, fails = Path(base) / 'sdlc-home', []
+    for host in ('.claude', '.codex'):
+        for v in ('1.9.0', '1.10.0'):
+            (home / host / 'plugins' / 'cache' / 'nonoun-work' / 'sdlc' / v / 'scripts').mkdir(parents=True)
+    env = {k: v for k, v in os.environ.items() if k not in ('CODEX_HOME', 'SDLC')}
+    for host, cmd in zip(('.claude', '.codex'), cmds):
+        r = subprocess.run(['sh', '-c', cmd + '\nprintf %s "$SDLC"'], capture_output=True, text=True, env=dict(env, HOME=str(home)))
+        if r.stdout != str(home / host / 'plugins/cache/nonoun-work/sdlc/1.10.0'):
+            fails.append(f'sdlc variable {host}: {cmd!r} gave {r.stdout!r} {r.stderr!r}')
+    return fails
+
 
 MUTANTS = (
+    ('CLOSE-CHECK', "and force is not True else None" + '  # CLOSE-CHECK', 'and False else None  # CLOSE-CHECK', case_close_check, 'close check ignored',
+     'without the shared check close deletes my.env (T-1262)'),
+    ('CLOSE-LAST', 'stop = held()' + '  # CLOSE-LAST', 'stop = None  # CLOSE-LAST', case_close_carry, 'close carry: records reached',
+     'without the last check a stopped close has already carried the records (T-1262)'),
+    ('TOOL-FILES', 'if made.get(rel) == [st.st_size, st.st_mtime_ns]:' + '  # TOOL-FILES', 'if False:  # TOOL-FILES', case_close_check,
+     'close check tools', 'without the tool record a lane_setup: file stops the close (T-1262)'),
+    ('ASKED-PARENT', 'in_use(path, ancestors() if asked else ())' + ' or cwd_user(path)', 'in_use(path) or cwd_user(path)', case_close_check,
+     'close check parent', 'without the ancestor test the shell that typed the close stops it (T-1262)'),
+    ('FINISH-CHECK', 'held = None if force else tree_block(ctx, str(tree), asked=True)' + '  # FINISH-CHECK\n', 'held = None\n', case_finish_check,
+     'finish check ticketed: a ref', 'without the early check a ticketed finish merges before it stops (T-1262)'),
+    ('FINISH-CHECK-NT', 'held = None if force else tree_block(ctx, str(tree), asked=True)' + '  # FINISH-CHECK-NT', 'held = None', case_finish_check,
+     'finish check no-ticket: a ref', 'without the early check finish --no-ticket merges before it stops (T-1262)'),
     ('HOST-OWNED', 'host = host_of(d0)' + '  # HOST-OWNED', 'host = None  # HOST-OWNED', case_host_owned,
      'host-owned tree listed', 'without the host-owned test sweep lists a Codex or agent-x tree'),
     ('HOST-STAY', 'if host:' + '  # HOST-STAY', 'if False:  # HOST-STAY', case_onboard_codex, 'codex app-owned',
@@ -6406,9 +6645,9 @@ MUTANTS = (
      'without the status test sweep takes the lane of an open ticket (T-1254)'),
     ('OPEN-PR', "x.get('state') == 'open' for x in pulls or ()):" + '  # OPEN-PR', "x.get('state') == 'none' for x in pulls or ()):  # OPEN-PR",
      case_retire_evidence, 'evidence openpr', 'without the open test sweep takes a lane whose pull request is open (T-1254)'),
-    ('USER-FILES', 'f, what, e = user_file(ctx, path)' + '  # USER-FILES', 'f, what, e = None, None, None  # USER-FILES', case_retire_apply,
+    ('USER-FILES', 'f, what, e = user_file(ctx, path, untracked=not asked)' + '  # USER-FILES', 'f, what, e = None, None, None  # USER-FILES', case_retire_apply,
      'apply ignored', 'without the ignored-file test the removal deletes my.env (T-1254)'),
-    ('CWD-USER', 'pid = in_use(path) or cwd_user(path)' + '  # CWD-USER', 'pid = in_use(path)  # CWD-USER', case_retire_apply, 'apply shell',
+    ('CWD-USER', 'pid = in_use(path, ancestors() if asked else ()) or ' + 'cwd_user(path)' + '  # CWD-USER', 'pid = in_use(path)  # CWD-USER', case_retire_apply, 'apply shell',
      'without the cwd test sweep takes a tree a process sits in (T-1254)'),
     ('LAST-CHECK', "blocked = retire_block(ctx, d, sha, into, retire['lanes'])" + '  # LAST-CHECK', 'blocked = None  # LAST-CHECK', case_retire_race,
      'race inside the apply', 'without the last check a file written during the apply is lost (T-1254)'),
@@ -7359,7 +7598,20 @@ def run_selftest(script, src, base, cases):
              '--delete-branches deletes at the verified tip behind an archive ref; protected and moved branches and remote '
              'refs stay (T-1254)')
 
-    @cases(95)
+    @cases(30)
+    def close_checks():
+        need('close check', case_close_check(script, base),
+             'close stops on an ignored file and on a process in the tree, dry run and --discard too, with no archive ref; --force '
+             'closes; tooling files and the calling shell never stop it (T-1262)')
+        need('close carry', case_close_carry(script, base),
+             'a close stopped by its last check carried no record and left no archive ref (T-1262)')
+        need('finish check', case_finish_check(script, base),
+             'finish and finish --no-ticket stop on an ignored file with nothing committed or merged; --force lands, and a file the '
+             'gate built never stops the settle (T-1262)')
+        need('no prune', case_no_prune(script, base), 'no script runs a global git worktree prune (T-1262)')
+        need('sdlc variable', case_sdlc_variable(script, base), 'worktrees.md sets $SDLC for each host before its first use (T-1262)')
+
+    @cases(130)
     def mutants():
         for marker, line, repl, case, tell, why in MUTANTS:
             if src.count(line) != 1:

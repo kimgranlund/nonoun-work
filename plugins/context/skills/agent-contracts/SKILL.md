@@ -4,6 +4,7 @@ description: >-
   Design, build or audit runtime documents that guide an agent from a request to a grounded lookup,
   tool choice, validated call or safe stop. Use for machine-readable capability manifests,
   registries, typed relations, lexicons, schemas, policy inputs and context bundles consumed at runtime.
+  Includes read-only CSS selector and token binding lookups.
   For repository organization, general vocabulary design or author navigation use context-system.
 ---
 
@@ -22,6 +23,7 @@ Start with one decision the running agent must make. Name the consumer, the poin
 | What changes across builds, versions and hosts? How do we prove the change? | [Delivery and evaluation](references/delivery.md) |
 | Need release dependency checks, scoped evidence, exceptions or adversarial fixtures? | [Conformance model and executable checks](references/conformance.md) |
 | Already have a domain registry, taxonomy or component inventory? | [Read-only resource catalogues](references/catalog.md) for producer projections, typed links, provenance and lookup |
+| Which CSS declaration wins here, and who consumes a token? | [Optional style projection](references/styles.md) for contextual lookup, evidence limits and drift checks |
 | Need a runnable example, a data model or an adapter starting point? | [Local walkthrough](references/example.md) and [JSON Schema](assets/contracts.schema.json) |
 
 ## Work from the consumer backwards

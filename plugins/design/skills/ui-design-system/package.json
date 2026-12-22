@@ -6,13 +6,16 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test && node scripts/fixture-check.cjs",
+    "test": "node --test && node scripts/fixture-check.cjs && node scripts/style-fixture.mjs",
     "check": "node scripts/inspect.cjs assets/example/system.json"
   },
   "dependencies": {
+    "@csstools/selector-specificity": "5.0.0",
     "ajv": "8.20.0",
     "colorjs.io": "0.5.2",
     "postcss": "8.5.35",
+    "postcss-nesting": "13.0.2",
+    "postcss-selector-parser": "7.2.1",
     "postcss-value-parser": "4.2.0"
   }
 }

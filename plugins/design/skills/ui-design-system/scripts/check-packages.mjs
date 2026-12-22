@@ -4,7 +4,8 @@
 //       the token, CSS and action fixture: scripts/fixture-check.cjs, then scripts/inspect.cjs on the example
 //   node scripts/check-packages.mjs pair [<agent-contracts skill root>]
 //       scripts/exercise-contracts.mjs against a copy of that trusted root (default: $AGENT_CONTRACTS), then once more
-//       with one record changed in the copy of this skill, which must fail
+//       with one record changed in the copy of this skill, which must fail; then scripts/style-proof.mjs on the sample
+//       stylesheet, and once more with its lines moved, which must fail
 // Exits 0 when the checks pass, 1 when one fails, and 0 with one line "skip: <why>" when npm is missing or cannot
 // fetch the packages. Any other npm error, such as a lockfile that does not match package.json, fails.
 import { spawnSync } from 'node:child_process';
@@ -57,10 +58,11 @@ function must(cwd, ...args) {
 try {
   const own = copy(skill, 'ui-design-system');
   const contracts = mode === 'pair' ? copy(companion, 'agent-contracts') : undefined;
-  const missing = install(contracts ?? own);
+  const missing = install(own) ?? (contracts && install(contracts));
   if (missing) console.log('skip: ' + missing);
   else if (mode === 'fixture') {
     must(own, 'scripts/fixture-check.cjs');
+    must(own, 'scripts/style-fixture.mjs');
     must(own, 'scripts/inspect.cjs', 'assets/example/system.json');
   } else {
     must(own, 'scripts/exercise-contracts.mjs', contracts);
@@ -72,6 +74,14 @@ try {
     if (control.ok || !/AssertionError/.test(control.output))
       throw Error('the paired check did not refuse a changed record\n' + control.output);
     console.log('PASS: a changed record makes the paired check fail');
+    must(own, 'scripts/style-proof.mjs', contracts);
+    // Negative control: the registry names lines of the sample, so one line added above them must stop it.
+    const sheet = join(own, 'assets/styles/slider.css');
+    writeFileSync(sheet, '/* moved */\n' + readFileSync(sheet, 'utf8'));
+    const moved = run(own, 'scripts/style-proof.mjs', contracts);
+    if (moved.ok || !/Missing or ambiguous CSS/.test(moved.output))
+      throw Error('the style check did not refuse a moved rule\n' + moved.output);
+    console.log('PASS: a moved rule makes the style check fail');
   }
 } catch (error) {
   console.error('FAIL ' + mode + ': ' + error.message);

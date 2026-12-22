@@ -89,7 +89,7 @@ export function blankReport({ revision, releaseSha256, targets }) {
     })),
   };
 }
-function validDay(d) {
+export function validDay(d) {
   return (
     typeof d === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(d) &&

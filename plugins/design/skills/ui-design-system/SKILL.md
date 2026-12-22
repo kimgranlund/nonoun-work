@@ -9,6 +9,23 @@ Help someone make a concrete design decision, find the implementation that owns 
 
 For every machine-readable deliverable use `context:agent-contracts` (local `agent-contracts`) for contract design, identity, relationships, validation and runtime lookup. Follow the [UI mapping and paired checks](references/contracts.md) for manifests, registries, taxonomies and lexicons. Keep the component definitions and token values in their owning project.
 
+## Guiding principles for CSS and design tokens
+
+Distinguish a **principle** (the outcome to protect), a **recommended default** (a starting choice) and a **project policy** (an adopted rule with a source and scope). Follow the project's supported conventions. When authority is missing or conflicting, flag the question. Only report a policy violation against an applicable rule.
+
+1. Start with the user task and the system relationships it needs.
+2. Give each reusable decision one editable authority. Generate its other representations.
+3. Name tokens by purpose. Share a role when its consumers should change together.
+4. Keep scales small, typed and precise. Derive meaningful relationships.
+5. Introduce a new token, variant or layer only when it earns independent control.
+6. Give each property an owner. Compose components through their public contracts.
+7. Make cascade precedence explicit and keep selectors easy to override intentionally.
+8. Bound context and inheritance. Adapt to the available space in each host.
+9. Specify combined states. Protect focus, geometry, accessibility and user preferences.
+10. Preserve design intent through colour conversion, optical adjustments and fallbacks.
+11. Trace each binding in both directions, from decision to consumer and back.
+12. Verify real behaviour, record exceptions and distinguish measured results from release claims.
+
 ## Choose the job
 
 - **Create** — Find representative product tasks, audiences, hosts and one brand application. Establish a small coherent example before expanding. Ask only about decisions with material consequences. Mark unresolved directions as proposals.
@@ -20,15 +37,23 @@ For every machine-readable deliverable use `context:agent-contracts` (local `age
 
 | Need | Read |
 |---|---|
+| Deciding what to recommend, adopt or enforce | [Principles, defaults and project policies](references/principles.md) |
+| Assigning style ownership, cascade order, contexts and overrides | [CSS architecture](references/css-architecture.md) |
+| Choosing selectors, states, specificity budgets and lint boundaries | [Selector taxonomy](references/selector-taxonomy.md) |
 | Classifying components, choosing a sheet or generating a manifest | [Taxonomy, templates and generator](references/sheets.md) |
+| Finding a control by its visible words, or linking to one example state | [Search and state links](references/sheets.md#find-a-control-by-its-visible-words) |
 | Coverage, tiers, visual choices and layout | [Foundations](references/foundations.md) |
 | Naming, scales, alias hierarchy and context resolution | [Design tokens](references/tokens.md) |
 | Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |
+| CSS ownership, cascade layers, selector budgets or host drift | [Style audit and shared regression suite](references/style-audit.md) |
 | Source, graph and release enforcement | [Lint strategy](references/lint.md) |
 | Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
 | TS or JSON, ownership, naming, lookup and publication | [Apply agent-contracts](references/contracts.md) |
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
+| Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
+| Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
+| Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
 Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
 
