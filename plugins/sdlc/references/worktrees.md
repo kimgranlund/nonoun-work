@@ -53,7 +53,14 @@ An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `
 
 Codex needs full access for open and close: both write outside the checkout, which the `workspace-write` sandbox denies.
 
-`open` reuses only a lane registered for the same task and owner. It refuses an invalid ref, a path that leaves the root, an occupied path and an existing branch, and changes nothing when it does. A blocked root is reported; no other folder is tried.
+Probe and open reuse a lane only when the whole request matches its registration (T-1282):
+
+- With a ticket, the ticket and owner identify the lane, under any name. A `--path`, `--branch`, `--into` or ticket `branch:` line that is given must match too.
+- Without a ticket, the task name, kind, owner, path, branch and target must all match, defaults included. A lane opened with `--path`, `--branch` or `--into` is found again by repeating those flags. A lane in the same-named folder of an older root still matches.
+
+A part match is refused with `a different registration holds <path> ...` and the fields that differ, such as `task original, asked second`. The target (`--into`, else `lane_into:`, else main) must be a ref or a valid name for a branch made later: `not a valid target: bad..ref` stops both commands before a folder, ref, claim or record is made.
+
+`open` also refuses an invalid ref, a path that leaves the root, an occupied path and an existing branch, and changes nothing when it does. A blocked root is reported; no other folder is tried.
 
 Probe and open also refuse, for `--path` too, a destination with a file, an unwritable folder or a symlink above it, before they make or record anything. The message names the link and its target; pass or configure the real path instead. Links that belong to the machine are followed: one in a folder you cannot write, such as `/tmp` on macOS, and one outside the project's parent folder that leads to the project or that a configured root goes through.
 
@@ -71,6 +78,8 @@ For a project at `~/Projects/element-capture` the answers are:
 | New task, Claude Code | `open` | `~/Projects/element-capture.wt/fix-picker` | `claude/fix-picker` | `lanes.py open fix-picker --kind standalone --agent claude` |
 | The same agent's lane exists | `reuse` | that lane | its branch | `cd` to it |
 | Another owner holds the path | `blocked`, exit 1 | that path | the one asked for | none |
+| Another task's lane holds the path or branch | `blocked`, exit 1 | the one asked for | the one asked for | none |
+| The target is not a valid ref | `blocked`, exit 1 | the one asked for | the one asked for | none |
 | Codex app checkout | `stay` | the current checkout | `(detached)` | `cd` to it |
 | Claude Code's own checkout | `stay` | the current checkout | its branch | `cd` to it |
 | The configured root is unusable | `blocked`, exit 1 | none is substituted | | none |

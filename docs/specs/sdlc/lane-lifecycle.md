@@ -464,5 +464,5 @@ This section wins over sections 1 to 17. The rules are in the `lanes.py` docstri
 - `sweep` removes a retired lane's tree without `--force` and keeps its branch; `--delete-branches` is the opt-in. `close` and `finish` of a named lane still delete the branch behind its archive ref.
 - `sweep` also needs the record's tickets done, no process with its working directory in the tree, no open pull request and no ignored file that only the tree holds. A merged pull request counts only for the exact head and target.
 - No lane command runs `git worktree prune`, which drops the registration of every missing tree.
-- `open` stays in a host-made checkout, reuses only a lane registered for the same task and owner, and records `owner`, `agent` and `path`. `probe` answers the same question read-only.
+- `open` stays in a host-made checkout, reuses only a lane registered for the same task and owner, and records `owner`, `agent` and `path`. The path, branch and target must match too, and an invalid target is refused (T-1282, `lane_differs`; [the rules](../../../plugins/sdlc/references/worktrees.md#commands)). `probe` answers the same question read-only.
 - Kind `standalone`: `claude/<name>` or `codex/<name>` in the tree `<name>`.
