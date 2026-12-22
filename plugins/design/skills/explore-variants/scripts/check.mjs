@@ -237,6 +237,48 @@ const carets = (p, dir, inset) => p.evaluate(([dir, inset]) => {
 }, [dir, inset])
 const caretsAt = (r, inset) => r.fits && r.selects.length === 4 && r.selects.every((s) => s.height === 28 && s.slot === 18 && s.top === 5 && s.centre === inset + 9 && s.start === 10 && s.end === inset + 23)
 
+// Issue #649: a "Device" select the page hides (`how` is its attribute) between the page's visible Width and Zoom selects.
+const HIDDEN = (how) => (s) => edit(SELECTS(s), '<div class="control">', `<label for="kind">Device</label><select id="kind" data-fb-control="kind" ${how}><option>Phone</option><option>Tablet</option></select><label for="zoom">Zoom</label><select id="zoom" data-fb-control="zoom"><option>100%</option></select><div class="control">`)
+const HOWS = ['hidden', 'style="display:none"']
+const hide = (p, how, off) => p.evaluate(([how, off]) => { const s = document.querySelector('#kind'); if (how === 'hidden') s.hidden = off; else s.style.display = off ? 'none' : '' }, [how, off])
+const shut = async (p) => { await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('dialog.fb-cmp').open && !document.querySelector('.fb-cmp-hold')) }
+// The Device mirrors in the header: how many, the boxes each draws (its text included), how far the other header parts
+// move when they are taken out of the page for a moment, and the one mirror's own measures.
+const mirrors = (p) => p.evaluate(() => {
+  const tools = document.querySelector('.fb-cmp-tools'), all = [...tools.querySelectorAll('.fb-cmp-controls > label')].filter((l) => l.textContent.startsWith('Device '))
+  const boxes = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [e, ...e.querySelectorAll('*')].reduce((n, x) => n + x.getClientRects().length, 0) + r.getClientRects().length }
+  const rest = [...tools.querySelectorAll('*')].filter((e) => !e.matches('.fb-cmp-controls') && !all.some((l) => l.contains(e)))
+  const places = () => [tools, ...rest].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].join() })
+  const before = places(), next = all.map((l) => l.nextSibling), parent = all[0] && all[0].parentNode
+  const drawn = all.reduce((n, l) => n + boxes(l), 0)
+  all.forEach((l) => l.remove()); const after = places(); all.forEach((l, i) => parent.insertBefore(l, next[i]))
+  const s = all[0] && all[0].querySelector('select'), svg = s && s.nextElementSibling, a = s && s.getBoundingClientRect(), b = svg && svg.getBoundingClientRect()
+  return { count: all.length, drawn, moved: before.filter((x, i) => x !== after[i]).length, selects: all[0] ? all[0].querySelectorAll('select').length : 0, carets: all[0] ? all[0].querySelectorAll('svg').length : 0,
+    labelled: !!s && s.labels.length === 1 && s.labels[0] === all[0], value: s && s.value, height: a && a.height, centre: b && a.right - b.left - b.width / 2, end: s && getComputedStyle(s).paddingInlineEnd }
+})
+// the mirror as it was before #649: the copy keeps what it was cloned with, and its label always shows
+const UNSYNCED = (s) => edit(s, 'const sync = () => {', 'const sync = () => { return;')
+const gone = (m) => m.count === 1 && m.drawn === 0 && m.moved === 0
+const whole = (m, value) => m.count === 1 && m.drawn > 0 && m.selects === 1 && m.carets === 1 && m.labelled && m.value === value && m.height === 28 && m.centre === 14 && m.end === '28px'
+// the labels of the header selects the keyboard reaches, from Verdict on
+const tabbed = async (p) => { await p.locator('.fb-cmp-verdict').focus(); const names = []
+  for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); names.push(await p.evaluate(() => { const e = document.activeElement; return e.matches('.fb-cmp-controls select') ? e.labels[0].firstChild.data.trim() : null })) }
+  return names.filter(Boolean) }
+// hidden at load, shown and reopened, then hidden and shown again with Compare open, then hidden and reopened
+const cycle = (how) => async (p, errors) => { const open = () => p.locator('.fb-cmp-open').click(), copy = p.locator('dialog.fb-cmp').getByLabel('Device', { exact: false }).and(p.locator('select'))
+  await p.evaluate(() => { window.heard = []; for (const t of ['input', 'change']) document.querySelector('#kind').addEventListener(t, (e) => window.heard.push(t + ' ' + e.target.value)) })
+  await open(); const first = await mirrors(p); await shut(p)
+  await hide(p, how, false); await open(); const shown = await mirrors(p); if (!whole(shown, 'Phone')) return false
+  await copy.selectOption('Tablet', { timeout: 2000 })
+  const heard = await p.evaluate(() => window.heard.splice(0)), page = await p.locator('#kind').inputValue(), out = (await json(p)).controls.kind
+  await hide(p, how, true); const live = await mirrors(p)
+  await hide(p, how, false); const again = await mirrors(p)
+  await p.evaluate(() => { const s = document.querySelector('#kind'); s.value = 'Phone'; s.dispatchEvent(new Event('input', { bubbles: true })) }); const pulled = await mirrors(p)
+  await shut(p); await hide(p, how, true); await open(); const last = await mirrors(p); await shut(p)
+  await hide(p, how, false); await open(); const end = await mirrors(p)
+  return errors.length === 0 && gone(first) && eq(heard, ['input Tablet', 'change Tablet']) && page === 'Tablet' && out === 'Tablet'
+    && gone(live) && whole(again, 'Tablet') && whole(pulled, 'Phone') && gone(last) && whole(end, 'Phone') }
+
 // name, what the control removes, and fn(page, errors) -> true when the behaviour is there
 const CHECKS = [
   { name: 'Compare selects (issue #605): 28px high, text at 10px, caret centre and end padding move together with one inset, level with Fit to width',
@@ -282,6 +324,22 @@ const CHECKS = [
       const drawn = await p.locator('.fb-cmp-tools .fb-cmp-select').count()
       await p.keyboard.press('Escape'); await until(p, () => !document.querySelector('.fb-cmp-hold'))
       return page && open && drawn === 4 && await own() && eq(before, await answers()) } },
+  { name: 'Compare selects: a visible one keeps its caret in its slot',
+    page: SELECTS, control: { js: (s) => edit(s, 'sel.replaceWith(box); box.prepend(sel);', "sel.replaceWith(box); box.prepend(sel); box.querySelector('svg').remove();") },
+    fn: async (p) => { await p.locator('.fb-cmp-open').click(); return caretsAt(await carets(p, 'ltr'), 5) } },
+  ...HOWS.flatMap((how) => [
+    { name: `Compare selects (issue #649): one the page hides with ${how} leaves no label, slot, caret, gap or tab stop, wide or at 390px`,
+      page: HIDDEN(how), control: { js: UNSYNCED },
+      fn: async (p, errors) => { for (const width of [1500, 390]) { await p.setViewportSize({ width, height: 900 }); await p.locator('.fb-cmp-open').click()
+          const m = await mirrors(p), stops = await tabbed(p); await shut(p); if (!gone(m) || !eq(stops, ['Width', 'Zoom'])) return false }
+        return errors.length === 0 } },
+    { name: `Compare selects: shown and hidden again with ${how}, open or reopened, it is one labelled select with one caret that updates the page once`,
+      page: HIDDEN(how), control: { js: (s) => edit(s, 'wrap.hidden = off;', 'wrap.hidden = wrap.hidden || off;') }, fn: cycle(how) },
+    { name: `Compare selects: the same with ${how}, against a second listener on the copy`,
+      page: HIDDEN(how), control: { js: (s) => edit(s, "k.addEventListener('input', () => drive(", "k.addEventListener('input', () => c.dispatchEvent(new Event('input', { bubbles: true }))); k.addEventListener('input', () => drive(") }, fn: cycle(how) },
+    { name: `Compare selects: the same with ${how}, against a mirror that is not told while Compare is open`,
+      page: HIDDEN(how), control: { js: (s) => edit(s, 'new MutationObserver(sync).observe(', 'void (') }, fn: cycle(how) },
+  ]),
   { name: 'two reviews titled alike on one origin (issue #307): neither shows or exports the other’s draft, and clearing one keeps the other',
     control: { js: (s) => edit(s, "const KEY = 'explore-variants:' + ID + ':' + ROUND;", 'const KEY = OLD_KEY;') },
     fn: async (p, errors, site) => {
