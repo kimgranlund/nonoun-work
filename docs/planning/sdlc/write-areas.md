@@ -1,0 +1,93 @@
+---
+status: proposed
+owner: maintainer
+---
+# Write areas: when a second writer may start
+
+Not built. It decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+
+Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
+
+## Why
+
+On 2026-12-22 five tickets (T-1278, T-1279, T-1281, T-1282, T-1283) changed `plugins/sdlc/scripts/lanes.py` in overlapping lanes. Their recorded runs cost $65.98, and joining them lost a fix or broke a test more than once. `lanes.py claim` refuses a second claim on a file, but no claim was made, because no agent, skill or reference tells anyone to make one. In the same wave main was merged into the T-1282 lane while its verifier was working there.
+
+## What the replay shows
+
+The last 40 landed tickets with a recorded lane (T-1246 to T-1285), from the merge history. 152 pairs of them were open at the same time, with up to 10 lanes open at once.
+
+| What counts as the same file | Pairs that share one | Tickets that met an open one |
+|---|---|---|
+| Any file but ticket records | 102 of 152 | 31 of 40 |
+| Without changelogs, generated files and indexes | 38 of 152 | 24 of 40 |
+| Code only | 20 of 152 | 15 of 40 |
+
+- Most of the first row is `CHANGELOG.md`, which `changelog.d/` has since solved (T-1272).
+- The next group is documents that many tickets add a line to: a plugin's `AGENTS.md`, `docs/references/sdlc-internals.md`, `worktrees.md`.
+- 20 of the 40 tickets have a `Files:` line. 19 of those 20 changed nothing outside it, leaving out changelogs and generated files. So a list can be trusted, but 12 of the 20 name a whole plugin and one more names the whole SDLC scripts folder.
+
+The same 40 tickets in a simulated queue, where a ticket waits while its files are claimed:
+
+| Which files a ticket claims | 1 writer | 2 | 4 | 16 |
+|---|---|---|---|---|
+| A. The lists as they were written; a ticket with no list runs alone | 70.8 h | 67.6 h | 67.6 h | 67.6 h |
+| B. As A, with changelogs and shared guides claimed as append | 70.8 h | 56.3 h | 56.1 h | 56.1 h |
+| C. As B, with every missing list filled in from the files really changed | 70.8 h | 45.9 h | 43.5 h | 43.5 h |
+| D. Every list exact, shared paths as append | 70.8 h | 46.0 h | 37.9 h | 37.5 h |
+
+- Claims on lists as they are written today would make almost all work serial (A). Exact lists and shared paths decide whether the rule is usable, which is why rules 1 to 3 ask for both.
+- With exact lists, 4 writers do nearly as well as 16.
+- The wave really took 27.6 h with no rule, so even D is slower. The simulation gives each ticket the lane time it had under load and does not credit less rework or a less busy machine. It compares the rows with each other and does not predict a real wave. What the rule is known to buy is fewer collisions; whether it saves time is what the [live test](#proof-before-defaults) must show.
+
+## Rules
+
+1. A ticket lists what it writes on two lines of its handoff. `Files:` are paths it owns, named as files or the smallest folder. `Shared:` are paths it only adds to. Paths that match a `shared_paths:` line of `.sdlc/config` (a changelog folder, a guide every ticket adds a line to) always count as shared.
+2. Opening a lane claims both, `Files:` as own and `Shared:` as append. A `Files:` path that another open lane claims refuses the open and names that lane. The ticket waits. Two `Shared:` claims on one path are allowed with a warning. A list that names a whole plugin gets a warning too.
+3. A ticket with no `Files:` line may write anything, so it opens only when no other writer is open, and nothing opens beside it.
+4. At most 4 writers are open at once (`max_writers:`, maintainer decision 2026-12-22). Readers do not count.
+5. Once a writer has read the code it releases what it will not change. A writer that needs one more file claims it first; if another lane holds it, the writer stops and reports what it needs.
+6. A verifier judges one commit. If the lane's content moves during or after the check, the verdict does not count. Merging main into a lane is such a move and costs a new check, so a lane takes main in before its check, or not at all: landing tests the merged code (rule 7).
+7. Landing refuses a changed file that the lane did not claim, and tests the merged code.
+8. Everything is off until `.sdlc/config` has `write_areas: on`.
+
+## Serial and parallel
+
+| | Serial | Parallel |
+|---|---|---|
+| When | The file lists meet, a list is missing, shared code must change first, or a decision is open | None of these holds |
+| Writers | 1 | Up to 4 |
+| Readers | Up to 2: one checks the last commit, one scouts the next ticket | A shared pool |
+| Tests | Affected tests per ticket, one full check per batch | The same |
+
+Both can hold in one wave: tickets that meet form a queue, and the others run beside it. The scripts can check file lists and the writer limit. A person or the factory still judges an open decision, unsettled shared code, and two tickets that wait on the same slow suite.
+
+When finished lanes wait for a verifier or for landing, open no new writer.
+
+## Protected files
+
+Maintainer decision, 2026-12-22: a person approves a change that loosens a check, and only that. Adding or tightening one needs the independent verifier alone.
+
+A change loosens a check when it removes or skips a test or a guard, raises a limit or a time budget, widens an allowed list, or makes a refusal a warning. A script can find some of these (a deleted case, a removed mutant, a new skip); the verifier reports the others. This part has no ticket yet: the list of protected paths and what the script can find need their own replay first.
+
+## Tickets
+
+In this order, one at a time, because all three change `lanes.py`, `fanout.py` or `dispatch.py` and their selftests:
+
+1. Claim a ticket's files when its lane opens (rules 1 to 5, 8).
+2. Tie a verdict to the commit it judged (rule 6).
+3. Check the claim and the merged code at landing (rule 7).
+
+## Proof before defaults
+
+After the three tickets, in this repository:
+
+1. Three live writers: one good, one with a fault, one whose ticket needs an undecided answer. The good one lands, the other two do not.
+2. The same two separate tickets built twice from one commit, once by one writer and once by two. Compare the time to landing, the cost, and defects found later.
+
+Both cost money and need the maintainer's yes. `write_areas:` stays opt-in until they are done. Two tickets can show that this works, not how much it saves on average.
+
+## Out of scope
+
+- `fanout.py run`: it has its own planned-scope check and keeps it.
+- The size of `lanes.py` and the time of its selftest. Until they shrink, most SDLC script tickets will queue behind each other.
+- Which files a role may read.
