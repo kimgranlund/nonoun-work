@@ -1903,3 +1903,16 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/brand-design/AGENTS.md:15` the new bullet has a blank line before it, which splits it from the list above; cosmetic.
 - note: `hooks/block-stray-worktree.sh` (sdlc 1.12.1) refused the brief's throwaway prefix `nonoun-work.wt/tmp/1277-verifier-L1` because it expects `nonoun-work.worktrees/tmp`; the rule-removed run used a copy in the brief's scratch dir instead, and no worktree was made.
+
+## T-1280: bug: design: Hide the Compare caret when its select is hidden (2026-12-22)
+
+- decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only selects follow the source's visibility, so a hidden mirrored range, number or checkbox still shows its label, and a select inside a hidden wrapper still shows too (read from the code, not run; outside the ticket's select-and-caret goal).
+- note: plugins/design/skills/explore-variants/assets/feedback.js:457 a class-based `display: none` on the select has no check in `check.mjs`; the probe saw it hide, and show again when the class was removed, in both engines.
+- note: plugins/design/skills/explore-variants/SKILL.md:106 the edited line was joined to 228 characters, longer than the wrapped lines around it.
+
+## T-1270: sdlc: rerun only the failed test alone, and record it as flaky on the receipt (2026-12-22)
+
+- decide: 1270-factory-fix.md gives the red run of the unittest rule by reference to the selftest and does not quote it.
+- note: plugins/sdlc/scripts/gate_receipt.py:329 the unittest failure-count pattern can no longer count anything, because `UNITTEST_RED` at line 421 refuses those logs first.
+- note: the pytest, vitest, jest and playwright log formats are checked only against written samples; node:test was run live.
+- note: this attempt ran past its 25 minute budget, mostly waiting on the `fanout.py` and `lanes.py` selftests on a loaded machine.
