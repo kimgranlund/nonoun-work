@@ -104,9 +104,11 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   outside the root through a symlink, an occupied path and an existing branch are refused with nothing changed. So is, with
   --path too, a folder above the tree or a root that is a symlink, a file or not writable (T-1279, wtroot.path_blocked).
   Reuse (T-1254, locate): the CLI open and solo_run first stay in a checkout its host made (`stay in <path>: ...`, exit
-  1), then reuse a lane registered for the same ticket, or for the same path and branch, when same_owner says it is the
-  requester's (`reused <leaf> at <path>; no lane opened`, exit 0); another owner's lane is refused. A worktree root that
-  cannot hold a tree is reported (root_blocked), never replaced by another folder. Python callers opt in with steer=True.
+  1), then reuse a lane when same_owner says it is the requester's (`reused <leaf> at <path>; no lane opened`, exit 0)
+  and lane_differs finds no difference (T-1282): the same ticket plus every --path, --branch (or branch: line) and --into
+  given; without a ticket the same task name, kind, path, branch and target, defaults resolved. Another owner's lane or a
+  part match is refused, naming each field that differs. So is an into that is neither a ref nor a valid branch name (bad_target), before any
+  claim. A worktree root that cannot hold a tree is reported (root_blocked), never replaced by another folder. Python callers opt in with steer=True.
 
   Claim rule (8.1): a T-<digits> id is local when --root exists: open refuses `ticket <id> not claimed: set
   claimed_by: first` or `no ticket <id>`. Any other id prints `claim <id> in its tracker (assignee) before work; not
@@ -372,6 +374,7 @@ Record fields. .lane.json at the tree root, written by open, added to <git commo
   into      the ref the landed test reads          tickets   the ticket ids          port      a port, or null
   opened    UTC time of open                       run_id    $SDLC_RUN_ID, or null   setup     ok, failed rc=<n> (<cmd>), or null
   lock      the reason open locked the tree with, or null
+  task      the name a ticketless lane was asked for, or null (T-1282)
   open also writes branch.<b>.description as `<ticket> <title>` (cut to 120 characters).
   open moves an untracked skips.md of each local ticket's folder in the main checkout (what `steps.py lane` writes before a lane
   exists) into the same folder of the new lane, merging its lines into the lane's own skips.md without duplicates; a tracked one stays (T-1015).
@@ -428,7 +431,8 @@ RECORD = '.lane.json'
 LOCAL_SETTINGS = '.claude/settings.local.json'
 NODE_MODULES = '/node_modules'  # T-0773, #81: .gitignore's `node_modules/` does not match a symlink; the lane exclude does
 FIELDS = ('lane', 'kind', 'branch', 'base', 'base_sha', 'into', 'tickets', 'port', 'opened', 'run_id', 'setup', 'lock',
-          'owner', 'agent', 'path')  # T-1254: who opened it, on which host, and its canonical path
+          'owner', 'agent', 'path',  # T-1254: who opened it, on which host, and its canonical path
+          'task')  # T-1282: the name a ticketless lane was asked for, which --path and --branch do not change
 KINDS = ('fanout', 'integration', 'live', 'solo', 'standalone')
 AGENTS = ('claude', 'codex')  # T-1254: the hosts a standalone branch prefix and an owner name
 LOCAL_ID = re.compile(r'T-\d+')
@@ -644,7 +648,7 @@ def landed_and_gone(top, path, branch, into, commit=None):
 def blank(path, exists, branch=None, head=None, locked=None):
     return dict(path=str(path), exists=exists, branch=branch, head=head, locked=locked, owner='', kind='manual',
                 lane=os.path.basename(str(path)), into=None, base=None, base_sha=None, tickets=[], port=None,
-                record=None, record_path=None, record_branch=None, setup=None, lock=None, holder=None, agent=None)
+                record=None, record_path=None, record_branch=None, setup=None, lock=None, holder=None, agent=None, task=None)
 
 
 def apply_record(ctx, d, rec, host=False):
@@ -655,7 +659,7 @@ def apply_record(ctx, d, rec, host=False):
     if rec.get('branch'):
         d['branch'] = rec['branch']
     d['into'] = rec.get('into') or ctx.cfg['lane_into'] or ctx.main
-    for k in ('base', 'base_sha', 'port', 'setup', 'lock', 'agent'):
+    for k in ('base', 'base_sha', 'port', 'setup', 'lock', 'agent', 'task'):
         d[k] = rec.get(k)
     d['holder'] = rec.get('owner')  # d['owner'] is how the lane is registered; holder is who opened it (T-1254)
     t = rec.get('tickets') or []
@@ -2921,6 +2925,53 @@ def move_blocked(ctx, dest, home):
     return None
 
 
+def ticket_branch(rootp, ids):
+    """The branch: line of the first ticket of ids when it is local, else None."""
+    branch = None
+    if LOCAL_ID.fullmatch(ids[0]) and rootp.is_dir():
+        with contextlib.suppress(TICKETS.Fail, OSError):
+            m = next((m for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == ids[0]), {})
+            branch = str(m.get('branch') or '').strip() or None  # TICKET-BRANCH
+    return branch
+
+
+def bad_target(ctx, into):
+    """Why no lane may land in into, or None (T-1282): it resolves (resolve_into, no fetch), or it is a valid name of a branch
+    made later, as fanout.py's first land makes the integration branch its prep prints."""
+    if resolve_into(ctx, into, fetch=False)[0] or git(ctx.top, 'check-ref-format', '--branch', into).returncode == 0:
+        return None
+    return f'not a valid target: {into}: name a branch with --into or lane_into:; nothing changed'
+
+
+def same_target(ctx, a, b):
+    """True when a and b name one integration ref: refs/heads/main is main. Reads only, no fetch."""
+    return short_branch(a) == short_branch(b) or resolve_into(ctx, a, fetch=False)[0] == (resolve_into(ctx, b, fetch=False)[0] or '')
+
+
+def lane_differs(ctx, d, ask):
+    """What of the request ask is not what lane d is registered for, as `<field> <registered>, asked <asked>` (T-1282);
+    [] is an exact match. A ticket is its lane's identity, so ask leaves out (None) a path, branch or target the request
+    did not name; without a ticket all are set. With no --path the lane may sit under an older root (ask['paths'])."""
+    diff = []
+    if ask['tickets'] or d['tickets']:
+        if not ask['tickets'] or not set(ask['tickets']) <= set(d['tickets']):  # LANE-TICKET
+            diff.append(f'ticket {", ".join(d["tickets"]) or "none"}, asked {", ".join(ask["tickets"]) or "none"}')
+    else:
+        # a record from before T-1282 names no task: its lane name and its branch are the two names it was opened by
+        known = [d['task']] if d['task'] else [d['lane'], (d['branch'] or '').rsplit('/', 1)[-1]]
+        if ask['task'] not in known:  # LANE-TASK
+            diff.append(f'task {known[0]}, asked {ask["task"]}')
+        if ask['kind'] != d['kind']:  # LANE-KIND
+            diff.append(f'kind {d["kind"]}, asked {ask["kind"]}')
+    if ask['paths'] and not any(samepath(d['path'], p) for p in ask['paths']):  # LANE-PATH
+        diff.append(f'path {d["path"]}, asked {ask["paths"][0]}')
+    if ask['branch'] and ask['branch'] != d['branch']:  # LANE-BRANCH
+        diff.append(f'branch {d["branch"]}, asked {ask["branch"]}')
+    if ask['into'] and not same_target(ctx, ask['into'], d['into']):  # LANE-INTO
+        diff.append(f'target {d["into"]}, asked {ask["into"]}')
+    return diff
+
+
 def lane_names(ctx, name, kind, ids, agent, branch, rootp):
     """((leaf, branch), None) by the one name mapping (T-1254), or (None, refusal). A prefix the name already carries
     (lane/, the ticket id, the agent's own) is not doubled. An explicit branch wins: --branch, else for a ticket its
@@ -2947,10 +2998,7 @@ def lane_names(ctx, name, kind, ids, agent, branch, rootp):
     if short.lower().startswith(tid.lower() + '-') and len(short) > len(tid) + 1:  # NO-DOUBLE-ID
         short = short[len(tid) + 1:]
     leaf = f'{tid}-{slug(short)}'
-    if not branch and LOCAL_ID.fullmatch(ids[0]) and rootp.is_dir():
-        with contextlib.suppress(TICKETS.Fail, OSError):
-            m = next((m for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == ids[0]), {})
-            branch = str(m.get('branch') or '').strip() or None  # TICKET-BRANCH
+    branch = branch or ticket_branch(rootp, ids)
     if branch and re.fullmatch(r'lane/[^/]+', branch):
         leaf = branch[len('lane/'):]
     return (leaf, branch or f'lane/{leaf}'), None
@@ -2960,9 +3008,10 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
            steer=False):
     """Where work called name belongs, decided without writing anything (T-1254); probe prints it and open acts on it.
     A dict with action open, reuse, stay or blocked, reason, and lane, path, branch, base, base_sha, into, owner. Only
-    with steer (the CLI and solo_run.py) does it stay in a host-managed checkout or reuse a registered lane."""
+    with steer (the CLI and solo_run.py) does it stay in a host-managed checkout or reuse a registered lane. Reuse takes the
+    whole identity (T-1282, lane_differs), and an invalid target (bad_target) is refused before a lane is looked up."""
     top, ids, rootp = ctx.top, list(ids), rootp or Path(top_dir(ctx), '.sdlc')
-    res = dict(action='blocked', reason='', lane=None, path=None, branch=None, base=None, base_sha=None, into=None, owner=who or None)
+    res = dict(action='blocked', reason='', lane=None, path=None, branch=None, base=None, base_sha=None, into=None, owner=who or None, task=None)
 
     def done(action, reason='', **kw):
         res.update(kw, action=action, reason=reason)
@@ -2977,27 +3026,39 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
     if refusal:
         return done('blocked', refusal)
     leaf, b = named
+    task = None if ids else leaf
     tree = Path(os.path.abspath(os.path.join(ctx.cwd, str(path)))) if path else ctx.root / leaf
     if path:
         leaf = tree.name
     base_ref = base or ctx.main
     into_ = into or (base if kind == 'fanout' and base else None) or ctx.cfg['lane_into'] or ctx.main
-    res.update(lane=leaf, path=str(tree), branch=b, base=base_ref, into=into_)
+    res.update(lane=leaf, path=str(tree), branch=b, base=base_ref, into=into_, task=task)
+    why = bad_target(ctx, into_)  # INTO-FIRST
+    if why:
+        return done('blocked', why)
     holder = claim_holder(rootp, ids)
     if holder:
         res['owner'] = holder
     if steer:
         hits = [d for d in lanes if d['owner'] and d['exists'] and d['kind'] != 'integration'
                 and (samepath(d['path'], tree) or (b and d['branch'] == b) or (ids and set(ids) <= set(d['tickets'])))]
-        d = next((x for x in hits if ids and set(ids) <= set(x['tickets'])), hits[0] if hits else None)
+        if ids:  # the ticket is the identity: only what the request names, or its branch: line, can differ
+            ask = dict(paths=[tree] if path else [], branch=branch or ticket_branch(rootp, ids),
+                       into=into or (base if kind == 'fanout' else None))
+        else:
+            older = [] if path else [wtroot.root(ctx.cwd), wtroot.default_root(top), *wtroot.legacy_roots(top)]
+            ask = dict(paths=[tree] + [Path(r) / leaf for r in older if r], branch=b, into=into_)
+        ask.update(task=task, kind=kind, tickets=ids)
+        d = next((x for x in hits if not lane_differs(ctx, x, ask)),
+                 next((x for x in hits if ids and set(ids) <= set(x['tickets'])), hits[0] if hits else None))
         if d and kind != 'integration':
             at = f'{d["path"]} (branch {d["branch"]}, owner {owner_text(d)})'
             if not same_owner(d, who, explicit, holder):  # OWNER-MATCH
                 return done('blocked', f'another owner holds {at}: nothing changed', owner=owner_text(d))
-            same_task = set(ids) <= set(d['tickets']) if ids else not d['tickets'] and d['kind'] == kind
-            if not same_task or (branch and d['branch'] != branch) or (path and not samepath(d['path'], tree)) \
-                    or (into and short_branch(into) != short_branch(d['into'])):
-                return done('blocked', f'a different registration holds {at}, into {d["into"]}: nothing changed', owner=owner_text(d))
+            diff = lane_differs(ctx, d, ask)  # LANE-EXACT
+            if diff:
+                return done('blocked', f'a different registration holds {at}, into {d["into"]}: {"; ".join(diff)}. Nothing changed: to '
+                            'reuse it ask for its task with the same --path, --branch and --into, else pick another name', owner=owner_text(d))
             if d.get('tree_branch') != d['branch']:
                 return done('blocked', f'{at} is on {d.get("tree_branch") or "a detached HEAD"}: nothing changed', owner=owner_text(d))
             note = f'; locked by {d["locked"]}: confirm that session has ended' if d['locked'] and not d['locked'].startswith(who or '\0') else ''
@@ -3110,7 +3171,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
                       lane=leaf, path=tree, branch=branch)
     rec = dict(lane=leaf, kind=kind, branch=branch, base=base_ref, base_sha=base_sha, into=into_, tickets=ids, port=None,
                opened=utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), run_id=os.environ.get('SDLC_RUN_ID') or None, setup=None,
-               owner=spot['owner'] or None, agent=fam or None, path=os.path.realpath(str(tree)))
+               owner=spot['owner'] or None, agent=fam or None, path=os.path.realpath(str(tree)), task=spot['task'])
     ctx.root.mkdir(parents=True, exist_ok=True)
     with flock(ctx.root / 'lanes.lock'):
         if ctx.cfg['lane_ports']:
@@ -6533,6 +6594,112 @@ def case_open_refusals(script, base):
     return fails
 
 
+def both(t, fails, label, *a, want=1, tell='', env=None):
+    """T-1282: probe and open give one answer to one request (refused, or the lane to reuse) and change nothing."""
+    fixed(t, fails, label + ' probe', 'probe', *a, want=want, tell=tell if want else 'action: reuse', env=env)
+    fixed(t, fails, label + ' open', 'open', *a, want=want, tell=tell or 'no lane opened', env=env)
+
+
+def case_open_identity(script, base, only=None):
+    """T-1282: a lane that shares only its branch, its path or its names with the request is refused by probe and open, with
+    the fields that differ; the request that made it, repeated by a fresh session, reuses it. only (a mutant's) is the one label to run."""
+    t = Fixture(base, script, 'identity')
+    me, fresh, fails = as_agent('codex'), as_agent('codex', 's2'), []
+    cx = ('--agent', 'codex')
+    t.g('branch', 'dev')
+    made = {'original': ('original', *cx, '--branch', 'codex/second'), 'third': ('third', *cx, '--path', '../repo.wt/fourth'),
+            'aim': ('aim', *cx, '--into', 'dev')}
+    for name, args in made.items():
+        rc, o = t.lanes('open', *args, env=me)
+        if rc:
+            fails.append(f'identity {name}: the open failed: {o}')
+    at = str(t.tree('original'))
+    for label, args, tell in (
+            ('branch only', ('second', *cx), f'task original, asked second; path {at}, asked {t.tree("second")}. Nothing changed'),
+            ('path only', ('fourth', *cx), 'task third, asked fourth; branch codex/third, asked codex/fourth. Nothing'),
+            ('task', ('second', *cx, '--path', at, '--branch', 'codex/second'), 'into main: task original, asked second. Nothing'),
+            ('kind', ('original', *cx, '--kind', 'live', '--branch', 'codex/second'), 'into main: kind standalone, asked live. Nothing'),
+            ('path', (*made['original'], '--path', '../repo.wt/else'), f'into main: path {at}, asked {t.tree("else")}. Nothing'),
+            ('branch', ('original', *cx), 'into main: branch codex/second, asked codex/original. Nothing'),
+            ('target', (*made['original'], '--into', 'dev'), 'into main: target main, asked dev. Nothing'),
+            ('default target', ('aim', *cx), 'into dev: target dev, asked main. Nothing'),
+            ('owner', ('original', '--agent', 'claude', '--branch', 'codex/second'), 'another owner holds')):
+        if only in (None, label):
+            both(t, fails, f'identity {label}', *args, tell=tell, env=me)
+    for name, args in (*made.items(), ('full ref', ('aim', *cx, '--into', 'refs/heads/dev'))):
+        if only in (None, f'repeat {name}'):
+            both(t, fails, f'identity repeat {name}', *args, want=0, env=fresh)
+    if only:
+        return fails
+    rec = t.tree('original') / RECORD  # as open wrote it before T-1282
+    rec.write_text(json.dumps({k: v for k, v in read_json(rec).items() if k != 'task'}))
+    both(t, fails, 'identity old record', 'other', *cx, '--path', at, '--branch', 'codex/second', tell='task original, asked other', env=me)
+    both(t, fails, 'identity old record repeat', *made['original'], want=0, env=fresh)
+    return fails
+
+
+def case_open_identity_kept(script, base):
+    """T-1282, the lanes an exact match must still find: a ticket's under any name, its branch: line, a configured root and
+    a lane under the root used before, for each agent; and the ticket requests that name another path, branch or target."""
+    t = Fixture(base, script, 'kept')
+    fails, cl = [], as_agent('claude', 's2')
+    t.g('branch', 'dev')
+    t.ticket(1, 'One', claimed=True)
+    t.ticket(2, 'Two', claimed=True)
+    tk = ('one', '--ticket', 'T-1', '--kind', 'solo')
+    rc, o = t.lanes('open', *tk, '--into', 'dev', env=as_agent('claude'))
+    if rc:
+        fails.append(f'kept ticket: the open failed: {o}')
+    for args in (tk, ('other-name', '--ticket', 'T-1'), (*tk, '--into', 'dev', '--branch', 'lane/T-1-one', '--path', str(t.tree('T-1-one')))):
+        both(t, fails, f'kept ticket {args}', *args, want=0, env=cl)
+    for label, args, tell in (('path', (*tk, '--path', '../repo.wt/else'), 'path '), ('branch', (*tk, '--branch', 'lane/T-1-else'), 'branch lane/T-1-one'),
+                              ('target', (*tk, '--into', 'main'), 'target dev, asked main'),
+                              ('second ticket', ('two', '--ticket', 'T-2', '--branch', 'lane/T-1-one'), 'ticket T-1, asked T-2')):
+        both(t, fails, f'kept ticket {label}', *args, tell=tell, env=cl)
+    h = t.top / '.sdlc' / '0001-t' / 'handoff.md'
+    was = h.read_text()
+    h.write_text(was.replace('created: ', 'branch: lane/T-1-moved\ncreated: '))
+    both(t, fails, 'kept ticket branch line', *tk, tell='branch lane/T-1-one, asked lane/T-1-moved', env=cl)
+    h.write_text(was)
+    conf = t.top / '.sdlc' / 'config'
+    for root, line in (('repo.worktrees', 'worktree_root'), ('special', 'lanes_root')):
+        conf.write_text(f'{line}: ../{root}\n')
+        for agent in AGENTS:
+            args = (f'{agent}-{line[:5]}', '--agent', agent)
+            rc, o = t.lanes('open', *args, env=as_agent(agent))
+            if rc or f' at {t.top.parent / root / args[0]} ' not in o:
+                fails.append(f'kept {root} {agent}: want the lane in the configured root, got {rc}: {o}')
+            both(t, fails, f'kept {root} {agent}', *args, want=0, env=as_agent(agent, 's2'))
+    conf.unlink()
+    for agent in AGENTS:  # LEGACY: the first root is <name>.worktrees, which no config names now
+        both(t, fails, f'kept legacy {agent}', f'{agent}-workt', '--agent', agent, want=0, env=as_agent(agent, 's2'))
+    return fails
+
+
+def case_open_target(script, base):
+    """T-1282: probe and open refuse an invalid target, given or configured, before a folder, ref, record or claim is
+    made; a branch, its full name, a remote branch and a branch not made yet (fanout.py prep's integration branch) open."""
+    t = Fixture(base, script, 'target')
+    fails, me = [], as_agent('codex')
+    cx = ('--agent', 'codex')
+    t.ticket(1, 'One')
+    for into in ('bad..ref', '-x', 'main^{tree}'):
+        both(t, fails, f'target {into}', 'badtarget', *cx, f'--into={into}', tell=f'not a valid target: {into}', env=me)
+    fixed(t, fails, 'target claim', 'open', 'one', '--ticket', 'T-1', '--kind', 'solo', '--claim', '--into', 'bad..ref', tell='not a valid target: bad..ref', env=me)
+    fixed(t, fails, 'target integration', 'open', 'wave/1', '--kind', 'integration', '--into', 'bad..ref', tell='not a valid target: bad..ref', env=me)
+    conf = t.top / '.sdlc' / 'config'
+    conf.write_text('lane_into: bad..ref\n')
+    both(t, fails, 'target configured', 'badtarget', *cx, tell='not a valid target: bad..ref', env=me)
+    conf.unlink()
+    t.g('branch', 'dev')
+    for name, into in (('short', 'dev'), ('full', 'refs/heads/dev'), ('remote', 'origin/main'), ('later', 'fanout/new')):
+        rc, got = probe_of(t, name, *cx, '--into', into, env=me)
+        rc2, o = t.lanes('open', name, *cx, '--into', into, env=me)
+        if rc or rc2 or got.get('action') != 'open' or (read_json(t.tree(name) / RECORD) or {}).get('into') != into:
+            fails.append(f'target valid {into}: want a lane into it, got {rc} {got}, {rc2}: {o}')
+    return fails
+
+
 def case_open_redirect(script, base):
     """T-1279: an explicit path whose parent folder is a symlink to a sibling, one swapped in after the probe, a file in the
     way, and a redirected root: probe and open refuse, the sibling stays empty and no ref, record or claim is made."""
@@ -7357,6 +7524,16 @@ MUTANTS = (
      'without it the tree of a live role moves (T-1279)'),
     ('OWNER-MATCH', 'if not same_owner(d, who, explicit, holder):' + '  # OWNER-MATCH', 'if False:  # OWNER-MATCH', case_onboard_claude,
      'codex on a claude ticket', 'without the owner match Codex reuses a Claude lane (T-1254)'),
+    ('LANE-EXACT', 'diff = lane_differs(ctx, d, ask)' + '  # LANE-EXACT', 'diff = []  # LANE-EXACT', lambda s, b: case_open_identity(s, b, 'branch only'),
+     'identity branch only', 'without the comparison a branch-only match is reused (T-1282)'),
+    ('LANE-REFUSE', 'if diff:' + "\n                return done('blocked', f'a different", "if True:\n                return done('blocked', f'a different",
+     lambda s, b: case_open_identity(s, b, 'repeat original'), 'identity repeat original', 'a blanket refusal fails the exact repeats (T-1282)'),
+    ('LANE-TASK', "if ask['task'] not in known:" + '  # LANE-TASK', 'if False:  # LANE-TASK', lambda s, b: case_open_identity(s, b, 'task'), 'identity task',
+     "without the task another task's path and branch name its lane (T-1282)"),
+    ('LANE-PATH', "if ask['paths'] and not any(samepath(d['path'], p) for p in ask['paths']):" + '  # LANE-PATH', 'if False:  # LANE-PATH',
+     lambda s, b: case_open_identity(s, b, 'path'), 'identity path probe', 'without the path test a lane elsewhere is reused (T-1282)'),
+    ('INTO-FIRST', 'why = bad_target(ctx, into_)' + '  # INTO-FIRST', 'why = None  # INTO-FIRST', case_open_target,
+     'target bad..ref open', 'without the target test a lane is registered into bad..ref (T-1282)'),
     ('NO-DOUBLE-ID', "and len(short) > len(tid) + 1:" + '  # NO-DOUBLE-ID', 'and False:  # NO-DOUBLE-ID', case_onboard_claude, 'double id',
      'without the strip the ticket id is doubled in the lane name (T-1254)'),
     ('PR-TARGET', "aimed = [x for x in here if x[1].get('ref') == target]" + '  # PR-TARGET', 'aimed = here  # PR-TARGET',
@@ -8330,6 +8507,15 @@ def run_selftest(script, src, base, cases):
         need('open refusals', case_open_refusals(script, base),
              'traversal, an invalid ref, a symlink escape, a reserved or occupied path, an existing branch and an unmanaged '
              'tree refuse with nothing changed; standalone_prefix: is honored (T-1254)')
+        need('open identity', case_open_identity(script, base),
+             'probe and open refuse a lane that shares only its branch, path or names with the request, another owner or another '
+             'target, naming the fields; the same request from a fresh session reuses it (T-1282)')
+        need('open identity kept', case_open_identity_kept(script, base),
+             'a ticket under any name, its branch: line, a configured root and a lane under an older root are reused by Codex and '
+             'Claude; a ticket request for another path, branch or target is refused (T-1282)')
+        need('open target', case_open_target(script, base),
+             'bad..ref, given or in lane_into:, is refused before any folder, ref, record or claim; a branch, its full name, a '
+             'remote branch and a branch not made yet open (T-1282)')
         need('open redirect', case_open_redirect(script, base),
              'probe and open refuse an explicit path or a root behind a symlink, one swapped in after the probe too: the '
              'sibling stays empty and no tree, ref, record or claim is made (T-1279)')
