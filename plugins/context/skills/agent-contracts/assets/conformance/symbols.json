@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "audience": "public",
+  "requires": [],
+  "provides": [
+    "small-master"
+  ],
+  "id": "symbols",
+  "drawings": [
+    {
+      "id": "icon.history",
+      "size": 16
+    }
+  ]
+}

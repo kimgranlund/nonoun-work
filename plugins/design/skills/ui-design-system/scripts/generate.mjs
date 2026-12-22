@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, realpathSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseInventory } from './inventory.mjs';
 import { resources } from './resources.mjs';
 import { render } from './sheets.mjs';
 
@@ -38,10 +39,15 @@ function fields(obj, allowed, what) {
   for (const name of Object.keys(obj)) requireThat(allowed.includes(name), `Unknown field ${what}.${name}`);
 }
 function list(data, label, valid = text) {
-  requireThat(
-    Array.isArray(data) && data.length && data.every(valid) && new Set(data).size === data.length,
-    'Invalid or duplicate entries in ' + label,
-  );
+  requireThat(Array.isArray(data) && data.length, 'Invalid or empty list ' + label);
+  const seen = new Set();
+  data.forEach((entry, i) => {
+    requireThat(
+      valid(entry) && !seen.has(entry),
+      `Invalid or duplicate entry ${label}[${i}]: ${JSON.stringify(entry)?.slice(0, 120)}`,
+    );
+    seen.add(entry);
+  });
 }
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const terms = (s) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -53,6 +59,19 @@ const sorted = (o) =>
   );
 const encode = (obj) => JSON.stringify(obj, null, 2) + '\n';
 
+// The path as the disk spells it, or undefined when a part is missing. A disk that ignores case opens CONTROLS.css
+// for controls.css, so ask the folder for its own names. An exact name wins over one that differs only in case.
+function spelling(root, path) {
+  const fold = (s) => s.normalize('NFC').toLowerCase();
+  const found = [];
+  for (const part of path.split('/')) {
+    const names = readdirSync(join(root, ...found));
+    const name = names.includes(part) ? part : names.find((n) => fold(n) === fold(part));
+    if (name === undefined) return undefined;
+    found.push(name);
+  }
+  return found.join('/');
+}
 // Read only regular files under the supplied root, including after resolving symlinks.
 function inventory(root, hashes, path) {
   requireThat(
@@ -63,6 +82,8 @@ function inventory(root, hashes, path) {
     'Unsafe source ' + path,
   );
   if (Object.hasOwn(hashes, path)) return;
+  const actual = spelling(root, path);
+  requireThat(actual === undefined || actual === path, `Source ${path} is named ${actual} on disk`);
   const location = realpathSync(join(root, path));
   const rel = relative(root, location);
   requireThat(
@@ -84,7 +105,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
   );
   list(components, 'components', (c) => slug(c?.id));
   if (discovered !== undefined && !(Array.isArray(discovered) && !discovered.length))
-    list(discovered, 'discovered', slug);
+    list(discovered, 'discovered');
   const hashes = Object.create(null),
     lexicon = Object.create(null),
     registry = Object.create(null);
@@ -267,7 +288,7 @@ if (
       out && !extra.length && (!flag || flag === '--link-examples'),
       'Usage: node scripts/generate.mjs inventory.json source-root new-output-folder [--link-examples]',
     );
-    const m = generate(JSON.parse(readFileSync(source, 'utf8')), root, out, { linkExamples: !!flag });
+    const m = generate(parseInventory(readFileSync(source, 'utf8')), root, out, { linkExamples: !!flag });
     console.log(Object.keys(m.registry).length + ' sheets written to ' + realpathSync(out));
   } catch (error) {
     console.error(error.message);

@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync, symlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, existsSync, symlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { generate } from '../scripts/generate.mjs';
+import { parseInventory } from '../scripts/inventory.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const read = (p) => readFileSync(p, 'utf8');
@@ -195,4 +196,58 @@ test('preserve canonical equivalence and reject the reserved ID prefix', (t) => 
   assert.throws(() => generate(data, source, out), /Ambiguous term/);
   data.components[1].aliases = ['ID:repair'];
   assert.throws(() => generate(data, source, out), /Reserved term/);
+});
+
+function cli(dir, text) {
+  const file = join(dir, 'inventory.json');
+  writeFileSync(file, text);
+  const args = [join(base, 'scripts/generate.mjs'), file, source, join(dir, 'review')];
+  return spawnSync(process.execPath, args, { encoding: 'utf8' });
+}
+for (const [name, from, to, why] of [
+  ['at the top', '"project":', '"project":"First","project":', /Repeated key "project" at project/],
+  ['in a component', '"id":"repair",', '"id":"first","id":"repair",', /Repeated key "id" at components\.\d+\.id/],
+  ['written with an escape', '"id":"repair",', '"\\u0069d":"first","id":"repair",', /Repeated key "id"/],
+])
+  test('CLI names a key repeated ' + name, (t) => {
+    const { dir, out, data } = setup(t);
+    const text = JSON.stringify(data);
+    assert.ok(text.includes(from));
+    const r = cli(dir, text.replace(from, () => to));
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, why);
+    assert.ok(!existsSync(out));
+  });
+test('a key may recur in another object, and key-like text in a value is not a key', () => {
+  const text = '{"a":[{"id":1,"b":{"id":"\\"id\\":{,"}},{"id":[]}],"id":"a","c":["id","id"]}';
+  assert.deepEqual(parseInventory(text), JSON.parse(text));
+  assert.throws(() => parseInventory('{"a":[0,{"b":{"x":1,"y":[{}],"x":2}}]}'), /"x" at a\.1\.b\.x/);
+});
+test('a path in another case than the file or folder on disk is refused on every host', (t) => {
+  const { data, dir, out } = setup(t);
+  mkdirSync(join(dir, 'src'));
+  writeFileSync(join(dir, 'src/controls.css'), 'a');
+  const use = (path) => {
+    data.components = [{ ...data.components[0], sources: [path] }];
+    delete data.components[0].example;
+    return () => generate(data, dir, out);
+  };
+  assert.throws(use('src/CONTROLS.css'), /src\/CONTROLS\.css is named src\/controls\.css on disk/);
+  assert.throws(use('SRC/controls.css'), /SRC\/controls\.css is named src\/controls\.css on disk/);
+  assert.ok(!existsSync(out));
+  use('src/controls.css')();
+  assert.deepEqual(Object.keys(json(join(out, 'sources.json'))), ['src/controls.css']);
+});
+test('discovered names in another case or with spaces are differences; a refused entry is named', (t) => {
+  const { data, out } = setup(t);
+  for (const [discovered, why] of [
+    [['repair', ' '], /discovered\[1\]: " "/],
+    [['Repair', 'result', 'Repair'], /discovered\[2\]: "Repair"/],
+    [['repair', 7], /discovered\[1\]: 7/],
+  ])
+    assert.throws(() => generate({ ...data, discovered }, source, out), why);
+  generate({ ...data, discovered: ['Repair', 'repair selection', 'result', 'selection'] }, source, out);
+  const diff = json(join(out, 'coverage.json')).comparison;
+  assert.deepEqual(diff.onlyDiscovered, ['Repair', 'repair selection']);
+  assert.deepEqual(diff.onlyDeclared, ['repair', 'repair-selection']);
 });

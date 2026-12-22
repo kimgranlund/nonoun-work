@@ -3,14 +3,12 @@ id: T-1259
 issue: 611
 title: "sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1259-t1259
-worktree: ../nonoun-work.worktrees/T-1259-t1259
 budget_usd: 20
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
@@ -54,3 +52,16 @@ Exit 0 for each.
 
 - Use neither a new dependency nor a real delete in a test: the hook only judges the text.
 - The failing cases land with the fix.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 1dfe802ef54e
+- Changed: see commits
+- Commits: 66824d0 T-1259: record lane T-1259-t1259
+- Check: 1 the five commands and the extra keywords are denied, each failing before: pass
+- Check: 2 the same shapes under the prefix are not denied: pass
+- Check: 3 no new false refusals on the named text forms: pass
+- Check: 4 an unreadable command holding a runnable rm word is denied with a reason, and the report says wha...: pass
+- Check: 5 a 20 KB command is judged in under 2 seconds: pass
+- Check: 6 checks pass, header and CHANGELOG updated: pass
+- Follow-up: note: plugins/sdlc/hooks/block-role-rm.sh:115 in unread text a redirect... -> notes.md

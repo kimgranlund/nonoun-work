@@ -6,11 +6,13 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ### Added
 
+- `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).
 - `ui-design-system`: create, document, extend or audit a whole design system, with a taxonomy of 133 component types, sheet templates and a generator for an offline catalogue and its agent manifest (#612).
 - `ui-style-frames`: silent loops for the six wide Element Capture artworks, and all twelve Element Capture portfolio boards as stills and loops in wide and square formats. The plugin download grows from 62 MB to 115 MB.
 
 ### Fixed
 
+- `ui-design-system`: the generator refuses and names a repeated inventory key and a source path in another case than the file, on every host; `discovered` names in another case or with spaces are reported as differences; and the design gate runs the token fixture and the paired check with `context:agent-contracts` (T-1260, #614).
 - `ship-digest`: a digest with a CI run in progress (null `conclusion` and `finished_at`) validates and builds; the tiles, clock, job times and links say "still running", and the CI wall time counts only finished runs (T-1252, #592).
 - `explore-variants`: the dropdowns in the Compare header, copied page controls included, keep clear space between the value, the arrow and the field's edge, the same in Chromium and WebKit (T-1255, #605).
 - `fill-worksheet`: autocomplete replaces a whole multi-line name or alias once whatever its line endings, an open index title stays whole after a resize and when it is one long word, and field labels sit inside their panels in WebKit (T-1253, #593).

@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "root": "guide",
+  "revision": "fixture-1",
+  "audience": "public",
+  "artifacts": [
+    {
+      "id": "guide",
+      "file": "guide.json",
+      "sha256": "bad346f2101f1a13a61db6604195a99255bcd1cd5432ec3e27687ea3b9a87dfc"
+    },
+    {
+      "id": "symbols",
+      "file": "symbols.json",
+      "sha256": "10dcf892c4507c48c3e1eea3b05444bc42ca8ea8633cefc00a66e3c765243d1c"
+    }
+  ]
+}

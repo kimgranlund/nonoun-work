@@ -14,7 +14,9 @@
 #                      runs the @repo check; a change under plugins/design/shared/page-kit/ or to a skill's
 #                      assets/feedback.css or feedback.js runs the @page-kit check; a change to the digest
 #                      schema's home (skills/ship-digest/references/digest.schema.json), its copy
-#                      (plugins/sdlc/scripts/fixtures/digest.schema.json) or schema-copy.mjs runs @digest-schema
+#                      (plugins/sdlc/scripts/fixtures/digest.schema.json) or schema-copy.mjs runs @digest-schema;
+#                      a change under plugins/context/skills/agent-contracts/ runs the ui-design-system checks,
+#                      whose paired check reads that skill
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control;
 #                      @page-kit checks the copies in it against the home in the repository, @digest-schema
 #                      the home in it against the sdlc copy in the repository);
@@ -22,7 +24,9 @@
 #                      out with a printed line, not run against the real repository
 #   --jobs N           checks at once (default 4)
 # Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
-# "skip <glob> (<files>): <reason>". Exits 1 when a check fails or a check script in git is in neither table, else 0.
+# "skip <glob> (<files>): <reason>", and "skip <skill>: <command> (<s>s): <reason>" for a check that exits 0 with a line
+# "skip: <reason>" because this machine lacks a tool or the network. Exits 1 when a check fails or a check script
+# in git is in neither table, else 0.
 set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -44,6 +48,8 @@ done
 # the repository root: its command runs there (about 70 s, stubs only, no browser).
 CHECKS='ui-colors|.|node scripts/check.mjs
 ui-design-system|.|node --test
+ui-design-system|.|node scripts/check-packages.mjs fixture
+ui-design-system|.|node scripts/check-packages.mjs pair
 ui-geometry|.|node --test
 ui-geometry|.|node scripts/docs.mjs --check
 ui-geometry|.|node scripts/terms.mjs --check
@@ -148,6 +154,9 @@ if [ -n "$changed" ]; then
     if printf '%s\n' "$paths" | grep -qxE 'plugins/design/skills/ship-digest/(references/digest\.schema\.json|scripts/schema-copy\.mjs)|plugins/sdlc/scripts/fixtures/digest\.schema\.json'; then
       want=$(printf '%s\n@digest-schema\n' "$want" | sed '/^$/d' | sort -u)
     fi
+    if printf '%s\n' "$paths" | grep -q '^plugins/context/skills/agent-contracts/'; then
+      want=$(printf '%s\nui-design-system\n' "$want" | sed '/^$/d' | sort -u)
+    fi
   fi
   echo "changed since $changed: ${want:-no design skill}" | tr '\n' ' '; echo
 else
@@ -157,6 +166,9 @@ else
     echo "skip @repo: --skills $skills is a copy of the skills; @repo runs from the repository root, not from the copy (--changed selects it when the diff touches the browser scripts or check-design.sh)"
   fi
 fi
+
+# The companion skill of ui-design-system's paired check: another plugin, so not in a --skills copy.
+export AGENT_CONTRACTS="${AGENT_CONTRACTS:-$repo/plugins/context/skills/agent-contracts}"
 
 logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
 trap 'rm -rf "$logs"' EXIT
@@ -189,7 +201,9 @@ i=1
 while [ "$i" -le "$n" ]; do
   IFS='|' read -r rc secs skill dir cmd <"$logs/$i.rc"
   where=$skill; [ "$dir" = . ] || where="$skill/$dir"
-  if [ "$rc" = 0 ]; then
+  if [ "$rc" = 0 ] && grep -q '^skip: ' "$logs/$i.log"; then
+    echo "skip $where: $cmd (${secs}s): $(sed -n 's/^skip: //p' "$logs/$i.log" | head -n 1)"
+  elif [ "$rc" = 0 ]; then
     echo "ok   $where: $cmd (${secs}s)"
   else
     echo "FAIL $where: $cmd (exit $rc, ${secs}s)"

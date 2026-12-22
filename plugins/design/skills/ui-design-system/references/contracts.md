@@ -38,7 +38,7 @@ node "$cli" resolve "$bundle" "fix selection"
 node scripts/exercise-contracts.mjs "$AC"
 ```
 
-Expect `repair-selection` under workflows → form, a proposed simulation, and three children. The paired check also proves that an attempted plan stops as `non-action`, an unknown label remains unknown and a changed sheet record fails verification. For a real system use its own labels and paths. Only publish the separately reviewed, audience-appropriate fields.
+Expect `repair-selection` under workflows → form, a proposed simulation, and three children. The paired check also proves that an attempted plan stops as `non-action`, an unknown label remains unknown and a changed sheet record fails verification. For a real system use its own labels and paths. `node scripts/check-packages.mjs pair "$AC"` runs the paired check in a disposable copy with its packages installed, and again with a changed record that must fail. Only publish the separately reviewed, audience-appropriate fields.
 
 ## Author and publish
 

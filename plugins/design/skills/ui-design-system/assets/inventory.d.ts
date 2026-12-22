@@ -4,7 +4,8 @@ export interface Inventory {
   project: string;
   revision: string;
   components: Component[];
-  /** Omit if discovery was not performed. Empty means discovery found zero. */
+  /** Omit if discovery was not performed. Empty means discovery found zero.
+   * Write each name as found: one in another case or with spaces is reported as a difference. */
   discovered?: string[];
 }
 
