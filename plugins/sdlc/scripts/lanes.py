@@ -783,14 +783,16 @@ def pr_target(cwd, into):
 
 def target_repos(cwd, into):
     """The owner/name pairs, lower case, of the repository the ref into lives in, read from the remote URLs: its own remote
-    for a remote-tracking ref, the tracked remote for a local branch, else every remote (T-1281)."""
+    for a remote-tracking ref, the tracked remote for a local branch, else the one repository every remote names; when they name
+    several, none, since a merge in a fork proves nothing here (T-1281)."""
     remotes = (out(cwd, 'remote') or '').split()
     b = short_branch(into)
     rem = b.split('/')[2] if b.startswith('refs/remotes/') else out(cwd, 'config', '--get', f'branch.{b}.remote')
     use = [rem] if rem in remotes else remotes  # TARGET-REMOTE
     urls = [out(cwd, 'remote', 'get-url', r) or '' for r in use]
     hits = [re.search(r'(?:^\w[\w+.-]*://[^/]+/|^[^/:]+:)(?:.*/)?([^/]+/[^/]+?)(?:\.git)?/?$', u) for u in urls]
-    return sorted({m.group(1).lower() for m in hits if m})
+    names = sorted({m.group(1).lower() for m in hits if m})
+    return names if rem in remotes or len(names) < 2 else []  # TARGET-ONE
 
 
 def pr_gap(cwd, branch, tip, into):
@@ -806,7 +808,7 @@ def pr_gap(cwd, branch, tip, into):
     repos, target = target_repos(cwd, into), pr_target(cwd, into)
     here = [x for x in pulls if name(x[1]).lower() in repos]  # PR-REPO
     if not here:
-        return f'its merged pull request is in {name(pulls[0][1])}, not in this repository ({", ".join(repos) or "no remote names one"})'
+        return f'its merged pull request is in {name(pulls[0][1])}, not in this repository ({", ".join(repos) or "no one repository is known: set the upstream of the target"})'
     aimed = [x for x in here if x[1].get('ref') == target]  # PR-TARGET
     if not aimed:
         return f'its merged pull request went into {here[0][1].get("ref")}, not {target}'
@@ -6756,6 +6758,9 @@ def case_retire_proof(script, base):
             kept(n, 'close', (o3,))
             if rc3 != 1:
                 fails.append(f'proof close {n}: want exit 1, got {rc3}: {o3}')
+    t.g('config', '--unset', 'branch.main.remote')  # main tracks nothing and hub and fork differ
+    want['other-repo'] = 'its merged pull request is in acme/other, not in this repository (no one repository is known'
+    kept('other-repo', 'untracked close', (t.lanes('close', ls['other-repo'][0], env=env)[1],))
     if rc or (t.g('for-each-ref', 'refs/remotes'), t.g('ls-remote', 'origin')) != remote:
         fails.append(f'proof: want exit 0 and every remote ref unchanged, got {rc}: {o2}')
     return fails
@@ -6784,6 +6789,7 @@ def case_retire_target(script, base):
         for n in names[3:]:
             env = pull(t, base, ls[n][2], 'closed', tip[n], f'to-{n}')
         mod = load_script(script)
+        started = []
         real_copy, real_carry, real_git = mod.copy_sdlc, mod.carry_lane_records, mod.git
         old, new = t.g('rev-parse', 'main'), t.g('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'other work')
 
@@ -6795,10 +6801,11 @@ def case_retire_target(script, base):
                 t.commit('typed during the retirement', cwd=path)
             return real_copy(path, dest)
 
-        def carry(ctx, d):
+        def carry(ctx, d, *a):
+            started.append(d['path'])
             if samepath(d['path'], tree['late']):
                 t.g('update-ref', 'refs/heads/to-late', old)
-            return real_carry(ctx, d)
+            return real_carry(ctx, d, *a)
 
         def git_(cwd, *a, **kw):
             r = real_git(cwd, *a, **kw)
@@ -6823,7 +6830,7 @@ def case_retire_target(script, base):
         if tree['branch'].exists() or not t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls["branch"][2]}') \
                 or 'to-branch no longer holds' not in said:
             fails.append(f'target {how} branch: want the tree gone and the branch kept once its target moved: {said}')
-        if (t.top / key / 'verifier-L2.md').exists():
+        if (t.top / key / 'verifier-L2.md').exists() or any(samepath(x, tree['early']) for x in started):  # T-1283 undoes a carry; this one must not start
             fails.append(f'target {how}: a stopped retirement carried a record: {said}')
         if [r for r in t.archive_refs() if not r.endswith(ls['branch'][2])]:
             fails.append(f'target {how}: a stopped retirement left an archive ref: {t.archive_refs()}')
@@ -7358,6 +7365,8 @@ MUTANTS = (
      'proof sweep stale-head', 'without the exact-head test a commit made after the merge goes with its lane (T-1281)'),
     ('PR-REPO', 'here = [x for x in pulls if name(x[1]).lower() in repos]' + '  # PR-REPO', 'here = pulls  # PR-REPO', case_retire_proof,
      'proof sweep other-repo', 'without the repository test a pull request of another repository proves a landing (T-1281)'),
+    ('TARGET-ONE', 'return names if rem in remotes or len(names) < 2 else []' + '  # TARGET-ONE', 'return names  # TARGET-ONE', case_retire_proof,
+     'proof untracked close other-repo', 'with several repositories and no upstream a merge in a fork proves a landing (T-1281)'),
     ('TARGET-REMOTE', 'use = [rem] if rem in remotes else remotes' + '  # TARGET-REMOTE', 'use = remotes  # TARGET-REMOTE', case_retire_proof,
      'proof sweep other-repo', 'with any remote as the target a merge in a fork proves a landing (T-1281)'),
     ('LIST-PROOF', 'if how in PROOF:' + '  # LIST-PROOF', "if how in (*PROOF, 'content'):  # LIST-PROOF", case_retire_proof,
