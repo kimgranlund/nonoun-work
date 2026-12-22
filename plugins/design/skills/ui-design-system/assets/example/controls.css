@@ -4,3 +4,12 @@ button { display: block; margin-block-start: var(--semantic-space-control-inset)
 button:disabled { opacity: .55; }
 button:focus-visible { outline: medium solid var(--semantic-color-text-primary); outline-offset: .2em; }
 @media (hover: hover) { button:enabled:hover { text-decoration: underline; } }
+fieldset { margin-block-start: var(--semantic-space-control-inset); border: thin solid currentColor; }
+fieldset label { display: block; }
+[hidden] { display: none; }
+[data-variant="compact"] button { padding-block: calc(var(--semantic-space-control-inset) / 3); }
+/* The fixture has no dark tokens, so its dark theme swaps the two neutral roles. */
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="dark"] body { color: var(--semantic-color-surface-canvas); background: var(--semantic-color-text-primary); }
+[data-theme="dark"] a { color: inherit; }
+[data-theme="dark"] button:focus-visible { outline-color: var(--semantic-color-surface-canvas); }

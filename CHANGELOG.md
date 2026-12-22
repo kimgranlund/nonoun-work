@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Design `ui-design-system`: find a control in the generated guide by name, ID, alias or the words the product shows, with its host or parent beside it, and link to one exact state of the bundled example. Shared visible labels go in the new `labels` field; aliases stay unique and agent lookup is unchanged. `scripts/guide-probe.mjs` checks both in a browser (T-1266, #628, #625, #624).
+
 ### Fixed
 
 - Context `context-system`: the link check no longer reports false stale paths after an installer adds agents to a repository. `check_links.py` leaves out files Git ignores, in every rule, `--routes` and `--fragments`, and its last line says how many. A hand-written agent beside them and a tracked generated file are still checked; outside Git nothing changes (T-1265, #627).

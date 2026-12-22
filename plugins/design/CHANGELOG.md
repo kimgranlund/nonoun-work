@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+### Added
+
+- `ui-design-system`: find a control in the generated guide by name, ID, alias or the words the product shows, with its host or parent beside it, and link to one exact state of the bundled example. Shared visible labels go in the new `labels` field; aliases stay unique and agent lookup is unchanged. `scripts/guide-probe.mjs` checks both in a browser (T-1266, #628, #625, #624).
+
 ## [0.20.0] - 2026-12-21
 
 ### Added
