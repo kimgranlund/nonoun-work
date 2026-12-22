@@ -3,14 +3,12 @@ id: T-1253
 issue: 593
 title: "fill-worksheet: Prevent duplicate autocomplete text, keep index titles readable and fix WebKit labels"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1253-t1253
-worktree: ../nonoun-work.worktrees/T-1253-t1253
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -109,3 +107,19 @@ Correct the interaction between the floated legend and the painted panel. Prefer
 ## Constraints
 
 Keep the worksheet JSON contract unchanged. Use synthetic data, the local clipboard stub and local checks only. No external account, paid call, CI run, tag or release is required.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 68b8c9abdbdd
+- Changed: see commits
+- Commits: fedad61 T-1253: record lane T-1253-t1253
+- Check: 1 labels and badges inside the panel, accessible group name: pass
+- Check: 2 multiline autocomplete for CRLF, LF and lone CR: pass
+- Check: 3 resize keeps the open title whole, Escape stays closed: pass
+- Check: 4 lone CR Edit and Add it export LF, approval keeps CR: pass
+- Check: 5 right-column fixture keeps the tip inside the viewport: pass
+- Check: 6 unbroken label wraps inside tip and viewport: pass
+- Check: 7 browser suite, reconciliation tests, whitespace check, changelog: pass
+- Follow-up: note: plugins/design/skills/fill-worksheet/assets/worksheet.js:503 an... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/scripts/check.mjs:30 the... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/scripts/check.mjs an extra... -> notes.md

@@ -3,14 +3,12 @@ id: T-1256
 issue: 607
 title: "brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
-branch: lane/T-1256-t1256
-worktree: ../nonoun-work.worktrees/T-1256-t1256
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -31,3 +29,17 @@ PR #606 is open and changes `skills/check-brand-council/`, `skills/council-rules
 
 ## Constraints
 Local checks only: a live Codex install is reported UNVERIFIED with the reason. brand-design and rsi never reference each other.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: ad81e004aa4c
+- Changed: see commits
+- Commits: 51a3d46 T-1256: record lane T-1256-t1256
+- Check: 1 Two projects and a linked worktree, server from a copied plugin folder, right marker or a refusal...: pass
+- Check: 2 No supported way to learn the project is said, the setup and file fallback are documented, unconf...: pass
+- Check: 3 Explicit override still wins, an outside override is said when the project is known, private laye...: pass
+- Check: 4 Each new behaviour has a selftest case that fails on present code, and the two reference files de...: pass
+- Check: 5 brand-design selftests, check-packaging, `git diff --check`, CHANGELOG Unreleased: pass
+- Follow-up: decide: plugins/brand-design/scripts/brand_corpus_mcp.py:399 a stamped... -> notes.md
+- Follow-up: note: plugins/brand-design/scripts/brand_corpus_mcp.py:94 "outside" is... -> notes.md
+- Follow-up: note: UNVERIFIED, a live Codex session: that a project .codex/config.toml... -> notes.md

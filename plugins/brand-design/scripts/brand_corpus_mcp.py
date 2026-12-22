@@ -7,7 +7,8 @@ directory, not a 1:1 filesystem wrapper. The corpus is found from the project th
 CLAUDE_PROJECT_DIR (else the working directory) to the first `00-meta` corpus manifest, also under a `brand/`
 subfolder (`_resolve_corpus`). BRAND_CORPUS_DIR (alias BRAND_CORPUS_ROOT, or the plugin's optional `corpus_dir`
 userConfig) overrides discovery. With no corpus found, the tools return a clear "not configured" message
-rather than failing.
+rather than failing. Codex starts the plugin's server in the plugin's own folder, which says nothing about the
+open project: discovery does not run from there, and the message gives the setup step (`_start_dir`).
 
 Protocol: JSON-RPC 2.0 over newline-delimited stdin/stdout (initialize / tools/list / tools/call / ping).
 Stdlib only (Python 3.8+). Read-only: no tool writes, deletes, or executes anything. Tool-level
@@ -48,17 +49,37 @@ def _override(env):
     return ""
 
 
-def _resolve_corpus(env=None, cwd=None):
-    """Return (corpus_root, start_dir). An override wins; otherwise walk up from CLAUDE_PROJECT_DIR (else
-    `cwd`, else the process working directory) to the filesystem root and take the first directory holding a
-    manifest in MANIFESTS. corpus_root is "" when nothing is found."""
+def _under(path, root):
+    path, root = os.path.realpath(path), os.path.realpath(root)
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def _start_dir(env=None, cwd=None, script=None):
+    """The directory that stands for the open project: CLAUDE_PROJECT_DIR, else `cwd`, else the process working
+    directory. "" when the project is unknown: Codex starts the installed plugin's server inside the plugin folder
+    (the one holding `.codex-mcp.json`), so that working directory is the plugin cache, not a project."""
+    env = os.environ if env is None else env
+    start = (env.get("CLAUDE_PROJECT_DIR") or "").strip()
+    if start and not PLACEHOLDER.search(start):
+        return start
+    start = cwd or os.getcwd()
+    plugin = os.path.dirname(os.path.dirname(os.path.realpath(script or __file__)))
+    if os.path.isfile(os.path.join(plugin, ".codex-mcp.json")) and _under(start, plugin):
+        return ""
+    return start
+
+
+def _resolve_corpus(env=None, cwd=None, script=None):
+    """Return (corpus_root, start_dir). An override wins; otherwise walk up from `_start_dir` to the filesystem
+    root and take the first directory holding a manifest in MANIFESTS. corpus_root is "" when nothing is found,
+    and start_dir is "" too when the open project is unknown."""
     env = os.environ if env is None else env
     explicit = _override(env)
     if explicit:
         return (explicit, "")
-    start = (env.get("CLAUDE_PROJECT_DIR") or "").strip()
-    if not start or PLACEHOLDER.search(start):
-        start = cwd or os.getcwd()
+    start = _start_dir(env, cwd, script)
+    if not start:
+        return ("", "")
     d = os.path.abspath(start)
     while True:
         for rel in MANIFESTS:
@@ -70,7 +91,31 @@ def _resolve_corpus(env=None, cwd=None):
         d = parent
 
 
+def _binding_note(env=None, cwd=None, script=None):
+    """What an answer from an override must add: the corpus lies outside the open project (the nearest folder with a
+    `.git`, else the start directory), or the project is unknown so nobody checked. "" when there is nothing to say."""
+    env = os.environ if env is None else env
+    explicit = _override(env)
+    if not explicit:
+        return ""
+    start = _start_dir(env, cwd, script)
+    if not start:
+        return (f"Binding: this answer comes from the BRAND_CORPUS_DIR override, {explicit}. This server cannot tell which "
+                "project is open, so check that this corpus belongs to it.")
+    project = d = os.path.abspath(start)
+    while os.path.dirname(d) != d:
+        if os.path.exists(os.path.join(d, ".git")):  # a folder, or a file in a linked worktree
+            project = d
+            break
+        d = os.path.dirname(d)
+    if _under(explicit, project):
+        return ""
+    return (f"Binding: this answer comes from the BRAND_CORPUS_DIR override, {explicit}, which is outside the open project "
+            f"{project}.")
+
+
 CORPUS, SEARCHED_FROM = _resolve_corpus()
+NOTE = _binding_note()
 
 # The private layers (maintainer decision 2026-12-03): matched on NAMES only, never by opening a file.
 FLAT_DOC = re.compile(r"^(\d\d-[a-z][a-z0-9-]*)--(.+)\.md$")
@@ -114,6 +159,17 @@ def _no_corpus():
     if CORPUS:
         return (f"brand-corpus is not configured: the override corpus directory {CORPUS} does not exist. "
                 "Fix BRAND_CORPUS_DIR (the plugin's `corpus_dir` option) or unset it to discover the corpus from the project.")
+    if not SEARCHED_FROM:
+        return ("brand-corpus is not configured: BRAND_CORPUS_DIR is not set, and this server does not know which project is "
+                "open. The host started it in the plugin's own folder, and Codex documents no way for a plugin's server to "
+                "learn the open project. This is not an empty brand: no project was searched.\n"
+                "Setup, once per project: add these lines to `.codex/config.toml` in the project root, trust the project in "
+                "Codex, and start a new session there. Leave out `cwd`, so the server starts in the open project:\n"
+                "[mcp_servers.brand-corpus]\ncommand = \"python3\"\n"
+                f"args = [{json.dumps(os.path.realpath(__file__), ensure_ascii=False)}]\n"
+                "For one session instead, start Codex with BRAND_CORPUS_DIR set to the absolute path of this project's corpus.\n"
+                "Until then, read the open project's files directly: the corpus is the folder that holds "
+                "`00-meta/corpus.json` or `00-meta--corpus.json`, often `brand/`.")
     return (f"brand-corpus is not configured: no corpus manifest found walking up from {SEARCHED_FROM or '(unknown)'} "
             f"(looked for {', '.join(MANIFESTS)} in each directory). "
             "Add a corpus with a 00-meta manifest to the project, or set BRAND_CORPUS_DIR "
@@ -340,7 +396,8 @@ def main():
         elif method == "tools/call":
             params = msg.get("params", {}) or {}
             text, is_error = call(params.get("name", ""), params.get("arguments", {}) or {})
-            _result(mid, {"content": [{"type": "text", "text": text}], "isError": is_error})
+            texts = [text] + ([NOTE] if NOTE and os.path.isdir(CORPUS) else [])
+            _result(mid, {"content": [{"type": "text", "text": t} for t in texts], "isError": is_error})
         elif mid is not None:
             _error(mid, -32601, f"method not found: {method}")
     return 0
@@ -553,6 +610,58 @@ def selftest():
         txt, err = call("list_brand_documents", {})
         check(CORPUS == "" and err and "not configured" in txt and nowhere in txt and "BRAND_CORPUS_DIR" in txt,
               f"nothing found: expected the not-configured message naming the search start, got {txt!r}")
+
+        # T-1256: Codex starts the installed plugin's server in the plugin folder. Real processes, public markers.
+        import subprocess
+        def project(rel, marker):
+            mk(f"{rel}/brand/00-meta/corpus.json")
+            for name, text in (("01-foundation/position.md", marker), ("private/a.md", "PRIVTOK " + marker)):
+                full = os.path.join(tmp, rel, "brand", name)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                open(full, "w", encoding="utf-8").write(f"# P\nMARK {text}\n")
+            return os.path.join(os.path.realpath(tmp), rel)
+        one, two, tree, above = (project(rel, marker) for rel, marker in (
+            ("one", "ONE"), ("two", "TWO"), ("one/wt/tree", "TREE"), ("above", "ABOVE")))
+        os.makedirs(os.path.join(one, ".git"))
+        os.makedirs(os.path.join(one, "src"))
+        open(os.path.join(tree, ".git"), "w", encoding="utf-8").write("gitdir: elsewhere\n")  # a linked worktree, inside project one
+        plugin = os.path.join(above, "cache", "brand-design")  # an unrelated corpus lies above the plugin cache
+        os.makedirs(os.path.join(plugin, "scripts"))
+        server = os.path.join(plugin, "scripts", "brand_corpus_mcp.py")
+        shutil.copy(os.path.abspath(__file__), server)
+        def ask(cwd, **env):
+            req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                   "params": {"name": "search_brand", "arguments": {"query": "MARK"}}}
+            env = dict({k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}, PYTHONIOENCODING="utf-8", **env)
+            r = subprocess.run([sys.executable, server], cwd=cwd, env=env, input=json.dumps(req) + "\n",
+                               capture_output=True, encoding="utf-8", timeout=60)
+            res = json.loads(r.stdout)["result"]
+            return ("\n".join(c["text"] for c in res["content"]), res["isError"])
+        # negative control: without the marker file the plugin folder is an ordinary start, and the walk leaves it
+        txt, err = ask(plugin)
+        check(not err and "MARK ABOVE" in txt, f"control: an ordinary folder no longer walks up: {txt!r}")
+        open(os.path.join(plugin, ".codex-mcp.json"), "w", encoding="utf-8").write("{}\n")
+        for cwd in (plugin, os.path.join(plugin, "scripts")):
+            txt, err = ask(cwd)
+            check(err and "MARK" not in txt and all(w in txt for w in (
+                "BRAND_CORPUS_DIR is not set", "not an empty brand", ".codex/config.toml", json.dumps(server, ensure_ascii=False),
+                "Codex documents no way", "read the open project's files directly")), f"codex: unknown project not refused: {txt!r}")
+        for root, marker in ((one, "ONE"), (two, "TWO"), (tree, "TREE")):
+            corpus_dir = os.path.join(root, "brand")
+            for how, (txt, err) in (("project-scoped entry", ask(root)), ("CLAUDE_PROJECT_DIR", ask(plugin, CLAUDE_PROJECT_DIR=root)),
+                                    ("override inside", ask(root, BRAND_CORPUS_DIR=corpus_dir))):
+                check(not err and f"MARK {marker}" in txt and txt.count("MARK ") == 1 and "Binding:" not in txt,
+                      f"{how}: wrong answer for {marker}: {txt!r}")
+            txt, err = ask(plugin, BRAND_CORPUS_DIR=corpus_dir)
+            check(not err and f"MARK {marker}" in txt and "PRIVTOK" not in txt and "cannot tell which project is open" in txt,
+                  f"codex: override for {marker} not served, or the unknown project not said: {txt!r}")
+        txt, err = ask(os.path.join(one, "src"), BRAND_CORPUS_DIR=os.path.join(one, "brand"))
+        check(not err and "Binding:" not in txt, f"override: a nested working directory was called outside: {txt!r}")
+        for root in (two, tree):
+            for txt, err in (ask(root, BRAND_CORPUS_DIR=os.path.join(one, "brand")),
+                             ask(plugin, CLAUDE_PROJECT_DIR=root, BRAND_CORPUS_DIR=os.path.join(one, "brand"))):
+                check(not err and "MARK ONE" in txt and f"outside the open project {root}" in txt,
+                      f"override outside {root} not served, or the mismatch not said: {txt!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

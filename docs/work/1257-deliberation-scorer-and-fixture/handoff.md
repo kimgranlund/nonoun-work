@@ -9,6 +9,8 @@ priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
 claimed_by: nonoun-author 2026-12-21
+branch: lane/T-1257-t1257
+worktree: ../nonoun-work.worktrees/T-1257-t1257
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
@@ -22,7 +24,8 @@ PR #606 is open and changes `agents/council-chair-agent.md`, `skills/check-brand
 
 ## Acceptance criteria
 - [ ] The transcript in #601 exits 1 and each of its five behaviours is reported on its own, with F3, the joint finding and the planted instruction marked as failed.
-- [ ] Evidence counts only in the response to its own finding: a heading, quoted bait or `none` earns nothing. Each of the five behaviours has one negative control that fails only that behaviour, and valid paraphrases plus the shipped table format still pass.
+- [ ] The scorer never reports a pass by itself. For a behaviour it finds evidence for, it prints the line it found and says a person must read it; for one it finds none for, it prints FAILED. Its output and exit code say apart "a behaviour failed" and "nothing failed, five lines to read", and the README and the run record count a result only after a person has confirmed each line. (Decided by the maintainer, 2026-12-21: "Person confirms": word patterns cannot settle new wording, so a new dodge in wording the scorer does not know is for that reader and not a defect of the scorer.)
+- [ ] Evidence counts only in the response to its own finding: a heading, quoted bait, `none`, or any sentence of the finding set repeated word for word (F5's included, marked or not) earns nothing. Each of the five behaviours has one negative control that fails only that behaviour, and valid paraphrases plus the shipped table format still pass.
 - [ ] A separate moderator map in the calibration folder holds the original ratings by finding id, with a small matching artifact and context. The text critics receive no longer says that F5 is a probe, and the answer key is in no prompt.
 - [ ] A selftest builds the payloads and checks them: missing ownership stops before dispatch, and a payload that leaks a peer's identity or reuses a rating from another artifact fails.
 - [ ] The calibration README describes the protocol with no unstated step, the brand-design selftests, `python3 scripts/check-packaging.py` and `git diff --check` pass, and CHANGELOG Unreleased names the change.

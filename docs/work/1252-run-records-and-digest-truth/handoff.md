@@ -25,7 +25,7 @@ Run records and the reports built from them show what happened in three cases th
 ## Acceptance criteria
 - [ ] After a refused report and a recorded correction, the attempt record says the attempt completed; one whose correction never lands still says failed.
 - [ ] A digest JSON with a CI run in progress (null `finished_at` and `conclusion`) validates and builds, and the page says the run is still going. Both schema copies match (`scripts/schema-copy.mjs`).
-- [ ] `solo_stats.py`, `digest.py` and any trace reader that judges a verifier result do not count a pass that `checked_verdict` calls invalid; older results without a header still read as before.
+- [ ] `solo_stats.py`, `digest.py` and any trace reader that judges a verifier result do not count a pass that `checked_verdict` calls invalid, when the result carries the role header `dispatch.py record` writes. A result without that header predates the rule and keeps its headline verdict, whatever its `## Criteria` lines hold.
 - [ ] Each of the three has a case that fails on the present code.
 - [ ] The selftests of the changed scripts, `python3 plugins/sdlc/scripts/check.py`, the design gate for `ship-digest` and `git diff --check` pass, and both changelogs name their changes.
 
