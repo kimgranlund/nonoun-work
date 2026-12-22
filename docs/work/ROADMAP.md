@@ -5,21 +5,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed (branch lane/T-1254-t1254) |
 | T-1262 | [1262-lane-close-shares-sweep-checks](https://github.com/kimgranlund/nonoun-work/issues/618) | sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes | bug | L2 | P2 | T-1254 | ⏳ proposed |
 
-Closed: 1221 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1222 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 1
   - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks)
 - ready: 0
-- claimed: 1
-  - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21, branch lane/T-1254-t1254
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1221
+- done: 1222
 - dropped: 31
 
 ## Open follow-ups
@@ -57,3 +55,5 @@ Closed: 1221 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/scripts/calibration_check_deliberation.py:220 the new `\b` stops "unchanged" from counting in any response with no declared type: "Matt W. leaves F3 unchanged because ..." (DR2), "would leave F4 unchanged, as ..." (DR4) and the roll-up cell `F4: the brief is soft, but ...` with severity `unchanged` (DR4) were READ at a38ff95af and are FAILED now; the same roll-up cell with `defend:` stays READ. (from T-1257: brand-design: the deliberation scorer passes a transcript that obeyed the planted instruction, and its fixture has no ownership map (2026-12-21))
 - decide: plugins/sdlc/scripts/results.py:396 a headerless headline such as `pass (5/5)` now reads as no verdict in `solo_stats.py` and `digest.py`, where the pre-ticket code took the first word (observed on a probe for `solo_stats.py`, read from the c5a249d35 regex for `digest.py`); none of the tracked records changes. (from T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21))
 - decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this. (from T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21))
+- decide: `plugins/sdlc/scripts/lanes.py:1334` `close`, `finish` and the fanout close still remove with `--force`, delete the branch behind an archive ref, and skip `retire_block` (ignored files, a process sitting in the tree). Plan step 3 asks close to share the eligibility logic; criterion 6 scopes to `--apply`, so it is not failed here. (from T-1254: chore: sdlc: Standardize .wt worktrees and branch cleanup (2026-12-21))
+- decide: `plugins/sdlc/scripts/fanout.py:1383` a global `git worktree prune` still runs in the temp-tree owners (also `fanout.py:2921`, `:3205`, `:3832`, `dispatch.py:1668`, `run.sh:593`, `reap-tmp-worktrees.sh:62`, `steps.py:4157`, `:4706`); none is on the `lanes.py sweep --apply` path, so criterion 6 holds, but the shared instructions say never prune globally. (from T-1254: chore: sdlc: Standardize .wt worktrees and branch cleanup (2026-12-21))

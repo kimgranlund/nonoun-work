@@ -1798,3 +1798,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/brand-design/skills/check-brand-council/references/codex.md` states the limit that a process which left the group and lost its parent is not found.
 - note: `plugins/sdlc/scripts/check.sh` runs no job for this diff under `--changed`, so that clause of #8 proves nothing here.
 - note: a live Chair and critics under the new flags are unverified (needs a paid model call).
+
+## T-1254: chore: sdlc: Standardize .wt worktrees and branch cleanup (2026-12-21)
+
+- decide: `plugins/sdlc/scripts/lanes.py:1334` `close`, `finish` and the fanout close still remove with `--force`, delete the branch behind an archive ref, and skip `retire_block` (ignored files, a process sitting in the tree). Plan step 3 asks close to share the eligibility logic; criterion 6 scopes to `--apply`, so it is not failed here.
+- note: `plugins/sdlc/scripts/lanes.py:1318` `do_close` carries the lane records and copies the `.sdlc` archive before the last `retire_block`, so a lane that last check keeps has already had its records copied to the primary checkout.
+- note: `plugins/sdlc/scripts/check.sh:64` the criteria name the unsharded `lanes.py selftest`, which took 12 min 01 s here and outran the 600 s foreground cap (the harness detached it at 590 s and it finished, exit 0); `--shard 1/2` and `2/2` are the forms that fit.
+- note: `plugins/sdlc/references/worktrees.md:5` every copyable command relies on `$SDLC`, and the page gives no command that sets it.
+- note: `plugins/sdlc/scripts/wtroot.py:301` the run-folder sweep that `lanes.py sweep --apply` calls still removes a dead owner's temp trees with `--force` and deletes the folder; read as the temp cleanup criterion 6 leaves with its owner.
+- note: `docs/work/1254-worktree-lifecycle/handoff.md:63` the backticked `lanes.py sweep`, `git worktree remove` and `git worktree move` in criteria 5 to 7 are prose, not commands (run bare they exit 127 or 128, as the builder reports); each criterion names its selftest, which is what was run.
+- decide: `plugins/sdlc/scripts/fanout.py:1383` a global `git worktree prune` still runs in the temp-tree owners (also `fanout.py:2921`, `:3205`, `:3832`, `dispatch.py:1668`, `run.sh:593`, `reap-tmp-worktrees.sh:62`, `steps.py:4157`, `:4706`); none is on the `lanes.py sweep --apply` path, so criterion 6 holds, but the shared instructions say never prune globally.

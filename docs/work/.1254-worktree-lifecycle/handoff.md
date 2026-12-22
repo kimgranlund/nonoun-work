@@ -3,7 +3,7 @@ id: T-1254
 slug: worktree-lifecycle
 title: "chore: sdlc: Standardize .wt worktrees and branch cleanup"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -79,3 +79,23 @@ Separate the two creation paths in onboarding.
 
 Use disposable local repositories and fixture metadata for verification. No live account, CI run, tag push or changes to contributors' existing worktrees are required.
 
+
+## Outcome
+
+2026-12-21 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 2a45da459315
+- Changed: see commits
+- Commits: f43fc51 T-1254: record the lane choice (T-1254); 173625e T-1254: record lane T-1254-t1254
+- Check: 1 Codex onboarding: pass
+- Check: 2 Claude Code onboarding: pass
+- Check: 3 Placement: pass
+- Check: 4 Creation and reuse: pass
+- Check: 5 Cleanup preview: pass
+- Check: 6 Safe apply: pass
+- Check: 7 Compatibility: pass
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:1334 close, finish and the fanout... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:1318 do_close carries the lane... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh:64 the criteria name the unsharded... -> notes.md
+- Follow-up: note: plugins/sdlc/references/worktrees.md:5 every copyable command... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/wtroot.py:301 the run-folder sweep that... -> notes.md
+- Follow-up: note: docs/work/1254-worktree-lifecycle/handoff.md:63 the backticked... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/fanout.py:1383 a global git worktree prune... -> notes.md
