@@ -25,15 +25,47 @@ The [plan](../assets/conformance/plan.json) produces ten targets and seventy unk
 
 ## Probe the actual control
 
-Run the [offline example](../assets/conformance/probe.html) using an existing trusted Playwright installation and matching browsers. Pass its absolute ESM entry path. Use the same exports from [probe.mjs](../scripts/probe.mjs) in the product harness.
+Run the [offline example](../assets/conformance/probe.html) using an existing trusted Playwright installation (1.49 or later) and matching browsers. Pass its absolute ESM entry path. Use the same exports from [probe.mjs](../scripts/probe.mjs) in the product harness.
 
 ```sh
 node scripts/probe.mjs "$PLAYWRIGHT_ENTRY" chromium
 ```
 
+- **Matched controls.** Use `matched` before you call a guide control and a product control the same. See [below](#compare-the-same-control).
 - **Computed bindings.** On a disposable, stable page with transitions disabled, use `binding` with the actual token owner selector, a property, expected computed string, a distinct sentinel, its expected computed result and the effective fallback. It perturbs the property source and restores inline styles. A second existing token may start with exactly the same value. Require that the wrong binding fails. Check theme overrides, inherited aliases, registered defaults, unsupported syntax and fallback branches separately. For example, prove which radius drives a smooth corner and separately test its circular fallback.
 - **State.** Use `distinctAtRest` on a stable locator. Supply a real activation and a function that moves the pointer away, blurs and waits for settling. Keep other content fixed. Check semantic value and compare the visible region in both states. For sliders also assert the thumb position at both endpoints and midpoint. Measure focus, disabled behaviour, and contrast independently. A pixel change can be incidental. Keep both images for human review. Verify forced colours on a native host before claiming platform support.
-- **Type and geometry.** Use `compareType` on corresponding text locators and `measure` on the actual control. Compare font family after loading, size, weight, tracking, line height, padding, corner shape, bounds and overflow across the guide, app, secondary screens and exports. Scope intentional wordmark and label exceptions. For a shared colour role, check every consumer in each scheme.
+- **Type and geometry.** Use `compareType` and `measure` on the parts that `sameControl` returns. Compare font family after loading, size, weight, tracking, line height, padding, corner shape, bounds and overflow across the guide, app, secondary screens and exports. Scope intentional wordmark and label exceptions. For a shared colour role, check every consumer in each scheme.
 - **Content and motion.** Test the real renderer with supported blocks, literal markup, links, list depths, long code and localised text. Use each limit minus one, the limit and one beyond. Check truncation, escaping, fallback, error recovery and keyboard focus. Test animation trigger, interruption, final state and reduced motion separately from decorative motion.
 
-The sample compares a switch at two widths with and without forced colours. It deliberately substitutes an equal-valued token, a wrong fallback, a tracking mismatch and a lost state cue. It exercises plain-text choices below, at and above a sample limit, then recovers. Keep fixture dimensions and limits local to the example. Run on a disposable copy. Never load a script or executable named by an untrusted release.
+The sample checks a switch and one matched action at two widths with and without forced colours. It deliberately substitutes an equal-valued token, a wrong fallback, a tracking mismatch, a lost state cue, another action of equal height and a changed part padding. It exercises plain-text choices below, at and above a sample limit, then recovers. Keep fixture dimensions and limits local to the example. Run on a disposable copy. Never load a script or executable named by an untrusted release.
+
+## Compare the same control
+
+Two buttons of equal height are not a matching pair. Prove which control and part each side shows, then measure.
+
+Describe each side for `matched(guide, product, properties)`:
+
+- **Same on both sides:** `component`, `part`, `fixture` (the data), `variant`, `state`, `role` and `name`. Take the ids from the component's own manifest.
+- **Own to each side:** `host`, `page`, `context` (`selector`, `role`, `name`), `control` (a selector inside the context), `partSelector` (inside the control; required for every `part`, except the part named `control`, which is the control itself) and `proof`.
+- **`proof`:** a selector for each of `component`, `fixture`, `variant` and `state` that is true in that host's native markup. The fixture's selector may match an ancestor. For a control at rest use `:enabled:not(:hover, :focus-within, :active)`, and add the persistent value, such as `[aria-checked=false]`. A selector that matches anything proves nothing.
+
+The check finds each control by its place, then requires the browser's accessible role and name, one part, every proof and the same viewport, scale, colour scheme, forced colours and motion setting. Only then does it read the part's size and the listed properties. An identity failure names both sides; a difference names the property and both values. Sizes may differ by one layout step (0.02 px), styles not at all. If the two hosts need different names for one action, record that as a finding first. `actionSides` in [probe.mjs](../scripts/probe.mjs) is a worked pair with different native markup.
+
+### Trace one part
+
+1. Run `matched` with the property in question, such as `padding-inline-start` on the label.
+2. Run `binding` on that part in the guide and again in the product, with the same token, its owner in each host and a distinct sentinel. The token that moves the value is the effective one. An equal literal passes step 1 and fails here.
+3. Find the declaration that reads the token in the product's own source, and confirm it is in the built stylesheet. That file is the product consumer.
+4. Record component, part, property, token, owner, value, consumer file and revision. For the sample: `action`, `label`, `padding-inline-start`, `--action-indent`, `html`, `8px`, the `.app-label` rule.
+
+### Say what was measured
+
+| Check | It shows | Write |
+|---|---|---|
+| Shared scale: `sharedScale` on any two controls | One property has one value on both | "Both are 32px high. Whether they are the same control was not checked." |
+| Matched comparison: `matched` | The same control and part, in the same data, state and environment, has the same size and listed properties | "Save draft, part label: size and inline padding match in the guide and the product." |
+| Behaviour: real input on each host | What a key, pointer or command did there | "Space saves the draft in the product. Not tried in the guide." |
+
+Report the three on separate lines. One never stands in for another. Never report a shared scale result as parity. A matched comparison covers its listed properties, one state and one environment, so name them.
+
+If the product cannot run, pass `{ host, unavailable: 'why' }` as its side: `matched` returns `result: 'unverified'`, not a pass. Write "unverified", the reason and what would let it run. Leave its checks `unknown` in the report. A guide-only measurement, a source reading or a simulation of the product does not replace the missing side.

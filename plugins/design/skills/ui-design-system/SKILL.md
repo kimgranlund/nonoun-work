@@ -29,6 +29,7 @@ For every machine-readable deliverable use `context:agent-contracts` (local `age
 | Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
 | TS or JSON, ownership, naming, lookup and publication | [Apply agent-contracts](references/contracts.md) |
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
+| Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
 
 Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
