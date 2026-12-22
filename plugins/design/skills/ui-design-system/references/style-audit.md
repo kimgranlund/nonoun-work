@@ -2,6 +2,8 @@
 
 Start with a question such as “Why is the level thumb square in the guide and round in the app?” Record the host build, component, part, fixture, variant, state, expected property and environment. Use the project's conventions. A layer count, selector prefix, control size or specificity limit from another system is only an example.
 
+Before grading findings, [classify the guidance](principles.md#classify-the-guidance). For the intended boundaries see [CSS architecture](css-architecture.md) and the [selector taxonomy](selector-taxonomy.md).
+
 ## Map the cascade
 
 1. Capture each entry in load order for the app, guide, embedded artifacts, print and standalone exports. Include route chunks, resets, CSS injected at runtime, inline declarations, libraries and shadow boundaries. Compare source imports with the actual built CSS, including order after bundling. Mark inaccessible sheets unknown. Check both cold load and navigation.

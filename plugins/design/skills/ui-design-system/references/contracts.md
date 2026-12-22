@@ -11,9 +11,26 @@ For any agent-facing manifest, registry, taxonomy, ontology, lexicon, capability
 | What can a reader validate? | `references/interfaces.md` | Use the typed inventory, token checks and actual component API. Preserve units, states and host constraints. |
 | Which UI record should an agent load? | `references/catalog.md` | Generate the resource projection below and resolve the smallest relevant record. |
 | Can someone actually perform a command? | `references/runtime.md` | Look up the real operation separately. Require live host facts, validated arguments and applicable authority. A label, enabled example or diagram is insufficient. |
+| Which rule wins here and which consumers depend on it? | `references/styles.md` | Join the selector inventory to context-specific observations. Keep losing candidates and record unresolved bindings. |
 | What changed and what shipped? | `references/delivery.md` | Compare guide, app, generated files, deployed versions and supported hosts. Keep evidence scoped to the release. |
 
 If the companion is absent, generate the guide and its projection locally. Report runtime validation as unverified until the consuming commands pass. Never create a second hand-edited catalogue or load an executable path from the inventory.
+
+## Make style decisions retrievable
+
+Expose the smallest set of typed views the consumer needs. These are suggested views of existing authorities. The bundled component generator does not emit these extra files.
+
+| Question | Possible views | Join by |
+|---|---|---|
+| What can I use? | `tokens.json`, `components.json` | Stable role, component, variant and part IDs |
+| Where may I change it? | `layers.json`, `selectors.json`, `style-ownership.json` | Layer order, selector intent, property owner and public override |
+| What changes with it? | `style-dependencies.json` | Direct and reverse edges for aliases, bindings and consumers |
+| When does it apply? | `states.json`, `contexts.json` | State combination, host, theme, material, density and input |
+| What is required and proven? | `exceptions.json`, `conformance.json` | Adopted rule, scoped exception, assessed revision and evidence |
+
+Keep the [guidance level](principles.md#classify-the-guidance) explicit in policy records. A consumer may suggest a recommended default. A linter may enforce a project policy when the policy authority, scope and effective version match. Keep a project's compliance decision separate from the check result.
+
+For “Why is the slider thumb blue on hover?” resolve the component and part, then the host, variant, state and environment. Follow matched selectors to the winning declaration, token chain and computed colour. Trace the token back to other consumers before recommending an edit. If two materials resolve differently and the material is unknown, return the choices. See the [shared exercise](style-audit.md#shared-regression-exercise) for a repeatable lookup and browser check.
 
 ## Publish the projection
 
