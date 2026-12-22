@@ -3,11 +3,14 @@ id: T-1264
 issue: 620
 title: "make-council: set up and check a project council for Claude Code and Codex"
 type: feature        # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-21
+claimed_by: nonoun-author 2026-12-21
+branch: lane/T-1264-t1264
+worktree: ../nonoun-work.wt/T-1264-t1264
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
