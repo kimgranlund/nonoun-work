@@ -146,6 +146,15 @@ section. A second malformed Chair return leaves phase two
 UNMEASURED. Preserve the blind results and disclose the failure. Apply step 11 and Output in the procedure, including unresolved
 challenges, ownership and causes for changed ratings. The Chair never votes.
 
+The Chair's stderr is kept in the private results directory as `<attempt>.err` (`chair.err` or
+`replacement.err`). When it has text the runner prints one line, such as
+`Chair stderr: 1 line (1 sandbox violation), see chair.err; it does not change the result`.
+It gives the number of non-blank lines, how many are Codex sandbox violations and the file name,
+never the text. On a verified run the report stands. A failed attempt prints the line without
+the last clause, because the text may explain the failure. If the warning recurs, keep the
+sandbox restrictions as they are, reproduce it with a synthetic packet such as the one under
+"Try the input format offline" (a live run uses model calls), and upload no prompts, paths or logs.
+
 ## Try the input format offline
 
 From the plugin root, this example prints a two-seat packet using synthetic reviewers.
