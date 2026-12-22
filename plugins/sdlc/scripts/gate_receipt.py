@@ -2,11 +2,16 @@
 """What a gate receipt covers: the tree, the command and the folder of one `gate_lock.py run --receipt` (T-1269, #633).
 
 Usage: gate_receipt.py covers [--cwd DIR] [--tree TREE-ISH] [--json] -- <cmd...>
+       gate_receipt.py flaky <receipt> --test NAME [--base REF] [--cwd DIR] -- <cmd that runs only that test...>
        gate_receipt.py selftest
 
   covers    exit 0 and print `covered: <receipt>` and `log: <log>` when a green receipt covers the command in DIR
             (default: here) for the working tree (or the tree of --tree); exit 1 and print `run it: <reason>` when none
             does; exit 2 on a usage error. It runs nothing and changes no file.
+  flaky     run the failed test of a red receipt alone, once, through the queue (T-1270, #634). Exit 0: it passed and the
+            receipt now covers its tree and command as `passed with 1 flaky test: <name>`. Exit 1: the receipt stays red
+            (the test failed again, or another failed test has not passed alone). Exit 2 and `refused: <reason>`: nothing
+            was recorded.
 
 Receipts: every `gate_lock.py run --receipt [FILE]` writes `<gate state root>/receipts/<id>.json` and the output beside
 it as `<id>.log`, plus a copy of the JSON at FILE. All worktrees of a repository on this host share the folder; files
@@ -24,11 +29,19 @@ never started binds no tree, so it says nothing. `bash -c '<plain words>'` and t
 step runs its gates through bash -c; anything a shell would interpret must match exactly.
 `gate_receipts: off` in .sdlc/config (the tree's or the main checkout's) turns reuse off.
 
+Flaky tests: the receipt keeps its red outcome and gains `failed_tests` and `alone` ([{test, failure, load_full, load_alone,
+result, run}]); it counts as green only when every failed test passed alone. Refused: over 2 failed tests, a run stopped,
+timed out or cut short as a whole, another tree, a failure that names a file changed since --base, a second try, and a log
+whose failures it cannot count or name (it reads pytest, unittest, node:test, vitest, jest and playwright). The single
+run must pass exactly one test and name it, so use the runner's verbose output. Each flake is kept for 14 days in
+`<gate state root>/flakes.jsonl`; the second one of a test in a repository prints both failures and asks for a ticket.
+It cannot see a script that chains commands behind `npm test`, or a stop-at-first-failure set in a config file.
+
 Limits: ignored files (node_modules, caches), the environment and tool versions are not in the id. A receipt is evidence
 from the side that ran the command and is not protected against a forged file. A release reads none: check.sh and
 `gate_lock.py run` always run the command.
 """
-import argparse, contextlib, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, tempfile, threading, time
+import argparse, concurrent.futures, contextlib, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -201,7 +214,7 @@ def quality(r):
     """Why a receipt that matches the tree and command is not green evidence, or ''."""
     if r.get('outcome') not in ('ok', 'child_failed'):  # STOPPED
         return f"the run was stopped ({r.get('outcome')})"
-    if r['outcome'] != 'ok' or r.get('rc') != 0:  # RED
+    if (r['outcome'] != 'ok' or r.get('rc') != 0) and not flaky(r):  # RED
         return f"the run was red (exit {r.get('rc')})"
     if r.get('tree_after') != r['tree']:  # CHANGED
         return 'the tree changed during the run' if r.get('tree_after') else f"the tree after the run is unknown: {r.get('tree_why')}"
@@ -288,12 +301,272 @@ def cmd_covers(argv):
             return 2
     r, why = covers(cmd, a.cwd, tree)
     if a.json:
-        print(json.dumps({'covered': bool(r), 'reason': why, **{k: r[k] if r else None for k in ('receipt', 'log', 'finished_at')}}))
+        print(json.dumps({'covered': bool(r), 'reason': why, 'note': flaky_note(r or {}), **{k: r[k] if r else None for k in ('receipt', 'log', 'finished_at')}}))
     elif r:
-        print(f"covered: {r['receipt']}\nlog: {r['log']}")
+        print('\n'.join(filter(None, (f"covered: {r['receipt']}", f"log: {r['log']}", flaky_note(r)))))
     else:
         print(f'run it: {why}')
     return 0 if r else 1
+
+
+# ---- one failed test, run alone (T-1270) ---------------------------------------------------------------------
+
+MAX_FAILED = 2
+FLAKE_WINDOW = 14 * 24 * 3600
+BLOCK = 40  # lines of failure text kept per test
+ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+SHELL_LIST = re.compile(r'&&|\|\||[;|&\n]')
+FIRST_ONLY = re.compile(r'(^|\s)(-x|--exitfirst|--maxfail|--failfast|--bail|--max-failures)\b')
+CUT_SHORT = re.compile(r'^!{3,} .* !{3,}$|^Bail out!|Testing stopped early after|Timed out waiting .* for the (entire )?test (run|suite)', re.M)
+# How many tests failed: the first group of each match is a number to add ('' counts one). A failure that is no test (a
+# file that did not load, a test that never ran) is added too, so it is never taken for the test that passed alone.
+FAILED = [re.compile(p, re.M) for p in (
+    r'(?<=[ =])(\d+) (?:failed|errors?)\b(?=.* in [\d.]+s\b)|^(\d+) (?:failed|errors?)\b(?=.* in [\d.]+s\b)',  # pytest
+    r'(?:^FAILED \(|(?<=, ))(?:failures|errors|unexpected successes)=(\d+)(?=.*\)$)',          # unittest
+    r'^(?:#|ℹ) (?:fail|cancelled) (\d+)$',                                                     # node:test
+    r'^\s*Tests:?\s+(\d+) failed\b', r'^\s*Errors\s+(\d+) errors?$', r'\bFailed Suites (\d+)\b',  # vitest, jest
+    r'^\s*● Test suite failed to run()$',                                                      # jest
+    r'^\s+(\d+) (?:failed|interrupted|did not run)$', r'^\s+(\d+) errors? (?:was|were) not a part of any test')]  # playwright
+PASSED = [re.compile(p, re.M) for p in (
+    r'(?:^|(?<=[ =]))(\d+) passed\b(?=.* in [\d.]+s\b)', r'^(?:#|ℹ) pass (\d+)$', r'^\s*Tests:?\s+(?:.*[ |])?(\d+) passed\b',
+    r'^\s+(\d+) passed(?: \(.*\))?$')]
+NAMES = [re.compile(p) for p in (
+    r'(?:FAILED|ERROR) (\S+::.+?)(?: - .*)?', r'(?:FAIL|ERROR): (\w+ \(.+)', r'\s*not ok \d+ - (.+)', r'\s*✖ (.+) \([\d.]+m?s\)',
+    r'\s*FAIL\s+(.+? > .+)', r'\s*● (.+)', r'\s+\d+\) (.+:\d+:\d+ › .+?)[ ─]*')]
+FILE_WORD = re.compile(r'[\w@./+-]*\w\.\w+')
+
+
+class Refused(Exception):
+    pass
+
+
+def total(patterns, text):
+    return sum(int(next((g for g in m.groups() if g), 1)) for p in patterns for m in p.finditer(text))
+
+
+def steady(name):
+    return re.sub(r':\d+:\d+(?= › )', '', name.strip())  # playwright puts the line in the name
+
+
+def failures(text):
+    """{failed test: its longest failure text} from a runner's log."""
+    out, block, before = {}, None, ''
+    for line in text.splitlines():
+        m = next((m for p in NAMES for m in [p.fullmatch(line)] if m), None)
+        if m:
+            block = [before, line] if before.startswith('test at ') else [line]  # node:test prints the file first
+            out.setdefault(steady(m.group(1)), []).append(block)
+        elif line.startswith('test at ') or re.match(r'={20}', line) or any(p.search(line) for p in FAILED):
+            block = None
+        elif block is not None and len(block) < BLOCK:
+            block.append(line)
+        before = line
+    return {n: max(('\n'.join(b).strip() for b in blocks), key=len) for n, blocks in out.items()}
+
+
+def same_file(word, path):
+    word = word[2:] if word.startswith('./') else word
+    return word == path or path.endswith('/' + word) or (word.startswith('/') and word.endswith('/' + path))
+
+
+def leaf(name):
+    """The test's own title: `a.test.ts > suite > adds` is `adds`, `test_x (mod.T)` is `test_x`."""
+    return re.split(r'::| › | > ', re.sub(r'^(\w+) \(.*', r'\1', name))[-1].strip()
+
+
+def flaky(r):
+    """The tests of a red receipt that passed alone, when they are every test that failed; else []."""
+    names = sorted({e['test'] for e in r.get('alone') or [] if e.get('result') == 'passed'})
+    return names if names and len(names) == r.get('failed_tests') else []  # ALL-PASSED
+
+
+def flaky_note(r):
+    """'' for a plain pass, else what every line about the receipt must say."""
+    names = flaky(r)
+    return f"passed with {len(names)} flaky test{'s' * (len(names) > 1)}: {', '.join(names)}" if names else ''
+
+
+def log_text(path):
+    try:
+        return ANSI.sub('', pathlib.Path(path or '').read_text(encoding='utf-8', errors='replace').replace('\r\n', '\n'))
+    except OSError:
+        raise Refused(f'the log is missing ({path})')
+
+
+def check_red(r, top):
+    """(failed count, {test: text}) of a receipt whose failed tests may be run alone; raises Refused with the reason."""
+    cmd = r['command']
+    if r.get('outcome') == 'ok':  # GREEN
+        raise Refused('the receipt is not red')
+    if r.get('outcome') != 'child_failed':  # WHOLE-STOPPED
+        raise Refused(f"the run was stopped as a whole ({r.get('outcome')}): run it again")
+    if r.get('rc') == 124:  # WHOLE-TIMEOUT
+        raise Refused('the run timed out as a whole (exit 124): run it again')
+    if any(re.fullmatch(r'-\w*c', x) for x in cmd) and SHELL_LIST.search(' '.join(cmd)):  # SHELL-LIST
+        raise Refused('the command is a list of shell commands, and those after the failed one may not have run')
+    if FIRST_ONLY.search(' '.join(cmd)):  # FIRST-ONLY
+        raise Refused('the command stops at the first failure, so later tests may not have run')
+    if not r.get('tree') or r.get('tree_after') != r['tree']:  # RED-CHANGED
+        raise Refused('the tree changed during the run or is unknown')
+    tree, why = tree_id(top)
+    if tree != r['tree']:  # OTHER-TREE
+        raise Refused(f"the tree differs from the receipt's: {why or f'{tree[:12]}, not ' + r['tree'][:12]}")
+    text = log_text(r.get('log'))
+    if CUT_SHORT.search(text):  # CUT-SHORT
+        raise Refused('the run was stopped as a whole before its last test: run it again')
+    n = total(FAILED, text)
+    if not n:  # NO-COUNT
+        raise Refused('the log does not say how many tests failed (read: pytest, unittest, node:test, vitest, jest, playwright)')
+    if n > MAX_FAILED:  # TOO-MANY
+        raise Refused(f'{n} tests failed or did not run, over {MAX_FAILED}: that is a real failure or a broken machine')
+    return n, failures(text)
+
+
+def pick(name, found):
+    """The log's own name of the failed test, so the history has one spelling per test."""
+    name = steady(name)
+    hits = [name] if name in found else [f for f in found if name and name in f]
+    if len(hits) != 1:  # ONE-NAME
+        raise Refused(f"{name!r} is {'not one' if not hits else 'more than one'} of the failed tests in the log: {', '.join(found) or 'none named'}")
+    return hits[0]
+
+
+def check_files(top, tree, base, words):
+    """Refuse when the failure, the test's name or its command names a file the change touches, or no file at all."""
+    if not base:  # NO-BASE
+        raise Refused('give --base (or SDLC_BASE_SHA): the commit the change started from')
+    try:
+        touched = git(top, 'diff', '--name-only', '--no-renames', '-z', '--end-of-options', base + '^{tree}', tree).split('\0')[:-1]
+    except subprocess.SubprocessError:
+        raise Refused(f'{base} names no commit')
+    named = set(FILE_WORD.findall(words))
+    mine = sorted(p for p in touched if p in words or any(same_file(w, p) for w in named))
+    if mine:  # TOUCHED
+        raise Refused(f"the change touches {', '.join(mine)}, which this failure names: a test of code the change touches is a real failure, so fix it")
+    files = git(top, 'ls-tree', '-r', '--name-only', '-z', tree).split('\0')[:-1]
+    if not any(same_file(w, p) for p in files for w in named):  # NO-FILE
+        raise Refused('neither the failure nor the command names the file of the test, so nobody can tell whether the change touches it')
+
+
+def amend(store, copy, change):
+    """Rewrite a stored receipt under the queue's lock, and the copy the caller named."""
+    import gate_lock
+    with gate_lock.mutex(store.parent.parent):
+        r = json.loads(store.read_text())
+        change(r)
+        for f in {store, copy}:
+            tmp = f.with_name(f.name + '.tmp')
+            tmp.write_text(json.dumps(r, sort_keys=True))
+            os.replace(tmp, f)
+    return r
+
+
+def remember(state, entry):
+    """Add a flake to <state root>/flakes.jsonl; returns the latest one of the same test and repository in the window."""
+    import gate_lock
+    f, old = state / 'flakes.jsonl', []
+    with gate_lock.mutex(state):
+        for line in f.read_text().splitlines() if f.exists() else []:
+            with contextlib.suppress(ValueError, KeyError, TypeError):
+                e = json.loads(line)
+                if entry['at'] - e['at'] <= FLAKE_WINDOW:  # WINDOW
+                    old.append(e)
+        tmp = f.with_name('flakes.tmp')
+        tmp.write_text(''.join(json.dumps(e, sort_keys=True) + '\n' for e in [*old, entry]))
+        os.replace(tmp, f)
+    old = [e for e in old if e.get('repo') == entry['repo']  # SAME-REPO
+           and e.get('test') == entry['test']]  # SAME-TEST
+    return old[-1] if old else None
+
+
+def run_alone(cmd, cwd, name, tree):
+    """(receipt, '') of the one run through the queue, or (None, why the test did not run as asked)."""
+    with tempfile.TemporaryDirectory(prefix='gate-alone-') as td:
+        f = pathlib.Path(td) / 'r.json'
+        subprocess.run([sys.executable, str(HERE / 'gate_lock.py'), 'run', '--receipt', str(f), '--need', 'compute_units=1', '--name', 'one failed test',
+                        '--', *cmd], cwd=cwd)
+        one = json.loads(f.read_text()) if f.exists() else {}
+    if one.get('run_ms') is None or one['outcome'] == 'spawn_failed':  # NOT-STARTED
+        return None, f"the command never started ({one.get('outcome')})"
+    text = log_text(one.get('log'))
+    if VACUOUS_GATE.search(text):  # ALONE-VACUOUS
+        return None, 'the command ran no tests'
+    if one['outcome'] != 'ok':  # ALONE-RED
+        return one, ''
+    n = total(PASSED, text)
+    skipped = re.search(r'^OK(?: \(skipped=(\d+))?', text, re.M)
+    ran = re.search(r'^Ran (\d+) tests? in ', text, re.M)
+    if ran and skipped:
+        n += int(ran.group(1)) - int(skipped.group(1) or 0)
+    if n != 1:  # ALONE-ONE
+        return None, f'the command passed {n} tests, not one'
+    if not any(leaf(name) in ln for ln in text.splitlines() if not ln.startswith('> ')):  # ALONE-NAMED
+        return None, 'the output does not name the test: use the verbose output of the runner'
+    if not one.get('tree') == one.get('tree_after') == tree:  # ALONE-TREE
+        return None, 'the tree changed during the run'
+    return one, ''
+
+
+def cmd_flaky(argv):
+    cut = argv.index('--') if '--' in argv else len(argv)
+    ap = argparse.ArgumentParser(prog='gate_receipt.py flaky', description='Run the one failed test of a red receipt alone, once.')
+    ap.add_argument('receipt', help='the red receipt (covers prints its path)')
+    ap.add_argument('--test', required=True, help="the failed test's name as the log prints it, or a part only it has")
+    ap.add_argument('--base', default=os.environ.get('SDLC_BASE_SHA'), help='the commit the change started from (default: SDLC_BASE_SHA)')
+    ap.add_argument('--cwd', default='.', help='a folder in the worktree the receipt is for (default: here)')
+    a = ap.parse_args(argv[:cut])
+    cmd = argv[cut + 1:]
+    if not cmd:
+        print('gate_receipt.py flaky: no command after --', file=sys.stderr)
+        return 2
+    import gate_lock  # same scripts/ dir: the queue's lock
+    try:
+        try:
+            copy = pathlib.Path(os.path.realpath(a.receipt))
+            store = pathlib.Path(json.loads(copy.read_text())['log']).with_suffix('.json')
+            r = json.loads(store.read_text())  # the stored one: covers reads no copy
+            top = place(a.cwd)[1]
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as e:
+            raise Refused(f'no stored receipt at {a.receipt} for a git work tree here ({type(e).__name__})')
+        count, found = check_red(r, top)
+        name = pick(a.test, found)
+        check_files(top, r['tree'], a.base, ' '.join([name, found[name], *cmd]))
+        if canonical(cmd) == canonical(r['command']):  # WHOLE-SUITE
+            raise Refused('that is the whole command: give the one that runs only this test')
+        entry = {'test': name, 'failure': found[name][:2000], 'load_full': r.get('load'), 'result': 'started', 'at': time.time()}
+
+        def claim(d):
+            if any(e['test'] == name for e in d.get('alone') or []):  # ONCE
+                raise Refused(f'{name} already ran alone once and did not pass, or passed and is recorded: it is not run again')
+            d.update(failed_tests=count, alone=[*(d.get('alone') or []), entry])
+
+        def settle(d):
+            d['alone'] = [e for e in d['alone'] if e['test'] != name] + ([entry] if one else [])  # FREE
+        amend(store, copy, claim)
+        one, why = run_alone(cmd, os.path.join(top, r['folder']), name, r['tree'])
+        if one:
+            entry.update(result='passed' if one['outcome'] == 'ok' else 'failed', load_alone=one.get('load'),
+                         run={k: one.get(k) for k in ('command', 'outcome', 'rc', 'run_ms', 'log')})
+        r = amend(store, copy, settle)
+        if not one:
+            raise Refused(f'{why}; this run does not count, so correct the command')
+    except (Refused, gate_lock.GateError) as e:
+        print(f'refused: {e}')
+        return 2
+    if entry['result'] == 'failed':
+        print(f"still red: {name} failed alone too (exit {one['rc']}), so it is a real failure: {store}")
+        return 1
+    before = remember(store.parent.parent, {'repo': r['repo'], 'receipt': store.stem, **entry})
+    why = quality(r)  # STILL
+    more = f'; {count} tests failed, so run the other one alone too' if not flaky(r) else ''
+    print(f'still red: {name} passed alone, but {why}{more} ({store})' if why else f'covered: {store}\n{flaky_note(r)}')
+    print(f"load: {entry['load_full']} at the full run, {entry['load_alone']} alone\n"
+          'Passing alone does not prove the code right: if the change touches the code this test covers, treat it as a real failure.')
+    if before:
+        print(f"ticket wanted: {name} was flaky twice within 14 days in this repository; put both failures in your report.\n"
+              f"--- {time.strftime('%Y-%m-%d', time.localtime(before['at']))}\n{before['failure']}\n--- now\n{entry['failure']}\n---\n"
+              'Read a flake that shows up as a time limit first as a possible timing bug in the product.')
+    return 1 if why else 0
 
 
 # ---- selftest ------------------------------------------------------------------------------------------------
@@ -536,6 +809,362 @@ def case_reuse(b):
     return [] if (one, two) == ('[False, False]', '[True, True]') else [f'install reuse: {one} then {two}']
 
 
+# ---- cases: one failed test, run alone (T-1270) ----
+
+RUNNER = '''import os, pathlib, sys
+d = pathlib.Path('..', sys.argv[1])
+if (d / 'write').exists(): pathlib.Path('a.txt').write_text('changed')
+print((d / 'out').read_text(), flush=True)
+rc = int((d / 'rc').read_text())
+os.kill(os.getpid(), 9) if rc < 0 else sys.exit(rc)
+'''
+FULL = ('python3', 'runner.py', 'full')
+ONE = ('python3', 'runner.py', 'one')
+FAIL_X = 'FAILED tests/test_a.py::test_x - assert 1 == 2\n'
+FAIL_Y = 'FAILED tests/test_a.py::test_y - Timeout >5.0s\n'
+RED_X = FAIL_X + '=== 1 failed, 8 passed in 9.00s ==='
+RED_XY = FAIL_X + FAIL_Y + '=== 2 failed, 7 passed in 9.00s ==='
+PASS = 'tests/test_a.py::{} PASSED\n=== 1 passed, 3 deselected in 0.01s ==='
+
+
+class Lab:
+    """A Box with a change (src.py, a test file, a path with spaces) over an older test file, and a runner that prints what
+    a case tells it to."""
+
+    def __init__(self, b):
+        self.b = b
+        for d in ('tests', 'odd dir'):
+            (b.top / d).mkdir()
+        b.write('runner.py', RUNNER)
+        b.write('tests/test_a.py', 'old\n')
+        b.commit()
+        for f in ('src.py', 'tests/test_new.py', 'odd dir/test b.py'):
+            b.write(f, 'new\n')
+        b.commit()
+
+    def says(self, which, out, rc, write=False):
+        d = self.b.base / which
+        d.mkdir(exist_ok=True)
+        (d / 'out').write_text(out)
+        (d / 'rc').write_text(str(rc))
+        (d / 'write').unlink() if (d / 'write').exists() else None
+        if write:
+            (d / 'write').touch()
+
+    def red(self, out=RED_X, rc=1, cmd=FULL, write=False):
+        self.says('full', out, rc, write)
+        (self.b.base / 'load').write_text('7\n')
+        self.b.run(*cmd)
+        self.rec, self.cmd = pathlib.Path(self.b.last()['log']).with_suffix('.json'), cmd
+        (self.b.base / 'load').write_text('2\n')
+        return self
+
+    def edit(self, **changes):
+        self.rec.write_text(json.dumps(dict(json.loads(self.rec.read_text()), **changes)))
+        return self
+
+    def alone(self, test='test_x', out=None, rc=0, cmd=ONE, base='HEAD~1', write=False, rec=None, **env):
+        self.says('one', PASS.format(test) if out is None else out, rc, write)
+        r = self.b.sh('gate_receipt.py', 'flaky', str(rec or self.rec), '--test', test, *(['--base', base] if base else []), '--', *cmd, **env)
+        return r.returncode, r.stdout + r.stderr
+
+    def covers(self):
+        return self.b.ask(*self.cmd)
+
+
+def gives(got, rc, *want):
+    return [] if got[0] == rc and all(w in got[1] for w in want) else [f'wanted exit {rc} and {want}, got {got}']
+
+
+def refused(got, want):
+    return gives(got, 2, 'refused: ', want)
+
+
+def case_flaky(b):
+    lab, note = Lab(b).red(), 'passed with 1 flaky test: tests/test_a.py::test_x'
+    copy = b.base / 'copy.json'
+    copy.write_text(lab.rec.read_text())
+    bad = gives(lab.covers(), 1, 'the run was red (exit 1)')
+    bad += gives(lab.alone(rec=copy), 0, 'covered: ', note, 'load: 7.0 at the full run, 2.0 alone', 'treat it as a real failure')
+    r = json.loads(lab.rec.read_text())
+    e = r['alone'][0]
+    got = (r['rc'], e['test'], e['failure'], e['load_full'], e['load_alone'], e['result'], e['run']['rc'], e['run']['command'])
+    want = (1, 'tests/test_a.py::test_x', FAIL_X.strip(), 7.0, 2.0, 'passed', 0, list(ONE))
+    bad += [] if got == want else [f'the receipt holds {got}, wanted {want}']
+    bad += [] if json.loads(copy.read_text()) == r else ['the copy the caller named was not amended']
+    bad += is_covered(lab.covers()) + gives(lab.covers(), 0, '\n' + note)
+    js = b.ask(*FULL, opts=['--json'])
+    return bad + ([] if json.loads(js[1])['note'] == note else [f'--json says {js}'])
+
+
+def case_fails_again(b):
+    lab = Lab(b).red()
+    bad = gives(lab.alone(out='boom', rc=1), 1, 'still red', 'failed alone too') + gives(lab.covers(), 1, 'the run was red')
+    return bad + refused(lab.alone(), 'already ran alone once') + gives(lab.covers(), 1, 'the run was red')
+
+
+def case_two(b):
+    lab = Lab(b).red(RED_XY)
+    bad = gives(lab.alone(), 1, 'still red', '2 tests failed') + gives(lab.covers(), 1, 'the run was red')
+    return bad + gives(lab.alone('test_y'), 0, 'passed with 2 flaky tests: tests/test_a.py::test_x, tests/test_a.py::test_y') + is_covered(lab.covers())
+
+
+def case_old_red(b):
+    lab = Lab(b).red()
+    lab.edit(finished_at=time.time() - 25 * 3600)
+    return gives(lab.alone(), 1, 'still red', 'hours old')
+
+
+def case_three(b):
+    return refused(Lab(b).red(RED_XY.replace('2 failed', '3 failed')).alone(), '3 tests failed or did not run, over 2')
+
+
+def case_green_receipt(b):
+    return refused(Lab(b).red(rc=0).alone(), 'the receipt is not red')
+
+
+def case_whole_stop(b):
+    return refused(Lab(b).red(rc=-9).alone(), 'stopped as a whole (signal)')
+
+
+def case_whole_timeout(b):
+    return refused(Lab(b).red(rc=124).alone(), 'timed out as a whole')
+
+
+def case_shell_list(b):
+    return refused(Lab(b).red(cmd=('bash', '-ec', 'python3 runner.py full; echo later')).alone(), 'a list of shell commands')
+
+
+def case_first_only(b):
+    return refused(Lab(b).red(cmd=(*FULL, '-x')).alone(), 'stops at the first failure')
+
+
+def case_cut_short(b):
+    return refused(Lab(b).red(FAIL_X + '!!!! stopping after 1 failures !!!!\n=== 1 failed in 1.00s ===').alone(), 'before its last test')
+
+
+def case_red_changed(b):
+    lab = Lab(b).red(write=True)
+    b.write('a.txt', 'one\n')
+    return refused(lab.alone(), 'the tree changed during the run or is unknown')
+
+
+def case_red_other_tree(b):
+    lab = Lab(b).red()
+    b.write('a.txt', 'two\n')
+    return refused(lab.alone(), "the tree differs from the receipt's")
+
+
+def case_no_count(b):
+    return refused(Lab(b).red(FAIL_X).alone(), 'does not say how many tests failed')
+
+
+def case_not_failed(b):
+    return refused(Lab(b).red().alone('test_z'), 'is not one of the failed tests')
+
+
+def case_two_names(b):
+    return refused(Lab(b).red(RED_XY).alone('test_a.py'), 'is more than one of the failed tests')
+
+
+def case_no_base(b):
+    return refused(Lab(b).red().alone(base=None), 'give --base')
+
+
+def case_bad_base(b):
+    return refused(Lab(b).red().alone(base='nope'), 'nope names no commit')
+
+
+def case_base_env(b):
+    return gives(Lab(b).red().alone(base=None, SDLC_BASE_SHA='HEAD~1'), 0, 'covered: ')
+
+
+def case_touched(b):
+    lab = Lab(b)
+    bad = refused(lab.red(RED_X.replace('test_a', 'test_new')).alone(), 'the change touches tests/test_new.py')
+    return bad + refused(lab.red(RED_X.replace('assert 1 == 2', '/x/repo/src.py:3: Error')).alone(), 'a test of code the change touches is a real failure')
+
+
+def case_touched_odd(b):
+    return refused(Lab(b).red(RED_X.replace('assert 1 == 2', 'odd dir/test b.py:3')).alone(), 'the change touches odd dir/test b.py')
+
+
+def case_no_file(b):
+    return refused(Lab(b).red(RED_X.replace('tests/test_a.py', 'nowhere')).alone(cmd=('python3', '-m', 'none')), 'names the file of the test')
+
+
+def case_whole_suite(b):
+    return refused(Lab(b).red().alone(cmd=FULL), 'that is the whole command')
+
+
+def again(lab, got, want):
+    """A run that does not count is refused with its reason, leaves the receipt red and may be corrected."""
+    return refused(got, want) + gives(lab.covers(), 1, 'the run was red') + gives(lab.alone(), 0, 'covered: ')
+
+
+def case_no_command(b):
+    lab = Lab(b).red()
+    return again(lab, lab.alone(cmd=('no-such-command',)), 'never started (spawn_failed)')
+
+
+def case_no_grant(b):
+    lab = Lab(b).red()
+    return again(lab, lab.alone(SDLC_GATE_GRANT='gone'), 'never started (bad_context)')
+
+
+def case_alone_vacuous(b):
+    lab = Lab(b).red()
+    return again(lab, lab.alone(out='=== no tests ran in 0.01s ===', rc=5), 'ran no tests')
+
+
+def case_alone_count(b):
+    lab = Lab(b).red()
+    bad = refused(lab.alone(out='test_x\n=== 3 skipped in 0.01s ==='), 'passed 0 tests, not one')
+    return bad + again(lab, lab.alone(out='test_x\n=== 2 passed in 0.01s ==='), 'passed 2 tests, not one')
+
+
+def case_alone_unnamed(b):
+    lab = Lab(b).red()
+    return again(lab, lab.alone(out='> run -t test_x\nother.js\n=== 1 passed in 0.01s ==='), 'does not name the test')
+
+
+def case_alone_tree(b):
+    lab = Lab(b).red()
+    got = refused(lab.alone(write=True), 'the tree changed during the run')
+    b.write('a.txt', 'one\n')
+    return got + gives(lab.covers(), 1, 'the run was red')
+
+
+def case_no_tree(b):
+    lab = Lab(b).red()
+    return refused(lab.edit(tree=None, tree_after=None).alone(), 'the tree changed during the run or is unknown')
+
+
+def case_no_log(b):
+    lab = Lab(b).red()
+    lab.rec.with_suffix('.log').unlink()
+    return refused(lab.alone(), 'the log is missing')
+
+
+def case_not_stored(b):
+    return refused(Lab(b).red().alone(rec=b.base / 'none.json'), 'no stored receipt at')
+
+
+def case_no_queue(b):
+    lab = Lab(b).red()
+    (b.base / 'state' / '.mutex').unlink()
+    (b.base / 'state' / '.mutex').mkdir()
+    return refused(lab.alone(), 'cannot use state root')
+
+
+def case_blank(b):
+    lab = Lab(b).red()
+    return refused(lab.alone(''), "'' is not one of the failed tests") + gives(lab.alone(cmd=()), 2, 'gate_receipt.py flaky: no command after --')
+
+
+def case_unittest(b):
+    lab, out = Lab(b).red(), 'test_x (m.T) ... {}\n\nRan 1 test in 0.000s\n\nOK{}'
+    bad = refused(lab.alone(out=out.format("skipped 'no'", ' (skipped=1)')), 'passed 0 tests')
+    return bad + gives(lab.alone(out=out.format('ok', '')), 0, 'covered: ')
+
+
+def case_parser(b):
+    r = subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import gate_receipt as g; print(g.case_words())',
+                        str(b.scripts)], env=b.env, capture_output=True, text=True)
+    return [] if r.stdout == '[]\n' else [r.stdout + r.stderr]
+
+
+def age_flakes(b, days, **changes):
+    f = b.base / 'state' / 'flakes.jsonl'
+    f.write_text(''.join(json.dumps({**json.loads(x), 'at': time.time() - days * 86400, **changes}) + '\n' for x in f.read_text().splitlines()))
+
+
+def twice(b, days, second='test_x', **changes):
+    """Flaky once (on another tree, its receipts gone), then again `days` later; what the second one prints."""
+    lab = Lab(b)
+    bad = gives(lab.red().alone(), 0, 'covered: ')
+    age_flakes(b, days, **changes)
+    shutil.rmtree(b.base / 'state' / 'receipts')
+    b.write('a.txt', 'later\n')
+    got = lab.red(RED_X.replace('test_x - assert 1 == 2', second + ' - Timeout >5.0s')).alone(second)
+    return bad + gives(got, 0, 'covered: '), got[1]
+
+
+def case_ticket(b):
+    bad, out = twice(b, 13.9)
+    want = ('ticket wanted: tests/test_a.py::test_x was flaky twice within 14 days', 'assert 1 == 2', 'Timeout >5.0s',
+            'time limit first as a possible timing bug in the product')
+    return bad + [f'the ticket line misses {w!r}: {out}' for w in want if w not in out]
+
+
+def no_ticket(got):
+    return got[0] + ([f'a ticket is asked for: {got[1]}'] if 'ticket wanted' in got[1] else [])
+
+
+def case_ticket_old(b):
+    return no_ticket(twice(b, 14.1))
+
+
+def case_ticket_repo(b):
+    return no_ticket(twice(b, 1, repo='/elsewhere/.git'))
+
+
+def case_ticket_test(b):
+    return no_ticket(twice(b, 1, second='test_y'))
+
+
+# (failed, passed, {test: a word of its failure text}, log), one per runner format the parser reads
+SAMPLES = (
+    (3, 7, {'t.py::test_x[a b]': 'assert 0', 't.py::test_e': ''},
+     'FAILED t.py::test_x[a b] - assert 0\nERROR t.py::test_e\n==== 2 failed, 7 passed, 1 xfailed, 1 error in 0.10s ===='),
+    (1, 4, {}, '1 failed, 4 passed in 0.10s'),
+    (0, 2, {}, '2 passed in 0.10s'),
+    (4, 0, {'test_x (m.T)': 'boom'}, 'FAIL: test_x (m.T)\n---\nboom\n\nFAILED (failures=1, errors=2, expected failures=9, unexpected successes=1)'),
+    (3, 5, {'adds one': 'at a.test.js:2:1'}, 'test at a.test.js:2:1\n✖ adds one (0.6ms)\n  Error\nℹ pass 5\nℹ fail 1\nℹ cancelled 2'),
+    (1, 0, {'adds one': 'location'}, "not ok 1 - adds one\n  location: 'a.test.js:2:1'\n# pass 0\n# fail 1"),
+    (4, 6, {'src/a.test.ts > grp > adds': 'Assertion'},
+     '⎯⎯ Failed Suites 1 ⎯⎯\n FAIL  src/a.test.ts > grp > adds\nAssertionError\n Test Files  2 failed | 9 passed (11)\n'
+     '      Tests  1 failed | 6 passed (7)\n     Errors  2 errors'),
+    (0, 1, {}, 'Test Files  1 passed (1)\n     Tests  1 passed | 4 skipped (5)'),
+    (3, 5, {'grp › adds': 'expect', 'Test suite failed to run': ''},
+     '  ● grp › adds\n    expect(1)\n  ● Test suite failed to run\nTest Suites: 2 failed, 3 passed, 5 total\nTests:       2 failed, 1 skipped, 5 passed, 8 total'),
+    (6, 9, {'[chromium] › tests/a.spec.ts › menu opens': 'Timed out'},
+     '  1) [chromium] › tests/a.spec.ts:3:1 › menu opens ─────\n    Timed out 5000ms\n  1 failed\n    [chromium] › tests/a.spec.ts:3:1 › menu opens ───\n'
+     '  1 interrupted\n  2 did not run\n  2 errors were not a part of any test, see above\n  1 flaky\n  9 passed (12.1s)'),
+)
+
+
+def parse_misses(failed, passed, names):
+    """What the parser gets wrong on SAMPLES with these patterns."""
+    global NAMES
+    kept, NAMES = NAMES, names
+    try:
+        out = []
+        for f, p, want, text in SAMPLES:
+            got = failures(text)
+            if (total(failed, text), total(passed, text)) != (f, p) or set(got) != set(want) or any(w not in got[n] for n, w in want.items()):
+                out.append(f'wanted {f} failed, {p} passed, {want}; got {total(failed, text)}, {total(passed, text)}, {got}')
+        return out
+    finally:
+        NAMES = kept
+
+
+def case_words():
+    cut = ('!!!!! KeyboardInterrupt !!!!!', 'Bail out! no', 'Testing stopped early after 1 maximum allowed failures.',
+           'Timed out waiting 60s for the entire test run', 'Timed out waiting 60s for the test suite to run')
+    stop = ('pytest -x', 'pytest --exitfirst', 'pytest --maxfail=2', 'vitest --bail 1', 'playwright test --max-failures=1', 'python3 -m unittest --failfast')
+    fail = 'test at t.js:1:1\nFAIL: test_x (m.T)\n'
+    blocks = ((fail + 'boom\n' + '=' * 70 + '\nnoise', 'boom'), (fail + 'boom\nFAILED (failures=1)\nnoise', 'boom'),
+              (fail + 'line\n' * 60, 'line\n' * (BLOCK - 3) + 'line'), (fail + 'x\n' + fail + 'longer', 'longer'))
+    files = (('a.py', 'a.py', 1), ('./t/a.py', 't/a.py', 1), ('src/a.ts', 'packages/p/src/a.ts', 1), ('/x/y/t/a.py', 't/a.py', 1),
+             ('/x/data.py', 'a.py', 0), ('b/a.py', 'c/a.py', 0))
+    return ([f'not read as cut short: {x}' for x in cut if not CUT_SHORT.search('ok\n' + x)]
+            + [f'not read as stopping at the first failure: {x}' for x in stop if not FIRST_ONLY.search(x)]
+            + [f'npx is read as -x: {x}' for x in ('npx vitest run', 'npm run fix-x') if FIRST_ONLY.search(x)]
+            + [f'the failure text is {failures(t)}, wanted {want!r}' for t, want in blocks if failures(t) != {'test_x (m.T)': fail + want}]
+            + [f'same_file{x}' for x in files if same_file(*x[:2]) != bool(x[2])])
+
+
 def release_bad(text):
     """The lines of check.sh that read a receipt: its commands may name only this script's own selftest."""
     return [ln.strip() for ln in text.splitlines() if not ln.lstrip().startswith('#') and 'receipt' in ln
@@ -556,7 +1185,7 @@ RULES = (
     ('another folder', case_folder, 'gate_receipt.py', "r.get('folder') == folder", 'True'),
     ('another repository', case_repo, 'gate_receipt.py', "r.get('repo') == repo", 'True'),
     ('another host', case_host, 'gate_receipt.py', "r.get('host') == host", 'True'),
-    ('a red run, also after a green one', case_red, 'gate_receipt.py', "if r['outcome'] != 'ok' or r.get('rc') != 0:  # RED", 'if False:'),
+    ('a red run, also after a green one', case_red, 'gate_receipt.py', "if (r['outcome'] != 'ok' or r.get('rc') != 0) and not flaky(r):  # RED", 'if False:'),
     ('a stopped run', case_stopped, 'gate_receipt.py', "if r.get('outcome') not in ('ok', 'child_failed'):  # STOPPED", 'if False:'),
     ('a run with no output', case_empty, 'gate_receipt.py', 'if not text.strip():  # EMPTY-LOG', 'if False:'),
     ('a run of no tests', case_no_tests, 'gate_receipt.py', 'if VACUOUS_GATE.search(text):  # NO-TESTS', 'if False:'),
@@ -567,6 +1196,63 @@ RULES = (
     ('run always runs the command', case_always_runs, 'gate_lock.py', '    if not cmd:\n        print(\'gate_lock.py run: no command',
      '    import gate_receipt\n    if cmd and a.receipt is not None and gate_receipt.covers(cmd)[0]:\n        return 0\n'
      '    if not cmd:\n        print(\'gate_lock.py run: no command'),
+    # T-1270: one failed test, run alone
+    ('a flaky test turns the receipt', case_flaky, 'gate_receipt.py', "r.get('rc') != 0) and not flaky(r):  # RED", "r.get('rc') != 0):"),
+    ('covers names the flaky test', case_flaky, 'gate_receipt.py', "f\"log: {r['log']}\", flaky_note(r)", "f\"log: {r['log']}\", ''"),
+    ('covers --json names the flaky test', case_flaky, 'gate_receipt.py', "'note': flaky_note(r or {})", "'note': ''"),
+    ('the load of each run', case_flaky, 'gate_lock.py', 'receipt.write(dict(d, load=host_load()))', 'receipt.write(d)'),
+    ("the caller's copy is amended", case_flaky, 'gate_receipt.py', 'for f in {store, copy}:', 'for f in {store}:'),
+    ('a second failure', case_fails_again, 'gate_receipt.py', "if one['outcome'] != 'ok':  # ALONE-RED", 'if False:'),
+    ('one run alone per test', case_fails_again, 'gate_receipt.py', "if any(e['test'] == name for e in d.get('alone') or []):  # ONCE", 'if False:'),
+    ('every failed test passed alone', case_two, 'gate_receipt.py', "names and len(names) == r.get('failed_tests')", 'names'),
+    ('the other rules of a receipt still hold', case_old_red, 'gate_receipt.py', 'why = quality(r)  # STILL', "why = '' if flaky(r) else quality(r)"),
+    ('more than two failed tests', case_three, 'gate_receipt.py', 'if n > MAX_FAILED:  # TOO-MANY', 'if False:'),
+    ('a green receipt', case_green_receipt, 'gate_receipt.py', "if r.get('outcome') == 'ok':  # GREEN", 'if False:'),
+    ('a full run that was stopped', case_whole_stop, 'gate_receipt.py', "if r.get('outcome') != 'child_failed':  # WHOLE-STOPPED", 'if False:'),
+    ('a full run that timed out', case_whole_timeout, 'gate_receipt.py', "if r.get('rc') == 124:  # WHOLE-TIMEOUT", 'if False:'),
+    ('a list of shell commands', case_shell_list, 'gate_receipt.py', "SHELL_LIST.search(' '.join(cmd)):  # SHELL-LIST", 'False:'),
+    ('a command that stops at the first failure', case_first_only, 'gate_receipt.py', "if FIRST_ONLY.search(' '.join(cmd)):  # FIRST-ONLY", 'if False:'),
+    ('a log that says the run was cut short', case_cut_short, 'gate_receipt.py', 'if CUT_SHORT.search(text):  # CUT-SHORT', 'if False:'),
+    ('a tree changed during the red run', case_red_changed, 'gate_receipt.py', "if not r.get('tree') or r.get('tree_after') != r['tree']:  # RED-CHANGED", 'if False:'),
+    ('a tree that differs from the red receipt', case_red_other_tree, 'gate_receipt.py', "if tree != r['tree']:  # OTHER-TREE", 'if False:'),
+    ('a log with no count of failed tests', case_no_count, 'gate_receipt.py', 'if not n:  # NO-COUNT', 'if False:'),
+    ('a test that did not fail', case_not_failed, 'gate_receipt.py', 'if len(hits) != 1:  # ONE-NAME', 'if len(hits) > 1:'),
+    ('a name two failed tests share', case_two_names, 'gate_receipt.py', 'if len(hits) != 1:  # ONE-NAME', 'if not hits:'),
+    ('no base', case_no_base, 'gate_receipt.py', 'if not base:  # NO-BASE', 'if False:'),
+    ('a base that names no commit', case_bad_base, 'gate_receipt.py', "raise Refused(f'{base} names no commit')", 'touched = []'),
+    ('the base of the brief', case_base_env, 'gate_receipt.py', "default=os.environ.get('SDLC_BASE_SHA')", 'default=None'),
+    ('a test or code the change touches', case_touched, 'gate_receipt.py', 'if mine:  # TOUCHED', 'if False:'),
+    ('a touched path with spaces', case_touched_odd, 'gate_receipt.py', 'if p in words or any(', 'if any('),
+    ('a failure that names no file', case_no_file, 'gate_receipt.py', 'if not any(same_file(w, p) for p in files for w in named):  # NO-FILE', 'if False:'),
+    ('the whole command as the single run', case_whole_suite, 'gate_receipt.py', "if canonical(cmd) == canonical(r['command']):  # WHOLE-SUITE", 'if False:'),
+    ('a command that does not exist', case_no_command, 'gate_receipt.py', "or one['outcome'] == 'spawn_failed':  # NOT-STARTED", 'or False:'),
+    ('a single run with no grant', case_no_grant, 'gate_receipt.py', "if one.get('run_ms') is None or", 'if'),
+    ('a run that does not count may be corrected', case_no_grant, 'gate_receipt.py', '([entry] if one else [])  # FREE', '[entry]'),
+    ('a single run of no tests', case_alone_vacuous, 'gate_receipt.py', 'if VACUOUS_GATE.search(text):  # ALONE-VACUOUS', 'if False:'),
+    ('a single run of none or several tests', case_alone_count, 'gate_receipt.py', 'if n != 1:  # ALONE-ONE', 'if False:'),
+    ('a single run that does not name the test', case_alone_unnamed, 'gate_receipt.py', "if not ln.startswith('> ')):  # ALONE-NAMED", 'if True):'),
+    ('a tree changed during the single run', case_alone_tree, 'gate_receipt.py', "if not one.get('tree') == one.get('tree_after') == tree:  # ALONE-TREE", 'if False:'),
+    ('a red receipt with no tree', case_no_tree, 'gate_receipt.py', "if not r.get('tree') or r.get", 'if r.get'),
+    ('a red receipt whose log is gone', case_no_log, 'gate_receipt.py', "raise Refused(f'the log is missing ({path})')", "return ''"),
+    ('a receipt that is not stored', case_not_stored, 'gate_receipt.py', "raise Refused(f'no stored receipt", "raise OSError(f'no stored receipt"),
+    ('a queue that cannot be locked', case_no_queue, 'gate_receipt.py', 'except (Refused, gate_lock.GateError)', 'except Refused'),
+    ('an empty test name', case_blank, 'gate_receipt.py', 'if name and name in f]', 'if name in f]'),
+    ('no single command', case_blank, 'gate_receipt.py', "    if not cmd:\n        print('gate_receipt.py flaky", "    if False:\n        print('gate_receipt.py flaky"),
+    ('a unittest that passed', case_unittest, 'gate_receipt.py', 'if ran and skipped:', 'if False:'),
+    ('a unittest that was skipped', case_unittest, 'gate_receipt.py', '- int(skipped.group(1) or 0)', ''),
+    ('a failure text ends at a rule', case_parser, 'gate_receipt.py', "re.match(r'={20}', line) or any(", 'any('),
+    ('a failure text ends at the summary', case_parser, 'gate_receipt.py', "line) or any(p.search(line) for p in FAILED):", 'line):'),
+    ('a failure text ends at the file of the next', case_parser, 'gate_receipt.py', "line.startswith('test at ') or re", 're'),
+    ('a failure text has a length', case_parser, 'gate_receipt.py', 'block is not None and len(block) < BLOCK', 'block is not None'),
+    ('a failure text starts at its file', case_parser, 'gate_receipt.py', "[before, line] if before.startswith('test at ') else [line]", '[line]'),
+    ('the longest failure text is kept', case_parser, 'gate_receipt.py', 'for b in blocks), key=len)', 'for b in blocks), key=lambda b: -len(b))'),
+    ('a path with ./', case_parser, 'gate_receipt.py', "word[2:] if word.startswith('./') else word", 'word'),
+    ('a path from a package folder', case_parser, 'gate_receipt.py', "or path.endswith('/' + word)", ''),
+    ('an absolute path', case_parser, 'gate_receipt.py', "or (word.startswith('/') and word.endswith('/' + path))", ''),
+    ('the same test flaky twice', case_ticket, 'gate_receipt.py', 'if before:', 'if False:'),
+    ('flaky twice in over 14 days', case_ticket_old, 'gate_receipt.py', "if entry['at'] - e['at'] <= FLAKE_WINDOW:  # WINDOW", 'if True:'),
+    ('flaky in another repository', case_ticket_repo, 'gate_receipt.py', "if e.get('repo') == entry['repo']  # SAME-REPO", 'if True'),
+    ('another flaky test', case_ticket_test, 'gate_receipt.py', "and e.get('test') == entry['test']]  # SAME-TEST", ']'),
 )
 
 
@@ -581,9 +1267,10 @@ def selftest():
                 return case(Box(td / name, scripts))
             except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as e:
                 return [f'{type(e).__name__}: {e}']
-        for i, (label, case, name, line, mutant) in enumerate(RULES):
-            got = go(case, HERE, f'real{i}')
-            misses += [f'{label}: {x}' for x in got]
+        def row(i):
+            """(misses, the red line) of one rule: its case as shipped, then on a copy without the rule."""
+            label, case, name, line, mutant = RULES[i]
+            bad = [f'{label}: {x}' for x in go(case, HERE, f'real{i}')]
             scripts = td / f'scripts{i}'
             scripts.mkdir()
             for f in ('gate_receipt.py', 'gate_lock.py', 'check_select.py'):
@@ -591,14 +1278,22 @@ def selftest():
             src = (HERE / name).read_text()
             body, sep, rest = src.partition('\n# (label, case, file, marked line')  # the table quotes the lines it changes
             if body.count(line) != 1:
-                misses.append(f'{label}: the rule line is in {name} {body.count(line)} times, wanted once')
-                continue
+                return bad + [f'{label}: the rule line is in {name} {body.count(line)} times, wanted once'], ''
             (scripts / name).write_text(body.replace(line, mutant) + sep + rest)
             got = go(case, scripts, f'mutant{i}')
             if got:
-                print(f'gate_receipt selftest: red without the rule ({label}): {got[0][:150]}')
-            else:
-                misses.append(f'{label}: the case still passes with the rule removed')
+                return bad, f'gate_receipt selftest: red without the rule ({label}): {got[0][:150]!r}'
+            return bad + [f'{label}: the case still passes with the rule removed'], ''
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            for bad, red in pool.map(row, range(len(RULES))):
+                misses += bad
+                print(red) if red else None
+    misses += parse_misses(FAILED, PASSED, NAMES) + case_words()
+    for kind, pats in (('FAILED', FAILED), ('PASSED', PASSED), ('NAMES', NAMES)):
+        for i, p in enumerate(pats):
+            sets = {'FAILED': FAILED, 'PASSED': PASSED, 'NAMES': NAMES, kind: pats[:i] + pats[i + 1:]}
+            if not parse_misses(*sets.values()):
+                misses.append(f'{kind}: no sample needs {p.pattern}')
     text = (HERE / 'check.sh').read_text()
     misses += [f'check.sh reads a receipt: {x}' for x in release_bad(text)]
     planted = 'python3 "$root/scripts/gate_receipt.py" covers -- bash check.sh && exit 0'
@@ -620,8 +1315,10 @@ def main(argv):
         return selftest()
     if argv[:1] == ['covers']:
         return cmd_covers(argv[1:])
+    if argv[:1] == ['flaky']:
+        return cmd_flaky(argv[1:])
     asked = argv[:1] in (['-h'], ['--help'])
-    print(__doc__ if asked else 'usage: gate_receipt.py covers [--cwd DIR] [--tree TREE-ISH] [--json] -- <cmd...> | selftest',
+    print(__doc__ if asked else 'usage: gate_receipt.py covers [--cwd DIR] [--tree TREE-ISH] [--json] -- <cmd...> | flaky <receipt> --test NAME [--base REF] [--cwd DIR] -- <cmd...> | selftest',
           file=sys.stdout if asked else sys.stderr)
     return 0 if asked else 2
 

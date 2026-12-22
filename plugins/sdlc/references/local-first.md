@@ -12,6 +12,21 @@ Prove a criterion with the narrowest local command that can show it, on the mach
 - Never push to trigger CI, dispatch a workflow (`gh workflow run`), rerun a job (`gh run rerun`), wait on a run (`gh run watch`), or push or move a tag to verify a step or ticket.
 - A criterion that can only be proven by a CI run is a plan defect: report it as one in the role's own report form, naming the criterion and the CI run it needs, not as a pass or a fail.
 
+## One failed test in a full run
+
+The one rule for every role (T-1270). A test that failed because the machine was busy costs a rerun of that test, not of the suite, and stays on record.
+
+1. When a full run with a receipt ends with one or two failed tests, run each one alone, once: `gate_receipt.py flaky <receipt> --test <name> --base <base sha> -- <command that runs only that test, with verbose output>`.
+2. On a pass the receipt covers its tree and command again. Report it as the command prints it, "passed with 1 flaky test: <name>", never as "passed".
+3. A second failure is a real failure: fix it. A refusal names its reason; fix the failure, or run the whole command again when the run itself was cut off.
+4. Treat a test of code the change touches as a real failure, even when it passes alone. The command refuses only when the failure names a file the change touches; the rest is yours to judge.
+5. Passing alone does not prove the code right. A test that failed only on a slow machine and passed alone three times was a real bug: a lock that counted its pauses instead of reading the clock. Read a flake that shows up as a time limit first as a possible timing bug in the product. The `dev-tools:flaky-gates` skill tells contention from regression.
+6. When the command prints `ticket wanted` (the same test flaky twice in 14 days), copy that text with both failures into the report; the session that owns the tickets files it.
+
+## A browser for a check
+
+Use the Playwright the project has installed and its cached browser builds. When a build is missing and an install is allowed, run `PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install <browser>`: a plain `playwright install` deletes cached builds other projects on the machine still use. With no browser and no leave to install one, report the check as unverified.
+
 ## Planners
 
 - Write each acceptance criterion as a local command a builder and a verifier can run on their own machine.

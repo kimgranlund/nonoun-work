@@ -2116,7 +2116,8 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
                 return stop('land', f'merging {b} into {into} failed: {why}')
         got = gate_receipt.reuse(scratch, [gate]) if gate else None
         if got:  # REUSE-FINISH
-            say(f"land: gate reused: {gate} (receipt {got['receipt']}, log {got['log']})")
+            note = gate_receipt.flaky_note(got)
+            say(f"land: gate reused: {gate} (receipt {got['receipt']}, log {got['log']})" + (f': {note}' if note else ''))  # FLAKY-FINISH
         elif gate:
             cmd = ['bash', '-c', gate]
             try:
@@ -5853,7 +5854,7 @@ def case_finish_receipt(script, base):
     """T-1269: the land gate of finish --no-ticket is reused when the lane ran it green with a receipt on the tree the merge
     gives, and runs when main moved since or .sdlc/config says gate_receipts: off."""
     fails = []
-    for label, moved, off, want in (('same', False, False, 1), ('moved', True, False, 2), ('off', False, True, 2)):
+    for label, moved, off, want in (('same', False, False, 1), ('moved', True, False, 2), ('off', False, True, 2), ('flaky', False, False, 1)):
         t = Fixture(base, script, f'fin-receipt-{label}')
         count = t.dir / 'count'
         gate = f'echo ran | tee -a {shlex.quote(str(count))}'
@@ -5861,14 +5862,20 @@ def case_finish_receipt(script, base):
                                  '.sdlc/config': f'land_gate: {gate}\n' + ('gate_receipts: off\n' if off else '')})
         leaf, tree, _ = t.open('live', None, '--kind', 'integration')
         t.work(tree, {'live.txt': 'live\n'})
-        subprocess.run([sys.executable, str(HERE / 'gate_lock.py'), 'run', '--slots', '0', '--receipt', '--', 'bash', '-c', gate],
+        subprocess.run([sys.executable, str(HERE / 'gate_lock.py'), 'run', '--slots', '0', '--receipt', str(t.dir / 'copy.json'), '--', 'bash', '-c', gate],
                        cwd=str(tree), capture_output=True, text=True, timeout=60)
+        if label == 'flaky':  # T-1270: green only because its one failed test passed alone
+            rec = pathlib.Path(json.loads((t.dir / 'copy.json').read_text())['log']).with_suffix('.json')
+            rec.write_text(json.dumps(dict(json.loads(rec.read_text()), outcome='child_failed', rc=1, failed_tests=1,
+                                           alone=[{'test': 't.py::test_x', 'result': 'passed'}])))
         if moved:
             t.commit('main moved', {'other.txt': 'x\n'})
         rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
         n = len(count.read_text().splitlines())
         if rc or n != want or ('land: gate reused: ' in o) != (want == 1):
             fails.append(f'finish receipt {label}: want exit 0 and {want} gate run(s), got {rc} and {n}: {o}')
+        if ('passed with 1 flaky test: t.py::test_x' in o) != (label == 'flaky'):
+            fails.append(f'finish receipt {label}: the flaky test is named only when there is one: {o}')
     return fails
 
 
@@ -6468,6 +6475,8 @@ MUTANTS = (
      'without the move open leaves the untracked skips.md that steps.py lane wrote in main (T-1015)'),
     ('REUSE-FINISH', 'if got:' + '  # REUSE-FINISH', 'if False:  # REUSE-FINISH', case_finish_receipt, 'finish receipt same: want exit 0',
      'ignoring the receipt runs the land gate again on the tested tree (T-1269)'),
+    ('FLAKY-FINISH', "(f': {note}' if note else ''))" + '  # FLAKY-FINISH', "'')  # FLAKY-FINISH", case_finish_receipt,
+     'finish receipt flaky: the flaky test is named', 'a land gate reused after a flaky test would read as a plain pass (T-1270)'),
     ('CHAIN-SKIP', "vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']"
      + '  # CHAIN-SKIP', 'vskips = []  # CHAIN-SKIP', case_finish_chain_skip, 'finish chain skip: want exit 0',
      'passing [] as the skip entries stops finish at verdict on a step that close lets through (T-1004)'),
