@@ -4,6 +4,8 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-21
+
 ### Added
 
 - `ui-design-system`: check that a product really uses the system, with a component and state matrix, rendered-behaviour probes and the evidence profile shared with `agent-contracts` (#617).

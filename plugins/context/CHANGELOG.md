@@ -4,14 +4,18 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+### Fixed
+
+- `context-system`: the link check no longer reports false stale paths after an installer adds agents to a repository. `check_links.py` leaves out files Git ignores, in every rule, `--routes` and `--fragments`, and its last line says how many. A hand-written agent beside them and a tracked generated file are still checked; outside Git nothing changes (T-1265, #627).
+
+## [0.14.0] - 2026-12-21
+
+Released in marketplace 1.0.83.
+
 ### Added
 
 - `agent-contracts`: check a release's pinned files, versions and capabilities, and the evidence for each target, in an optional conformance profile (#616).
 - `agent-contracts`: design, check and resolve the manifests and registries an agent reads at run time, with a validator and a worked example (#613).
-
-### Fixed
-
-- `context-system`: the link check no longer reports false stale paths after an installer adds agents to a repository. `check_links.py` leaves out files Git ignores, in every rule, `--routes` and `--fragments`, and its last line says how many. A hand-written agent beside them and a tracked generated file are still checked; outside Git nothing changes (T-1265, #627).
 
 ## [0.13.0] - 2026-12-21
 

@@ -1662,12 +1662,12 @@ def remove_tmp(tree, prefix):
         return
     removed = 0
     try:
-        for path, _ in worktrees(tree):
-            if under(path, real):
-                if git('worktree', 'remove', '--force', '--force', path, cwd=tree).returncode == 0:
+        for last in (False, True):  # the second pass drops the entry of a tree whose folder went without git; never a global prune (T-1262)
+            for path, _ in worktrees(tree):
+                if under(path, real) and git('worktree', 'remove', '--force', '--force', path, cwd=tree).returncode == 0:
                     removed += 1
-        shutil.rmtree(real, ignore_errors=True)
-        git('worktree', 'prune', cwd=tree)
+            if not last:
+                shutil.rmtree(real, ignore_errors=True)
         for parent in (root, os.path.dirname(root)):
             try:
                 os.rmdir(parent)
@@ -5159,11 +5159,16 @@ def selftest(spec=None, listing=False):
         sibling, away = tmp_root / 'sibling-role' / 'wt', tmp / 'away-wt'
         for path in mine + [sibling, away]:
             subprocess.run(['git', '-C', str(rb), 'worktree', 'add', '--detach', str(path), 'HEAD'], check=True, capture_output=True)
+        gone = tmp / 'gone-wt'  # T-1262: a tree of someone else whose folder is missing
+        subprocess.run(['git', '-C', str(rb), 'worktree', 'add', '--detach', str(gone), 'HEAD'], check=True, capture_output=True)
+        shutil.rmtree(gone)
+        (mine[1] / '.git').unlink()  # git refuses to remove it, so its entry must go after its folder
         Path(got['result']).write_text(BODY['builder'])
         e, o = io.StringIO(), io.StringIO()
         with contextlib.redirect_stderr(e), contextlib.redirect_stdout(o):
             rc = record(got['dispatch_file'], validate=lambda role, path: None)
         listed = subprocess.run(['git', '-C', str(rb), 'worktree', 'list', '--porcelain'], capture_output=True, text=True).stdout
+        case('T-1262 the cleanup keeps the registration of a missing worktree outside the prefix', str(gone) in listed)
         case('T-0426 a recorded role with two detached worktrees under its prefix leaves none and says cleaned: 2 tmp worktrees',
              rc == 0 and not Path(got['tmp_prefix']).exists() and not any(str(p) in listed for p in mine)
              and 'cleaned: 2 tmp worktrees' in e.getvalue())
