@@ -1790,3 +1790,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1259: sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution (2026-12-21)
 
 - note: plugins/sdlc/hooks/block-role-rm.sh:115 in unread text a redirect target named `rm`, `unlink` or `rmdir`, or the word after `>&` or `>|`, can be read as a command; the report names this.
+
+## T-1261: brand-design: make the Codex council runner safe to merge (#606) (2026-12-21)
+
+- note: `plugins/brand-design/agents/council-chair-agent.md:52` still titles the roll-up with a dash, while `plugins/brand-design/scripts/_council/panel.py:72` now uses a colon; no parser was found that depends on it.
+- note: `plugins/brand-design/scripts/council_codex.py:591` the `check_retry(batches['start'], retry)` call that followed the Chair run is gone (diff from base); the on-request match and the unmeasured match remain, and the `skip-retry` case passes.
+- note: `plugins/brand-design/skills/check-brand-council/references/codex.md` states the limit that a process which left the group and lost its parent is not found.
+- note: `plugins/sdlc/scripts/check.sh` runs no job for this diff under `--changed`, so that clause of #8 proves nothing here.
+- note: a live Chair and critics under the new flags are unverified (needs a paid model call).

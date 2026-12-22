@@ -3,7 +3,7 @@ id: T-1261
 issue: 615
 title: "brand-design: make the Codex council runner safe to merge (#606)"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,22 @@ Source: #606 (`codex/brand-council`, head `689f21236`), which answers #598 and #
 - No paid model call: use a stub `codex`, as the present tests do.
 - Keep what #606 decided about quorum, voting, scope and the mailbox; fix the findings only.
 - Do not change the Claude Code council path.
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8a81808a591f
+- Changed: see commits
+- Commits: 5efd1f2 T-1261: name the Chair's return code and the one changelog; d787ab7 T-1261: record lane T-1261-t1261
+- Check: 1 Chair excludes both temporary folders and host writes refuse symlinks: pass
+- Check: 2 clean pass accepted, out-of-scope rows refused: pass
+- Check: 3 `unresolved` cannot add a section, heading line in an out-of-scope reply refused: pass
+- Check: 4 no child alive after timeout, SIGTERM or SIGINT, retry only after the group ended: pass
+- Check: 5 Chair deadline covers the prompt write: pass
+- Check: 6 README cells, probe and unavailable or cut text, no em dash: pass
+- Check: 7 each guard named in the review has a case that fails without it: pass
+- Check: 8 selftests, packaging, check.sh, diff check, changelog: pass
+- Follow-up: note: plugins/brand-design/agents/council-chair-agent.md:52 still titles... -> notes.md
+- Follow-up: note: plugins/brand-design/scripts/council_codex.py:591 the... -> notes.md
+- Follow-up: note: plugins/brand-design/skills/check-brand-council/references/codex.md... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh runs no job for this diff under... -> notes.md
+- Follow-up: note: a live Chair and critics under the new flags are unverified needs a... -> notes.md
