@@ -34,3 +34,5 @@ The voice manifest that point 7 of #657 reads does not exist yet; T-1293 defines
 ## Constraints
 - Files: `plugins/design/skills/ui-content/**`
 - Shared: `scripts/skill-independence.json`, `plugins/design/AGENTS.md`, `plugins/design/changelog.d/**`
+
+base: 38b943014a97bc0d02c2afa1b5e004c2255ecc8f
