@@ -8,12 +8,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1279 | [1279-validate-worktree-destinations](https://github.com/kimgranlund/nonoun-work/issues/648) | bug: sdlc: Validate migration ownership and worktree destinations | bug | L3 | P1 | none | 🟡 claimed |
 | T-1281 | [1281-require-exact-landing-evidence](https://github.com/kimgranlund/nonoun-work/issues/650) | bug: sdlc: Require exact tip evidence before retiring a lane | bug | L3 | P1 | T-1278 | 🔵 ready |
 | T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🔵 ready |
+| T-1283 | [1283-guard-run-folder-cleanup](https://github.com/kimgranlund/nonoun-work/issues/652) | sdlc: guard the run-folder cleanup that still removes by force | bug | L1 | P2 | none | ⏳ proposed |
+| T-1284 | [1284-hide-every-mirrored-control](1284-hide-every-mirrored-control/handoff.md) | design: hide the Compare copy of every hidden control, not only a dropdown | bug | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1240 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 2
+  - T-1283 sdlc: guard the run-folder cleanup that still removes by force (1283-guard-run-folder-cleanup)
+  - T-1284 design: hide the Compare copy of every hidden control, not only a dropdown (1284-hide-every-mirrored-control)
 - ready: 2
   - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence)
   - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse)
