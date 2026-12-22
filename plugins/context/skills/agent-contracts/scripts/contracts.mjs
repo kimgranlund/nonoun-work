@@ -20,10 +20,15 @@ function validate(check, data, label) {
     throw Error(`${label}${instancePath}: ${message}`);
   }
 }
-function read(file, kind) {
+export function read(file, kind) {
+  return readSnapshot(file, kind).data;
+}
+export function readSnapshot(file, kind) {
   const stat = lstatSync(file);
   ensure(stat.isFile() && stat.size <= 1024 * 1024, 'Expected regular file up to 1 MiB: ' + file);
-  const contents = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
+  const bytes = readFileSync(file);
+  ensure(bytes.length <= 1024 * 1024, 'Expected file up to 1 MiB: ' + file);
+  const contents = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   const errors = [];
   const tree = parseTree(contents, errors, { disallowComments: true });
   ensure(tree && !errors.length, 'Invalid JSON: ' + file);
@@ -42,7 +47,7 @@ function read(file, kind) {
   walk(tree);
   const data = JSON.parse(contents);
   if (kind) validate(ajv.getSchema(schema.$id + '#/$defs/' + kind), data, file);
-  return data;
+  return { data, bytes };
 }
 function indexed(items, label) {
   const map = new Map(items.map((x) => [x.id, x]));
