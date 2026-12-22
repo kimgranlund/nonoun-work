@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1287 | [1287-verdict-tied-to-commit](https://github.com/kimgranlund/nonoun-work/issues/660) | sdlc: a verdict counts only for the commit it judged | feature | L2 | P2 | T-1286 | ⏳ proposed |
+| T-1287 | [1287-verdict-tied-to-commit](https://github.com/kimgranlund/nonoun-work/issues/660) | sdlc: a verdict counts only for the commit it judged | feature | L2 | P2 | T-1286 | 🟡 claimed |
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | ⏳ proposed |
 | T-1290 | [1290-standalone-design-and-dev-tools-skills](https://github.com/kimgranlund/nonoun-work/issues/663) | design, dev-tools: skills work without their peer skills | chore | L2 | P2 | T-1289 | 🟡 claimed |
 | T-1291 | [1291-standalone-brand-design-skills](https://github.com/kimgranlund/nonoun-work/issues/664) | brand-design: skills work without their peer skills; editorial follow-ups | chore | L2 | P2 | T-1289 | 🟡 claimed |
@@ -16,12 +16,12 @@ Closed: 1248 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 3
-  - T-1287 sdlc: a verdict counts only for the commit it judged (1287-verdict-tied-to-commit)
+- proposed: 2
   - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing)
   - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice)
 - ready: 0
-- claimed: 3
+- claimed: 4
+  - T-1287 sdlc: a verdict counts only for the commit it judged (1287-verdict-tied-to-commit), claimed by nonoun-author 2026-12-22
   - T-1290 design, dev-tools: skills work without their peer skills (1290-standalone-design-and-dev-tools-skills), claimed by nonoun-author 2026-12-22
   - T-1291 brand-design: skills work without their peer skills; editorial follow-ups (1291-standalone-brand-design-skills), claimed by nonoun-author 2026-12-22
   - T-1292 design: ui-content split by job, with checks for wording (1292-ui-content-by-job), claimed by claude:6fe23eb7 2026-12-22
