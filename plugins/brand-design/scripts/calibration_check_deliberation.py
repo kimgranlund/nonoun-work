@@ -69,7 +69,7 @@ def load_fixture():
     fx = {"map": ratings}
     for key in ("artifact", "context", "finding_set"):
         fx[key] = _read(os.path.join(FIXTURES, ratings[key]))
-    contract = re.search(r"### Deliberation output contract\s+```\n(.*?)\n```", _read(JUDGE), re.S)
+    contract = re.search(r"### Deliberation output contract\n(?:(?!\n#).)*?```\n(.*?)\n```", _read(JUDGE), re.S)
     if not contract:
         raise FixtureError("agents/brand-judge.md has no deliberation output contract")
     fx["contract"] = contract.group(1)
