@@ -15,6 +15,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 - `brand-design`: a council counts each blind reply as findings, a clean pass, an abstention or a failure, and only a failure is retried; a critic can now abstain in the blind round. A joint finding carries two names only when both critics named the same two claim ids and the moderator confirms that their conclusions agree. `scripts/council_check.py` applies both rules in Claude Code and Codex (T-1263, #619).
 - `brand-design`: in Codex, `scripts/council_codex.py` runs the brand council as isolated Codex sessions: blind reviews, scoped votes and a Chair-led deliberation. The Chair can write only in its own work folder, a replaced host file stops the run, and a timeout or signal ends every child process (T-1261, #615).
 - `brand-design`: `make-council` sets up a project council for Claude Code, Codex or both: one council in the project and thin entries per host that point to it. `roster_check.py <council> --hosts claude,codex` judges each host alone and names the broken one. The project-local instructions no longer map the critic shell in the roster, which the check rejects (T-1264, #620).
+- `brand-design`: `council_check.py collector -- <command>` tells a project with its own council collector, before a paid run, whether it would reject a valid abstention or misread another reply. It calls no model. The upgrade note in `check-brand-council/references/council-check.md` says who is affected; prefer the shared parser over a copy (T-1273, #637).
 
 ### Fixed
 
