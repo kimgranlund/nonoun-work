@@ -5,27 +5,23 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1279 | [1279-validate-worktree-destinations](https://github.com/kimgranlund/nonoun-work/issues/648) | bug: sdlc: Validate migration ownership and worktree destinations | bug | L3 | P1 | none | 🟡 claimed |
-| T-1281 | [1281-require-exact-landing-evidence](https://github.com/kimgranlund/nonoun-work/issues/650) | bug: sdlc: Require exact tip evidence before retiring a lane | bug | L3 | P1 | T-1278 | 🔵 ready |
-| T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🔵 ready |
-| T-1283 | [1283-guard-run-folder-cleanup](https://github.com/kimgranlund/nonoun-work/issues/652) | sdlc: guard the run-folder cleanup that still removes by force | bug | L1 | P2 | none | ⏳ proposed |
-| T-1284 | [1284-hide-every-mirrored-control](1284-hide-every-mirrored-control/handoff.md) | design: hide the Compare copy of every hidden control, not only a dropdown | bug | L1 | P2 | none | ⏳ proposed |
+| T-1281 | [1281-require-exact-landing-evidence](https://github.com/kimgranlund/nonoun-work/issues/650) | bug: sdlc: Require exact tip evidence before retiring a lane | bug | L3 | P1 | T-1278 | 🟡 claimed |
+| T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🟡 claimed |
+| T-1283 | [1283-guard-run-folder-cleanup](https://github.com/kimgranlund/nonoun-work/issues/652) | sdlc: guard the run-folder cleanup that still removes by force | bug | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1240 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1243 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 2
-  - T-1283 sdlc: guard the run-folder cleanup that still removes by force (1283-guard-run-folder-cleanup)
-  - T-1284 design: hide the Compare copy of every hidden control, not only a dropdown (1284-hide-every-mirrored-control)
-- ready: 2
-  - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence)
-  - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse)
-- claimed: 1
-  - T-1279 bug: sdlc: Validate migration ownership and worktree destinations (1279-validate-worktree-destinations), claimed by nonoun-author 2026-12-22
+- proposed: 0
+- ready: 0
+- claimed: 3
+  - T-1281 bug: sdlc: Require exact tip evidence before retiring a lane (1281-require-exact-landing-evidence), claimed by nonoun-author 2026-12-22
+  - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse), claimed by nonoun-author 2026-12-22
+  - T-1283 sdlc: guard the run-folder cleanup that still removes by force (1283-guard-run-folder-cleanup), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1240
+- done: 1243
 - dropped: 31
 
 ## Open follow-ups
@@ -87,3 +83,6 @@ Closed: 1240 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/dispatch.py:1636 `sweep_tmp` drops the new `kept: <why>` verdicts, so `dispatch.py record` says nothing about a run folder the sweep keeps (observed: the edited folder stayed with no line). (from T-1278: bug: sdlc: Protect foreign and detached worktrees during cleanup (2026-12-22))
 - decide: plugins/sdlc/scripts/dispatch.py:1667 `remove_tmp` and plugins/sdlc/scripts/reap-tmp-worktrees.sh:58 still run `git worktree remove --force --force` and then delete the folder (lines 1670 and 61) with no `scratch_block`; seen by grep, both files untouched by the diff. The plan names only `wtroot.py` sweep and its `lanes.py` caller. (from T-1278: bug: sdlc: Protect foreign and detached worktrees during cleanup (2026-12-22))
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh refused the brief's throwaway prefix `tmp:1278-verifier-L3` and allows only `../nonoun-work.worktrees/tmp`. No worktree was made; the base scripts were exported with `git archive d5ac4b21 plugins/sdlc` into the scratch dir instead. The hook's prefix and the dispatch brief's prefix disagree. (from T-1278: bug: sdlc: Protect foreign and detached worktrees during cleanup (2026-12-22))
+- decide: plugins/sdlc/scripts/lanes.py:2758 a configured `lanes_root:` or `worktree_root:` that is itself a symlink beside the project is now refused by probe, open and migration (`root_blocked` asks `wtroot.path_blocked`); the base refused only the default root's own symlink. No record documented that layout, so criterion 2 holds, but a project that relies on such a link stops until it names the real path. (from T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22))
+- decide: plugins/sdlc/scripts/migrate-worktrees.sh:500 the migration selftest took 7 min 24 s of wall clock here (114 s user, 160 s system) and lanes shard 3/4 took 9 min 20 s, with four selftests running at once on a busy host. The builder reports 77 s growing to about 140 s for the migration selftest alone; no timing alone was measured here. (from T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22))
+- decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh:1 the hook refused the brief's throwaway prefix `nonoun-work.wt/tmp/1279-verifier-L3` and names `nonoun-work.worktrees/tmp` as `$SDLC_TMP_WORKTREES`, so no throwaway worktree was made; the base behavior was observed from `git archive` of the Base sha's scripts in the scratch dir. (from T-1279: bug: sdlc: Validate migration ownership and worktree destinations (2026-12-22))

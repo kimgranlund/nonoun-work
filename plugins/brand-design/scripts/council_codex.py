@@ -1,6 +1,7 @@
 """Codex CLI transport for brand councils. See check-brand-council/references/codex.md."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -482,7 +483,8 @@ def run(packet, plugin, dest):
     cache = {}
     for attempt in ('chair', 'replacement'):
         try:
-            report = moderate(prompt, seats, messages, sealed, dest, attempt, cache)
+            with chair_log(dest, f'{attempt}.err') as err:
+                report = moderate(prompt, seats, messages, sealed, dest, attempt, cache, err)
         except (ValueError, KeyError, TypeError, FileNotFoundError) as error:
             print(f'{attempt} failed: {error}', file=sys.stderr)
             continue
@@ -497,7 +499,25 @@ def run(packet, plugin, dest):
     raise ValueError('phase two UNMEASURED after two Chair attempts')
 
 
-def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
+@contextmanager
+def chair_log(dest, name):
+    """The Chair's stderr file. Whatever the outcome, say that it has text, never what it says."""
+    with dest.create(name) as err:
+        good = False
+        try:
+            yield err
+            good = True
+        finally:
+            err.seek(0)
+            lines = [line for line in err.read().splitlines() if line.strip()]
+            if lines:
+                hits = sum(b'codex_sandboxing::violation' in line for line in lines)
+                print(f"Chair stderr: {len(lines)} line{'' if len(lines) == 1 else 's'} "
+                      f"({hits} sandbox violation{'' if hits == 1 else 's'}), see {name}"
+                      + ('; it does not change the result' if good else ''), flush=True)
+
+
+def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err):
     work = dest.folder(attempt)
     dest.write(f'{attempt}/panel.py', Path(panel.__file__).read_bytes())
     dest.write(f'{attempt}/roster.json', json.dumps(seats))
@@ -523,7 +543,7 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache):
             batches[batch] = cache[batch]
             dest.publish(batch + '.ready', attempt, batch + '.reply', json.dumps(cache[batch]))
 
-    with dest.create(f'{attempt}.jsonl') as out, dest.create(f'{attempt}.err') as err:
+    with dest.create(f'{attempt}.jsonl') as out:
         code = session('workspace-write', work, prompt.encode(), out, err, CHAIR_SECONDS, serve)
         events = read_events(out)
     require(code == 0 and events and events[0]['type'] == 'thread.started' and events[-1]['type'] == 'turn.completed'

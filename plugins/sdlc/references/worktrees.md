@@ -28,7 +28,7 @@ A host makes its checkout before it reads any project instruction, so no reposit
 
 ## Names
 
-The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A `lanes_root:` or `worktree_root:` line in `.sdlc/config` wins; a bare clone uses `<bare parent>/lanes`. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
+The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A bare clone uses `<bare parent>/lanes`. A line in `.sdlc/config` wins, in this order: `lanes_root:` for lanes, then `worktree_root:` for lanes and for the throwaway trees of roles, then the default. Probe, open and the migration all use that one result. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
 
 | Work | Branch | Folder in the root |
 |---|---|---|
@@ -43,7 +43,7 @@ An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `
 
 | Step | Codex, Local or CLI | Claude Code |
 |---|---|---|
-| Locate the root | `python3 "$SDLC/scripts/wtroot.py" root` | the same |
+| Locate the root | `python3 "$SDLC/scripts/wtroot.py" dest .` | the same |
 | Probe, read-only | `python3 "$SDLC/scripts/lanes.py" probe fix-picker --agent codex` | `python3 "$SDLC/scripts/lanes.py" probe fix-picker --agent claude` |
 | Open or reuse | `python3 "$SDLC/scripts/lanes.py" open fix-picker --agent codex` | `python3 "$SDLC/scripts/lanes.py" open fix-picker --agent claude` |
 | Open for a ticket | `python3 "$SDLC/scripts/lanes.py" open fix-picker --ticket T-1234 --kind solo` | the same |
@@ -54,6 +54,8 @@ An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `
 Codex needs full access for open and close: both write outside the checkout, which the `workspace-write` sandbox denies.
 
 `open` reuses only a lane registered for the same task and owner. It refuses an invalid ref, a path that leaves the root, an occupied path and an existing branch, and changes nothing when it does. A blocked root is reported; no other folder is tried.
+
+Probe and open also refuse, for `--path` too, a destination with a file, an unwritable folder or a symlink above it, before they make or record anything. The message names the link and its target; pass or configure the real path instead. Links that belong to the machine are followed: one in a folder you cannot write, such as `/tmp` on macOS, and one outside the project's parent folder that leads to the project or that a configured root goes through.
 
 ## Check a fresh session
 
@@ -172,4 +174,6 @@ dry run; pass --apply to close
 
 ## Older roots
 
-Upgrading moves nothing. Lanes in `<project>.worktrees/`, `.worktrees/` and `.claude/worktrees/` stay registered, and every command still finds them. To move the eligible ones, run `bash "$SDLC/scripts/migrate-worktrees.sh"` from the primary checkout, read the plan, then repeat it with `--apply`. It moves only lanes with their own record that have landed and are idle, with `git worktree move`, and updates a record only after its move succeeded.
+Upgrading moves nothing. Lanes in `<project>.worktrees/`, `.worktrees/` and `.claude/worktrees/` stay registered, and every command still finds them. To move the eligible ones, run `bash "$SDLC/scripts/migrate-worktrees.sh"` from the primary checkout, read the plan, then repeat it with `--apply`. It keeps each tree's path below the old root, so `<project>.worktrees/inner/picker` goes to `inner/picker` under the root that probe names.
+
+It moves only landed, idle trees SDLC provably made, with `git worktree move`, and updates a record only after its move succeeded. The proof is a `.lane.json` whose lane, kind and branch match the tree and its Git registration, or, for a role's tree, a whole `.owner.json` in its `tmp/<name>/` whose run has ended. A folder name proves nothing: a tree with a missing, malformed or mismatched record stays, as does one whose destination is taken or redirected by a symlink. Preview and apply print a `skip <tree>: <reason>` line for each, and `--apply` checks everything again right before each move. A second run finds nothing to move.

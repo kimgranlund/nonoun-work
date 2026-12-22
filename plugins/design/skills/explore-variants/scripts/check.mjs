@@ -279,6 +279,74 @@ const cycle = (how) => async (p, errors) => { const open = () => p.locator('.fb-
   return errors.length === 0 && gone(first) && eq(heard, ['input Tablet', 'change Tablet']) && page === 'Tablet' && out === 'Tablet'
     && gone(live) && whole(again, 'Tablet') && whole(pulled, 'Phone') && gone(last) && whole(end, 'Phone') }
 
+// Issue #653: the same for a range, a number, a checkbox, a select inside a wrapper and a button group, each hidden
+// by `how`: an attribute, an inline style, or a class (display: none, or visibility: hidden).
+const KINDS = (how) => (s) => edit(edit(s, '</style>', '.gone{display:none}.unseen{visibility:hidden}</style>'), '<div class="control">', `<label for="amp">Amp</label><input id="amp" type="range" min="0" max="10" value="5" data-fb-control="amp" ${how}><label for="num">Num</label><input id="num" type="number" value="1" data-fb-control="num" ${how}><label for="chk">Chk</label><input id="chk" type="checkbox" data-fb-control="chk" ${how}><div id="box" ${how}><label for="inner">Inner</label><select id="inner" data-fb-control="inner"><option>One</option><option>Two</option></select></div><div id="grp" data-fb-control-group="mode" ${how}><button type="button" aria-pressed="true">Day</button><button type="button" aria-pressed="false">Night</button></div><div class="control">`)
+const WAYS = ['hidden', 'style="display:none"', 'class="gone"', 'class="unseen"']
+const flip = (p, how, off) => p.evaluate(([how, off]) => { for (const e of document.querySelectorAll('#amp, #num, #chk, #box, #grp')) {
+  if (how === 'hidden') e.hidden = off; else if (how.startsWith('style')) e.style.display = off ? 'none' : ''; else e.classList.toggle(how.slice(7, -1), off) } }, [how, off])
+const FIVE = ['Amp', 'Num', 'Chk', 'Inner', 'mode']
+// the five copies in the header: their names, the boxes they draw, how far the rest of the header moves without them
+const copies = (p) => p.evaluate((five) => {
+  const tools = document.querySelector('.fb-cmp-tools'), host = tools.querySelector('.fb-cmp-controls')
+  const name = (e) => e.getAttribute('aria-label') || e.firstChild.textContent.trim()
+  const all = [...host.children].filter((e) => five.includes(name(e)))
+  const rest = [...tools.querySelectorAll('*')].filter((e) => e !== host && !all.some((l) => l.contains(e)))
+  const places = () => [tools, ...rest].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].join() })
+  const boxes = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [e, ...e.querySelectorAll('*')].reduce((n, x) => n + x.getClientRects().length, 0) + r.getClientRects().length }
+  const before = places(), drawn = all.reduce((n, l) => n + boxes(l), 0), each = all.map((l) => l.getClientRects().length > 0), next = all.map((l) => l.nextSibling)
+  all.forEach((l) => l.remove()); const after = places()
+  for (let i = all.length - 1; i >= 0; i--) host.insertBefore(all[i], next[i])
+  const value = (l) => { const f = l.querySelector('input, select'); return f ? (f.type === 'checkbox' ? f.checked : f.value) : l.querySelector('[aria-pressed="true"]')?.textContent }
+  return { names: all.map(name), drawn, each, moved: before.filter((x, i) => x !== after[i]).length, values: all.map(value) }
+}, FIVE)
+const nothing = (m) => eq(m.names, FIVE) && m.drawn === 0 && m.moved === 0
+const each = (m, values) => eq(m.names, FIVE) && m.each.every(Boolean) && eq(m.values, values)
+// which of the five the keyboard reaches, from Verdict on (WebKit tabs to every control with Alt held)
+const reached = async (p) => { const key = p.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab', names = []
+  await p.locator('.fb-cmp-verdict').focus()
+  for (let i = 0; i < 12; i++) { await p.keyboard.press(key); names.push(await p.evaluate(() => { const w = document.activeElement.closest('.fb-cmp-controls > *'); return w && (w.getAttribute('aria-label') || w.firstChild.textContent.trim()) })) }
+  return FIVE.filter((x) => names.includes(x)) }
+const unseen = (how) => async (p, errors) => { const open = () => p.locator('.fb-cmp-open').click()
+  for (const width of [1500, 390]) { await p.setViewportSize({ width, height: 900 }); await open()
+    const m = await copies(p), stops = await reached(p); await shut(p); if (!nothing(m) || stops.length) return false }
+  // the same measures see all five once the page shows them
+  await flip(p, how, false); await open(); const m = await copies(p), stops = await reached(p)
+  return errors.length === 0 && eq(m.names, FIVE) && m.each.every(Boolean) && m.moved > 0 && eq(stops, FIVE) }
+// hidden at load; shown and reopened; each copy used once; hidden and shown with Compare open, then across reopening
+const worked = (how) => async (p, errors) => { const open = () => p.locator('.fb-cmp-open').click(), d = p.locator('dialog.fb-cmp')
+  await p.evaluate(() => { window.heard = []
+    for (const c of document.querySelectorAll('#amp, #num, #chk, #inner')) for (const t of ['input', 'change']) c.addEventListener(t, () => window.heard.push(`${t} ${c.id} ${c.type === 'checkbox' ? c.checked : c.value}`))
+    const bs = document.querySelectorAll('#grp button'); bs.forEach((b) => b.addEventListener('click', () => { window.heard.push('click ' + b.textContent); bs.forEach((x) => x.setAttribute('aria-pressed', String(x === b))) })) })
+  await open(); if (!nothing(await copies(p))) return false; await shut(p)
+  await flip(p, how, false); await open(); if (!each(await copies(p), ['5', '1', false, 'One', 'Day'])) return false
+  const copy = (name, sel) => d.locator('.fb-cmp-controls > label', { hasText: new RegExp('^' + name) }).locator(sel), at = { timeout: 2000 }
+  await copy('Amp', 'input').fill('7', at); await copy('Num', 'input').fill('4', at); await copy('Chk', 'input').check(at); await copy('Inner', 'select').selectOption('Two', at)
+  await d.locator('.fb-cmp-group[aria-label="mode"] button', { hasText: 'Night' }).click(at)
+  // the module reads a group a task after its click
+  if (!await until(p, () => JSON.parse(document.querySelector('.fb-json textarea').value).controls.mode === 'Night')) return false
+  const heard = await p.evaluate(() => window.heard), out = (await json(p)).controls
+  if (!eq(heard, ['input amp 7', 'change amp 7', 'input num 4', 'change num 4', 'input chk true', 'change chk true', 'input inner Two', 'change inner Two', 'click Night'])) return false
+  if (!eq(['amp', 'num', 'chk', 'inner', 'mode'].map((k) => out[k]), ['7', '4', true, 'Two', 'Night'])) return false
+  const set = ['7', '4', true, 'Two', 'Night']
+  await flip(p, how, true); if (!nothing(await copies(p))) return false
+  await flip(p, how, false); if (!each(await copies(p), set)) return false
+  await shut(p); await flip(p, how, true); await open(); if (!nothing(await copies(p))) return false; await shut(p)
+  await flip(p, how, false); await open(); if (!each(await copies(p), set)) return false
+  // one hidden button takes its copy only
+  await p.evaluate(() => { document.querySelector('#grp button').hidden = true })
+  const day = await d.locator('.fb-cmp-group[aria-label="mode"] button', { hasText: 'Day' }).isVisible(), night = await d.locator('.fb-cmp-group[aria-label="mode"] button', { hasText: 'Night' }).isVisible()
+  return errors.length === 0 && !day && night }
+// a shared control inside a stage: hidden by its place in the page, never by the card that holds the stage
+const STAGED = (s) => edit(s, '<span class="ink">A</span></div>', '<span class="ink">A</span><label for="own">Own</label><input id="own" type="checkbox" data-fb-control="own"></div>')
+const staged = async (p, errors) => { await p.locator('.fb-cmp-open').click()
+  const own = () => p.evaluate(() => { const l = [...document.querySelectorAll('.fb-cmp-controls > label')].filter((x) => x.textContent.startsWith('Own')); return l.length === 1 && l[0].getClientRects().length > 0 })
+  const card = (off) => p.evaluate((o) => { document.querySelector('.fb-cmp-card[aria-label="Meter A"]').hidden = o }, off)
+  const wrapper = (off) => p.evaluate((o) => { document.querySelector('section[data-variant="m-a"]').parentElement.hidden = o }, off)
+  const first = await own(); await card(true); const carded = await own(); await card(false)
+  await wrapper(true); const paged = await own(); await wrapper(false); const back = await own()
+  return errors.length === 0 && first && carded && !paged && back }
+
 // name, what the control removes, and fn(page, errors) -> true when the behaviour is there
 const CHECKS = [
   { name: 'Compare selects (issue #605): 28px high, text at 10px, caret centre and end padding move together with one inset, level with Fit to width',
@@ -334,12 +402,22 @@ const CHECKS = [
           const m = await mirrors(p), stops = await tabbed(p); await shut(p); if (!gone(m) || !eq(stops, ['Width', 'Zoom'])) return false }
         return errors.length === 0 } },
     { name: `Compare selects: shown and hidden again with ${how}, open or reopened, it is one labelled select with one caret that updates the page once`,
-      page: HIDDEN(how), control: { js: (s) => edit(s, 'wrap.hidden = off;', 'wrap.hidden = wrap.hidden || off;') }, fn: cycle(how) },
+      page: HIDDEN(how), control: { js: (s) => edit(s, 'veil(wrap, off(c));', 'if (off(c)) veil(wrap, true);') }, fn: cycle(how) },
     { name: `Compare selects: the same with ${how}, against a second listener on the copy`,
       page: HIDDEN(how), control: { js: (s) => edit(s, "k.addEventListener('input', () => drive(", "k.addEventListener('input', () => c.dispatchEvent(new Event('input', { bubbles: true }))); k.addEventListener('input', () => drive(") }, fn: cycle(how) },
     { name: `Compare selects: the same with ${how}, against a mirror that is not told while Compare is open`,
-      page: HIDDEN(how), control: { js: (s) => edit(s, 'new MutationObserver(sync).observe(', 'void (') }, fn: cycle(how) },
+      page: HIDDEN(how), control: { js: (s) => edit(s, 'watch.observe(', 'void (') }, fn: cycle(how) },
   ]),
+  ...WAYS.flatMap((how) => [
+    { name: `Compare controls (issue #653): a range, number, checkbox, wrapped select and button group hidden with ${how} leave no box, spacing or tab stop`,
+      page: KINDS(how), control: { js: (s) => edit(s, 'const off = (el) => {', 'const off = (el) => { return false;') }, fn: unseen(how) },
+    { name: `Compare controls: shown, used and hidden again with ${how}, open or reopened, each is one working copy that updates the page once`,
+      page: KINDS(how), control: { js: (s) => edit(s, 'watch.observe(', 'void (') }, fn: worked(how) },
+    { name: `Compare controls: the same with ${how}, against a second listener on each copy and a second press of a group button`,
+      page: KINDS(how), control: { js: (s) => edit(edit(s, "k.addEventListener('input', () => drive(", "k.addEventListener('input', () => c.dispatchEvent(new Event('input', { bubbles: true }))); k.addEventListener('input', () => drive("), 'drive(() => b.click())', 'drive(() => { b.click(); b.click(); })') }, fn: worked(how) },
+  ]),
+  { name: 'Compare controls: one inside a stage follows its place in the page, not the card that holds its stage',
+    page: STAGED, control: { js: (s) => edit(s, 'c ? c.hold.parentElement : e.parentElement', 'e.parentElement') }, fn: staged },
   { name: 'two reviews titled alike on one origin (issue #307): neither shows or exports the other’s draft, and clearing one keeps the other',
     control: { js: (s) => edit(s, "const KEY = 'explore-variants:' + ID + ':' + ROUND;", 'const KEY = OLD_KEY;') },
     fn: async (p, errors, site) => {
@@ -559,13 +637,17 @@ if (pageFile) {
 }
 
 let bad = 0
+// One WebKit browser stops loading pages after about 100 contexts (measured on macOS, 2026-12-22), so each engine gets a
+// fresh browser every 40 runs.
+const RUNS_PER_BROWSER = 40
 const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${line}`) }
 for (const name of engines) {
-  const browser = await pw[name].launch()
+  let browser = await pw[name].launch(), runs = 0
   for (const c of CHECKS) for (const run of c.control ? ['module', 'control'] : ['module']) {
     let url
     // a control whose edit no longer matches is reported BAD, never counted as failing for the right reason
     try { url = build({ src: c.src, page: c.page, ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control      ${c.name} (${e.message.slice(0, 80)})`); continue }
+    if (runs++ === RUNS_PER_BROWSER) { await browser.close(); browser = await pw[name].launch(); runs = 1 }
     const ctx = await browser.newContext(), p = await ctx.newPage(), errors = []
     p.on('pageerror', (e) => errors.push(String(e)))
     // a same-origin site for the cases that open several pages in one context: put(name, html) serves html at SITE + name,
