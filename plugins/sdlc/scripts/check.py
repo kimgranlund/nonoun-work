@@ -1264,8 +1264,8 @@ GATE_LOCK_NEEDS = (('gate_lock.py', ('SLOT-CAP', 'SDLC_GATE_WORKERS', 'SDLC_GATE
                    ('solo', ('gate_lock.py run --receipt',)), ('builder', ('gate_lock.py run --receipt',)),
                    ('verifier', ('gate_receipt.py covers -- <cmd>', 'spend the time trying to break the change', 'not protected against a forged file',
                                  'run the narrow checks, every `(red)` check and your own controls yourself',
-                                 'a finished CI result for the exact head commit may replace a local full run, but never start, rerun or wait for one')),
-                   ('local-first', ('not protected against a forged file', 'for the exact head commit and green', 'A release reads no receipt')))
+                                 'on a clean tree a finished CI result for the exact head commit may replace a local full run, but never start, rerun or wait for one')),
+                   ('local-first', ('not protected against a forged file', 'when the tree has no uncommitted change and it is for the exact head commit and green', 'A release reads no receipt')))
 def gate_lock_bad(texts):
     return [f'{name} missing "{ph}"' for name, phrases in GATE_LOCK_NEEDS for ph in phrases if name in texts and ph not in texts[name]]
 _gl_texts = {'gate_lock.py': _rd(root/'scripts/gate_lock.py'), 'check.sh': _rd(root/'scripts/check.sh'), 'fanout.py': _rd(root/'scripts/fanout.py'),
