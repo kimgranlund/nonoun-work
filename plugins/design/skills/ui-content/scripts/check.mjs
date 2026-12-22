@@ -1,26 +1,44 @@
 #!/usr/bin/env node
 // The skill's own check. No dependency: node scripts/check.mjs
 //
-// Each check reads SKILL.md, the skill's text files or the functions of scripts/values.mjs, and returns the faults it
-// finds. Each has a negative control: a copy with one fault planted, on which the check must fail. A control that passes
+// Each check reads the guides, the skill's text files or the functions of scripts/values.mjs and scripts/words.mjs, and
+// returns the faults it finds. Each has a negative control: a copy with one fault planted, on which the check must fail. A control that passes
 // is itself a failure, so a check can never go quiet. A control made with bites() also names the faults it must raise,
 // and no others. The same examples in a real page: check-examples-browser.mjs, which needs Playwright.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, normalize, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as values from './values.mjs'
+import * as words from './words.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return n === '.git' || n === 'node_modules' ? [] : statSync(p).isDirectory() ? walk(p) : [p] })
-const load = () => ({
-  skill: readFileSync(join(ROOT, 'SKILL.md'), 'utf8'),
-  files: walk(ROOT).filter((p) => /\.(md|mjs|js|json|css|html)$/.test(p)).map((p) => [relative(ROOT, p), readFileSync(p, 'utf8')]),
-  values: { ...values },
-})
+const SKILL = 'SKILL.md', VALUES = 'references/values.md', LABELS = 'references/labels.md', STEPS = 'references/instructions.md'
+const load = () => {
+  const files = walk(ROOT).filter((p) => /\.(md|mjs|js|json|css|html)$/.test(p)).map((p) => [relative(ROOT, p), readFileSync(p, 'utf8')])
+  return { files, docs: Object.fromEntries(files.filter(([p]) => p.endsWith('.md'))), values: { ...values }, words: { ...words } }
+}
 const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ +/g, '-')
 const MINUS = '−', INF = '∞', NBSP = ' '
-// The rules, by the bold lead-in that opens each: T-002 to T-008, Boundaries from T-001, and three from T-1205.
-const RULES = ['**Figures.**', '**Signs.**', '**Units.**', '**Floors.**', '**Widths that hold.**', '**Time.**', '**Labels.**', '**Editing a signed value.**', '**Dimensions.**', '**Copy and save.**', '## Boundaries']
+// The rules, by the text that opens each, under the one file that is its home.
+const RULES = {
+  [SKILL]: ['## When rules conflict', '## Quick edit', '## Boundaries'],
+  [VALUES]: ['**Figures.**', '**Signs.**', '**Editing a signed value.**', '**Units.**', '**Dimensions.**', '**Floors.**', '**Widths that hold.**', '**Time.**', '**Plurals.**', '**Compact numbers.**', '**No value.**'],
+  [LABELS]: ['**Labels.**', '**A heading tells people where they are going.', '| Surface | Writing principle |', '**Copy and save.**', '**Empty states.**', '**Loading states.**', '**Translation.**', '**Check words and implementation separately.**'],
+  [STEPS]: ['**Use the same term for the same thing.', '**Control the vocabulary.**', '**Put prerequisites first.**', '**Give a direct instruction.**', '**Make responsibility explicit.**', '**Include a check.**', 'sets a 20-word limit', '**Plain words.**', '**Proposed agent wording.**', '**Recommended release check.**'],
+}
+// Every sentence of the guides that matches the first pattern must match the second, and at least one must exist: a rule
+// turned round in prose ("zero prints with a plus sign") is a fault that no example shows.
+const STATEMENTS = [
+  ['zero has no sign', /\bzero prints\b/i, /\bzero prints with no sign\b/i],
+  ['no Please or Click in a label', /[“"](please|click)[”"]|\bwith (please|click)\b/i, /\b(no|never|without|drop|finds) (“|")?(please|click)\b/i],
+  ['sentence case', /\bin (sentence|title) case\b/i, /\bin sentence case\b/i],
+]
+
+// Drafts of other fields: [options, text, committed number or the reason for no commit].
+const FIELDS = [[{ min: 0, max: 100, step: 1 }, '-5', 'range'], [{ min: 0, max: 100, step: 1 }, '\u22125', 'range'], [{ min: 0, max: 100, step: 1 }, '50', 50], [{ min: 0, max: 100, step: 1 }, '100', 100],
+  [{ min: 0, max: 100, step: 1 }, '101', 'range'], [{ min: 0, max: 100, step: 1 }, '0.5', 'step'], [{ min: 1, max: 9, step: 2 }, '3', 3], [{ min: 1, max: 9, step: 2 }, '4', 'step'],
+  [{ min: 0, max: 1, step: 0.05 }, '0.15', 0.15], [{ min: 0, max: 1, step: 0.05 }, '0.12', 'step'], [{ min: -1, max: 0, step: 0.25 }, '-0.75', -0.75]]
 
 // Signed formatting: the locales of issue #398. ar-EG, he-IL and fa-IR open a signed number with a direction mark.
 const LOCALES = ['en-US', 'ar-EG', 'he-IL', 'fa-IR']
@@ -66,17 +84,30 @@ const wording = ({ label, recipient, editable, support }, payload) => {
   return f
 }
 const cells = (line) => line.split('|').slice(1, -1).map((x) => x.trim())
-const actions = (c) => {
-  const lines = c.skill.split('\n'), at = lines.indexOf('| Result | Label | Recipient | Editable as | Supporting text |')
-  const rows = []
-  if (at >= 0) for (let i = at + 2; lines[i]?.startsWith('|'); i++) { const [result, label, recipient, editable, support] = cells(lines[i]); rows.push({ result, label, recipient, editable, support }) }
+// The rows under one table head, in one guide.
+const table = (c, file, head) => {
+  const lines = c.docs[file].split('\n'), rows = []
+  for (let i = lines.indexOf(head) + 2; i > 1 && lines[i]?.startsWith('|'); i++) rows.push(cells(lines[i]))
   return rows
 }
+// A number as a guide writes it for a machine, with or without code marks.
+const num = (cell) => Number(cell.replaceAll('`', ''))
+// Rows of a table whose later cells are what a helper prints for the first; an empty table is a fault.
+const printed = (c, head, ...shows) => {
+  const rows = table(c, VALUES, head)
+  if (!rows.length) return [`${VALUES}: no rows under ${head}`]
+  return rows.flatMap(([n, ...out]) => shows.flatMap((show, k) => {
+    const got = show(num(n)).replaceAll('\u00A0', ' ')
+    return got === out[k] ? [] : [`${n} prints ${JSON.stringify(got)}, but the guide says ${JSON.stringify(out[k])}`]
+  }))
+}
+const actions = (c) => table(c, LABELS, '| Result | Label | Recipient | Editable as | Supporting text |')
+  .map(([result, label, recipient, editable, support]) => ({ result, label, recipient, editable, support }))
 
 const CHECKS = {
   // Front matter a strict host can read: a name equal to the folder's, a plain one-line description within the limit.
   frontMatter(c) {
-    const f = [], m = /^---\n([\s\S]*?)\n---\n/.exec(c.skill)
+    const f = [], m = /^---\n([\s\S]*?)\n---\n/.exec(c.docs[SKILL])
     if (!m) return ['SKILL.md has no front matter']
     const name = (/^name: (.*)$/m.exec(m[1]) || [])[1], desc = (/^description: (.*)$/m.exec(m[1]) || [])[1]
     if (name !== 'ui-content') f.push(`name is ${JSON.stringify(name)}, not "ui-content"`)
@@ -87,28 +118,50 @@ const CHECKS = {
   },
   // The description says what the skill is not for, by naming each sibling that owns the neighbouring ground.
   notCases(c) {
-    const desc = (/^description: (.*)$/m.exec(c.skill) || [])[1] || ''
+    const desc = (/^description: (.*)$/m.exec(c.docs[SKILL]) || [])[1] || ''
     if (!/\bNOT for\b/.test(desc)) return ['description has no "NOT for" part']
     return ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-interaction-dev'].filter((s) => !desc.includes(s)).map((s) => `description does not name ${s} as a NOT-case`)
   },
-  // Every link resolves: an anchor to a heading of SKILL.md, a relative path to a file of the skill.
+  // Every link in every guide resolves inside this skill: an anchor to a heading of the page it names, a path to a file.
   links(c) {
-    const heads = new Set([...c.skill.matchAll(/^#{1,6} (.+)$/gm)].map((m) => slug(m[1])))
-    return [...c.skill.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]).filter((to) => !/^https?:/.test(to))
-      .filter((to) => (to.startsWith('#') ? !heads.has(to.slice(1)) : !existsSync(join(ROOT, to.split('#')[0]))))
-      .map((to) => `SKILL.md: link ${to} does not resolve`)
+    const heads = (text) => new Set([...text.matchAll(/^#{1,6} (.+)$/gm)].map((m) => slug(m[1])))
+    return Object.entries(c.docs).flatMap(([file, text]) => [...text.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]).filter((to) => !/^https?:/.test(to)).flatMap((to) => {
+      const [path, anchor] = to.split('#'), target = path ? normalize(join(dirname(file), path)) : file
+      if (target.startsWith('..')) return [`${file}: link ${to} leaves the skill`]
+      if (!existsSync(join(ROOT, target)) || (anchor !== undefined && !heads(c.docs[target] ?? '').has(anchor))) return [`${file}: link ${to} does not resolve`]
+      return []
+    }))
   },
-  // Each rule is still there, under its lead-in.
-  rules: (c) => RULES.filter((r) => !c.skill.includes(r)).map((r) => `SKILL.md no longer holds the rule that opens ${r}`),
+  // Each rule is there once, in its own guide, and in no other.
+  rules: (c) => Object.entries(RULES).flatMap(([home, rules]) => rules.flatMap((rule) => {
+    const at = Object.entries(c.docs).flatMap(([file, text]) => Array(text.split(rule).length - 1).fill(file))
+    return at.length === 1 && at[0] === home ? [] : [`the rule that opens ${rule} is in ${at.join(', ') || 'no file'}, not once in ${home}`]
+  })),
+  // The router names every guide, and the moved page holds no rule of its own.
+  router(c) {
+    const f = [VALUES, LABELS, STEPS].filter((p) => !c.docs[SKILL].includes(`](${p})`)).map((p) => `SKILL.md does not route to ${p}`)
+    if (c.docs[SKILL].split('\n').length > 80) f.push('SKILL.md is over 80 lines; move detail into a guide')
+    return f
+  },
+  statements: (c) => {
+    const sentences = Object.entries(c.docs).flatMap(([file, text]) => text.split('\n').some((l) => l) ? text.replace(/^(\|.*)$/gm, '$1\n').replace(/([^\n])\n(?!\n)/g, '$1 ').split(/(?<=[.!?:;][”")]*)\s+|\n+/).map((x) => [file, x]) : [])
+    return STATEMENTS.flatMap(([name, about, must]) => {
+      const hits = sentences.filter(([, x]) => about.test(x) && !x.startsWith('|'))
+      if (!hits.length) return [`${name}: no guide says it`]
+      return hits.filter(([, x]) => !must.test(x)).map(([file, x]) => `${name}: ${file} says ${JSON.stringify(x.trim())}`)
+    })
+  },
   // The skill prints what it tells others to print: a true minus before the infinity sign and before a digit of an
   // example value, never a hyphen-minus; and it names the characters by code point.
   glyphs(c) {
     const f = []
-    if (!c.skill.includes(MINUS + INF)) f.push('the floor is not written as U+2212 U+221E anywhere')
-    if (c.skill.includes('-' + INF)) f.push('a floor is written with a hyphen-minus before the infinity sign')
-    for (const m of c.skill.matchAll(/[(\s]-\d[\d:.]*/g)) f.push(`an example value is written with a hyphen-minus: ${m[0].trim()}`)
-    for (const cp of ['U+2212', 'U+221E', 'U+00A0']) if (!c.skill.includes(cp)) f.push(`SKILL.md no longer names ${cp}`)
-    if (c.skill.includes(NBSP)) f.push('SKILL.md holds a literal no-break space, which an editor cannot see; name it as U+00A0')
+    if (!c.docs[VALUES].includes(MINUS + INF)) f.push('the floor is not written as U+2212 U+221E anywhere')
+    for (const cp of ['U+2212', 'U+221E', 'U+00A0']) if (!c.docs[VALUES].includes(cp)) f.push(`${VALUES} no longer names ${cp}`)
+    for (const [file, text] of Object.entries(c.docs)) {
+      if (text.includes('-' + INF)) f.push(`${file}: a floor is written with a hyphen-minus before the infinity sign`)
+      for (const m of text.matchAll(/[(\s]-\d[\d:.]*/g)) f.push(`${file}: an example value is written with a hyphen-minus: ${m[0].trim()}`)
+      if (text.includes(NBSP)) f.push(`${file} holds a literal no-break space, which an editor cannot see; name it as U+00A0`)
+    }
     return f
   },
   // A signed number shows a true minus in every locale and keeps each other character the locale prints.
@@ -137,13 +190,73 @@ const CHECKS = {
     for (const v of [-6, 0, 0.5, 6]) if (parseDraft(formatSigned(v)).value !== v) f.push(`${v} does not survive display and editing`)
     return f
   },
+  // The field's own min, max and step decide, counted from min.
+  fields: (c) => FIELDS.flatMap(([options, draft, want]) => {
+    const got = c.values.parseDraft(draft, options), is = got.ok ? got.value : got.reason
+    return Object.is(is, want) ? [] : [`${JSON.stringify(options)}: draft ${JSON.stringify(draft)} gives ${is}, not ${want}`]
+  }),
+  // A quantity never prints +, in any locale, and a value that rounds to zero has no sign.
+  quantity: (c) => [...printed(c, '| Number | As a quantity | As a change |', c.values.formatNumber, (v) => c.values.formatSigned(v)),
+    ...LOCALES.flatMap((l) => (c.values.formatNumber(50, l).includes('+') ? [`${l}: a plain 50 prints a plus sign`] : [])),
+    ...[-0, -0.01].flatMap((v) => (c.values.formatNumber(v) === '0' ? [] : [`${v} prints ${c.values.formatNumber(v)}, not 0`]))],
+  // Each documented time is what formatTime prints, and no example anywhere pads its leading unit.
+  time(c) {
+    const f = printed(c, '| Seconds | Printed |', c.values.formatTime), show = c.values.formatTime
+    for (const [s, want] of [[0, '0:00'], [59.9, '0:59'], [3599, '59:59'], [3600, '1:00:00'], [-0.4, '0:00'], [36000, '10:00:00']]) if (show(s) !== want) f.push(`${s} seconds print ${show(s)}, not ${want}`)
+    for (const s of [NaN, Infinity]) try { show(s); f.push(`${s} seconds print a time`) } catch { /* as it must */ }
+    for (const [file, text] of Object.entries(c.docs)) for (const m of text.matchAll(/(?<![\d:])0\d:\d\d/g)) f.push(`${file}: the time ${m[0]} pads its leading unit`)
+    return f
+  },
+  counts(c) {
+    const { formatCount, formatCompact } = c.values, en = { one: 'track', other: 'tracks' }
+    const f = [...printed(c, '| Count | Printed |', (n) => formatCount(n, en)), ...printed(c, '| Number | Compact |', (n) => formatCompact(n))]
+    const pl = { one: 'plik', few: 'pliki', many: 'plików', other: 'pliku' }
+    for (const [n, want] of [[1, 'plik'], [2, 'pliki'], [5, 'plików']]) if (!formatCount(n, pl, 'pl').endsWith(`\u00A0${want}`)) f.push(`Polish ${n}: ${formatCount(n, pl, 'pl')}, not ${want}`)
+    try { formatCount(5, en, 'pl'); f.push('a missing plural form passes without an error') } catch { /* as it must */ }
+    return f
+  },
+  // Every label the guides recommend passes the label check; every one they reject fails with the fault they name.
+  labels(c) {
+    const f = [], rows = table(c, LABELS, '| Instead of | Write | Fault |'), faults = (t) => c.words.checkLabel(t).map((x) => x.fault)
+    const seen = new Set(rows.map(([, , fault]) => fault))
+    for (const k of ['vague', 'please', 'click', 'full stop', 'colon', 'case']) if (!seen.has(k)) f.push(`no example of the label fault ${k}`)
+    for (const [bad, good, fault] of rows) {
+      if (faults(good).length) f.push(`the guide recommends ${JSON.stringify(good)}, which has: ${faults(good).join(', ')}`)
+      if (!faults(bad).includes(fault)) f.push(`${JSON.stringify(bad)} is not caught as ${fault}`)
+    }
+    for (const { label } of actions(c)) if (faults(label).length) f.push(`the guide recommends ${JSON.stringify(label)}, which has: ${faults(label).join(', ')}`)
+    // Quoted interface text in the surface table opens with a capital or a digit, as a sentence-case label does.
+    const surfaces = table(c, LABELS, '| Surface | Writing principle | Music software example |')
+    if (surfaces.length < 7) f.push(`the surface table has ${surfaces.length} rows, not 7`)
+    for (const [surface, , example] of surfaces) for (const m of example.matchAll(/“([^”]+)”/g)) if (/^\p{Ll}/u.test(m[1])) f.push(`${surface}: the example ${JSON.stringify(m[1])} is not in sentence case`)
+    // A false alarm is a fault too.
+    for (const [ok, terms] of [['Copy PNG'], ['Submit claim'], ['Save as…'], ['12 dB'], ['Open Song Mode', ['Song Mode']]]) if (c.words.checkLabel(ok, { terms }).length) f.push(`${JSON.stringify(ok)} is flagged, and it is a good label`)
+    return f
+  },
+  // The plain-word table is the list the checker holds, and the worked steps pass the checker.
+  steps(c) {
+    const f = [], rows = table(c, STEPS, '| Instead of | Write |'), faults = (t) => c.words.checkInstruction(t).map((x) => x.fault)
+    if (JSON.stringify(rows) !== JSON.stringify(Object.entries(c.words.PLAIN))) f.push('the plain-word table and PLAIN in scripts/words.mjs differ')
+    for (const [long] of rows) if (!faults(`Wait, ${long} the export.`).includes('plain word')) f.push(`${JSON.stringify(long)} is not caught as a plain word`)
+    const worked = c.docs[STEPS].slice(c.docs[STEPS].indexOf('## Worked example'), c.docs[STEPS].indexOf('## Full review')), steps = [...worked.matchAll(/^\d+\. (.+)$/gm)].map((m) => m[1])
+    if (steps.length < 3) f.push(`the worked example has ${steps.length} steps, not 3 or more`)
+    for (const step of steps) if (faults(step).length) f.push(`the worked step ${JSON.stringify(step)} has: ${faults(step).join(', ')}`)
+    if (!faults(Array(21).fill('word').join(' ') + '.').includes('long') || faults(Array(20).fill('word').join(' ') + '.').length) f.push('the 20-word limit does not hold')
+    if (!faults('Please save the patch.').includes('please')) f.push('"Please" in a step is not caught')
+    return f
+  },
+  // Each row of the translation table counts its own characters.
+  growth(c) {
+    const rows = table(c, LABELS, '| English | German | Characters |')
+    return rows.length ? rows.flatMap(([en, de, n]) => (n === `${en.length} to ${de.length}` ? [] : [`${en}: ${n}, but the words hold ${en.length} and ${de.length}`])) : ['no translation example']
+  },
   // Each documented readout is what formatDimensions prints, with no space a line can break at.
   dimensions(c) {
     const rows = [[320, 180, 'css', 'CSS'], [640, 360, 'image', 'image'], [301, 127, 'image', 'image']]
     return rows.flatMap(([width, height, space, unit]) => {
       const shown = c.values.formatDimensions({ width, height, space }), plain = `${width} \u00D7 ${height} ${unit} px`, f = []
       if (shown !== plain.replaceAll(' ', '\u00A0')) f.push(`${plain}: printed as ${JSON.stringify(shown)}`)
-      if (!c.skill.includes(`| ${plain} |`)) f.push(`${plain}: not a readout in SKILL.md`)
+      if (!c.docs[VALUES].includes(`| ${plain} |`)) f.push(`${plain}: not a readout in ${VALUES}`)
       return f
     })
   },
@@ -157,7 +270,7 @@ const CHECKS = {
       else f.push(...wording(r, c.payloads?.[r.result] ?? PAYLOADS[r.result]).map((x) => `${r.result}: ${x}`))
       if (rows.some((o) => o !== r && o.label === r.label)) f.push(`${r.result}: shares the label ${r.label}`)
     }
-    const surface = (name) => (new RegExp(`^- ${name}: (.*)$`, 'm').exec(c.skill)?.[1] ?? '').split(', ').sort()
+    const surface = (name) => (new RegExp(`^- ${name}: (.*)$`, 'm').exec(c.docs[LABELS])?.[1] ?? '').split(', ').sort()
     const [bar, menu] = [surface('Toolbar'), surface('Menu')], labels = rows.map((r) => r.label)
     if (bar.join() !== menu.join()) f.push(`surfaces differ: toolbar ${bar.join(', ')}; menu ${menu.join(', ')}`)
     for (const l of new Set([...bar, ...menu])) if (!labels.includes(l)) f.push(`surface label ${l} is not in the table`)
@@ -170,16 +283,32 @@ const CHECKS = {
   },
 }
 
-const swap = (from, to) => (c) => { if (!c.skill.includes(from)) throw new Error(`control: SKILL.md no longer holds ${JSON.stringify(from)}`); c.skill = c.skill.replace(from, to); return c }
+const swap = (file, from, to) => (c) => { if (!c.docs[file].includes(from)) throw new Error(`control: ${file} no longer holds ${JSON.stringify(from)}`); c.docs[file] = c.docs[file].replace(from, to); return c }
+const add = (file, text) => (c) => { c.docs[file] += `\n${text}\n`; return c }
+const saying = (impl) => (c) => { Object.assign(c.words, impl); return c }
 const using = (impl) => (c) => { Object.assign(c.values, impl); return c }
 const bites = (mutate, ...faults) => Object.assign((c) => mutate(c), { faults })
 const FLAT = 'Structured clipboard text holding one bitmap'
 const CONTROLS = {
-  frontMatter: [swap('name: ui-content', 'name: ui-text'), swap('description: Print values', 'description: Note: print values')],
-  notCases: swap('ui-interaction-dev)', 'the interaction skill)'),
-  links: swap('](#boundaries)', '](#borders)'),
-  rules: swap('**Floors.**', '**Bottoms.**'),
-  glyphs: [swap(MINUS + INF, '-' + INF), swap(`(${MINUS}0:42)`, '(-0:42)'), swap('U+00A0', 'a no-break space')],
+  frontMatter: [swap(SKILL, 'name: ui-content', 'name: ui-text'), swap(SKILL, 'description: Print values', 'description: Note: print values')],
+  notCases: swap(SKILL, 'ui-interaction-dev)', 'the interaction skill)'),
+  links: [
+    bites(swap(SKILL, 'instructions.md#full-review)', 'instructions.md#long-review)'), /^SKILL.md: link .* does not resolve/),
+    bites(add(STEPS, 'See [labels](label.md).'), /^references.instructions.md: link label.md does not resolve/),
+    bites(add(VALUES, 'See [form](../../ui-interaction-dev/references/spec.md#form).'), /leaves the skill/),
+  ],
+  rules: [
+    bites(swap(VALUES, '**Floors.**', '**Bottoms.**'), /opens \*\*Floors/),
+    bites(add(SKILL, '**Labels.** A second home.'), /opens \*\*Labels/),
+  ],
+  router: [bites(swap(SKILL, '](references/labels.md)', '](references/values.md)'), /does not route to references.labels/), bites(add(SKILL, '\n'.repeat(60)), /over 80 lines/)],
+  statements: [
+    bites(swap(VALUES, 'zero prints with no sign', 'zero prints with a plus sign'), /^zero has no sign/),
+    bites(swap(LABELS, 'no "Click" or "Please"', 'start with "Please"'), /^no Please or Click/),
+    bites(add(LABELS, 'Start with Please.'), /^no Please or Click/),
+    bites(swap(LABELS, 'are in sentence case', 'are in title case'), /^sentence case/),
+  ],
+  glyphs: [swap(VALUES, MINUS + INF, '-' + INF), swap(VALUES, `(${MINUS}0:42)`, '(-0:42)'), (c) => { c.docs[VALUES] = c.docs[VALUES].replaceAll('U+00A0', 'a no-break space'); return c }],
   signed: [
     // The recipe this skill gave before issue #398.
     bites(using({ formatSigned: (v, l) => new Intl.NumberFormat(l, { signDisplay: 'exceptZero', maximumFractionDigits: 1 }).format(v).replace(/^-/, MINUS) }), /^ar-EG negative/, /^he-IL negative/),
@@ -193,20 +322,51 @@ const CONTROLS = {
     bites(using({ parseDraft: (t) => (t ? values.parseDraft(t) : { ok: true, value: 0 }) }), /^draft "" holds 0,/),
     bites(using({ serialize: (v) => values.formatSigned(v) }), /^-6 serializes/),
   ],
+  fields: [
+    // The one symmetric limit this skill had before T-1292.
+    bites(using({ parseDraft: (d, o) => values.parseDraft(d, { ...o, min: -o.max }) }), /draft "-5" gives -5/, /draft "\u22125" gives -5/, /"min":-1,.*draft "-0.75" gives range/),
+    bites(using({ parseDraft: (d, o) => values.parseDraft(d, { ...o, step: 0.01 }) }), /draft "0.5" gives 0.5/, /draft "4" gives 4/, /draft "0.12" gives 0.12/),
+  ],
+  quantity: [
+    bites(using({ formatNumber: values.formatSigned }), /^50 prints "\+50"/, /a plain 50 prints a plus/),
+    bites(using({ formatNumber: (v, l, o) => values.formatNumber(v, l, { ...o, signDisplay: 'auto' }) }), /^0 prints .0, not 0/, /^-0.01 prints/),
+  ],
+  time: [
+    bites((c) => { c.docs[VALUES] = c.docs[VALUES].replaceAll('0:05', '00:05'); return c }, /^5 prints "0:05"/, /the time 00:05 pads/),
+    bites(using({ formatTime: (s) => values.formatTime(Math.round(s)) }), /^59.9 seconds print 1:00/),
+    bites(using({ formatTime: (s) => values.formatTime(s).replace('\u2212', '-') }), /^`-42` prints/),
+  ],
+  counts: [
+    bites(using({ formatCount: (n, forms, l) => `${values.formatNumber(n, l)}\u00A0${n === 1 ? forms.one : forms.other}` }), /^Polish 2/, /^Polish 5/, /^a missing plural form/),
+    bites(swap(VALUES, '| 1234 | 1.2K |', '| 1234 | 1.2k |'), /^1234 prints "1.2K"/),
+  ],
+  labels: [
+    bites(swap(LABELS, '| Submit | Send invoice |', '| Submit | Learn more |'), /recommends "Learn more", which has: vague/),
+    bites(swap(LABELS, '| Please add a track | Add track |', '| Please add a track | Please add track |'), /recommends "Please add track"/),
+    bites(swap(LABELS, '“Save patch” preserves', '“save patch” preserves'), /^Action: the example "save patch"/),
+    ...['vague', 'please', 'click', 'full stop', 'colon', 'case'].map((k) => bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => x.fault !== k) }), new RegExp(`is not caught as ${k}$`))),
+    bites(saying({ checkLabel: (t) => words.checkLabel(t) }), /^"Open Song Mode" is flagged/),
+  ],
+  steps: [
+    bites(swap(STEPS, '| initiate | start |', '| initiate | begin |'), /table and PLAIN/),
+    bites(swap(STEPS, '2. Listen to the start', '2. Prior to that, listen to the start'), /^the worked step "Prior to that/),
+    ...[['plain word', /is not caught as a plain word/], ['long', /^the 20-word limit/], ['please', /^"Please" in a step/]].map(([k, re]) => bites(saying({ checkInstruction: (t, o) => words.checkInstruction(t, o).filter((x) => x.fault !== k) }), re)),
+  ],
+  growth: bites(swap(LABELS, '| 8 to 13 |', '| 8 to 12 |'), /^Settings/),
   dimensions: [
     bites(using({ formatDimensions: (d) => values.formatDimensions({ ...d, space: 'css' }) }), /image px: printed/),
     bites(using({ formatDimensions: (d) => values.formatDimensions(d).replaceAll('\u00A0', ' ') }), /: printed as/),
-    bites(swap('| 301 × 127 image px |', '| 301 × 127 px |'), /^301 × 127 image px: not a readout/),
+    bites(swap(VALUES, '| 301 × 127 image px |', '| 301 × 127 px |'), /^301 × 127 image px: not a readout/),
   ],
   actions: [
-    bites(swap('| Copy PNG |', '| Copy JSON |'), /^Clipboard bitmap: (names JSON|label does not name PNG)/, /^surface label Copy PNG/),
-    bites(swap('| Save JSON |', '| Save Json |'), /^Saved interchange file: format Json/, /^surface label Save JSON/),
-    bites(swap('| Copy image for importer |', '| Copy for importer |'), /shares the label/, /^Structured clipboard text holding one bitmap: does not say/),
+    bites(swap(LABELS, '| Copy PNG |', '| Copy JSON |'), /^Clipboard bitmap: (names JSON|label does not name PNG)/, /^surface label Copy PNG/),
+    bites(swap(LABELS, '| Save JSON |', '| Save Json |'), /^Saved interchange file: format Json/, /^surface label Save JSON/),
+    bites(swap(LABELS, '| Copy image for importer |', '| Copy for importer |'), /shares the label/, /^Structured clipboard text holding one bitmap: does not say/),
     // The export falls back to one bitmap and the first row's wording stays as it was.
     bites((c) => { c.payloads = { 'Structured clipboard text': PAYLOADS[FLAT] }; return c }, /^Structured clipboard text: does not say/, /^Structured clipboard text: editable as Layers/),
-    bites(swap('Imports as one image.', 'Imports as one image with editable layers.'), /claims editable layers/),
-    bites(swap('- Menu: Save JSON, Copy for importer, Copy PNG', '- Menu: Save JSON, Copy for importer, Copy image'), /^surfaces differ/, /^surface label Copy image/),
-    bites(swap('| Paste into the import field. |', '| |'), /no visible paste instruction/),
+    bites(swap(LABELS, 'Imports as one image.', 'Imports as one image with editable layers.'), /claims editable layers/),
+    bites(swap(LABELS, '- Menu: Save JSON, Copy for importer, Copy PNG', '- Menu: Save JSON, Copy for importer, Copy image'), /^surfaces differ/, /^surface label Copy image/),
+    bites(swap(LABELS, '| Paste into the import field. |', '| |'), /no visible paste instruction/),
   ],
   hostNames: (c) => { c.files = [...c.files, ['notes.md', 'Built for ' + [...'omissam'].reverse().join('') + '.']]; return c },
 }
@@ -218,7 +378,7 @@ for (const [name, check] of Object.entries(CHECKS)) {
   if (out.length) { failed++; console.log(`FAIL ${name}`); for (const x of out) console.log(`     ${x}`) } else { passed++; console.log(`ok   ${name}`) }
 }
 for (const [name, mutates] of Object.entries(CONTROLS)) for (const [n, mutate] of [].concat(mutates).entries()) {
-  const out = CHECKS[name](mutate({ skill: base.skill, files: [...base.files], values: { ...base.values } })), label = n ? `${name} (${n + 1})` : name
+  const out = CHECKS[name](mutate({ files: [...base.files], docs: { ...base.docs }, values: { ...base.values }, words: { ...base.words } })), label = n ? `${name} (${n + 1})` : name
   const wrong = mutate.faults && [...mutate.faults.filter((re) => !out.some((x) => re.test(x))).map((re) => `no fault matches ${re}`), ...out.filter((x) => !mutate.faults.some((re) => re.test(x))).map((x) => `unexpected: ${x}`)]
   if (out.length && wrong?.length) { missed++; console.log(`FAIL control ${label}: ${wrong.join('; ')}`) }
   else if (out.length) { bit++; console.log(`ok   control ${label} fails as it must (${out[0].slice(0, 80)})`) } else { missed++; console.log(`FAIL control ${label}: the mutated copy passed`) }
