@@ -4,7 +4,7 @@ OS user and host, across every session, repo and worktree, so a pile of lanes do
 CPU and memory. Design: docs/specs/sdlc/gate-lock-admission.md (protocol sdlc-gate/2, tickets T-0386, T-0409).
 
 Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--expect DUR] [--name X] [--repo PATH]
-                        [--nice] [--timeout SECS] [--receipt FILE] -- <cmd...>
+                        [--nice] [--timeout SECS] [--receipt [FILE]] -- <cmd...>
        gate_lock.py context [--json] | capabilities --json | status [--json]
        gate_lock.py policy show | policy set [RES=N...] [max_load=N] [max_rss_mb=N] [short_max_s=N] [--default RES=N...] | policy reset
        gate_lock.py reset --confirm | reap [--older-than MIN] [--kill] [--match REGEX] | selftest
@@ -62,7 +62,9 @@ Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--
           no child); while running the group is killed (SIGTERM, SIGKILL after 5 s) before release. After the
           command exits its group is drained the same way before the grant is released. Fewer than 1 slot
           (SDLC_GATE_SLOTS=0) runs the command with no admission and no env change. --receipt writes a JSON
-          receipt last (outcome, rc, wait_ms, run_ms, cleanup_ms, total_ms).
+          receipt last (outcome, rc, wait_ms, run_ms, cleanup_ms, total_ms, and the tree, command, folder, host, finish
+          time and log that gate_receipt.py covers checks) under <state root>/receipts, and a copy at FILE when given;
+          the output is copied to the log on its way out. run itself never reads a receipt: it always runs the command.
   context   exit 0 and print the grant when the caller runs inside a valid grant, else exit 1.
   status    first `capacity: N (derived from <cpus> CPUs, <ram> GB)`, `(from SDLC_GATE_CAPACITY)` or `(configured)`, then
             queued and admitted rows (name, pid, need, repo, priority, age, then `head <sha>  cwd <path>  session <id>`,
@@ -846,13 +848,10 @@ def drain_group(pgid, child=None):
             return
 
 
-def write_receipt(path, d):
-    if not path:
-        return
-    try:
-        pathlib.Path(path).write_text(json.dumps(d, sort_keys=True))
-    except OSError as e:
-        print(f'gate_lock: cannot write receipt {path}: {e.strerror or e}', file=sys.stderr)
+def write_receipt(receipt, d):
+    """receipt is None or a gate_receipt.Receipt, which adds the tree, command, folder, host, finish time and log."""
+    if receipt is not None:
+        receipt.write(d)
 
 
 def validate_grant(root, gid):
@@ -913,9 +912,13 @@ def wait_watched(child, cap_mb, name):
             return 137, used
 
 
-def start_child(cmd, env, nice, new_session):
-    return subprocess.Popen(cmd, env=env, start_new_session=new_session,
-                            preexec_fn=(lambda: os.nice(10)) if nice else None)
+def start_child(cmd, env, nice, new_session, receipt=None):
+    streams = receipt.begin() if receipt is not None else {}  # after the grant: a queued run sees later edits
+    child = subprocess.Popen(cmd, env=env, start_new_session=new_session,
+                             preexec_fn=(lambda: os.nice(10)) if nice else None, **streams)
+    if receipt is not None:
+        receipt.tee(child)
+    return child
 
 
 def run_nested(root, pol, gid, need, nice, cmd, receipt, name, t0):
@@ -932,7 +935,7 @@ def run_nested(root, pol, gid, need, nice, cmd, receipt, name, t0):
         signal.signal(s, on_signal)
     t_run = time.monotonic()
     try:
-        child = start_child(cmd, env, nice, False)
+        child = start_child(cmd, env, nice, False, receipt)
         rc = child.wait()
         rc = 128 - rc if rc < 0 else rc
         outcome = 'signal' if rc > 128 else 'ok' if rc == 0 else 'child_failed'
@@ -985,7 +988,7 @@ def run(slots, name, nice, timeout, cmd, explicit_need=None, priority=0, repo_ar
 def run_bare(name, nice, cmd, receipt, t0):
     child, rc, outcome = None, 1, 'ok'
     try:
-        child = start_child(cmd, dict(os.environ), nice, True)
+        child = start_child(cmd, dict(os.environ), nice, True, receipt)
         rc = child.wait()
         rc = 128 - rc if rc < 0 else rc
         outcome = 'signal' if rc > 128 else 'ok' if rc == 0 else 'child_failed'
@@ -1072,7 +1075,7 @@ def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, recei
         env['SDLC_GATE_DIR'] = str(root)
         env['SDLC_GATE_LOCK_HELD'] = '1'
         t_run = time.monotonic()
-        child = start_child(cmd, env, nice, True)
+        child = start_child(cmd, env, nice, True, receipt)
         pgid = child.pid
         with txn(root) as L:
             g = next((g for g in L['grants'] if g['id'] == gid), None)
@@ -2642,7 +2645,7 @@ def selftest():
     return 0
 
 
-USAGE = ('usage: gate_lock.py run [--need RES=N,...] [--slots N] [--priority P] [--expect DUR] [--name X] [--repo PATH] [--nice] [--timeout SECS] [--receipt FILE] -- <cmd...> '
+USAGE = ('usage: gate_lock.py run [--need RES=N,...] [--slots N] [--priority P] [--expect DUR] [--name X] [--repo PATH] [--nice] [--timeout SECS] [--receipt [FILE]] -- <cmd...> '
          '| context [--json] | capabilities --json | status [--json] | policy show|set|reset | reset --confirm | reap [--older-than MIN] [--kill] [--match REGEX] | selftest')
 
 
@@ -2676,7 +2679,7 @@ def main(argv):
     ap.add_argument('--repo', help='repo identity for round robin (default the git common dir of the cwd)')
     ap.add_argument('--nice', action='store_true', help='run the command at nice 10')
     ap.add_argument('--timeout', type=float, default=DEFAULT_TIMEOUT, help=f'seconds to wait for a grant (default {DEFAULT_TIMEOUT:g}); exit 3 on timeout')
-    ap.add_argument('--receipt', help='write a JSON receipt to this file when the run ends')
+    ap.add_argument('--receipt', nargs='?', const='', metavar='FILE', help='record a receipt gate_receipt.py covers can find, with the output as its log; FILE gets a copy')
     a = ap.parse_args(argv[1:cut])
     cmd = argv[cut + 1:]
     if not cmd:
@@ -2696,7 +2699,15 @@ def main(argv):
     except ValueError as e:
         print(f'gate_lock.py run: {e}', file=sys.stderr)
         return 2
-    return run(slots, a.name or os.path.basename(cmd[0]), a.nice, a.timeout, cmd, need, priority, a.repo, a.receipt, expect_s)
+    receipt = None
+    if a.receipt is not None:
+        import gate_receipt  # same scripts/ dir; local, so a run with no receipt needs only this file
+        try:
+            state = state_root()
+        except GateError:
+            state = None  # no store: FILE is still written, and covers nothing without a log
+        receipt = gate_receipt.Receipt(a.receipt, cmd, state)
+    return run(slots, a.name or os.path.basename(cmd[0]), a.nice, a.timeout, cmd, need, priority, a.repo, receipt, expect_s)
 
 
 if __name__ == '__main__':

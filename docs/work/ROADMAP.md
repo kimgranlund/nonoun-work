@@ -10,21 +10,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1271 | [1271-break-it-first](https://github.com/kimgranlund/nonoun-work/issues/635) | sdlc: the builder shows each new rule failing without it before the first review | feature | L2 | P2 | none | 🟡 claimed |
 | T-1272 | [1272-changelog-fragments](https://github.com/kimgranlund/nonoun-work/issues/636) | sdlc: one changelog file per change, joined at the release | feature | L2 | P2 | none | 🟡 claimed |
 | T-1274 | [1274-packaged-guide-check](https://github.com/kimgranlund/nonoun-work/issues/638) | ui-design-system: check the packaged guide under the path it will be served from | feature | L2 | P2 | none | 🟡 claimed |
-| T-1275 | [1275-node-independent-token-css](https://github.com/kimgranlund/nonoun-work/issues/642) | ui-design-system: the same tokens give the same CSS on every Node version | bug | L1 | P2 | none | ⏳ proposed |
+| T-1275 | [1275-node-independent-token-css](https://github.com/kimgranlund/nonoun-work/issues/642) | ui-design-system: the same tokens give the same CSS on every Node version | bug | L1 | P1 | none | 🟡 claimed |
 
 Closed: 1230 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1275 ui-design-system: the same tokens give the same CSS on every Node version (1275-node-independent-token-css)
+- proposed: 0
 - ready: 0
-- claimed: 5
+- claimed: 6
   - T-1269 sdlc: a green check counts once: receipts bound to the tree and the command (1269-gate-receipts), claimed by nonoun-author 2026-12-21
   - T-1270 sdlc: rerun only the failed test alone, and record it as flaky on the receipt (1270-flaky-test-rule), claimed by nonoun-author 2026-12-21
   - T-1271 sdlc: the builder shows each new rule failing without it before the first review (1271-break-it-first), claimed by nonoun-author 2026-12-21
   - T-1272 sdlc: one changelog file per change, joined at the release (1272-changelog-fragments), claimed by nonoun-author 2026-12-21
   - T-1274 ui-design-system: check the packaged guide under the path it will be served from (1274-packaged-guide-check), claimed by nonoun-author 2026-12-21
+  - T-1275 ui-design-system: the same tokens give the same CSS on every Node version (1275-node-independent-token-css), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1230

@@ -6,6 +6,7 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ### Added
 
+- SDLC: a full check that passed counts once. `gate_lock.py run --receipt` now records the tree, command, folder, host, finish time and log, `gate_receipt.py covers -- <cmd>` says whether a green run covers the current tree or why to run it, and the verifier and the merge step reuse one from the last 24 hours. A merge that differs from the tested tree runs the gate, a release runs everything, and `gate_receipts: off` in `.sdlc/config` turns reuse off (T-1269, #633).
 - `brand-design`: `council_check.py collector -- <command>` tells a project with its own council collector, before a paid run, whether it would reject a valid abstention or misread another reply. It calls no model. The upgrade note in `check-brand-council/references/council-check.md` says who is affected; prefer the shared parser over a copy (T-1273, #637).
 - Design `ui-design-system`: two short references with worked examples, one for documenting a product whose design is older than its guide and one for comparing peer guides and ending with an ordered plan (T-1268, #630).
 - Design `ui-design-system`: the browser probe proves that a guide control and its product counterpart are the same component, part, data, variant and state before it compares them, names the property that differs, and reports a shared scale check apart from a matched comparison (T-1267, #629).
