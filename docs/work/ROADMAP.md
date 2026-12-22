@@ -6,24 +6,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed (branch lane/T-1254-t1254) |
-| T-1259 | [1259-role-rm-hook-compound](https://github.com/kimgranlund/nonoun-work/issues/611) | sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution | bug | L2 | P2 | none | 🟡 claimed |
 | T-1261 | [1261-codex-council-safe-to-merge](https://github.com/kimgranlund/nonoun-work/issues/615) | brand-design: make the Codex council runner safe to merge (#606) | feature | L2 | P2 | none | 🟡 claimed |
 | T-1262 | [1262-lane-close-shares-sweep-checks](https://github.com/kimgranlund/nonoun-work/issues/618) | sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes | bug | L2 | P2 | T-1254 | ⏳ proposed |
 
-Closed: 1219 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1220 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 1
   - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks)
 - ready: 0
-- claimed: 3
+- claimed: 2
   - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21, branch lane/T-1254-t1254
-  - T-1259 sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution (1259-role-rm-hook-compound), claimed by nonoun-author 2026-12-21
   - T-1261 brand-design: make the Codex council runner safe to merge (#606) (1261-codex-council-safe-to-merge), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1219
+- done: 1220
 - dropped: 31
 
 ## Open follow-ups

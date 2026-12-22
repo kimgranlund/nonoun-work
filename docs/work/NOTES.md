@@ -1786,3 +1786,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1260: ui-design-system: case differences, duplicate keys and an ungated fixture (2026-12-21)
 
 - note: plugins/design/skills/ui-design-system/scripts/generate.mjs:64 by inspection only (not run), a source written in NFC for a file named in NFD is now refused, and the two names in the error would look identical.
+
+## T-1259: sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution (2026-12-21)
+
+- note: plugins/sdlc/hooks/block-role-rm.sh:115 in unread text a redirect target named `rm`, `unlink` or `rmdir`, or the word after `>&` or `>|`, can be read as a command; the report names this.
