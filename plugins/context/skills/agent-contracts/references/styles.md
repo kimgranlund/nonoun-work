@@ -24,7 +24,7 @@ Use [conformance](conformance.md) for release-level assessments, including failu
 
 ## Repeat the slider lookup
 
-Use Node 20+ and `npm ci --ignore-scripts` in a disposable skill copy. The fictional [private input](../assets/styles/source.json) joins producer records and scoped observations. The [generated registry](../assets/styles/registry.json) omits receipt locators. The [adapter](../scripts/styles.mjs) validates the input, checks the digest and compares a fresh projection.
+Use Node 20+ and `npm ci --ignore-scripts` in a disposable skill copy. The fictional [private input](../assets/styles/source.json) joins producer records and scoped observations. The [generated registry](../assets/styles/registry.json) omits receipt locators. The [adapter](../scripts/styles.mjs) validates the input, checks the digest and compares a fresh projection. Each file it reads may be up to 1 MiB.
 
 ```sh
 s=assets/styles/source.json
@@ -38,7 +38,7 @@ npm test
 
 Both selectors match the guide thumb. Only `.slider:hover .thumb` wins. Its background uses `--slider-hover-face`. The reverse lookup finds guide and product bindings. Only the product has a shipment receipt. Query `--slider-face` to see two overridden uses.
 
-Combine exact filters for `selector`, `declaration`, `consumer`, `context`, `property` or `token`. Token queries enumerate all uses. Other queries spanning multiple contexts return `ambiguous`. Exit 2 means ambiguous or unknown, 1 means invalid or stale, 0 means a successful operation. A resolved row can still describe a losing declaration. The [negative controls](../tests/styles.test.mjs) exercise those distinctions.
+Combine exact filters for `selector`, `declaration`, `consumer`, `context`, `property` or `token`. Token queries list the direct uses only: a token reached through an alias is not followed, so query each alias too. Other queries spanning multiple contexts return `ambiguous`. Exit 2 means ambiguous or unknown, 1 means invalid or stale, 0 means a successful operation. A resolved row can still describe a losing declaration. The [negative controls](../tests/styles.test.mjs) exercise those distinctions.
 
 This adapter accepts simple literals and direct `var(--name)` values. It consumes recorded observations. Use a browser and a CSS parser for extraction, complex values, shorthand expansion and cascade analysis. The checker cannot verify live CSS, authenticate receipts or establish publication.
 

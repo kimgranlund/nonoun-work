@@ -118,7 +118,7 @@ if (process.argv[1] && existsSync(process.argv[1]) &&
     import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try {
     const [source, file, query, ...extra] = process.argv.slice(2);
-    requireThat(source && file && !extra.length && !(file === '--build' && query),
+    requireThat(source && file && !extra.length && !(file === '--build' && query !== undefined),
       'USAGE', 'styles.mjs SOURCE.json (--build | REGISTRY.json [QUERY_JSON])');
     const result = file === '--build' ? projectStyles(source) : query !== undefined
       ? lookupStyles(read(file), source, JSON.parse(query)) : checkStyles(read(file), source);
