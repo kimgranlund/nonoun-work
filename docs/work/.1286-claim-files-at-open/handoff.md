@@ -3,7 +3,7 @@ id: T-1286
 issue: 659
 title: "sdlc: a ticket claims the files it writes when its lane opens"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -47,3 +47,23 @@ Lane: solo at L3. It is one mechanism in one script, so a plan adds nothing.
 - Build on `claim_paths`; no second claim store.
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/skills/ticket/templates/**`, `plugins/sdlc/skills/handoff-format/**`, `plugins/sdlc/agents/**`, `plugins/sdlc/adapters/codex/agents/**`, `plugins/sdlc/references/worktrees.md`
 - Shared: `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L3 · verdict: pass · verifier: verifier-L2 (sonnet) · base: 95841020ca20
+- Changed: see commits
+- Commits: 44b1cbb T-1286: skip lines in the close format; 0f538b2 T-1286: lane solo, skipped roles; 971a35a T-1286: a ticket claims the files it writes when its lane opens; 1e1bdbb T-1286: record lane T-1286-t1286
+- Check: 1 open claims Files as own and Shared as append in the locked step; two opens on one file give one ...: pass
+- Check: 2 a claimed Files path refuses, names lane and path, leaves nothing: pass
+- Check: 3 a ticket with no Files line opens only alone, and nothing opens beside it: pass
+- Check: 4 max_writers, default 4: pass
+- Check: 5 folder, glob, new file claimed as meant; outside refused: pass
+- Check: 6 shared_paths makes a Files entry append: pass
+- Check: 7 whole plugin warns; release gives part back: pass
+- Check: 8 templates, handoff-format, factory.md, solo.md, worktrees.md say how to write both lines and what...: pass
+- Check: 9 setting off, existing lanes.py selftest passes unchanged: pass
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:1249 with the setting on, sweep... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:1248 the comment "whose status was... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:4008 with the setting off, claim and... -> notes.md
+- Follow-up: note: plugins/sdlc/skills/ticket/templates/feature.md:26 new tickets... -> notes.md
+- Follow-up: fix-now: docs/planning/sdlc/write-areas.md:7 still says "Not built", though... -> notes.md

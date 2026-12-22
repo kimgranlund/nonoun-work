@@ -1978,3 +1978,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/check.sh:166 the skill-to-packaging rule applies to `--changed` only, not to `--rerun`.
 - note: /tmp/.v1289 is a stray copy of one reference page left by the earlier verifier.
 - note: the brief's throwaway prefix (nonoun-work.wt/tmp) was refused by the worktree hook, which expects nonoun-work.worktrees/tmp; the red controls here used scratch copies from `git show` instead.
+
+## T-1286: sdlc: a ticket claims the files it writes when its lane opens (2026-12-22)
+
+- decide: plugins/sdlc/scripts/lanes.py:1249 with the setting on, `sweep` ignores path claims for any lane with a ticket. This loosens a T-1278 guard, and `docs/planning/sdlc/write-areas.md` (Protected files) says a person approves a loosening. Observed: unmerged, uncommitted, untracked, locked, zero-commit and claimed-ticket lanes are all kept; only a merged, clean, unlocked lane of a done ticket goes.
+- note: plugins/sdlc/scripts/lanes.py:1248 the comment "whose status was just read" is not true for an external id such as `#12`, whose lane holds `**` and was listed for removal once merged and unlocked (the same outcome as with the setting off, read from the code, not run). From the code too: a manual claim on a `fanout.py run` or integration lane with a ticket no longer keeps it, although `open` claimed nothing there.
+- note: plugins/sdlc/scripts/lanes.py:4008 with the setting off, `claim` and `owners` (line 4053) now re-read the open lanes under the lock; no output difference was seen.
+- note: plugins/sdlc/skills/ticket/templates/feature.md:26 new tickets carry the two empty lines and the guidance line with the setting off too, as criterion 8 requires; none of them counts as a template placeholder.
+- fix-now: docs/planning/sdlc/write-areas.md:7 still says "Not built", though rules 1 to 5 and 8 are now built.
