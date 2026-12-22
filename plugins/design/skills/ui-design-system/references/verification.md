@@ -14,6 +14,16 @@ Start with a consequential mismatch a real person might encounter. Work from sou
 
 Use [the conformance workflow](conformance.md) to generate a matrix, verify actual bindings and record gaps and exceptions against the specific release.
 
+## Check the guide in a browser
+
+The generator and `node --test` read files. They pass for an example that ignores its fragment. With a trusted Playwright installation and its browser, run this from the skill directory:
+
+```sh
+node scripts/guide-probe.mjs "$PLAYWRIGHT_ENTRY" chromium
+```
+
+[guide-probe.mjs](../scripts/guide-probe.mjs) builds the guide with the shared-label fixture, then checks search, the index with scripts off, keyboard access to both Undo buttons, result announcements, and state links through a clean load, a reload, Back, Forward and an obsolete ID. Each rule also runs on copies with one part broken and must fail there. `webkit` and `firefox` are the other engines. For a product guide, write the same rules against its own states.
+
 ## Report
 
 For each issue list severity, scope, intended authority, observed evidence, reproduction, accountable source and smallest fix, then the regression test. Separate proven drift, allowed exceptions, proposals and unverified cases. Report how many cases were exercised out of those applicable. Give shared scale checks, matched comparisons and behaviour checks [separate lines](conformance.md#say-what-was-measured), and write "unverified" when the product could not run. Never claim release parity from an isolated pass, equal values on a shared scale, a locally merged tree or a screenshot.

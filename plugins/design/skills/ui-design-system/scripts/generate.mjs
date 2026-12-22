@@ -138,6 +138,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
         'sources',
         'example',
         'aliases',
+        'labels',
         'children',
         'template',
         'surface',
@@ -164,6 +165,8 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
       inventory(root, hashes, example.split('#')[0]);
     }
     if ('aliases' in c) list(c.aliases, id + '.aliases');
+    // Text the product shows. Two controls may share it, so it never enters the lexicon.
+    if ('labels' in c) list(c.labels, id + '.labels');
     for (const term of [id, name, ...(c.aliases ?? [])].map(terms)) {
       requireThat(!term.startsWith('id:'), 'Reserved term ' + term);
       requireThat(!lexicon[term] || lexicon[term] === id, 'Ambiguous term ' + term);
@@ -211,6 +214,7 @@ export function generate(input, rootDir, outDir, { linkExamples = false } = {}) 
       delivery: c.delivery,
       design: c.design,
       aliases: c.aliases ?? [],
+      labels: c.labels ?? [],
       children: c.children ?? [],
       details,
       questions,

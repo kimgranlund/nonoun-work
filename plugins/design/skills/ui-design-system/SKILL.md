@@ -21,6 +21,7 @@ For every machine-readable deliverable use `context:agent-contracts` (local `age
 | Need | Read |
 |---|---|
 | Classifying components, choosing a sheet or generating a manifest | [Taxonomy, templates and generator](references/sheets.md) |
+| Finding a control by its visible words, or linking to one example state | [Search and state links](references/sheets.md#find-a-control-by-its-visible-words) |
 | Coverage, tiers, visual choices and layout | [Foundations](references/foundations.md) |
 | Naming, scales, alias hierarchy and context resolution | [Design tokens](references/tokens.md) |
 | Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |

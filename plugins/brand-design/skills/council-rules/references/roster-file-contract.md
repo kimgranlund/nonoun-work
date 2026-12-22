@@ -125,7 +125,9 @@ invariant for bundled scripts) is the exit-code proof — invoked as
 `check-brand-council`; never the `roster.md` path itself), it validates that directory's
 `references/roster.md` against its `references/critics/` directory, and its `## Role agents`
 section against that instance's own `agents/` directory (the council skill's plugin root, e.g.
-`brand-design/agents/`):
+`brand-design/agents/`). For a council in a project, `--hosts claude,codex` also checks each host's own
+files and names the host that fails; [make-council](../../make-council/references/project-council.md)
+has the layout. In every run it checks that:
 
 - handles are unique, and handle ↔ persona-file bijection holds (both directions),
 - every row's `sub-councils` cell is non-empty,
