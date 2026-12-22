@@ -77,7 +77,7 @@ The source names skills from plugins this marketplace does not ship, and the imp
 
 ## Checks
 
-From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, and the links inside `skills/`). Inside `plugins/brand-design`: `python3 -I scripts/<name>.py selftest` for each of the 18 top-level scripts; `check.sh` runs no job for them.
+From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, and the links inside `skills/`). Inside `plugins/brand-design`: `python3 -I scripts/<name>.py selftest` for each of the 19 top-level scripts; `check.sh` runs no job for them.
 
 `python3 plugins/dev-tools/skills/author-cross-harness-plugins/scripts/validate_cross_harness.py plugins/brand-design` exits 1 with 48 expected errors, all Claude-only tokens: 34 `${CLAUDE_PLUGIN_ROOT}` and 14 `$ARGUMENTS` in shared `SKILL.md` files; 9 of the `${CLAUDE_PLUGIN_ROOT}` ones are in the `**Codex host:**` lines that explain it (T-1086). The Codex manifest reads `.codex-mcp.json`, which has no Claude-only token. A new finding of another kind is a regression.
 
