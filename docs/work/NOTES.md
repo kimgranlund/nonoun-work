@@ -1782,3 +1782,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/bench-summary.sh:39 still calls `checked_verdict`, so it can read a headerless result differently from `traces/sources/bench.py:72`; it is not one of the readers the criterion names.
 - note: criterion #3 names `dispatch.py record` in prose and the span parser reads it as a command (exit 127 in the solo report); wording only.
 - note: plugins/design/skills/ship-digest/scripts/build.mjs:126 carried from verifier-L2.md, not rechecked: a run with null `conclusion` but a set `finished_at` is still added to CI wall time.
+
+## T-1260: ui-design-system: case differences, duplicate keys and an ungated fixture (2026-12-21)
+
+- note: plugins/design/skills/ui-design-system/scripts/generate.mjs:64 by inspection only (not run), a source written in NFC for a file named in NFD is now refused, and the two names in the error would look identical.

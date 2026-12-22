@@ -7,23 +7,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1254 | [1254-worktree-lifecycle](https://github.com/kimgranlund/nonoun-work/issues/595) | chore: sdlc: Standardize .wt worktrees and branch cleanup | chore | L3 | P2 | none | 🟡 claimed |
 | T-1259 | [1259-role-rm-hook-compound](https://github.com/kimgranlund/nonoun-work/issues/611) | sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution | bug | L2 | P2 | none | 🟡 claimed |
-| T-1260 | [1260-ui-design-system-follow-ups](https://github.com/kimgranlund/nonoun-work/issues/614) | ui-design-system: case differences, duplicate keys and an ungated fixture | bug | L1 | P2 | none | 🟡 claimed |
 | T-1261 | [1261-codex-council-safe-to-merge](https://github.com/kimgranlund/nonoun-work/issues/615) | brand-design: make the Codex council runner safe to merge (#606) | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1218 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1219 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 4
+- claimed: 3
   - T-1254 chore: sdlc: Standardize .wt worktrees and branch cleanup (1254-worktree-lifecycle), claimed by nonoun-author 2026-12-21
   - T-1259 sdlc: the role delete guard does not examine rm after then, do or a brace, nor inside a quoted substitution (1259-role-rm-hook-compound), claimed by nonoun-author 2026-12-21
-  - T-1260 ui-design-system: case differences, duplicate keys and an ungated fixture (1260-ui-design-system-follow-ups), claimed by nonoun-author 2026-12-21
   - T-1261 brand-design: make the Codex council runner safe to merge (#606) (1261-codex-council-safe-to-merge), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
-- done: 1218
+- done: 1219
 - dropped: 31
 
 ## Open follow-ups
