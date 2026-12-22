@@ -30,7 +30,9 @@ Stdlib only, Python 3.9.
 """
 import argparse
 import collections
+import contextlib
 import datetime
+import io
 import os
 import re
 import subprocess
@@ -784,6 +786,83 @@ def case_shallow(tmp, m):
     assert not bad and any('shallow clone' in x for x in lines), (lines, bad)
 
 
+def case_foreign_home(tmp, m):
+    r = Repo(tmp, m)
+    r.put('docs/notes.md', BASE)
+    r.refuses(lambda: r.add('T-1', home='docs/notes.md'), 'docs/notes.md: not a CHANGELOG.md of this repository')
+
+
+def case_outside_home(tmp, m):
+    r = Repo(tmp, m)
+    r.put('../CHANGELOG.md', BASE)
+    r.refuses(lambda: r.add('T-1', home='../CHANGELOG.md'), '../CHANGELOG.md: not a CHANGELOG.md of this repository')
+
+
+def case_missing_changelog(tmp, m):
+    r = Repo(tmp, m)
+    r.refuses(lambda: r.add('T-1', home='plugins/p/CHANGELOG.md'), 'plugins/p/CHANGELOG.md: no such changelog')
+    r.put('plugins/p/changelog.d/T-1.md', '### Added\n\n- x\n')
+    r.refuses(lambda: r.join(**{'plugins/p/CHANGELOG.md': '0.2.0'}), 'plugins/p/CHANGELOG.md: no such changelog')
+
+
+def case_two_unreleased(tmp, m):
+    r = Repo(tmp, m, base=BASE + '\n## [Unreleased]\n')
+    r.refuses(lambda: r.add('T-1'), 'more than one `## [Unreleased]`')
+    r.put('changelog.d/T-1.md', '### Added\n\n- x\n')
+    r.refuses(r.join, 'more than one `## [Unreleased]`')
+
+
+def case_subfolder(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/sub/T-1.md', '### Added\n\n- x\n')
+    r.refuses(r.join, 'changelog.d/sub/T-1.md: not an entry file')
+
+
+def case_symlink(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/T-1.md', '### Added\n\n- x\n')
+    os.symlink('T-1.md', os.path.join(r.top, 'changelog.d/T-2.md'))
+    r.refuses(r.join, 'T-2.md: not an entry file')
+
+
+def case_not_text(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/T-1.md', '')
+    with open(os.path.join(r.top, 'changelog.d/T-1.md'), 'wb') as fh:
+        fh.write(b'### Added\n\n- \xff\n')
+    assert 'T-1.md: not UTF-8 text' in r.bad(), r.bad()
+
+
+def case_gitkeep(tmp, m):
+    r = Repo(tmp, m)
+    r.put('changelog.d/.gitkeep', '')
+    r.add('T-1')
+    assert r.bad() == '', r.bad()
+    r.join()
+    assert os.listdir(os.path.join(r.top, 'changelog.d')) == ['.gitkeep'], 'join removed .gitkeep or left the entry'
+
+
+def case_date(tmp, m):
+    r = Repo(tmp, m)
+    r.add('T-1')
+    r.refuses(lambda: m.join(r.top, {'CHANGELOG.md': '1.1.0'}, 'today'), '--date today is not YYYY-MM-DD')
+
+
+def case_join_arguments(tmp, m):
+    r = Repo(tmp, m)
+    r.add('T-1')
+    before = r.tree()
+    for versions, want in ((['CHANGELOG.md'], 'takes <changelog>=<version>'),
+                           (['CHANGELOG.md=1.1.0', './CHANGELOG.md=1.2.0'], 'is named twice')):
+        err, code = io.StringIO(), None
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                m.main(['join'] + versions + ['--root', r.top])
+            except SystemExit as e:
+                code = e.code
+        assert code == 2 and want in err.getvalue() and r.tree() == before, (code, err.getvalue())
+
+
 CASES = [(k[5:], v) for k, v in list(globals().items()) if k.startswith('case_')]
 
 # One row per rule: the rule, the case that holds it, and the edit that removes the rule from this file.
@@ -826,6 +905,15 @@ MUTANTS = (
     ('a file left by a committed release fails', 'leftover_committed', '            if rel in left:', '            if False:'),
     ('an entry that lands after the release is pending', 'late_lane', 'if r in held and not', 'if not'),
     ('a name used again after a join is pending', 'same_name_again', "'--diff-filter=D'", "'--diff-filter=X'"),
+    ('add takes only a CHANGELOG.md', 'foreign_home', 'if os.path.basename(home) != CHANGELOG or', 'if'),
+    ('add takes only a changelog of this repository', 'outside_home', " or home.startswith('../')", ''),
+    ('a changelog that does not exist is refused', 'missing_changelog', '    if not os.path.isfile(path):\n        raise Fail(', '    if False:\n        raise Fail('),
+    ('a second Unreleased section is refused', 'two_unreleased', 'if len(at) != 1:', 'if not at:'),
+    ('an entry file in a subfolder is refused', 'subfolder', 'if (os.path.basename(os.path.dirname(rel)) != FOLDER or', 'if ('),
+    ('a symlinked entry file is refused', 'symlink', 'or os.path.islink(path) ', ''),
+    ('an entry file that is not text is named', 'not_text', '    except UnicodeDecodeError:', '    except ZeroDivisionError:'),
+    ('.gitkeep is no entry file', 'gitkeep', " or os.path.basename(rel) == '.gitkeep'", ''),
+    ('--date is a date', 'date', "if not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', date):", 'if False:'),
     ('a shallow clone skips the leftover rule', 'shallow', ".stdout.strip() == 'true':", ".stdout.strip() == 'x':"),
 )
 
