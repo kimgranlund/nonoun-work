@@ -58,7 +58,7 @@ mkdir -p "$S/wireframe-review/scripts" "$S/ui-kit-inspector/scripts" "$S/ui-kit-
 for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs wireframe-review/scripts/check-review-patterns.mjs \
   ui-kit-inspector/examples/inspector-panel/examples/test.mjs ui-kit-inspector/scripts/check-jig.mjs ui-kit-inspector/scripts/check-token-inventory.mjs \
   ui-interaction-dev/scripts/check-inputs.mjs ui-content/scripts/check-examples-browser.mjs ui-geometry/scripts/check-fit-browser.mjs \
-  ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs; do
+  ui-frameworks/scripts/probe-hosts.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs; do
   cp "$T/stub.mjs" "$S/$f"
 done
 # verify-kit.py is python: its stub becomes the node stub.
