@@ -1590,8 +1590,11 @@ def _plan_one(got, detector):
 
 @case('plan: criteria-never-red fires')
 def _plan_never_red_fires():
+    import shutil
     with tempfile.TemporaryDirectory() as tmp:
         repo = _plan_git_repo(tmp, 'test -f README.md')
+        _g(repo, 'worktree', 'add', '-q', '--detach', os.path.join(tmp, 'gone'))  # T-1262: not the rerun's to drop
+        shutil.rmtree(os.path.join(tmp, 'gone'))
         before = _g(repo, 'worktree', 'list', '--porcelain')
         got, aux = _plan_ingest(tmp, repo, True, 'on')
         after = _g(repo, 'worktree', 'list', '--porcelain')

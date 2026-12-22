@@ -11,12 +11,13 @@
 # that pid names a live process (ps -p, so a process owned by another user counts as alive) or when
 # it is <own prefix> (compared by physical path). Every other prefix has a dead owner: each
 # registered worktree under it (paths compared by physical path, since macOS reports /private/var
-# for /var) gets git worktree remove --force --force, then the prefix is removed with rm -rf.
-# Finally git worktree prune runs, then each tmp dir, and the legacy .worktrees, are removed only when empty
+# for /var) gets git worktree remove --force --force, then the prefix is removed with rm -rf, and the
+# remove runs once more to drop an entry whose folder went without git. There is no global prune: another
+# tree's registration is not this script's to drop (T-1262). Then each tmp dir, and the legacy .worktrees, are removed only when empty
 # (the legacy .claude/worktrees itself is Claude Code's host-owned folder and stays).
 # Without ps on PATH liveness cannot be told, so it reaps nothing and exits 0.
 # Contract: it always exits 0. It deletes files only under the tmp dirs (plus the empty tmp dirs and the
-# empty legacy .worktrees dir themselves); git worktree remove and prune also drop the matching
+# empty legacy .worktrees dir themselves); git worktree remove also drops the matching
 # entries in git's own worktree records. It never removes a worktree outside a dead owner's prefix,
 # never deletes a branch, and never changes the caller's exit code (callers ignore its status).
 set -u
@@ -49,17 +50,18 @@ for base in "$top/.claude/worktrees/tmp" "$top/.worktrees/tmp" "$top.worktrees/t
     d_real=$(phys "$d")
     if [[ -n "$own" ]] && [[ "$d" == "$own" || "$d_real" == "$own_real" ]]; then continue; fi
     ps -p "$pid" >/dev/null 2>&1 && continue
-    while IFS= read -r p; do
-      [[ -n "$p" ]] || continue
-      pr=$(phys "$p")
-      if [[ "$pr" == "$d_real"/* || "$p" == "$d"/* ]]; then
-        git -C "$top" worktree remove --force --force "$p" >/dev/null 2>&1
-      fi
-    done <<<"$wts"
-    rm -rf "$d"
+    for _ in 1 2; do
+      while IFS= read -r p; do
+        [[ -n "$p" ]] || continue
+        pr=$(phys "$p")
+        if [[ "$pr" == "$d_real"/* || "$p" == "$d"/* ]]; then
+          git -C "$top" worktree remove --force --force "$p" >/dev/null 2>&1
+        fi
+      done <<<"$wts"
+      rm -rf "$d"
+    done
   done
 done
-git -C "$top" worktree prune >/dev/null 2>&1
 rmdir "$top/.claude/worktrees/tmp" "$top/.worktrees/tmp" "$top.worktrees/tmp" ${wt_tmp:+"$wt_tmp"} >/dev/null 2>&1  # legacy roots too
 rmdir "$top/.worktrees" >/dev/null 2>&1
 exit 0
