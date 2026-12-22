@@ -1,12 +1,16 @@
-"""Fixtures for council_check.py: outcomes of blind replies and states of joint proposals."""
+"""Fixtures for council_check.py: blind outcomes, joint proposals and a project's own collector."""
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from _council import collector
 from council_check import anonymize, match_joints, tally, third_voters
 
 SCRIPT = Path(__file__).resolve().parents[1] / "council_check.py"
@@ -197,6 +201,145 @@ class CommandLine(unittest.TestCase):
         people["ink"]["report"] = reply("ink", ABSTAINS)
         code, _, err = self.call("claims", packet(**people))
         self.assertEqual((code, err), (1, "council: need at least two countable critics\n"))
+
+    def test_only_the_collector_takes_a_project_command(self):
+        for arguments in (["collector"], ["collector", "--"], ["outcomes", "--", "true"]):
+            with self.subTest(arguments=arguments):
+                run = subprocess.run([sys.executable, "-I", str(SCRIPT), *arguments], input="{}",
+                                     capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(run.returncode, 2)
+
+
+# The reader before T-1263, in short: the last line must be a verdict, whatever the medium.
+DEMANDS_A_VERDICT = """
+import re
+
+def read_reply(text, handle, packet):
+    lines = [s.strip() for s in text.splitlines() if s.strip()]
+    if len(lines) < 4 or not re.fullmatch(r"Verdict: .+", lines[-1]):
+        raise ValueError("no verdict")
+    rows = lines[3:-1]
+    excluded = packet["participants"][handle].get("out_of_scope", False)
+    if excluded and rows or not all(re.fullmatch(r"\\| \\d+ \\|.*\\|.*\\|.*\\|", row) for row in rows):
+        raise ValueError("bad rows")
+    return "abstention" if excluded else "findings" if rows else "clean pass"
+"""
+CALLS_THE_SHARED_PARSER = f"""
+import json, subprocess, sys
+
+def read_reply(text, handle, packet):
+    run = subprocess.run([sys.executable, "-I", {str(SCRIPT)!r}, "outcomes"], input=json.dumps(packet),
+                         capture_output=True, encoding="utf-8", check=True)
+    return json.loads(run.stdout)["outcomes"][handle]
+"""
+GUIDE = SCRIPT.parents[1] / "skills/check-brand-council/references/council-check.md"
+
+
+class Collector(unittest.TestCase):
+    def run_project(self, script, **files):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in dict(files, answer=script).items():
+                (Path(folder) / f"{name}.py").write_text(text, encoding="utf-8")
+            run = subprocess.run([sys.executable, "-I", str(SCRIPT), "collector", "--", sys.executable,
+                                  str(Path(folder) / "answer.py")], capture_output=True, encoding="utf-8",
+                                 timeout=120)
+        return run.returncode, run.stdout.splitlines(), run.stderr
+
+    def documented(self, wrapper):
+        """Run the example of the guide as written, with `wrapper` as the project's own module."""
+        example, = re.findall(r"```python\n(.*?)```", GUIDE.read_text(encoding="utf-8"), re.S)
+        return self.run_project(example, council_wrapper=wrapper)
+
+    def test_the_cases_are_what_their_names_say(self):
+        outcomes = {name: tally(collector.packet(text, excluded))["outcomes"][collector.SEAT]
+                    for name, text, excluded in collector.CASES}
+        self.assertEqual(outcomes, {
+            "spoken-only abstention": "abstention",
+            "clean in-scope verdict": "clean pass",
+            "verdict with one finding": "findings",
+            "malformed: no footer": "failed",
+            "malformed: empty verdict": "failed",
+            "malformed: abstention without a reason": "failed",
+            "malformed: abstention and verdict": "failed",
+            "no reply": "failed",
+            "abstention that carries a finding": "failed",
+            "declared exclusion that carries a finding": "failed"})
+
+    def test_a_collector_that_demands_a_verdict_fails_on_the_abstention_only(self):
+        code, out, err = self.documented(DEMANDS_A_VERDICT)
+        self.assertEqual((code, err), (1, ""))
+        self.assertEqual(out, [
+            "DIFFERENT spoken-only abstention: the collector says failed, council_check.py says abstention "
+            "(an exclusion by medium, not missing evidence)",
+            'DIFFERENT spoken-only abstention: the collector gives retry ["ear"], council_check.py gives []',
+            "NOT COMPARED counted: the collector does not report it",
+            "9 of 10 synthetic replies agree. No model was called."])
+
+    def test_a_collector_that_calls_the_shared_parser_passes(self):
+        code, out, err = self.documented(CALLS_THE_SHARED_PARSER)
+        self.assertEqual((code, out[-1], err), (0, "10 of 10 synthetic replies agree. No model was called.", ""))
+        self.assertEqual(collector.compare([sys.executable, "-I", str(SCRIPT), "outcomes"]), ([], []))
+
+    def test_a_wrong_count_is_named(self):
+        # The outcome is right, but the abstention still counts toward the minimum.
+        code, out, _ = self.run_project(
+            "import json, subprocess, sys\n"
+            f"run = subprocess.run([sys.executable, '-I', {str(SCRIPT)!r}, 'outcomes'], stdin=sys.stdin,\n"
+            "                     stdout=subprocess.PIPE, check=True)\n"
+            "answer = json.loads(run.stdout)\n"
+            "answer['counted'] += [h for h, o in answer['outcomes'].items() if o == 'abstention']\n"
+            "print(json.dumps(answer))\n")
+        self.assertEqual((code, out), (1, [
+            'DIFFERENT spoken-only abstention: the collector gives counted ["ear"], council_check.py gives []',
+            "9 of 10 synthetic replies agree. No model was called."]))
+
+    def test_no_answer_is_a_difference(self):
+        for script, reason in (("raise SystemExit('broken')", "no answer (exit 1: broken)"),
+                               ("print('fine')", "no answer (its output is not one JSON object)"),
+                               ("print('[]')", "no answer (no `outcomes` entry for seat ear)"),
+                               ("print('{\"outcomes\": {}}')", "no answer (no `outcomes` entry for seat ear)")):
+            with self.subTest(script=script):
+                code, out, _ = self.run_project(script)
+                self.assertEqual((code, out[-1]), (1, "0 of 10 synthetic replies agree. No model was called."))
+                self.assertEqual(out[0], f"DIFFERENT spoken-only abstention: {reason}, "
+                                         "council_check.py says abstention")
+        differences, _ = collector.compare([str(SCRIPT.parent / "no-such-command")])
+        self.assertEqual(len(differences), len(collector.CASES))
+
+    def test_a_collector_that_hangs_is_a_difference(self):
+        with mock.patch.object(collector, "SECONDS", 0.2):
+            differences, _ = collector.compare([sys.executable, "-c", "import time; time.sleep(5)"])
+        self.assertEqual(len(differences), len(collector.CASES))
+        self.assertIn("no answer (", differences[0][1])
+        self.assertIn("timed out", differences[0][1])
+
+    def test_the_replies_follow_the_installed_judge(self):
+        judge = (SCRIPT.parents[1] / "agents/brand-judge.md").read_text(encoding="utf-8")
+        codex, excluded = collector.codex_prompt(), collector.codex_prompt(excluded=True)
+        drift = collector.drift
+        self.assertEqual(drift(judge, codex, excluded), [])
+        blind, rest = judge.split("## Deliberation-round contract")
+        for old, new in (("Verdict: <", "Conclusion: <"), ("`Abstention: <", "`Outside my lens: <"),
+                         ("in place of the verdict", "after the verdict"), ("zero rows", "one empty row"),
+                         ("own voice>\n", "own voice>\nConfidence: <low or high>\n")):
+            with self.subTest(old=old):
+                self.assertIn(old, blind)
+                changed = blind.replace(old, new) + "## Deliberation-round contract" + rest
+                self.assertEqual(len(drift(changed, codex, excluded)), 1)
+        # The same words under another heading do not count.
+        self.assertEqual(len(drift(judge.replace(collector.JUDGE_SECTION, "## Notes"), codex, excluded)),
+                         len(collector.JUDGE_WORDS))
+        for old in ("Abstention: ", "End with Verdict:", "Begin with Critic:"):
+            with self.subTest(old=old):
+                self.assertEqual(len(drift(judge, codex.replace(old, "Closing: "), excluded)), 1)
+        for old in ("Abstention: ", "outside your lens", "in place of the verdict"):
+            with self.subTest(excluded=old):
+                self.assertEqual(len(drift(judge, codex, excluded.replace(old, "Closing: "))), 1)
+
+    def test_the_command_refuses_stale_replies(self):
+        with mock.patch.object(collector, "JUDGE_WORDS", ("Ruling: <text>",)):
+            with self.assertRaisesRegex(ValueError, "no longer match the judge.*Ruling: <text>"):
+                collector.main([sys.executable, "-I", str(SCRIPT), "outcomes"])
 
 
 if __name__ == "__main__":
