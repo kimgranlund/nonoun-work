@@ -102,8 +102,8 @@ the variant stays live: the module moves the variant's `.stage` into the card an
 placeholder of the same height, so the page under the dialog does not move. The dialog's header has a moment
 picker, filters for round and verdict, a fit/natural size toggle (natural by default, so nothing is judged scaled; a
 fitted card says how far it is scaled), and a copy of each `data-fb-control` and `data-fb-control-group`, bound to
-the page's controls, so the stress applies in the dialog too. A select the page hides (`hidden` or `display: none` on
-it) is hidden there with its label until the page shows it. While a copy drives the page's control, every stage goes back into its section, the page's handler runs, and the stages return to their cards, so a handler that redraws
+the page's controls, so the stress applies in the dialog too. A control or group button the page hides (`hidden`,
+`display: none` or `visibility: hidden`, on it or around it) is hidden there with its label until the page shows it. While a copy drives the page's control, every stage goes back into its section, the page's handler runs, and the stages return to their cards, so a handler that redraws
 through the section (`sec.querySelector(...)`) works. A handler that redraws later (in a frame or a timeout) must
 find its stage by id. An `iframe` in a stage reloads each time it is moved: when Compare opens and closes, and at
 every change of a copied control, every step of a dragged range included (scroll, animation and focus inside it reset
