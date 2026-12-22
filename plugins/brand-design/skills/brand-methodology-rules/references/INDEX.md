@@ -1,6 +1,6 @@
 # Brand Methodology — reference index
 
-4 axes, 9 files. Grep the term first, then Read the matching section — these are catalogs, not
+4 axes, 11 references and a CSV template. Grep the term first, then Read the matching section — these are catalogs, not
 linear reads. Every file below appears in the top-level skill file's consult table; every
 consult-table row names a real file here.
 
@@ -23,6 +23,9 @@ from that existing prose structure, not invented.
 - `competitive-archaeology.md` — cultural/competitive archaeology method — primary sources, not
   market research
 - `transformation-story.md` — writing the customer transformation the brand sells
+- [Editorial brief](editorial-brief.md) for thesis, agency, headline tests, cultural detail and evidence.
+- [Editorial process](editorial-process.md) for adoption, calibration and an inventory across destinations.
+- [Review queue](review-queue.csv) for tracking fixes and verification.
 - `editorial-style-guide.md` — the brand's editorial voice/style discipline
 
 ## Creative Collaboration & Team Operations

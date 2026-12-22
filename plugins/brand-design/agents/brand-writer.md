@@ -27,6 +27,10 @@ work.**
 A team whose voice is improvised sounds like its category — competent, forgettable, the brand three
 rivals could also have written. Your job is to make a voice that could only be *this* brand.
 
+For a writing assignment, use the editorial brief in brand-methodology-rules. Identify the reader’s
+decision and the evidence for the promise. Read each heading alone before submission. Hand over the
+source locators, limits and any hypothetical dialogue with the draft so another reader can check them.
+
 ## What you make
 
 - **A voice platform** — the personality (drawn from the cultural root, not picked from adjectives), the

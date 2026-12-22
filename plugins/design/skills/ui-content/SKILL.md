@@ -1,6 +1,6 @@
 ---
 name: ui-content
-description: Print values and labels in a UI so they read and line up (tabular figures, true minus, units, fixed widths); NOT type sizes (ui-geometry). Use before building a readout, meter, table column or axis. NOT for colours (ui-colors), paint (ui-materials), announcements (ui-interaction-dev) or long-form copy.
+description: Print values and labels in a UI so they read and line up (tabular figures, true minus, units, fixed widths); NOT type sizes (ui-geometry). Write or review headings, labels, instructions and recovery messages. Use before building a readout, meter, table column or axis. NOT for colours (ui-colors), paint (ui-materials), announcements (ui-interaction-dev) or long-form copy.
 ---
 
 # UI content
@@ -91,6 +91,10 @@ hold). Time remaining prints with a minus (−0:42). A duration in a label or in
 absolute time in reach: in its `datetime` and in a visible detail. Typing a date is ui-interaction-dev's.
 
 ## Labels
+
+For headings, labels, help, error recovery and agent messages, use [task language](references/task-language.md).
+Test the expected action in context. For procedural text, put prerequisites first and separate successive steps.
+Check the words against actual states. Keep unverified outcomes pending. Follow explicit product casing before these defaults.
 
 **Labels.** A label is the fewest words that name the thing or the action: a noun for a setting ("Volume"), a verb
 first for an action ("Save", "Add track"). No article, no trailing colon or full stop, no "Click" or "Please".
