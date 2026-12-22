@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1262 | [1262-lane-close-shares-sweep-checks](https://github.com/kimgranlund/nonoun-work/issues/618) | sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes | bug | L2 | P2 | T-1254 | ⏳ proposed |
+| T-1262 | [1262-lane-close-shares-sweep-checks](https://github.com/kimgranlund/nonoun-work/issues/618) | sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes | bug | L2 | P2 | T-1254 | 🟡 claimed |
 | T-1263 | [1263-council-abstention-and-joint-findings](https://github.com/kimgranlund/nonoun-work/issues/619) | council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner | feature | L2 | P2 | none | ⏳ proposed |
 | T-1264 | [1264-project-council-both-hosts](https://github.com/kimgranlund/nonoun-work/issues/620) | make-council: set up and check a project council for Claude Code and Codex | feature | L2 | P2 | none | ⏳ proposed |
 
@@ -13,12 +13,12 @@ Closed: 1222 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 3
-  - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks)
+- proposed: 2
   - T-1263 council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner (1263-council-abstention-and-joint-findings)
   - T-1264 make-council: set up and check a project council for Claude Code and Codex (1264-project-council-both-hosts)
 - ready: 0
-- claimed: 0
+- claimed: 1
+  - T-1262 sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (1262-lane-close-shares-sweep-checks), claimed by nonoun-author 2026-12-21
 - paused: 0
 - blocked: 0
 - done: 1222
