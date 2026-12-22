@@ -3,7 +3,7 @@ id: T-1280
 issue: 649
 title: "bug: design: Hide the Compare caret when its select is hidden"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -58,3 +58,15 @@ From the skill directory run `node scripts/check.mjs "$PW" chromium,webkit` with
 3. **L1 · Prove restoration and isolation.** Run the two-engine suite on the local fixture, confirm the negative control fails for the intended reason and check a freshly inlined page at narrow width. Preserve the existing native select sizing rules.
 
 Use local fixtures only. No hosted page or external account is required.
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 83bfafa5f4cd
+- Changed: see commits
+- Commits: e9dbd77 T-1280: hide the Compare label, slot and caret with their select; 90492d7 T-1280: record lane T-1280-t1280
+- Check: 1 Hidden attribute and inline display-none leave no label, slot, SVG, spacing or focus target; the ...: pass
+- Check: 2 Hide/show and reopen restore one labeled native control with one decoration; one change updates t...: pass
+- Check: 3 Visible controls keep 28px height, caret 14px from the trailing edge, 28px end padding; existing ...: pass
+- Follow-up: decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/assets/feedback.js:457 a... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/SKILL.md:106 the edited line... -> notes.md
