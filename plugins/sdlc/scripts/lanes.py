@@ -113,7 +113,7 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   id in the main checkout and commits what it changed as `claim <ids>` (printed `claim: committed <sha> claim <ids>`;
   an id already claimed prints `claim: <id> already claimed`; a main tracking an upstream gets no commit, as T-0609,
   unless a `lane_landing: local` config line says the repo lands locally, T-0804); a
-  failed claim stops before any lane is made. After a close by row 9, row 10 or pr merged, close prints `ticket still open: <id>` for each local
+  failed claim stops before any lane is made. After a close by row 9 or pr merged, close prints `ticket still open: <id>` for each local
   ticket of the record whose status is neither done nor dropped, read in the tree owning ticket-close (wtroot.owner_tree:
   the integration tree holding the lane's into branch, else main; main for a ticket that tree lacks, T-0769).
 
@@ -144,14 +144,16 @@ refs/remotes/pr/1 is never ambiguous.
   1. into must resolve to a commit, else `cannot decide`. A remote-tracking into is fetched first; a failed fetch
      with a ref that still resolves goes on against the stale ref and says so.
   2. ancestor: git merge-base --is-ancestor refs/heads/<b> <into> exit 0.
-  3. pr merged: a merged pull request from <b> whose head sha is the tip and whose base is into (T-1254), by the REST read
+  3. pr merged: a merged pull request from <b> whose head sha is the tip, whose base is into (T-1254) and whose base
+     repository is the one into lives in by its remote URL (T-1281, target_repos), by the REST read
      gh api repos/{owner}/{repo}/pulls?state=closed&head={owner}:<b> (merged_at set, head.sha; read only; never
      `gh pr`, which a cloud thread's proxy refuses, T-0998; skipped when gh or a remote is absent).
   3a. patch (tickets.py inventory only, landed(patch=True)): git cherry <into> <b> <merge base> prints no `+`
      line, so every branch commit has a patch-equivalent in into (patch_landed, shared with orphans).
   4. content: m = git merge-base <into> refs/heads/<b>; git diff --no-renames --name-only m refs/heads/<b>; either
      command failing is `cannot decide`, never an empty list. Landed when every listed path has the same blob at
-     the branch and at into, absent on both counting as equal.
+     the branch and at into, absent on both counting as equal. It is a diagnosis, never proof (T-1281): it misses a file mode
+     and a later empty commit, so close and sweep keep the lane and say why no pull request proves it (pr_gap).
   5. else not landed, naming the first path that differs.
 
 Truth table for close and sweep; the first matching row wins.
@@ -180,9 +182,9 @@ Truth table for close and sweep; the first matching row wins.
   in use     sweep only: a ps line other than this script's names the path  kept <lane>: in use by pid <p>                             0
   9          landed by ancestry                                             closed <lane> (ancestor)                                   0
   pr merged  landed by a merged pull request whose head sha is the tip      closed <lane> (pr merged)                                  0
-  10         landed by content                                              closed <lane> (content in <into>)                          0
+  10         equal content only, no --discard (T-1281)                      kept <lane>: <why no pull request proves it>; ...           1
   11         not landed, no --discard                                       not landed in <into>: first <path>; merge it or --discard  1
-  12         close --discard on row 6, 7 or 11                              closed <lane> (discarded <sha>)                            0
+  12         close --discard on row 6, 7, 10 or 11                              closed <lane> (discarded <sha>)                            0
 
   merging    sweep --apply only: a lane whose parent dir holds merge.lock   kept <lane>: merging (merge.lock held)              0
              while another process holds that flock (a land is merging)
@@ -197,7 +199,8 @@ Truth table for close and sweep; the first matching row wins.
              exit 0 in sweep and 1 in close. --force and --discard do not pass it: they archive the branch, not that HEAD.
              finish asks before its commit step. A tree that is gone is judged by the HEAD its registration still holds.
   The rest is sweep only, on a landed lane, and each prints `kept <lane>: <reason>`, exit 0 (T-1254, retire_block):
-  stale      landed by content only, but a pull request of the branch merged another head, or the branch changes nothing
+  unproven   (T-1281, proof_gap) sweep and close: the evidence of row 9 or pr merged is resolved again before the tree goes and
+             before the branch goes; a target that no longer holds the tip, or that moved under a pull request, keeps what is left
   user files  an ignored file no commit, cache rule or copy in the primary checkout holds
   active     a ticket of the record is not done or dropped, or the lane holds a path claim, of any age (T-1278, path_claims; a
              named close or finish releases the claims once the lane is gone, a sweep never does)
@@ -217,25 +220,26 @@ Truth table for close and sweep; the first matching row wins.
 Sweep (T-1254) removes the tree and keeps the branch: it checks every row again at --apply and once more right before
 `git worktree remove`, which runs without --force, so a file written in between makes git refuse and the lane stays (exit
 1). --delete-branches deletes the local branch after its tree went, behind the archive ref of step 2, only at the checked
-tip, not in lane_keep:, not main, lane_into:, a release/ branch or another lane's target, and checked out nowhere. No
+tip while its merge is still proven, not in lane_keep:, not main, lane_into:, a release/ branch or another lane's target, and checked out nowhere. No
 remote ref is deleted and nothing prunes globally. Naming a lane to close or finish is the explicit request to retire
 its branch too, by the steps below.
 
-Close steps (rows 9, 10, pr merged, 12), in order, so a failure leaves a lane a rerun closes:
+Close steps (rows 9, pr merged, 12), in order, so a failure leaves a lane a rerun closes:
   1. Copy the tree's untracked and ignored .sdlc/ files (and the work_root: dir's untracked files when set), and the ignored
      .sdlc/runtime/tasks/ records (minus *.log, *.running, *.run.lock), to <git common dir>/sdlc-lane-archive/<lane>/; a
      failed write stops the close here. Then, under the lanes.lock flock a path claim takes too, held until the tree is gone,
-     check the tree once more (rows moved, user files, in use and 6; for sweep every row).
+     check the tree once more (rows moved, unproven, user files, in use and 6; for sweep every row).
   2. Write an annotated tag object (git mktag, never a ref under refs/tags) whose message holds the branch
-     description `<ticket> <title>`, the reason (ancestor, pr merged, content in <into>, discarded), into, the tip
+     description `<ticket> <title>`, the reason (ancestor, pr merged, discarded), into, the tip
      sha and the UTC time; point refs/archive/<UTC date>/<branch> at it with update-ref and a zero old value. If that
      fails, retry once with the leaf <branch>.<sha7>; a second failure stops the close with the branch intact.
   3. Unless discarded, carry each local ticket's records dir into the main checkout's runtime records dir, keeping a
      file there at least as new (T-0566), and print `records: <path>`: after the last check, so a kept lane leaves nothing there (T-1262).
-  4. Take the tree's own HEAD.lock, so git moves its HEAD no more, and compare the checkout a last time (row moved; a stop
+  4. Take the tree's own HEAD.lock, so git moves its HEAD no more, and compare the checkout and the target a last time (rows moved, unproven; a stop
      here drops the archive ref again, T-1278). Then git worktree unlock <path> when the lane holds its own lock, and git
      worktree remove --force <path>; a missing tree skips this step.
-  5. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read.
+  5. git update-ref -d refs/heads/<b> <sha>: by full name, and only while the branch is at the sha the test read and row
+     unproven does not hold.
   6. Remove a host record; print `port <n> still listening (pid <p>)` when a listener holds
      the lane's port.
   Restore with `lanes.py archive restore <date>/<branch>` (git branch <branch> <ref>; refuses an existing branch).
@@ -775,11 +779,38 @@ def pr_target(cwd, into):
     return into[len(remote) + 1:] if '/' in into and remote in (out(cwd, 'remote') or '').split() else into
 
 
-def pr_merged(cwd, branch, tip, into):
-    """True when a merged pull request from branch had exactly this tip as its head and into as its base (T-1254)."""
+def target_repos(cwd, into):
+    """The owner/name pairs, lower case, of the repository the ref into lives in, read from the remote URLs: its own remote
+    for a remote-tracking ref, the tracked remote for a local branch, else every remote (T-1281)."""
+    remotes = (out(cwd, 'remote') or '').split()
+    b = short_branch(into)
+    rem = b.split('/')[2] if b.startswith('refs/remotes/') else out(cwd, 'config', '--get', f'branch.{b}.remote')
+    use = [rem] if rem in remotes else remotes  # TARGET-REMOTE
+    urls = [out(cwd, 'remote', 'get-url', r) or '' for r in use]
+    hits = [re.search(r'(?:^\w[\w+.-]*://[^/]+/|^[^/:]+:)(?:.*/)?([^/]+/[^/]+?)(?:\.git)?/?$', u) for u in urls]
+    return sorted({m.group(1).lower() for m in hits if m})
+
+
+def pr_gap(cwd, branch, tip, into):
+    """None when a merged pull request from branch proves tip is in into, else why not (T-1254, T-1281): it must be in the
+    repository into lives in, have into as its base and exactly this tip as its head. gh_pulls asks for this branch only."""
     data = gh_pulls(cwd, 'closed', branch)
-    return bool(data) and any(isinstance(x, dict) and x.get('merged_at') and (x.get('head') or {}).get('sha') == tip
-                              and (x.get('base') or {}).get('ref') == pr_target(cwd, into) for x in data)  # PR-TARGET
+    if data is None:
+        return f'GitHub did not say whether a pull request from {branch} merged' if has_remote(cwd) else 'no remote to ask for a merged pull request'
+    pulls = [(x, x.get('base') or {}, x.get('head') or {}) for x in data if isinstance(x, dict) and x.get('merged_at')]
+    if not pulls:
+        return f'no merged pull request from {branch}'
+    name = lambda base: str((base.get('repo') or {}).get('full_name') or 'an unnamed repository')  # noqa: E731
+    repos, target = target_repos(cwd, into), pr_target(cwd, into)
+    here = [x for x in pulls if name(x[1]).lower() in repos]  # PR-REPO
+    if not here:
+        return f'its merged pull request is in {name(pulls[0][1])}, not in this repository ({", ".join(repos) or "no remote names one"})'
+    aimed = [x for x in here if x[1].get('ref') == target]  # PR-TARGET
+    if not aimed:
+        return f'its merged pull request went into {here[0][1].get("ref")}, not {target}'
+    if not any(x[2].get('sha') == tip for x in aimed):  # PR-HEAD
+        return f'stale merge evidence: no merged pull request into {target} has the tip {tip[:12]}'
+    return None
 
 
 def patch_landed(top, into, ref):
@@ -794,7 +825,8 @@ def patch_landed(top, into, ref):
 
 def landed(cwd, ref, into, branch=None, pr=True, patch=False):
     """('ancestor' | 'pr merged' | 'patch' | 'content' | 'not landed' | 'cannot decide', detail) for a full ref
-    against into. 'patch' only with patch=True (tickets.py inventory); close and sweep never ask for it."""
+    against into. 'patch' only with patch=True (tickets.py inventory); close and sweep never ask for it. Only PROOF lets a
+    lane go (T-1281): 'content' says the files look alike, not that this tip was merged; its detail is why no pull request proves it."""
     if git(cwd, 'rev-parse', '--verify', '-q', into + '^{commit}').returncode:
         return 'cannot decide', f'into {into} does not resolve'
     tip = out(cwd, 'rev-parse', '--verify', '-q', ref + '^{commit}')
@@ -805,7 +837,8 @@ def landed(cwd, ref, into, branch=None, pr=True, patch=False):
         return 'ancestor', ''
     if r.returncode != 1:
         return 'cannot decide', f'git merge-base --is-ancestor failed: {err(r)}'
-    if pr and branch and pr_merged(cwd, branch, tip, into):
+    gap = pr_gap(cwd, branch, tip, into) if pr and branch else 'merged pull requests not checked'
+    if gap is None:
         return 'pr merged', ''
     if patch and patch_landed(cwd, into, ref) == set():
         return 'patch', ''
@@ -816,7 +849,29 @@ def landed(cwd, ref, into, branch=None, pr=True, patch=False):
     for p in [x for x in d.stdout.split('\0') if x]:
         a, b = blob(cwd, ref, p), blob(cwd, into, p)
         if a != b: return 'not landed', p  # ABSENT-EQUAL
-    return 'content', ''
+    return 'content', gap
+
+
+PROOF = ('ancestor', 'pr merged')  # CONTENT-ONLY
+
+
+def proof_gap(ctx, sha, b, info, ask=True):
+    """Why the evidence evaluate accepted for sha, the tip of b, no longer holds, or None (T-1281): do_close and retire_branch
+    ask again right before the tree and the branch go. Ancestry is read anew, so a target that only moved on still holds
+    the tip; a pull request counts while the target is the one evaluated. ask=False leaves GitHub out: a merge
+    it confirmed seconds ago stays merged, and an outage must not stop a close half way."""
+    into, how = info['into'], info['how']
+    if how == 'discarded':
+        return None
+    ref, _ = resolve_into(ctx, into, fetch=False)
+    now = out(ctx.top, 'rev-parse', '--verify', '-q', f'{ref}^{{commit}}') if ref else None
+    if not now:
+        return f'{into} no longer resolves'
+    if how == 'ancestor':
+        return None if git(ctx.top, 'merge-base', '--is-ancestor', sha, now).returncode == 0 else f'{into} no longer holds {sha[:12]}'
+    if now != info['into_sha']:  # TARGET-MOVED
+        return f'{into} moved since the check, from {info["into_sha"][:12]} to {now[:12]}; run it again'
+    return pr_gap(ctx.top, b, sha, ref) if ask else None
 
 
 def resolve_into(ctx, into, fetch=True):
@@ -1239,29 +1294,25 @@ def evaluate(ctx, d, lanes, mode, discard=False, into=None, fetch=True, pr=True)
             pid = in_use(d['path'])
             if pid:
                 return 'in use', f'in use by pid {pid}', 0, {}
-    info = dict(sha=tip, into=target, note=note, hosts=hosts, host_locks=host_locks)
+    into_sha = out(top, 'rev-parse', '--verify', '-q', f'{ref}^{{commit}}')  # read before the landed test, for proof_gap (T-1281)
+    info = dict(sha=tip, into=target, into_sha=into_sha, note=note, hosts=hosts, host_locks=host_locks)
     if force:
         return '12', f'closed {name} (discarded {tip})', 0, dict(info, how='discarded')
     how, detail = landed(top, f'refs/heads/{b}', ref, branch=b, pr=pr)
-    if mode == 'sweep' and how in ('ancestor', 'pr merged', 'content'):
-        if how == 'content':  # equal files prove a squash, but not when a merged pull request had another head, nor with no change
-            if any(isinstance(x, dict) and x.get('merged_at') for x in gh_pulls(top, 'closed', b) or ()):  # STALE-MERGE
-                return 'stale', f'stale merge evidence: no merged pull request into {target} has the tip {tip[:12]}', 1, {}
-            if not git(top, 'diff', '--quiet', out(top, 'merge-base', ref, tip) or tip, tip).returncode:
-                return 'stale', f'no merge evidence: the commits of {name} change no file and are not in {target}', 1, {}
-        blocked = retire_block(ctx, d, target, lanes) if d['exists'] else None  # APPLY-RECHECK
-        if blocked:
-            return blocked[0], blocked[1], 1, {}
-    if how == 'ancestor':
-        return '9', f'closed {name} (ancestor)', 0, dict(info, how=how)
-    if how == 'pr merged':
-        return 'pr merged', f'closed {name} (pr merged)', 0, dict(info, how=how)
-    if how == 'content':
-        return '10', f'closed {name} (content in {target})', 0, dict(info, how=how)
+    if how in PROOF:
+        info['how'] = how
+        if mode == 'sweep' and d['exists']:
+            blocked = retire_block(ctx, d, target, lanes)  # APPLY-RECHECK
+            if blocked:
+                return blocked[0], blocked[1], 1, {}
+        return {'ancestor': '9'}.get(how, how), f'closed {name} ({how})', 0, info
     if how == 'cannot decide':
         return '5', f'cannot decide: {detail}', 1, {}
     if discard:
         return '12', f'closed {name} (discarded {tip})', 0, dict(info, how='discarded')
+    if how == 'content':  # T-1281: a file mode, a later empty commit or a chance match looks the same
+        why = f'{detail}; equal files in {target} do not prove the merge of {tip[:12]}; merge it or --discard'
+        return '10', f'kept {name}: {why}' if mode == 'close' else why, 1, {}
     return '11', f'not landed in {target}: first {detail}; merge it or --discard', 1, {}
 
 
@@ -1474,7 +1525,6 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
     if dry:
         return result(0, '\n'.join(pre + ['would close ' + outcome[len('closed '):]]), lane=name, path=d['path'], branch=b, row=how)
     desc = out(top, 'config', '--get', f'branch.{b}.description') or ''
-    reason = {'content': f'content in {into}'}.get(how, how)
     ref, carried = None, []
     # T-0752: the tree that owns the branch: and worktree: lines, read while the lane record still exists
     owner = wtroot.owner_tree('branch', None, d['path']) if d['exists'] else None
@@ -1486,8 +1536,9 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
                           lane=name, path=d['path'], branch=b)
     with flock(ctx.root / 'lanes.lock'):  # T-1278: no path claim lands between the last check and the removal
         moved = identity_block(ctx, d, sha)  # CLOSE-IDENTITY
-        if moved:
-            return kept(*moved, rc=0 if retire is not None else 1)
+        gap = None if moved else proof_gap(ctx, sha, b, info)  # CLOSE-PROOF
+        if moved or gap:
+            return kept(*(moved or ('unproven', gap)), rc=0 if retire is not None else 1)
         if d['exists'] and retire is not None:
             blocked = retire_block(ctx, d, into, retire['lanes'])  # LAST-CHECK
             if blocked:
@@ -1500,7 +1551,7 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
             if e or dirty:
                 return kept('6', f'cannot decide: {e}' if e else f'uncommitted changes in {name}: {dirty}')
         if retire is None:
-            ref, e = write_archive(ctx, b, sha, desc, reason, into)
+            ref, e = write_archive(ctx, b, sha, desc, how, into)
             if e:
                 return result(1, '\n'.join(pre + [e]), lane=name, path=d['path'], branch=b)
         if d['exists']:
@@ -1513,10 +1564,11 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
                                                       f'{kept_ref}lane not closed']), lane=name, path=d['path'], branch=b)
             with hold_head(d['path']) as busy:
                 moved = ('in use', busy) if busy else identity_block(ctx, d, sha)  # HEAD-HELD
-                if moved:
+                gap = None if moved else proof_gap(ctx, sha, b, info, ask=False)  # PROOF-HELD
+                if moved or gap:
                     if ref:
                         git(top, 'update-ref', '-d', ref)  # nothing was closed, so nothing is archived
-                    return kept(*moved, rc=0 if retire is not None else 1)
+                    return kept(*(moved or ('unproven', gap)), rc=0 if retire is not None else 1)
                 if retire is not None:
                     r = git(top, 'worktree', 'remove', d['path'])  # NO-FORCE
                 else:
@@ -1531,9 +1583,12 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
     if retire is not None:
         ref, line = None, f'branch kept: {b} at {sha[:12]} (--delete-branches deletes it)'
         if retire['branch']:  # BRANCH-OPT-IN
-            ref, line = retire_branch(ctx, d, sha, desc, reason, into)
+            ref, line = retire_branch(ctx, d, sha, desc, info)
         branch_line = [line]
     else:
+        gap = proof_gap(ctx, sha, b, info, ask=False)  # BRANCH-PROOF
+        if gap:
+            return result(1, '\n'.join(pre + [f'branch {b} kept: {gap} (archive ref {ref})']), lane=name, path=d['path'], branch=b)
         r = git(top, 'update-ref', '-d', f'refs/heads/{b}', sha)
         if r.returncode:
             return result(1, '\n'.join(pre + [f'branch {b} moved since the test; kept (archive ref {ref})']), lane=name, path=d['path'], branch=b)
@@ -1579,11 +1634,11 @@ def do_close(ctx, d, outcome, info, dry, retire=None, force=False):
     return result(0, '\n'.join(lines), lane=name, path=d['path'], branch=b, archive=ref, row=how)
 
 
-def retire_branch(ctx, d, sha, desc, reason, into):
+def retire_branch(ctx, d, sha, desc, info):
     """(archive ref or None, report line): delete the swept lane's local branch, on request only (T-1254), once its tree
-    is gone: still at the verified tip, unprotected, checked out nowhere and no lane's target. The archive ref goes
+    is gone: still at the verified tip, still proven merged, unprotected, checked out nowhere and no lane's target. The archive ref goes
     first, so the tip stays reachable; no remote ref is touched."""
-    top, b = ctx.top, d['branch']
+    top, b, how, into = ctx.top, d['branch'], info['how'], info['into']
     lanes = discover(Ctx(ctx.cwd))
     if b in ctx.cfg['lane_keep'] or b in (ctx.main, short_branch(ctx.cfg['lane_into']), short_branch(into)) or b.startswith('release/'):
         return None, f'branch kept: {b} is protected'
@@ -1593,7 +1648,10 @@ def retire_branch(ctx, d, sha, desc, reason, into):
         return None, f'branch kept: a lane lands into {b}'
     if out(top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != sha:  # BRANCH-TIP
         return None, f'branch kept: {b} moved off the verified tip {sha[:12]}'
-    ref, e = write_archive(ctx, b, sha, desc, reason, into)
+    gap = proof_gap(ctx, sha, b, info)  # RETIRE-PROOF
+    if gap:
+        return None, f'branch kept: {b}: {gap}'
+    ref, e = write_archive(ctx, b, sha, desc, how, into)
     if e:
         return None, f'branch kept: {e}'
     r = git(top, 'update-ref', '-d', f'refs/heads/{b}', sha)
@@ -1731,8 +1789,7 @@ def sweep(apply=False, cwd='.', branches=False):
                     fcntl.flock(mf, fcntl.LOCK_UN)
         else:
             x = do_close(ctx, d, outcome, info, dry=not apply, retire=retire)
-        proof = {'ancestor': f'the tip is in {info["into"]}', 'pr merged': f'a merged pull request into {info["into"]} has this tip',
-                 'content': f'every file it changed is equal in {info["into"]}'}[info['how']]
+        proof = {'ancestor': f'the tip is in {info["into"]}'}.get(info['how'], f'a merged pull request into {info["into"]} has this tip')
         lost = x['rc'] or x.get('kept')
         res.append(sweep_row(ctx, dict(d, head=info['sha']), x, 'keep' if lost else 'remove', x['message'].splitlines()[-1] if lost else
                              f'complete, clean and unused; {proof}', info['into']))
@@ -3291,9 +3348,9 @@ def lane_states(ctx, d):
         if b and has_ref(ctx.top, f'refs/heads/{b}'):
             ref, _ = resolve_into(ctx, d['into'] or ctx.main, fetch=False)
             how = landed(ctx.top, f'refs/heads/{b}', ref, branch=b)[0] if ref else 'cannot decide'
-            if how in ('ancestor', 'pr merged', 'content'):
+            if how in PROOF:  # LIST-PROOF
                 primary = 'closable'
-            elif how == 'not landed':
+            elif how in ('not landed', 'content'):  # content alone closes nothing (T-1281)
                 age = tip_age(ctx.top, f'refs/heads/{b}')
                 if age is not None and age > ctx.cfg['lane_stale_days'] * 86400 and \
                         not gh_pulls(ctx.top, 'open', b):
@@ -4411,10 +4468,12 @@ def case_prmerged(script, base):
     leaf, tree, b = t.open('a', 'T-7')
     t.work(tree)
     tip = t.g('rev-parse', f'refs/heads/{b}')
-    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'base': {'ref': 'main'}, 'merged_at': None}]))
+    t.g('remote', 'add', 'hub', 'git@github.com:Acme/widget.git')
+    here = {'ref': 'main', 'repo': {'full_name': 'acme/Widget'}}
+    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'base': here, 'merged_at': None}]))
     if rc == 0 or tree.exists() is False:
         return [f'row pr merged: a closed, unmerged PR at the tip counted as merged: {rc}: {o}']
-    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'base': {'ref': 'main'}, 'merged_at': '2026-12-01T00:00:00Z'}]))
+    rc, o = t.lanes('close', leaf, env=stub_env(base, [{'head': {'sha': tip}, 'base': here, 'merged_at': '2026-12-01T00:00:00Z'}]))
     return [] if rc == 0 and o == f'closed {leaf} (pr merged)' and not tree.exists() else [f'row pr merged: got {rc}: {o}']
 
 
@@ -4424,7 +4483,10 @@ def case_row10(script, base):
     t.work(tree)
     t.merge(b, squash=True)
     rc, o = t.lanes('close', leaf)
-    return [] if rc == 0 and o == f'closed {leaf} (content in main)' and not tree.exists() else [f'row 10: got {rc}: {o}']
+    if rc != 1 or not o.startswith(f'kept {leaf}: no merged pull request from {b}; equal files in main do not prove') or not tree.is_dir():
+        return [f'row 10: want a squash with no evidence kept (T-1281), got {rc}: {o}']
+    rc, o = t.lanes('close', leaf, '--discard')
+    return [] if rc == 0 and o.startswith(f'closed {leaf} (discarded ') and not tree.exists() else [f'row 10 discard: got {rc}: {o}']
 
 
 def case_row11(script, base):
@@ -4798,7 +4860,7 @@ def case_orphans(script, base):
     leaf, tree, b = t.open('s', 'T-63')
     t.work(tree, {'landed.txt': 'landed\n'})
     t.merge(b, squash=True)
-    rc, o = t.lanes('close', leaf)
+    rc, o = t.lanes('close', leaf, '--discard')
     if rc:
         return [f'orphans: the squash-landed lane did not close: {o}']
     snap = [r for r in t.archive_refs() if r.endswith('/' + b)]
@@ -6385,11 +6447,15 @@ def case_upgrade_legacy(script, base):
     return fails
 
 
-def pull(t, base, branch, state, tip, into='main', merged=True):
+def pull(t, base, branch, state, tip, into='main', merged=True, repo='acme/widget', raw=None):
+    """Canned GitHub answer for one branch and state; the fixture gets a GitHub remote that nothing contacts (T-1281)."""
     d = Path(base) / f'pulls-{t.dir.name}'
     d.mkdir(exist_ok=True)
-    (d / f'{branch.replace("/", "_")}.{state}').write_text(json.dumps([dict(
-        state=state, head=dict(sha=tip), base=dict(ref=into), merged_at='2026-12-01T00:00:00Z' if merged else None)]))
+    if 'hub' not in t.g('remote').split():
+        t.g('remote', 'add', 'hub', 'https://github.com/acme/widget.git')
+    (d / f'{branch.replace("/", "_")}.{state}').write_text(raw if raw is not None else json.dumps([dict(
+        state=state, head=dict(sha=tip, ref=branch), base=dict(ref=into, repo=dict(full_name=repo)),
+        merged_at='2026-12-01T00:00:00Z' if merged else None)]))
     return {'LANES_STUB_GH': str(d)}
 
 
@@ -6409,8 +6475,8 @@ def retire_fixture(script, base, label, names, **status):
 
 
 def case_retire_evidence(script, base):
-    """What proves a tip landed: ancestry, a merged pull request with this head and target, an equal squash. A commit
-    after the merge, another target or another tip keeps the tree. An open pull request and an open ticket keep it too."""
+    """What proves a tip landed: ancestry, or a merged pull request with this head and target. A commit after the merge,
+    equal files alone (T-1281), another target or another tip keeps the tree. An open pull request and an open ticket keep it too."""
     names = ('anc', 'squash', 'rebased', 'later', 'later-empty', 'other-base', 'openpr', 'claimed')
     t, ls = retire_fixture(script, base, 'evidence', names, claimed='claimed')
     fails, env = [], as_agent()
@@ -6425,7 +6491,7 @@ def case_retire_evidence(script, base):
     t.work(ls['later'][1], {'later.txt': 'more\n'})
     t.work(ls['later-empty'][1], {'later-empty.txt': 'later-empty\n'})
     o = fixed(t, fails, 'evidence preview', 'sweep', want=0, tell='dry run', env=env)
-    want = dict(anc='would close {} (ancestor)', squash='would close {} (content in main)', rebased='would close {} (pr merged)',
+    want = dict(anc='would close {} (ancestor)', squash='kept {}: no merged pull request from', rebased='would close {} (pr merged)',
                 later='kept {}: not landed in main', openpr='kept {}: a pull request from', claimed='kept {}: active claim: ticket T-8 is claimed')
     want.update({'other-base': 'kept {}: not landed in main', 'later-empty': 'kept {}: stale merge evidence'})
     for n, line in want.items():
@@ -6434,6 +6500,138 @@ def case_retire_evidence(script, base):
     row = f'  remove: path {ls["anc"][1]} | branch {ls["anc"][2]} | tip {tip["anc"][:12]} | target main | owner claude | reason '
     if row not in o or f'  keep: path {t.top} | branch main | ' not in o:
         fails.append(f'evidence preview: want path, branch, tip, target, owner and reason per tree, {row!r}: {o}')
+    return fails
+
+
+def case_retire_proof(script, base):
+    """T-1281: sweep --apply --delete-branches takes a tree and its branch on ancestry or on a merged pull request of this
+    repository, tip and target. Equal files alone never do: a lost file mode, a commit after the squash, a local squash,
+    another repository, another target, an unanswered lookup. A named close keeps those too, and no remote ref changes."""
+    goes_ = ('anc', 'pr-squash', 'pr-rebase')
+    stays = ('mode', 'after-squash', 'local', 'other-repo', 'other-target', 'no-answer', 'stale-head')
+    t, ls = retire_fixture(script, base, 'proof', goes_ + stays)
+    fails, env = [], as_agent()
+    t.g('add', '--chmod=+x', 'mode.txt', cwd=ls['mode'][1])
+    t.commit('mode', cwd=ls['mode'][1])
+    (ls['mode'][1] / 'mode.txt').chmod(0o755)  # clean on disk too
+    t.commit('same bytes', {'mode.txt': 'mode\n'})
+    modes = [t.g('ls-tree', r, 'mode.txt').split()[0] for r in (ls['mode'][2], 'main')]
+    t.merge(ls['anc'][2])
+    t.g('cherry-pick', ls['pr-rebase'][2])
+    for n in ('pr-squash',) + stays[1:]:
+        t.merge(ls[n][2], squash=True)
+    t.commit('after squash', cwd=ls['after-squash'][1])
+    tip = {n: t.g('rev-parse', f'refs/heads/{ls[n][2]}') for n in ls}
+    for n, kw in {'pr-squash': {}, 'pr-rebase': {}, 'other-repo': dict(repo='acme/other'), 'other-target': dict(into='release/1'),
+                  'no-answer': dict(raw='HTTP 502'), 'stale-head': {}}.items():
+        env.update(pull(t, base, ls[n][2], 'closed', tip[n], **kw))
+    t.commit('empty after the merge', cwd=ls['stale-head'][1])
+    tip['stale-head'] = t.g('rev-parse', f'refs/heads/{ls["stale-head"][2]}')
+    if modes != ['100755', '100644'] or any(t.ok('merge-base', '--is-ancestor', tip[n], 'main') for n in ls if n != 'anc'):
+        return [f'proof fixture: want modes 100755 and 100644 and only anc in main, got {modes}']
+    t.g('push', '-q', 'origin', *(ls[n][2] for n in ls))
+    t.g('remote', 'add', 'fork', 'https://github.com/acme/other.git')  # main tracks hub, so a merge in fork proves nothing
+    t.g('config', 'branch.main.remote', 'hub')
+    remote = t.g('for-each-ref', 'refs/remotes'), t.g('ls-remote', 'origin')
+    want = {'mode': 'no merged pull request from', 'after-squash': 'no merged pull request from', 'local': 'no merged pull request from',
+            'other-repo': 'its merged pull request is in acme/other, not in this repository (acme/widget)',
+            'other-target': 'its merged pull request went into release/1, not main', 'no-answer': 'GitHub did not say whether',
+            'stale-head': f'stale merge evidence: no merged pull request into main has the tip {tip["stale-head"][:12]}'}
+    o = t.lanes('list', '--stale', env=env)[1]
+    bad = [n for n in ls if any('closable' in x for x in o.splitlines() if ls[n][0] in x) != (n in goes_)]
+    if bad:
+        fails.append(f'proof list: want only the proven lanes closable, wrong for {bad}: {o}')
+    o = fixed(t, fails, 'proof preview', 'sweep', want=0, tell='dry run', env=env)
+    rc, o2 = t.lanes('sweep', '--apply', '--delete-branches', env=env)
+    for n in goes_:
+        how = 'ancestor' if n == 'anc' else 'pr merged'
+        if f'would close {ls[n][0]} ({how})' not in o or f'closed {ls[n][0]} ({how})' not in o2 or ls[n][1].exists() \
+                or t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls[n][2]}'):
+            fails.append(f'proof {n}: want its tree and branch gone by {how}: {o2}')
+
+    def kept(n, label, said):
+        if not all(f'kept {ls[n][0]}: {want[n]}' in x for x in said) or not (ls[n][1] / RECORD).is_file() \
+                or not t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls[n][2]}') or t.g('rev-parse', f'refs/heads/{ls[n][2]}') != tip[n]:
+            fails.append(f'proof {label} {n}: want the tree, record and branch at {tip[n][:12]} kept with {want[n]!r}: {said[-1]}')
+    for n in stays:
+        kept(n, 'sweep', (o, o2))
+    for n in stays:
+        if ls[n][1].is_dir():
+            rc3, o3 = t.lanes('close', ls[n][0], env=env)
+            kept(n, 'close', (o3,))
+            if rc3 != 1:
+                fails.append(f'proof close {n}: want exit 1, got {rc3}: {o3}')
+    if rc or (t.g('for-each-ref', 'refs/remotes'), t.g('ls-remote', 'origin')) != remote:
+        fails.append(f'proof: want exit 0 and every remote ref unchanged, got {rc}: {o2}')
+    return fails
+
+
+def case_retire_target(script, base):
+    """T-1281: evidence is resolved again before the tree goes and before the branch goes, in sweep and in close: a target
+    rewound, or a lane committed to, since the evaluation keeps what is left, with no archive ref or carried record behind."""
+    fails = []
+    for how in ('sweep', 'close'):
+        names = ('early', 'late', 'branch', 'moved-pr', 'commit-pr')
+        t = Fixture(base, script, f'target{how}')
+        ls = {}
+        for i, n in enumerate(names, 1):
+            t.ticket(i, n, claimed=True)
+            t.g('branch', f'to-{n}', 'main')
+            ls[n] = t.open(n, f'T-{i}', '--into', f'to-{n}')
+            t.work(ls[n][1], {f'{n}.txt': f'{n}\n'})
+            t.ticket(i, n, claimed=True, status='done')
+        tree, tip = {n: ls[n][1] for n in names}, {n: t.g('rev-parse', f'refs/heads/{ls[n][2]}') for n in names}
+        for n in names[:3]:
+            t.g('update-ref', f'refs/heads/to-{n}', tip[n])  # landed by ancestry
+        key = '.sdlc/runtime/tasks/0001-t'
+        t.write({'.sdlc/0001-t/handoff.md': (t.top / '.sdlc/0001-t/handoff.md').read_text(), f'{key}/verifier-L2.md': 'lane\n'}, cwd=tree['early'])
+        env = {}
+        for n in names[3:]:
+            env = pull(t, base, ls[n][2], 'closed', tip[n], f'to-{n}')
+        mod = load_script(script)
+        real_copy, real_carry, real_git = mod.copy_sdlc, mod.carry_lane_records, mod.git
+        old, new = t.g('rev-parse', 'main'), t.g('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'other work')
+
+        def copy(path, dest):
+            for n, to in (('early', old), ('moved-pr', new)):
+                if samepath(path, tree[n]):
+                    t.g('update-ref', f'refs/heads/to-{n}', to)
+            if samepath(path, tree['commit-pr']):
+                t.commit('typed during the retirement', cwd=path)
+            return real_copy(path, dest)
+
+        def carry(ctx, d):
+            if samepath(d['path'], tree['late']):
+                t.g('update-ref', 'refs/heads/to-late', old)
+            return real_carry(ctx, d)
+
+        def git_(cwd, *a, **kw):
+            r = real_git(cwd, *a, **kw)
+            if a[:2] == ('worktree', 'remove') and a[-1] == str(tree['branch']):
+                t.g('update-ref', 'refs/heads/to-branch', old)
+            return r
+        mod.copy_sdlc, mod.carry_lane_records, mod.git = copy, carry, git_
+        os.environ.update(env)
+        try:
+            res = mod.sweep(apply=True, cwd=str(t.top), branches=True)[0] if how == 'sweep' else \
+                [mod.close_lane(ls[n][0], cwd=str(t.top)) for n in names]
+        finally:
+            for k in env:
+                os.environ.pop(k, None)
+        said = '\n'.join(x['message'] for x in res)
+        want = {'early': 'to-early no longer holds', 'late': 'to-late no longer holds', 'moved-pr': 'to-moved-pr moved',
+                'commit-pr': f'branch {ls["commit-pr"][2]} or its tree moved off the checked tip'}
+        for n, why in want.items():
+            if f'kept {ls[n][0]}: {why}' not in said or not (tree[n] / RECORD).is_file() \
+                    or not t.ok('merge-base', '--is-ancestor', tip[n], f'refs/heads/{ls[n][2]}'):
+                fails.append(f'target {how} {n}: want the tree and branch kept with {why!r}: {said}')
+        if tree['branch'].exists() or not t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls["branch"][2]}') \
+                or 'to-branch no longer holds' not in said:
+            fails.append(f'target {how} branch: want the tree gone and the branch kept once its target moved: {said}')
+        if (t.top / key / 'verifier-L2.md').exists():
+            fails.append(f'target {how}: a stopped retirement carried a record: {said}')
+        if [r for r in t.archive_refs() if not r.endswith(ls['branch'][2])]:
+            fails.append(f'target {how}: a stopped retirement left an archive ref: {t.archive_refs()}')
     return fails
 
 
@@ -6861,11 +7059,28 @@ MUTANTS = (
      'codex on a claude ticket', 'without the owner match Codex reuses a Claude lane (T-1254)'),
     ('NO-DOUBLE-ID', "and len(short) > len(tid) + 1:" + '  # NO-DOUBLE-ID', 'and False:  # NO-DOUBLE-ID', case_onboard_claude, 'double id',
      'without the strip the ticket id is doubled in the lane name (T-1254)'),
-    ('PR-TARGET', "and (x.get('base') or {}).get('ref') == pr_target(cwd, into) for x in data)" + '  # PR-TARGET', 'for x in data)  # PR-TARGET',
+    ('PR-TARGET', "aimed = [x for x in here if x[1].get('ref') == target]" + '  # PR-TARGET', 'aimed = here  # PR-TARGET',
      case_retire_evidence, 'evidence other-base', 'without the target test a pull request merged elsewhere proves a landing (T-1254)'),
-    ('STALE-MERGE', "x.get('merged_at') for x in gh_pulls(top, 'closed', b) or ()):" + '  # STALE-MERGE',
-     "x.get('nothing') for x in gh_pulls(top, 'closed', b) or ()):  # STALE-MERGE", case_retire_evidence, 'evidence later-empty',
-     'without the head test equal files retire a lane with a commit after its merge (T-1254)'),
+    ('PR-HEAD', "if not any(x[2].get('sha') == tip for x in aimed):" + '  # PR-HEAD', 'if False:  # PR-HEAD', case_retire_proof,
+     'proof sweep stale-head', 'without the exact-head test a commit made after the merge goes with its lane (T-1281)'),
+    ('PR-REPO', 'here = [x for x in pulls if name(x[1]).lower() in repos]' + '  # PR-REPO', 'here = pulls  # PR-REPO', case_retire_proof,
+     'proof sweep other-repo', 'without the repository test a pull request of another repository proves a landing (T-1281)'),
+    ('TARGET-REMOTE', 'use = [rem] if rem in remotes else remotes' + '  # TARGET-REMOTE', 'use = remotes  # TARGET-REMOTE', case_retire_proof,
+     'proof sweep other-repo', 'with any remote as the target a merge in a fork proves a landing (T-1281)'),
+    ('LIST-PROOF', 'if how in PROOF:' + '  # LIST-PROOF', "if how in (*PROOF, 'content'):  # LIST-PROOF", case_retire_proof,
+     'proof list', 'with equal files counted list calls a lane closable that no command closes (T-1281)'),
+    ('CONTENT-ONLY', "PROOF = ('ancestor', 'pr merged')" + '  # CONTENT-ONLY', "PROOF = ('ancestor', 'pr merged', 'content')  # CONTENT-ONLY",
+     case_retire_proof, 'proof sweep mode', 'with equal files as proof a lost file mode retires the lane (T-1281)'),
+    ('CLOSE-PROOF', 'gap = None if moved else proof_gap(ctx, sha, b, info)' + '  # CLOSE-PROOF', 'gap = None  # CLOSE-PROOF', case_retire_target,
+     'carried a record', 'without the recheck a target rewound since the evaluation is found only after records are carried (T-1281)'),
+    ('PROOF-HELD', 'gap = None if moved else proof_gap(ctx, sha, b, info, ask=False)' + '  # PROOF-HELD', 'gap = None  # PROOF-HELD', case_retire_target,
+     'late: want', 'without the last look a target rewound right before the removal loses the tree (T-1281)'),
+    ('TARGET-MOVED', "if now != info['into_sha']:" + '  # TARGET-MOVED', 'if False:  # TARGET-MOVED', case_retire_target,
+     'moved-pr: want', 'without the comparison a pull request retires a lane whose target moved since the evaluation (T-1281)'),
+    ('BRANCH-PROOF', 'gap = proof_gap(ctx, sha, b, info, ask=False)' + '  # BRANCH-PROOF', 'gap = None  # BRANCH-PROOF', case_retire_target,
+     'target close branch', 'without the recheck close deletes a branch its target no longer holds (T-1281)'),
+    ('RETIRE-PROOF', 'gap = proof_gap(ctx, sha, b, info)' + '  # RETIRE-PROOF', 'gap = None  # RETIRE-PROOF', case_retire_target,
+     'target sweep branch', 'without the recheck sweep deletes a branch its target no longer holds (T-1281)'),
     ('BRANCH-OPT-IN', "if retire['branch']:" + '  # BRANCH-OPT-IN', 'if True:  # BRANCH-OPT-IN', case_retire_apply,
      'changed without --delete-branches', 'without the opt-in sweep deletes branches (T-1254)'),
     ('BRANCH-TIP', "if out(top, 'rev-parse', '--verify', '-q', f'refs/heads/{b}') != sha:" + '  # BRANCH-TIP', 'if False:  # BRANCH-TIP',
@@ -7618,7 +7833,7 @@ def run_selftest(script, src, base, cases):
         need('work root', case_work_root(script, base),
              'under work_root: docs/work an untracked docs/work/0002-b/ is not dirt and is archived on close')
         need('row pr merged', case_prmerged(script, base), 'a merged PR whose head is the tip closes')
-        need('row 10', case_row10(script, base), 'a git merge --squash closes by content')
+        need('row 10', case_row10(script, base), 'a git merge --squash with no pull request keeps the lane; --discard closes it (T-1281)')
         need('row 11', case_row11(script, base) + case_rename(script, base) + case_deleted(script, base),
              'a change, a rename and a deletion the target lacks refuse')
         need('row 12', case_row12(script, base), 'close --discard closes with an archive tag')
@@ -7815,8 +8030,15 @@ def run_selftest(script, src, base, cases):
         need('upgrade legacy', case_upgrade_legacy(script, base),
              'a lane and claim under <name>.worktrees/ stay registered, claimed, reusable and closable, unmoved (T-1254)')
         need('retire evidence', case_retire_evidence(script, base),
-             'ancestry, an exact merged pull request and an equal squash count; a later commit, another target, an open pull '
+             'ancestry and an exact merged pull request count; equal files, a later commit, another target, an open pull '
              'request or an open ticket keep the tree, each with path, branch, tip, target, owner and reason (T-1254)')
+        need('retire proof', case_retire_proof(script, base),
+             'ancestry and a merged pull request of this repository, tip and target retire a tree and its branch; a lost file mode, '
+             'an empty commit after a squash, a local squash, another repository or target, no answer and a stale head keep both, '
+             'in close too, and no remote ref changes (T-1281)')
+        need('retire target', case_retire_target(script, base),
+             'a target rewound or a lane committed to since the evaluation keeps the tree, and the branch once the tree is gone, in '
+             'sweep and close (T-1281)')
         need('retire apply', case_retire_apply(script, base),
              'only clean finished lanes go; dirty, ignored, locked, used, manual, detached, host and primary trees, a clone, '
              'every branch and another registration stay; a second apply changes nothing (T-1254)')

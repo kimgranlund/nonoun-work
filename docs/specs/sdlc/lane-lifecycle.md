@@ -392,7 +392,7 @@ Consumer setup cost, paid once per repo and printed by `open --dry-run`:
 | in use | `sweep` only: a running process mentions the lane path (`ps`) | `kept <lane>: in use by pid <p>` |
 | locked | 17.3 | `kept <lane>: locked: <reason>` |
 
-The age, in use and locked rows sit after row 6 and before row 9. The landed test of section 7 runs ancestor first, then merged PR, then content, and its negative controls stay.
+The age, in use and locked rows sit after row 6 and before row 9. The landed test of section 7 runs ancestor first, then merged PR, then content, and its negative controls stay. Since T-1281 content is a diagnosis only: `close` and `sweep` retire a lane on ancestry or on a merged PR of the same repository, tip and target, so row 10 keeps the lane and the squash case of section 13 needs that PR or `--discard`.
 
 Default mode: a bare `lanes.py sweep` is a dry run, as sweep.py is, and `--apply` acts; this replaces `--dry-run` in section 5. The callers pass `--apply`, and none of them copies a rule:
 
