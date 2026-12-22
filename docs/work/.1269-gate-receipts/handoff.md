@@ -3,7 +3,7 @@ id: T-1269
 issue: 633
 title: "sdlc: a green check counts once: receipts bound to the tree and the command"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,21 @@ Maintainer decision 2026-12-21: the reviewer and the merge step accept a green r
 - Standard library only, Python 3.9. Disposable repositories and state folders only; never the live gate queue.
 - Changed role text stays as short as it is now: replace a sentence before adding one.
 - Files: `plugins/sdlc/**`, `.codex/**` and other generated copies, `docs/specs/sdlc/gate-lock-admission.md`, `docs/references/**`, `CHANGELOG.md`
+
+## Outcome
+
+2026-12-21 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f92ad252363f
+- Changed: see commits
+- Commits: 6a47a2a T-1269: record lane T-1269-t1269
+- Check: 1 receipt records repo, tree before and after, command, folder, host, finish time; a changed tree c...: pass
+- Check: 2 one command answers covered or run it, with receipt, log and reason: pass
+- Check: 3 merge step reuses and prints the receipt, a different merge result runs the gate, config turns it...: pass
+- Check: 4 solo and builder run a named full check with a receipt; verifier reuses it and attacks the change...: pass
+- Check: 5 reviewer may read a finished CI result for the exact head commit, never starting, rerunning or wa...: pass
+- Check: 6 a release `check.sh` never reads a receipt and the text says so: pass
+- Check: 7 each new rule has a case that fails without it, listed in the report: pass
+- Check: 8 checks, selftests, generated copies, changelog: pass
+- Follow-up: fix-now: plugins/sdlc/agents/verifier.md:24 and... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/gate_receipt.py reuse protects only install gates -> notes.md
+- Follow-up: note: no live role run followed the new role sentences; the builder... -> notes.md
+- Follow-up: note: the verifier brief's throwaway prefix nonoun-work.wt/tmp/.. -> notes.md
