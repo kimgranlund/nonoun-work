@@ -10,12 +10,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1282 | [1282-verify-lane-reuse](https://github.com/kimgranlund/nonoun-work/issues/651) | bug: sdlc: Reject partial lane matches and invalid targets | bug | L2 | P2 | T-1279 | 🔵 ready |
 | T-1283 | [1283-guard-run-folder-cleanup](https://github.com/kimgranlund/nonoun-work/issues/652) | sdlc: guard the run-folder cleanup that still removes by force | bug | L2 | P2 | none | 🟡 claimed |
 | T-1284 | [1284-hide-every-mirrored-control](https://github.com/kimgranlund/nonoun-work/issues/653) | design: hide the Compare copy of every hidden control, not only a dropdown | bug | L1 | P3 | none | 🟡 claimed |
+| T-1285 | [1285-report-chair-warnings](1285-report-chair-warnings/handoff.md) | brand-design: say when the Codex Chair logged a warning, apart from the verified result | bug | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1240 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 1
+  - T-1285 brand-design: say when the Codex Chair logged a warning, apart from the verified result (1285-report-chair-warnings)
 - ready: 1
   - T-1282 bug: sdlc: Reject partial lane matches and invalid targets (1282-verify-lane-reuse)
 - claimed: 4
