@@ -2055,3 +2055,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: the builder's report says all new solo_run.py cases failed before the change; `the same tokens at a new price change nothing` does not.
 - note: docs/work/1296-rework-counts-in-the-cost/skips.md is untracked in the lane and not in the review sha; it holds the time budget approval.
 - note: hooks/block-stray-worktree.sh refused the throwaway prefix the brief names (it allows only nonoun-work.worktrees/tmp), so the base and mutated copies were `git archive` exports in the scratch dir.
+
+## T-1297: sdlc: a ticket that loosens a check lands only with a person's approval (2026-12-23)
+
+- note: no gate receipt covers this tree (`gate_receipt.py covers` rc 1 for tree `d68239471f11`); no criterion names the repo-wide gate and I did not run it, so it is owed before landing.
+- decide: `plugins/sdlc/scripts/loosened.py:171-183`: removing the only counted check from a row or test function that still does something shows no sign; this is documented and left to the verifier.

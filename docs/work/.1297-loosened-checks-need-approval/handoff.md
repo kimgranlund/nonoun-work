@@ -3,7 +3,7 @@ id: T-1297
 issue: 670
 title: "sdlc: a ticket that loosens a check lands only with a person's approval"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,18 @@ All hold only with `write_areas: on`; without it nothing changes.
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/loosened.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/dispatch.py`, `plugins/sdlc/scripts/results.py`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/check.sh`, `docs/planning/sdlc/write-areas.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`
+
+## Outcome
+
+2026-12-23 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 578e004cb925
+- Changed: see commits
+- Commits: 5471db3 T-1297: the example of a check that can go unseen is one that does; 4379055 T-1297: tests for three counting rules; say what a removed check inside a case hides; 1153104 T-1297: count lost test cases in the listed forms; 86e59d1 T-1297: say which forms of a test case are counted; c440921 T-1297: a ticket that loosens a check lands only with a person's approval; 684bfa1 T-1297: record lane T-1297-t1297
+- Check: 1 the verifier prompt asks for `## Loosened checks` with the planning page's words and no automatic...: pass
+- Check: 2 `finish` stops before commit or merge on a listed line, a missing section or an empty one: pass
+- Check: 3 `finish` stops on each sign (a) to (e) and on no other: pass
+- Check: 4 `--approved` lands, is checked, is kept in `## Outcome`, and lifts nothing else: pass
+- Check: 5 replay over the last 120 merges stops at most 6: pass
+- Check: 6 selftest plants each sign and report state with a clean neighbour, and each case fails when its r...: pass
+- Check: 7 the three documents say what is enforced, by what, and what only the verifier sees; the planning ...: pass
+- Follow-up: note: no gate receipt covers this tree gate_receipt.py covers rc 1 for... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/loosened.py:171-183: removing the only counted... -> notes.md

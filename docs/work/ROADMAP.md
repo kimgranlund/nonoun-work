@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1297 | [1297-loosened-checks-need-approval](https://github.com/kimgranlund/nonoun-work/issues/670) | sdlc: a ticket that loosens a check lands only with a person's approval | feature | L2 | P1 | none | 🟡 claimed (branch lane/T-1297-t1297) |
 | T-1298 | [1298-gate-runs-mains-checks](https://github.com/kimgranlund/nonoun-work/issues/671) | sdlc: a changed gate script does not judge its own landing | feature | L2 | P1 | T-1297 | 🔵 ready |
 | T-1299 | [1299-every-agent-is-a-reader-or-a-writer](https://github.com/kimgranlund/nonoun-work/issues/672) | plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer | feature | L2 | P2 | T-1298 | 🔵 ready |
 | T-1300 | [1300-a-readers-shell-writes-show](https://github.com/kimgranlund/nonoun-work/issues/673) | sdlc: files that change while a reader runs are named in its record | feature | L2 | P2 | T-1298 | 🔵 ready |
@@ -16,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 
-Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1258 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -31,11 +30,10 @@ Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
-- claimed: 1
-  - T-1297 sdlc: a ticket that loosens a check lands only with a person's approval (1297-loosened-checks-need-approval), claimed by nonoun-author 2026-12-23, branch lane/T-1297-t1297
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1257
+- done: 1258
 - dropped: 31
 
 ## Open follow-ups
@@ -119,3 +117,4 @@ Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
 - decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files. (from T-1294: four small fixes built and checked in the write-area trial (2026-12-22))
 - decide: plugins/sdlc/scripts/dispatch.py:2113 a completed verifier that was resumed and rewrote its report now records with exit 0 and `repriced`, while `result_sha256` stays the old one and the new report is not validated; before, exit 2 told the caller that nothing was recorded. (from T-1296: sdlc: a builder sent back after a failed check adds its cost to the ticket (2026-12-23))
+- decide: `plugins/sdlc/scripts/loosened.py:171-183`: removing the only counted check from a row or test function that still does something shows no sign; this is documented and left to the verifier. (from T-1297: sdlc: a ticket that loosens a check lands only with a person's approval (2026-12-23))
