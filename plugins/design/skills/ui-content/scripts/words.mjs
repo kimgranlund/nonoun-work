@@ -30,33 +30,38 @@ const without = (text, terms) => terms.reduce((t, term) => t.replaceAll(new RegE
 const inflected = (word) => (word.includes(' ') ? escape(word) : `${escape(word.replace(/e$/, '')).replace('z', '[sz]')}(?:e|es|ed|ing|s)?`)
 
 // When rules conflict, accessibility comes first, then the product's terms, the voice, and last the other defaults here.
-const unusable = (word) => word.toLowerCase() === 'click' || VAGUE.includes(word.toLowerCase())
+// So these two see only the names the caller passes with --term. A term from a manifest never hides them.
+const access = (label, given) => {
+  const own = without(label, given), f = []
+  if (/\bclick\b/i.test(own)) f.push({ fault: 'click', say: 'drop "Click": name the action, which also works by touch and keyboard' })
+  if (VAGUE.includes(own.toLowerCase().replace(/[.:\u2026]+$/, ''))) f.push({ fault: 'vague', say: 'say what happens or what it leads to' })
+  return f
+}
 const has = (voice, surface) => Boolean(voice) && Object.hasOwn(voice.surfaces, surface)
-const named = (voice, surface) => (has(voice, surface) ? voice.terms.filter((t) => t.surfaces.includes(surface)).map((t) => t.write).filter((w) => !unusable(w)) : [])
-const ranked = (defaults, text, surface, voice) => {
+const named = (voice, surface) => (has(voice, surface) ? voice.terms.filter((t) => t.surfaces.includes(surface)).map((t) => t.write) : [])
+const ranked = (defaults, text, surface, voice, given) => {
   if (!has(voice, surface)) return defaults
   const cards = voice.rules.filter((r) => r.surfaces.includes(surface)), replaced = cards.flatMap((r) => r.replaces ?? [])
   if (voice.casing[surface]) replaced.push('case')
   if (cards.some((r) => r.check.by === 'sentence')) replaced.push('long')
   return [...defaults.filter((x) => ACCESS.includes(x.fault) || !replaced.includes(x.fault)),
-    ...checkText(voice, surface, text).filter((x) => !x.write || !unusable(x.write)).map((x) => ({ fault: `voice, ${x.rules.join(', ') || x.by}`, say: `"${x.found}": ${x.say}` }))]
+    ...checkText(voice, surface, text).filter((x) => !x.write || !access(x.write, given).length).map((x) => ({ fault: `voice, ${x.rules.join(', ') || x.by}`, say: `"${x.found}": ${x.say}` }))]
 }
 
 export function checkLabel(text, { terms: given = [], voice } = {}) {
-  const terms = [...given, ...named(voice, 'interface')]
-  const f = [], label = text.trim(), own = without(label, terms)
+  const f = [], label = text.trim(), terms = named(voice, 'interface'), own = without(label, [...given, ...terms])
   if (!label) return [{ fault: 'empty', say: 'has no text' }]
   if (/\bplease\b/i.test(own)) f.push({ fault: 'please', say: 'drop "Please"' })
-  if (/\bclick\b/i.test(own)) f.push({ fault: 'click', say: 'drop "Click": name the action, which also works by touch and keyboard' })
-  if (VAGUE.includes(own.toLowerCase().replace(/[.:\u2026]+$/, ''))) f.push({ fault: 'vague', say: 'say what happens or what it leads to' })
+  f.push(...access(label, given))
   if (/(?<![\w-])(a|an|the)(?=\s)|^(An|The)\s/.test(own)) f.push({ fault: 'article', say: 'drop the article' })
   if (/[^.]\.$/.test(own)) f.push({ fault: 'full stop', say: 'drop the full stop' })
   if (/:$/.test(own)) f.push({ fault: 'colon', say: 'drop the colon' })
   // Sentence case: a capital first, and no later word with one capital and then lowercase. PNG and iOS keep theirs.
-  const words = own.match(/[\p{L}\p{N}\u0000][\p{L}\p{N}'\u2019\u0000]*/gu) ?? []
-  const shouting = own === own.toUpperCase() && words.some((w) => /^\p{Lu}{6,}$/u.test(w))
+  // A manifest's term in lower case is an ordinary word here, so only a term with capitals keeps its own.
+  const cased = without(label, [...given, ...terms.filter((w) => /\p{Lu}/u.test(w))]), words = cased.match(/[\p{L}\p{N}\u0000][\p{L}\p{N}'\u2019\u0000]*/gu) ?? []
+  const shouting = cased === cased.toUpperCase() && words.some((w) => /^\p{Lu}{6,}$/u.test(w))
   if (shouting || /^\p{Ll}+$/u.test(words[0] ?? '') || words.slice(1).some((w) => /^\p{Lu}\p{Ll}+/u.test(w))) f.push({ fault: 'case', say: 'use sentence case, and pass a proper name with --term' })
-  return ranked(f, label, 'interface', voice)
+  return ranked(f, label, 'interface', voice, given)
 }
 
 export function checkInstruction(text, { terms: given = [], voice } = {}) {
@@ -69,7 +74,7 @@ export function checkInstruction(text, { terms: given = [], voice } = {}) {
     const n = sentence.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
     if (n > SENTENCE_WORDS) f.push({ fault: 'long', say: `a sentence holds ${n} words; look for a second step in it (over ${SENTENCE_WORDS})` })
   }
-  return ranked(f, text, 'instructions', voice)
+  return ranked(f, text, 'instructions', voice, given)
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {

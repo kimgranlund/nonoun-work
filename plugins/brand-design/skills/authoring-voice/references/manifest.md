@@ -54,7 +54,9 @@ At every level a reader still has to be able to say what the piece is about.
 | `reader` | `ask`: a question a person can answer from the text | Nothing. It is listed for a reader |
 
 A phrase inside one of the voice's own terms is never a fault: with the term "plan B", a ban on "plan" leaves it alone.
+A term with capitals keeps them on every surface. A term in lower case is an ordinary word, so its surface sets its casing.
 
 `replaces` takes `please`, `article`, `full stop`, `colon`, `case`, `plain word` and `long`: the wording defaults of
 `ui-content`. A choice under `casing` replaces `case` by itself, and a `sentence` card replaces `long`. Faults that keep a
 control usable, such as a label that says only "Click here", are not on the list, so no voice can lift them.
+Nor can a term: `ui-content` flags a product name that holds "click", such as "Click Track", unless it is passed with `--term`.

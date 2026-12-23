@@ -28,6 +28,7 @@ A project may keep its voice in a `voice.manifest.json`, at its top or in the pr
 2. `scripts/words.mjs` finds the file by itself, or takes it as `--voice <file>`. It uses the project's terms, casing and
    rules in place of its own defaults, and prints what only a reader can judge. A broken file exits 2: fix it first.
 3. A voice cannot make a claim true, remove a warning, or allow a label that does not say what it does.
+   A product name in it with the word click is flagged too, unless you pass the name with `--term`.
 
 ## Quick edit
 

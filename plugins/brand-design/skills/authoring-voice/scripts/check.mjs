@@ -45,6 +45,7 @@ const READING = [
   [{ banned: [{ phrase: 'plan', surfaces: on }], terms: [{ write: 'plan B', not: [], surfaces: on }] }, 'The plan b', ['plan b']], [{ banned: [{ phrase: 'plan', surfaces: on }], terms: [{ write: 'spare plan', not: ['plan'], surfaces: on }] }, 'A spare plan', []],
   [{ terms: [{ write: 'TideBox', not: [], surfaces: on }] }, 'TideBox\u2019s lid and a Tidebox', ['Tidebox']], [{ terms: [{ write: 'plan', not: ['scheme'], surfaces: on }] }, 'Scheme and schemes', ['Scheme']],
   [{ casing: { title: 'sentence' } }, 'Why the tap froze: Part two. Then it ran', []], [{ casing: { title: 'sentence' } }, 'why The tap froze', ['why, The']], [{ casing: { title: 'sentence' } }, 'WHY THE TAP LEAKED', ['WHY, THE, TAP, LEAKED']], [{ casing: { title: 'sentence' } }, 'Save as PNG when I\u2019m out', []],
+  [{ casing: { title: 'sentence' }, terms: [{ write: 'watering plan', not: [], surfaces: on }] }, 'Why your Watering Plan changed', ['Watering, Plan']], [{ casing: { title: 'title' }, terms: [{ write: 'watering plan', not: [], surfaces: on }] }, 'The Watering Plan', []],
   [{ casing: { title: 'sentence' }, terms: [{ write: 'Bed Three', not: [], surfaces: on }] }, 'Why Bed Three stayed dry', []],
   [{ casing: { title: 'title' } }, 'The Art of a Well-kept Bed', []], [{ casing: { title: 'title' } }, 'Nine Hours With or with Him', []], [{ casing: { title: 'title' } }, 'the Art Of waiting', ['the, Of, waiting']], [{ casing: { title: 'title' } }, 'What It Is Made of', ['of']],
   [{ casing: { title: 'lower' } }, 'save as PNG on iOS, as I said', []], [{ casing: { title: 'lower' } }, 'Save the bed', ['Save']],
@@ -57,7 +58,7 @@ const titled = (...readings) => ({ title: 'Why bed three stayed dry', subject: '
 const yes = (n) => person(`r${n}`, true, true), half = (n) => person(`r${n}`, true, false)
 const HEADLINES = [
   ['pass', titled(yes(1), yes(2), yes(3))], ['pass', titled(yes(1), half(2), yes(3))], ['fail', titled(yes(1), half(2), half(3))], ['pending', titled(yes(1), yes(2))], ['pending', titled(yes(1), yes(2), model(1), model(2))], ['pending', titled()],
-  ['fail', titled(yes(1), half(2), half(3), model(1), model(2))], ['refused', titled(yes(1), yes(1), yes(2))], ['refused', titled(yes(1), yes(2), half(3), yes(4))], ['refused', titled({ ...yes(1), rating: 'clear' })],
+  ['fail', titled(yes(1), half(2), half(3), model(1), model(2))], ['refused', titled(yes(1), yes(1), yes(2))], ['refused', titled(person('A', true, true), person('a ', true, true), yes(2))], ['refused', titled(yes(1), yes(2), half(3), yes(4))], ['refused', titled({ ...yes(1), rating: 'clear' })],
 ]
 
 const CHECKS = {
@@ -122,6 +123,9 @@ const CHECKS = {
     writeFileSync(at('bad.json'), q(edit(PELLWICK, (m) => { card(m, 'no-hype').dont = ['The valve is open'] }))); run(1, 'fault rules[0].dont[0] (no-hype)', 'test', at('bad.json'))
     writeFileSync(at('a.md'), '---\nx: seamless\n---\n\nIt is `seamless`.\n\nA seamless bed.\n')
     run(1, 'fault line 7: no-hype: "seamless"', 'check', 'article', at('a.md')); run(0, 'no fault a script can find; 1 question', 'check', 'interface', '--text', 'Edit watering plan'); run(2, 'surfaces: article, title', 'check', 'advert', '--text', 'a')
+    for (const [n, t] of [['front.md', '---\nx: a\n---\n'], ['front-end.md', '---\nx: a\n---'], ['crlf.md', '---\r\nx: a\r\n---\r\n'], ['code.md', '```js\nlet a\n```\n'], ['mark.md', '# `a`\n\n- <!-- b -->\n'], ['blank.txt', ' \n']]) { writeFileSync(at(n), t); run(2, 'holds nothing to judge', 'check', 'article', at(n)) }
+    for (const [s, t] of [['title', 'Why Bed Three froze'], ['article', 'You do not need a wetter bed.'], ['instructions', card(PELLWICK, 'short-steps').dont[0]]]) run(1, '(inferred rule, not confirmed)', 'check', s, '--text', t)
+    const stated = c.cli('check', 'interface', '--text', 'Edit irrigation schedule'); if (stated.status !== 1 || stated.out.includes('not confirmed')) f.push('a stated choice is marked as inferred')
     run(1, 'is missing', 'guide', '--check'); run(0, 'wrote', 'guide'); run(0, 'ok:', 'guide', '--check')
     writeFileSync(G, readFileSync(G, 'utf8').replace('Do: Edit', 'Do: Change')); run(1, 'drift:', 'guide', '--check'); run(0, 'wrote', 'guide')
     writeFileSync(M, q({ ...PELLWICK, name: 'Other' })); run(1, 'drift:', 'guide', '--check')

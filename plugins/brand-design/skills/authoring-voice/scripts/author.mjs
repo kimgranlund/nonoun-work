@@ -28,7 +28,7 @@ export function propose({ heard = [], ...answers }) {
   if (bad.length) return { manifest: m, bad, ask }
   m.casing = { ...m.casing }; m.contractions = { ...m.contractions }
   for (const s of Object.keys(m.surfaces)) {
-    const said = m.examples.filter((x) => x.surface === s).map((x) => x.text), names = m.terms.filter((t) => t.surfaces.includes(s)).map((t) => t.write)
+    const said = m.examples.filter((x) => x.surface === s).map((x) => x.text), names = m.terms.filter((t) => t.surfaces.includes(s) && /\p{Lu}/u.test(t.write)).map((t) => t.write)
     // A casing is a choice about short lines. The approved lines settle it when they fit one casing and no other.
     if (!m.casing[s] && said.length && said.every((t) => t.length <= 80 && !/[.!?]$/.test(t))) {
       const plain = said.map((t) => names.reduce((r, n) => r.replaceAll(n, '0'), t)), fit = CASINGS.filter((c) => plain.every((t) => !casingHits(t, c).length))
@@ -94,7 +94,7 @@ export function guide(m, from = FILE) {
 }
 
 // Markdown without what is not prose: front matter, code, comments and link targets. Lines keep their numbers.
-export const prose = (t) => [/^---\n[\s\S]*?\n---(?=\n)/, /^(```|~~~)[\s\S]*?^\1/gm, /<!--[\s\S]*?-->/g, /`[^`\n]+`/g, /(?<=\])\([^)\n]*\)/g, /https?:\/\/[^\s)>]+/g].reduce((s, re) => s.replace(re, (x) => x.replace(/[^\n]/g, '\uFFFC')), t)
+export const prose = (t) => [/^\uFEFF?---\n[\s\S]*?\n---(?=\n|$)/, /^(```|~~~)[\s\S]*?^\1/gm, /<!--[\s\S]*?-->/g, /`[^`\n]+`/g, /(?<=\])\([^)\n]*\)/g, /https?:\/\/[^\s)>]+/g].reduce((s, re) => s.replace(re, (x) => x.replace(/[^\n]/g, '\uFFFC')), t)
 
 const note = { type: 'string', pattern: '\\S' }, READING = { type: 'object', additionalProperties: false, required: ['reader', 'kind', 'said', 'subject', 'point'], properties: { reader: note, kind: { enum: ['person', 'model'] }, said: note, subject: { type: 'boolean' }, point: { type: 'boolean' } } }
 const RECORD = { type: 'object', additionalProperties: false, required: ['title', 'subject', 'point', 'readings'], properties: { title: note, subject: note, point: note, readings: { type: 'array', items: READING } } }
@@ -103,7 +103,7 @@ export function headline(record) {
   const bad = against(RECORD, record)
   if (bad.length) return { verdict: 'refused', bad }
   const people = record.readings.filter((r) => r.kind === 'person'), right = people.filter((r) => r.subject && r.point).length, models = record.readings.length - people.length
-  const twice = people.findIndex((r, i) => people.findIndex((x) => x.reader === r.reader) < i)
+  const who = people.map((r) => r.reader.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()), twice = who.findIndex((w, i) => who.indexOf(w) < i)
   if (twice >= 0) return { verdict: 'refused', bad: [{ field: 'readings', say: `${q(people[twice].reader)} reads twice; each reader counts once` }] }
   if (people.length > 3) return { verdict: 'refused', bad: [{ field: 'readings', say: `holds ${people.length} people; the test is three. Start a new record for a new title` }] }
   return { verdict: people.length < 3 ? 'pending' : right >= 2 ? 'pass' : 'fail', people: people.length, right, models }
@@ -141,12 +141,12 @@ function main([command, ...rest]) {
   }
   if (command === 'check' && args.length === (opt.text === undefined ? 2 : 1)) {
     const [p, m] = manifest(opt.voice), [surface, file] = args
-    let t = opt.text
-    if (t === undefined) { try { t = readFileSync(file, 'utf8') } catch { throw new VoiceError(`${file}: cannot be read`) } if (/\.(md|markdown|mdx)$/i.test(file)) t = prose(t) }
-    if (!t.trim()) throw new VoiceError('the text is empty')
-    const faults = checkText(m, surface, t), open = new Set(m.inferred.map((x) => x.field)), ask = forReader(m, surface)
+    let t = opt.text, left = t
+    if (t === undefined) { try { t = readFileSync(file, 'utf8') } catch { throw new VoiceError(`${file}: cannot be read`) } t = left = t.replace(/\r\n/g, '\n'); if (/\.(md|markdown|mdx)$/i.test(file)) { t = prose(t); left = t.replace(/[\uFFFC#>*_|~-]/g, '') } }
+    if (!left.trim()) throw new VoiceError(`${file ?? 'the text'}: holds nothing to judge`)
+    const faults = checkText(m, surface, t), ask = forReader(m, surface)
     console.log(`voice: ${m.name}; surface: ${surface}; manifest: ${p}`)
-    lines(faults.map((f) => `fault line ${t.slice(0, f.at).split('\n').length}: ${f.rules.join(', ') || f.by}: "${f.found}": ${f.say}${f.rules.length && f.rules.every((r) => open.has(`rules.${r}`)) ? ' (inferred rule, not confirmed)' : ''}`))
+    lines(faults.map((f) => `fault line ${t.slice(0, f.at).split('\n').length}: ${f.rules.join(', ') || f.by}: "${f.found}": ${f.say}${f.inferred ? ' (inferred rule, not confirmed)' : ''}`))
     lines(ask.map((x) => `for a reader: ${x.rule}: ${x.ask}`))
     console.log(`${faults.length ? many(faults.length, 'fault') : 'no fault a script can find'}; ${many(ask.length, 'question')} for a reader`)
     return faults.length ? 1 : 0

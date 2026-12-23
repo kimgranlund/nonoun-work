@@ -118,7 +118,8 @@ const ALL = ['interface', 'instructions', 'article'], card = (id, surfaces, chec
 const VOICE = {
   format: 1, name: 'Test voice', who: 'product', surfaces: Object.fromEntries(ALL.map((s) => [s, { tone: `quiet ${s}` }])), casing: { interface: 'lower' }, contractions: { instructions: 'avoid' },
   rules: [card('ask-first', ['instructions'], { by: 'reader', ask: 'Does it ask?' }, { replaces: ['please'] }), card('long-steps', ['instructions'], { by: 'sentence', max: 30 }), card('story', ['article'], { by: 'pattern', pattern: 'patch' })],
-  terms: [{ write: 'click', not: ['choose'], surfaces: ['interface'] }, { write: 'Song Mode', not: ['loop view'], surfaces: ['interface'] }, { write: 'utilize', not: [], surfaces: ['instructions'] }],
+  terms: [{ write: 'click', not: ['choose'], surfaces: ['interface'] }, { write: 'Song Mode', not: ['loop view'], surfaces: ['interface'] }, { write: 'utilize', not: [], surfaces: ['instructions'] },
+    ...['read', 'Click to Ride', 'patch bay'].map((write) => ({ write, not: write === 'Click to Ride' ? ['board'] : [], surfaces: ['interface'] }))],
   banned: [{ phrase: 'song', surfaces: ['interface'] }, { phrase: 'save', surfaces: ['article'] }], examples: [], inferred: [],
 }
 const wordy = (n) => `${Array(n).fill('word').join(' ')}.`
@@ -126,6 +127,8 @@ const wordy = (n) => `${Array(n).fill('word').join(' ')}.`
 const RANKED = [
   ['label', 'Export audio', [], ['voice, casing']], ['label', 'export audio', ['case'], []],
   ['label', 'click to export', ['click', 'case'], ['click']], ['label', 'submit', ['vague', 'case'], ['vague']], ['label', 'choose format', ['case'], []],
+  // A manifest's term inside a vague label or an instruction to click hides neither, and no advice leads to one.
+  ['label', 'read more', ['vague', 'case'], ['vague']], ['label', 'Click to Ride', ['click', 'case'], ['click']], ['label', 'board now', ['case'], []],
   ['label', 'open Song Mode', ['case'], []], ['label', 'open song', ['case'], ['voice, banned']], ['label', 'open loop view', ['case'], ['voice, terms']],
   ['label', 'save patch', ['case'], []], ['instruction', 'Please save the patch.', ['please'], []], ['instruction', 'Open it and utilize the menu.', ['plain word'], []],
   ['instruction', wordy(25), ['long'], []], ['instruction', wordy(31), ['long'], ['voice, long-steps']], ['instruction', 'Don\u2019t close it.', [], ['voice, contractions']],
@@ -294,6 +297,14 @@ const CHECKS = {
     if (run('label', 'export audio', { ...VOICE, surfaces: others }).join() !== 'case') f.push('a voice with no interface surface changes the defaults')
     return f
   },
+  // A name the caller passes with --term is left alone. A manifest's term keeps its capitals; in lower case it is an
+  // ordinary word, and this skill's sentence case applies to it.
+  terms(c) {
+    const f = [], faults = (text, o) => c.words.checkLabel(text, o).map((x) => x.fault).join(), voice = { ...VOICE, casing: {} }
+    if (faults('Click to Ride', { terms: ['Click to Ride'], voice })) f.push('a name passed with --term is flagged')
+    for (const [text, want] of [['Open Patch Bay', 'case'], ['patch bay', 'case'], ['Open patch bay', ''], ['Set loop to Song Mode', '']]) if (faults(text, { voice }) !== want) f.push(`${text} has [${faults(text, { voice })}], not [${want}]`)
+    return f
+  },
   // Every fault of words.mjs is either one no voice lifts or one a rule card may replace.
   replaceable(c) {
     const source = Object.fromEntries(c.files)[join('scripts', 'words.mjs')], made = new Set([...source.matchAll(/fault: '([^']+)'/g)].map((m) => m[1])), listed = [...c.words.ACCESS, ...REPLACEABLE]
@@ -432,9 +443,15 @@ const CONTROLS = {
     bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { terms: o?.terms }) }), /^the voice: label/),
     bites(saying({ checkInstruction: (t, o) => words.checkInstruction(t, { terms: o?.terms }) }), /^the voice: instruction/),
     // A voice that lifts an accessibility fault, a story card that reaches a label, and a ban that beats a product's term.
-    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !o?.voice || x.fault !== 'click') }), /^the voice: label "click to export" has \[\]/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !o?.voice || x.fault !== 'click') }), /^the voice: label "click to export" has \[\]/, /^the voice: label "Click to Ride" has \[\]/),
+    // Every term of the manifest treated as a name passed with --term, as it was before the first check of T-1293.
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { ...o, terms: o?.voice?.terms.map((x) => x.write) }) }), /label "read more" has \[\]/, /label "Click to Ride" has \[\]/, /label "click to export" has/, /label "(board now|choose format)" has/),
     bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, rules: o.voice.rules.map((r) => (r.id === 'story' ? { ...r, surfaces: ALL } : r)) } } : o) }), /^the voice: label "save patch" has \[voice, story\]/),
-    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, terms: [] } } : o) }), /^the voice: label "open Song Mode"/, /^the voice: label "open loop view"/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, terms: [] } } : o) }), /^the voice: label "open Song Mode"/, /^the voice: label "open loop view"/, /^the voice: label "Click to Ride"/),
+  ],
+  terms: [
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { voice: o?.voice, terms: o?.voice?.terms.map((x) => x.write) }) }), /^Open Patch Bay has|^patch bay has/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { voice: o?.voice }) }), /^a name passed with --term/),
   ],
   replaceable: bites((c) => { c.words.ACCESS = ['empty', 'click']; return c }, /^the fault vague has no rank/),
   project: bites((c) => { c.cliIn = (_, ...args) => cli(...args); return c }, /^a manifest: exit 1/, /^a broken manifest: exit 1/, /^a voice that lifts/, /^a manifest that is not JSON/),
