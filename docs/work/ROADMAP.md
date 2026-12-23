@@ -7,14 +7,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1297 | [1297-loosened-checks-need-approval](https://github.com/kimgranlund/nonoun-work/issues/670) | sdlc: a ticket that loosens a check lands only with a person's approval | feature | L2 | P1 | none | 🟡 claimed |
 | T-1298 | [1298-gate-runs-mains-checks](https://github.com/kimgranlund/nonoun-work/issues/671) | sdlc: a changed gate script does not judge its own landing | feature | L2 | P1 | T-1297 | 🔵 ready |
+| T-1299 | [1299-every-agent-is-a-reader-or-a-writer](https://github.com/kimgranlund/nonoun-work/issues/672) | plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer | feature | L2 | P2 | T-1298 | 🔵 ready |
+| T-1300 | [1300-a-readers-shell-writes-show](https://github.com/kimgranlund/nonoun-work/issues/673) | sdlc: files that change while a reader runs are named in its record | feature | L2 | P2 | T-1298 | 🔵 ready |
 
 Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 1
+- ready: 3
   - T-1298 sdlc: a changed gate script does not judge its own landing (1298-gate-runs-mains-checks)
+  - T-1299 plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (1299-every-agent-is-a-reader-or-a-writer)
+  - T-1300 sdlc: files that change while a reader runs are named in its record (1300-a-readers-shell-writes-show)
 - claimed: 1
   - T-1297 sdlc: a ticket that loosens a check lands only with a person's approval (1297-loosened-checks-need-approval), claimed by nonoun-author 2026-12-23
 - paused: 0
