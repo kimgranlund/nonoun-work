@@ -49,7 +49,13 @@ sys.path.insert(0, str(HERE))
 MAX_AGE = 24 * 3600
 KEEP = 7 * 24 * 3600
 LOG_TAIL = 1 << 20
-VACUOUS_GATE = re.compile(r'\bRan 0 tests\b|\bno tests ran\b|\bcollected 0 items\b', re.M)  # fanout.py uses it too
+# A runner's own line, not one that quotes it (T-1295): the phrase starts the line, after at most a fanout.py `[tag] `,
+# blanks, pytest's `=` rule and colour codes. No end anchor, so a carriage return is fine.
+VACUOUS_GATE = re.compile(  # fanout.py uses it too
+    r'^(?:\[[^\]\r\n]*\] )?'
+    r'(?:[ \t=]|\x1b\[[0-9;]*m)*'
+    r'(?:(?:Ran 0 tests|no tests ran)(?:\x1b\[[0-9;]*m)* in (?:\x1b\[[0-9;]*m)*\d'
+    r'|(?:collecting \.\.\. (?:\x1b\[[0-9;]*m)*)?collected 0 items\b)', re.M)
 INSTALL_WORDS = re.compile(r'\b(npm (ci|install|i)|pnpm (i|install)|yarn( install)?|bun install)\b')  # fanout.py uses it too
 PLAIN = re.compile(r'[A-Za-z0-9_@%+:,./-]+( +[A-Za-z0-9_@%+:,./=-]+)*')
 
@@ -772,6 +778,27 @@ def case_no_tests(b):
     return says(b.ask('echo', 'Ran 0 tests in 0.0s'), 'no tests ran')
 
 
+def case_own_line(b):
+    cmd = ('echo', 'red without the rule (a run of no tests): "... no tests ran in 0.01s ..."')
+    b.run(*cmd)
+    bad = is_covered(b.ask(*cmd))
+    cmd = ('echo', '[r1] Ran 0 tests in 0.000s')
+    b.run(*cmd)
+    return bad + says(b.ask(*cmd), 'no tests ran')
+
+
+def vacuous_misses():
+    """The lines VACUOUS_GATE judges wrongly: each runner's own line, dressed as a log may hold it, and lines that quote one."""
+    c, z = '\x1b[33m', '\x1b[0m'
+    own = ['Ran 0 tests in 0.000s', '=== no tests ran in 0.01s ===', 'no tests ran in 0.01s', 'collected 0 items',
+           'collecting ... collected 0 items', f'{c}=== {c}no tests ran{z}{c} in 0.01s{z}{c} ==={z}']
+    dressed = [form.format(x) for x in own for form in ('{}', '[r1] {}', '   {}', '[r1]   {}', c + '{}' + z, '{}\r', 'a\r\n{}\r\n')]
+    quoted = [form.format(x) for x in own[:5] for form in ('quoted: "... {} ..."', '[r1] the log says {}', '  - {!r}')]
+    quoted.append('no tests ran because the module failed to import')  # prose at line start: no time
+    return ([f'a runner line is not seen: {x!r}' for x in dressed if not VACUOUS_GATE.search(x)]
+            + [f'a quoting line counts as a run of no tests: {x!r}' for x in quoted if VACUOUS_GATE.search(x)])
+
+
 def case_log(b):
     b.run()
     os.unlink(b.last()['log'])
@@ -1225,6 +1252,8 @@ RULES = (
     ('a stopped run', case_stopped, 'gate_receipt.py', "if r.get('outcome') not in ('ok', 'child_failed'):  # STOPPED", 'if False:'),
     ('a run with no output', case_empty, 'gate_receipt.py', 'if not text.strip():  # EMPTY-LOG', 'if False:'),
     ('a run of no tests', case_no_tests, 'gate_receipt.py', 'if VACUOUS_GATE.search(text):  # NO-TESTS', 'if False:'),
+    ('a line that only quotes a run of no tests', case_own_line, 'gate_receipt.py', r"r'^(?:\[[^\]\r\n]*\] )?'", r"r'(?:\[[^\]\r\n]*\] )?'"),
+    ('a run of no tests behind a log tag', case_own_line, 'gate_receipt.py', r"r'^(?:\[[^\]\r\n]*\] )?'", "r'^'"),
     ('a missing log', case_log, 'gate_receipt.py', "return f\"the log is missing ({r.get('log')})\"  # NO-LOG", "return ''"),
     ('a receipt over 24 hours', case_age, 'gate_receipt.py', 'if not -60 <= age <= MAX_AGE:  # AGE', 'if False:'),
     ('reuse turned off in .sdlc/config', case_config, 'gate_receipt.py', "if m and m.group(1).strip().lower() != 'on':", 'if False:'),
@@ -1305,7 +1334,11 @@ RULES = (
 
 def selftest():
     os.environ.pop('SDLC_BASE_SHA', None)  # a role exports it; the cases set their own
-    misses = []
+    misses, printed = [], []
+
+    def say(line):
+        printed.append(line)
+        print(line)
     with tempfile.TemporaryDirectory(prefix='gate-receipt-') as td:
         td = pathlib.Path(os.path.realpath(td))
 
@@ -1335,8 +1368,8 @@ def selftest():
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             for bad, red in pool.map(row, range(len(RULES))):
                 misses += bad
-                print(red) if red else None
-    misses += parse_misses(FAILED, PASSED, NAMES) + case_words()
+                say(red) if red else None
+    misses += parse_misses(FAILED, PASSED, NAMES) + case_words() + vacuous_misses()
     for kind, pats in (('FAILED', FAILED), ('PASSED', PASSED), ('NAMES', NAMES)):
         for i, p in enumerate(pats):
             sets = {'FAILED': FAILED, 'PASSED': PASSED, 'NAMES': NAMES, kind: pats[:i] + pats[i + 1:]}
@@ -1348,7 +1381,10 @@ def selftest():
     if release_bad(text + '\n' + planted + '\n') != [planted]:
         misses.append('a receipt lookup planted in check.sh is not reported')
     else:
-        print('gate_receipt selftest: red without the rule (check.sh reads no receipt): ' + planted[:90])
+        say('gate_receipt selftest: red without the rule (check.sh reads no receipt): ' + planted[:90])
+    # a gate that runs this selftest must not read as one that ran no tests (T-1295), bare or with fanout.py's tag
+    if VACUOUS_GATE.search('\n'.join(printed + [f'[r1] {x}' for x in printed])):
+        misses.append('the output of this selftest counts as a run of no tests')
     if misses:
         print('gate_receipt selftest: FAIL', file=sys.stderr)
         for m in misses:
