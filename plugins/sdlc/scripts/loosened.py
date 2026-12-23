@@ -14,12 +14,21 @@ The list is closed. Each sign compares a file with what it was before, a renamed
   d job moved     a `job` line went from fast to full
   e config        in .sdlc/config: write_areas: or land_gate: changed or gone, max_writers: raised (default 4), a shared_paths: entry added
 
-What a case is (cases()): in Python a function named test* or case*, a row of a table named *CASES or *MUTANTS, and in a script with a
-selftest also each labelled call of LABELS; in JavaScript and TypeScript a test( or it( call; in Go a func Test; in shell a bats @test or
-a line that starts with one of LABELS. Any other language has no cases here. A raised limit, a widened list, a refusal turned into a
-warning, a weaker case under the same name: only the verifier sees those, and reports them under `## Loosened checks`.
+What a case is (cases()), in Python, in a test file or a script with a selftest (Python.count):
+  - a function named test* or case*
+  - a call of a name of LABELS with a label, by itself or as a method: expect('x', ...), c.expect('x', ...)
+  - a row of a list, tuple or dict a loop of the selftest code goes through, whatever its name; also through another name, `+`, a
+    comprehension, map(), or a helper's argument
+  - an assert in the selftest code: a test file, a selftest, test or case function, or what only those use
+A case in a loop counts once per row, and one in a test function stands for it, so a case moved from one form to another is not lost.
+Not counted: a helper with a name of its own (_run_gate(...)), assertEqual and its kin beyond the test function they stand in, a bare
+`if ...: failed.append(...)`, a table filled by append, read from a file or another module, or given to a decorator (parametrize).
+
+In JavaScript and TypeScript a case is a test( or it( call, or a labelled call of LABELS; in Go a func Test; in shell a bats @test or a
+line that starts with one of LABELS. Any other language has no cases here. What is not counted, a raised limit, a widened list, a refusal
+turned into a warning, a weaker case under the same name: only the verifier sees those, and reports them under `## Loosened checks`.
 """
-import ast, os, re, subprocess, sys, tempfile, types
+import ast, math, os, re, subprocess, sys, tempfile, types
 from pathlib import Path
 
 LABELS = r'(?:\w+_)?(?:expect|check|case|ok|need|mutant|refused|control|want\w*)'
@@ -45,35 +54,167 @@ def dotted(n):
     return n.id if isinstance(n, ast.Name) else ''
 
 
+FUNC = (ast.FunctionDef, ast.AsyncFunctionDef)
+LOOPS = (ast.For, ast.AsyncFor, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+WRAPS = ('enumerate', 'sorted', 'reversed', 'list', 'tuple', 'dict', 'iter', 'zip')  # calls that go through the rows of their first argument
+
+
+def named(n):
+    return isinstance(n, FUNC) and bool(re.match(r'(?:test|case)(?![a-z])', n.name))
+
+
+def labelled(n):
+    return (isinstance(n, ast.Call) and bool(re.fullmatch(LABELS, dotted(n.func).rpartition('.')[2]))
+            and any(isinstance(a, (ast.JoinedStr, ast.Constant, ast.BinOp)) for a in n.args[:2]))
+
+
+def tells(n):
+    """True when a test function or comprehension that holds no counted case still tells something: one that only sets names, or only
+    puts rows in another shape, does not."""
+    if isinstance(n, FUNC):
+        return any(isinstance(x, (ast.If, ast.Raise, ast.Return, ast.AugAssign)) or isinstance(x, ast.Expr) and isinstance(x.value, ast.Call)
+                   for x in ast.walk(n))
+    parts = [getattr(n, 'elt', None) or n.value, *(c for g in n.generators for c in g.ifs)]
+    return any(isinstance(x, (ast.Compare, ast.Call)) for k in parts for x in ast.walk(k))
+
+
+class Python:
+    """The cases of one Python test file, or script with a selftest."""
+
+    def __init__(self, path, tree):
+        self.nodes, self.up = list(ast.walk(tree)), {}
+        for n in self.nodes:
+            self.up.update((kid, n) for kid in ast.iter_child_nodes(n))
+        self.names, self.calls, self.bound, self.known, self.turns = {}, {}, {}, {}, {}
+        for n in self.nodes:
+            if isinstance(n, ast.Name):
+                self.names.setdefault(n.id, []).append(n)
+            elif isinstance(n, ast.Call):
+                self.calls.setdefault(dotted(n.func), []).append(n)
+            elif isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                for t in getattr(n, 'targets', None) or [n.target]:
+                    self.bind(t, lambda n=n: [n.value], n)
+            for g in getattr(n, 'generators', [n] if isinstance(n, (ast.For, ast.AsyncFor)) else ()):
+                self.bind(g.target, lambda g=g, n=n: self.rows(g.iter, n) or (), n)
+        self.own = {tree} if TEST_NAME.search(path) else {n for n in self.nodes if named(n) or isinstance(n, FUNC) and SELFTEST.search(n.name)}
+        units, more = [n for n in tree.body if isinstance(n, (*FUNC, ast.ClassDef))], True
+        while more:  # a function or class that only selftest code names is selftest code too
+            more = [u for u in units if u not in self.own and (used := [n for n in self.names.get(u.name, ()) if u not in self.above(n)])
+                    and all(self.own & {*self.above(n)} for n in used)]
+            self.own.update(more)
+
+    def above(self, n):
+        while n in self.up:
+            n = self.up[n]
+            yield n
+
+    def home(self, n):
+        return next(x for x in self.above(n) if isinstance(x, (*FUNC, ast.Module)))
+
+    def bind(self, target, values, at):
+        """Note that each name of target takes one of values(), or its part of one."""
+        parts = target.elts if isinstance(target, (ast.Tuple, ast.List)) else ()
+        for i, t in enumerate(parts):
+            self.bind(t, lambda i=i, n=len(parts): [v.elts[i] for v in values() if isinstance(v, (ast.Tuple, ast.List)) and len(v.elts) == n], at)
+        if not parts:
+            self.bound.setdefault((self.home(at), dotted(target)), []).append((values, at))
+
+    def rows(self, x, at):
+        """The rows of the list, tuple or dict table that expression x gives, read at node at; None when x is no such table."""
+        if isinstance(x, (ast.List, ast.Tuple)):
+            return [r for e in x.elts for r in (self.rows(e.value, at) or [e] if isinstance(e, ast.Starred) else [e])]
+        if isinstance(x, ast.Dict):
+            return [r for k, v in zip(x.keys, x.values) for r in ([ast.Tuple([k, v])] if k else self.rows(v, at) or [v])]
+        if isinstance(x, ast.BinOp) and isinstance(x.op, ast.Add):
+            return self.add([(x.left, at), (x.right, at)])
+        if isinstance(x, LOOPS):
+            return None if self.times(x) is None else [getattr(x, 'elt', x)] * self.times(x)
+        name = dotted(x.func).rpartition('.')[2] if isinstance(x, ast.Call) else ''
+        if name in WRAPS and x.args:
+            return self.rows(x.args[0], at)
+        if name == 'map' and len(x.args) > 1:
+            return self.rows(x.args[1], at)
+        if name in ('items', 'keys', 'values') and isinstance(x.func, ast.Attribute):
+            got = self.rows(x.func.value, at)
+            return [r.elts[1] if name == 'values' and isinstance(r, ast.Tuple) else r for r in got] if got else got
+        return self.find(re.sub(r'^(?:self|cls)\.', '', dotted(x)), at)
+
+    def find(self, name, at):
+        """The rows of the table bound to name where node at stands."""
+        for s in self.above(at):
+            values = self.bound.get((s, name), [])
+            params = [a.arg for a in s.args.args] if isinstance(s, FUNC) else []
+            if values or name in params:
+                if (s, name) not in self.known:
+                    self.known[s, name] = None  # a name bound to itself adds no row
+                    parts = [(v, n) for f, n in values for v in f()]
+                    if name in params:  # a table handed to a helper: the rows of every call
+                        k = params.index(name)
+                        parts += [(c.args[k], c) for c in self.calls.get(s.name, ()) if len(c.args) > k]
+                    self.known[s, name] = self.add(parts)
+                return self.known[s, name]
+        return None
+
+    def add(self, parts):
+        got = [r for r in (self.rows(x, at) for x, at in parts) if r is not None]
+        return sum(got, []) if got else None
+
+    def times(self, loop):
+        """How many rows a loop goes through, None when it goes through no table."""
+        if loop not in self.turns:
+            self.turns[loop] = None
+            got = [self.rows(x, loop) for x in ([loop.iter] if hasattr(loop, 'iter') else [g.iter for g in loop.generators])]
+            self.turns[loop] = None if all(r is None for r in got) else math.prod(len(r) for r in got if r is not None)
+        return self.turns[loop]
+
+    def count(self, n, empty, off, own=False):
+        """The cases under node n, without the functions of off. A loop over a table counts each case it holds once per row, or each
+        row when it holds none. A test function that holds none is one case, or `empty` when it also tells nothing. So a case moved
+        from one form to another still counts the same."""
+        if n in off:
+            return 0
+        own = own or n in self.own
+        held = sum(self.count(k, empty, off, own) for k in ast.iter_child_nodes(n))
+        if named(n):
+            return held or (1 if tells(n) else empty)
+        if own and isinstance(n, LOOPS) and self.times(n) is not None:
+            return held * self.times(n) or (self.times(n) if hasattr(n, 'body') or tells(n) else 0)
+        return held + (labelled(n) or own and isinstance(n, ast.Assert))
+
+    def skips(self):
+        """The function each skip stands in or decorates, else the class or module."""
+        out = []
+        for n in self.nodes:
+            if isinstance(n, FUNC):
+                out += [n for d in (getattr(x, 'func', x) for x in n.decorator_list) if isinstance(d, ast.Name) and d.id in SKIPS]
+            elif isinstance(n, ast.Attribute) and n.attr in SKIPS:
+                if n.attr in ('skipTest', 'SkipTest') or bool(re.match(r'(?:pytest|unittest|mark)\.', dotted(n))):
+                    out.append(next(x for x in self.above(n) if isinstance(x, (*FUNC, ast.ClassDef, ast.Module))))
+        return out
+
+
 def py_cases(path, text):
     try:
-        nodes = list(ast.walk(ast.parse(text)))
+        tree = ast.parse(text)
     except (SyntaxError, ValueError):  # a file that no longer parses runs no case
-        return 0, 0
-    if not TEST_NAME.search(path) and not any(isinstance(n, ast.FunctionDef) and SELFTEST.search(n.name) for n in nodes):
-        return 0, 0
-    total = skipped = 0
-    for n in nodes:
-        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            total += bool(re.match(r'(?:test|case)(?![a-z])', n.name))
-            skipped += sum(isinstance(d, ast.Name) and d.id in SKIPS for d in (getattr(x, 'func', x) for x in n.decorator_list))
-        elif isinstance(n, ast.Assign) and isinstance(n.value, (ast.Tuple, ast.List)):
-            total += len(n.value.elts) * any(re.search(r'(?i)(?:cases|mutants)$', dotted(t)) for t in n.targets)
-        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and re.fullmatch(LABELS, n.func.id):
-            total += any(isinstance(a, (ast.JoinedStr, ast.Constant, ast.BinOp)) for a in n.args[:2])
-        elif isinstance(n, ast.Attribute) and n.attr in SKIPS:
-            skipped += n.attr in ('skipTest', 'SkipTest') or bool(re.match(r'(?:pytest|unittest|mark)\.', dotted(n)))
-    return total, skipped
+        return 0, 0, 0, 0
+    if not TEST_NAME.search(path) and not any(isinstance(n, FUNC) and SELFTEST.search(n.name) for n in ast.walk(tree)):
+        return 0, 0, 0, 0
+    p = Python(path, tree)
+    off = p.skips()
+    return p.count(tree, 1, ()), p.count(tree, 0, ()), len(off), p.count(tree, 1, {n for n in off if isinstance(n, FUNC)})
 
 
 def cases(path, text):
-    """(cases, skipped cases) a file holds; (0, 0) for one that is no test, or in a language this script does not read."""
+    """(cases, those of them that tell something, skips, running cases) of a file; all 0 for one that is no test, or in a language this
+    script does not read."""
     ext = os.path.splitext(path)[1]
     if ext == '.py':
         return py_cases(path, text)
     if ext not in OTHERS or not TEST_NAME.search(path) and not SELFTEST.search(text):
-        return 0, 0
-    return tuple(len(x.findall(text)) for x in OTHERS[ext])
+        return 0, 0, 0, 0
+    n, skipped = (len(x.findall(text)) for x in OTHERS[ext])
+    return n, n, skipped, n - skipped
 
 
 def jobs(text):
@@ -97,10 +238,12 @@ def config(text):
 def compare(path, old, new, now):
     """[(sign, line)] of one file: old its text before, new its text now ('' for a deleted one), now its present path."""
     out = []
-    (all0, skip0), (all1, skip1) = cases(path, old), cases(now, new)
+    (all0, live0, skip0, run0), (all1, live1, skip1, run1) = cases(path, old), cases(now, new)
     if all1 < all0:
         out.append(('a', f'{now}: fewer test cases ({all0}, now {all1})'))
-    if skip1 > skip0 and all1 - skip1 <= all0 - skip0:
+    elif live1 < live0:
+        out.append(('a', f'{now}: fewer test cases that check something ({live0}, now {live1})'))
+    if skip1 > skip0 and run1 <= run0:
         out.append(('b', f'{now}: more skipped test cases ({skip0}, now {skip1})'))
     if os.path.basename(path) == 'check.sh':
         has = jobs(new)
@@ -173,7 +316,22 @@ def replay(top, n):
 # ---- selftest ----
 
 PY2 = 'def test_a():\n    pass\n\n\ndef test_b():\n    pass\n'
-OWN = 'MUTANTS = (1, 2)\n\n\ndef case_x():\n    pass\n\n\ndef selftest():\n    expect("one", 1)\n    check(f"two", 2)\n'
+OWN = 'def case_x():\n    pass\n\n\ndef selftest():\n    expect("one", 1)\n    check(f"two", 2)\n'
+SELF = 'def selftest():\n    '
+LOOP = 'ROWS = [(1, 2), (3, 4), (5, 6)]\n\n\n' + SELF + 'for a, b in ROWS:\n        run(a, b)\n'
+VIA = SELF + "bad = [(1, 2), (3, 4)]\n    all = bad + [(x, 0) for x in ('five', 'six')]\n    for a, b in all:\n        run(a, b)\n"
+NEST = 'A = (1, 2)\nB = (3, 4)\n\n\n' + SELF + "for name, rows in (('a', A), ('b', B)):\n        for x in rows:\n            run(x)\n"
+GIVEN = 'def each(n, rows):\n    for x in rows:\n        run(x)\n\n\n' + SELF + 'each(1, [1, 2, 3])\n'
+HELPER = 'def same(a):\n    assert a\n    assert a.b\n\n\n' + SELF + 'same(1)\n'
+FORMS = (  # the same three cases in each form counted
+    SELF + '\n    '.join(f'expect("{x}", {x})' for x in 'abc') + '\n',
+    SELF + '\n    '.join(f'c.expect("{x}", {x})' for x in 'abc') + '\n',
+    SELF + '\n    '.join(f'assert {x}' for x in 'abc') + '\n',
+    SELF + 'for x in (a, b, c):\n        expect("x", x)\n',
+    SELF + 'for x in [a, b, c]:\n        run(x)\n',
+    SELF + 'pass\n' + ''.join(f'\n\ndef test_{x}():\n    assert {x}\n' for x in 'abc'),
+    SELF + 'pass\n' + ''.join(f'\n\ndef case_{x}():\n    run({x})\n' for x in 'abc'),
+)
 JS2 = "test('a', () => {})\n  it('b', () => {})\n"
 SH2 = '# selftest\ncheck one\nwant_rc 2\n'
 SHJ = 'job() { # job <fast|full>\n}\njob full big python3 big.py\njob fast small python3 small.py\nif [ -f x ]; then job fast repo python3 repo.py; fi\n'
@@ -184,7 +342,32 @@ CASES = (  # name, path, text before, text now, the signs
     ('a more', 'x/test_x.py', PY2, PY2 + PY2.replace('test_', 'test_n'), ''),
     ('a helper gone', 'x/test_x.py', PY2 + 'def tested():\n    pass\n', PY2, ''),
     ('a no longer parses', 'x/test_x.py', PY2, PY2 + '(', 'a'),
-    ('a table row', 'tool.py', OWN, OWN.replace('(1, 2)', '(1,)'), 'a'),
+    ('a emptied', 'test_x.py', 'def test_a():\n    x = f()\n    assert x\n', 'def test_a():\n    x = f()\n    pass\n', 'a'),
+    ('a another assertion', 'test_x.py', 'def test_a():\n    assert f()\n', 'def test_a():\n    self.assertTrue(f())\n', ''),
+    ('a table row', 'tool.py', LOOP, LOOP.replace('(1, 2), ', ''), 'a'),
+    ('a table in another shape', 'tool.py', LOOP, LOOP.replace('[(1, 2), (3, 4), (5, 6)]', '{1: 2,\n        3: 4, 5: 6}').replace('ROWS:', 'ROWS.items():'), ''),
+    ('a table no loop goes through', 'tool.py', 'CASES = (1, 2)\n' + OWN, 'CASES = ()\n' + OWN, ''),
+    ('a table of the script', 'tool.py', OWN + 'def app():\n    for x in (1, 2):\n        run(x)\n', OWN, ''),
+    ('a dict row', 'tool.py', SELF + 'for k, v in {1: 2, 3: 4}.items():\n        run(k, v)\n', SELF + 'for k, v in {1: 2}.items():\n        run(k, v)\n', 'a'),
+    ('a dict values', 'tool.py', SELF + 'for v in {1: (2, 3)}.values():\n        for x in v:\n            run(x)\n', SELF + 'for v in {1: (2,)}.values():\n        for x in v:\n            run(x)\n', 'a'),
+    ('a set', 'tool.py', SELF + 'for x in {1, 2}:\n        run(x)\n', SELF + 'for x in {1}:\n        run(x)\n', ''),
+    ('a row through another name', 'tool.py', VIA, VIA.replace('(1, 2), ', ''), 'a'),
+    ('a row in a comprehension', 'tool.py', VIA, VIA.replace("'five', ", "").replace("('six')", "('six',)"), 'a'),
+    ('a comprehension written out', 'tool.py', VIA, VIA.replace("[(x, 0) for x in ('five', 'six')]", "[('five', 0), ('six', 0)]"), ''),
+    ('a comprehension that checks', 'tool.py', SELF + 'return all(run(x) for x in (1, 2))\n', SELF + 'return all(run(x) for x in (1,))\n', 'a'),
+    ('a spread row', 'tool.py', 'A = (1, 2)\n' + SELF + 'for x in (*A, 3):\n        run(x)\n', 'A = (1,)\n' + SELF + 'for x in (*A, 3):\n        run(x)\n', 'a'),
+    ('a spread dict', 'tool.py', 'A = {1: 1, 2: 2}\n' + SELF + 'for x in {**A, 3: 3}:\n        run(x)\n', 'A = {1: 1}\n' + SELF + 'for x in {**A, 3: 3}:\n        run(x)\n', 'a'),
+    ('a table in a table', 'tool.py', NEST, NEST.replace('B = (3, 4)', 'B = (3,)'), 'a'),
+    ('a table given to a helper', 'tool.py', GIVEN, GIVEN.replace('[1, 2, 3]', '[1, 2]'), 'a'),
+    ('a table of a test class', 'test_x.py', 'class T:\n    R = (1, 2)\n\n    def test_a(self):\n        for x in self.R:\n            run(x)\n', 'class T:\n    R = (1,)\n\n    def test_a(self):\n        for x in self.R:\n            run(x)\n', 'a'),
+    ('a loop by map', 'tool.py', LOOP, LOOP.replace('in ROWS:', 'in pool.map(run, ROWS):'), ''),
+    ('a name bound to itself', 'tool.py', LOOP.replace(' for', ' rows = ROWS\n    rows = rows + [(7, 8)]\n    for', 1).replace('in ROWS:', 'in rows:'), LOOP, 'a'),
+    ('a method call', 'tool.py', SELF + 'c.expect("one", 1)\n    Case().expect("two", 2)\n', SELF + 'c.expect("one", 1)\n    pass\n', 'a'),
+    ('a call without a label', 'tool.py', SELF + 'expect(x)\n    c.expect(x)\n', SELF + 'pass\n', ''),
+    ('a helper of its own', 'tool.py', SELF + '_run_gate("one", 1)\n', SELF + 'pass\n', ''),
+    ('an assert', 'tool.py', SELF + 'assert a\n    assert b\n', SELF + 'assert a\n', 'a'),
+    ('an assert in a helper', 'tool.py', HELPER, HELPER.replace('    assert a.b\n', ''), 'a'),
+    ('an assert of the script', 'tool.py', HELPER + '\n\ndef app():\n    same(2)\n', HELPER.replace('    assert a.b\n', '') + '\n\ndef app():\n    same(2)\n', ''),
     ('a case function', 'tool.py', OWN, OWN.replace('case_x', 'helper'), 'a'),
     ('a labelled call', 'tool.py', OWN, OWN.replace('    check(f"two", 2)\n', ''), 'a'),
     ('a no test', 'app.py', PY2 + 'check("x", 1)\n', '', ''),
@@ -199,6 +382,9 @@ CASES = (  # name, path, text before, text now, the signs
     ('b in the body', 'test_x.py', PY2, PY2.replace('pass', 'self.skipTest("x")', 1), 'b'),
     ('b skipped beside a new one', 'test_x.py', PY2, '@unittest.skip("x")\n' + PY2 + 'def test_c():\n    pass\n', 'b'),
     ('b skipped beside two new ones', 'test_x.py', PY2, '@unittest.skip("x")\n' + PY2 + PY2.replace('test_', 'test_n'), ''),
+    ('b skipped with its asserts', 'test_x.py', 'def test_a():\n    assert a\n    assert b\n    assert c\n', '@skip\ndef test_a():\n    assert a\n    assert b\n    assert c\n' + PY2.replace('test_', 'test_n'), 'b'),
+    ('b a class of new tests', 'test_x.py', PY2, PY2 + '@unittest.skipUnless(x, "x")\nclass T:\n    def test_n(self):\n        run(1)\n', ''),
+    ('b a class', 'test_x.py', 'class T:\n    def test_n(self):\n        run(1)\n', '@unittest.skip("x")\nclass T:\n    def test_n(self):\n        run(1)\n', 'b'),
     ('b no skip', 'test_x.py', PY2, PY2.replace('pass', 'a.skip()'), ''),
     ('b fewer skipped', 'test_x.py', '@pytest.mark.skip\n' + PY2, PY2, ''),
     ('b js', 'a.test.ts', JS2, JS2.replace('test(', 'test.skip('), 'b'),
@@ -231,18 +417,44 @@ CASES = (  # name, path, text before, text now, the signs
 MUTANTS = (  # the rule removed, its text, the text without it, a case that then fails
     ('fewer cases', 'if all1 < all0:', 'if False:', 'a python'),
     ('a helper is no case', '(?![a-z])', '', 'a helper gone'),
-    ('a file that does not parse', "return 0, 0\n    if not TEST_NAME.search(path) and not any(", "return 9, 0\n    if not TEST_NAME.search(path) and not any(", 'a no longer parses'),
-    ('a table row', "total += len(n.value.elts) *", "total += 0 *", 'a table row'),
+    ('a file that does not parse', "runs no case\n        return 0, 0,", "runs no case\n        return 9, 9,", 'a no longer parses'),
+    ('a test that tells nothing', 'elif live1 < live0:', 'elif False:', 'a emptied'),
+    ('a test with another assertion', '(1 if tells(n) else empty)', 'empty', 'a another assertion'),
+    ('a table row', "len(r) for r in got", "1 for r in got", 'a table row'),
+    ('a table by its loop, not its name', "own and isinstance(n, LOOPS) and", "isinstance(n, LOOPS) and", 'a table of the script'),
+    ('a dict row', "for r in ([ast.Tuple([k, v])] if k", "for r in ([] if k", 'a dict row'),
+    ('dict values', "r.elts[1] if name == 'values' and", "r.elts[0] if name == 'values' and", 'a dict values'),
+    ('two tables added', "isinstance(x.op, ast.Add):", "False:", 'a row through another name'),
+    ('a row in a comprehension', "[getattr(x, 'elt', x)] * self.times(x)", "[getattr(x, 'elt', x)]", 'a row in a comprehension'),
+    ('a comprehension only puts rows in another shape', " if hasattr(n, 'body') or tells(n) else 0)", ")", 'a comprehension written out'),
+    ('a comprehension that checks', "hasattr(n, 'body') or tells(n)", "hasattr(n, 'body')", 'a comprehension that checks'),
+    ('a spread row', "self.rows(e.value, at) or [e]", "[e]", 'a spread row'),
+    ('a spread dict', "self.rows(v, at) or [v]", "[v]", 'a spread dict'),
+    ('a table in a table', "self.bind(g.target, ", "0 and self.bind(g.target, ", 'a table in a table'),
+    ('a table given to a helper', "parts += [(c.args[k], c)", "[(c.args[k], c)", 'a table given to a helper'),
+    ('a table of a test class', "re.sub(r'^(?:self|cls)\\.', '', dotted(x))", "dotted(x)", 'a table of a test class'),
+    ('a loop by map', "if name == 'map' and", "if False and", 'a loop by map'),
+    ('a name bound to itself', "self.known[s, name] = None  #", "pass  #", 'a name bound to itself'),
+    ('a method call', "dotted(n.func).rpartition('.')[2]", "dotted(n.func)", 'a method call'),
+    ('a call has a label', "for a in n.args[:2]))", "for a in n.args[:2]) or True)", 'a call without a label'),
+    ('an assert', "own and isinstance(n, ast.Assert)", "False", 'an assert'),
+    ('an assert of the script', "own and isinstance(n, ast.Assert)", "isinstance(n, ast.Assert)", 'an assert of the script'),
+    ('a helper of the selftest', "self.own.update(more)", "break", 'an assert in a helper'),
+    ('a helper the script uses too', "and all(self.own & {*self.above(n)} for n in used)]", "]", 'an assert of the script'),
+    ('a loop counts per row', "return held * self.times(n) or", "return held or", 'form 0 to 3'),
+    ('a test function stands for its cases', "return held or (1", "return held + (1", 'form 5 to 0'),
     ('a case function', "(?:test|case)(?!", "(?:test)(?!", 'a case function'),
-    ('a labelled call', "total += any(isinstance(a, (ast.J", "total += 0 and any(isinstance(a, (ast.J", 'a labelled call'),
-    ('only a python test', "        return 0, 0\n    total", "        pass\n    total", 'a no test'),
+    ('a labelled call', "return held + (labelled(n) or ", "return held + (", 'a labelled call'),
+    ('only a python test', "for n in ast.walk(tree)):\n        return 0, 0, 0, 0", "for n in ast.walk(tree)):\n        pass", 'a no test'),
     ('only a test', "or not TEST_NAME.search(path) and not SELFTEST.search(text)", "", 'a js no test'),
     ('a script with a selftest', " and not SELFTEST.search(text)", "", 'a shell'),
     ('a js label', "|%s\\(\\s*[\\'\"`])' % LABELS", "|%s\\(\\s*@@)' % LABELS", 'a js label'),
     ('go', "{'.go': (GO, GO_SKIP), ", "{", 'a go'),
     ('bats', "(?:@test|", "(?:", 'a bats'),
     ('more skipped', 'if skip1 > skip0 and', 'if False and', 'b decorator'),
-    ('no more running ones', ' and all1 - skip1 <= all0 - skip0', '', 'b skipped beside two new ones'),
+    ('no more running ones', ' and run1 <= run0', '', 'b skipped beside two new ones'),
+    ('a skipped test runs none of its cases', "{n for n in off if isinstance(n, FUNC)}", '()', 'b skipped with its asserts'),
+    ('a skipped class', "{n for n in off if isinstance(n, FUNC)}", 'set(off)', 'b a class of new tests'),
     ('an imported skip', 'isinstance(d, ast.Name) and d.id in SKIPS', 'False', 'b imported decorator'),
     ('a skip in the body', "n.attr in ('skipTest', 'SkipTest') or ", '', 'b in the body'),
     ('only a test skip', "bool(re.match(r'(?:pytest|unittest|mark)\\.', dotted(n)))", 'True', 'b no skip'),
@@ -306,6 +518,23 @@ def git_case(m, tmp):
 
 def values():
     """One more case per name and file ending the script takes, in the form of CASES."""
+    for i, old in enumerate(FORMS):
+        for k, new in enumerate(FORMS):
+            yield f'form {i} to {k}', 'tool.py', old, new, ''
+        cut = {3: old.replace('b, c)', 'b)'), 4: old.replace('b, c]', 'b]')}.get(i, old[:old.rindex('def ' if i > 4 else '    ')])
+        yield f'form {i} without its last', 'tool.py', old, cut, 'a'
+    real = (Path(__file__).parent / 'task_paths.py').read_text(encoding='utf-8')
+    lines = real.split('\n')
+    for n in ast.walk(ast.parse(real)):
+        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and dotted(n.value.func) == 'c.expect':
+            lines[n.lineno - 1:n.end_lineno] = [' ' * n.col_offset + 'pass'] + [''] * (n.end_lineno - n.lineno)
+    yield 'a real task_paths.py without its c.expect', 'task_paths.py', real, '\n'.join(lines), 'a'
+    for x in WRAPS:
+        yield f'a loop through {x}', 'tool.py', LOOP.replace('in ROWS:', f'in {x}(ROWS):'), LOOP.replace('(1, 2), ', '').replace('in ROWS:', f'in {x}(ROWS):'), 'a'
+    for x in ('items', 'keys', 'values'):
+        yield f'a loop through {x}', 'tool.py', SELF + f'for x in {{1: 2, 3: 4}}.{x}():\n        run(x)\n', SELF + f'for x in {{1: 2}}.{x}():\n        run(x)\n', 'a'
+    for x in ('if f():\n        bad()', 'raise f()', 'return f()', 'n += f()', 'f()'):
+        yield f'a test that tells by {x.split("(")[0]}', 'test_x.py', 'def test_a():\n    assert f()\n', f'def test_a():\n    {x}\n', ''
     for x in sorted(SKIPS):
         yield f'b python {x}', 'test_x.py', PY2, PY2.replace('pass', f'unittest.{x}("x")', 1), 'b'
     for x in ('expect', 'check', 'case', 'ok', 'need', 'mutant', 'refused', 'control', 'want', 'want_rc', 'warn_mutant'):
@@ -328,8 +557,8 @@ def problems(m, tmp, only=None):
         if only in (None, name):
             try:
                 got = ''.join(sorted({s for s, _ in m.compare(path, old, new, path)}))
-            except KeyError as e:
-                got = f'KeyError {e}'
+            except (KeyError, RecursionError) as e:
+                got = f'{type(e).__name__} {e}'
             if got != want:
                 bad[name] = f'want {want or "no sign"}, got {got or "none"}'
     if only not in (None, 'git', 'replay', 'keep'):

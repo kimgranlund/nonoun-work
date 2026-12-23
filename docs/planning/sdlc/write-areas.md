@@ -80,9 +80,11 @@ There is no list of protected paths: check files change in about 70% of tickets,
 
 | Sign | a | b | c | d | e | Any |
 |---|---|---|---|---|---|---|
-| Merges it stops | 1 | 1 | 0 | 0 | 0 | 2 |
+| Merges it stops | 0 | 1 | 0 | 0 | 0 | 1 |
 
-- The two are T-1223, where a calibration script went from 4 cases to 2, and T-1208, which added a test that skips itself when no browser is found.
+- The one is T-1208, which added a test that skips itself when no browser is found.
+- A case in Python is one of these forms and no other: test and case functions, labelled calls by bare name or as a method (`expect(...)`, `c.expect(...)`), rows of a list, tuple or dict table the selftest code loops over, and `assert` statements in selftest code. A case in a loop counts once per row, and cases in a test function stand for it, so moving a case from one form to another shows no sign.
+- Not counted, so the verifier's to report: a helper with a name of its own (`_run_gate(...)` in `prompt_lint.py`), `assertEqual` and its kin beyond the test function they stand in, a bare `if ...: failed.append(...)`, and a table filled by `append`, read from a file or another module, or given to `parametrize`.
 - `sweep` in T-1286 and the narrower test in T-1290 show no sign. That is why the verifier's section carries the rule and the signs only back it up.
 - A lane without a ticket (`finish --no-ticket`) has no verifier report and no Outcome, so none of this applies to it.
 
