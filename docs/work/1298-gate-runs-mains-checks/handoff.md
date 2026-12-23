@@ -1,0 +1,37 @@
+---
+id: T-1298
+issue: 671
+title: "sdlc: a changed gate script does not judge its own landing"
+type: feature        # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P1         # P1 | P2 | P3
+depends: [T-1297]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-23
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+A ticket that changes the scripts of the land gate is also judged by the version main has.
+
+## Context
+`lanes.py finish` runs `land_gate:` inside the merged code, so a ticket that weakens `check.sh` is judged by the weaker `check.sh`. Running main's file by its own path does not help: `check.sh` finds the scripts it tests from its own folder, so it would test main. The files have to be put into the merged tree.
+
+Gate scripts changed in 26 of the last 120 landed tickets, so the extra run costs one gate on about one ticket in five.
+
+## Acceptance criteria
+- [ ] 1. `.sdlc/config` takes `gate_files: <glob>...`, default none, read from the main checkout. Without it nothing changes.
+- [ ] 2. When a lane changes, deletes or renames a file that `gate_files:` matches, `finish` first runs `land_gate:` on the merged code with every such file as `into` has it. A file only the lane has stays. Red stops the landing before anything merges, and the message names the files and says main's own checks refused the change.
+- [ ] 3. The normal gate on the merged code runs as before, also after a green first run. A lane that changes no such file runs no extra gate.
+- [ ] 4. The tree with main's files is a throwaway: nothing of it reaches the landed commit, and it is gone after green, red and an interrupted run that is started again.
+- [ ] 5. No receipt from one of the two runs stands in for the other.
+- [ ] 6. When main's version cannot judge the change, for example because the ticket renames a script the gate runs, `finish --approved "<who: why>"` (T-1297) lands on the normal gate alone, and the approval is kept in the ticket's `## Outcome`.
+- [ ] 7. Selftest cases: a lane that guts the gate script and breaks the code is refused; the same lane without the first run would land; a lane that tightens the gate script lands; an approval lands a renamed script. Each fails when its rule is removed.
+- [ ] 8. This repository's `.sdlc/config` lists the files its own gate runs through, and the references that describe `land_gate:` describe `gate_files:`.
+
+## Constraints
+- Starts after T-1297 has landed.
+- A selftest that lives inside the script it tests (`lanes.py selftest`) cannot be protected this way. Say so in the reference; T-1297 covers it.
+- No GitHub writes, no CI, no paid calls, no installs.
+- Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/gate_receipt.py`, `.sdlc/config`, `docs/planning/sdlc/write-areas.md`
+- Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`

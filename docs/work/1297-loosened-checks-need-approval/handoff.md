@@ -1,0 +1,41 @@
+---
+id: T-1297
+issue: 670
+title: "sdlc: a ticket that loosens a check lands only with a person's approval"
+type: feature        # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P1         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-23
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+With write areas on, a ticket that loosens a check does not land until a person has approved it. Adding or tightening a check needs no approval (maintainer decision, 2026-12-22).
+
+## Context
+Nothing enforces that decision today: no script, and no verifier instruction, looks for a loosened check.
+
+A replay of the last 120 landed tickets decided the shape. Check files change in about 70% of tickets and lose lines in about half, so a rule on touched files would stop most of them. A closed list of narrow signs stops almost none. But the one loosening a person really approved in that time, the `sweep` rule of T-1286, shows no such sign, and neither does a test T-1290 replaced with a narrower one. So the verifier's report carries this rule, and the script signs back it up.
+
+`finish` reads `.sdlc/config` from the main checkout, so a lane cannot switch its own rule off. The verifier agents people run come from an installed release, so the instruction belongs in the prompt `dispatch.py prepare verifier` writes, not in the agent files.
+
+## Acceptance criteria
+All hold only with `write_areas: on`; without it nothing changes.
+
+- [ ] 1. The verifier prompt asks for a `## Loosened checks` section: `None`, or one line per loosened check with its file and what no longer stops. It says what counts, in the words of `docs/planning/sdlc/write-areas.md#protected-files`. A finding there does not by itself make the verdict `fail`.
+- [ ] 2. `lanes.py finish` stops before any commit or merge when the passing verifier report lists a loosened check, and prints each line. It also stops when that report has no such section, or an empty one, and says to ask the verifier for it.
+- [ ] 3. `finish` stops the same way on each of these signs between the merge base and the lane, and on no other: (a) an existing test file, or a script holding its own test cases, has fewer cases; (b) an existing file has more skipped cases and no more running ones; (c) a `job` line is gone from `check.sh`; (d) a `job` line moved from `fast` to `full`; (e) in `.sdlc/config`, `write_areas:` or `land_gate:` changed or gone, `max_writers:` raised, or a `shared_paths:` entry added. A file new in the lane shows no sign.
+- [ ] 4. `lanes.py finish <lane> --approved "<who: why>"` lets such a lane land. The text follows the rule `dispatch.py --approved` uses, and a value that breaks it is refused. The approval and the lines it covers are kept in the closed ticket's `## Outcome`. `--approved` does not lift a missing section, a failed verdict or a red gate.
+- [ ] 5. A replay over the landed tickets of the last 120 merges, run once and reported, prints how many each sign stops. More than 6 in total is a defect of the sign, not a finding about the tickets.
+- [ ] 6. A selftest case plants each sign (a) to (e) and each report state (`None`, a listed line, no section), with a clean neighbour that lands. Each case fails when its rule is removed.
+- [ ] 7. `docs/planning/sdlc/write-areas.md` (Protected files), `plugins/sdlc/references/worktrees.md` and `docs/references/sdlc-internals.md` say what is enforced, by what, and what only the verifier can see. The planning page holds the replay numbers.
+
+## Constraints
+- Out of scope: detecting by script a raised limit, a widened allowed list or a refusal turned into a warning. Those are the verifier's.
+- Put the signs in a script of their own with a selftest, so `lanes.py` gains only the call.
+- Which scripts judge a landing is T-1298, not this ticket.
+- No GitHub writes, no CI, no paid calls, no installs.
+- Files: `plugins/sdlc/scripts/loosened.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/dispatch.py`, `plugins/sdlc/scripts/results.py`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/check.sh`, `docs/planning/sdlc/write-areas.md`
+- Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`
