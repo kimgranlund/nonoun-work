@@ -3,3 +3,8 @@ work_root: docs/work
 lane_landing: local
 ticket_store: github
 changelog: fragments
+write_areas: on
+max_writers: 4
+shared_paths: changelog.d/** plugins/*/changelog.d/** plugins/*/AGENTS.md docs/references/sdlc-internals.md plugins/sdlc/references/worktrees.md
+lane_generated: docs/work/ROADMAP.md
+land_gate: bash plugins/sdlc/scripts/check.sh --fast && bash scripts/check-design.sh --changed main
