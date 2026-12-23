@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_skill_independence
@@ -185,7 +187,10 @@ def check_description(skill, text):
 
 def check_design(plugin):
     """Design skills share files by relative path (T-0791): no entry point, so each skill is named for its folder,
-    and a link that leaves its skill lands on a file in this plugin; another plugin's skill is named, not linked.
+    a link that stays inside its skill lands on a file, and a link that leaves it lands on a file in this plugin;
+    another plugin's skill is named, not linked. Read: inline links `[text](path)`, with or without a double-quoted
+    title; `#anchor` is dropped and percent-encoding decoded; code between runs of three backticks is skipped.
+    Other link and fence forms are not read.
     A link whose next folder is not kebab-case (`Projects/ui-kit/...`) points at a user checkout and is not gated."""
     errors = []
     skills = plugin / 'skills'
@@ -198,15 +203,20 @@ def check_design(plugin):
     for path in sorted(skills.rglob('*.md')):
         home = (skills / path.relative_to(skills).parts[0]).resolve()
         text = re.sub(r'```.*?```', '', path.read_text(), flags=re.S)
-        for target in re.findall(r'\]\(([^)\s]+)\)', text):
+        for target in re.findall(r'\]\(([^)\s]+)(?:\s+"[^"]*")?\)', text):
             if '://' in target or target.startswith(('#', 'mailto:')):
                 continue
-            resolved = (path.parent / target.split('#')[0]).resolve()
+            file = Path(unquote(target.split('#')[0]))
+            resolved = (path.parent / file).resolve()
             if resolved.is_relative_to(home):
-                # A link that names a sibling skill but climbs too little still lands in its own folder.
-                if not names.intersection(resolved.relative_to(home).parts) or resolved.exists():
+                if resolved.exists():
                     continue
-                errors.append(f'{path}: broken cross-skill link {target}')
+                folders = [part for part in file.parts[:-1] if part != '..']
+                # A link that names a sibling skill but climbs too little still lands in its own folder.
+                if names.intersection(resolved.relative_to(home).parts):
+                    errors.append(f'{path}: broken cross-skill link {target}')
+                elif not folders or kebab.fullmatch(folders[0]):
+                    errors.append(f'{path}: broken link {target}')
                 continue
             if not resolved.is_relative_to(plugin.parent.resolve()):
                 continue
@@ -242,10 +252,52 @@ def check_workflows(root):
     return errors
 
 
+def selftest():
+    """check_design against a scratch plugin: a missing file inside a skill fails; the unreported forms pass."""
+    broken = [('SKILL.md', '[x](references/none.md)', 'references/none.md'),
+              ('SKILL.md', '[x](references/none.md "A title")', 'references/none.md'),
+              ('SKILL.md', '[x](references/none.md#part)', 'references/none.md#part'),
+              ('SKILL.md', '[x](references/no%20such.md)', 'references/no%20such.md'),
+              ('references/guide.md', '[x](none.md)', 'none.md')]
+    fine = ['[x](references/there.md)',
+            '[x](references/there.md "A title")',
+            '[x](references/there.md#part)',
+            '[x](references/two%20words.md)',
+            '```\n[x](references/none.md)\n```',
+            '[x](https://example.com/none.md)',
+            '[x](mailto:someone@example.com)',
+            '[x](#part)',
+            '[x](Projects/ui-kit/none.md)',
+            '[x](../../../Projects/ui-kit/none.md)']
+    cases = broken + [('SKILL.md', body, None) for body in fine]
+    failures = []
+    for name, body, target in cases:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp).resolve() / 'design/skills/a'
+            (skill / 'references').mkdir(parents=True)
+            for existing in ('there.md', 'two words.md'):
+                (skill / 'references' / existing).write_text('text\n')
+            (skill / 'SKILL.md').write_text('---\nname: a\n---\n')
+            path = skill / name
+            path.write_text(f'---\nname: a\n---\n{body}\n')
+            errors = check_design(skill.parents[1])
+            expected = [] if target is None else [f'{path}: broken link {target}']
+            if errors != expected:
+                failures.append(f'{name} {body!r}: expected {expected}, got {errors}')
+    for failure in failures:
+        print('FAIL:', failure, file=sys.stderr)
+    if not failures:
+        print(f'PASS: {len(cases)} design link cases')
+    return not failures
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--selftest', action='store_true', help='test the design link check on scratch files')
     args = parser.parse_args()
+    if args.selftest:
+        sys.exit(0 if selftest() else 1)
     try:
         errors = check(args.root)
     except (OSError, ValueError, KeyError, TypeError) as exc:

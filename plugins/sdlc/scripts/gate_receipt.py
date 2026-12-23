@@ -49,7 +49,13 @@ sys.path.insert(0, str(HERE))
 MAX_AGE = 24 * 3600
 KEEP = 7 * 24 * 3600
 LOG_TAIL = 1 << 20
-VACUOUS_GATE = re.compile(r'\bRan 0 tests\b|\bno tests ran\b|\bcollected 0 items\b', re.M)  # fanout.py uses it too
+# A runner's own line, not one that quotes it (T-1295): the phrase starts the line, after at most a fanout.py `[tag] `,
+# blanks, pytest's `=` rule and colour codes. No end anchor, so a carriage return is fine.
+VACUOUS_GATE = re.compile(  # fanout.py uses it too
+    r'^(?:\[[^\]\r\n]*\] )?'
+    r'(?:[ \t=]|\x1b\[[0-9;]*m)*'
+    r'(?:(?:Ran 0 tests|no tests ran)(?:\x1b\[[0-9;]*m)* in (?:\x1b\[[0-9;]*m)*\d'
+    r'|(?:collecting \.\.\. (?:\x1b\[[0-9;]*m)*)?collected 0 items\b)', re.M)
 INSTALL_WORDS = re.compile(r'\b(npm (ci|install|i)|pnpm (i|install)|yarn( install)?|bun install)\b')  # fanout.py uses it too
 PLAIN = re.compile(r'[A-Za-z0-9_@%+:,./-]+( +[A-Za-z0-9_@%+:,./=-]+)*')
 
@@ -315,6 +321,7 @@ MAX_FAILED = 2
 FLAKE_WINDOW = 14 * 24 * 3600
 BLOCK = 40  # lines of failure text kept per test
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+DASHES, EQUALS = '-' * 70, '=' * 70  # unittest's two separator lines
 SHELL_LIST = re.compile(r'&&|\|\||[;|&\n]')
 # Stop at the first failure. pytest's `-rx` only reports; `-b` is jest's --bail but unittest's --buffer. unittest never
 # says that --failfast stopped it, so its red runs are refused whole (UNITTEST).
@@ -324,6 +331,8 @@ UNITTEST_RED = re.compile(r'Ran \d+ tests? in [\d.]+s|FAILED \((?:failures|error
 CUT_SHORT = re.compile(r'^!{3,} .* !{3,}$|^Bail out!|^Test Suites:.* \d+ of \d+ total$|Testing stopped early after|Timed out waiting .* for the (entire )?test (run|suite)', re.M)
 # How many tests failed: the first group of each match is a number to add ('' counts one). A failure that is no test (a
 # file that did not load, a test that never ran) is added too, so it is never taken for the test that passed alone.
+# UNITTEST_RED refuses most unittest logs before the count, but not `FAILED (skipped=1, unexpected successes=1)` with
+# no `Ran` line: the unittest entry still counts that one.
 FAILED = [re.compile(p, re.M) for p in (
     r'(?<=[ =])(\d+) (?:failed|errors?)\b(?=.* in [\d.]+s\b)|^(\d+) (?:failed|errors?)\b(?=.* in [\d.]+s\b)',  # pytest
     r'(?:^FAILED \(|(?<=, ))(?:failures|errors|unexpected successes)=(\d+)(?=.*\)$)',          # unittest
@@ -354,13 +363,17 @@ def steady(name):
 
 def failures(text):
     """{failed test: its longest failure text} from a runner's log."""
-    out, block, before = {}, None, ''
-    for line in text.splitlines():
+    out, block, before, own = {}, None, '', False
+    lines = text.splitlines()
+    for line, after in zip(lines, [*lines[1:], '']):
         m = next((m for p in NAMES for m in [p.fullmatch(line)] if m), None)
         if m:
+            own = before == EQUALS  # a unittest traceback: it may quote anything, so only unittest's next part ends it
             block = [before, line] if before.startswith('test at ') else [line]  # node:test prints the file first
             out.setdefault(steady(m.group(1)), []).append(block)
-        elif line.startswith('test at ') or re.match(r'={20}', line) or any(p.search(line) for p in FAILED):
+        elif (line == EQUALS and after.startswith(('FAIL: ', 'ERROR: ', 'UNEXPECTED SUCCESS: '))
+              or line == DASHES and re.fullmatch(r'Ran \d+ tests? in [\d.]+s', after)) if own else \
+                line.startswith('test at ') or re.match(r'={20}', line) or any(p.search(line) for p in FAILED):
             block = None
         elif block is not None and len(block) < BLOCK:
             block.append(line)
@@ -763,6 +776,27 @@ def case_empty(b):
 def case_no_tests(b):
     b.run('echo', 'Ran 0 tests in 0.0s')
     return says(b.ask('echo', 'Ran 0 tests in 0.0s'), 'no tests ran')
+
+
+def case_own_line(b):
+    cmd = ('echo', 'red without the rule (a run of no tests): "... no tests ran in 0.01s ..."')
+    b.run(*cmd)
+    bad = is_covered(b.ask(*cmd))
+    cmd = ('echo', '[r1] Ran 0 tests in 0.000s')
+    b.run(*cmd)
+    return bad + says(b.ask(*cmd), 'no tests ran')
+
+
+def vacuous_misses():
+    """The lines VACUOUS_GATE judges wrongly: each runner's own line, dressed as a log may hold it, and lines that quote one."""
+    c, z = '\x1b[33m', '\x1b[0m'
+    own = ['Ran 0 tests in 0.000s', '=== no tests ran in 0.01s ===', 'no tests ran in 0.01s', 'collected 0 items',
+           'collecting ... collected 0 items', f'{c}=== {c}no tests ran{z}{c} in 0.01s{z}{c} ==={z}']
+    dressed = [form.format(x) for x in own for form in ('{}', '[r1] {}', '   {}', '[r1]   {}', c + '{}' + z, '{}\r', 'a\r\n{}\r\n')]
+    quoted = [form.format(x) for x in own[:5] for form in ('quoted: "... {} ..."', '[r1] the log says {}', '  - {!r}')]
+    quoted.append('no tests ran because the module failed to import')  # prose at line start: no time
+    return ([f'a runner line is not seen: {x!r}' for x in dressed if not VACUOUS_GATE.search(x)]
+            + [f'a quoting line counts as a run of no tests: {x!r}' for x in quoted if VACUOUS_GATE.search(x)])
 
 
 def case_log(b):
@@ -1178,11 +1212,19 @@ def case_words():
               (fail + 'line\n' * 60, 'line\n' * (BLOCK - 3) + 'line'), (fail + 'x\n' + fail + 'longer', 'longer'))
     files = (('a.py', 'a.py', 1), ('./t/a.py', 't/a.py', 1), ('src/a.ts', 'packages/p/src/a.ts', 1), ('/x/y/t/a.py', 't/a.py', 1),
              ('/x/data.py', 'a.py', 0), ('b/a.py', 'c/a.py', 0))
+    quoted = f'{DASHES}\nRan the thing\n{EQUALS}\nRan 3 tests in 0.001s\nFAILED (failures=1)\ntest at x'
+    red = [f'FAIL: test_a (m.T)\n{DASHES}\nTraceback\nAssertionError: x\n{quoted}\nlast_a', f'ERROR: test_b (m.T)\n{DASHES}\nValueError: last_b']
+    ran = f'{DASHES}\nRan 2 tests in 0.001s\n\nFAILED (failures=1, errors=1)'
+    logs = [''.join(f'{EQUALS}\n{t}\n\n' for t in red) + tail + ran for tail in ('', f'{EQUALS}\nUNEXPECTED SUCCESS: test_c (m.T)\n')]
+    own = {'test_a (m.T)': red[0], 'test_b (m.T)': red[1]}
+    one = f'{EQUALS}\n{red[1]}\n\n' + ran.replace('2 tests', '1 test')
     return ([f'not read as cut short: {x}' for x in cut if not CUT_SHORT.search('ok\n' + x)]
             + [f'read as cut short: {x}' for x in ('Test Suites: 1 failed, 5 total',) if CUT_SHORT.search(x)]
             + [f'not read as stopping at the first failure: {x}' for x in stop if not FIRST_ONLY.search(x)]
             + [f'read as stopping at the first failure: {x}' for x in whole if FIRST_ONLY.search(x)]
             + [f'the failure text is {failures(t)}, wanted {want!r}' for t, want in blocks if failures(t) != {'test_x (m.T)': fail + want}]
+            + [f'the unittest failure texts are {failures(t)}' for t in logs if failures(t) != own]
+            + [f'the text of a one-test unittest log is {failures(one)}' for _ in '1' if failures(one) != {'test_b (m.T)': red[1]}]
             + [f'same_file{x}' for x in files if same_file(*x[:2]) != bool(x[2])])
 
 
@@ -1210,6 +1252,8 @@ RULES = (
     ('a stopped run', case_stopped, 'gate_receipt.py', "if r.get('outcome') not in ('ok', 'child_failed'):  # STOPPED", 'if False:'),
     ('a run with no output', case_empty, 'gate_receipt.py', 'if not text.strip():  # EMPTY-LOG', 'if False:'),
     ('a run of no tests', case_no_tests, 'gate_receipt.py', 'if VACUOUS_GATE.search(text):  # NO-TESTS', 'if False:'),
+    ('a line that only quotes a run of no tests', case_own_line, 'gate_receipt.py', r"r'^(?:\[[^\]\r\n]*\] )?'", r"r'(?:\[[^\]\r\n]*\] )?'"),
+    ('a run of no tests behind a log tag', case_own_line, 'gate_receipt.py', r"r'^(?:\[[^\]\r\n]*\] )?'", "r'^'"),
     ('a missing log', case_log, 'gate_receipt.py', "return f\"the log is missing ({r.get('log')})\"  # NO-LOG", "return ''"),
     ('a receipt over 24 hours', case_age, 'gate_receipt.py', 'if not -60 <= age <= MAX_AGE:  # AGE', 'if False:'),
     ('reuse turned off in .sdlc/config', case_config, 'gate_receipt.py', "if m and m.group(1).strip().lower() != 'on':", 'if False:'),
@@ -1274,6 +1318,10 @@ RULES = (
     ('a failure text has a length', case_parser, 'gate_receipt.py', 'block is not None and len(block) < BLOCK', 'block is not None'),
     ('a failure text starts at its file', case_parser, 'gate_receipt.py', "[before, line] if before.startswith('test at ') else [line]", '[line]'),
     ('the longest failure text is kept', case_parser, 'gate_receipt.py', 'for b in blocks), key=len)', 'for b in blocks), key=lambda b: -len(b))'),
+    ('a unittest text ends before the closing rule', case_parser, 'gate_receipt.py', 'line == DASHES and re', 'False and re'),
+    ('a one-test unittest log has a closing rule', case_parser, 'gate_receipt.py', "re.fullmatch(r'Ran \\d+ tests? in", "re.fullmatch(r'Ran \\d+ tests in"),
+    ('a unittest text ends before the next failure', case_parser, 'gate_receipt.py', 'line == EQUALS and after', 'False and after'),
+    ('a unittest text keeps what it quotes', case_parser, 'gate_receipt.py', 'own = before == EQUALS', 'own = False'),
     ('a path with ./', case_parser, 'gate_receipt.py', "word[2:] if word.startswith('./') else word", 'word'),
     ('a path from a package folder', case_parser, 'gate_receipt.py', "or path.endswith('/' + word)", ''),
     ('an absolute path', case_parser, 'gate_receipt.py', "or (word.startswith('/') and word.endswith('/' + path))", ''),
@@ -1286,7 +1334,11 @@ RULES = (
 
 def selftest():
     os.environ.pop('SDLC_BASE_SHA', None)  # a role exports it; the cases set their own
-    misses = []
+    misses, printed = [], []
+
+    def say(line):
+        printed.append(line)
+        print(line)
     with tempfile.TemporaryDirectory(prefix='gate-receipt-') as td:
         td = pathlib.Path(os.path.realpath(td))
 
@@ -1316,8 +1368,8 @@ def selftest():
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             for bad, red in pool.map(row, range(len(RULES))):
                 misses += bad
-                print(red) if red else None
-    misses += parse_misses(FAILED, PASSED, NAMES) + case_words()
+                say(red) if red else None
+    misses += parse_misses(FAILED, PASSED, NAMES) + case_words() + vacuous_misses()
     for kind, pats in (('FAILED', FAILED), ('PASSED', PASSED), ('NAMES', NAMES)):
         for i, p in enumerate(pats):
             sets = {'FAILED': FAILED, 'PASSED': PASSED, 'NAMES': NAMES, kind: pats[:i] + pats[i + 1:]}
@@ -1329,7 +1381,10 @@ def selftest():
     if release_bad(text + '\n' + planted + '\n') != [planted]:
         misses.append('a receipt lookup planted in check.sh is not reported')
     else:
-        print('gate_receipt selftest: red without the rule (check.sh reads no receipt): ' + planted[:90])
+        say('gate_receipt selftest: red without the rule (check.sh reads no receipt): ' + planted[:90])
+    # a gate that runs this selftest must not read as one that ran no tests (T-1295), bare or with fanout.py's tag
+    if VACUOUS_GATE.search('\n'.join(printed + [f'[r1] {x}' for x in printed])):
+        misses.append('the output of this selftest counts as a run of no tests')
     if misses:
         print('gate_receipt selftest: FAIL', file=sys.stderr)
         for m in misses:

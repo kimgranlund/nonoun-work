@@ -5,23 +5,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1294 | [1294-four-fixes-from-the-write-area-trial](https://github.com/kimgranlund/nonoun-work/issues/667) | four small fixes built and checked in the write-area trial | bug | L1 | P2 | none | ⏳ proposed |
-| T-1295 | [1295-quoted-words-are-not-an-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/668) | sdlc: a passing gate is not refused because its log quotes 'no tests ran' | bug | L1 | P2 | none | ⏳ proposed |
-| T-1296 | [1296-rework-counts-in-the-cost](1296-rework-counts-in-the-cost/handoff.md) | sdlc: a builder sent back after a failed check adds its cost to the ticket | bug | L1 | P2 | none | ⏳ proposed |
+| T-1296 | [1296-rework-counts-in-the-cost](https://github.com/kimgranlund/nonoun-work/issues/669) | sdlc: a builder sent back after a failed check adds its cost to the ticket | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1254 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1256 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 3
-  - T-1294 four small fixes built and checked in the write-area trial (1294-four-fixes-from-the-write-area-trial)
-  - T-1295 sdlc: a passing gate is not refused because its log quotes 'no tests ran' (1295-quoted-words-are-not-an-empty-gate)
-  - T-1296 sdlc: a builder sent back after a failed check adds its cost to the ticket (1296-rework-counts-in-the-cost)
+- proposed: 0
 - ready: 0
-- claimed: 0
+- claimed: 1
+  - T-1296 sdlc: a builder sent back after a failed check adds its cost to the ticket (1296-rework-counts-in-the-cost), claimed by nonoun-author 2026-12-22
 - paused: 0
 - blocked: 0
-- done: 1254
+- done: 1256
 - dropped: 31
 
 ## Open follow-ups
@@ -103,3 +99,4 @@ Closed: 1254 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lanes.py:2425 `claims_stop`: `finish` checks the claim and the verdict on the lane only; a hand commit in the finish tree lands with only the gate to check it (observed with a hand-resolved conflict). (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
 - decide: plugins/sdlc/scripts/lanes.py:3856 `lane_paths`: a file both sides changed, resolved by taking main's exact content, does not count; nothing of the lane's lands, but criterion 7's wording says a both-changed file counts. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
 - decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
+- decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files. (from T-1294: four small fixes built and checked in the write-area trial (2026-12-22))

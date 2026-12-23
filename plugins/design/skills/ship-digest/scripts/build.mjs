@@ -122,9 +122,9 @@ export function render(d) {
   const known = costs.filter((t) => t.cost.usd != null)
   const usd = known.reduce((s, t) => s + t.cost.usd, 0)
   const estimated = known.some((t) => t.cost.estimated)
-  // the wall time counts only runs whose finish is known
-  const timed = withCi.filter((r) => r.ci.finished_at), running = withCi.filter((r) => r.ci.conclusion === null).length
-  const untimed = withCi.length - timed.length - withCi.filter((r) => r.ci.conclusion === null && !r.ci.finished_at).length
+  // the wall time counts only finished runs: a null conclusion is still running, even with a finish time set
+  const done = withCi.filter((r) => r.ci.conclusion !== null), timed = done.filter((r) => r.ci.finished_at)
+  const running = withCi.length - done.length, untimed = done.length - timed.length
   const wall = timed.reduce((s, r) => s + (ms(r.ci.finished_at) - ms(r.ci.started_at)) / 1000, 0)
   const open = d.learnings.filter((l) => l.status === 'open').length
   const cards = shownLearnings(d.learnings), shownN = new Set(cards.map((l) => l.n))
