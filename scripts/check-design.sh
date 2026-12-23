@@ -168,6 +168,9 @@ if [ -n "$changed" ]; then
     if printf '%s\n' "$paths" | grep -qE '^plugins/(design/skills|dev-tools/skills/(chrome-extension|browser-extension-verify))/'; then
       want=$(printf '%s\n@peer-copies\n' "$want" | sed '/^$/d' | sort -u)
     fi
+    if printf '%s\n' "$paths" | grep -qE '^plugins/(brand-design/skills/authoring-voice|design/skills/ui-content)/'; then
+      want=$(printf '%s\n@voice-copy\n' "$want" | sed '/^$/d' | sort -u)
+    fi
     if printf '%s\n' "$paths" | grep -q '^plugins/context/skills/agent-contracts/'; then
       want=$(printf '%s\nui-design-system\n' "$want" | sed '/^$/d' | sort -u)
     fi
