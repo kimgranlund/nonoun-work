@@ -4,6 +4,21 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-22
+
+### Added
+
+- `ui-content` reads a project's `voice.manifest.json`: its terms, casing and rules take the place of the wording defaults, and accessibility faults stay. Without the file nothing changes (T-1293)
+
+### Changed
+
+- `ui-content`: one short router and three guides, for values, labels and instructions. New rules for plurals, compact numbers, missing values, empty and loading states, and translation. `parseDraft` takes `min`, `max` and `step` (it no longer takes `maxTenths`), `formatNumber` prints a plain quantity without a plus sign, and `words.mjs` finds vague labels, "Please", "Click" and long words. It works without any other skill installed (T-1292)
+- Compare headlines with their supporting copy. Check UI labels, instructions and recovery messages against the task and the actual control.
+
+### Fixed
+
+- Every design skill works from its own folder: `component-variants`, `ship-digest`, `ui-frameworks`, `ui-materials` and `wireframe-review` ship generated copies of the peer code they run, the inspector panel tests against its bundled calculator, and the rules that were links into a peer are stated in the skill. `ui-design-system` states its own contract rules; `context:agent-contracts` is optional, and without it the paired validation is reported as not checked. `ui-frameworks` no longer looks beside itself or in `~/.claude/skills`; set `SKILLS_DIR` to use other versions (T-1290)
+
 ## [0.22.0] - 2026-12-22
 
 ### Added

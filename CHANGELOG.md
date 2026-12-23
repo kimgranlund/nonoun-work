@@ -4,6 +4,30 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.86] - 2026-12-22
+
+Report: [docs/reports/2026-12-22-release-1-0-86.md](docs/reports/2026-12-22-release-1-0-86.md)
+
+Marketplace release: `sdlc` 1.19.0, `design` 0.23.0, `brand-design` 0.23.0, `dev-tools` 0.8.1; `context` 0.15.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Write areas, off by default: several tickets are written at once only when their files are separate, a pass counts only for the commit it judged, and the merged code is tested before main moves. Every skill works from its own folder. New skill `authoring-voice`, and an editorial review process from Codex.
+
+### Added
+
+- Opt-in `write_areas: on` in `.sdlc/config`: opening a lane claims the files its ticket lists on its `Files:` and `Shared:` lines, and refuses while another open lane claims one of them, while a ticket with no list is open, or past `max_writers:` (default 4). `shared_paths:` names the paths every ticket only adds to. Off by default (T-1286)
+- With `write_areas: on`, a verifier's pass counts only for the commit it judged: `dispatch.py prepare verifier` pins the lane as it stands, uncommitted work included, and `lanes.py finish` stops, naming the changed files, when the lane was edited or took main in since. Off by default (T-1287)
+- With `write_areas: on`, `lanes.py finish` lands only what the lane claimed and what was tested as merged: it stops before any commit on a changed file outside the lane's claims, naming each file and the command that claims it, and without a `land_gate:` line. `land_gate: none` lands untested and says so. A lane fixed after the merged code failed the gate can be finished again. Off by default (T-1288)
+- Maintainers can check that each skill works from its own folder: `scripts/check_skill_independence.py` reports every link, import and path into another skill, and `--run <skill>` compares a skill's own checks in place and alone. The 32 references it found are fixed in this release (T-1289)
+- `authoring-voice` in brand-design records how one person or product writes in one `voice.manifest.json`: it proposes the file from an interview and marks what it inferred, tests every Do and Don't, generates the style guide, and checks a text for one surface. The headline test asks three readers and passes when two describe the subject and the point (T-1293)
+
+### Changed
+
+- Brand writers can test a title against a reader’s decision and the available evidence. Editors can review individual passages and track a collection across published destinations.
+
+### Fixed
+
+- A file that reached a lane only by merging main no longer counts as changed by the lane in `lanes.py finish`, `ready`, `claims check`, `status` and `list --overlap` (T-1288)
+- dev-tools: `browser-extension-verify` works without `chrome-extension`: it states the short procedure and ships generated copies of the scripts and fixtures; `check-design.sh` fails when a generated copy drifts from its source (T-1290)
+- Brand skills outside the council set work when copied alone: each states the rule it needs, and a peer skill is named as optional. A single headline gets the passage check only, and a title is scored on its own words (T-1291)
+
 ## [1.0.85] - 2026-12-22
 
 Report: [docs/reports/2026-12-22-release-1-0-85.md](docs/reports/2026-12-22-release-1-0-85.md)
