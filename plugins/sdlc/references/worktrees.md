@@ -46,7 +46,9 @@ An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `
 | Locate the root | `python3 "$SDLC/scripts/wtroot.py" dest .` | the same |
 | Probe, read-only | `python3 "$SDLC/scripts/lanes.py" probe fix-picker --agent codex` | `python3 "$SDLC/scripts/lanes.py" probe fix-picker --agent claude` |
 | Open or reuse | `python3 "$SDLC/scripts/lanes.py" open fix-picker --agent codex` | `python3 "$SDLC/scripts/lanes.py" open fix-picker --agent claude` |
-| Open for a ticket | `python3 "$SDLC/scripts/lanes.py" open fix-picker --ticket T-1234 --kind solo` | the same |
+| Open for a ticket | `python3 "$SDLC/scripts/lanes.py" open fix-picker --ticket T-1234 --kind solo --claim` (`--claim` marks the ticket as taken; leave it out when it already is) | the same |
+| Check a built lane | `SDLC_BACKEND=codex "$SDLC/scripts/run.sh" verifier L2 <handoff>` | `python3 "$SDLC/scripts/dispatch.py" prepare verifier L2 <handoff> --tree <lane folder>`, one Agent call with what it prints, then `dispatch.py record <dispatch file> --agent-id <id>` |
+| Land a checked lane | `python3 "$SDLC/scripts/lanes.py" finish T-1234-fix-picker` | the same |
 | Inspect | `python3 "$SDLC/scripts/lanes.py" list` and `git worktree list --porcelain` | the same |
 | Close a landed lane | `python3 "$SDLC/scripts/lanes.py" close fix-picker` | the same |
 | Preview cleanup | `python3 "$SDLC/scripts/lanes.py" sweep` | the same |
