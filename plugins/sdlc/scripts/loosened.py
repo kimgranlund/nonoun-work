@@ -22,7 +22,8 @@ What a case is (cases()), in Python, in a test file or a script with a selftest 
   - an assert in the selftest code: a test file, a selftest, test or case function, or what only those use
 A case in a loop counts once per row, and one in a test function stands for it, so a case moved from one form to another is not lost.
 Not counted: a helper with a name of its own (_run_gate(...)), assertEqual and its kin beyond the test function they stand in, a bare
-`if ...: failed.append(...)`, a table filled by append, read from a file or another module, or given to a decorator (parametrize).
+`if ...: failed.append(...)`, a table filled by append, read from a file or another module, given to a decorator (parametrize), cut by a slice or filled by
+update. A check taken out from inside a row or a test function that still counts, such as one of two asserts in it, can show no sign.
 
 In JavaScript and TypeScript a case is a test( or it( call, or a labelled call of LABELS; in Go a func Test; in shell a bats @test or a
 line that starts with one of LABELS. Any other language has no cases here. What is not counted, a raised limit, a widened list, a refusal
@@ -422,6 +423,9 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a test with another assertion', '(1 if tells(n) else empty)', 'empty', 'a another assertion'),
     ('a table row', "len(r) for r in got", "1 for r in got", 'a table row'),
     ('a table by its loop, not its name', "own and isinstance(n, LOOPS) and", "isinstance(n, LOOPS) and", 'a table of the script'),
+    ('two tables in one loop', 'math.prod(len(r) for r in got if r is not None)', 'next(len(r) for r in got if r is not None)', 'a loop over two tables'),
+    ('a call that goes through a table', "WRAPS = ('enumerate', ", 'WRAPS = (', 'a loop through enumerate'),
+    ('a skip by name', "SKIPS = {'skip', 'skipif', ", "SKIPS = {'skip', ", 'b python skipif'),
     ('a dict row', "for r in ([ast.Tuple([k, v])] if k", "for r in ([] if k", 'a dict row'),
     ('dict values', "r.elts[1] if name == 'values' and", "r.elts[0] if name == 'values' and", 'a dict values'),
     ('two tables added', "isinstance(x.op, ast.Add):", "False:", 'a row through another name'),
@@ -529,13 +533,15 @@ def values():
         if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and dotted(n.value.func) == 'c.expect':
             lines[n.lineno - 1:n.end_lineno] = [' ' * n.col_offset + 'pass'] + [''] * (n.end_lineno - n.lineno)
     yield 'a real task_paths.py without its c.expect', 'task_paths.py', real, '\n'.join(lines), 'a'
-    for x in WRAPS:
+    for x in ('enumerate', 'sorted', 'reversed', 'list', 'tuple', 'dict', 'iter', 'zip'):  # written out: a name gone from WRAPS must fail
         yield f'a loop through {x}', 'tool.py', LOOP.replace('in ROWS:', f'in {x}(ROWS):'), LOOP.replace('(1, 2), ', '').replace('in ROWS:', f'in {x}(ROWS):'), 'a'
+    two = OWN + '    [run(x, y) for x in (1, 2) for y in (3, 4)]\n'
+    yield 'a loop over two tables', 'tool.py', two, two.replace('(3, 4)', '(3,)'), 'a'
     for x in ('items', 'keys', 'values'):
         yield f'a loop through {x}', 'tool.py', SELF + f'for x in {{1: 2, 3: 4}}.{x}():\n        run(x)\n', SELF + f'for x in {{1: 2}}.{x}():\n        run(x)\n', 'a'
     for x in ('if f():\n        bad()', 'raise f()', 'return f()', 'n += f()', 'f()'):
         yield f'a test that tells by {x.split("(")[0]}', 'test_x.py', 'def test_a():\n    assert f()\n', f'def test_a():\n    {x}\n', ''
-    for x in sorted(SKIPS):
+    for x in ('SkipTest', 'expectedFailure', 'skip', 'skipIf', 'skipTest', 'skipUnless', 'skipif', 'xfail'):  # written out, as above
         yield f'b python {x}', 'test_x.py', PY2, PY2.replace('pass', f'unittest.{x}("x")', 1), 'b'
     for x in ('expect', 'check', 'case', 'ok', 'need', 'mutant', 'refused', 'control', 'want', 'want_rc', 'warn_mutant'):
         yield f'a python {x}', 'tool.py', OWN + f'    {x}("three", 3)\n', OWN, 'a'
