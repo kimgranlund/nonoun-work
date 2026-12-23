@@ -1,0 +1,3 @@
+interface:
+  display_name: "Authoring Voice"
+  short_description: "Records how one person or product writes in a voice manifest, generates its style guide, and checks a text for one surface against it."

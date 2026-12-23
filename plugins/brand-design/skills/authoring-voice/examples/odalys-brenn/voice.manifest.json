@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "name": "Odalys Brenn",
+  "who": "person",
+  "surfaces": {
+    "article": { "tone": "Slow and formal, with one joke kept for the end." },
+    "title": { "tone": "An image from the workshop that the piece then explains." },
+    "bio": { "tone": "Third person, two sentences, no awards." },
+    "interface": { "tone": "Quiet. The site is a shelf, not a shop." },
+    "instructions": { "tone": "A host showing a guest round the workshop." }
+  },
+  "casing": { "title": "title", "interface": "lower" },
+  "contractions": { "article": "avoid", "bio": "avoid", "instructions": "avoid" },
+  "headline": { "least": "vivid", "most": "evocative" },
+  "rules": [
+    {
+      "id": "written-in-full",
+      "rule": "Write every word in full",
+      "reason": "Odalys reads the pieces aloud and does not swallow words.",
+      "surfaces": ["article", "bio"],
+      "do": ["The glaze does not forgive a cold kiln."],
+      "dont": ["The glaze doesn't forgive a cold kiln."],
+      "whyNot": "It hurries a line that is meant to be slow.",
+      "check": { "by": "contractions" },
+      "source": "Interview, question 2"
+    },
+    {
+      "id": "titles-stand-up",
+      "rule": "Set titles in title case",
+      "reason": "The titles are also the labels on the shelf.",
+      "surfaces": ["title"],
+      "do": ["The Kiln That Would Not Cool"],
+      "dont": ["The kiln that would not cool"],
+      "whyNot": "On the shelf it reads as a note, not a name.",
+      "check": { "by": "casing" },
+      "source": "Interview, question 3"
+    },
+    {
+      "id": "no-shouting",
+      "rule": "Never use an exclamation mark",
+      "reason": "The work is quiet, and so is the person.",
+      "surfaces": ["article", "title", "bio", "interface", "instructions"],
+      "do": ["Ash on the Lip of the Bowl"],
+      "dont": ["Ash on the Lip of the Bowl!"],
+      "whyNot": "It sells what the sentence should show.",
+      "check": { "by": "pattern", "pattern": "!" },
+      "source": "Interview, question 7"
+    },
+    {
+      "id": "ask-the-guest",
+      "rule": "Open the first step with Please",
+      "reason": "The steps are read by visitors, standing in the workshop.",
+      "surfaces": ["instructions"],
+      "do": ["Please leave the wet bowls on the lower shelf."],
+      "dont": ["Leave the wet bowls on the lower shelf."],
+      "whyNot": "To a guest it sounds like a notice on a wall.",
+      "check": { "by": "reader", "ask": "Does the first step ask, rather than order?" },
+      "source": "Interview, question 8",
+      "replaces": ["please"]
+    },
+    {
+      "id": "labels-keep-the",
+      "rule": "Keep the small words in a label",
+      "reason": "Without them a label barks.",
+      "surfaces": ["interface"],
+      "do": ["see the bowls"],
+      "dont": ["see bowls"],
+      "whyNot": "It sounds like a command to a dog.",
+      "check": { "by": "reader", "ask": "Would you say this label to a guest?" },
+      "source": "Interview, question 9",
+      "replaces": ["article"]
+    }
+  ],
+  "terms": [
+    { "write": "workshop", "not": ["studio"], "surfaces": ["article", "bio", "instructions"] },
+    { "write": "Odalys Brenn", "not": [], "surfaces": ["article", "title", "bio", "interface", "instructions"] }
+  ],
+  "banned": [
+    { "phrase": "handcrafted", "instead": "made", "surfaces": ["article", "title", "bio", "interface"] }
+  ],
+  "examples": [
+    { "surface": "title", "text": "Nine Hours With the Door Shut", "source": "Approved by Odalys, sample 1" },
+    { "surface": "bio", "text": "Odalys Brenn makes bowls in a workshop with one window. The bowls are for soup.", "source": "Approved by Odalys, sample 2" },
+    { "surface": "interface", "text": "see the bowls", "source": "Approved by Odalys, sample 3" }
+  ],
+  "inferred": []
+}

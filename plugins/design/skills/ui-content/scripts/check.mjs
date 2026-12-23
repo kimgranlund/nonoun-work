@@ -6,19 +6,26 @@
 // is itself a failure, so a check can never go quiet. A control made with bites() also names the faults it must raise,
 // and no others. The same examples in a real page: check-examples-browser.mjs, which needs Playwright.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, normalize, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as values from './values.mjs'
 import * as words from './words.mjs'
+import { REPLACEABLE, problems } from './voice.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return n === '.git' || n === 'node_modules' ? [] : statSync(p).isDirectory() ? walk(p) : [p] })
 const SKILL = 'SKILL.md', VALUES = 'references/values.md', LABELS = 'references/labels.md', STEPS = 'references/instructions.md'
-const cli = (...args) => { const r = spawnSync(process.execPath, [join(ROOT, 'scripts/words.mjs'), ...args], { encoding: 'utf8' }); return { status: r.status, out: r.stdout } }
+// The command runs in a folder of its own, so a voice of the project this check runs in cannot change the result.
+const SCRATCH = mkdtempSync(join(tmpdir(), 'ui-content-'))
+process.on('exit', () => rmSync(SCRATCH, { recursive: true, force: true }))
+const cliIn = (cwd, ...args) => { const r = spawnSync(process.execPath, [join(ROOT, 'scripts/words.mjs'), ...args], { encoding: 'utf8', cwd }); return { status: r.status, out: r.stdout + r.stderr } }
+const cli = (...args) => cliIn(SCRATCH, ...args)
 const load = () => {
   const files = walk(ROOT).filter((p) => /\.(md|mjs|js|json|css|html)$/.test(p)).map((p) => [relative(ROOT, p), readFileSync(p, 'utf8')])
-  return { files, docs: Object.fromEntries(files.filter(([p]) => p.endsWith('.md'))), values: { ...values }, words: { ...words }, cli }
+  return { files, docs: Object.fromEntries(files.filter(([p]) => p.endsWith('.md'))), values: { ...values }, words: { ...words }, cli, cliIn }
 }
 const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ +/g, '-')
 const MINUS = '−', INF = '∞', NBSP = ' '
@@ -105,6 +112,27 @@ const printed = (c, head, ...shows) => {
 }
 const actions = (c) => table(c, LABELS, '| Result | Label | Recipient | Editable as | Supporting text |')
   .map(([result, label, recipient, editable, support]) => ({ result, label, recipient, editable, support }))
+
+// A voice for the checks below. It asks for things this skill's defaults refuse, and for one thing no voice may have.
+const ALL = ['interface', 'instructions', 'article'], card = (id, surfaces, check, more) => ({ id, rule: id, reason: 'a test', surfaces, do: ['a'], dont: ['b'], whyNot: 'a test', check, source: 'a test', ...more })
+const VOICE = {
+  format: 1, name: 'Test voice', who: 'product', surfaces: Object.fromEntries(ALL.map((s) => [s, { tone: `quiet ${s}` }])), casing: { interface: 'lower' }, contractions: { instructions: 'avoid' },
+  rules: [card('ask-first', ['instructions'], { by: 'reader', ask: 'Does it ask?' }, { replaces: ['please'] }), card('long-steps', ['instructions'], { by: 'sentence', max: 30 }), card('story', ['article'], { by: 'pattern', pattern: 'patch' })],
+  terms: [{ write: 'click', not: ['choose'], surfaces: ['interface'] }, { write: 'Song Mode', not: ['loop view'], surfaces: ['interface'] }, { write: 'utilize', not: [], surfaces: ['instructions'] },
+    ...['read', 'Click to Ride', 'patch bay'].map((write) => ({ write, not: write === 'Click to Ride' ? ['board'] : [], surfaces: ['interface'] }))],
+  banned: [{ phrase: 'song', surfaces: ['interface'] }, { phrase: 'save', surfaces: ['article'] }], examples: [], inferred: [],
+}
+const wordy = (n) => `${Array(n).fill('word').join(' ')}.`
+// Kind, text, the faults with this skill's defaults, and the faults with the voice above.
+const RANKED = [
+  ['label', 'Export audio', [], ['voice, casing']], ['label', 'export audio', ['case'], []],
+  ['label', 'click to export', ['click', 'case'], ['click']], ['label', 'submit', ['vague', 'case'], ['vague']], ['label', 'choose format', ['case'], ['voice, terms']],
+  // A manifest's term inside a vague label or an instruction to click hides neither.
+  ['label', 'read more', ['vague', 'case'], ['vague']], ['label', 'Click to Ride', ['click', 'case'], ['click']], ['label', 'board now', ['case'], ['voice, terms']],
+  ['label', 'open Song Mode', ['case'], []], ['label', 'open song', ['case'], ['voice, banned']], ['label', 'open loop view', ['case'], ['voice, terms']],
+  ['label', 'save patch', ['case'], []], ['instruction', 'Please save the patch.', ['please'], []], ['instruction', 'Open it and utilize the menu.', ['plain word'], []],
+  ['instruction', wordy(25), ['long'], []], ['instruction', wordy(31), ['long'], ['voice, long-steps']], ['instruction', 'Don\u2019t close it.', [], ['voice, contractions']],
+]
 
 const CHECKS = {
   // Front matter a strict host can read: a name equal to the folder's, a plain one-line description within the limit.
@@ -260,6 +288,58 @@ const CHECKS = {
   // The command the guides give an agent: 0 for no fault, 1 for a fault, 2 for a call it cannot read.
   command: (c) => [[0, 'label', 'Export audio'], [1, 'label', 'Submit'], [1, 'label', 'Export audio', 'Submit'], [1, 'label', 'Open Song Mode'], [0, 'label', '--term', 'Song Mode', 'Open Song Mode'], [0, 'instruction', 'Save the patch.'], [1, 'instruction', 'Utilize the menu.'], [2], [2, 'heading', 'Export audio'], [2, 'label'], [2, 'label', 'Export audio', '--term']]
     .flatMap(([want, ...args]) => { const r = c.cli(...args); return r.status !== want ? [`words.mjs ${args.join(' ')} exits ${r.status}, not ${want}`] : want === 1 && !r.out.includes(': ') ? [`words.mjs ${args.join(' ')} names no fault`] : [] }),
+  // Accessibility stands against any voice; then the product's terms, the voice and this skill's defaults, in that order.
+  // A card for another surface never reaches a label, and a voice with no such surface leaves the defaults as they are.
+  voice(c) {
+    const f = problems(VOICE).map((x) => `the test voice is refused: ${x.field}: ${x.say}`), { interface: _, ...others } = VOICE.surfaces
+    const run = (kind, text, voice) => c.words[kind === 'label' ? 'checkLabel' : 'checkInstruction'](text, { voice }).map((x) => x.fault)
+    for (const [kind, text, plain, voiced] of RANKED) for (const [name, voice, want] of [['no voice', undefined, plain], ['the voice', VOICE, voiced]]) if (run(kind, text, voice).join() !== want.join()) f.push(`${name}: ${kind} ${JSON.stringify(text)} has [${run(kind, text, voice).join(', ')}], not [${want.join(', ')}]`)
+    if (run('label', 'export audio', { ...VOICE, surfaces: others }).join() !== 'case') f.push('a voice with no interface surface changes the defaults')
+    return f
+  },
+  // The conflict order, one pair of levels at a time. The higher one wins. A true name is the only accuracy a caller can
+  // state, with --term. `says` is what the first fault's advice holds.
+  order(c) {
+    const plain = { ...VOICE, casing: {}, terms: [{ write: 'tideline', not: ['Tideline'], surfaces: ['interface'] }, { write: 'watering plan', not: [], surfaces: ['interface'] }, { write: "Rider's Pass", not: [], surfaces: ['interface'] }] }
+    const steps = { ...VOICE, terms: [{ write: 'click', not: ['choose'], surfaces: ['instructions'] }] }
+    return [
+      ['accuracy over accessibility', 'label', 'Click to Ride', { terms: ['Click to Ride'], voice: plain }, ''],
+      ['accuracy over terms', 'label', 'open loop view', { terms: ['loop view'], voice: VOICE }, ''], ['accuracy over voice', 'label', 'open Big Room', { terms: ['Big Room'], voice: VOICE }, ''],
+      ['accessibility over terms', 'label', 'read more', { voice: VOICE }, 'vague'], ['accessibility over terms', 'label', 'Click to Ride', { voice: VOICE }, 'click'],
+      ['accessibility over the advice only', 'label', 'choose format', { voice: VOICE }, 'voice, terms', 'this voice does not use it'], ['accessibility over the advice only', 'label', 'board now', { voice: VOICE }, 'voice, terms', 'this voice does not use it'],
+      ['advice where no such test applies', 'instruction', 'Now choose a format.', { voice: steps }, 'voice, terms', 'write "click"'],
+      ['accessibility over voice', 'label', 'click to export', { voice: VOICE }, 'click'],
+      ['terms over voice', 'label', 'open Song Mode', { voice: VOICE }, ''], ['terms over defaults', 'label', 'tideline settings', { voice: plain }, ''], ['terms over defaults', 'label', 'watering plan saved', { voice: plain }, ''], ['terms over defaults', 'label', 'Open Rider\u2019s Pass', { voice: plain }, ''],
+      ['a casing listed under not', 'label', 'Tideline settings', { voice: plain }, 'voice, terms', 'write "tideline"'], ['another casing of a term', 'label', 'Edit Watering Plan', { voice: plain }, 'case'],
+      ['no fault', 'label', 'Edit watering plan', { voice: plain }, ''], ['no fault', 'label', 'Watering plan', { voice: plain }, ''],
+      ['voice over defaults', 'label', 'export audio', { voice: VOICE }, ''], ['voice over defaults', 'instruction', 'Please save the patch.', { voice: VOICE }, ''],
+    ].flatMap(([pair, kind, text, options, want, says = '']) => {
+      const got = c.words[kind === 'label' ? 'checkLabel' : 'checkInstruction'](text, options), names = got.map((x) => x.fault).join()
+      return names === want && (got[0]?.say ?? '').includes(says) ? [] : [`${pair}: ${text} has [${got.map((x) => `${x.fault}: ${x.say}`).join('; ')}], not [${want}${says && `: ${says}`}]`]
+    })
+  },
+  // Every fault of words.mjs is either one no voice lifts or one a rule card may replace.
+  replaceable(c) {
+    const source = Object.fromEntries(c.files)[join('scripts', 'words.mjs')], made = new Set([...source.matchAll(/fault: '([^']+)'/g)].map((m) => m[1])), listed = [...c.words.ACCESS, ...REPLACEABLE]
+    return [...[...made].filter((x) => !listed.includes(x)).map((x) => `the fault ${x} has no rank`), ...listed.filter((x) => !made.has(x)).map((x) => `${x} is ranked, and words.mjs never raises it`), ...REPLACEABLE.filter((x) => c.words.ACCESS.includes(x)).map((x) => `a voice may lift ${x}`)]
+  },
+  // The command finds the project's manifest from a folder inside it, and refuses a broken one by field.
+  project(c) {
+    const f = [], top = mkdtempSync(join(SCRATCH, 'project-')), inside = join(top, 'src'), at = join(top, 'voice.manifest.json')
+    mkdirSync(join(top, '.git')); mkdirSync(inside)
+    const want = (what, status, says) => { const r = c.cliIn(inside, 'label', 'export audio'); if (r.status !== status || !r.out.includes(says)) f.push(`${what}: exit ${r.status} and ${JSON.stringify(r.out)}, not exit ${status} and ${says}`) }
+    want('no manifest', 1, 'case: use sentence case')
+    writeFileSync(at, JSON.stringify(VOICE)); want('a manifest', 0, 'for a reader: tone: Does it read like this: quiet interface')
+    writeFileSync(at, JSON.stringify({ ...VOICE, casing: { interface: 'small' } })); want('a broken manifest', 2, 'casing.interface: must be one of sentence, title, lower')
+    writeFileSync(at, JSON.stringify({ ...VOICE, rules: [card('x', ['interface'], { by: 'casing' }, { replaces: ['click'] })] })); want('a voice that lifts an accessibility fault', 2, 'rules[0].replaces[0]: must be one of')
+    writeFileSync(at, '{'); want('a manifest that is not JSON', 2, 'is not JSON')
+    return f
+  },
+  // scripts/voice.mjs is generated: its header holds the hash of its lines, so an edit made in the copy shows here.
+  generated(c) {
+    const [, hash, body] = /^\/\/ Generated from .*\n\/\/ SHA-256 of the lines below: ([0-9a-f]{64})\n([\s\S]*)$/.exec(Object.fromEntries(c.files)[join('scripts', 'voice.mjs')]) ?? []
+    return hash && hash === createHash('sha256').update(body).digest('hex') ? [] : ['scripts/voice.mjs was edited by hand; change its home, which its first line names']
+  },
   // Each row of the translation table counts its own characters.
   growth(c) {
     const rows = table(c, LABELS, '| English | German | Characters |')
@@ -372,6 +452,31 @@ const CONTROLS = {
     bites(swap(STEPS, '2. Listen to the start', '2. Prior to that, listen to the start'), /^the worked step "Prior to that/),
     ...[['plain word', /is not caught as a plain word/], ['long', /^the 20-word limit/], ['please', /^"Please" in a step/]].map(([k, re]) => bites(saying({ checkInstruction: (t, o) => words.checkInstruction(t, o).filter((x) => x.fault !== k) }), re)),
   ],
+  voice: [
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { terms: o?.terms }) }), /^the voice: label/),
+    bites(saying({ checkInstruction: (t, o) => words.checkInstruction(t, { terms: o?.terms }) }), /^the voice: instruction/),
+    // A voice that lifts an accessibility fault, a story card that reaches a label, and a ban that beats a product's term.
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !o?.voice || x.fault !== 'click') }), /^the voice: label "click to export" has \[\]/, /^the voice: label "Click to Ride" has \[\]/),
+    // Every term of the manifest treated as a name passed with --term, as it was before the first check of T-1293.
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { ...o, terms: o?.voice?.terms.map((x) => x.write) }) }), /label "read more" has \[\]/, /label "Click to Ride" has \[\]/, /label "click to export" has/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, rules: o.voice.rules.map((r) => (r.id === 'story' ? { ...r, surfaces: ALL } : r)) } } : o) }), /^the voice: label "save patch" has \[voice, story\]/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, terms: [] } } : o) }), /^the voice: label "open Song Mode"/, /^the voice: label "open loop view"/, /^the voice: label "Click to Ride"/, /^the voice: label "(choose format|board now)"/),
+  ],
+  order: [
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { voice: o?.voice }) }), /^accuracy over accessibility/, /^accuracy over terms/, /^accuracy over voice/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { ...o, voice: { ...o?.voice, terms: [] } }) }), /^terms over voice/, /^terms over defaults: tideline/, /^terms over defaults: watering/, /^terms over defaults: Open Rider/, /^a casing listed under not/, /^accessibility over terms: Click to Ride/, /^accessibility over the advice only/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !words.ACCESS.includes(x.fault)) }), /^accessibility over terms: read more/, /^accessibility over terms: Click/, /^accessibility over voice/),
+    // The two ways a word that would be flagged can go wrong: the fault goes with its advice, or the advice stays.
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !x.say.includes('does not use it')) }), /^accessibility over the advice only: choose/, /^accessibility over the advice only: board/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).map((x) => ({ ...x, say: x.say.replace('this voice does not use it', 'write "click"') })) }), /^accessibility over the advice only: choose/, /^accessibility over the advice only: board/),
+    bites(saying({ checkInstruction: (t) => words.checkInstruction(t) }), /^advice where no such test applies/, /^voice over defaults: Please/),
+  ],
+  replaceable: bites((c) => { c.words.ACCESS = ['empty', 'click']; return c }, /^the fault vague has no rank/),
+  project: bites((c) => { c.cliIn = (_, ...args) => cli(...args); return c }, /^a manifest: exit 1/, /^a broken manifest: exit 1/, /^a voice that lifts/, /^a manifest that is not JSON/),
+  generated: [
+    bites((c) => { c.files = c.files.map(([p, t]) => [p, p.endsWith('voice.mjs') ? t.replace("'vivid'", "'bright'") : t]); return c }, /edited by hand/),
+    bites((c) => { c.files = c.files.map(([p, t]) => [p, p.endsWith('voice.mjs') ? t.split('\n').slice(2).join('\n') : t]); return c }, /edited by hand/),
+  ],
   growth: bites(swap(LABELS, '| 8 to 13 |', '| 8 to 12 |'), /^Settings/),
   dimensions: [
     bites(using({ formatDimensions: (d) => values.formatDimensions({ ...d, space: 'css' }) }), /image px: printed/),
@@ -398,7 +503,7 @@ for (const [name, check] of Object.entries(CHECKS)) {
   if (out.length) { failed++; console.log(`FAIL ${name}`); for (const x of out) console.log(`     ${x}`) } else { passed++; console.log(`ok   ${name}`) }
 }
 for (const [name, mutates] of Object.entries(CONTROLS)) for (const [n, mutate] of [].concat(mutates).entries()) {
-  const out = CHECKS[name](mutate({ files: [...base.files], docs: { ...base.docs }, values: { ...base.values }, words: { ...base.words }, cli: base.cli })), label = n ? `${name} (${n + 1})` : name
+  const out = CHECKS[name](mutate({ files: [...base.files], docs: { ...base.docs }, values: { ...base.values }, words: { ...base.words }, cli: base.cli, cliIn: base.cliIn })), label = n ? `${name} (${n + 1})` : name
   const wrong = mutate.faults && [...mutate.faults.filter((re) => !out.some((x) => re.test(x))).map((re) => `no fault matches ${re}`), ...out.filter((x) => !mutate.faults.some((re) => re.test(x))).map((x) => `unexpected: ${x}`)]
   if (out.length && wrong?.length) { missed++; console.log(`FAIL control ${label}: ${wrong.join('; ')}`) }
   else if (out.length) { bit++; console.log(`ok   control ${label} fails as it must (${out[0].slice(0, 80)})`) } else { missed++; console.log(`FAIL control ${label}: the mutated copy passed`) }

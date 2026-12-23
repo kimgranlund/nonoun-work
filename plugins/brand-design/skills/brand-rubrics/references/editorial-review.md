@@ -14,6 +14,17 @@ Record the exact wording, source, audience, task, observed response, decision an
 ([how pending maps to `unmeasured`](evaluation-posture.md#unmeasured-evidence)).
 A model’s predicted reading is a hypothesis. Report actual reader responses only when available.
 
+## Test a headline with three readers
+
+For a title that travels alone, ask three people, one at a time, with the title and nothing else: “What do you expect
+this to be about?” and “What would you expect to get from it?” Write down the subject and the point it must carry first.
+The title passes when at least two of the three describe both correctly. Judge what they say it is about, not how clear
+they call it. A model’s reading is an editorial check and never counts as a reader. With fewer than three people the test
+is pending. The result is evidence for Title in isolation and does not replace its score.
+
+When the project has a `voice.manifest.json`, the `authoring-voice` skill checks the passage against it, if it is
+installed. Without that skill, read the rules that name this surface and check them by hand.
+
 ## How to score and revise a draft
 
 Use 0 for a failure, 1 for a partial result and 2 for a clear pass. Give the exact troublesome phrase and a proposed correction for every 0 or 1. Mark a dimension inapplicable only with a reason. Do not average away a misleading claim.
