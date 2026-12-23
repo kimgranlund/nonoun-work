@@ -30,7 +30,7 @@ Gate scripts changed in 26 of the last 120 landed tickets, so the extra run cost
 - [ ] 5. No receipt from one of the two runs stands in for the other.
 - [ ] 6. When main's version cannot judge the change, for example because the ticket renames a script the gate runs, `finish --approved "<who: why>"` (T-1297) lands on the normal gate alone, and the approval is kept in the ticket's `## Outcome`.
 - [ ] 7. Selftest cases: a lane that guts the gate script and breaks the code is refused; the same lane without the first run would land; a lane that tightens the gate script lands; an approval lands a renamed script. Each fails when its rule is removed.
-- [ ] 8. This repository's `.sdlc/config` lists the files its own gate runs through, and the references that describe `land_gate:` describe `gate_files:`.
+- [ ] 8. This repository's `gate_files:` lists, one step deep: every script a `job fast` line of `check.sh` or a `CHECKS` row of `check-design.sh` starts to judge other files, every script such a judge starts as a command, and the modules it imports itself to judge with. What a listed file imports from further down is out of scope (narrowed 2026-12-23 after three checks: following every import puts an extra gate on 60 of 120 landings instead of 48); the references name that limit and say the verifier covers it. The references that describe `land_gate:` describe `gate_files:`.
 
 ## Constraints
 - Starts after T-1297 has landed.
