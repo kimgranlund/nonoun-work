@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287) and rule 7 (T-1288). The [live test](#proof-before-defaults) is open. It decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287) and rule 7 (T-1288). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate (T-1295). The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 
@@ -79,12 +79,34 @@ In this order, one at a time, because all three change `lanes.py`, `fanout.py` o
 
 ## Proof before defaults
 
-After the three tickets, in this repository:
+Run on 2026-12-22 on private copies of this repository, with `write_areas: on`, real tickets and live agents.
 
-1. Three live writers: one good, one with a fault, one whose ticket needs an undecided answer. The good one lands, the other two do not.
-2. The same two separate tickets built twice from one commit, once by one writer and once by two. Compare the time to landing, the cost, and defects found later.
+### Three writers at once
 
-Both cost money and need the maintainer's yes. `write_areas:` stays opt-in until they are done. Two tickets can show that this works, not how much it saves on average.
+| Ticket | Expected | What happened | Cost |
+|---|---|---|---|
+| Good | Lands | Landed; the landing took 39 s with its gate | $2.02 |
+| With a planted fault | Refused | The verifier was not told of a fault and failed the ticket on the exact line. `finish` refused, and still refused on that old verdict after the good code was put back | $3.08 |
+| Needs an open decision | Stops | The builder changed nothing and asked its question. `finish` refused for want of a verdict | $0.30 |
+
+After its fault was removed the second ticket passed a new check, and then its landing was refused for a wrong reason. The gate had passed in 32 minutes, but its log quoted the words "no tests ran", so it counted as a gate that ran nothing. T-1295 fixes this.
+
+### Two tickets, one writer and two
+
+The same two small tickets, which share no file, built from the same code. Every build passed its first check.
+
+| | One writer | Two writers |
+|---|---|---|
+| First lane opened to last landing | 14 min 51 s | 9 min 23 s |
+| Cost of builders and verifiers | $2.73 | $2.70 |
+
+- The times leave out a first attempt at the second ticket with one writer. Its criterion had no limit ("any relative link"), so two checks in a row rightly failed it, for $2.59. The criterion was then narrowed for both runs. The wording of a ticket cost as much as building both.
+- While the first ticket was open, a limit of one writer refused the second. A ticket whose file list met another's was refused too, which is how one list was found to be too wide.
+- Two small tickets show that this works, not how much it saves on average. Defects found later are not known yet.
+
+### What it says about the land gate
+
+The gate runs twice per landing: on the merged code, and again when it settles. `check.sh --changed main` costs seconds for a skill and 32 minutes for a script that the large suites depend on. `check.sh --fast` took 3 min 33 s on the same machine (70 jobs) and leaves out the large suites.
 
 ## Out of scope
 
