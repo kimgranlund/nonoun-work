@@ -5,12 +5,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
+| T-1294 | [1294-four-fixes-from-the-write-area-trial](https://github.com/kimgranlund/nonoun-work/issues/667) | four small fixes built and checked in the write-area trial | bug | L1 | P2 | none | ⏳ proposed |
+| T-1295 | [1295-quoted-words-are-not-an-empty-gate](https://github.com/kimgranlund/nonoun-work/issues/668) | sdlc: a passing gate is not refused because its log quotes 'no tests ran' | bug | L1 | P2 | none | ⏳ proposed |
+| T-1296 | [1296-rework-counts-in-the-cost](1296-rework-counts-in-the-cost/handoff.md) | sdlc: a builder sent back after a failed check adds its cost to the ticket | bug | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1254 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 3
+  - T-1294 four small fixes built and checked in the write-area trial (1294-four-fixes-from-the-write-area-trial)
+  - T-1295 sdlc: a passing gate is not refused because its log quotes 'no tests ran' (1295-quoted-words-are-not-an-empty-gate)
+  - T-1296 sdlc: a builder sent back after a failed check adds its cost to the ticket (1296-rework-counts-in-the-cost)
 - ready: 0
 - claimed: 0
 - paused: 0
