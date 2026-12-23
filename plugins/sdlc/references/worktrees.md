@@ -165,7 +165,7 @@ gate files: stopped: main's own checks refused the change to check.sh; main did 
 - With `--approved` the lane lands on the normal gate alone, and the ticket's `## Outcome` keeps the approval. An approval that was given for loosened checks does not cover a refusal nobody has seen yet: `finish` stops once more and asks.
 - `finish --no-ticket` runs it too, but takes no approval: land such a change with a ticket.
 - The run happens in a tree of its own that is removed afterwards. Only the log of a refusal stays, until the lane lands.
-- List each script the gate runs to judge other files, and the modules it imports its rules from, also when product code imports them. When main's copy does not fit the lane's code, the run fails and a person decides with `--approved`. A script whose tests are inside it (`lanes.py selftest`) cannot be protected this way: main's copy would test itself and not the lane's. A change that weakens such tests is a loosened check, see above.
+- List each script the gate runs to judge other files, each script such a judge runs as a command, and the modules it imports itself to judge with, also when product code imports them. What those import in turn is judged by the lane's own copy unless you list it, so only the verifier can see a check weakened there. When main's copy does not fit the lane's code, the run fails and a person decides with `--approved`. A script whose tests are inside it (`lanes.py selftest`) cannot be protected this way: main's copy would test itself and not the lane's. A change that weakens such tests is a loosened check, see above.
 
 ## Check a fresh session
 
