@@ -189,7 +189,7 @@ const NODE = [
         /Today in numbers.*The day on a clock/.test(textOf(day)) && /1\.0\.63 tagged 14:04, 2 tickets/.test(partOf(day, 'releases')) && axis(day).length === 0 && !/2026-12-/.test(partOf(day, 'clock')) } })),
   ...[['the schema', { 'references/digest.schema.json': (t) => edit(t, '"finished_at": { "$ref": "#/$defs/timeOrNull" }', '"finished_at": { "$ref": "#/$defs/time" }') }],
     ['the word', { 'scripts/build.mjs': (t) => edit(t, "ci.conclusion === null ? 'still running'", "ci.conclusion === null ? 'unknown'") }],
-    ['the wall time', { 'scripts/build.mjs': (t) => edit(t, 'const timed = withCi.filter((r) => r.ci.finished_at)', 'const timed = withCi') }]].map(([what, control]) => ({
+    ['the wall time', { 'scripts/build.mjs': (t) => edit(t, 'timed = done.filter((r) => r.ci.finished_at)', 'timed = withCi') }]].map(([what, control]) => ({
     name: `a CI run in progress validates and builds, and the tiles, clock, jobs and links say it is still running (control: ${what}) (#592)`, control,
     fn: async (dir) => { const { page, problems } = await builder(dir), d = going(), one = going(true), html = page(d), v = d.releases.at(-1).version
       const secs = d.releases.slice(0, -1).reduce((s, r) => s + (Date.parse(r.ci.finished_at) - Date.parse(r.ci.started_at)) / 1000, 0), m = Math.round(secs / 60)
@@ -199,6 +199,16 @@ const NODE = [
         tileOf(page(one), 'CI wall time') === 'unknown 1 still running' &&
         new RegExp(`<title>CI from [^<]*, still running</title>`).test(html) && /still running/.test(partOf(html, 'compare')) &&
         new RegExp(`${v.replaceAll('.', '\\.')} Release report CI run \\d+ still running`).test(partOf(html, 'links')) && !/still running/.test(page(DATA.sample)) } })),
+  { name: 'a run with no conclusion adds no CI wall time, even with a finish time set, and the tile counts every run once: timed, running or without a finish time (T-1294)',
+    control: { 'scripts/build.mjs': (t) => edit(t, 'const done = withCi.filter((r) => r.ci.conclusion !== null)', 'const done = withCi') },
+    fn: async (dir) => { const { page, problems } = await builder(dir), d = clone(DATA.sample), [timed, unfinished, running] = d.releases
+      unfinished.ci.finished_at = null; running.ci.conclusion = null
+      d.unknown.push(`releases[${unfinished.tag}].ci.finished_at`, `releases[${running.tag}].ci.conclusion`)
+      const one = clone(d); one.releases = [clone(running)]
+      const m = Math.round((Date.parse(timed.ci.finished_at) - Date.parse(timed.ci.started_at)) / 60000)
+      return d.releases.length === 3 && !!running.ci.finished_at && m > 0 && m < 60 && problems(d).length === 0 && problems(one).length === 0 &&
+        tileOf(page(d), 'CI wall time') === `${m} min 1 run, start to finish, 1 still running, 1 finish unknown` &&
+        tileOf(page(one), 'CI wall time') === 'unknown 1 still running' } },
   { name: 'a ticket listed twice in one release is refused with its tag and id, and no page is written (#441)',
     control: { 'scripts/build.mjs': (t) => edit(t, 'for (const r of d.releases) for (const id of new Set(', 'for (const r of []) for (const id of new Set(') },
     fn: async (dir) => { const { page } = await builder(dir), src = path.join(dir, 'dup.json'), out = path.join(dir, 'dup.html')

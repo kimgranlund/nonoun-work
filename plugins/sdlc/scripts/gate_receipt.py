@@ -315,6 +315,7 @@ MAX_FAILED = 2
 FLAKE_WINDOW = 14 * 24 * 3600
 BLOCK = 40  # lines of failure text kept per test
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+DASHES, EQUALS = '-' * 70, '=' * 70  # unittest's two separator lines
 SHELL_LIST = re.compile(r'&&|\|\||[;|&\n]')
 # Stop at the first failure. pytest's `-rx` only reports; `-b` is jest's --bail but unittest's --buffer. unittest never
 # says that --failfast stopped it, so its red runs are refused whole (UNITTEST).
@@ -324,6 +325,8 @@ UNITTEST_RED = re.compile(r'Ran \d+ tests? in [\d.]+s|FAILED \((?:failures|error
 CUT_SHORT = re.compile(r'^!{3,} .* !{3,}$|^Bail out!|^Test Suites:.* \d+ of \d+ total$|Testing stopped early after|Timed out waiting .* for the (entire )?test (run|suite)', re.M)
 # How many tests failed: the first group of each match is a number to add ('' counts one). A failure that is no test (a
 # file that did not load, a test that never ran) is added too, so it is never taken for the test that passed alone.
+# UNITTEST_RED refuses most unittest logs before the count, but not `FAILED (skipped=1, unexpected successes=1)` with
+# no `Ran` line: the unittest entry still counts that one.
 FAILED = [re.compile(p, re.M) for p in (
     r'(?<=[ =])(\d+) (?:failed|errors?)\b(?=.* in [\d.]+s\b)|^(\d+) (?:failed|errors?)\b(?=.* in [\d.]+s\b)',  # pytest
     r'(?:^FAILED \(|(?<=, ))(?:failures|errors|unexpected successes)=(\d+)(?=.*\)$)',          # unittest
@@ -354,13 +357,17 @@ def steady(name):
 
 def failures(text):
     """{failed test: its longest failure text} from a runner's log."""
-    out, block, before = {}, None, ''
-    for line in text.splitlines():
+    out, block, before, own = {}, None, '', False
+    lines = text.splitlines()
+    for line, after in zip(lines, [*lines[1:], '']):
         m = next((m for p in NAMES for m in [p.fullmatch(line)] if m), None)
         if m:
+            own = before == EQUALS  # a unittest traceback: it may quote anything, so only unittest's next part ends it
             block = [before, line] if before.startswith('test at ') else [line]  # node:test prints the file first
             out.setdefault(steady(m.group(1)), []).append(block)
-        elif line.startswith('test at ') or re.match(r'={20}', line) or any(p.search(line) for p in FAILED):
+        elif (line == EQUALS and after.startswith(('FAIL: ', 'ERROR: ', 'UNEXPECTED SUCCESS: '))
+              or line == DASHES and re.fullmatch(r'Ran \d+ tests? in [\d.]+s', after)) if own else \
+                line.startswith('test at ') or re.match(r'={20}', line) or any(p.search(line) for p in FAILED):
             block = None
         elif block is not None and len(block) < BLOCK:
             block.append(line)
@@ -1178,11 +1185,19 @@ def case_words():
               (fail + 'line\n' * 60, 'line\n' * (BLOCK - 3) + 'line'), (fail + 'x\n' + fail + 'longer', 'longer'))
     files = (('a.py', 'a.py', 1), ('./t/a.py', 't/a.py', 1), ('src/a.ts', 'packages/p/src/a.ts', 1), ('/x/y/t/a.py', 't/a.py', 1),
              ('/x/data.py', 'a.py', 0), ('b/a.py', 'c/a.py', 0))
+    quoted = f'{DASHES}\nRan the thing\n{EQUALS}\nRan 3 tests in 0.001s\nFAILED (failures=1)\ntest at x'
+    red = [f'FAIL: test_a (m.T)\n{DASHES}\nTraceback\nAssertionError: x\n{quoted}\nlast_a', f'ERROR: test_b (m.T)\n{DASHES}\nValueError: last_b']
+    ran = f'{DASHES}\nRan 2 tests in 0.001s\n\nFAILED (failures=1, errors=1)'
+    logs = [''.join(f'{EQUALS}\n{t}\n\n' for t in red) + tail + ran for tail in ('', f'{EQUALS}\nUNEXPECTED SUCCESS: test_c (m.T)\n')]
+    own = {'test_a (m.T)': red[0], 'test_b (m.T)': red[1]}
+    one = f'{EQUALS}\n{red[1]}\n\n' + ran.replace('2 tests', '1 test')
     return ([f'not read as cut short: {x}' for x in cut if not CUT_SHORT.search('ok\n' + x)]
             + [f'read as cut short: {x}' for x in ('Test Suites: 1 failed, 5 total',) if CUT_SHORT.search(x)]
             + [f'not read as stopping at the first failure: {x}' for x in stop if not FIRST_ONLY.search(x)]
             + [f'read as stopping at the first failure: {x}' for x in whole if FIRST_ONLY.search(x)]
             + [f'the failure text is {failures(t)}, wanted {want!r}' for t, want in blocks if failures(t) != {'test_x (m.T)': fail + want}]
+            + [f'the unittest failure texts are {failures(t)}' for t in logs if failures(t) != own]
+            + [f'the text of a one-test unittest log is {failures(one)}' for _ in '1' if failures(one) != {'test_b (m.T)': red[1]}]
             + [f'same_file{x}' for x in files if same_file(*x[:2]) != bool(x[2])])
 
 
@@ -1274,6 +1289,10 @@ RULES = (
     ('a failure text has a length', case_parser, 'gate_receipt.py', 'block is not None and len(block) < BLOCK', 'block is not None'),
     ('a failure text starts at its file', case_parser, 'gate_receipt.py', "[before, line] if before.startswith('test at ') else [line]", '[line]'),
     ('the longest failure text is kept', case_parser, 'gate_receipt.py', 'for b in blocks), key=len)', 'for b in blocks), key=lambda b: -len(b))'),
+    ('a unittest text ends before the closing rule', case_parser, 'gate_receipt.py', 'line == DASHES and re', 'False and re'),
+    ('a one-test unittest log has a closing rule', case_parser, 'gate_receipt.py', "re.fullmatch(r'Ran \\d+ tests? in", "re.fullmatch(r'Ran \\d+ tests in"),
+    ('a unittest text ends before the next failure', case_parser, 'gate_receipt.py', 'line == EQUALS and after', 'False and after'),
+    ('a unittest text keeps what it quotes', case_parser, 'gate_receipt.py', 'own = before == EQUALS', 'own = False'),
     ('a path with ./', case_parser, 'gate_receipt.py', "word[2:] if word.startswith('./') else word", 'word'),
     ('a path from a package folder', case_parser, 'gate_receipt.py', "or path.endswith('/' + word)", ''),
     ('an absolute path', case_parser, 'gate_receipt.py', "or (word.startswith('/') and word.endswith('/' + path))", ''),
