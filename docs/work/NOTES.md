@@ -1993,3 +1993,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/brand-design/skills/make-brand/SKILL.md:48 the in-session four-line brief asks for a proof with its source and limits but does not say "never invent a customer, number or quote", which `editorial-brief.md` and `brand-writer.md` state.
 - note: plugins/brand-design/skills/brand-methodology-rules/references/team-operations-by-phase.md:37 names `brand-guidelines` for the transparency check without saying what the result lacks when it is absent.
 - fix-now: plugins/brand-design/skills/check-brand-orientation/SKILL.md:25 still says "cited, not restated" for the ladder while `resolution-ladder.md` now says consumers state the short order (file outside this ticket).
+
+## T-1290: design, dev-tools: skills work without their peer skills (2026-12-22)
+
+- decide: plugins/design/skills/ship-digest/scripts/check.mjs:30 a bare `check.mjs <project>` run no longer includes sdlc's real day; `@digest-day` covers the Node half only, so the browser half needs `--input` by hand.
+- note: plugins/design/skills/ui-frameworks/scripts/siblings.mjs:17 the lookup now reads `SKILLS_DIR` then the shipped `peers/` copies, and the inspector panel's `npm run build` is gone, against the "No behaviour change in any script" constraint; no broken dependent found.
+- note: plugins/design/skills/ui-showcase-bento/scripts/bento.test.mjs:354 the builder reports one intermittent failure of this test (skill not in the diff); it did not fail the gate run above.
+- note: plugins/design/skills/ui-design-system/SKILL.md:1 `--run ui-design-system` (not in criterion 2's list) stays DIFFERENT per `verifier-L2-2.md`: a repository test skips outside a checkout and the optional paired check is not established in place.

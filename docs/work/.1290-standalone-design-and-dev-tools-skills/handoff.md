@@ -3,7 +3,7 @@ id: T-1290
 issue: 663
 title: "design, dev-tools: skills work without their peer skills"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1289]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,18 @@ Skills to fix, read from the check's list: `ship-digest` (imports `fill-workshee
 - Copy only what the skill needs, never a whole reference. No behaviour change in any script.
 - Files: `plugins/design/skills/ship-digest/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/wireframe-review/**`, `plugins/design/skills/design-crit/**`, `plugins/design/skills/ui-colors/**`, `plugins/design/skills/ui-design-system/**`, `plugins/design/skills/ui-frameworks/**`, `plugins/design/skills/ui-geometry/**`, `plugins/design/skills/ui-materials/**`, `plugins/design/skills/component-variants/**`, `plugins/dev-tools/skills/browser-extension-verify/**`, `plugins/dev-tools/skills/chrome-extension/**`
 - Shared: `scripts/skill-independence.json`, `scripts/check-design.sh`, `plugins/design/AGENTS.md`, `plugins/dev-tools/AGENTS.md`, `plugins/design/changelog.d/**`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: full L2 · verdict: pass · verifier: verifier-L2 (sonnet) · base: 8e52ecd5b1f9
+- Changed: see commits
+- Commits: 7acaf1f T-1290: when verification may be left out, and three label rules; 21d7429 T-1290: every short rule matches the source it replaced; ui-design-system works without agent-contracts; 960b75c T-1290: design and dev-tools skills work without their peers; 8ec5cec T-1290: record lane T-1290-t1290
+- Check: 1 No design or dev-tools skill but `ui-content` is left in the list of known failures: pass
+- Check: 2 `--run` gives the same result alone and in place, or names why not: pass
+- Check: 3 Each copied script has one source, a generated mark and a drift check that fails on a changed copy: pass
+- Check: 4 Where a link into a peer went, the reader still gets the rule needed for the step: pass
+- Check: 5 The design gate and each changed skill's own check stay green: pass
+- Follow-up: decide: plugins/design/skills/ship-digest/scripts/check.mjs:30 a bare... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-frameworks/scripts/siblings.mjs:17 the... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-showcase-bento/scripts/bento.test.mjs:354... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-design-system/SKILL.md:1 --run... -> notes.md
