@@ -15,7 +15,7 @@ router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 Whether an agent of these plugins may change files is a decision on record that a check compares with the tools it has.
 
 ## Context
-The seven plugins ship 66 agent files. In `sdlc` the readers have no Edit tool and a hook limits Write to their report. The agents of `brand-design` and `rsi` have only the tools they are given. The 17 designers of `design` declare nothing, so one asked for a critique can also change files. Nothing notices when a new agent leaves its access open.
+The seven plugins ship 67 agent files. In `sdlc` the readers have no Edit tool and a hook limits Write to their report. The agents of `brand-design` and `rsi` have only the tools they are given. The 17 designers of `design` declare nothing, so one asked for a critique can also change files. Nothing notices when a new agent leaves its access open.
 
 The designer files are kept identical to their source (`plugins/design/AGENTS.md`, Agents), so the declaration cannot go into them. A read-only copy of each would add 17 entries to every session's agent list; one reviewer that reads the designer's file adds one.
 
