@@ -2034,3 +2034,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`.
 - note: plugins/sdlc/scripts/lanes.py:2404 each rerun after a red gate or a conflict adds one `refs/archive/<date>/finish/<lane>` ref.
 - note: .sdlc/config:1 the config here has no `lane_generated:` line, so a lane that changes `docs/work/ROADMAP.md` would need a claim once the setting is on.
+
+## T-1294: four small fixes built and checked in the write-area trial (2026-12-22)
+
+- note: plugins/sdlc/skills/bench/SKILL.md:32 the claims that the command works when the folder is gone and answers `is not a working tree` when unregistered were not run: the worktree hook blocked my probe.
+- note: the Goal's "unchanged" from the trial copies was not checked; the brief names no trial copy to compare with, and the artifacts dir has no builder report.
+- decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files.
+- fix-now: plugins/sdlc/hooks/block-stray-worktree.sh allows only `nonoun-work.worktrees/tmp`, while the brief names `nonoun-work.wt/tmp/1294-verifier-L1`, so no throwaway worktree could be made; the base comparisons used `git archive` copies in the scratch dir instead.
