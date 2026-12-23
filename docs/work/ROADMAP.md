@@ -6,20 +6,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | 🟡 claimed |
-| T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | 🟡 claimed (branch lane/T-1293-t1293) |
 
-Closed: 1252 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1253 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing), claimed by nonoun-author 2026-12-22
-  - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice), claimed by nonoun-author 2026-12-22, branch lane/T-1293-t1293
 - paused: 0
 - blocked: 0
-- done: 1252
+- done: 1253
 - dropped: 31
 
 ## Open follow-ups
@@ -93,3 +91,7 @@ Closed: 1252 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/skills/check-brand-rubric/references/short-rubrics.md:16 the run-level ship, fix-then-ship or rebuild verdict (`brand-rubrics/references/evaluation-posture.md:96`) is not carried; this skill's own report and Done steps never asked for it, and BLOCKER "cannot ship" is carried. (from T-1291: brand-design: skills work without their peer skills; editorial follow-ups (2026-12-22))
 - decide: plugins/design/skills/ship-digest/scripts/check.mjs:30 a bare `check.mjs <project>` run no longer includes sdlc's real day; `@digest-day` covers the Node half only, so the browser half needs `--input` by hand. (from T-1290: design, dev-tools: skills work without their peer skills (2026-12-22))
 - decide: with `write_areas: on`, a `run.sh` (Codex) verdict has no `review_sha`, so finish always stops on it. plugins/sdlc/references/worktrees.md says so. (from T-1287: sdlc: a verdict counts only for the commit it judged (2026-12-22))
+- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `check` has no accessibility test, so for a banned "press" with `instead: "click"` it advises `write "click"`, which `words.mjs label` withholds. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))
+- decide: plugins/brand-design/skills/authoring-voice/scripts/voice.mjs `checkText` faults "Do not" under `contractions: use`, also in a warning; `references/check.md` leaves that to a person. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))
+- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `testManifest` passes a Do on a two-surface card when another rule forbids it on one of them (documented in `references/maintain.md`), and a reader card whose Do equals its Don't. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))
+- decide: scripts/check-design.sh:87 `--changed` selects `@voice-copy` only when `check-design.sh` changed, so an edit to the home module alone is caught by a whole run only. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))

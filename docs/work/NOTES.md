@@ -2015,3 +2015,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: a ready ref is now also made by a verifier prepare, so `lanes.py list --ready` shows that lane without any `lanes.py ready` run; `git grep` found no other reader, and lane close deletes the ref (plugins/sdlc/scripts/lanes.py:1697).
 - note: a merge of main that changes no file outside the ticket handoff and run records does not stop finish, since content decides (builder report; not run here).
 - note: the selftest shard call passed the 598 s foreground cap and the host moved it to the background; I waited on its status file until all 9 shards reported exit 0.
+
+## T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22)
+
+- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `check` has no accessibility test, so for a banned "press" with `instead: "click"` it advises `write "click"`, which `words.mjs label` withholds.
+- decide: plugins/brand-design/skills/authoring-voice/scripts/voice.mjs `checkText` faults "Do not" under `contractions: use`, also in a warning; `references/check.md` leaves that to a person.
+- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `testManifest` passes a Do on a two-surface card when another rule forbids it on one of them (documented in `references/maintain.md`), and a reader card whose Do equals its Don't.
+- decide: scripts/check-design.sh:87 `--changed` selects `@voice-copy` only when `check-design.sh` changed, so an edit to the home module alone is caught by a whole run only.
+- note: the sdlc plugin's `hooks/block-stray-worktree.sh` refused the brief's throwaway prefix (`nonoun-work.wt/tmp`) and named `nonoun-work.worktrees/tmp`; the old-commit controls used `git archive` into the scratch dir instead.
