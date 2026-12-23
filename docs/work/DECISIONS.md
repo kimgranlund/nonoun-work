@@ -26,6 +26,7 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - Cost has no dollar target: the maintainer runs on Ultra subscriptions, so goals do not cap dollars per ticket; cost rows stay as a measure (2026-12-10, /charter).
 - `corpus_upgrade.py` keeps its dry-run default, with `--apply` for the real run, matching `corpus_migrate.py` (2026-12-10).
 - The factory may comment on and close this repository's own GitHub issues without asking each time, such as posting a ticket's test results (maintainer, 2026-12-19).
+- Write areas are on in this repository since 2026-12-23, with up to 4 writers and `check.sh --fast` plus the changed design checks as the land gate; the plugin default stays off (maintainer; [the live test](../planning/sdlc/write-areas.md#proof-before-defaults)).
 
 ## Live caveats and open decisions
 

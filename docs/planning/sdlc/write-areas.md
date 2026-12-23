@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287) and rule 7 (T-1288). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate (T-1295). The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287) and rule 7 (T-1288). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 
@@ -107,6 +107,8 @@ The same two small tickets, which share no file, built from the same code. Every
 ### What it says about the land gate
 
 The gate runs twice per landing: on the merged code, and again when it settles. `check.sh --changed main` costs seconds for a skill and 32 minutes for a script that the large suites depend on. `check.sh --fast` took 3 min 33 s on the same machine (70 jobs) and leaves out the large suites.
+
+Maintainer decision, 2026-12-23: this repository turns the setting on, with the fast check and the changed design checks as its gate. A builder still runs the large suites for the scripts it changes, and a release runs them all. The plugin default stays off.
 
 ## Out of scope
 
