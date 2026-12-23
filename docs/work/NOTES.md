@@ -2041,3 +2041,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: the Goal's "unchanged" from the trial copies was not checked; the brief names no trial copy to compare with, and the artifacts dir has no builder report.
 - decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files.
 - fix-now: plugins/sdlc/hooks/block-stray-worktree.sh allows only `nonoun-work.worktrees/tmp`, while the brief names `nonoun-work.wt/tmp/1294-verifier-L1`, so no throwaway worktree could be made; the base comparisons used `git archive` copies in the scratch dir instead.
+
+## T-1295: sdlc: a passing gate is not refused because its log quotes 'no tests ran' (2026-12-22)
+
+- note: plugins/sdlc/scripts/fanout.py:5249 the new case 19 tuple `[r1] collected 0 items\r\n` also passes with the old pattern, so it guards against a regression and does not prove the change; the other two new tuples fail on the base copy.
+- note: docs/references/sdlc-internals.md:236 describes the `gate_vacuous` rule by its phrases only and does not say that the phrase must start the line.
+- note: the worktree hook refused the throwaway prefix the brief names (it allows only `nonoun-work.worktrees/tmp`), so no worktree was made; the before-change runs used `git archive` file copies in the scratch dir.
