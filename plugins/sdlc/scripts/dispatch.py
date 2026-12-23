@@ -5,10 +5,12 @@
   dispatch.py record [--no-result] [--agent-id ID] [--tokens N] [--tool-uses N] [--duration-ms N] <dispatch.json>
                                           run again after an exit 3 (invalid result) once the role corrected its report file: it closes the same
                                           attempt completed and replaces its runs.jsonl row; an unchanged file exits 2 (T-1252)
+                                          run again for a completed attempt whose resumed agent used more tokens: the same agent's row
+                                          takes the higher cost, usage and duration, no second row; else exit 2 (T-1296)
   dispatch.py record --update <dispatch.json>   re-record a completed attempt whose agent was resumed by SendMessage and rewrote its
                                           report (a ui-designer changes-required review; builder, ui-designer and solo only): re-add the header, validate, store the new
                                           result_sha256, and for a builder rewrite end-sha so the verifier's Diff range ends at the fix;
-                                          no runs.jsonl line (T-0714). Exit 0 ok, 2 an attempt not completed or no result file, 3 invalid
+                                          no new runs.jsonl line (T-0714), its row repriced as above (T-1296). Exit 0 ok, 2 an attempt not completed or no result file, 3 invalid
   dispatch.py advance [record flags] <dispatch.json>   record, then drop a pruned role from the queue (prints TaskStop task_id=<name>),
                                           then steps.py next on its step dir: prepare the next builder or verifier and print its
                                           dispatch JSON, or print `stop: <action> <reason>` (T-0645); a ticket-level completion (T-0688):
@@ -2020,7 +2022,8 @@ KEPT_COST = ('usage', 'cost_usd', 'cost_estimated', 'cost_basis', 'cost_reason',
 
 def replace_row(path, line):
     """Put line in place of the runs.jsonl row of the same attempt, so one attempt is one row and no cost counts twice (T-1252).
-    A row the correction could not price keeps the cost and duration already recorded. Appends when no row is there."""
+    The row keeps its cost when the correction has none or a lower one, or comes from another agent, and keeps a longer
+    duration (T-1296). Appends when no row is there."""
     rows, done = [], False
     for raw in path.read_text(encoding='utf-8').splitlines() if path.is_file() else []:
         try:
@@ -2030,14 +2033,43 @@ def replace_row(path, line):
         if isinstance(old, dict) and old.get('attempt_id') == line['attempt_id']:
             if done:
                 continue
-            if line.get('cost_usd') is None and old.get('cost_usd') is not None:
+            other = bool(line.get('agent_id') and old.get('agent_id') and line['agent_id'] != old['agent_id'])
+            if old.get('cost_usd') is not None and (other or line.get('cost_usd') is None or line['cost_usd'] < old['cost_usd']):
                 line = {**{k: v for k, v in line.items() if k not in KEPT_COST + ('unpriced',)}, **{k: old[k] for k in KEPT_COST if k in old}}
-            line['agent_id'] = line.get('agent_id') or old.get('agent_id')
+            elif (old.get('duration_ms') or 0) > (line.get('duration_ms') or 0):
+                line.pop('duration_source', None)
+                line.update({k: old[k] for k in ('duration_ms', 'duration_source') if k in old})
+            line['agent_id'] = old.get('agent_id') if other else line.get('agent_id') or old.get('agent_id')
             raw, done = json.dumps(line, separators=(',', ':')), True
         rows.append(raw)
     if not done:
         rows.append(json.dumps(line, separators=(',', ':')))
     path.write_text('\n'.join(rows) + '\n', encoding='utf-8')
+
+
+def reprice_row(d, attempt, agent_id, usage, duration_ms=None, transcript=None):
+    """Record of an attempt already completed (T-1296): raise its runs.jsonl row to the resumed agent's later cost
+    (solo_run.reprice); the result, its verdict and the attempt stay. Prints and returns True when the row changed."""
+    import solo_run
+    agent_id = solo_run.agent_of(agent_id, transcript)
+    path = Path(d['artifacts_dir']) / 'runs.jsonl'
+    lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
+    for i, raw in enumerate(lines):
+        try:
+            row = json.loads(raw)
+        except ValueError:
+            continue
+        if not isinstance(row, dict) or row.get('attempt_id') != d['attempt_id']:
+            continue
+        row['agent_id'] = row.get('agent_id') or attempt.get('agent_id')
+        cost = solo_run.reprice(row, d['model'], agent_id, usage, duration_ms, transcript, attempt.get('started_at'))
+        if cost is None:
+            return False
+        lines[i] = json.dumps(row, separators=(',', ':'))
+        path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        print('repriced %s, cost_usd %s' % (d['name'], cost))
+        return True
+    return False
 
 
 def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=None, validate=validate_result, resolved_model=None, transcript=None, no_result=False):
@@ -2055,7 +2087,11 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     A result that fails validate from an attempt prepared under another plugin version (plugin_version missing or different)
     with at least one ## heading is legacy (T-0678): closed completed (exit 0) with legacy_format, never failed.
     An attempt this refused (exit 3) is recorded again once its report file changed (corrected, T-1252): a valid one closes it
-    completed, an invalid one leaves it failed; refused_sha256 lists the refused reports, and its runs.jsonl row is replaced."""
+    completed, an invalid one leaves it failed; refused_sha256 lists the refused reports, and its runs.jsonl row is replaced.
+    A completed attempt recorded again for the same agent with more tokens reprices its row and exits 0 (T-1296); with no
+    higher cost it is refused (exit 2)."""
+    import solo_run
+    agent_id = solo_run.agent_of(agent_id, transcript)
     try:
         d = json.loads(Path(dispatch_file).read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
@@ -2074,6 +2110,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     if attempt.get('attempt_id') != d['attempt_id']:
         raise Refuse(2, 'dispatch.py: %s belongs to another attempt than %s' % (attempt_path, dispatch_file))
     correcting = corrected(attempt, result)
+    if attempt.get('status') == 'completed' and reprice_row(d, attempt, agent_id, usage, duration_ms, transcript):
+        return 0
     if correcting:
         attempt['refused_sha256'] = attempt.get('refused_sha256', []) + [attempt.get('result_sha256')]
     elif attempt.get('status') == 'failed' and attempt.get('exit_code') == 3:
@@ -2232,7 +2270,8 @@ RERECORD_ROLES = ('builder', 'ui-designer', 'solo')  # the roles a factory resum
 def rerecord(dispatch_file, validate=validate_result):
     """record --update (T-0714): after a recorded agent is resumed by SendMessage (a ui-designer changes-required review)
     and rewrites its report, re-add the header, validate, store the new result_sha256, and for a builder refresh end-sha
-    so the verifier's Diff range ends at the fix. No runs.jsonl line: it is the same run. 0 ok, 2 refused, 3 invalid."""
+    so the verifier's Diff range ends at the fix. No new runs.jsonl line: it is the same run (main reprices its row,
+    T-1296). 0 ok, 2 refused, 3 invalid."""
     try:
         d = json.loads(Path(dispatch_file).read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
@@ -2636,9 +2675,13 @@ def advance(dispatch_file, rec, agent_id=None):
     here with that code. Then a pruned role leaves the queue the way prune --done does and prints its TaskStop line, and
     steps.py next on the dispatch's step dir picks the next role: a builder or verifier action is prepared and its
     dispatch JSON printed, any other action prints `stop: <action> <reason>`. Outside a step dir a ticket-level completion
-    moves the ticket on (T-0688): see advance_ticket."""
+    moves the ticket on (T-0688): see advance_ticket. A completed attempt that rec() only repriced (T-1296) moves nothing on."""
+    try:
+        done = read_attempt(json.loads(Path(dispatch_file).read_text(encoding='utf-8'))['attempt_file']).get('status') == 'completed'
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, Refuse):
+        done = False
     rc = rec()
-    if rc != 0:
+    if rc != 0 or done:
         return rc
     d = json.loads(Path(dispatch_file).read_text(encoding='utf-8'))
     if solo_dispatch(dispatch_file):
@@ -3033,7 +3076,11 @@ def main(argv):
                 if cost_estimate.transcript_usage(args.transcript) else used
         def rec():
             if getattr(args, 'update', False):
-                return rerecord(args.dispatch)
+                rc = rerecord(args.dispatch)
+                if rc == 0:  # T-1296: the same resumed run; its row takes the later cost
+                    d = json.loads(Path(args.dispatch).read_text(encoding='utf-8'))
+                    reprice_row(d, read_attempt(d['attempt_file']), args.agent_id or None, used or None, args.duration_ms, args.transcript)
+                return rc
             sd = solo_dispatch(args.dispatch)
             if sd:  # T-0350: a solo_run.py dispatch has no attempt file; recording it prices the row and clears the live marker
                 rebind_solo_host(sd, args.agent_id)  # T-0763: record and advance --agent-id bind the host record to its tree
@@ -4567,6 +4614,59 @@ def selftest(spec=None, listing=False):
         rc2, _ = again(cx2, contradicted + '\nedited\n')
         case('T-1252: a still invalid correction is never recorded as legacy format', rc2 == 3 and attempt_of(cx2)['status'] == 'failed')
 
+        # T-1296: a resumed agent recorded again is priced again, upward and for the same agent only.
+        for name in ('rp1', 'rp2'):
+            put(rb / '.sdlc' / name / 'handoff.md')
+        use = lambda n: {'subagent_tokens': n}
+        rc, rp, _, _ = go(rb, 'verifier', 'L1', '.sdlc/rp1/handoff.md', body=BODY['verifier'], agent_id='ag-v', usage=use(1000), duration_ms=500)
+        rf_ = R(rb / '.sdlc' / 'rp1') / 'runs.jsonl'
+        first = lines_of(rb / '.sdlc' / 'rp1')[0]
+        rc1, _ = again(rp, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        now_ = lines_of(rb / '.sdlc' / 'rp1')
+        case('T-1296: recording a completed verifier again for the same agent after more tokens reprices its one row',
+             rc1 == 0 and len(now_) == 1 and now_[0]['cost_usd'] > first['cost_usd'] and now_[0]['usage'] == use(3000)
+             and now_[0]['duration_ms'] == 900 and now_[0]['result_sha256'] == first['result_sha256'])
+        before = rf_.read_bytes()
+        refused = [again(rp, agent_id=a, usage=u, duration_ms=ms)[0] for a, u, ms in
+                   (('ag-v', use(3000), 9999), ('ag-v', use(100), 9999), ('ag-v', None, 9999), ('ag-w', use(9000), 9999), (None, use(9000), 9999))]
+        case('T-1296: a completed verifier recorded again unchanged, lower, with no figure or for another agent exits 2 and changes nothing',
+             rc1 == 0 and refused == [2] * 5 and rf_.read_bytes() == before)
+        rc, rp2, _, _ = go(rb, 'verifier', 'L1', '.sdlc/rp2/handoff.md', body=contradicted, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        high = lines_of(rb / '.sdlc' / 'rp2')[0]
+        rc2, _ = again(rp2, BODY['verifier'], agent_id='ag-w', usage=use(9000), duration_ms=9999)
+        row_ = lines_of(rb / '.sdlc' / 'rp2')[0]
+        case('T-1296: a corrected report recorded for another agent closes the attempt and keeps the row cost, duration and agent',
+             rc2 == 0 and (row_['cost_usd'], row_['usage'], row_['duration_ms'], row_['agent_id']) == (high['cost_usd'], use(3000), 900, 'ag-v'))
+        put(rb / '.sdlc' / 'rp3' / 'handoff.md')
+        rc, rp3, _, _ = go(rb, 'verifier', 'L1', '.sdlc/rp3/handoff.md', body=contradicted, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        rc3, _ = again(rp3, BODY['verifier'], agent_id='ag-v', usage=use(100), duration_ms=5)
+        row_ = lines_of(rb / '.sdlc' / 'rp3')[0]
+        case('T-1296: a corrected report with a lower figure keeps the higher cost and duration',
+             rc3 == 0 and (row_['usage'], row_['duration_ms']) == (use(3000), 900))
+        put(rb / '.sdlc' / 'rp5' / 'handoff.md')
+        rc, rp5, _, _ = go(rb, 'verifier', 'L1', '.sdlc/rp5/handoff.md', body=contradicted, agent_id='ag-v', usage=use(1000), duration_ms=900)
+        rc4, _ = again(rp5, BODY['verifier'], agent_id='ag-v', usage=use(3000), duration_ms=5)
+        row_ = lines_of(rb / '.sdlc' / 'rp5')[0]
+        case('T-1296: a corrected report with a higher cost and a shorter duration keeps the longer duration',
+             rc4 == 0 and (row_['usage'], row_['duration_ms']) == (use(3000), 900))
+
+        def cli(*argv):
+            o_ = io.StringIO()
+            with clean_env(), cwd(rb), contextlib.redirect_stdout(o_), contextlib.redirect_stderr(io.StringIO()):
+                return main(list(argv)), o_.getvalue()
+        rp_first = lines_of(rb / '.sdlc' / 'rp1')[0]
+        rc4, out4 = cli('advance', '--agent-id', 'ag-v', '--tokens', '6000', rp['dispatch_file'])
+        case('T-1296: advance on a completed verifier with more tokens reprices and moves nothing on',
+             rc4 == 0 and 'repriced ' in out4 and 'next:' not in out4 and 'stop:' not in out4
+             and lines_of(rb / '.sdlc' / 'rp1')[0]['cost_usd'] > rp_first['cost_usd'])
+        put(rb / '.sdlc' / 'rp4' / 'handoff.md')
+        rc, rp4, _, _ = go(rb, 'builder', 'L1', '.sdlc/rp4/handoff.md', body=BODY['builder'], agent_id='ag-b', usage=use(1000), duration_ms=500)
+        first = lines_of(rb / '.sdlc' / 'rp4')[0]
+        rc5, _ = cli('record', '--update', '--agent-id', 'ag-b', '--tokens', '3000', '--duration-ms', '900', rp4['dispatch_file'])
+        now_ = lines_of(rb / '.sdlc' / 'rp4')
+        case('T-1296: record --update on a resumed builder reprices its one row',
+             rc5 == 0 and len(now_) == 1 and now_[0]['cost_usd'] > first['cost_usd'] and now_[0]['duration_ms'] == 900)
+
         # T-0678: an attempt prepared under an older plugin whose result fails a newer schema is recorded completed as legacy.
         running_version = plugin_min.running(PLUGIN, 'claude')[0]
         old_review = '## Mode\nreview\n\n## Decisions\nd\n\n## Findings\nNone\n\nVerdict: pass (0 blocking, 3 advisory)\n'
@@ -5670,6 +5770,17 @@ def selftest(spec=None, listing=False):
              'prices the row, and the runs row file names it', rc0 == 2 and row0['cost_usd'] is None and row1['cost_usd']
              and rc1 == 0 and ('solo report: %s\n' % sdisp['result']) in out1 and 'live marker cleared' in out1
              and row1['file'] == Path(sdisp['result']).name)
+        sdisp, run_rec = solo_rec('again', '--agent-id', 'ag-s', '--tokens', '5000')
+        Path(sdisp['result']).write_text('## Report\ndone\n', encoding='utf-8')
+        _, _, low = run_rec()
+        sfile = str(order.records_dir(tmp / 'solo-report-again') / ('%s.dispatch.json' % sdisp['name']))
+        so = io.StringIO()
+        with clean_env(), contextlib.redirect_stdout(so), contextlib.redirect_stderr(io.StringIO()):
+            src = main(['record', sfile, '--agent-id', 'ag-s', '--tokens', '9000'])
+        srows = [json.loads(l) for l in (order.records_dir(tmp / 'solo-report-again') / 'runs.jsonl').read_text().splitlines()]
+        case('T-1296 record run again on a solo dispatch after more tokens prints the new cost and keeps one row',
+             src == 0 and len(srows) == 1 and srows[0]['cost_usd'] > low['cost_usd']
+             and ('solo recorded, cost_usd %s' % srows[0]['cost_usd']) in so.getvalue())
         stx = tmp / 'solo-report.jsonl'
         stx.write_text(json.dumps({'message': {'role': 'assistant', 'stop_reason': 'end_turn',
                                                'content': [{'type': 'text', 'text': '## Report\nfrom the transcript'}]}}) + '\n', encoding='utf-8')
@@ -6378,7 +6489,7 @@ def selftest(spec=None, listing=False):
                 p = subprocess.run(['bash', str(HERE / 'run.sh'), role, level, rel], cwd=str(repo), capture_output=True, text=True)
             return p.returncode, p.stdout.strip(), p.stderr
 
-        def go(repo, role, level, rel, body=None, said=None, mutate=None, validate=validate_result, agent_id=None, no_result=False, attempt_mutate=None, **env):
+        def go(repo, role, level, rel, body=None, said=None, mutate=None, validate=validate_result, agent_id=None, no_result=False, attempt_mutate=None, usage=None, duration_ms=None, **env):
             """prepare, let the role write body (or not), then record in process: (rc, dispatch, stderr, stdout)."""
             rc, got, err = prep(repo, role, level, rel, SDLC_DISPATCH_PARENT_PID=live_pid, **env)
             if rc != 0:
@@ -6396,7 +6507,7 @@ def selftest(spec=None, listing=False):
             e, o = io.StringIO(), io.StringIO()
             with contextlib.redirect_stderr(e), contextlib.redirect_stdout(o):
                 try:
-                    out = record(got['dispatch_file'], stdin=(lambda: said) if said is not None else None, agent_id=agent_id, validate=validate, no_result=no_result)
+                    out = record(got['dispatch_file'], stdin=(lambda: said) if said is not None else None, agent_id=agent_id, validate=validate, no_result=no_result, usage=usage, duration_ms=duration_ms)
                 except Refuse as r:
                     print('\n'.join(r.lines), file=sys.stderr)
                     out = r.rc

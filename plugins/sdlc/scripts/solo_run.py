@@ -374,9 +374,43 @@ def append(task_dir, rec):
         f.write(json.dumps(rec, separators=(',', ':')) + '\n')
 
 
+def agent_of(agent_id, transcript=None):
+    """The agent a record names: agent_id, else the id in a sub-agent transcript's file name, agent-<id>.jsonl."""
+    m = re.fullmatch(r'agent-(.+)\.jsonl', pathlib.Path(transcript).name) if transcript else None
+    return agent_id or (m.group(1) if m else None)
+
+
+def reprice(row, model, agent_id, usage, duration_ms=None, transcript=None, began=None):
+    """Raise a row already recorded to a later figure of the same agent (T-1296): a resumed agent keeps its id and its
+    transcript only grows. The row changes only when agent_id is the row's and usage holds more tokens at a higher cost,
+    so a repeat, a lower or missing figure, or another agent leaves it alone; duration_ms never drops.
+    Returns the new cost, or None with the row untouched."""
+    sys.path.insert(0, str(SCRIPTS))
+    import cost_estimate
+    if not agent_id or row.get('agent_id') != agent_id:
+        return None
+    est, basis, _ = cost_estimate.estimate(model, usage) if usage is not None else (None, None, None)
+    old = number(row.get('cost_usd'))
+    if est is None or (old is not None and (est <= old or cost_estimate.tokens(usage) <= (cost_estimate.tokens(row.get('usage')) or 0))):
+        return None
+    row.update(usage=usage, cost_usd=est, cost_estimated=True, cost_basis=basis)
+    row.pop('cost_reason', None)
+    row.pop('unpriced', None)
+    derived = duration_ms is None
+    if derived:
+        duration_ms = cost_estimate.derived_duration_ms(began, transcript)
+    if duration_ms is not None and duration_ms > (number(row.get('duration_ms')) or 0):
+        row['duration_ms'] = duration_ms
+        row.pop('duration_source', None)
+        if derived:
+            row['duration_source'] = 'derived'
+    return est
+
+
 def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_id=None, tool_uses=None, duration_ms=None, failed=None):
     """Price the solo row dispatch_json wrote (usage null) from the sub-agent transcript or the notice token count (T-0328).
-    Rewrites that row in place so budget.py does not count the run twice. Returns the priced cost, or None with the row untouched.
+    Rewrites that row in place so budget.py does not count the run twice. Returns the priced cost, or None with no new cost.
+    A row already priced is only raised, for the same agent (reprice, T-1296); another agent's record never changes a row.
     failed, a reason string, marks the row `status: failed` with exit_code 1 and that error (T-0978: record --no-result)."""
     sys.path.insert(0, str(SCRIPTS))
     import cost_estimate
@@ -385,6 +419,7 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
         usage = {'subagent_tokens': tokens}
     if usage is not None and tool_uses is not None:
         usage = {**usage, 'tool_uses': tool_uses}
+    agent_id = agent_of(agent_id, transcript)
     f = order.records_dir(task_dir) / 'runs.jsonl'
     if not f.is_file():
         unmark_live(task_dir, attempt)
@@ -396,7 +431,12 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
         except ValueError:
             rows.append(line)
             continue
-        if isinstance(r, dict) and r.get('role') == 'solo' and r.get('attempt_id', '').startswith(attempt) and r.get('usage') is None:
+        mine = isinstance(r, dict) and r.get('role') == 'solo' and r.get('attempt_id', '').startswith(attempt)
+        if mine and r.get('usage') is not None:  # T-1296: recorded before; the resumed agent's transcript may have grown
+            raised = reprice(r, r.get('model') or TIERS[tier_of(model_tier)][0], agent_id, usage, duration_ms, transcript, r.get('ts'))
+            if raised is not None:
+                cost, touched = raised, True
+        elif mine and (not agent_id or r.get('agent_id') in (None, agent_id)):
             if failed:  # T-0978: a solo closed with --no-result is a durable failed row, not exit_code 0
                 r.update(status='failed', exit_code=1, error=failed)
                 touched = True
@@ -1369,6 +1409,53 @@ def selftest():
         r1 = [json.loads(l) for l in (order.records_dir(d) / 'runs.jsonl').read_text().splitlines()][0]
         expect('complete: with nothing to price, agent_id and duration still land', r1.get('agent_id') == 'ag-8' and r1.get('duration_ms') == 77
                and r1['cost_usd'] is None)
+    with tempfile.TemporaryDirectory() as tmp:  # T-1296: a resumed solo is priced again, upward and for the same agent only
+        d = pathlib.Path(tmp)
+        (d / 'handoff.md').write_text('x\n')
+        rc, disp = dispatch_json(str(d), 'M', 'brief')
+        rf = order.records_dir(d) / 'runs.jsonl'
+        rows = lambda: [json.loads(l) for l in rf.read_text().splitlines()]
+
+        def turns(name, n):
+            tr = d / name
+            tr.write_text(''.join(json.dumps({'message': {'id': 'm%d' % i, 'usage': {'input_tokens': 10, 'output_tokens': 1000}}}) + '\n'
+                                  for i in range(n)))
+            return str(tr)
+        again = lambda tr, agent='ag-1', ms=None: complete(d, disp['attempt_id'], 'M', tr, agent_id=agent, duration_ms=ms)
+        first = again(turns('one.jsonl', 1), ms=100)
+        grown = again(turns('two.jsonl', 2), ms=300)
+        r = rows()
+        expect('T-1296 a grown transcript raises usage, cost_usd and duration_ms of the one row and returns the new cost',
+               bool(first and grown) and grown > first and len(r) == 1 and r[0]['cost_usd'] == grown
+               and r[0]['usage']['output_tokens'] == 2000 and r[0]['duration_ms'] == 300)
+        before = rf.read_bytes()
+        expect('T-1296 an unchanged transcript changes nothing', bool(grown) and again(str(d / 'two.jsonl'), ms=900) is None
+               and rf.read_bytes() == before and rows()[0]['cost_usd'] == grown)
+        expect('T-1296 a lower or missing figure never replaces a higher one', bool(grown) and again(str(d / 'one.jsonl'), ms=900) is None
+               and again(None) is None and rf.read_bytes() == before and rows()[0]['cost_usd'] == grown)
+        three = turns('three.jsonl', 3)
+        other = again(three, agent='ag-2')
+        nobody = again(three, agent=None)
+        kept = rf.read_bytes() == before
+        same = again(three, ms=200)
+        expect('T-1296 another agent id (or none) does not reprice the row; the same agent does, keeping the longer duration',
+               other is None and nobody is None and kept and bool(same) and same > grown and rows()[0]['duration_ms'] == 300
+               and rows()[0]['agent_id'] == 'ag-1')
+        cheaper = dict(rows()[0], cost_usd=rows()[0]['cost_usd'] / 2)  # as after a price table change
+        rf.write_text(json.dumps(cheaper) + '\n')
+        before = rf.read_bytes()
+        expect('T-1296 the same tokens at a new price change nothing', again(three) is None and rf.read_bytes() == before)
+        rf.unlink()
+        rc, disp = dispatch_json(str(d), 'M', 'brief')
+        again(None, agent='ag-1', ms=50)
+        expect('T-1296 another agent does not price a row that has an agent and no cost yet',
+               again(turns('one.jsonl', 1), agent='ag-2') is None and rows()[0]['cost_usd'] is None and rows()[0]['agent_id'] == 'ag-1')
+        rf.unlink()
+        rc, disp = dispatch_json(str(d), 'M', 'brief')
+        first = again(turns('agent-ag-7.jsonl', 1), agent=None)
+        grown = again(turns('agent-ag-7.jsonl', 2), agent=None)
+        expect('T-1296 with no --agent-id the transcript file name agent-<id>.jsonl names the agent',
+               bool(first and grown) and grown > first and len(rows()) == 1 and rows()[0]['agent_id'] == 'ag-7')
     with tempfile.TemporaryDirectory() as tmp:  # T-0510: the inner-loop profile refuses a full-suite criterion
         tmp = pathlib.Path(tmp)
         cfg = 'profile: inner-loop\nlocal_gate: python3 check.py\nfull_gate: python3 suite.py\n'
@@ -1511,7 +1598,7 @@ def main():
         a.tier = tier_of(a.tier)
     if a.cmd == 'complete':
         cost = complete(a.task_dir, a.attempt, a.tier, a.transcript, a.tokens)
-        print('solo_run.py: no row priced (no usage, or no unpriced solo row for that attempt)' if cost is None else 'priced $%.4f' % cost)
+        print('solo_run.py: no row priced (no usage, no solo row for that attempt, or no higher cost for its agent)' if cost is None else 'priced $%.4f' % cost)
         return 0 if cost is not None else 2
     brief = a.brief
     if a.brief_file:
