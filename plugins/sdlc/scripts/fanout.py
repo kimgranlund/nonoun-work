@@ -5242,7 +5242,11 @@ def selftest(spec=None, listing=False):
             expect(f'case 19 empty gate (T-1195): {e}', False)
         for rc, text, gate, want in ((0, 'Ran 0 tests in 0.000s\nOK', 'x', True), (5, '', 'python -m pytest', True),
                                      (0, '=== no tests ran in 0.01s ===', 'x', True), (0, 'Ran 3 tests in 0.1s\nOK', 'x', False),
-                                     (1, 'Ran 0 tests', 'x', False), (0, '', 'true', False)):
+                                     (1, 'Ran 0 tests in 0.000s', 'x', False), (0, '', 'true', False),
+                                     # T-1295: a line that quotes the phrase is not the runner's; a tagged, coloured one is
+                                     (0, '[r1] red without the rule: "... no tests ran in 0.01s ..."', 'x', False),
+                                     (0, '[r1]   \x1b[33m=== \x1b[33mno tests ran\x1b[0m\x1b[33m in 0.01s ===\r\n', 'x', True),
+                                     (0, '[r1] collected 0 items\r\n', 'x', True)):
             got = gate_vacuous(rc, text, gate)
             expect(f'case 19 gate_vacuous({rc}, {text[:20]!r}, {gate!r}) is {want}, got {got}', got == want)
 
