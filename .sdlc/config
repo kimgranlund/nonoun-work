@@ -8,3 +8,5 @@ max_writers: 4
 shared_paths: changelog.d/** plugins/*/changelog.d/** plugins/*/AGENTS.md docs/references/sdlc-internals.md plugins/sdlc/references/worktrees.md
 lane_generated: docs/work/ROADMAP.md
 land_gate: bash plugins/sdlc/scripts/check.sh --fast && bash scripts/check-design.sh --changed main
+gate_files: plugins/sdlc/scripts/check.sh plugins/sdlc/scripts/check_pool.py plugins/sdlc/scripts/check.py plugins/sdlc/scripts/hook-selftest.sh plugins/sdlc/scripts/codex-selftest.py plugins/sdlc/scripts/lifecycle-selftest.py plugins/sdlc/scripts/release-fixture-selftest.py
+gate_files: scripts/check-design.sh scripts/test-design-browser.sh scripts/check-packaging.py scripts/check_skill_independence.py
