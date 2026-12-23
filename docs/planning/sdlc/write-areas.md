@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287), rule 7 (T-1288) and the approval of a loosened check (T-1297). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287), rule 7 (T-1288), the approval of a loosened check (T-1297) and main's own gate for a lane that changes the gate (T-1298). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 
@@ -87,6 +87,8 @@ There is no list of protected paths: check files change in about 70% of tickets,
 - Not counted, so the verifier's to report: a helper with a name of its own (`_run_gate(...)` in `prompt_lint.py`), `assertEqual` and its kin beyond the test function they stand in, a bare `if ...: failed.append(...)`, and a table filled by `append`, read from a file or another module, given to `parametrize`, cut by a slice, or filled by `update`. A check taken out from inside a table row or a test function that still counts as a case, such as its only `assert` when it still calls something else, can show no sign; the verifier reports it.
 - `sweep` in T-1286 and the narrower test in T-1290 show no sign. That is why the verifier's section carries the rule and the signs only back it up.
 - A lane without a ticket (`finish --no-ticket`) has no verifier report and no Outcome, so none of this applies to it.
+
+A lane that changes the land gate itself is also judged by the gate main has (T-1298, `gate_files:`), because the normal gate runs the lane's own version. `finish` runs `land_gate:` once more, before the normal run, on the merged code with those files as main has them. Red stops the landing until the lane is fixed or a person approves it. This works for scripts that judge other files. It cannot protect a selftest that lives inside the script it tests, such as `lanes.py selftest`: with main's copy put back, main's script tests itself. For those the two sources above are the guard. How to use it: [worktrees.md](../../../plugins/sdlc/references/worktrees.md#write-areas).
 
 ## Tickets
 

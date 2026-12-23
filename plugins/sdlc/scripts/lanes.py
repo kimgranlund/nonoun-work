@@ -291,6 +291,14 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               of it below the top one) stops it: `scope: stopped: host-loaded root files ...` naming each (T-0938).
               The marker guard (below) covers a ticketed lane too (T-1186): a conflict marker in the staged change stops
               here, `commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`.
+  gate files  (T-1298, main_checks) only with gate_files: when the lane changes, deletes or renames a file it matches, land_gate: first runs on
+              the merged code with each such file as into has it; a file only the lane has stays. It runs in a detached tree of its own,
+              <lanes root>/finish-checks/<lane>/tree, removed after green and red, and by the next finish when this one was killed. Red stops
+              before anything merges: `gate files: stopped: main's own checks refused the change to <files>; ...`, its log beside that
+              tree. It reads and writes no receipt, and step 4 runs the normal gate after a green one all the same. --approved "<who: why>" lands
+              a refused lane on the normal gate alone, kept as in step 2; when the approval already covers loosened checks, only a refusal an
+              earlier finish printed for the same lane content. A rerun skips this once finish/<lane> holds the lane and into.
+              finish --no-ticket runs it too, on its scratch merge, with no --approved.
   4. land     fanout.py land <branch> --ticket <id> --integration finish/<lane> --lanes-dir <lanes root>/finish/<lane>
               --base <into> --rewrite-refs (--lane solo for a solo lane, --gate <land_gate:> when .sdlc/config sets it,
               default none): the merge with its conflict rules, the record carry, the gate and the ticket close stay
@@ -443,6 +451,8 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
   land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none. With write_areas: on it is required,
                             and `none` lands without testing the merged code (T-1288)
+  gate_files: <glob>...     the files land_gate: runs through (git :(top,glob) pathspecs, a folder with all below it; repeat or list several):
+                            a lane that changes one is also judged with main's version (Finish, gate files; T-1298); default none
   gate_receipts: off        the land gate always runs; default on: a green receipt of the same command on the merged tree
                             stands in for it (gate_receipt.py, T-1269)
   factory: <name>         the mailbox receiver ready sends to; default factory (T-0590)
@@ -487,7 +497,7 @@ NAMESPACES = ('lane/', 'wave/', 'release/') + tuple(a + '/' for a in AGENTS)
 CONFIG_KEYS = ('lanes_root', 'lane_into', 'lane_setup', 'lane_ports', 'lane_stale_days', 'lane_min_age_hours',
                'lane_keep', 'lane_names', 'lane_sweep', 'land_gate', 'factory', 'lane_landing', 'lane_generated',
                'lane_regenerate', 'lane_after_land', 'lane_disposable', 'standalone_prefix', 'write_areas', 'max_writers',
-               'shared_paths')
+               'shared_paths', 'gate_files')
 WHOLE = '**'  # T-1286: the own claim of a lane that may write anything
 WRITERS = tuple(k for k in KINDS if k != 'integration') + ('host',)  # T-1286: the kinds max_writers: counts
 MARKER_RE = re.compile(r'^\+\+?(<<<<<<<|>>>>>>>)( |$)')  # T-0872: agents/planner.md's conflict-marker pattern over a diff
@@ -580,7 +590,7 @@ def flock(path):
 def config(toplevel):
     """The lane keys of <toplevel>/.sdlc/config with their defaults (see the docstring)."""
     top = Path(toplevel)
-    vals, keep, setups, gen, after, disp, shared = {}, [], [], [], [], [], []
+    vals, keep, setups, gen, after, disp, shared, own = {}, [], [], [], [], [], [], []
     path = top / '.sdlc' / 'config'
     lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
     for line in lines:
@@ -596,6 +606,8 @@ def config(toplevel):
             disp += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'shared_paths':  # T-1286: globs on every line, as lane_keep
             shared += [x for x in re.split(r'[\s,]+', v) if x]
+        elif k == 'gate_files':  # T-1298: globs on every line, as shared_paths
+            own += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'lane_setup':  # T-0692: every line counts, in order
             if v:
                 setups.append(v)
@@ -627,7 +639,7 @@ def config(toplevel):
                 lane_regenerate=vals.get('lane_regenerate') or None, lane_after_land=after, lane_disposable=disp,
                 standalone_prefix=vals.get('standalone_prefix') or None, write_areas=vals.get('write_areas') == 'on',
                 max_writers=int(vals['max_writers']) if re.fullmatch(r'0*[1-9]\d*', vals.get('max_writers', '')) else 4,
-                shared_paths=[g for g in map(claim_path, shared) if g])
+                shared_paths=[g for g in map(claim_path, shared) if g], gate_files=own)
 
 
 def worktrees(cwd):
@@ -2279,7 +2291,17 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     integ = f'finish/{name}'
     ldir = ctx.root / 'finish' / name
     gate = land_gate(ctx)
-    if git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{into}').returncode == 0:
+    held = [git(top, 'merge-base', '--is-ancestor', x, y).returncode == 0 for x, y in (
+        (tip, f'refs/heads/{into}'), (tip, f'refs/heads/{integ}'), (f'refs/heads/{into}', f'refs/heads/{integ}'))]
+    if not held[0] and not (held[1] and held[2]):  # CHECKS-AGAIN: finish/<lane> with both was made after these checks
+        why = main_checks(ctx, d, out(top, 'rev-parse', f'refs/heads/{into}'), tip, say, rfolder, approved)
+        if why:
+            return stop('gate files', why)
+        if porcelain(tree):  # CHECKS-IN-PLACE: records kept in the ticket folder are tracked, so the approval lands with the lane
+            if git(tree, 'add', '-A', '--', trel / slug).returncode or git(tree, 'commit', '-q', '-m', f'{tid}: approval').returncode:
+                return stop('gate files', 'cannot commit the approval')
+            tip = out(tree, 'rev-parse', 'HEAD')
+    if held[0]:
         say(f'land: skipped ({b} is in {into})')
     elif has_ref(top, f'refs/heads/{integ}') and git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{integ}').returncode == 0:
         say(f'land: skipped ({b} is in {integ})')
@@ -2321,6 +2343,7 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
             return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # SETTLE-RED
         if ldir.is_dir() and not any(under(w['path'], ldir) for w in worktrees(top)):
             shutil.rmtree(str(ldir), ignore_errors=True)
+        shutil.rmtree(str(ctx.root / 'finish-checks' / name), ignore_errors=True)  # CHECKS-LOG: of an approved refusal
         say(f'settle: {into} at {out(top, "rev-parse", "--short=7", "HEAD")}')
     else:
         say(f'settle: skipped (no {integ})')
@@ -2396,6 +2419,86 @@ def land_gate(ctx):
     """The land_gate: command or None. With write_areas: on `none` is no command but the choice to land untested (T-1288)."""
     gate = ctx.cfg['land_gate']
     return None if ctx.cfg['write_areas'] and (gate or '').lower() == 'none' else gate  # LAND-NONE
+
+
+GATE_FILES = 'gate files: '  # T-1298: how the approval line of main_checks starts, beside those of loosened_stop
+
+
+def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
+    """T-1298: why finish may not land lane d, or None. When the lane changes, deletes or renames a gate_files: file, land_gate: runs on the
+    merged code with each such file as into has it, in a tree of its own that is always removed. start is into's commit, which ref (the
+    lane's) is merged into here as a land does; or with ref None the merge itself. No receipt is read or written: the normal gate still runs.
+    A red run stops until approved ("<who: why>"), which goes into the skips.md of the ticket's records dir (folder). An approval that
+    already covers loosened checks does not cover a refusal nobody was shown, so that one stops once more."""
+    gate, globs = land_gate(ctx), ctx.cfg['gate_files']
+    if not (gate and globs):
+        return None
+    import fanout  # same scripts/ dir; local because fanout imports lanes
+    top, into, home = ctx.top, d['into'], ctx.root / 'finish-checks' / d['lane']
+    tree, log, shown = home / 'tree', home / 'gate.log', home / 'refused'  # shown: the lane content whose refusal was printed
+    skips, others = None, []
+    if folder:
+        skips, mark = Path(order.records_dir(folder, create=True)) / 'skips.md', f'{loosened.APPROVED}{approved}: '
+        others = [x[len(mark):] for x in loosened.kept(skips) if x.startswith(mark) and not x.startswith(mark + GATE_FILES)]
+        loosened.keep(skips, approved, others)  # CHECKS-STALE
+
+    def drop():
+        git(top, 'worktree', 'remove', '--force', '--force', str(tree))  # twice: one stopped while git made it is locked
+        shutil.rmtree(str(tree), ignore_errors=True)
+
+    drop()  # CHECKS-LEFT
+    home.mkdir(parents=True, exist_ok=True)
+    try:
+        r = git(top, 'worktree', 'add', '-q', '--detach', str(tree), start)
+        if r.returncode:
+            return f'cannot make {tree}: {err(r)}'
+        if ref:
+            m = fanout.merge_generated(tree, ref, tree / '.sdlc', union=tickets.merge_union_globs(tree / '.sdlc'))  # CHECKS-UNION
+            if m not in (None, 'up to date'):  # CHECKS-CONFLICT
+                return f'merging {d["branch"]} into {into}: {m[0]}: {m[1]}'
+            r = git(tree, 'commit', '-q', '--no-verify', '-m', f'Merge {d["branch"]}') if m is None else r
+            if r.returncode:
+                return f'merging {d["branch"]} into {into}: {err(r)}'
+        base = start if ref else out(tree, 'rev-parse', 'HEAD^1')
+        r = git(tree, 'diff', '-z', '--name-only', '--no-renames', '--diff-filter=a', base, 'HEAD', '--', *(':(top,glob)' + g for g in globs))
+        if r.returncode:
+            return f'cannot compare the gate_files: of {into} with the merged code: {err(r)}'
+        files = [x for x in r.stdout.split('\0') if x]
+        if not files:  # CHECKS-NONE
+            shutil.rmtree(str(home), ignore_errors=True)
+            return None
+        names, state = ', '.join(files), out(top, 'rev-parse', f'{ref or start}^{{tree}}')
+        seen = shown.is_file() and shown.read_text(encoding='utf-8') == state  # CHECKS-STATE
+        if not (approved and seen):  # CHECKS-SEEN
+            r = git(tree, '--literal-pathspecs', 'checkout', base, '--', *files)  # CHECKS-MAIN
+            r = r if r.returncode else git(tree, 'commit', '-q', '--no-verify', '--allow-empty', '--amend', '--no-edit')
+            if r.returncode:
+                return f'cannot put {names} back as {into} has them: {err(r)}'
+            say(f'gate files: the lane changes {names}; first the land gate with them as {into} has them')
+            rc = fanout.run_logged(fanout.gate_argv({'gate_lock': not fanout.gate_slots_off()}, argparse.Namespace(name=d['lane']),
+                                                    argparse.Namespace(id='gate_files'), gate), str(tree), fanout.ENV, log, 'gate-files')
+            text = fanout.log_tail(log)
+            waited = fanout.gate_timeout(rc, text)
+            if waited:  # CHECKS-WAITED
+                return f'the land gate waited {waited} s for a slot and did not run'
+            empty, rc = fanout.gate_decision(rc, text, gate)  # CHECKS-EMPTY
+            if not rc:
+                shutil.rmtree(str(home), ignore_errors=True)
+                say(f"gate files: {into}'s own checks pass")
+                return None
+            say(f"gate files: {into}'s own checks refused the change: {gate} " + ('ran no tests' if empty else f'rc={rc}')
+                + f' with {names} as {into} has {"it" if len(files) == 1 else "them"} (log {log}): {fanout.gate_fail_line(text).removeprefix("[gate-files] ")}')
+            if not approved or others:  # CHECKS-STOP
+                shown.write_text(state, encoding='utf-8')
+                return (f"{into}'s own checks refused the change to {names}; {into} did not move. Fix the lane, or "
+                        + ('when they cannot judge it (a script they run was renamed), show a person the line above and add --approved "<who: why>" '
+                           'to this finish' if folder else 'land it with a ticket, where a person can approve it')
+                        + (f' again: the approval by {approved} was for the loosened checks' if others else ''))
+        loosened.keep(skips, approved, [*others, f"{GATE_FILES}{names}: {into}'s own checks refused the change"])  # CHECKS-KEEP
+        say(f'gate files: approved by {approved}; the normal land gate decides')
+        return None
+    finally:
+        drop()  # CHECKS-DROP
 
 
 def gate_stop(ctx, d, say):
@@ -2578,6 +2681,10 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
             if why:
                 drop()
                 return stop('land', f'merging {b} into {into} failed: {why}')
+        why = main_checks(ctx, d, out(scratch, 'rev-parse', 'HEAD'), None, say)  # CHECKS-NT
+        if why:
+            drop()
+            return stop('gate files', f'{why}; nothing merged')
         got = gate_receipt.reuse(scratch, [gate]) if gate else None
         if got:  # REUSE-FINISH
             note = gate_receipt.flaky_note(got)
@@ -4729,7 +4836,7 @@ def main(argv=None):
     p.add_argument('--no-ticket', action='store_true', help='land a lane with no ticket behind the land gate, no verdict and no close (T-0821)')
     p.add_argument('--allow-root', action='store_true', help='with --no-ticket, land new or changed host-loaded root files (.mcp.json, .claude/**, AGENTS.md ...) on purpose (T-0942)')
     p.add_argument('--force', action='store_true', help='close the lane although an ignored file or a process in it would stop it (T-1262)')
-    p.add_argument('--approved', metavar='"WHO: WHY"', help='with write_areas: on, land the loosened checks finish listed: who approved them, and why (T-1297)')
+    p.add_argument('--approved', metavar='"WHO: WHY"', help='land the loosened checks finish listed with write_areas: on (T-1297), or a change main\'s own checks refused with gate_files: (T-1298): who approved it, and why')
     p = sub.add_parser('ready')
     p.add_argument('target', nargs='?')
     p.add_argument('--ticket')
@@ -8737,6 +8844,195 @@ def case_loosened_gate(script, base):
     return []
 
 
+OWN_GATE = 'echo {} $(ls gate*) >> {}\n[ ! -f kill.txt ] || kill -9 $PPID\n# b\n# c\ngrep -q good code.txt\n'
+
+
+def own_fixture(script, base, label, lane, *config, write_areas=False, main=()):
+    """T-1298: finish_fixture whose land gate `bash gate.sh` wants the word good in code.txt and writes who ran and which gate files it saw
+    to runs; the lane gets the files in lane (None: deleted). config stands in for `gate_files: gate*.sh`, main adds files to main.
+    (t, lane, tree, branch, its throwaway tree, runs(): the lines written so far)."""
+    beside(script)
+    note = base / f'{label}-{Path(script).parent.name}.runs'
+    more = {'gate.sh': OWN_GATE.format('main', shlex.quote(str(note))), 'gate-old.sh': 'x\n', 'code.txt': 'good\n', **dict(main)}
+    t, leaf, tree, b = finish_fixture(script, base, label, verdict=None if write_areas else 'pass', gate='bash gate.sh', more=more,
+                                      config=(config or ('gate_files: gate*.sh',)) + (('write_areas: on',) if write_areas else ()))
+    for f in [f for f, x in lane.items() if x is None]:
+        (tree / f).unlink()
+    t.commit('change the gate', {f: x.replace('RUNS', shlex.quote(str(note))) for f, x in lane.items() if x is not None}, cwd=tree)
+    return t, leaf, tree, b, t.tree(leaf).parent / 'finish-checks' / leaf / 'tree', lambda: note.read_text().splitlines() if note.is_file() else []
+
+
+GUTTED = {'gate.sh': 'echo lane >> RUNS\n', 'code.txt': 'bad\n'}
+REFUSED = "gate files: stopped: main's own checks refused the change to gate.sh; main did not move"
+
+
+def case_checks_refuse(script, base, labels=('killed', 'lost')):
+    """T-1298: a lane that guts the gate script and breaks the code is refused, main unmoved and nothing merged; also after a finish killed in
+    the middle of that run, whose tree may be locked or lost. Without the gate_files: line the same lane lands. labels: the killed finishes to try, for a mutant; with fewer the last part is left out."""
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-refuse', GUTTED)
+    main, log = t.g('rev-parse', 'main'), own.parent / 'gate.log'
+
+    def refused(label):
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        left = own.exists() or str(own) in t.g('worktree', 'list', '--porcelain')
+        if rc != 1 or REFUSED not in o or f'(log {log})' not in o or 'land:' in o or t.g('rev-parse', 'main') != main or finish_state(t, b, leaf)[1:] != (True, True, False) \
+                or left or not log.is_file() or set(runs()) != {'main gate-old.sh gate.sh'}:
+            return [f'checks refuse {label}: want a stop that names gate.sh, main unmoved and no tree left, got {rc}, {runs()}, left {left}: {o}']
+        return []
+    fails = refused('red')
+    if fails:
+        return fails
+    for label in labels:
+        t.commit(f'{label}: a gate that kills finish', {'kill.txt': 'x\n'})
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if rc >= 0 or not own.is_dir():
+            return [f'checks refuse {label}: the fixture must leave the tree of a killed finish, got {rc}: {o}']
+        if label == 'lost':
+            t.g('worktree', 'lock', str(own))
+            shutil.rmtree(str(own))
+        t.g('reset', '-q', '--hard', main)
+        fails += refused(label)
+    if fails or len(labels) < 2:
+        return fails
+    t.commit('no gate_files', {'.sdlc/config': 'land_gate: bash gate.sh\n'})
+    n = len(runs())
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or 'gate files:' in o or t.g('show', 'main:code.txt') != 'bad' or set(runs()[n:]) != {'lane'}:
+        return [f'checks off: want the lane landed by its own gate without the setting, got {rc}, {runs()}: {o}']
+    return []
+
+
+def case_checks_pass(script, base):
+    """T-1298: a lane that tightens the gate script lands after main's own checks and then its own. Main's run has the changed and the deleted
+    file as main has them now, not as the lane left it, and the file only the lane has; none of that reaches main. A rerun
+    after a stop at settle does not run them again."""
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-pass', {
+        'gate.sh': OWN_GATE.format('main', 'RUNS') + 'echo lane >> RUNS\ngrep -q better code.txt\n', 'gate-new.sh': 'x\n', 'gate-old.sh': None, 'code.txt': 'good, better\n',
+        'list.txt': 'a\nlane\n'}, 'gate_files: gate*.sh', 'merge_union: list.txt', main={'list.txt': 'a\n'})
+    t.commit('main moved', {'gate.sh': t.g('show', 'main:gate.sh').replace('echo main', 'echo newer') + '\n', 'list.txt': 'a\nmain\n'})
+    t.write({'gate-new.sh': 'in the way\n'})  # the settle stops on it
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    (t.top / 'gate-new.sh').unlink()
+    if rc != 1 or 'settle: stopped: ' not in o or "main's own checks pass" not in o:
+        return [f"checks pass: want main's checks green and a stop at settle, got {rc}: {o}"]
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    want = ['newer gate-new.sh gate-old.sh gate.sh', 'newer gate-new.sh gate.sh', 'lane']
+    if rc or 'gate files:' in o or runs()[:3] != want or sum('gate-old.sh' in x for x in runs()) != 1 or finish_state(t, b, leaf) != ('done', False, False, False) or own.parent.exists() \
+            or t.ok('cat-file', '-e', 'main:gate-old.sh') or not t.ok('cat-file', '-e', 'main:gate-new.sh') or 'better' not in t.g('show', 'main:gate.sh') or t.g('status', '--porcelain'):
+        return [f'checks pass: want the lane landed after the runs {want}, got {rc}, {runs()}: {o}']
+    return []
+
+
+def case_checks_none(script, base):
+    """T-1298: a lane that changes no gate file, or only adds one, has no extra run, also when main changed one since."""
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-none', {'gate-new.sh': 'x\n', 'code.txt': 'good too\n'})
+    t.commit('main moved', {'gate.sh': t.g('show', 'main:gate.sh').replace('echo main', 'echo newer') + '\n'})
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or 'gate files:' in o or own.parent.exists() or finish_state(t, b, leaf)[0] != 'done':
+        return [f'checks none: want the lane landed with no extra run, got {rc}: {o}']
+    return []
+
+
+def case_checks_both(script, base):
+    """T-1298: a tightened gate that fails still stops the lane after main's own checks passed; a lane that conflicts with main stops first."""
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-both', {'gate.sh': OWN_GATE.format('lane', 'RUNS') + 'grep -q better code.txt\n'})
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc != 1 or "main's own checks pass" not in o or 'land: stopped: ' not in o or [x.split()[0] for x in runs()] != ['main', 'lane']:
+        return [f"checks both: want main's checks green and then a stop at the lane's own, got {rc}, {runs()}: {o}"]
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-conflict', {'gate.sh': 'exit 0\n'})
+    t.commit('main moved', {'gate.sh': 'exit 1\n'})
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc != 1 or f'gate files: stopped: merging {b} into main: conflict: gate.sh' not in o or own.exists():
+        return [f'checks conflict: want a stop that names the conflict, got {rc}: {o}']
+    return []
+
+
+KEPT_LINE = f"- Deviation: {loosened.APPROVED}me: renamed: gate files: gate.sh: main's own checks refused the change"
+RUNS_PART = {'gate.sh': 'bash part.sh\n', 'part.sh': 'grep -q good code.txt\n'}
+RENAMED = {'gate.sh': 'bash piece.sh\n', 'part.sh': None, 'piece.sh': 'grep -q good code.txt\n'}
+
+
+def case_checks_approved(script, base):
+    """T-1298: a lane that renames a script the gate runs is refused, and lands with --approved, which the Outcome keeps."""
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-approved', RENAMED, main=RUNS_PART)
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    rc2, o2 = t.lanes('finish', leaf, '--approved', 'me: renamed', env=FIN_ENV)
+    got = [x for x in outcome_of(t).splitlines() if loosened.APPROVED in x]
+    if rc != 1 or REFUSED not in o or 'add --approved "<who: why>"' not in o or rc2 or finish_state(t, b, leaf) != ('done', False, False, False) \
+            or got != [KEPT_LINE] or own.parent.exists():
+        return [f'checks approved: want a stop, then the lane landed and {KEPT_LINE!r} kept, got {rc}: {o} then {rc2}, {got}: {o2}']
+    return []
+
+
+def case_checks_direct(script, base):
+    """T-1298: an approval given at once lands the lane; one an earlier finish kept and this one did not need is dropped."""
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-direct', RENAMED, main=RUNS_PART)
+    rc, o = t.lanes('finish', leaf, '--approved', 'me: renamed', env=FIN_ENV)
+    if rc or KEPT_LINE not in outcome_of(t):
+        return [f'checks direct: want an approval given at once to land the lane, got {rc}: {o}']
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-in-place', RENAMED, main=RUNS_PART)
+    d = tree / '.sdlc' / '0001-fin'
+    os.replace(order.records_dir(d) / 'verifier-L2.md', d / 'verifier-L2.md')  # an older ticket: its records are in its folder
+    order.records_dir(d.parent / 'runtime' / 'tasks' / d.name).rmdir()
+    (d / 'skips.md').write_text('')
+    rc, o = t.lanes('finish', leaf, '--approved', 'me: renamed', env=FIN_ENV)
+    if rc or KEPT_LINE not in outcome_of(t) or finish_state(t, b, leaf) != ('done', False, False, False):
+        return [f'checks in place: want the lane landed and the approval kept, got {rc}: {o}']
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-stale', {'gate.sh': 'bash part.sh\n# more\n'}, main=RUNS_PART)
+    skips = order.records_dir(tree / '.sdlc' / '0001-fin') / 'skips.md'
+    skips.write_text(f'{loosened.APPROVED}me: renamed: gate files: gate.sh: old\n')
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or loosened.APPROVED in outcome_of(t):
+        return [f'checks stale: want the lane landed without the old approval, got {rc}: {o}']
+    return []
+
+
+def case_checks_loose(script, base):
+    """T-1298: with write_areas: on an approval for a loosened check does not lift a refusal nobody was shown for this content of the lane: the
+    finish stops once more, then lands with both approvals kept."""
+    two = 'def test_a():\n    pass\n\n\ndef test_b():\n    pass\n'
+    t, leaf, tree, b, own, runs = own_fixture(script, base, 'checks-loose', dict(RENAMED, **{'test_a.py': 'def test_a():\n    pass\n'}), write_areas=True,
+                                              main=dict(RUNS_PART, **{'test_a.py': two}))
+    judged, got = judge(t, script, tree, b), []
+    for text in ('one\n', 'two\n', 'two\n'):  # a lane changed after the refusal is asked about again
+        if not tree.is_dir():
+            break
+        t.write({'fin.txt': text}, cwd=tree)
+        judged('verifier-L2')
+        got.append(t.lanes('finish', leaf, '--approved', 'me: renamed', env=FIN_ENV))
+    lines = [x for x in outcome_of(t).splitlines() if loosened.APPROVED in x]
+    if [rc for rc, _ in got] != [1, 1, 0] or any(REFUSED not in o or 'was for the loosened checks' not in o for _, o in got[:2]) or len(lines) != 2 or lines[1] != KEPT_LINE:
+        return [f'checks loose: want a stop at gate files for each content of the lane, then the lane landed with both approvals kept, got {lines}, {got}']
+    return []
+
+
+def case_checks_no_ticket(script, base, only=None):
+    """T-1298: finish --no-ticket asks main's own checks too. A green receipt of the lane's gate on the merged tree does not stand in for them, nor a
+    green run of them for the lane's gate. A run of main's checks that tests nothing is no pass."""
+    beside(script)
+    fails = []
+    for label, was, now, code, want in (
+            ('gutted', 'grep -q good code.txt\n', 'echo fine\n', 'bad\n', "gate files: stopped: main's own checks refused the change to gate.sh"),
+            ('own gate', 'grep -q good code.txt\n', 'exit 3\n', 'good\n', 'land: stopped: land gate red (exit 3)'),
+            ('empty', 'echo Ran 0 tests in 0.1s\n', 'echo fine\n', 'bad\n', 'ran no tests with gate.sh as main has it'),
+            ('waited', 'echo gate_lock: timeout after 5s\nexit 3\n', 'echo fine\n', 'good\n', 'gate files: stopped: the land gate waited 5 s for a slot and did not run')):
+        if only not in (None, label):
+            continue
+        t = Fixture(base, script, 'checks-nt-' + label.replace(' ', '-'))
+        t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n', '.sdlc/config': 'land_gate: bash gate.sh\ngate_files: gate.sh\n',
+                                 'gate.sh': was, 'code.txt': 'good\n'})
+        leaf, tree, _ = t.open('live', None, '--kind', 'integration')
+        t.work(tree, {'gate.sh': now, 'code.txt': code, 'more.txt': 'x\n'})
+        for at in (tree, t.top):  # the merged tree with the lane's gate; main's own tree
+            subprocess.run([sys.executable, str(HERE / 'gate_lock.py'), 'run', '--slots', '0', '--receipt', str(t.dir / 'copy.json'), '--', 'bash', '-c', 'bash gate.sh'],
+                           cwd=str(at), capture_output=True, text=True, timeout=60)
+        main = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        if rc != 1 or want not in o or t.g('rev-parse', 'main') != main or 'finish-checks' in t.g('worktree', 'list', '--porcelain'):
+            fails.append(f'checks no-ticket {label}: want a stop with {want!r}, got {rc}: {o}')
+    return fails
+
+
 def case_land_red(script, base, moved=(False, True), edit=True):
     """T-1288: of two lanes that pass alone and fail together the second does not land: main and the lane's work stay, and the stop says how to go
     on; the fixed lane then lands. moved: the first lane lands before the second starts (False), or after its merge passed (True); edit: with a
@@ -9122,6 +9418,49 @@ LOOSE_MUTANTS = (  # T-1297
      'without it an approval names nobody (T-1297)'),
     ('LOOSE-TICKET', 'if a.no_ticket:' + '  # LOOSE-TICKET', 'if False:  # LOOSE-TICKET', case_loosened, 'loosened approved without a ticket',
      'without it an approval is taken and kept nowhere (T-1297)'),
+)
+
+
+CHECKS_MUTANTS = (  # T-1298
+    ('CHECKS-FIRST', "if not held[0] and not (held[1] and held[2]):" + '  # CHECKS-AGAIN', 'if False:  # CHECKS-AGAIN', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red',
+     'without the first run a gutted gate script lands (T-1298)'),
+    ('CHECKS-AGAIN', "if not held[0] and not (held[1] and held[2]):" + '  # CHECKS-AGAIN', 'if not held[0]:  # CHECKS-AGAIN', case_checks_pass, 'checks pass',
+     'without it a rerun after the land pays for the first run again (T-1298)'),
+    ('CHECKS-UNION', ", union=tickets.merge_union_globs(tree / '.sdlc'))" + '  # CHECKS-UNION', ')  # CHECKS-UNION', case_checks_pass, 'checks pass',
+     'without it a merge the land can make stops here (T-1298)'),
+    ('CHECKS-CONFLICT', "if m not in (None, 'up to date'):" + '  # CHECKS-CONFLICT', 'if False:  # CHECKS-CONFLICT', case_checks_both, 'checks conflict',
+     'without it a half merge is judged (T-1298)'),
+    ('CHECKS-WAITED', 'if waited:' + '  # CHECKS-WAITED', 'if False:  # CHECKS-WAITED', lambda s, b: case_checks_no_ticket(s, b, 'waited'), 'checks no-ticket waited',
+     'without it a run that never started counts as a refusal (T-1298)'),
+    ('CHECKS-STATE', "seen = shown.is_file() and shown.read_text(encoding='utf-8') == state" + '  # CHECKS-STATE', 'seen = shown.is_file()  # CHECKS-STATE', case_checks_loose, 'checks loose',
+     'without it an approval covers a later change of the lane (T-1298)'),
+    ('CHECKS-IN-PLACE', 'if porcelain(tree):' + '  # CHECKS-IN-PLACE', 'if False:  # CHECKS-IN-PLACE', case_checks_direct, 'checks in place',
+     'without it a ticket with its records in its folder loses the approval (T-1298)'),
+    ('CHECKS-LOG', "shutil.rmtree(str(ctx.root / 'finish-checks' / name), ignore_errors=True)" + '  # CHECKS-LOG', 'pass  # CHECKS-LOG', case_checks_approved, 'checks approved',
+     'without it the log of an approved refusal stays for good (T-1298)'),
+    ('CHECKS-LEFT', 'drop()' + '  # CHECKS-LEFT', 'pass  # CHECKS-LEFT', lambda s, b: case_checks_refuse(s, b, ('killed',)), 'checks refuse killed', 'without it a finish killed in that run blocks every later one (T-1298)'),
+    ('CHECKS-LOCKED', "git(top, 'worktree', 'remove', '--force', '--force'," + ' str(tree))', "git(top, 'worktree', 'remove', '--force', str(tree))", lambda s, b: case_checks_refuse(s, b, ('lost',)), 'checks refuse lost',
+     'without it a finish killed while git makes the tree blocks every later one (T-1298)'),
+    ('CHECKS-DROP', 'drop()' + '  # CHECKS-DROP', 'pass  # CHECKS-DROP', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red', 'without it the throwaway tree stays (T-1298)'),
+    ('CHECKS-MAIN', "r = git(tree, '--literal-pathspecs', 'checkout', base, '--', *files)" + '  # CHECKS-MAIN', '# CHECKS-MAIN', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red',
+     "without main's files the lane's own gate judges twice (T-1298)"),
+    ('CHECKS-DELETED', "'--diff-filter=a'" + ', base', "'--diff-filter=ad', base", case_checks_pass, 'checks pass', 'without it a deleted gate file stays gone (T-1298)'),
+    ('CHECKS-ADDED', "'--diff-filter=a'" + ', base', "'--diff-filter=d', base", case_checks_pass, 'checks pass', 'without it a file only the lane has counts as changed (T-1298)'),
+    ('CHECKS-NONE', 'if not files:' + '  # CHECKS-NONE', 'if False:  # CHECKS-NONE', case_checks_none, 'checks none', 'without it every lane pays for a second gate (T-1298)'),
+    ('CHECKS-STOP', 'if not approved or others:' + '  # CHECKS-STOP', 'if False:  # CHECKS-STOP', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red', 'without it a red run stops nothing (T-1298)'),
+    ('CHECKS-LIFT', 'if not approved or others:' + '  # CHECKS-STOP', 'if True:  # CHECKS-STOP', case_checks_direct, 'checks direct',
+     'without it an approval needs a second asking (T-1298)'),
+    ('CHECKS-UNSEEN', 'if not approved or others:' + '  # CHECKS-STOP', 'if not approved:  # CHECKS-STOP', case_checks_loose, 'checks loose',
+     'without it an approval for a lost test also lifts a refusal nobody was shown (T-1298)'),
+    ('CHECKS-SEEN', 'if not (approved and seen):' + '  # CHECKS-SEEN', 'if True:  # CHECKS-SEEN', case_checks_loose, 'checks loose', 'without it a lane with a loosened check never lands (T-1298)'),
+    ('CHECKS-KEEP', "[*others, f\"{GATE_FILES}{names}: {into}'s own checks refused the change\"]", 'others', case_checks_approved, 'checks approved',
+     'without it the Outcome does not say who approved (T-1298)'),
+    ('CHECKS-STALE', 'loosened.keep(skips, approved, others)' + '  # CHECKS-STALE', 'pass  # CHECKS-STALE', case_checks_direct, 'checks stale',
+     'without it the Outcome keeps an approval nobody needed (T-1298)'),
+    ('CHECKS-NT', "why = main_checks(ctx, d, out(scratch, 'rev-parse', 'HEAD'), None, say)" + '  # CHECKS-NT', 'why = None  # CHECKS-NT', lambda s, b: case_checks_no_ticket(s, b, 'gutted'),
+     'checks no-ticket gutted', 'without it a lane with no ticket lands a gutted gate (T-1298)'),
+    ('CHECKS-EMPTY', 'empty, rc = fanout.gate_decision(rc, text, gate)' + '  # CHECKS-EMPTY', 'empty = False  # CHECKS-EMPTY', lambda s, b: case_checks_no_ticket(s, b, 'empty'), 'checks no-ticket empty',
+     "without it main's checks pass by testing nothing (T-1298)"),
 )
 
 
@@ -10118,6 +10457,18 @@ def run_selftest(script, src, base, cases):
              'finish stops with a line per loosened check, or without the section, and lands with --approved, kept in the Outcome; a neighbour that loosens '
              'nothing lands; a failed verdict, a red gate and a value that is no "<who: why>" still stop (T-1297)')
         each_mutant(LOOSE_MUTANTS)
+
+    @cases(320)
+    def own_checks():
+        need('checks refuse', case_checks_refuse(script, base),
+             'a lane that guts the gate script and breaks the code is refused with nothing merged and no tree left, after a killed finish too; without gate_files: it lands (T-1298)')
+        need('checks pass', case_checks_pass(script, base) + case_checks_none(script, base) + case_checks_both(script, base),
+             "a lane that tightens the gate lands after main's own checks and then its own; one that changes no gate file has no extra run (T-1298)")
+        need('checks approved', case_checks_approved(script, base) + case_checks_direct(script, base) + case_checks_loose(script, base),
+             'a renamed gate script lands with --approved, kept in the Outcome; an approval for a loosened check does not cover a refusal nobody saw (T-1298)')
+        need('checks no-ticket', case_checks_no_ticket(script, base),
+             "finish --no-ticket asks main's own checks too; no receipt stands in for either run, and a run that tests nothing is no pass (T-1298)")
+        each_mutant(CHECKS_MUTANTS)
 
     @cases(170)
     def land_mutants():
