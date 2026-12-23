@@ -1,4 +1,4 @@
-// Generated from ui-geometry/scripts/derive.mjs by scripts/build.mjs; run npm run build, do not edit.
+// Generated copy of plugins/design/skills/ui-geometry/scripts/derive.mjs. Do not edit: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.
 // UI geometry calculator. Self-contained: a preset holds every constant, the equations are generic.
 //   node derive.mjs --n 16 --density loose --kappa 0.5 [--kappa-card 1] [--card 4] [--width 1280 --columns 12]
 //                   [--preset affine (default) | ladder | standard | ./my-preset.json] [--json]

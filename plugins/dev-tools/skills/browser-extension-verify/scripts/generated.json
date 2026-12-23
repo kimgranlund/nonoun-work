@@ -1,0 +1,20 @@
+{
+  "$description": "The generated files of this skill and the source of each. Do not edit them: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.",
+  "files": {
+    "scripts/export-checks.mjs": "plugins/dev-tools/skills/chrome-extension/scripts/export-checks.mjs",
+    "scripts/export-checks.test.mjs": "plugins/dev-tools/skills/chrome-extension/scripts/export-checks.test.mjs",
+    "scripts/inspect-build.mjs": "plugins/dev-tools/skills/chrome-extension/scripts/inspect-build.mjs",
+    "scripts/playwright-project.mjs": "plugins/dev-tools/skills/chrome-extension/scripts/playwright-project.mjs",
+    "scripts/verify-frames.mjs": "plugins/dev-tools/skills/chrome-extension/scripts/verify-frames.mjs",
+    "scripts/verify.mjs": "plugins/dev-tools/skills/chrome-extension/scripts/verify.mjs",
+    "examples/extension/manifest.json": "plugins/dev-tools/skills/chrome-extension/examples/extension/manifest.json",
+    "examples/extension/panel.js": "plugins/dev-tools/skills/chrome-extension/examples/extension/panel.js",
+    "examples/extension/sw.js": "plugins/dev-tools/skills/chrome-extension/examples/extension/sw.js",
+    "examples/frames/app.css": "plugins/dev-tools/skills/chrome-extension/examples/frames/app.css",
+    "examples/frames/app.html": "plugins/dev-tools/skills/chrome-extension/examples/frames/app.html",
+    "examples/frames/host.html": "plugins/dev-tools/skills/chrome-extension/examples/frames/host.html",
+    "examples/frames/intermediate.html": "plugins/dev-tools/skills/chrome-extension/examples/frames/intermediate.html",
+    "examples/frames/receiver.js": "plugins/dev-tools/skills/chrome-extension/examples/frames/receiver.js",
+    "examples/frames/sibling.html": "plugins/dev-tools/skills/chrome-extension/examples/frames/sibling.html"
+  }
+}

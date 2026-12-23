@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Generates assets/foundation/maison/geometry.{json,css} from ui-geometry (derive.mjs --json).
+// Generates assets/foundation/maison/geometry.{json,css} from ui-geometry's calculator (derive.mjs --json),
+// which this skill ships as the generated copy scripts/derive.mjs.
 // This file holds derive inputs only (n per cell, density); every length comes from a derive row.
 //   node scripts/generate-geometry.mjs            regenerate
 //   node scripts/generate-geometry.mjs --check    fail when the committed files differ
 //   --density compact|default|loose               override the density dial (with --check: a negative control)
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
-const root=path.resolve(import.meta.dirname,'..'),derivePath=path.resolve(root,'../ui-geometry/scripts/derive.mjs');
+const root=path.resolve(import.meta.dirname,'..'),derivePath=path.join(root,'scripts/derive.mjs');
 const usage='Usage: generate-geometry.mjs [--check] [--density compact|default|loose]';
 const args=process.argv.slice(2),check=args.includes('--check'),rest=args.filter(a=>a!=='--check');
 const dials={

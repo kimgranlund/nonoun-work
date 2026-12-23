@@ -369,6 +369,17 @@ A panel that will sit inside another page (an embedded preview, a viewer, a docs
 
 `check.mjs` runs this as arithmetic on the default and light-dark runs (host contrast): every matrix pair on `bg` or `bg-subtle`, and each role's solid against the region at `ui`, measured against the rendered background, which is the region's own fill when painted and the host's background when transparent. Hosts are white, a dark gray (OKLCH L 0.2) and a tinted dark override (`oklch(0.3 0.04 250)`). Painted, every combination passes; transparent, the mismatched combinations miss and the matched ones pass on the plain hosts. On the override even a matched dark panel misses (its `bg-selected-multiple` falls to Lc 12.6 against `ui` 15 on the default system), so a host that overrides its document background is checked, not assumed. Layout, sticky regions and real ancestors need the browser check above; the arithmetic covers the colors only.
 
+## Token reference page
+
+A page that lists the system's tokens can look complete while one is missing and another appears twice, because the totals match. Compare it with the stylesheet it documents, not with its own count. The scope is every custom property that stylesheet declares (steps, aliases, theme overrides) minus any names the page says it leaves out.
+
+- Each token in scope has exactly one row, in the group the source puts it in, and no row names a token the source does not declare. Count rows without removing duplicates, and do not count samples inside examples.
+- The value shown equals the token as the browser resolves it, in each theme the page mounts.
+- The text a row copies is exactly `var(--name)`.
+- A component said to use a token changes when the token does: set two different values and read the component's property at each. The same reading twice is a failure.
+
+`ui-kit-inspector` has a script that runs these checks if it is installed. Without it, run them by hand in a browser and report any you did not run.
+
 ## Anchors
 
 ```json

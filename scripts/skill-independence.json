@@ -19,27 +19,7 @@
       "reason": "They share one set of council rules and install together (maintainer decision on T-1289)."
     }
   ],
-  "known": [
-    "browser-extension-verify: plugins/dev-tools/skills/browser-extension-verify/SKILL.md: link: plugins/dev-tools/skills/chrome-extension/SKILL.md",
-    "browser-extension-verify: plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs: import: plugins/dev-tools/skills/chrome-extension/scripts/export-checks.mjs",
-    "browser-extension-verify: plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.test.mjs: import: plugins/dev-tools/skills/chrome-extension/scripts/export-checks.test.mjs",
-    "browser-extension-verify: plugins/dev-tools/skills/browser-extension-verify/scripts/verify-frames.mjs: import: plugins/dev-tools/skills/chrome-extension/scripts/verify-frames.mjs",
-    "browser-extension-verify: plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs: import: plugins/dev-tools/skills/chrome-extension/scripts/verify.mjs",
-    "design-crit: plugins/design/skills/design-crit/references/04-clarity.md: link: plugins/design/skills/ui-content/references/task-language.md",
-    "ship-digest: plugins/design/skills/ship-digest/scripts/build.mjs: import: plugins/design/skills/fill-worksheet/scripts/schema.mjs",
-    "ship-digest: plugins/design/skills/ship-digest/scripts/check.mjs: import: plugins/design/skills/fill-worksheet/scripts/schema.mjs",
-    "ui-colors: plugins/design/skills/ui-colors/SKILL.md: link: plugins/design/skills/ui-kit-inspector/SKILL.md",
-    "ui-design-system: plugins/design/skills/ui-design-system/SKILL.md: link: plugins/design/skills/ui-content/references/task-language.md",
-    "ui-frameworks: plugins/design/skills/ui-frameworks/references/hosts.md: link: plugins/design/skills/ui-materials/references/composition.md",
-    "ui-geometry: plugins/design/skills/ui-geometry/SKILL.md: link: plugins/design/skills/ui-kit-inspector/SKILL.md",
-    "ui-geometry: plugins/design/skills/ui-geometry/references/equations.md: link: plugins/design/skills/wireframe-review/assets/recipes/native-select.html",
-    "ui-kit-inspector: plugins/design/skills/ui-kit-inspector/examples/inspector-panel/README.md: link: plugins/design/skills/ui-geometry/SKILL.md",
-    "ui-kit-inspector: plugins/design/skills/ui-kit-inspector/examples/inspector-panel/examples/geometry.test.mjs: import: plugins/design/skills/ui-geometry/scripts/derive.mjs",
-    "ui-materials: plugins/design/skills/ui-materials/scripts/check-paint.mjs: import: plugins/design/skills/ui-colors/scripts",
-    "wireframe-review: plugins/design/skills/wireframe-review/references/artifact-styling.md: link: plugins/design/skills/ui-colors/references/system.md",
-    "wireframe-review: plugins/design/skills/wireframe-review/scripts/check-review-patterns.mjs: import: plugins/design/skills/ui-geometry/scripts/check-emit-browser.mjs",
-    "wireframe-review: plugins/design/skills/wireframe-review/scripts/check-review-patterns.mjs: import: plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs"
-  ],
+  "known": [],
   "checks": {
     "dev-tools/app-as-cli": [
       "python3 scripts/recording_proof.py",

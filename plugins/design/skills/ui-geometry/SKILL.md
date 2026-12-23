@@ -91,7 +91,7 @@ A control in a card reads κ_control, never the card's R. Two strata share one c
 
 Follow `references/fit.md`: collect lengths (`scripts/collect.js` in the page, or tokens), run `scripts/fit.mjs`, check the result, report per stratum with the before/after canvas. `derive.mjs --preset fitted.json` runs the fitted preset.
 
-A token reference page for the fitted system is checked against its declarations and components by ui-kit-inspector's [token inventory check](../ui-kit-inspector/SKILL.md#checking-a-token-reference).
+Check a token reference page for the fitted system against its stylesheet, not by its totals: every declared token has exactly one row in its source group, no row names an undeclared token, the shown value matches the token resolved in every theme, the copied text is exactly `var(--name)`, and a component said to use a token reads differently at two values of it. `ui-kit-inspector` has a script for this if it is installed; without it, report what you did not check.
 
 ## Commands
 

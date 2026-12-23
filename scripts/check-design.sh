@@ -9,17 +9,21 @@
 #                      its old and new path) or an untracked file
 #                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); also every
 #                      other skill whose .mjs or .js code names a path inside a changed skill (git grep, no hand
-#                      list: ui-materials' check.mjs joins ui-colors/scripts/system.mjs); a change to this script
+#                      list: ui-frameworks' tokens.mjs names ui-colors/scripts/system.mjs); a change to this script
 #                      runs every check; a change to scripts/test-design-browser.sh or scripts/check-design-browser.sh
 #                      runs the @repo check; a change under plugins/design/shared/page-kit/ or to a skill's
 #                      assets/feedback.css or feedback.js runs the @page-kit check; a change to the digest
 #                      schema's home (skills/ship-digest/references/digest.schema.json), its copy
 #                      (plugins/sdlc/scripts/fixtures/digest.schema.json) or schema-copy.mjs runs @digest-schema;
+#                      a change under skills/ship-digest/ or to sdlc's digest-2026-12-19.json runs @digest-day (the
+#                      skill's check on that real day); a change to any design skill, or to dev-tools' chrome-extension
+#                      or browser-extension-verify, runs @peer-copies (the generated copies one skill holds of another's code);
 #                      a change under plugins/context/skills/agent-contracts/ runs the ui-design-system checks,
 #                      whose paired check reads that skill
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control;
 #                      @page-kit checks the copies in it against the home in the repository, @digest-schema
-#                      the home in it against the sdlc copy in the repository);
+#                      the home in it against the sdlc copy in the repository, @peer-copies the design sources and
+#                      copies in it and the dev-tools ones in the repository);
 #                      the @repo check is not a skill and does not live in the copy, so without --changed it is left
 #                      out with a printed line, not run against the real repository
 #   --jobs N           checks at once (default 4)
@@ -84,7 +88,9 @@ ship-digest|.|node scripts/check.mjs
 make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @repo|.|bash scripts/test-design-browser.sh
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check
-@digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check'
+@digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check
+@digest-day|.|node plugins/design/skills/ship-digest/scripts/check.mjs --input plugins/sdlc/scripts/fixtures/digest-2026-12-19.json
+@peer-copies|.|node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs --check'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.
 SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwright: a scoped fixture routed by references/workflows/build-checks.md
@@ -155,6 +161,12 @@ if [ -n "$changed" ]; then
     if printf '%s\n' "$paths" | grep -qxE 'plugins/design/skills/ship-digest/(references/digest\.schema\.json|scripts/schema-copy\.mjs)|plugins/sdlc/scripts/fixtures/digest\.schema\.json'; then
       want=$(printf '%s\n@digest-schema\n' "$want" | sed '/^$/d' | sort -u)
     fi
+    if printf '%s\n' "$paths" | grep -qE '^plugins/(design/skills/ship-digest/|sdlc/scripts/fixtures/digest-2026-12-19\.json$)'; then
+      want=$(printf '%s\n@digest-day\n' "$want" | sed '/^$/d' | sort -u)
+    fi
+    if printf '%s\n' "$paths" | grep -qE '^plugins/(design/skills|dev-tools/skills/(chrome-extension|browser-extension-verify))/'; then
+      want=$(printf '%s\n@peer-copies\n' "$want" | sed '/^$/d' | sort -u)
+    fi
     if printf '%s\n' "$paths" | grep -q '^plugins/context/skills/agent-contracts/'; then
       want=$(printf '%s\nui-design-system\n' "$want" | sed '/^$/d' | sort -u)
     fi
@@ -181,7 +193,10 @@ while IFS='|' read -r skill dir cmd; do
   (
     t=$(date +%s)
     case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
-    case $skill in @page-kit | @digest-schema) cmd="$cmd --skills $skills" ;; esac
+    case $skill in
+      @page-kit | @digest-schema | @peer-copies) cmd="$cmd --skills $skills" ;;
+      @digest-day) cmd="node $skills/ship-digest/${cmd#*/ship-digest/}" ;;
+    esac
     # shellcheck disable=SC2086
     (cd "$here" && exec $cmd) >"$logs/$n.log" 2>&1
     rc=$?

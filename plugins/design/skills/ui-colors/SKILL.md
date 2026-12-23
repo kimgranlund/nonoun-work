@@ -72,9 +72,9 @@ Map natural language onto the contract (ask only about choices that change the o
 - "match Radix" → `familyAnchors`; [more](references/system.md#plain-word-requests)
 - "tonal stops for my roles" → `tonalRoles: true`; "quieter / louder selection" → `emphasis` 0 / 2; "a showcase / specimen sheet / one-page overview" → `showcase: true`
 
-Deliver `preview.html`, `system.css`, `system.json`, `tokens.dtcg.json` (plus the adapters and split files requested); open the preview when a browser is available. Offer `showcase: true` when the system will be reviewed or shared, or the user wants everything on one page: `showcase.html` is 24 specimens in 8 groups at 1280 × 960, colored only by the run's variables, with every failure in `system.json` flagged. View it at that size before describing it, or say it wasn't viewed.
+Deliver `preview.html`, `system.css`, `system.json`, `tokens.dtcg.json` (plus the adapters and split files requested); open the preview when a browser is available. Offer `showcase: true` for a system to be reviewed or shared: `showcase.html` is 24 specimens in 8 groups at 1280 × 960, colored only by the run's variables, with every failure in `system.json` flagged. View it at that size before describing it, or say it wasn't viewed.
 
-A token reference page published with the system is checked by ui-kit-inspector's [token inventory check](../ui-kit-inspector/SKILL.md#checking-a-token-reference).
+Token reference page: one row per declared token, none undeclared, values true in every theme, copy text exactly `var(--name)`, and a component said to use a token changes when it does ([rules](references/system.md#token-reference-page)).
 
 Before you report, read:
 
@@ -86,7 +86,7 @@ Before you report, read:
 
 Then report modes, generator, hue set, gamut, roles as resolved (an anchor can move a role), any anchor that broke contrast order or was clipped, and the contrast and CVD misses as found. They are reported, never fixed, so don't claim a pair passes because the steps are APCA-placed; raise `apca` for body text.
 
-A panel embedded in a host page: check it on light and dark hosts ([Host contrast](references/system.md#host-contrast)).
+Panel embedded in a host page: check it on light and dark hosts ([Host contrast](references/system.md#host-contrast)).
 
 ## Source palettes (`scripts/generate.cjs`)
 

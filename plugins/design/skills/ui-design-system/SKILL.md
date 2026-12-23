@@ -7,7 +7,15 @@ description: Create, document, extend or audit a whole UI design system (brand, 
 
 Help someone make a concrete design decision, find the implementation that owns it and check the result in a real product. Leave the next agent a short route to do the same.
 
-For every machine-readable deliverable use `context:agent-contracts` (local `agent-contracts`) for contract design, identity, relationships, validation and runtime lookup. Follow the [UI mapping and paired checks](references/contracts.md) for manifests, registries, taxonomies and lexicons. Keep the component definitions and token values in their owning project.
+Give every machine-readable deliverable (manifest, registry, taxonomy, lexicon) these properties, detailed in [agent-readable contracts](references/contracts.md):
+
+- **Stable identity.** Each record has an ID that does not change with its name, file or position, and is never reused.
+- **One owner per fact.** Each fact is edited in one place, in its owning project, and every other view is generated from it.
+- **Typed relationships.** Each link names its kind, its direction and the kinds it may join. It grants no permission.
+- **Validation.** The data is checked against the shape that ships with it, then for unique IDs, links that resolve and forbidden cycles.
+- **Lookup by ID.** A name or alias resolves to one ID, and the reader loads only that record. Several matches return the choices; none returns unknown.
+
+For more depth and a runtime reader, use `context:agent-contracts` if it is installed. Without it, the generator's own checks still run, but the paired validation, which builds and queries the output as a consuming agent would, does not: report it as not checked.
 
 ## Guiding principles for CSS and design tokens
 
@@ -47,10 +55,10 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 | Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |
 | CSS ownership, cascade layers, selector budgets or host drift | [Style audit and shared regression suite](references/style-audit.md) |
 | Source, graph and release enforcement | [Lint strategy](references/lint.md) |
-| Labels, steps, errors and agent replies | [Task language](../ui-content/references/task-language.md). Record preferred terms, action, object, visible and accessible names, state, consequence and recovery in the existing component contract. Verify each affected surface. |
+| Labels, steps, errors and agent replies | Keep one term per thing in the UI, help and agent replies. Start an action with its verb and name the object where two are offered; name a field by its quantity, show the unit and keep the label visible after entry; make a repeated icon name its item; keep a toggle's name stable and its state separate; keep the visible words in the accessible name. Put a prerequisite or an irreversible consequence before the step, give one action per step and say what the reader should then see. Let a confirmation name the object, the consequence and a safe way out. Let an error say what went wrong, what was kept and the next valid action, promise undo only where it works, and let a reply say who acts, keep a suggestion, an attempt and a completed change apart, and report only a verified change. For more depth, use `ui-content` if it is installed. Record preferred terms, action, object, visible and accessible names, state, consequence and recovery in the existing component contract. Verify each affected surface. |
 | Editorial standards and content inventory | When available, use brand-design:brand-methodology-rules for the author brief and audit queue. Otherwise record audience, decision, evidence, canonical source, destinations, owner and retest. |
 | Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
-| TS or JSON, ownership, naming, lookup and publication | [Apply agent-contracts](references/contracts.md) |
+| TS or JSON, ownership, naming, lookup and publication | [Agent-readable contracts](references/contracts.md) |
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
 | Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
@@ -72,7 +80,7 @@ A product-specific rule stays with its product. Import the method, then derive v
 
 ## Generate and check
 
-Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalogue, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages. It emits a read-only resource catalogue. [Build and check it](references/contracts.md#check-a-release) with the companion skill before claiming runtime compatibility.
+Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalogue, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages. It emits a read-only resource catalogue. Runtime compatibility needs the optional [paired check](references/contracts.md#check-a-release) with `context:agent-contracts`; without it, report runtime compatibility as not checked.
 
 ### Optional token and action fixture
 

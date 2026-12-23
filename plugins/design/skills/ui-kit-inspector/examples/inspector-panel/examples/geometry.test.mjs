@@ -1,10 +1,9 @@
-// Asserts ui-geometry identities on the panel's --ip-* lengths, with ui-geometry's own derive() rows as the oracle.
+// Asserts ui-geometry identities on the panel's --ip-* lengths, with the derive() rows of the bundled calculator as the oracle.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { panelGeometry } from '../panel-geometry.js';
-import { derive, PRESETS } from '../../../../ui-geometry/scripts/derive.mjs';
-import { source, target, browserRuntime, sha256 } from '../scripts/build.mjs';
+import { derive, PRESETS } from '../geometry-runtime/derive.js';
 
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6, `${why}: ${a} != ${b}`);
 const rowPx = (rows, stratum, symbol) => {
@@ -75,12 +74,8 @@ test('families are independent: card and collection density never change control
   assert.throws(() => panelGeometry({ n: 8 }), RangeError);
 });
 
-test('geometry-runtime/derive.js is the current browser build of ui-geometry derive.mjs', async () => {
-  const text = await readFile(source, 'utf8');
-  const provenance = JSON.parse(await readFile(new URL('provenance.json', target)));
-  assert.equal(provenance.sha256, sha256(text), 'run npm run build');
-  assert.equal(await readFile(new URL('derive.js', target), 'utf8'), browserRuntime(text), 'run npm run build');
-  for (const file of [new URL('derive.js', target), new URL('../panel-geometry.js', import.meta.url)]) {
-    assert.doesNotMatch(await readFile(file, 'utf8'), /from ['"]node:/, `${file.pathname} must load in a browser`);
+test('the bundled calculator and its adapter load in a browser', async () => {
+  for (const file of ['../geometry-runtime/derive.js', '../panel-geometry.js']) {
+    assert.doesNotMatch(await readFile(new URL(file, import.meta.url), 'utf8'), /from ['"]node:/, `${file} must load in a browser`);
   }
 });

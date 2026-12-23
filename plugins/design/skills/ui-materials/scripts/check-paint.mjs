@@ -13,15 +13,16 @@
 //
 // Each case also renders broken variants (the paint the guidance used to allow), which must fail the same assertions, by
 // name. The project path only supplies Playwright, its Chromium and, for edges, its Firefox. Functional pairs are held to ui-colors' `apca.ui`,
-// read from the sibling skill. Crops and pairs.json go to a fresh temporary folder, printed at the end and kept.
+// read from the generated peers.json with ui-colors' APCA function in contrast.mjs. Crops and pairs.json go to a fresh temporary folder, printed at the end and kept.
 // Exit 0 when every case passes and every broken variant fails, 1 otherwise, 2 for a usage or setup error.
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { apcaLc } from './contrast.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), COLORS = resolve(ROOT, '../ui-colors/scripts');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NAMES = ['layers', 'edges', 'mono'], [pwPath, only, ...rest] = process.argv.slice(2);
 const stop = (why) => { console.error(why); process.exit(2); };
 if (!pwPath || pwPath.startsWith('-') || rest.length || (only && !NAMES.includes(only))) stop(`usage: node scripts/check-paint.mjs <project-with-playwright> [${NAMES.join('|')}]`);
@@ -29,10 +30,7 @@ const req = createRequire(join(resolve(pwPath), 'package.json'));
 let chromium;
 for (const name of ['playwright', 'playwright-core']) try { chromium ??= req(name).chromium; } catch { /* try the next name */ }
 if (!chromium) stop(`no playwright or playwright-core found from ${resolve(pwPath)}`);
-if (!existsSync(join(COLORS, 'system/contrast.js'))) stop('needs the ui-colors skill beside this one: its APCA function and apca.ui threshold judge the functional pairs');
-const { apcaLc } = await import(pathToFileURL(join(COLORS, 'system/contrast.js')));
-const UI = Number(/APCA_DEFAULTS = \{[^}]*?\bui: (\d+)/.exec(readFileSync(join(COLORS, 'system.mjs'), 'utf8'))?.[1]);
-if (!UI) stop('ui-colors/scripts/system.mjs no longer states APCA_DEFAULTS.ui');
+const UI = JSON.parse(readFileSync(join(ROOT, 'scripts/peers.json'), 'utf8')).apcaUi;
 
 const OUT = mkdtempSync(join(tmpdir(), 'check-paint-'));
 const browser = await chromium.launch({ args: ['--force-color-profile=srgb'] });

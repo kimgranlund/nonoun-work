@@ -31,7 +31,7 @@ Read the row whose question is open. Paths are relative to this file.
 
 | Question | Owner |
 |---|---|
-| How tall, how far in, how round, how far apart; a cast's layers and its elevation level, a recess's inset series | **ui-geometry** (run its calculator, quote its symbols) |
+| How tall, how far in, how round, how far apart; a cast's layers and its elevation level, a recess's inset series | **ui-geometry** (run its calculator, quote its symbols); without it, this skill's copy, `node scripts/derive.mjs` |
 | What a part is (layer, relief, face), how each setting paints it, how states move it | **this skill** |
 | Which colours fill the faces | the palette, **ui-colors** by default: a material reads them only through its palette inputs |
 | The showcase canvas, its packing and its checks | **ui-showcase-bento**; this skill supplies the material brief |
@@ -207,5 +207,5 @@ node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]   # r
 node scripts/request.mjs   # the ui-colors request fragment for the paint roles; its header lists the options
 ```
 
-Run it after editing this file, a reference or terms.json. It reads the three siblings' vocabularies, ui-geometry's
-SKILL.md and ui-showcase-bento's source when installed beside this skill, and says when they are not.
+Run it after editing this file, a reference or terms.json. What the three siblings say comes from the generated
+`scripts/peers.json`, so no sibling needs to be installed.

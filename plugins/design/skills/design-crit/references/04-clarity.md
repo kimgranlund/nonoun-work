@@ -17,8 +17,21 @@ Honest operation: consistent distinctions among actions, selections, navigation,
 ## Check the reader’s prediction
 
 Read the heading outline, then predict each action from the control and its group before trying it.
-Use [task language](../../ui-content/references/task-language.md) to compare the label, instruction,
-agent reply and recovery against one success and one failure where available. Cite the exact mismatch
+Compare the label, instruction, agent reply and recovery against one success and one failure where
+available. They pass when all of these hold:
+
+- **Label.** A reader predicts the result and what it affects before trying it. An action starts with a verb and names
+  its object if two are offered. A field names its quantity, with the unit beside the value, and stays visible after entry.
+  A toggle keeps one name and shows its state separately. A repeated icon names its item. The accessible name contains the visible text.
+- **Terms.** One term names one thing in the UI, the help and the agent's replies.
+- **Instruction.** A prerequisite or an irreversible consequence comes before the step, each step is one action that starts
+  with a verb, and the reader is told what they should then see. Flag a sentence over 20 words for review.
+- **Confirmation.** It names the object and the consequence before the reader commits, and the safe way out is clear.
+- **Reply.** It says who acts, keeps a suggestion, an attempt and a completed change apart, and reports only a verified
+  change, or the reason it failed and the last verified value.
+- **Recovery.** It gives the problem, the state that remains and the next valid action, and promises undo only where undo works.
+
+For a scored rubric, use `ui-content` if it is installed. Cite the exact mismatch
 and a retest in the normal finding. Mark unobserved states pending. Keep existing review severity.
 
 ## Evaluate

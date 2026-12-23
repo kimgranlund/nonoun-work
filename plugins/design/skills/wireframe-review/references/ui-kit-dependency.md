@@ -18,7 +18,7 @@ This skill owns the UI kit it builds with. `scripts/kit.mjs` is the kit API (`re
 
 Edit kit files here; there is no upstream copy to synchronize. After a change:
 
-- Geometry: `node scripts/generate-geometry.mjs` regenerates `assets/foundation/maison/geometry.{css,json}` from `ui-geometry/scripts/derive.mjs --json`, and `--check` verifies them. See [geometry and spacing](geometry-spacing.md).
+- Geometry: `node scripts/generate-geometry.mjs` regenerates `assets/foundation/maison/geometry.{css,json}` from `scripts/derive.mjs --json`, a generated copy of ui-geometry's calculator, and `--check` verifies them. See [geometry and spacing](geometry-spacing.md).
 - Token sources: `node scripts/generate-token-index.mjs`, then `--check`.
 - Icons: `node scripts/generate-icons.mjs`, then `--check`.
 - Fonts: update `assets/fonts/manifest.json` hashes with the files.

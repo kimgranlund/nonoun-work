@@ -12,7 +12,7 @@
 //                                             the same page and asserts through Playwright from a scratch project
 //                                             (node_modules/playwright or playwright-core and its browsers), one line
 //                                             per engine, family and width; exits 1 on any FAIL, 2 without Playwright
-// Chrome is found by ui-geometry's findChrome() and run with ui-showcase-bento's chromeFlags() (--no-sandbox under CI).
+// Chrome is found by findChrome() and run with chromeFlags() (--no-sandbox under CI), both in the generated lib/chrome.mjs.
 // The no-argument mode is the one scripts/check-design.sh runs; scripts/check-design-browser.sh runs the Playwright one.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -20,8 +20,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findChrome } from '../../ui-geometry/scripts/check-emit-browser.mjs'
-import { chromeFlags } from '../../ui-showcase-bento/scripts/check-fixtures.mjs'
+import { chromeFlags, findChrome } from './lib/chrome.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const FAMILIES = ['evidence-comparison', 'interval-timeline', 'allocation', 'kbd']
