@@ -2023,3 +2023,14 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `testManifest` passes a Do on a two-surface card when another rule forbids it on one of them (documented in `references/maintain.md`), and a reader card whose Do equals its Don't.
 - decide: scripts/check-design.sh:87 `--changed` selects `@voice-copy` only when `check-design.sh` changed, so an edit to the home module alone is caught by a whole run only.
 - note: the sdlc plugin's `hooks/block-stray-worktree.sh` refused the brief's throwaway prefix (`nonoun-work.wt/tmp`) and named `nonoun-work.worktrees/tmp`; the old-commit controls used `git archive` into the scratch dir instead.
+
+## T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22)
+
+- fix-now: plugins/sdlc/references/worktrees.md:49 the "Open for a ticket" command has no `--claim`; run as written it refuses with `ticket T-0001 not claimed: set claimed_by: first`.
+- fix-now: plugins/sdlc/references/worktrees.md:44 the Commands table has no `lanes.py finish` row, and the page never gives the `dispatch.py prepare verifier <level> <handoff>` and `dispatch.py record <dispatch.json>` commands; open to close cannot be followed from this page alone. With those supplied, two tickets landed in a row with the setting on.
+- decide: plugins/sdlc/scripts/lanes.py:2404 `fresh_land`: a conflict resolved but not committed in the finish tree is answered with "move them to the lane or discard them"; it only needs `git commit` there.
+- decide: plugins/sdlc/scripts/lanes.py:2425 `claims_stop`: `finish` checks the claim and the verdict on the lane only; a hand commit in the finish tree lands with only the gate to check it (observed with a hand-resolved conflict).
+- decide: plugins/sdlc/scripts/lanes.py:3856 `lane_paths`: a file both sides changed, resolved by taking main's exact content, does not count; nothing of the lane's lands, but criterion 7's wording says a both-changed file counts.
+- decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`.
+- note: plugins/sdlc/scripts/lanes.py:2404 each rerun after a red gate or a conflict adds one `refs/archive/<date>/finish/<lane>` ref.
+- note: .sdlc/config:1 the config here has no `lane_generated:` line, so a lane that changes `docs/work/ROADMAP.md` would need a claim once the setting is on.

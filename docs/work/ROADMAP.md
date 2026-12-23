@@ -5,19 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | 🟡 claimed |
 
-Closed: 1253 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1254 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing), claimed by nonoun-author 2026-12-22
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1253
+- done: 1254
 - dropped: 31
 
 ## Open follow-ups
@@ -95,3 +93,7 @@ Closed: 1253 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/brand-design/skills/authoring-voice/scripts/voice.mjs `checkText` faults "Do not" under `contractions: use`, also in a warning; `references/check.md` leaves that to a person. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))
 - decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `testManifest` passes a Do on a two-surface card when another rule forbids it on one of them (documented in `references/maintain.md`), and a reader card whose Do equals its Don't. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))
 - decide: scripts/check-design.sh:87 `--changed` selects `@voice-copy` only when `check-design.sh` changed, so an edit to the home module alone is caught by a whole run only. (from T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22))
+- decide: plugins/sdlc/scripts/lanes.py:2404 `fresh_land`: a conflict resolved but not committed in the finish tree is answered with "move them to the lane or discard them"; it only needs `git commit` there. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
+- decide: plugins/sdlc/scripts/lanes.py:2425 `claims_stop`: `finish` checks the claim and the verdict on the lane only; a hand commit in the finish tree lands with only the gate to check it (observed with a hand-resolved conflict). (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
+- decide: plugins/sdlc/scripts/lanes.py:3856 `lane_paths`: a file both sides changed, resolved by taking main's exact content, does not count; nothing of the lane's lands, but criterion 7's wording says a both-changed file counts. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
+- decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))

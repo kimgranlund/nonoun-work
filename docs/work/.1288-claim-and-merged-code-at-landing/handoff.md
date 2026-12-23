@@ -3,7 +3,7 @@ id: T-1288
 issue: 661
 title: "sdlc: landing refuses files outside the claim and tests the merged code"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1287]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -45,3 +45,25 @@ It depends on T-1287 only because both change `lanes.py`.
 - The gate uses the existing gate lock and receipts, so two landings do not run it at once and an unchanged tree is not tested twice.
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/agents/**`, `plugins/sdlc/adapters/codex/agents/**`, `plugins/sdlc/references/worktrees.md`
 - Shared: `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-22 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 946d133f4c8e
+- Changed: see commits
+- Commits: 357ea96 T-1288: landing refuses a file outside the claim and tests the merged code; af789d3 T-1288: record lane T-1288-t1288
+- Check: 1 With the setting on, finish stops before any commit or merge on a changed file outside the claim,...: pass
+- Check: 2 The ticket's own records and `lane_generated:` files need no claim: pass
+- Check: 3 A lane for a ticket with no `Files:` line is not stopped: pass
+- Check: 4 No `land_gate:` stops and names the line; `none` is explicit and prints untested: pass
+- Check: 5 Two lanes that pass alone and fail together: the second does not land, main stays: pass
+- Check: 6 A stopped finish can be rerun after the claim or the fix: pass
+- Check: 7 Files that came only by merging main do not count, setting on or off; a file both changed does: pass
+- Check: 8 With the setting off, the existing lanes.py and fanout.py selftests pass unchanged: pass
+- Follow-up: fix-now: plugins/sdlc/references/worktrees.md:49 the "Open for a ticket"... -> notes.md
+- Follow-up: fix-now: plugins/sdlc/references/worktrees.md:44 the Commands table has no... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:2404 fresh_land: a conflict resolved... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:2425 claims_stop: finish checks the... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:3856 lane_paths: a file both sides... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:2129 finish_steps: a normal landing... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes.py:2404 each rerun after a red gate or a... -> notes.md
+- Follow-up: note: .sdlc/config:1 the config here has no lane_generated: line, so a... -> notes.md
