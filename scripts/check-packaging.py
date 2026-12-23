@@ -85,6 +85,19 @@ def check(root):
     return errors
 
 
+def check_wired(root):
+    """check(root), plus an error when check() does not hand on what the agent access list reports (T-1299)."""
+    real, planted = check_agent_access.check, 'planted agent access error'
+    check_agent_access.check = lambda path: real(path) + [planted]
+    try:
+        errors = check(root)
+    finally:
+        check_agent_access.check = real
+    if planted not in errors:
+        return errors + ['check-packaging.py: check() leaves out the errors of check_agent_access.check']
+    return [error for error in errors if error != planted]
+
+
 def check_routing_probes(root):
     """Every model-invocable skill has its routing probes, so a pull request fails before the release does (T-1251)."""
     probes = 'scripts/context_review_probes.json'
@@ -301,8 +314,8 @@ if __name__ == '__main__':
     if args.selftest:
         sys.exit(0 if selftest() else 1)
     try:
-        errors = check_agent_access.selftest_failures() + check(args.root)
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        errors = check_agent_access.selftest_failures() + check_wired(args.root)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         errors = [str(exc)]
     for error in errors:
         print('FAIL:', error, file=sys.stderr)
