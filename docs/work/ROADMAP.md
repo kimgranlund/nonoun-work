@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1297 | [1297-loosened-checks-need-approval](https://github.com/kimgranlund/nonoun-work/issues/670) | sdlc: a ticket that loosens a check lands only with a person's approval | feature | L2 | P1 | none | 🔵 ready |
+| T-1297 | [1297-loosened-checks-need-approval](https://github.com/kimgranlund/nonoun-work/issues/670) | sdlc: a ticket that loosens a check lands only with a person's approval | feature | L2 | P1 | none | 🟡 claimed |
 | T-1298 | [1298-gate-runs-mains-checks](https://github.com/kimgranlund/nonoun-work/issues/671) | sdlc: a changed gate script does not judge its own landing | feature | L2 | P1 | T-1297 | 🔵 ready |
 
 Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
@@ -13,10 +13,10 @@ Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 2
-  - T-1297 sdlc: a ticket that loosens a check lands only with a person's approval (1297-loosened-checks-need-approval)
+- ready: 1
   - T-1298 sdlc: a changed gate script does not judge its own landing (1298-gate-runs-mains-checks)
-- claimed: 0
+- claimed: 1
+  - T-1297 sdlc: a ticket that loosens a check lands only with a person's approval (1297-loosened-checks-need-approval), claimed by nonoun-author 2026-12-23
 - paused: 0
 - blocked: 0
 - done: 1257
