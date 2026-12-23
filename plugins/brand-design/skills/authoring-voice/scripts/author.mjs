@@ -28,7 +28,7 @@ export function propose({ heard = [], ...answers }) {
   if (bad.length) return { manifest: m, bad, ask }
   m.casing = { ...m.casing }; m.contractions = { ...m.contractions }
   for (const s of Object.keys(m.surfaces)) {
-    const said = m.examples.filter((x) => x.surface === s).map((x) => x.text), names = m.terms.filter((t) => t.surfaces.includes(s) && /\p{Lu}/u.test(t.write)).map((t) => t.write)
+    const said = m.examples.filter((x) => x.surface === s).map((x) => x.text), names = m.terms.filter((t) => t.surfaces.includes(s)).map((t) => t.write)
     // A casing is a choice about short lines. The approved lines settle it when they fit one casing and no other.
     if (!m.casing[s] && said.length && said.every((t) => t.length <= 80 && !/[.!?]$/.test(t))) {
       const plain = said.map((t) => names.reduce((r, n) => r.replaceAll(n, '0'), t)), fit = CASINGS.filter((c) => plain.every((t) => !casingHits(t, c).length))

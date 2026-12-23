@@ -38,14 +38,17 @@ const access = (label, given) => {
   return f
 }
 const has = (voice, surface) => Boolean(voice) && Object.hasOwn(voice.surfaces, surface)
-const named = (voice, surface) => (has(voice, surface) ? voice.terms.filter((t) => t.surfaces.includes(surface)).map((t) => t.write) : [])
+const named = (voice, surface) => (has(voice, surface) ? voice.terms.filter((t) => t.surfaces.includes(surface)).map((t) => t.write).flatMap((w) => [w, w.replaceAll("'", '\u2019'), w.replaceAll('\u2019', "'")]) : [])
 const ranked = (defaults, text, surface, voice, given) => {
   if (!has(voice, surface)) return defaults
   const cards = voice.rules.filter((r) => r.surfaces.includes(surface)), replaced = cards.flatMap((r) => r.replaces ?? [])
   if (voice.casing[surface]) replaced.push('case')
   if (cards.some((r) => r.check.by === 'sentence')) replaced.push('long')
   return [...defaults.filter((x) => ACCESS.includes(x.fault) || !replaced.includes(x.fault)),
-    ...checkText(voice, surface, text).filter((x) => !x.write || !access(x.write, given).length).map((x) => ({ fault: `voice, ${x.rules.join(', ') || x.by}`, say: `"${x.found}": ${x.say}` }))]
+    // A name passed with --term is the product's own, so the voice leaves it alone too. When the voice's own word would be
+    // flagged in a label, the fault stays and only that advice goes.
+    ...checkText({ ...voice, terms: [...voice.terms, ...given.map((write) => ({ write, not: [], surfaces: [surface] }))] }, surface, text)
+      .map((x) => ({ fault: `voice, ${x.rules.join(', ') || x.by}`, say: `"${x.found}": ${surface === 'interface' && x.write && access(x.write, given).length ? 'this voice does not use it; say what happens' : x.say}` }))]
 }
 
 export function checkLabel(text, { terms: given = [], voice } = {}) {
@@ -57,9 +60,8 @@ export function checkLabel(text, { terms: given = [], voice } = {}) {
   if (/[^.]\.$/.test(own)) f.push({ fault: 'full stop', say: 'drop the full stop' })
   if (/:$/.test(own)) f.push({ fault: 'colon', say: 'drop the colon' })
   // Sentence case: a capital first, and no later word with one capital and then lowercase. PNG and iOS keep theirs.
-  // A manifest's term in lower case is an ordinary word here, so only a term with capitals keeps its own.
-  const cased = without(label, [...given, ...terms.filter((w) => /\p{Lu}/u.test(w))]), words = cased.match(/[\p{L}\p{N}\u0000][\p{L}\p{N}'\u2019\u0000]*/gu) ?? []
-  const shouting = cased === cased.toUpperCase() && words.some((w) => /^\p{Lu}{6,}$/u.test(w))
+  const words = own.match(/[\p{L}\p{N}\u0000][\p{L}\p{N}'\u2019\u0000]*/gu) ?? []
+  const shouting = own === own.toUpperCase() && words.some((w) => /^\p{Lu}{6,}$/u.test(w))
   if (shouting || /^\p{Ll}+$/u.test(words[0] ?? '') || words.slice(1).some((w) => /^\p{Lu}\p{Ll}+/u.test(w))) f.push({ fault: 'case', say: 'use sentence case, and pass a proper name with --term' })
   return ranked(f, label, 'interface', voice, given)
 }

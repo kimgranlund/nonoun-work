@@ -155,19 +155,22 @@ const longSentences = (t, max) => {
 
 // The faults of a text on one surface, in reading order: { by, rules, found, at, say, write }. Only what names that surface
 // is used. `rules` holds the cards that explain the fault, and `inferred` says that nobody confirmed the choice behind it.
-// A product's own term is never a fault of the voice. A term in lower case is an ordinary word: its surface sets its casing.
+// A product's own term is never a fault of the voice. Spelled as the manifest spells it, its casing stands anywhere, also at
+// the start of a line. In any other casing it is judged as ordinary text.
 export function checkText(m, surface, source) {
   if (!Object.hasOwn(m.surfaces, surface)) throw new VoiceError(`${say(surface)} is not one of this voice's surfaces: ${Object.keys(m.surfaces).join(', ')}`)
   const here = (x) => x.surfaces.includes(surface), t = fold(source), cards = m.rules.filter(here), terms = m.terms.filter(here), out = [], open = new Set(m.inferred.map((x) => x.field))
-  const outside = (list) => { const names = list.flatMap((x) => find(t, x.write)); return (h) => !names.some((n) => n.at <= h.at && h.end <= n.end) }
-  const free = outside(terms), cased = outside(terms.filter((x) => /\p{Lu}/u.test(x.write)))
+  const flat = (s) => fold(s).trim().replace(/\s+/g, ' '), alike = (a, b) => flat(a).toLowerCase() === flat(b).toLowerCase()
+  const names = terms.flatMap((x) => find(t, x.write).map((h) => ({ ...h, exact: flat(h.found) === flat(x.write) })))
+  const free = (h) => !names.some((n) => n.at <= h.at && h.end <= n.end), cased = (h) => !names.some((n) => n.exact && n.at <= h.at && h.end <= n.end)
   const add = (kind, key, h, what, write) => {
     const rules = cards.filter((r) => r.check.by === kind && (r.check.of?.includes(key) ?? true)).map((r) => r.id)
     out.push({ by: kind, rules, found: h.found, at: h.at, say: what, inferred: open.has(`${kind}.${key}`) || (rules.length > 0 && rules.every((r) => open.has(`rules.${r}`))), ...(write && { write }) })
   }
   for (const x of terms) {
-    for (const v of x.not) for (const h of find(t, v).filter(free)) add('terms', x.write, h, `write "${x.write}"`, x.write)
-    if (/\p{Lu}/u.test(x.write)) for (const h of find(t, x.write)) if (h.found.replace(/\s+/g, ' ') !== fold(x.write).trim()) add('terms', x.write, h, `write "${x.write}"`, x.write)
+    for (const v of x.not) if (!alike(v, x.write)) for (const h of find(t, v).filter(free)) add('terms', x.write, h, `write "${x.write}"`, x.write)
+    // Its own words in another casing: a fault when the term has capitals to lose, or lists another casing under `not`.
+    if (/\p{Lu}/u.test(x.write) || x.not.some((v) => alike(v, x.write))) for (const h of find(t, x.write).filter(cased)) add('terms', x.write, h, `write "${x.write}"`, x.write)
   }
   for (const x of m.banned.filter(here)) for (const h of find(t, x.phrase).filter(free)) add('banned', x.phrase, h, x.instead ? `write "${x.instead}"` : 'this voice never says it', x.instead)
   if (m.casing[surface]) { const [first, ...more] = casingHits(t, m.casing[surface], cased); if (first) add('casing', surface, { ...first, found: [first, ...more].map((w) => w.found).join(', ') }, `use ${m.casing[surface]} case, or list a name under terms`) }

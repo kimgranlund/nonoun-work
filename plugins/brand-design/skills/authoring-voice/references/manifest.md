@@ -54,7 +54,10 @@ At every level a reader still has to be able to say what the piece is about.
 | `reader` | `ask`: a question a person can answer from the text | Nothing. It is listed for a reader |
 
 A phrase inside one of the voice's own terms is never a fault: with the term "plan B", a ban on "plan" leaves it alone.
-A term with capitals keeps them on every surface. A term in lower case is an ordinary word, so its surface sets its casing.
+A term spelled exactly as `write` keeps its casing everywhere, also at the start of a line. In any other casing it is
+ordinary text, so "Your Watering Plan" is a fault in sentence case. The cost: "watering plan saved" passes at the start of
+a line, because a script cannot tell an ordinary word from a name kept in lower case. To refuse one casing, list it under
+`not`: "Tideline" there finds the capital that the term "tideline" never has.
 
 `replaces` takes `please`, `article`, `full stop`, `colon`, `case`, `plain word` and `long`: the wording defaults of
 `ui-content`. A choice under `casing` replaces `case` by itself, and a `sentence` card replaces `long`. Faults that keep a

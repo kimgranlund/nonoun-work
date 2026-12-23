@@ -126,9 +126,9 @@ const wordy = (n) => `${Array(n).fill('word').join(' ')}.`
 // Kind, text, the faults with this skill's defaults, and the faults with the voice above.
 const RANKED = [
   ['label', 'Export audio', [], ['voice, casing']], ['label', 'export audio', ['case'], []],
-  ['label', 'click to export', ['click', 'case'], ['click']], ['label', 'submit', ['vague', 'case'], ['vague']], ['label', 'choose format', ['case'], []],
-  // A manifest's term inside a vague label or an instruction to click hides neither, and no advice leads to one.
-  ['label', 'read more', ['vague', 'case'], ['vague']], ['label', 'Click to Ride', ['click', 'case'], ['click']], ['label', 'board now', ['case'], []],
+  ['label', 'click to export', ['click', 'case'], ['click']], ['label', 'submit', ['vague', 'case'], ['vague']], ['label', 'choose format', ['case'], ['voice, terms']],
+  // A manifest's term inside a vague label or an instruction to click hides neither.
+  ['label', 'read more', ['vague', 'case'], ['vague']], ['label', 'Click to Ride', ['click', 'case'], ['click']], ['label', 'board now', ['case'], ['voice, terms']],
   ['label', 'open Song Mode', ['case'], []], ['label', 'open song', ['case'], ['voice, banned']], ['label', 'open loop view', ['case'], ['voice, terms']],
   ['label', 'save patch', ['case'], []], ['instruction', 'Please save the patch.', ['please'], []], ['instruction', 'Open it and utilize the menu.', ['plain word'], []],
   ['instruction', wordy(25), ['long'], []], ['instruction', wordy(31), ['long'], ['voice, long-steps']], ['instruction', 'Don\u2019t close it.', [], ['voice, contractions']],
@@ -297,13 +297,26 @@ const CHECKS = {
     if (run('label', 'export audio', { ...VOICE, surfaces: others }).join() !== 'case') f.push('a voice with no interface surface changes the defaults')
     return f
   },
-  // A name the caller passes with --term is left alone. A manifest's term keeps its capitals; in lower case it is an
-  // ordinary word, and this skill's sentence case applies to it.
-  terms(c) {
-    const f = [], faults = (text, o) => c.words.checkLabel(text, o).map((x) => x.fault).join(), voice = { ...VOICE, casing: {} }
-    if (faults('Click to Ride', { terms: ['Click to Ride'], voice })) f.push('a name passed with --term is flagged')
-    for (const [text, want] of [['Open Patch Bay', 'case'], ['patch bay', 'case'], ['Open patch bay', ''], ['Set loop to Song Mode', '']]) if (faults(text, { voice }) !== want) f.push(`${text} has [${faults(text, { voice })}], not [${want}]`)
-    return f
+  // The conflict order, one pair of levels at a time. The higher one wins. A true name is the only accuracy a caller can
+  // state, with --term. `says` is what the first fault's advice holds.
+  order(c) {
+    const plain = { ...VOICE, casing: {}, terms: [{ write: 'tideline', not: ['Tideline'], surfaces: ['interface'] }, { write: 'watering plan', not: [], surfaces: ['interface'] }, { write: "Rider's Pass", not: [], surfaces: ['interface'] }] }
+    const steps = { ...VOICE, terms: [{ write: 'click', not: ['choose'], surfaces: ['instructions'] }] }
+    return [
+      ['accuracy over accessibility', 'label', 'Click to Ride', { terms: ['Click to Ride'], voice: plain }, ''],
+      ['accuracy over terms', 'label', 'open loop view', { terms: ['loop view'], voice: VOICE }, ''], ['accuracy over voice', 'label', 'open Big Room', { terms: ['Big Room'], voice: VOICE }, ''],
+      ['accessibility over terms', 'label', 'read more', { voice: VOICE }, 'vague'], ['accessibility over terms', 'label', 'Click to Ride', { voice: VOICE }, 'click'],
+      ['accessibility over the advice only', 'label', 'choose format', { voice: VOICE }, 'voice, terms', 'this voice does not use it'], ['accessibility over the advice only', 'label', 'board now', { voice: VOICE }, 'voice, terms', 'this voice does not use it'],
+      ['advice where no such test applies', 'instruction', 'Now choose a format.', { voice: steps }, 'voice, terms', 'write "click"'],
+      ['accessibility over voice', 'label', 'click to export', { voice: VOICE }, 'click'],
+      ['terms over voice', 'label', 'open Song Mode', { voice: VOICE }, ''], ['terms over defaults', 'label', 'tideline settings', { voice: plain }, ''], ['terms over defaults', 'label', 'watering plan saved', { voice: plain }, ''], ['terms over defaults', 'label', 'Open Rider\u2019s Pass', { voice: plain }, ''],
+      ['a casing listed under not', 'label', 'Tideline settings', { voice: plain }, 'voice, terms', 'write "tideline"'], ['another casing of a term', 'label', 'Edit Watering Plan', { voice: plain }, 'case'],
+      ['no fault', 'label', 'Edit watering plan', { voice: plain }, ''], ['no fault', 'label', 'Watering plan', { voice: plain }, ''],
+      ['voice over defaults', 'label', 'export audio', { voice: VOICE }, ''], ['voice over defaults', 'instruction', 'Please save the patch.', { voice: VOICE }, ''],
+    ].flatMap(([pair, kind, text, options, want, says = '']) => {
+      const got = c.words[kind === 'label' ? 'checkLabel' : 'checkInstruction'](text, options), names = got.map((x) => x.fault).join()
+      return names === want && (got[0]?.say ?? '').includes(says) ? [] : [`${pair}: ${text} has [${got.map((x) => `${x.fault}: ${x.say}`).join('; ')}], not [${want}${says && `: ${says}`}]`]
+    })
   },
   // Every fault of words.mjs is either one no voice lifts or one a rule card may replace.
   replaceable(c) {
@@ -445,13 +458,18 @@ const CONTROLS = {
     // A voice that lifts an accessibility fault, a story card that reaches a label, and a ban that beats a product's term.
     bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !o?.voice || x.fault !== 'click') }), /^the voice: label "click to export" has \[\]/, /^the voice: label "Click to Ride" has \[\]/),
     // Every term of the manifest treated as a name passed with --term, as it was before the first check of T-1293.
-    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { ...o, terms: o?.voice?.terms.map((x) => x.write) }) }), /label "read more" has \[\]/, /label "Click to Ride" has \[\]/, /label "click to export" has/, /label "(board now|choose format)" has/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { ...o, terms: o?.voice?.terms.map((x) => x.write) }) }), /label "read more" has \[\]/, /label "Click to Ride" has \[\]/, /label "click to export" has/),
     bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, rules: o.voice.rules.map((r) => (r.id === 'story' ? { ...r, surfaces: ALL } : r)) } } : o) }), /^the voice: label "save patch" has \[voice, story\]/),
-    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, terms: [] } } : o) }), /^the voice: label "open Song Mode"/, /^the voice: label "open loop view"/, /^the voice: label "Click to Ride"/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o.voice && Object.hasOwn(o.voice.surfaces, 'interface') ? { voice: { ...o.voice, terms: [] } } : o) }), /^the voice: label "open Song Mode"/, /^the voice: label "open loop view"/, /^the voice: label "Click to Ride"/, /^the voice: label "(choose format|board now)"/),
   ],
-  terms: [
-    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { voice: o?.voice, terms: o?.voice?.terms.map((x) => x.write) }) }), /^Open Patch Bay has|^patch bay has/),
-    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { voice: o?.voice }) }), /^a name passed with --term/),
+  order: [
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { voice: o?.voice }) }), /^accuracy over accessibility/, /^accuracy over terms/, /^accuracy over voice/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, { ...o, voice: { ...o?.voice, terms: [] } }) }), /^terms over voice/, /^terms over defaults: tideline/, /^terms over defaults: watering/, /^terms over defaults: Open Rider/, /^a casing listed under not/, /^accessibility over terms: Click to Ride/, /^accessibility over the advice only/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !words.ACCESS.includes(x.fault)) }), /^accessibility over terms: read more/, /^accessibility over terms: Click/, /^accessibility over voice/),
+    // The two ways a word that would be flagged can go wrong: the fault goes with its advice, or the advice stays.
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).filter((x) => !x.say.includes('does not use it')) }), /^accessibility over the advice only: choose/, /^accessibility over the advice only: board/),
+    bites(saying({ checkLabel: (t, o) => words.checkLabel(t, o).map((x) => ({ ...x, say: x.say.replace('this voice does not use it', 'write "click"') })) }), /^accessibility over the advice only: choose/, /^accessibility over the advice only: board/),
+    bites(saying({ checkInstruction: (t) => words.checkInstruction(t) }), /^advice where no such test applies/, /^voice over defaults: Please/),
   ],
   replaceable: bites((c) => { c.words.ACCESS = ['empty', 'click']; return c }, /^the fault vague has no rank/),
   project: bites((c) => { c.cliIn = (_, ...args) => cli(...args); return c }, /^a manifest: exit 1/, /^a broken manifest: exit 1/, /^a voice that lifts/, /^a manifest that is not JSON/),
