@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1298 | [1298-gate-runs-mains-checks](https://github.com/kimgranlund/nonoun-work/issues/671) | sdlc: a changed gate script does not judge its own landing | feature | L2 | P1 | T-1297 | 🟡 claimed (branch lane/T-1298-t1298) |
 | T-1299 | [1299-every-agent-is-a-reader-or-a-writer](https://github.com/kimgranlund/nonoun-work/issues/672) | plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer | feature | L2 | P2 | T-1298 | 🔵 ready |
 | T-1300 | [1300-a-readers-shell-writes-show](https://github.com/kimgranlund/nonoun-work/issues/673) | sdlc: files that change while a reader runs are named in its record | feature | L2 | P2 | T-1298 | 🔵 ready |
 | T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🔵 ready |
@@ -15,7 +14,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 
-Closed: 1258 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1259 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -29,11 +28,10 @@ Closed: 1258 done, 31 dropped (git log or .NNNN-* folders)
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
-- claimed: 1
-  - T-1298 sdlc: a changed gate script does not judge its own landing (1298-gate-runs-mains-checks), claimed by nonoun-author 2026-12-23, branch lane/T-1298-t1298
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1258
+- done: 1259
 - dropped: 31
 
 ## Open follow-ups
@@ -118,3 +116,8 @@ Closed: 1258 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files. (from T-1294: four small fixes built and checked in the write-area trial (2026-12-22))
 - decide: plugins/sdlc/scripts/dispatch.py:2113 a completed verifier that was resumed and rewrote its report now records with exit 0 and `repriced`, while `result_sha256` stays the old one and the new report is not validated; before, exit 2 told the caller that nothing was recorded. (from T-1296: sdlc: a builder sent back after a failed check adds its cost to the ticket (2026-12-23))
 - decide: `plugins/sdlc/scripts/loosened.py:171-183`: removing the only counted check from a row or test function that still does something shows no sign; this is documented and left to the verifier. (from T-1297: sdlc: a ticket that loosens a check lands only with a person's approval (2026-12-23))
+- decide: some unlisted selftests also judge product files. In a throwaway worktree, `task_paths.py selftest ask` failed on a changed `skills/ask/SKILL.md` and `plan_check.py selftest` failed on a changed `skills/clarify/SKILL.md`. Neither script is in `gate_files:`. So a lane that changes such a script and the file it judges gets no first run; only `loosened.py` and the verifier cover it. To protect them, list them and accept more extra runs. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
+- decide: criterion 8 says "every script such a judge starts as a command" without "to judge with". Read literally it takes in code under test (`derive.mjs`, hooks, and `shards.py:102` starting `lanes.py selftest --list`). I read it as commands run to judge, as the Goal and Constraints do. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
+- decide: `plugins/sdlc/scripts/loosened.py` does not read `gate_files:`, so a lane that removes an entry raises no sign. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
+- decide: `plugins/sdlc/agents/factory.md:59` mentions `land_gate:` and not `gate_files:`; it is an agent file outside the ticket's files. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
+- decide: `plugins/sdlc/scripts/lanes.py` `case_checks_no_ticket`: no case fails when the first run reuses a gate receipt (observed by verifier-L2). (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))

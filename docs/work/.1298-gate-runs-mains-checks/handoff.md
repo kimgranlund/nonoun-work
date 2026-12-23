@@ -3,7 +3,7 @@ id: T-1298
 issue: 671
 title: "sdlc: a changed gate script does not judge its own landing"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: [T-1297]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,25 @@ Gate scripts changed in 26 of the last 120 landed tickets, so the extra run cost
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/gate_receipt.py`, `.sdlc/config`, `docs/planning/sdlc/write-areas.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`
+
+## Outcome
+
+2026-12-23 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c5529d4661b8
+- Changed: see commits
+- Commits: 63105c3 T-1298: criterion 8 says how deep the list of gate files goes; 5d1b29b T-1298: the references say how deep the list of gate files goes; dcd64bd T-1298: gate_files lists steps.py, which check.py lints shipped files with; 954b16a T-1298: gate_files lists every script the gate judges other files with; ad07ccb T-1298: main's gate files judge a lane that changes them; 30c6235 T-1298: record lane T-1298-t1298
+- Check: 1 `.sdlc/config` takes `gate_files: <glob>...`, default none, read from the main checkout: pass
+- Check: 2 A changed, deleted or renamed gate file gets a first run with main's copy, red stops before the m...: pass
+- Check: 3 The normal gate runs as before, no extra run for an unrelated lane: pass
+- Check: 4 The tree with main's files is a throwaway: pass
+- Check: 5 No receipt from one run stands in for the other: pass
+- Check: 6 `--approved` lands on the normal gate alone and the Outcome keeps it: pass
+- Check: 7 The selftest cases, each failing when its rule is removed: pass
+- Check: 8 `gate_files:` lists, one step deep, the judges, the commands they start and the modules they impo...: pass
+- Follow-up: decide: some unlisted selftests also judge product files -> notes.md
+- Follow-up: fix-now: docs/references/sdlc-internals.md:199 leaves these out "because... -> notes.md
+- Follow-up: decide: criterion 8 says "every script such a judge starts as a command"... -> notes.md
+- Follow-up: note: criterion 8 was narrowed on main in 63105c3b5, after this build's... -> notes.md
+- Follow-up: note: the figures "60 of 120" and "48" in sdlc-internals.md:200 are... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/loosened.py does not read gate_files:, so a... -> notes.md
+- Follow-up: decide: plugins/sdlc/agents/factory.md:59 mentions land_gate: and not... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py case_checks_no_ticket: no case fails... -> notes.md
