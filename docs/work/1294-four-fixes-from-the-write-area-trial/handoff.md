@@ -24,7 +24,7 @@ The trial ran on private copies of this repository. Each change was built there 
 - [ ] 1. `plugins/sdlc/skills/bench/SKILL.md`: the cleanup step removes only the worktree the run made and has no repository-wide `git worktree prune`.
 - [ ] 2. `plugins/sdlc/scripts/gate_receipt.py`: the failure text of a unittest failure ends with its own traceback, without the closing rule or the `Ran N tests` line; `gate_receipt.py selftest` passes.
 - [ ] 3. `plugins/design/skills/ship-digest`: a CI run without a conclusion adds nothing to the CI wall time, even with a finish time; the skill's `scripts/check.mjs` has a case that fails without the change.
-- [ ] 4. `scripts/check-packaging.py`: an inline link in a design skill to a file that does not exist fails and names the file and the link; `check-packaging.py` and `check-packaging.py selftest` pass on this repository.
+- [ ] 4. `scripts/check-packaging.py`: an inline link in a design skill to a file that does not exist fails and names the file and the link; `check-packaging.py` and `check-packaging.py --selftest` pass on this repository.
 - [ ] 5. Nothing else changes, and one changelog entry per changelog names the four.
 
 ## Constraints
