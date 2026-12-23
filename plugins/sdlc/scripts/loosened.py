@@ -23,7 +23,7 @@ What a case is (cases()), in Python, in a test file or a script with a selftest 
 A case in a loop counts once per row, and one in a test function stands for it, so a case moved from one form to another is not lost.
 Not counted: a helper with a name of its own (_run_gate(...)), assertEqual and its kin beyond the test function they stand in, a bare
 `if ...: failed.append(...)`, a table filled by append, read from a file or another module, given to a decorator (parametrize), cut by a slice or filled by
-update. A check taken out from inside a row or a test function that still counts, such as one of two asserts in it, can show no sign.
+update. A check taken out from inside a row or a test function that still counts, such as its only assert when it still calls something else, can show no sign.
 
 In JavaScript and TypeScript a case is a test( or it( call, or a labelled call of LABELS; in Go a func Test; in shell a bats @test or a
 line that starts with one of LABELS. Any other language has no cases here. What is not counted, a raised limit, a widened list, a refusal
