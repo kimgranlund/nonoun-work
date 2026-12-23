@@ -67,7 +67,7 @@ A skill does its whole job from its own folder (T-1289, #656). A peer may add so
 4. A test that needs a peer's fixture: ship a small fixture, or move the test to the repository's own suite.
 
 `python3 scripts/check_skill_independence.py` reports every relative link, code import, plugin-root path and versioned cache path that leaves a skill; `scripts/check-packaging.py` runs it, and `check.sh --changed` runs that when any skill changes. `--run <skill>` runs one skill's own checks in place and alone in an empty folder, and compares them.
-`scripts/skill-independence.json` holds the exceptions (`units`: a plugin or a named set of skills, with a reason) and today's failures (`known`). `known` only shrinks: fix the reference and delete its line, never add one. A skill's use of its own plugin's `scripts/` or `agents/` is counted, not failed.
+`scripts/skill-independence.json` holds the exceptions (`units`: a plugin or a named set of skills, with a reason) and accepted failures (`known`, empty since 2026-12-22). Never add to `known`: fix the reference. A skill's use of its own plugin's `scripts/` or `agents/` is counted, not failed.
 
 ## Validation proportional to the change
 
