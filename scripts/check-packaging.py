@@ -9,6 +9,7 @@ import tempfile
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_agent_access
 import check_skill_independence
 import context_review
 
@@ -80,6 +81,7 @@ def check(root):
     errors += check_workflows(root)
     errors += check_routing_probes(root)
     errors += check_skill_independence.check(root)  # each skill works from its own folder (T-1289)
+    errors += check_agent_access.check(root)  # each agent is declared a reader or a writer (T-1299)
     return errors
 
 
@@ -299,11 +301,11 @@ if __name__ == '__main__':
     if args.selftest:
         sys.exit(0 if selftest() else 1)
     try:
-        errors = check(args.root)
+        errors = check_agent_access.selftest_failures() + check(args.root)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         errors = [str(exc)]
     for error in errors:
         print('FAIL:', error, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence')
+    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence, agent access')
