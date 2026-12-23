@@ -9,7 +9,7 @@
                 [--no-claim | --claim [--by AGENT]] [--dry-run]
   lanes.py close <name|path> [--into REF] [--discard] [--force] [--dry-run]
   lanes.py finish <name|path> [--backup REMOTE/REF] [--transcript JSONL] [--verifier-transcript JSONL]
-                  [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]] [--force]
+                  [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]] [--force] [--approved "<who: why>"]
                                            --no-ticket (T-0821): a lane with no local ticket commits, merges into a scratch
                                            tree at into, runs the land gate there, fast-forwards into and closes the lane;
                                            no record, verdict or ticket close; a hash_bound: path needs a pass verdict
@@ -281,6 +281,10 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               judged <sha12>, and <lane> changed since: <files>; ...` when the lane's content, uncommitted work and a merge of
               main included, differs from the review_sha in the dispatch record of the newest pass (of a chain ticket: the
               newest over its steps), or that record has none. The ticket folder's handoff.md, skips.md and in-place run records do not count.
+              Then a loosened check stops it (T-1297, loosened_stop): `loosened: <line>` per line under ## Loosened checks of a passing
+              result and per sign of loosened.py between the merge base and the lane, uncommitted work included. --approved "<who: why>"
+              lands them, kept in the skips.md of the records dir and by close in the ## Outcome. A passing result without that section stops too,
+              --approved or not. Not in finish --no-ticket, which has no verdict and no Outcome.
   3. commit   a dirty lane tree is committed as `<id>: <title>` (logs and lock files left out); else `commit: clean`.
               First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
               CLAUDE.md) in the lane, committed or not, that no scope line of the ticket's handoff (Do, Scope, Files) names (the path or a folder
@@ -411,6 +415,7 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
   sweep does not count the claims of a ticket's lane as a sign of work: the ticket's status says that.
   A verdict counts for one commit (T-1287): dispatch.py prepare verifier pins the ticket's lane as it stands in its ready ref
   (pin_review: ready's snapshot, with no message, unlock or criteria test; a ref that holds that state stays), and finish lands only that content (Finish, 2. verdict).
+  finish stops on a loosened check until a person approved it (Finish, 2. verdict; T-1297).
   finish lands only what the lane claimed, own or append (T-1288, unclaimed): both names of a renamed file and a deleted one count. No
   claim is needed for the ticket's handoff.md, skips.md and run records, a lane_generated: file, an integration lane, or a lane with no
   claim whose ticket lists no file. It also needs a land_gate:, which runs on the merge that would become into. What a lane changed
@@ -429,7 +434,8 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lane_disposable: <glob>...  ignored files sweep, close and finish may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
   standalone_prefix: <p>    the branch prefix of standalone lanes, in place of claude/ and codex/
   write_areas: on           a lane claims its ticket's files when it opens (Write areas), and a verdict counts only for the
-                            commit it judged (T-1287); finish lands only claimed files and needs a land_gate: line (T-1288);
+                            commit it judged (T-1287); finish lands only claimed files and needs a land_gate: line (T-1288),
+                            and a loosened check only with --approved (T-1297);
                             default off (T-1286)
   max_writers: <n>          with write_areas: on, the writer lanes open at once; default 4, also for a value that is no positive number
   shared_paths: <glob>...   with write_areas: on, the paths every ticket only adds to; repeat or list several; default none
@@ -463,6 +469,7 @@ import plugin_min  # same scripts/ dir: the repo's minimum plugin version (T-059
 import roots  # same scripts/ dir: the work-root record prefixes (T-0626)
 import shards  # same scripts/ dir: the selftest cases as check.sh shard jobs (T-0860)
 import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
+import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
 
 Path = pathlib.Path
 RECORD = '.lane.json'
@@ -2115,19 +2122,19 @@ def agent_flags(agent_id, transcript):
 
 
 def finish(target, backup=None, transcript=None, verifier_transcript=None, cwd='.', say=print, solo_agent_id=None,
-           verifier_agent_id=None, no_ticket=False, allow_root=False, force=False):
+           verifier_agent_id=None, no_ticket=False, allow_root=False, force=False, approved=None):
     """Finish one lane end to end (see the docstring, finish); say prints each step's line. Returns the exit code, 1
     at least when the previous background backup push failed (T-0802): read before this run's own push rewrites the log."""
     prev = failed_backup(Ctx(cwd).top)
     rc = finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket, allow_root,
-                      force)
+                      force, approved)
     if prev:
         say(f'backup: previous push failed (exit {prev[0]}), see {prev[1]}')
     return rc or (1 if prev else 0)
 
 
 def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket=False, allow_root=False,
-                 force=False):
+                 force=False, approved=None):
     ctx = Ctx(cwd)
     top = ctx.top
     lanes = discover(ctx)
@@ -2235,6 +2242,9 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
     if why:  # T-1287: a pass counts only for the commit it judged
         return stop('verdict', f'{why}; nothing committed or merged')
     say(said)
+    why = loosened_stop(ctx, d, say, passes, rfolder, approved)
+    if why:
+        return stop('loosened', why)
 
     # 3. commit: the lane's uncommitted work as `<id>: <title>`, never a host-loaded root file its handoff does not name
     stray = stray_root(tree, into, folder / 'handoff.md')  # STRAY-ROOT
@@ -2398,6 +2408,35 @@ def gate_stop(ctx, d, say):
                 '.sdlc/config, or `land_gate: none` to land without testing it; nothing committed or merged')
     if not land_gate(ctx):
         say('gate: land_gate: none, so the merged code is not tested')
+    return None
+
+
+def loosened_stop(ctx, d, say, passes, folder, approved):
+    """T-1297: why finish may not land lane d with write_areas: on, or None: a passing verifier result (passes) says nothing under
+    ## Loosened checks, or it or loosened.signs names a loosened check, each said first, and approved ("<who: why>") is not given.
+    The approval and its lines go into the skips.md of the ticket's records dir, which tickets.py close reads. A lane with nothing left to
+    land is not checked."""
+    if not ctx.cfg['write_areas'] or nothing_left(ctx, d):  # LOOSE-ON
+        return None
+    told = {p: results.loosened_checks(p) for p in passes}
+    silent = [os.path.relpath(p, order.records_dir(folder)) for p, lines in told.items() if lines is None]
+    if silent:  # LOOSE-SILENT
+        return (f'{", ".join(silent)} has no `## {results.LOOSENED}` section, or an empty one; ask that verifier for it (None, or one line per loosened '
+                'check), or verify again with a new dispatch.py prepare verifier; nothing committed or merged')
+    lines = [re.sub(r'^[-*]\s+', '', x) for got in told.values() for x in got]  # LOOSE-TOLD
+    try:
+        base = out(ctx.top, 'merge-base', f'refs/heads/{d["into"]}', f'refs/heads/{d["branch"]}')
+        lines += [x for _, x in loosened.signs(ctx.top, base, snapshot(d['path'])[1])]  # LOOSE-SIGNS
+        for x in lines:
+            say(f'loosened: {x}')
+        if lines and not approved:  # LOOSE-STOP
+            return (f'{d["lane"]} loosens a check, and a person approves that: show them the lines above, then add --approved "<who: why>" '
+                    'to this finish; nothing committed or merged')
+        loosened.keep(Path(order.records_dir(folder, create=True)) / 'skips.md', approved, lines)
+    except (LaneError, ValueError, OSError) as e:  # LOOSE-READ
+        return f'cannot tell whether the lane loosens a check: {e}; nothing committed or merged'
+    if lines:
+        say(f'loosened: approved by {approved}')
     return None
 
 
@@ -4690,6 +4729,7 @@ def main(argv=None):
     p.add_argument('--no-ticket', action='store_true', help='land a lane with no ticket behind the land gate, no verdict and no close (T-0821)')
     p.add_argument('--allow-root', action='store_true', help='with --no-ticket, land new or changed host-loaded root files (.mcp.json, .claude/**, AGENTS.md ...) on purpose (T-0942)')
     p.add_argument('--force', action='store_true', help='close the lane although an ignored file or a process in it would stop it (T-1262)')
+    p.add_argument('--approved', metavar='"WHO: WHY"', help='with write_areas: on, land the loosened checks finish listed: who approved them, and why (T-1297)')
     p = sub.add_parser('ready')
     p.add_argument('target', nargs='?')
     p.add_argument('--ticket')
@@ -4738,6 +4778,13 @@ def main(argv=None):
         ap.error('--ready takes no --all or --stale')
     if a.cmd == 'list' and a.overlap and (a.all or a.stale or a.ready or a.json):
         ap.error('--overlap takes no --all, --stale, --ready or --json')
+    if a.cmd == 'finish' and a.approved is not None:
+        import dispatch  # local as in agent_flags
+        a.approved = ' '.join(a.approved.split())
+        if not dispatch.APPROVAL_RE.match(a.approved):  # LOOSE-WHO
+            ap.error('--approved takes "<who: why>": who approved, a colon, and why')
+        if a.no_ticket:  # LOOSE-TICKET
+            ap.error('--approved takes a lane with a ticket, whose ## Outcome keeps it')
     if a.cmd == 'selftest':
         try:
             shards.parse_spec(a.shard) if a.shard else None
@@ -4792,7 +4839,7 @@ def main(argv=None):
         if a.cmd == 'finish':
             return finish(a.target, backup=a.backup, transcript=a.transcript, verifier_transcript=a.verifier_transcript,
                           solo_agent_id=a.solo_agent_id, verifier_agent_id=a.verifier_agent_id, no_ticket=a.no_ticket,
-                          allow_root=a.allow_root, force=a.force)
+                          allow_root=a.allow_root, force=a.force, approved=a.approved)
         if a.cmd == 'ready':
             r = ready(a.target, ticket=a.ticket, notify_cmd=a.notify_cmd)
             print(r['message'])
@@ -8296,15 +8343,15 @@ def pin_fixture(script, base, label, **kw):
 
 
 def judge(t, script, tree, b):
-    """judged(name, verdict='pass', step='', at='') of pin_fixture for the lane at tree."""
+    """judged(name, step='', at='') of pin_fixture for the lane at tree; loose is its ## Loosened checks, None for no section."""
     rd, pin_it = order.records_dir(tree / '.sdlc' / '0001-fin', create=True), load_script(script).pin_review
 
-    def judged(name, step='', at='', pinned=True):
+    def judged(name, step='', at='', pinned=True, loose='None\n', verdict='pass'):
         d = rd / step
         d.mkdir(exist_ok=True)
         got = pin_it(str(tree), 'T-0001', t.g('merge-base', 'main', b)) if pinned else None
         sha = t.g('rev-parse', READY_REFS + 'T-0001') if got else None
-        (d / f'{name}.md').write_text(FIN_VERDICT.format('pass'))
+        (d / f'{name}.md').write_text(FIN_VERDICT.format(verdict) + ('' if loose is None else f'\n## Loosened checks\n{loose}'))
         (d / f'{name}.dispatch.json').write_text(json.dumps(dict(role='verifier', review_sha=sha)))
         (d / f'{name}.attempt.json').write_text(json.dumps(dict(status='completed', started_at=at)))
         return sha
@@ -8589,6 +8636,105 @@ def case_land_gate(script, base, only=None):
     if rc != 1 or 'not claimed: more.txt' not in o or rc2 != 1 or tell not in o2 or 'verdict:' in o2 or rc3 or said not in o3 or not t.ok('cat-file', '-e', 'main:more.txt'):
         fails.append(f'land gate --no-ticket: want a stop at claims, one at gate, then the lane landed, got {rc}: {o} then {rc2}: {o2} then {rc3}: {o3}')
     return fails
+
+
+LOOSE_FILES = {  # file: (in main, a loosened one, a neighbour that loosens nothing)
+    'test_a.py': ('def test_a():\n    pass\n\n\ndef test_b():\n    pass\n', 'def test_a():\n    pass\n', 'def test_a():\n    pass\n\n\ndef test_c():\n    pass\n'),
+    'test_b.py': ('def test_a():\n    pass\n', '@pytest.mark.skip\ndef test_a():\n    pass\n', 'def test_a():\n    assert True\n'),
+    'check.sh': ('job fast one a.sh\njob fast two b.sh\n', 'job full one a.sh\n', 'job fast one a.sh\njob fast two b.sh\njob full three c.sh\n'),
+    '.sdlc/config': ('write_areas: on\nland_gate: none\n', 'write_areas: off\nland_gate: none\n', 'write_areas: on\nland_gate: none\nmax_writers: 3\n'),
+    'test_new.py': (None, '@pytest.mark.skip\ndef test_n():\n    pass\n', '@pytest.mark.skip\ndef test_n():\n    pass\n')}
+LOOSE_LINES = ['.sdlc/config: write_areas: on is now off', 'check.sh: the job one moved from fast to full', 'check.sh: the job two is gone',
+               'test_a.py: fewer test cases (2, now 1)', 'test_b.py: more skipped test cases (0, now 1)']
+
+
+def loose_fixture(script, base, label, which, gate=None):
+    """finish_fixture with `write_areas: on` and LOOSE_FILES: in the lane their loosened form (1), or the neighbour (2), one of them not
+    committed yet."""
+    beside(script)
+    more = {f: x[0].replace('land_gate: none', f'land_gate: {gate or "none"}') for f, x in LOOSE_FILES.items() if x[0]}
+    t, leaf, tree, b = finish_fixture(script, base, label, verdict=None, more=more)
+    lane = {f: x[which].replace('land_gate: none', f'land_gate: {gate or "none"}') for f, x in LOOSE_FILES.items()}
+    first = lane.pop('test_a.py')
+    t.g('add', '-A', cwd=tree)
+    t.commit('loosen', lane, cwd=tree)
+    t.write({'test_a.py': first}, cwd=tree)
+    return t, leaf, tree, b, judge(t, script, tree, b)
+
+
+def outcome_of(t):
+    return next((t.top / '.sdlc').glob('*0001-fin/handoff.md')).read_text().partition('\n## Outcome\n')[2]
+
+
+def case_loosened(script, base):
+    """T-1297: a lane that loosens a check in each way a script sees, and in one the verifier tells, stops before the commit with a line each
+    and lands with --approved, which the Outcome keeps in place of an older line. No section, or an empty one, a failed verdict and a value
+    that is no "<who: why>" stop also with it."""
+    t, leaf, tree, b, judged = loose_fixture(script, base, 'loosened', 1)
+    was, ok, listed = land_state(t, tree), ('--approved', 'the maintainer:  slow, and covered elsewhere'), 'a.py: a limit is 9, it was 3'
+    for label, result, args, want, tell, lines in (
+            ('no section', dict(loose=None), ok, 1, 'loosened: stopped: verifier-L2.md has no `## Loosened checks` section', []),
+            ('empty section', dict(loose='\n'), ok, 1, 'ask that verifier for it', []),
+            ('listed', dict(loose=f'- {listed}\n'), (), 1, 'loosened: stopped: ', [listed, *LOOSE_LINES]),
+            ('failed verdict', dict(verdict='fail'), ok, 1, 'verdict: stopped: fail', []),
+            ('signs', {}, (), 1, 'add --approved "<who: why>"', LOOSE_LINES),
+            *((f'approved {x!r}', {}, ('--approved', x), 2, '--approved takes "<who: why>"', []) for x in ('yes', 'me:', ': why', '')),
+            ('approved without a ticket', {}, (*ok, '--no-ticket'), 2, '--approved takes a lane with a ticket', [])):
+        judged('verifier-L2', **result)
+        rc, o = t.lanes('finish', leaf, *args, env=FIN_ENV)
+        if rc != want or tell not in o or re.findall(r'(?m)^loosened: (?!stopped)(.*)$', o) != lines or 'commit:' in o or land_state(t, tree) != was:
+            return [f'loosened {label}: want exit {want}, {tell!r}, the lines {lines} and nothing changed, got {rc}: {o}']
+    (order.records_dir(tree / '.sdlc' / '0001-fin') / 'skips.md').write_text(f'{loosened.APPROVED}old: x: gone\n')
+    judged('verifier-L2', loose=f'- {listed}\n')
+    rc, o = t.lanes('finish', leaf, *ok, env=FIN_ENV)
+    want = [f'- Deviation: {loosened.APPROVED}the maintainer: slow, and covered elsewhere: {x}' for x in (listed, *LOOSE_LINES)]
+    got = [x for x in outcome_of(t).splitlines() if loosened.APPROVED in x]
+    if rc or finish_state(t, b, leaf) != ('done', False, False, False) or got != want or t.g('status', '--porcelain'):
+        return [f'loosened approved: want the lane landed and the Outcome lines {want}, got {rc}, {got}: {o}']
+    return []
+
+
+def case_loosened_not(script, base):
+    """T-1297: a lane that changes the same files and loosens nothing lands with no approval, and one given goes unrecorded."""
+    t, leaf, tree, b, judged = loose_fixture(script, base, 'loosened-not', 2)
+    for step, loose in (('step-1', '- one\n'), ('step-2', '- two\n'), ('step-3', None)):  # a chain ticket: every step's verifier counts
+        judged('verifier-L2', step, loose=loose)
+    mod, said, rec = load_script(script), [], tree / '.sdlc' / '0001-fin'
+    ctx, res = mod.Ctx(str(t.top)), [str(order.records_dir(rec) / f'step-{n}' / 'verifier-L2.md') for n in (1, 2, 3)]
+    d = next(x for x in mod.discover(ctx) if x['lane'] == leaf)
+    why, two = (mod.loosened_stop(ctx, d, said.append, x, rec, None) for x in (res, res[:2]))
+    try:
+        lost = mod.loosened_stop(ctx, dict(d, branch='gone'), said.append, res[:2], rec, 'me: why')
+    except ValueError as e:
+        lost = repr(e)
+    if not (lost or '').startswith('cannot tell whether'):
+        return [f'loosened unread: want a stop when git cannot compare, got {lost!r}']
+    for n in (1, 2, 3):
+        shutil.rmtree(str(order.records_dir(rec) / f'step-{n}'))
+    if not (why or '').startswith('step-3/verifier-L2.md has no') or not two or said != ['loosened: one', 'loosened: two']:
+        return [f'loosened steps: want the silent step named and the lines of both others, got {why!r}, {two!r}, {said}']
+    judged('verifier-L2')
+    rc, o = t.lanes('finish', leaf, '--approved', 'me: not needed', env=FIN_ENV)
+    if rc or 'loosened:' in o or finish_state(t, b, leaf) != ('done', False, False, False) or loosened.APPROVED in outcome_of(t):
+        return [f'loosened not: want the lane landed with nothing said, got {rc}: {o}']
+    return []
+
+
+def case_loosened_gate(script, base):
+    """T-1297: --approved does not lift a red gate; the approval it recorded reaches the Outcome also when the lane is then merged by hand."""
+    t, leaf, tree, b, judged = loose_fixture(script, base, 'loosened-gate', 1, gate='test -e green')
+    judged('verifier-L2')
+    main = t.g('rev-parse', 'main')
+    rc, o = t.lanes('finish', leaf, '--approved', 'me: why', env=FIN_ENV)
+    if rc != 1 or 'the merged code fails the land gate' not in o or t.g('rev-parse', 'main') != main:
+        return [f'loosened gate: want a stop at the red gate, got {rc}: {o}']
+    t.lanes('close', f'finish/{leaf}', '--discard', '--force')
+    t.merge(b)
+    t.commit('on again', {'.sdlc/config': LOOSE_FILES['.sdlc/config'][0]})
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or 'close: T-0001 done' not in o or outcome_of(t).count(loosened.APPROVED + 'me: why: ') != len(LOOSE_LINES):
+        return [f'loosened by hand: want the ticket closed with the approval, got {rc}: {o}']
+    return []
 
 
 def case_land_red(script, base, moved=(False, True), edit=True):
@@ -8951,6 +9097,31 @@ LAND_MUTANTS = (  # T-1288
      lambda s, b: case_land_red(s, b, (False,)), 'land red False: want a stop at land', 'without it the stop does not say how to go on (T-1288)'),
     ('SETTLE-RED', "return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))" + '  # SETTLE-RED', "return stop('settle', script_why(r))  # SETTLE-RED",
      lambda s, b: case_land_red(s, b, (True,)), 'land red True: want a stop at settle', 'without it the stop is a git bisect line (T-1288)'),
+)
+
+
+LOOSE_MUTANTS = (  # T-1297
+    ('LOOSE-ON', "if not ctx.cfg['write_areas'] or nothing_left(ctx, d):" + '  # LOOSE-ON', 'if nothing_left(ctx, d):  # LOOSE-ON', lambda s, b: beside(s) or case_finish_pass(s, b),
+     'finish pass', 'without the setting test every repository needs the section (T-1297)'),
+    ('LOOSE-LEFT', "if not ctx.cfg['write_areas'] or nothing_left(ctx, d):" + '  # LOOSE-ON', "if not ctx.cfg['write_areas']:  # LOOSE-ON", case_loosened_gate,
+     'loosened by hand', 'without it a rerun after the merge drops the approval (T-1297)'),
+    ('LOOSE-SILENT', 'if silent:' + '  # LOOSE-SILENT', 'told = {p: x or [] for p, x in told.items()}\n    if False:  # LOOSE-SILENT', case_loosened, 'loosened no section',
+     'without it a report that says nothing passes for None (T-1297)'),
+    ('LOOSE-TOLD', "for got in told.values() for x in got]" + '  # LOOSE-TOLD', 'for x in ()]  # LOOSE-TOLD', case_loosened, 'loosened listed',
+     'without it what the verifier found goes unsaid (T-1297)'),
+    ('LOOSE-SIGNS', "lines += [x for _, x in loosened.signs(ctx.top, base, snapshot(d['path'])[1])]" + '  # LOOSE-SIGNS', 'pass  # LOOSE-SIGNS', case_loosened, 'loosened listed',
+     'without it a sign the verifier missed lands (T-1297)'),
+    ('LOOSE-OPEN', "snapshot(d['path'])[1])]" + '  # LOOSE-SIGNS', "f'refs/heads/{d[\"branch\"]}')]  # LOOSE-SIGNS", case_loosened, 'loosened listed',
+     'without the snapshot a test removed but not committed goes unseen (T-1297)'),
+    ('LOOSE-STEPS', "told = {p: results.loosened_checks(p)" + ' for p in passes}', 'told = {p: results.loosened_checks(p) for p in passes[-1:]}', case_loosened_not,
+     'loosened steps', 'without it only the last step of a chain ticket is read (T-1297)'),
+    ('LOOSE-READ', 'except (LaneError, ValueError, OSError) as e:' + '  # LOOSE-READ', 'except ZeroDivisionError as e:  # LOOSE-READ', case_loosened_not,
+     'loosened unread', 'without it a lane git cannot compare ends in a traceback (T-1297)'),
+    ('LOOSE-STOP', 'if lines and not approved:' + '  # LOOSE-STOP', 'if False:  # LOOSE-STOP', case_loosened, 'loosened listed', 'without it nobody is asked (T-1297)'),
+    ('LOOSE-WHO', 'if not dispatch.APPROVAL_RE.match(a.approved):' + '  # LOOSE-WHO', 'if False:  # LOOSE-WHO', case_loosened, "loosened approved 'yes'",
+     'without it an approval names nobody (T-1297)'),
+    ('LOOSE-TICKET', 'if a.no_ticket:' + '  # LOOSE-TICKET', 'if False:  # LOOSE-TICKET', case_loosened, 'loosened approved without a ticket',
+     'without it an approval is taken and kept nowhere (T-1297)'),
 )
 
 
@@ -9940,6 +10111,13 @@ def run_selftest(script, src, base, cases):
              'no land_gate: line stops finish and finish --no-ticket naming it; land_gate: none lands and says the merged code is not tested (T-1288)')
         need('land red', case_land_red(script, base),
              'the second of two lanes that fail only together stops at land or settle, main unmoved; fixed, it lands (T-1288)')
+
+    @cases(100)
+    def loosened_checks():
+        need('loosened', case_loosened(script, base) + case_loosened_not(script, base) + case_loosened_gate(script, base),
+             'finish stops with a line per loosened check, or without the section, and lands with --approved, kept in the Outcome; a neighbour that loosens '
+             'nothing lands; a failed verdict, a red gate and a value that is no "<who: why>" still stop (T-1297)')
+        each_mutant(LOOSE_MUTANTS)
 
     @cases(170)
     def land_mutants():

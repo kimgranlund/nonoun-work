@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287) and rule 7 (T-1288). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287), rule 7 (T-1288) and the approval of a loosened check (T-1297). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 
@@ -67,7 +67,26 @@ When finished lanes wait for a verifier or for landing, open no new writer.
 
 Maintainer decision, 2026-12-22: a person approves a change that loosens a check, and only that. Adding or tightening one needs the independent verifier alone.
 
-A change loosens a check when it removes or skips a test or a guard, raises a limit or a time budget, widens an allowed list, or makes a refusal a warning. A script can find some of these (a deleted case, a removed mutant, a new skip); the verifier reports the others. Approved so far: with the setting on, `sweep` goes by a lane's ticket and not by its path claims (T-1286, 2026-12-22), since every ticket lane then holds claims. This part has no ticket yet: the list of protected paths and what the script can find need their own replay first.
+A change loosens a check when it removes or skips a test or a guard, raises a limit or a time budget, widens an allowed list, or makes a refusal a warning. Approved so far: with the setting on, `sweep` goes by a lane's ticket and not by its path claims (T-1286, 2026-12-22), since every ticket lane then holds claims.
+
+With the setting on, `lanes.py finish` enforces this for a ticket's lane (T-1297). It stops before it commits or merges, prints each loosened check, and lands only with `--approved "<who: why>"`, which the closed ticket keeps. Two sources feed it:
+
+| Source | Finds |
+|---|---|
+| The verifier, asked by the prompt of `dispatch.py prepare verifier`, under `## Loosened checks` | Anything in the sentence above. Only the verifier can see a raised limit, a widened list, a refusal turned into a warning, a guard taken out of a script, or a test replaced by a narrower one. A report without the section stops the landing, approved or not |
+| `loosened.py`, comparing the lane with its merge base | A closed list: (a) fewer test cases in a file, (b) more skipped cases and no more running ones, (c) a `job` line gone from `check.sh`, (d) a `job` line moved from `fast` to `full`, (e) in `.sdlc/config` a changed or removed `write_areas:` or `land_gate:`, a raised `max_writers:` or a new `shared_paths:` entry |
+
+There is no list of protected paths: check files change in about 70% of tickets, so a rule on touched files would stop most of them. The signs were replayed instead, over the last 120 lane merges on 2026-12-23 (`loosened.py replay 120`):
+
+| Sign | a | b | c | d | e | Any |
+|---|---|---|---|---|---|---|
+| Merges it stops | 0 | 1 | 0 | 0 | 0 | 1 |
+
+- The one is T-1208, which added a test that skips itself when no browser is found.
+- A case in Python is one of these forms and no other: test and case functions, labelled calls by bare name or as a method (`expect(...)`, `c.expect(...)`), rows of a list, tuple or dict table the selftest code loops over, and `assert` statements in selftest code. A case in a loop counts once per row, and cases in a test function stand for it, so moving a case from one form to another shows no sign.
+- Not counted, so the verifier's to report: a helper with a name of its own (`_run_gate(...)` in `prompt_lint.py`), `assertEqual` and its kin beyond the test function they stand in, a bare `if ...: failed.append(...)`, and a table filled by `append`, read from a file or another module, given to `parametrize`, cut by a slice, or filled by `update`. A check taken out from inside a table row or a test function that still counts as a case, such as its only `assert` when it still calls something else, can show no sign; the verifier reports it.
+- `sweep` in T-1286 and the narrower test in T-1290 show no sign. That is why the verifier's section carries the rule and the signs only back it up.
+- A lane without a ticket (`finish --no-ticket`) has no verifier report and no Outcome, so none of this applies to it.
 
 ## Tickets
 

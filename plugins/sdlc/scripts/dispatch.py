@@ -139,7 +139,8 @@ $SDLC_BASE_SHA after `export SDLC_BASE_SHA=<base> &&` (T-0735). A verifier for a
 from the `Lane-Base:` line of that snapshot commit when it is an ancestor and the handoff names no base (T-0717); prepare says so on stderr when the tree has
 moved since the pin (stale). With `write_areas: on` in .sdlc/config prepare first pins the ticket's lane as it stands,
 uncommitted work included, unless the ref already holds that state (T-1287, lanes.pin_review; a dry run pins nothing), and
-lanes.py finish lands only the content its newest pass judged. A verifier whose records dir holds end-sha (written by record for a completed builder: the
+lanes.py finish lands only the content its newest pass judged; the verifier's prompt also asks for a `## Loosened checks` section
+(T-1297, results.LOOSENED_NOTE), which finish reads. A verifier whose records dir holds end-sha (written by record for a completed builder: the
 tree's HEAD when clean, else a tree hash built with a temporary index, T-0661) also gets `Diff range: <base>..<end>`
 (`git diff <base> <tree>` for a tree hash; base..Review sha when it has one), stored as diff_range. A verifier at L1 or L2 for a solo
 ticket of size L1 or L2 whose every acceptance criterion holds a command span gets the SCOPE_DIFF line (`Scope: diff`, T-0799;
@@ -707,6 +708,15 @@ def ready_review(directory, tree, base, named=False, pin=False):
         say('%s%s is stale: %s has moved since lanes.py ready pinned %s; the verifier reviews the pinned sha'
             % (READY_REFS, tid, tree, sha[:12]))
     return sha, base, bool(lane)
+
+
+def areas_on(tree):
+    """True with `write_areas: on` in the .sdlc/config lanes.py finish reads, the main checkout's (T-1297)."""
+    import lanes  # local as in ready_review
+    try:
+        return lanes.Ctx(tree).cfg['write_areas']
+    except lanes.LaneError:
+        return False
 
 
 def build_end(tree):
@@ -1543,6 +1553,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                        'criteria name. Never use git stash; the stash stack is shared across sessions.')
             if diff_scoped(directory, handoff, level):
                 prompt += '\n' + SCOPE_DIFF
+            if areas_on(toplevel):  # T-1297: lanes.py finish reads the section this asks for
+                prompt += '\n' + results.LOOSENED_NOTE
         if base:
             # T-0735: a sub-agent's shell has no SDLC_BASE_SHA (run.sh exported it), and a criterion naming it expands to ''
             prompt += '\nBase sha: %s (the commit this build started from; diff scope criteria against it). %s' % (base, base_export(base))
@@ -6304,11 +6316,17 @@ def selftest(spec=None, listing=False):
         (tree / 'open.txt').write_text('one\n')
         rc, d, err = prep(tree, 'verifier', 'L1', rel, **who)
         case('T-1287 without the setting a verifier gets no Review sha and no pin: %s' % err[-200:],
-             rc == 0 and d['review_sha'] is None and 'Review sha' not in d['prompt'] and not g(pr, 'rev-parse', '-q', '--verify', ref))
+             rc == 0 and d['review_sha'] is None and 'Review sha' not in d['prompt'] and 'Loosened' not in d['prompt'] and not g(pr, 'rev-parse', '-q', '--verify', ref))
         with (pr / '.sdlc' / 'config').open('a') as f:
             f.write('write_areas: on\n')
         rc, d, err = prep(tree, 'verifier', 'L1', rel, '--dry-run', **who)
         case('T-1287 a dry run pins nothing', rc == 0 and d['review_sha'] is None and not g(pr, 'rev-parse', '-q', '--verify', ref))
+        case('T-1297 with the setting the verifier prompt asks for ## Loosened checks and says what counts, without failing the verdict for it',
+             d and '\n## Loosened checks\nwith the one word None' in d['prompt'] and 'raises a limit or a time budget, widens an allowed list, or makes a refusal a warning'
+             in d['prompt'] and 'does not by itself make the Verdict fail' in d['prompt'])
+        rc, d, err = prep(tree, 'filer', 'L1', rel, '--dry-run', **who)
+        case('T-1297 a folder outside any repository has the setting off', areas_on(tmp) is False)
+        case('T-1297 no other role is asked for it: %s' % err[-200:], rc == 0 and 'Loosened' not in d['prompt'])
         real = lanes.pin_review
 
         def broken(*a):

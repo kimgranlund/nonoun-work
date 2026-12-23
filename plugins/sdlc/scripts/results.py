@@ -42,7 +42,8 @@ A review-mode result also needs `## Verdict` pass, pass-with-notes or changes-re
 pass-with-notes beside a `## Findings` line marked `blocking`. Plan and generate results need no Verdict.
 
 Importable from the same scripts/ dir: SCHEMA, ROLES, validate, structure_error, key_value, checked_verdict,
-recorded_verdict, attempt_reported, criteria_states, settled_refs, unparsed_criteria, VERIFIER_REQUEST_NOTE.
+recorded_verdict, attempt_reported, criteria_states, settled_refs, unparsed_criteria, VERIFIER_REQUEST_NOTE,
+loosened_checks, LOOSENED_NOTE.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
 
@@ -231,6 +232,15 @@ VERIFIER_REQUEST_NOTE = (
     'where <state> is pass, fail, unmet-dependency <subject> or deferred <owner>. The word Evidence: is required. '
     'A line the parser accepts:\n' + CRITERION_EXAMPLE + '\n'
     'Before you return, check every line under ## Criteria against this format and fix each line that does not match.')
+# T-1297: what dispatch.py prepare adds to a verifier's prompt with write_areas: on, and lanes.py finish then reads (loosened_checks).
+# It is no SCHEMA section: agents/verifier.md does not declare it, and a result without it stays valid.
+LOOSENED = 'Loosened checks'
+LOOSENED_NOTE = (
+    'One required section more than your instructions define: directly after ## Out of scope changes write\n## ' + LOOSENED + '\n'
+    'with the one word None, or one line per check this change loosens: `- <file>: <what no longer stops>`. A change loosens a check when it '
+    'removes or skips a test or a guard, raises a limit or a time budget, widens an allowed list, or makes a refusal a warning. Adding or '
+    'tightening one is not listed. Read the diff for it, also for a test replaced by a narrower one. A line here asks a person to approve the '
+    'landing; it does not by itself make the Verdict fail.')
 SETTLE_RE = re.compile(r'^\s*[-*]\s*`?#?(step-\d+|ticket)#(\d+)`?\s*$')
 OWNER_SETTLE_RE = re.compile(r'^\s*[-*]\s*(step-\d+|ticket)#(\d+)\s+(\S+):\s+(.+?)\s+at\s+([0-9a-f]{7,40})\s*$')
 
@@ -254,6 +264,15 @@ def _section_lines(lines, name):
             break
         out.append(rest)
     return out
+
+
+def loosened_checks(path):
+    """The lines under ## Loosened checks of a verifier result (T-1297): [] when it says None, None when the section is missing or empty."""
+    try:
+        lines = [l.strip() for l in _section_lines(_lines(path), LOOSENED) if l.strip()]
+    except OSError:
+        return None
+    return [l for l in lines if not re.fullmatch(r'(?:[-*]\s+)?`?none`?\.?', l, re.I)] if lines else None
 
 
 def criteria_states(path):
@@ -817,6 +836,12 @@ def selftest():
           recorded_verdict(write('rv-empty.md', '')), recorded_verdict(write('rv-bare.md', rv) + '.absent')],
          [INVALID, 'pass', INVALID, 'fail', None, None])
     pv = vhead + '## Verdict\npass\n\n## Criteria\n'
+    for text, want in ((None, None), ('', None), ('\n\n', None), ('None\n', []), ('- None.\n', []), ('`none`\n', []), ('None of the tests\n', ['None of the tests']),
+                       ('- a.py: a gone test\n- b.sh: a limit\n', ['- a.py: a gone test', '- b.sh: a limit'])):
+        body = bodies['verifier'].replace('\n## For the next', ('' if text is None else f'\n## Loosened checks\n{text}') + '\n## For the next')
+        p = write('loosened.md', head('verifier') + body)
+        case(f'T-1297: loosened_checks of a section {text!r}, in a result that stays valid', (loosened_checks(p), validate(p, 'verifier')), (want, None))
+    case('T-1297: loosened_checks of no file', loosened_checks(os.path.join(tmp, 'gone.md')), None)
     case('T-1229: a pass whose criterion has indented evidence bullets reads as pass',
          checked_verdict(write('nested-ok.md', pv + '- #1 a: pass. Evidence: ok\n  - cmd: foo\n    - exit 0\n- #2 b: pass. Evidence: ok\n')),
          'pass')
