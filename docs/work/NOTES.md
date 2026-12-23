@@ -2000,3 +2000,18 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-frameworks/scripts/siblings.mjs:17 the lookup now reads `SKILLS_DIR` then the shipped `peers/` copies, and the inspector panel's `npm run build` is gone, against the "No behaviour change in any script" constraint; no broken dependent found.
 - note: plugins/design/skills/ui-showcase-bento/scripts/bento.test.mjs:354 the builder reports one intermittent failure of this test (skill not in the diff); it did not fail the gate run above.
 - note: plugins/design/skills/ui-design-system/SKILL.md:1 `--run ui-design-system` (not in criterion 2's list) stays DIFFERENT per `verifier-L2-2.md`: a repository test skips outside a checkout and the optional paired check is not established in place.
+
+## T-1287: sdlc: a verdict counts only for the commit it judged (2026-12-22)
+
+- fix-now: docs/planning/sdlc/write-areas.md:7 still says rules 6 and 7 are open; rule 6 is built by this change (the file is outside `Files:`).
+- note: plugins/sdlc/scripts/lanes.py:3483 (`RUN_RECORD`) lets a file with a record name in the ticket folder, such as `builder-L1.md`, and any edit of the handoff (criteria included) land unjudged. Both landed before this change too; the handoff part is what criterion 3 asks.
+- note: main moving without a merge into the lane still lands (observed). That is left to `land_gate` and rule 7.
+- note: an ignored file added after the pass is not named by the verdict check, but finish then refuses it (`ignored file src/k.secret is in no commit`), as the base scripts do. A new untracked `*.log` is not committed, also as before.
+- note: a pass copied from another scratch repo stopped on `cannot read the commit it judged`. By reading only, a hand edit of `review_sha` in the dispatch record would be trusted; records were already hand-editable before this change.
+- decide: with `write_areas: on`, a `run.sh` (Codex) verdict has no `review_sha`, so finish always stops on it. plugins/sdlc/references/worktrees.md says so.
+- note: a two-step chain ticket in my scratch solo lane stopped at `land: stopped: no verifier result` after `verdict: pass`, with the base scripts too, so it is not from this change. The step pins themselves worked, and an edit after them stopped finish.
+- note: not tested: `fanout.py land` by hand, `tickets.py close` and `finish --no-ticket`, which the builder report says do not check the pin; the generated agent copies sync check.
+- note: the base control used `git archive` into the scratch dir, because the worktree hook's prefix (`nonoun-work.worktrees/tmp`) differs from the brief's (`nonoun-work.wt/tmp`).
+- note: a ready ref is now also made by a verifier prepare, so `lanes.py list --ready` shows that lane without any `lanes.py ready` run; `git grep` found no other reader, and lane close deletes the ref (plugins/sdlc/scripts/lanes.py:1697).
+- note: a merge of main that changes no file outside the ticket handoff and run records does not stop finish, since content decides (builder report; not run here).
+- note: the selftest shard call passed the 598 s foreground cap and the host moved it to the background; I waited on its status file until all 9 shards reported exit 0.

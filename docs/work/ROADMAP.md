@@ -5,23 +5,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1287 | [1287-verdict-tied-to-commit](https://github.com/kimgranlund/nonoun-work/issues/660) | sdlc: a verdict counts only for the commit it judged | feature | L2 | P2 | T-1286 | 🟡 claimed |
 | T-1288 | [1288-claim-and-merged-code-at-landing](https://github.com/kimgranlund/nonoun-work/issues/661) | sdlc: landing refuses files outside the claim and tests the merged code | feature | L2 | P2 | T-1287 | ⏳ proposed |
 | T-1293 | [1293-authoring-voice](https://github.com/kimgranlund/nonoun-work/issues/666) | brand-design: authoring-voice, one manifest for how a person or product writes | feature | L3 | P2 | T-1291, T-1292 | 🟡 claimed (branch lane/T-1293-t1293) |
 
-Closed: 1251 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1252 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 1
   - T-1288 sdlc: landing refuses files outside the claim and tests the merged code (1288-claim-and-merged-code-at-landing)
 - ready: 0
-- claimed: 2
-  - T-1287 sdlc: a verdict counts only for the commit it judged (1287-verdict-tied-to-commit), claimed by nonoun-author 2026-12-22
+- claimed: 1
   - T-1293 brand-design: authoring-voice, one manifest for how a person or product writes (1293-authoring-voice), claimed by nonoun-author 2026-12-22, branch lane/T-1293-t1293
 - paused: 0
 - blocked: 0
-- done: 1251
+- done: 1252
 - dropped: 31
 
 ## Open follow-ups
@@ -94,3 +92,4 @@ Closed: 1251 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lanes.py:1249 with the setting on, `sweep` ignores path claims for any lane with a ticket. This loosens a T-1278 guard, and `docs/planning/sdlc/write-areas.md` (Protected files) says a person approves a loosening. Observed: unmerged, uncommitted, untracked, locked, zero-commit and claimed-ticket lanes are all kept; only a merged, clean, unlocked lane of a done ticket goes. (from T-1286: sdlc: a ticket claims the files it writes when its lane opens (2026-12-22))
 - decide: plugins/brand-design/skills/check-brand-rubric/references/short-rubrics.md:16 the run-level ship, fix-then-ship or rebuild verdict (`brand-rubrics/references/evaluation-posture.md:96`) is not carried; this skill's own report and Done steps never asked for it, and BLOCKER "cannot ship" is carried. (from T-1291: brand-design: skills work without their peer skills; editorial follow-ups (2026-12-22))
 - decide: plugins/design/skills/ship-digest/scripts/check.mjs:30 a bare `check.mjs <project>` run no longer includes sdlc's real day; `@digest-day` covers the Node half only, so the browser half needs `--input` by hand. (from T-1290: design, dev-tools: skills work without their peer skills (2026-12-22))
+- decide: with `write_areas: on`, a `run.sh` (Codex) verdict has no `review_sha`, so finish always stops on it. plugins/sdlc/references/worktrees.md says so. (from T-1287: sdlc: a verdict counts only for the commit it judged (2026-12-22))
