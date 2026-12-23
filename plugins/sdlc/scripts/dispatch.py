@@ -135,7 +135,9 @@ since a sub-agent cannot read SDLC_BASE_SHA from its environment; the line tells
 $SDLC_BASE_SHA after `export SDLC_BASE_SHA=<base> &&` (T-0735). A verifier for a ticket with a ready ref
 (refs/sdlc/ready/<id>, lanes.py ready, T-0590) also gets `Review sha: <its sha>`, stored as review_sha, and takes Base sha
 from the `Lane-Base:` line of that snapshot commit when it is an ancestor and the handoff names no base (T-0717); prepare says so on stderr when the tree has
-moved since the pin (stale). A verifier whose records dir holds end-sha (written by record for a completed builder: the
+moved since the pin (stale). With `write_areas: on` in .sdlc/config prepare first pins the ticket's lane as it stands,
+uncommitted work included, unless the ref already holds that state (T-1287, lanes.pin_review; a dry run pins nothing), and
+lanes.py finish lands only the content its newest pass judged. A verifier whose records dir holds end-sha (written by record for a completed builder: the
 tree's HEAD when clean, else a tree hash built with a temporary index, T-0661) also gets `Diff range: <base>..<end>`
 (`git diff <base> <tree>` for a tree hash; base..Review sha when it has one), stored as diff_range. A verifier at L1 or L2 for a solo
 ticket of size L1 or L2 whose every acceptance criterion holds a command span gets the SCOPE_DIFF line (`Scope: diff`, T-0799;
@@ -675,19 +677,26 @@ SEARCH_SCOPE = ('Search only inside Tree (the checkout you run in when the brief
 LANE_BASE_RE = re.compile(r'^Lane-Base: ([0-9a-f]{40})$', re.M)
 
 
-def ready_review(directory, tree, base, named=False):
-    """(review sha, base) for a verifier (T-0590): when refs/sdlc/ready/<ticket> exists for the ticket that owns
+def ready_review(directory, tree, base, named=False, pin=False):
+    """(review sha, base, pinned) for a verifier (T-0590): when refs/sdlc/ready/<ticket> exists for the ticket that owns
     directory, review its sha, and take the base from the `Lane-Base:` line of its snapshot commit (lanes.py pin) when
-    that is an ancestor of the sha and base was not named in the handoff (named, T-0717), else keep base; says so when tree no longer holds the pinned state. ('', base)
-    with no ready ref."""
+    that is an ancestor of the sha and base was not named in the handoff (named, T-0717), else keep base; says so when tree no longer holds the pinned state. ('', base, False)
+    with no ready ref. pin (T-1287; not in a dry run) first pins the ticket's lane as it stands when .sdlc/config has write_areas: on
+    (lanes.pin_review), and pinned is true when it did or the ref already held that state."""
     tid = ticket_label(directory)[0]
+    import lanes  # local like host_lanes: lanes imports this module only inside a function
+    try:
+        lane = lanes.pin_review(tree, tid, base) if tid and pin else None
+    except lanes.LaneError as e:
+        raise Refuse(2, 'dispatch.py: cannot pin the lane of %s for its verifier: %s' % (tid, e))
+    if lane:
+        tree, base = lane[0], base if named else lane[1]
     sha = git('rev-parse', '-q', '--verify', READY_REFS + tid + '^{commit}', cwd=tree).stdout.strip() if tid else ''
     if not sha:
-        return '', base
+        return '', base, False
     m = LANE_BASE_RE.search(git('log', '-1', '--format=%B', sha, cwd=tree).stdout)
     if m and not named and git('merge-base', '--is-ancestor', m.group(1), sha, cwd=tree).returncode == 0:
         base = m.group(1)
-    import lanes  # local like host_lanes: lanes imports this module only inside a function
     try:
         stale = lanes.snapshot(tree) != lanes.ready_state(tree, sha)
     except lanes.LaneError:
@@ -695,7 +704,7 @@ def ready_review(directory, tree, base, named=False):
     if stale:
         say('%s%s is stale: %s has moved since lanes.py ready pinned %s; the verifier reviews the pinned sha'
             % (READY_REFS, tid, tree, sha[:12]))
-    return sha, base
+    return sha, base, bool(lane)
 
 
 def build_end(tree):
@@ -1484,11 +1493,11 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         tmp_prefix = str((wtroot.tmp_root(toplevel) or wtroot.default_root(toplevel) / 'tmp') / name)
         scratch = str(wtroot.scratch_dir(name, toplevel))
 
-        base, review, diff_range, range_line = None, '', None, ''
+        base, review, pinned, diff_range, range_line = None, '', False, None, ''
         if role in ('builder', 'verifier'):
             stored, base, named = build_base(directory, records, run_tree, role)
             if role == 'verifier':
-                review, base = ready_review(directory, toplevel, base, named)
+                review, base, pinned = ready_review(directory, toplevel, base, named, pin=not dry_run)
                 # T-0661: the end a recorded builder left in end-sha bounds the diff, so later steps or merges stay out of it
                 end, kind = step_end(owned_records(directory, run_tree, 'end-sha'), toplevel)
                 if review and end:
@@ -1538,8 +1547,10 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         if range_line:
             prompt += '\n' + range_line
         if review:
-            prompt += ('\nReview sha: %s (%s%s, the state the worker marked ready with lanes.py ready: review that commit; when Tree '
-                       'no longer holds it, check it out under the throwaway prefix above)' % (review, READY_REFS, ticket_label(directory)[0]))
+            prompt += ('\nReview sha: %s (%s%s, the state %s: review that commit; when Tree '
+                       'no longer holds it, check it out under the throwaway prefix above)' % (
+                           review, READY_REFS, ticket_label(directory)[0], 'of the lane when this verifier was prepared, uncommitted work included, '
+                           'and the only one your verdict counts for' if pinned else 'the worker marked ready with lanes.py ready'))
         skills = repo_skills_line(toplevel, handoff) if role == 'builder' else ''
         if skills:
             prompt += '\n' + skills
@@ -6157,6 +6168,68 @@ def selftest(spec=None, listing=False):
         case('T-0966 five unmarked folders: three lines then one count of 5, got %r' % many,
              len(many) == 4 and sum('unmarked: /x/' in x for x in many) == 3 and '5 folders left in place' in many[3])
         case('T-0966 no unmarked folder: no count line, got %r' % none, none == [])
+
+    @cases(12)
+    def case_verdict_pin():
+        # T-1287: with write_areas: on a prepared verifier's lane is pinned as it stands; off, or in a dry run, nothing is
+        import lanes
+        pr, rel, ref = tmp / 'pin', '.sdlc/pn/handoff.md', READY_REFS + 'T-0951'
+        init_repo(pr)
+        put(pr / rel, '---\nid: T-0951\ntitle: "pin"\ntype: chore\nstatus: claimed\nclaimed_by: t 2026-12-22\nsize: L2\n---\n\n## Goal\nx\n')
+        g = lambda cwd, *a: subprocess.run(['git', '-C', str(cwd), '-c', 'user.name=t', '-c', 'user.email=t@t', *a], capture_output=True, text=True).stdout.strip()  # noqa: E731
+        g(pr, 'add', '-A')
+        g(pr, 'commit', '-qm', 'ticket')
+        with clean_env():
+            op = subprocess.run([sys.executable, str(HERE / 'lanes.py'), 'open', 'pn', '--ticket', 'T-0951', '--kind', 'solo'], cwd=str(pr), capture_output=True, text=True)
+            lane = next((d for d in lanes.discover(lanes.Ctx(str(pr))) if d['tickets'] == ['T-0951']), None)
+        case('T-1287 fixture: the lane opens, got %s' % (op.stdout + op.stderr).strip()[-200:], lane is not None)
+        if lane is None:
+            return
+        tree, start = Path(lane['path']), g(lane['path'], 'rev-parse', 'HEAD')
+        who = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+        (tree / 'done.txt').write_text('committed\n')
+        g(tree, 'add', 'done.txt')
+        g(tree, 'commit', '-qm', 'work')
+        (tree / 'open.txt').write_text('one\n')
+        rc, d, err = prep(tree, 'verifier', 'L1', rel, **who)
+        case('T-1287 without the setting a verifier gets no Review sha and no pin: %s' % err[-200:],
+             rc == 0 and d['review_sha'] is None and 'Review sha' not in d['prompt'] and not g(pr, 'rev-parse', '-q', '--verify', ref))
+        with (pr / '.sdlc' / 'config').open('a') as f:
+            f.write('write_areas: on\n')
+        rc, d, err = prep(tree, 'verifier', 'L1', rel, '--dry-run', **who)
+        case('T-1287 a dry run pins nothing', rc == 0 and d['review_sha'] is None and not g(pr, 'rev-parse', '-q', '--verify', ref))
+        real = lanes.pin_review
+
+        def broken(*a):
+            raise lanes.LaneError('no index')
+        lanes.pin_review = broken
+        try:
+            rc, d, err = prep(tree, 'verifier', 'L1', rel, **who)
+        finally:
+            lanes.pin_review = real
+        case('T-1287 a lane that cannot be pinned refuses, exit 2: %s' % err[-200:], rc == 2 and 'cannot pin the lane of T-0951' in err)
+        shas = []
+        for text in ('one', 'two'):  # the second verifier, after a fix
+            (tree / 'open.txt').write_text(text + '\n')
+            rc, d, err = prep(tree, 'verifier', 'L1', rel, **who)
+            sha = d['review_sha'] if d else None
+            shas.append(sha)
+            case('T-1287 the lane is pinned with its uncommitted work (%s) and the prompt names it: %s' % (text, err[-200:]),
+                 rc == 0 and sha and g(pr, 'show', sha + ':open.txt') == text and 'Review sha: ' + sha in d['prompt']
+                 and 'the only one your verdict counts for' in d['prompt'] and d['base_sha'] == start and 'is stale' not in err)
+        case('T-1287 a second verifier after a fix gets a new pin', len(set(shas)) == 2)
+        (tree / 'open.txt').write_text('three\n')
+        g(tree, 'add', '-A')
+        g(tree, 'commit', '-qm', 'three')  # a clean lane: its pin is HEAD, with no Lane-Base: line
+        g(pr, 'commit', '-q', '--allow-empty', '-m', 'main moved')
+        (R(tree / '.sdlc' / 'pn') / 'base-sha').unlink()  # as at the ticket's first verifier
+        rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
+        case('T-1287 prepared from the main checkout: the lane is pinned, with its own base: %s' % err[-200:],
+             rc == 0 and g(pr, 'show', '%s:open.txt' % d['review_sha']) == 'three' and d['base_sha'] == start and 'is stale' not in err)
+        first = g(pr, 'rev-parse', start + '~1')
+        (pr / rel).write_text((pr / rel).read_text() + '\nbase: %s\n' % first)
+        rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
+        case('T-1287 a base the handoff names wins over the lane start: %s' % err[-200:], rc == 0 and d['base_sha'] == first != start)
 
     @cases(8)
     def case_tmp_guard():

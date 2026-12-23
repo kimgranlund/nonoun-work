@@ -93,6 +93,17 @@ In the lane:
 
 `close` and `finish` drop the claims.
 
+A verifier's pass counts for one commit (T-1287). `dispatch.py prepare verifier` pins the ticket's lane as it stands, uncommitted work included, and gives the verifier that commit as `Review sha:`. `lanes.py finish` compares the lane with the commit its newest pass judged, and stops before it commits or merges anything when a file differs:
+
+```text
+verdict: stopped: pass (verifier-L2.md) judged 3f2a91c07d5e, and T-0042-parser changed since: src/parser.py; verify again with a new dispatch.py prepare verifier; ...
+```
+
+- An edit after the pin counts, and so does merging main into the lane. Merge main before the verifier is prepared, or leave it to the landing, which tests the merged code when `land_gate:` is set.
+- The ticket's own `handoff.md`, `skips.md` and run records do not count. Any other file in the ticket folder does.
+- In a ticket with steps the newest pass of all steps decides, so verify the last change also when its step has a recorded skip.
+- A pass with no pinned commit stops too: one prepared before the setting was on, or by `run.sh` (Codex), which pins nothing.
+
 ## Check a fresh session
 
 Paste this into a new Codex or Claude Code session in the project. It creates nothing.
