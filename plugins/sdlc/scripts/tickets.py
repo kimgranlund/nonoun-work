@@ -143,7 +143,7 @@ Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close
             · verifier: <role-level> (<model>) · base: <sha12>`, then `- Changed: <--changed TEXT, else see
             commits>`, `- Commits: <sha7> <subject>; ...` (git log <base>..HEAD, subjects starting `<id>:`,
             else none), one `- Check:` line per verifier criterion, `- Deviation:` lines (a step covered by
-            a skip entry, recorded process deviations, the waiver, acknowledged warnings, kept stale refs,
+            a skip entry, recorded process deviations, a loosened check a person approved (T-1297), the waiver, acknowledged warnings, kept stale refs,
             deferred criteria) and one `- Follow-up: <tag>: <title> -> <T-NNNN | notes.md>` line per filed
             item, then one `- Lessons: <TEXT>` line per repeatable --lessons TEXT (T-0652; none without the
             flag; an empty TEXT refuses, writing nothing; route each lesson to a named repo skill or NOTES.md).
@@ -4742,6 +4742,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         elif got_text is not raw:
             raw, meta, adopted = got_text, parse(got_text) or meta, note
     import steps  # local like messages: only close needs the verifier's held criteria (T-0408)
+    import loosened  # local like redck
     import redck  # local: only close reads the recorded process deviations
     import results
     held = steps.open_items(d, root)
@@ -4818,6 +4819,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     deviations = [(f"step {r['n']} verifier skipped: " if r['n'] is not None else 'verifier skipped: ')
                   + r['cover']['reason'] for r in entry_cov]
     deviations += redck.deviation_lines(d)
+    deviations += loosened.kept(records_of(d) / 'skips.md')  # T-1297: what a person approved with lanes.py finish --approved
     if docs_base:
         deviations.append(f'verifier skipped: {docs_base[1]} diff against {docs_base[0][:12]} (verify_scope.py)')
     if passed:
@@ -9877,6 +9879,8 @@ def selftest():
                    'absolute path in a tracked work record' in out and '/handoff.md:' in out)
         # (T-0543 outcome) a close over a passing verifier appends ## Outcome: lane, verdict, Check and Commits lines
         r, d = oc_root('outcome', git=have_git)
+        with (records_of(d) / 'skips.md').open('a', encoding='utf-8') as f:  # as lanes.py finish --approved leaves it (T-1297)
+            f.write('loosened check approved: me: why: a.py: a limit\n')
         if have_git:
             (r.parent / 'x.txt').write_text('x\n', encoding='utf-8')
             g(r.parent, 'add', 'x.txt')
@@ -9890,6 +9894,7 @@ def selftest():
                rc == 0 and status(r, 'tk') == 'done' and '\n## Outcome\n\n' in text and '## Closed' not in text
                and ' · lane: full L2 · verdict: pass · verifier: verifier-L2 (sonnet) · base: ' in text
                and '\n- Changed: added x\n' in text and '\n- Check: step-1#1 `make test` passes: pass\n' in text
+               and '\n- Deviation: loosened check approved: me: why: a.py: a limit\n' in text
                and '\n- Commits: ' in text and out == 'T-0001 done; follow-up ticket: none; 0 follow-up(s) appended to notes.md')
         if have_git:
             expect(f'(T-0543 outcome) Commits keeps only the ticket\'s own subjects: {text!r}',

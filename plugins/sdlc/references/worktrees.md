@@ -125,6 +125,27 @@ Rerun the same `finish` after the claim or the fix; it goes on from there.
 - A lane opened for a ticket with no `Files:` path claimed the whole repository, so it is not stopped. An integration lane is not either. A live or standalone lane is: `finish --no-ticket` follows the same rules.
 - The gate runs on a finished merge commit, so a command that tests only what changed must compare with main, for example `check.sh --changed main`, not with `HEAD`.
 
+A ticket that loosens a check lands only when a person approved it (T-1297). `finish` stops after the verdict, before it commits or merges anything, and prints one line per loosened check:
+
+```text
+loosened: src/limits.py: a file may have 900 lines, it was 500
+loosened: check.sh: the job lint is gone
+loosened: stopped: T-0042-parser loosens a check, and a person approves that: show them the lines above, then add --approved "<who: why>" to this finish; ...
+```
+
+The lines come from two places:
+
+| Who finds it | What |
+|---|---|
+| the verifier, under `## Loosened checks` of its report | anything that loosens a check: a test or guard removed, skipped or replaced by a narrower one, a raised limit or time budget, a widened allowed list, a refusal that became a warning |
+| `loosened.py`, comparing the lane with its merge base | fewer test cases in a file; more skipped cases with no more running ones; a `job` line gone from `check.sh` or moved from `fast` to `full`; in `.sdlc/config` a changed or removed `write_areas:` or `land_gate:`, a raised `max_writers:`, a new `shared_paths:` entry |
+
+- The script sees only that list, and counts cases only in Python, JavaScript, TypeScript, Go and shell. All else is the verifier's to report.
+- Show the lines to a person. With their approval run `lanes.py finish <lane> --approved "<who: why>"`; the closed ticket's `## Outcome` keeps it with each line.
+- A report without the section, or with an empty one, stops too, and `--approved` does not help: ask that verifier for it (`None`, or one line per loosened check). `dispatch.py prepare verifier` asks for it, so an older report or one by `run.sh` (Codex) has none.
+- A failed verdict and a red gate stop as before. Adding or tightening a check needs no approval.
+- `finish --no-ticket` does not look for loosened checks.
+
 ## Check a fresh session
 
 Paste this into a new Codex or Claude Code session in the project. It creates nothing.
