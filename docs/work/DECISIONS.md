@@ -27,6 +27,8 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - `corpus_upgrade.py` keeps its dry-run default, with `--apply` for the real run, matching `corpus_migrate.py` (2026-12-10).
 - The factory may comment on and close this repository's own GitHub issues without asking each time, such as posting a ticket's test results (maintainer, 2026-12-19).
 - Write areas are on in this repository since 2026-12-23, with up to 4 writers and `check.sh --fast` plus the changed design checks as the land gate; the plugin default stays off (maintainer; [the live test](../planning/sdlc/write-areas.md#proof-before-defaults)).
+- A landing may skip its second gate run when only the ticket's own records changed since the first, and `lanes.py finish` with and without a ticket becomes one path; the `fanout.py` commands stay (maintainer, 2026-12-23; T-1303, T-1306, [the plan](../planning/sdlc/landing-refactor.md)).
+- `ui-designer` gets a hook that lets it edit only in generate mode (maintainer, 2026-12-23; T-1301, supersedes the 2026-10-14 line above once it lands).
 
 ## Live caveats and open decisions
 

@@ -1,0 +1,35 @@
+---
+id: T-1306
+issue: 679
+title: "sdlc: finish with and without a ticket is one landing path"
+type: chore           # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: [T-1305]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-23
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+A landing rule is written once and holds for `lanes.py finish` with and without a ticket.
+
+## Context
+The plan and its numbers: `docs/planning/sdlc/landing-refactor.md`.
+
+`finish_steps` and `finish_ticketless` each do their own checks, merge and gate. The maintainer decided on 2026-12-23 to join these two and to leave the `fanout.py` commands as they are.
+
+## Acceptance criteria
+- [ ] 1. The report starts with a table of every rule in both paths on the base: which path has it, and whether the other lacks it on purpose. It is kept in `docs/references/sdlc-internals.md`.
+- [ ] 2. Both forms run through one ordered list of rules. A rule for one form only says so at its place in the list, with the reason.
+- [ ] 3. No rule is lost: every selftest case of both forms passes unchanged. A rule that one form lacked by accident is listed in the report and not added here.
+- [ ] 4. The printed lines and exit codes of both forms stay as they are, or each change is listed in the report with its reason.
+- [ ] 5. A case adds a made-up rule to the list and sees it stop both forms.
+- [ ] 6. A landing that was interrupted after each step can be started again in both forms, as before.
+- [ ] 7. The commands and flags of `fanout.py` do not change, and its full selftest passes.
+
+## Constraints
+- Starts after T-1305 has landed.
+- No GitHub writes, no CI, no paid calls, no installs.
+- Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`
+- Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`
