@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Partly built and off by default: rules 1 to 5 and 8 (T-1286) and rule 6 (T-1287); rule 7 is open (T-1288). It decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287) and rule 7 (T-1288). The [live test](#proof-before-defaults) is open. It decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 

@@ -99,10 +99,29 @@ A verifier's pass counts for one commit (T-1287). `dispatch.py prepare verifier`
 verdict: stopped: pass (verifier-L2.md) judged 3f2a91c07d5e, and T-0042-parser changed since: src/parser.py; verify again with a new dispatch.py prepare verifier; ...
 ```
 
-- An edit after the pin counts, and so does merging main into the lane. Merge main before the verifier is prepared, or leave it to the landing, which tests the merged code when `land_gate:` is set.
+- An edit after the pin counts, and so does merging main into the lane. Merge main before the verifier is prepared, or leave it to the landing, which tests the merged code.
 - The ticket's own `handoff.md`, `skips.md` and run records do not count. Any other file in the ticket folder does.
 - In a ticket with steps the newest pass of all steps decides, so verify the last change also when its step has a recorded skip.
 - A pass with no pinned commit stops too: one prepared before the setting was on, or by `run.sh` (Codex), which pins nothing.
+
+`lanes.py finish` lands only claimed files, and only code that was tested as merged (T-1288). It stops before it commits or merges anything when:
+
+| `finish` stops at | Why | What to do |
+|---|---|---|
+| `claims` | the lane changed a file it did not claim, own or append; each is named, also a deleted one and both names of a renamed one | run the `lanes.py claim ...` command it prints, or take the change out of the lane |
+| `gate` | `.sdlc/config` has no `land_gate:` line | add `land_gate: <command>`, or `land_gate: none` to land without testing the merged code |
+
+Then it merges the lane into a copy of main and runs `land_gate:` there. When that fails, main does not move:
+
+```text
+land: stopped: the merged code fails the land gate: red: npm test rc=1 (log ...); main did not move. Merge main into the lane to see it there, fix it, and have the lane verified again; ...
+```
+
+Rerun the same `finish` after the claim or the fix; it goes on from there.
+
+- No claim is needed for the ticket's own `handoff.md`, `skips.md` and run records, for files that a `lane_generated: <glob>` line lists, or for files that came with main.
+- A lane opened for a ticket with no `Files:` path claimed the whole repository, so it is not stopped. An integration lane is not either. A live or standalone lane is: `finish --no-ticket` follows the same rules.
+- The gate runs on a finished merge commit, so a command that tests only what changed must compare with main, for example `check.sh --changed main`, not with `HEAD`.
 
 ## Check a fresh session
 

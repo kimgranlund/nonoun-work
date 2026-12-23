@@ -263,6 +263,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
   0. claims   (T-0875) a path the lane changed that meets another open lane's own claim stops with its `owned by`
               lines before anything is recorded, committed or merged; append matches print and go on. Skipped when
               the tree is clean and the branch is in into. finish --no-ticket runs it first too.
+              With write_areas: on (T-1288) a changed file that no claim of the lane covers stops too, one `not claimed: <path>` line
+              each and the lanes.py claim command for them (Write areas). Then `gate: stopped: ...` without a land_gate: line.
   1. record   dispatch.py record each *.dispatch.json in the ticket's records dir in the lane tree (and in its step-<n>/
               dirs, T-1002): a verifier whose attempt is still running (--verifier-transcript prices it), and the solo (--transcript prices its row
               once; it is idempotent); `nothing pending` when neither is due. --verifier-agent-id ID (--solo-agent-id
@@ -290,7 +292,9 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               default none): the merge with its conflict rules, the record carry, the gate and the ticket close stay
               fanout's. Skipped when the branch is already in into or in finish/<lane>. Before the merge the marker
               guard reads <into>..<branch> (T-1186): a conflict marker any commit added stops it, `land: stopped:
-              conflict marker in <path> at <sha7> <subject>: <line>; nothing merged`.
+              conflict marker in <path> at <sha7> <subject>: <line>; nothing merged`. With write_areas: on (T-1288) a red gate, here
+              or in settle, says so with its log and that into did not move, and a finish/<lane> without the lane's present tip (the
+              lane was fixed after a stop) is retired behind an archive ref first, so the merge starts again from into.
   5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
               integration tree closes; the per-lane lanes dir goes. Skipped when finish/<lane> does not exist. With no
               gate and into moved past finish/<lane> (a rerun after a stop), finish first merges into into it in its
@@ -407,6 +411,10 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
   sweep does not count the claims of a ticket's lane as a sign of work: the ticket's status says that.
   A verdict counts for one commit (T-1287): dispatch.py prepare verifier pins the ticket's lane as it stands in its ready ref
   (pin_review: ready's snapshot, with no message, unlock or criteria test; a ref that holds that state stays), and finish lands only that content (Finish, 2. verdict).
+  finish lands only what the lane claimed, own or append (T-1288, unclaimed): both names of a renamed file and a deleted one count. No
+  claim is needed for the ticket's handoff.md, skips.md and run records, a lane_generated: file, an integration lane, or a lane with no
+  claim whose ticket lists no file. It also needs a land_gate:, which runs on the merge that would become into. What a lane changed
+  (lane_paths, for every command, setting on or off) leaves out a file that only came with main: it is compared with the newest main taken in.
 
 Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lanes_root: <path>        default wtroot.py root: the sibling <main checkout parent>/<name>.wt (T-1254; lanes under the
@@ -421,18 +429,20 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lane_disposable: <glob>...  ignored files sweep, close and finish may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
   standalone_prefix: <p>    the branch prefix of standalone lanes, in place of claude/ and codex/
   write_areas: on           a lane claims its ticket's files when it opens (Write areas), and a verdict counts only for the
-                            commit it judged (T-1287); default off (T-1286)
+                            commit it judged (T-1287); finish lands only claimed files and needs a land_gate: line (T-1288);
+                            default off (T-1286)
   max_writers: <n>          with write_areas: on, the writer lanes open at once; default 4, also for a value that is no positive number
   shared_paths: <glob>...   with write_areas: on, the paths every ticket only adds to; repeat or list several; default none
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
-  land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none
+  land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none. With write_areas: on it is required,
+                            and `none` lands without testing the merged code (T-1288)
   gate_receipts: off        the land gate always runs; default on: a green receipt of the same command on the merged tree
                             stands in for it (gate_receipt.py, T-1269)
   factory: <name>         the mailbox receiver ready sends to; default factory (T-0590)
   lane_landing: local       finish lands into main locally although main tracks an upstream, so open commits the claim
                             and the record in main; default: a PR repo when main tracks an upstream (T-0609, T-0804)
-  lane_generated: <glob>... finish --no-ticket's generated paths (git :(top,glob) pathspecs; repeat or list several);
+  lane_generated: <glob>... finish --no-ticket's generated paths (git :(top,glob) pathspecs; repeat or list several), which need no claim;
                             default none (T-0872)
   lane_regenerate: <cmd>    run in the scratch tree when a --no-ticket merge conflicts only in lane_generated: paths,
                             after into's side is taken; default none, and then every conflict stops (T-0872)
@@ -2164,9 +2174,12 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         return stop('lane', f'no ticket {tid} under {tree / ".sdlc"}')
     folder, title = ltdir / slug, str(meta.get('title') or '')
     trel = ltdir.relative_to(tree)
-    why = claims_stop(ctx, lanes, d, say)
+    why = claims_stop(ctx, lanes, d, say, (trel / slug).as_posix())
     if why:
         return stop('claims', why)
+    why = gate_stop(ctx, d, say)
+    if why:
+        return stop('gate', why)
 
     # 1. record: each pending verifier dispatch, then the solo (dispatch.py record prices its row once, T-0350)
     done = []
@@ -2255,7 +2268,7 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         return stop('land', f'no branch {b}')
     integ = f'finish/{name}'
     ldir = ctx.root / 'finish' / name
-    gate = ctx.cfg['land_gate']
+    gate = land_gate(ctx)
     if git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{into}').returncode == 0:
         say(f'land: skipped ({b} is in {into})')
     elif has_ref(top, f'refs/heads/{integ}') and git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{integ}').returncode == 0:
@@ -2268,13 +2281,18 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         hit = diff_markers(log)  # MARKER-T-RANGE
         if hit:
             return stop('land', f'conflict marker in {hit[1]} at {hit[0]}: {hit[2]}; nothing merged')
+        if ctx.cfg['write_areas'] and has_ref(top, f'refs/heads/{integ}'):  # LAND-FRESH
+            line, why = fresh_land(ctx, name, integ)
+            if why:
+                return stop('land', why)
+            say(line)
         argv = [str(HERE / 'fanout.py'), 'land', b, '--ticket', tid, '--integration', integ, '--lanes-dir', str(ldir),
                 '--base', f'refs/heads/{into}', '--rewrite-refs']
         argv += ['--lane', 'solo'] if d['kind'] == 'solo' else []
         argv += ['--gate', gate] if gate else []
         r = script_run(argv, top)
         if r.returncode:
-            return stop('land', script_why(r))
+            return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # LAND-RED
         say(f'land: merged {b} into {integ}' + (f' (gate: {gate})' if gate else ' (no land_gate)'))
         for line in claim_ref_left(r):  # the land closed the ticket
             say(line)
@@ -2290,7 +2308,7 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         argv = [str(HERE / 'fanout.py'), 'settle', integ] + (['--forward', '--gate', gate] if gate else [])
         r = script_run(argv, top)
         if r.returncode:
-            return stop('settle', script_why(r))
+            return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # SETTLE-RED
         if ldir.is_dir() and not any(under(w['path'], ldir) for w in worktrees(top)):
             shutil.rmtree(str(ldir), ignore_errors=True)
         say(f'settle: {into} at {out(top, "rev-parse", "--short=7", "HEAD")}')
@@ -2357,21 +2375,75 @@ def transcript_verdict(agent_id, transcript):
     return verdict, None if verdict else f'no verifier verdict in the final message of agent {agent_id}'
 
 
-def claims_stop(ctx, lanes, d, say):
+def nothing_left(ctx, d):
+    """True when lane d has nothing to land: a clean tree and its branch in into."""
+    b, into = d['branch'], d['into'] or ctx.main
+    return not porcelain(d['path']) and bool(b) and \
+        git(ctx.top, 'merge-base', '--is-ancestor', f'refs/heads/{b}', f'refs/heads/{into}').returncode == 0
+
+
+def land_gate(ctx):
+    """The land_gate: command or None. With write_areas: on `none` is no command but the choice to land untested (T-1288)."""
+    gate = ctx.cfg['land_gate']
+    return None if ctx.cfg['write_areas'] and (gate or '').lower() == 'none' else gate  # LAND-NONE
+
+
+def gate_stop(ctx, d, say):
+    """T-1288: why finish may not land lane d with write_areas: on, or None: .sdlc/config has no land_gate: line, so nothing would
+    test the merged code. `land_gate: none` lands, and says so."""
+    if not ctx.cfg['write_areas'] or nothing_left(ctx, d):  # LAND-REQUIRED
+        return None
+    if not ctx.cfg['land_gate']:
+        return ('write_areas: on needs a land gate, the tests to run on the merged code; add the line `land_gate: <command>` to '
+                '.sdlc/config, or `land_gate: none` to land without testing it; nothing committed or merged')
+    if not land_gate(ctx):
+        say('gate: land_gate: none, so the merged code is not tested')
+    return None
+
+
+def fresh_land(ctx, name, integ):
+    """T-1288: with write_areas: on, retire a finish/<lane> an earlier stopped finish left without the lane's present tip: its merge
+    of the old tip closed the ticket there, so the fixed lane could not land into it. An archive ref keeps it. (line or None, why
+    it stopped or None)."""
+    wt = next((w['path'] for w in worktrees(ctx.top) if w['branch'] == integ), None)
+    if wt and out(wt, 'status', '--porcelain', '--untracked-files=no'):  # LAND-EDITED
+        return None, f'{wt} has uncommitted changes and lacks the present {name}: move them to the lane or discard them'
+    r = close_lane(wt or integ, discard=True, cwd=ctx.top, force=True)
+    if r['rc']:
+        return None, f'cannot retire {integ} of the earlier run: {r["message"]}'
+    return f'land: {integ} of the earlier run lacks the present {name}, so its merge starts again (the old one: {r["archive"]})', None
+
+
+def red_gate(r, into, ldir):
+    """T-1288: what to say when the land gate failed on the merged code in a fanout.py land or settle run, else None."""
+    red = re.findall(r'(?m)^(?:\[fanout-[0-9a-f]+\] \[[^\]]*\] \S+ )?(red: .*)$', r.stdout or '')
+    logs = '' if not red or '(log ' in red[-1] else f' (logs in {ldir / "logs"})'
+    return (f'the merged code fails the land gate: {red[-1]}{logs}; {into} did not move. Merge {into} into the lane to see it there, fix it, '
+            'and have the lane verified again') if red else None
+
+
+def claims_stop(ctx, lanes, d, say, folder=None):
     """T-0875: finish's claims step, before anything is recorded, committed or merged: the refusal text when the lane
     changes a path another open lane owns (each `owned by` line said first), else None after saying the append warnings.
+    With write_areas: on (T-1288) also when it changes a path its own claims do not cover (folder is its ticket's, lane-relative).
     A lane with nothing left to land (clean, its branch in into: a rerun after the land) is not checked."""
-    tree, b, into = d['path'], d['branch'], d['into'] or ctx.main
-    if not porcelain(tree) and b and git(ctx.top, 'merge-base', '--is-ancestor', f'refs/heads/{b}', f'refs/heads/{into}').returncode == 0:
+    if nothing_left(ctx, d):
         return None
     try:
         owned, append = claim_lines(ctx, lanes, d)
-    except LaneError as e:
+        loose = unclaimed(ctx, lanes, d, folder) if ctx.cfg['write_areas'] else []  # LAND-SETTING
+    except (LaneError, tickets.Fail, OSError) as e:
         return f'{e}; nothing committed or merged'
     for line in owned + append:
         say(line)
     if owned:
         return f'{d["lane"]} changes a path another lane owns; nothing committed or merged'
+    for p in loose:
+        say(f'not claimed: {p}')
+    if loose:  # LAND-CLAIM
+        return (f'{d["lane"]} changes {len(loose)} file{"s" if len(loose) > 1 else ""} it did not claim; claim with `lanes.py claim '
+                f'{shlex.join([d["lane"], *loose])}` (--append for one it only adds lines to), or take the change out of the lane; '
+                'nothing committed or merged')
     say('claims: ' + ('append warnings only' if append else 'no path another lane claims'))
     return None
 
@@ -2391,6 +2463,9 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
     why = claims_stop(ctx, lanes, d, say)
     if why:
         return stop('claims', why)
+    why = gate_stop(ctx, d, say)
+    if why:
+        return stop('gate', why)
     try:
         hits = steps.declared_hits(str(tree), tickets.hash_bound_globs(Path(top) / '.sdlc'), base, untracked=True)
     except ValueError as e:
@@ -2433,7 +2508,7 @@ def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verif
         say('commit: clean')
 
     tip = out(top, 'rev-parse', '--verify', f'refs/heads/{b}^{{commit}}')
-    gate = ctx.cfg['land_gate']
+    gate = land_gate(ctx)
     landed_tree, after_rc = None, 0
     if git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{into}').returncode == 0:
         say(f'land: skipped ({b} is in {into})')
@@ -3747,23 +3822,72 @@ def who(cwd='.'):
     return hits
 
 
-def lane_paths(ctx, d):
-    """The paths lane d changed since its base (record base_sha, else the merge base with its into): committed on its
-    branch, plus uncommitted and untracked in its tree; None when git cannot say."""
-    b = d['branch']
-    if not b or not has_ref(ctx.top, f'refs/heads/{b}'):
+def tree_files(top, tree):
+    """{path: (mode, type and blob)} of a commit or tree; {} for None."""
+    r = git(top, 'ls-tree', '-r', '-z', '--full-tree', tree) if tree else None
+    if r is not None and r.returncode:
+        raise LaneError(f'cannot read the files of {tree[:12]}: {err(r)}')
+    return {p: meta for meta, _, p in (x.partition('\t') for x in r.stdout.split('\0') if x)} if r else {}
+
+
+def main_side(ctx, d, tips):
+    """T-1288: (refs, bases) for a lane at tips: the branches that count as main (its into, main and the upstream of each), and the
+    newest commits it got from them or was opened on. A main that already holds the lane is read as it was before that merge."""
+    top, bases = ctx.top, []
+    refs = [r for r in (resolve_into(ctx, x, fetch=False)[0] for x in (d['into'] or ctx.main, ctx.main)) if r]  # PATHS-MAIN
+    up = out(top, 'for-each-ref', '--format=%(upstream)', *refs) if refs else ''
+    refs += [r for r in (up or '').split() if has_ref(top, r)]  # PATHS-UPSTREAM
+    refs = list(dict.fromkeys(refs))
+    for i, ref in enumerate(refs):
+        if git(top, 'merge-base', '--is-ancestor', tips[0], ref).returncode == 0:  # PATHS-LANDED
+            after = set((out(top, 'rev-list', '--ancestry-path', f'{tips[0]}..{ref}') or '').split())
+            line = [c for c in (out(top, 'rev-list', '--first-parent', ref) or '').split() if c in after]
+            refs[i] = line[-1] + '^1' if line else ref
+    for ref in refs:
+        for tip in tips:
+            bases += (out(top, 'merge-base', '--all', ref, tip) or '').split()
+    if d['base_sha'] and git(top, 'merge-base', '--is-ancestor', d['base_sha'], tips[0]).returncode == 0:  # PATHS-OPENED
+        bases.append(d['base_sha'])  # a lane opened on another branch, or on a main rewritten since
+    if len(set(bases)) > 1:
+        bases = (out(top, 'merge-base', '--independent', *dict.fromkeys(bases)) or '').split()
+    return refs, list(dict.fromkeys(bases)) or ([d['base_sha']] if d['base_sha'] else [])
+
+
+def lane_paths(ctx, d, landing=False):
+    """The paths lane d changed: committed on its branch, plus uncommitted and untracked in its tree; with landing only what
+    finish would commit and merge (snapshot). None when git cannot say. The comparison is with the main the lane last took in, else
+    the commit it was opened on (main_side), so a file that came with main is not the lane's (T-1288). With several such commits a
+    path is compared with the one that changed it; where they differ the lane chose, and only main's own content is not a change."""
+    b, top = d['branch'], ctx.top
+    if not b or not has_ref(top, f'refs/heads/{b}'):
         return None
-    base = d['base_sha'] or out(ctx.top, 'merge-base', f'refs/heads/{d["into"] or ctx.main}', f'refs/heads/{b}')
-    if not base:
+    tip = f'refs/heads/{b}'
+    merging = out(d['path'], 'rev-parse', '--verify', '-q', 'MERGE_HEAD') if d['exists'] else None  # PATHS-MERGING
+    try:
+        refs, bases = main_side(ctx, d, [tip] + ([merging] if merging else []))
+        if not bases:
+            return None
+        whole = d['exists'] and (landing or merging)
+        now = snapshot(d['path'])[1] if whole else tip
+        if len(bases) == 1:
+            r = git(top, 'diff-tree', '-r', '-z', '--no-renames', '--name-only', bases[0], now)
+            if r.returncode:
+                return None
+            paths = set(r.stdout.split('\0'))
+        else:
+            old = tree_files(top, (out(top, 'merge-base', '--octopus', *bases) or '').strip() or None)
+            mine, main, was = tree_files(top, now), tree_files(top, refs[0] if refs else None), [tree_files(top, x) for x in bases]
+            paths = set()
+            for p in set(mine).union(old, *was):
+                new = {x.get(p) for x in was} - {old.get(p)}
+                if mine.get(p) != (main.get(p) if len(new) > 1 else new.pop() if new else old.get(p)):  # PATHS-SEVERAL
+                    paths.add(p)
+    except LaneError:
         return None
-    r = git(ctx.top, 'diff', '--no-renames', '--name-only', base, f'refs/heads/{b}')
-    if r.returncode:
-        return None
-    paths = set(r.stdout.splitlines())
-    if d['exists']:
-        for args in (('diff', '--no-renames', '--name-only', 'HEAD'), ('ls-files', '--others', '--exclude-standard')):
+    if d['exists'] and not whole:
+        for args in (('diff', '-z', '--no-renames', '--name-only', 'HEAD'), ('ls-files', '-z', '--others', '--exclude-standard')):
             r = git(d['path'], *args)
-            paths |= set(r.stdout.splitlines()) if not r.returncode else set()
+            paths |= set(r.stdout.split('\0')) if not r.returncode else set()
     return {p for p in paths if p}
 
 
@@ -4168,6 +4292,33 @@ def claim_lines(ctx, lanes, d, staged=False):
         else:
             owned.append(f'owned by {lane}: {p} ({g})')
     return owned, append
+
+
+def claim_holds(g, path):
+    """T-1288: True when claim or config glob g covers the file at path, a name taken as it is (`app/[id]/x` has no pattern)."""
+    def same(x, y):
+        return x == y or fnmatch.fnmatchcase(y, x.replace('[^', '[!'))
+    return meet_seq(glob_parts(g), path.split('/'), '**', same)
+
+
+def unclaimed(ctx, lanes, d, folder=None):
+    """T-1288: the files lane d would land that it did not claim, own or append, sorted. Needs no claim: the ticket's own records in
+    folder (RUN_RECORD), a lane_generated: file, an integration lane, which opens without claims, and a ticket lane with no claim
+    whose ticket lists no file, which writes alone (area_refused); one opened that way holds WHOLE."""
+    if d['kind'] not in WRITERS:  # LAND-KIND
+        return []
+    mine = [g for g, hs in held_claims(ctx, lanes).items() for h in hs if samepath(h['path'], d['path'])]
+    if not mine and d['tickets']:  # LAND-ALONE
+        texts = [TICKETS.handoff_text(Path(ctx.top) / '.sdlc', str(t)) for t in d['tickets'] if LOCAL_ID.fullmatch(str(t))]
+        if texts and not any(listed(x or '', FILES_LABEL) for x in texts):
+            return []
+    paths = lane_paths(ctx, d, landing=True)
+    if paths is None:
+        raise LaneError(f'cannot read the paths {d["lane"]} changed')
+    mine += [g for g in map(claim_path, ctx.cfg['lane_generated']) if g]  # LAND-GENERATED
+    own = f'{folder}/' if folder else None
+    return sorted(p for p in paths if not any(claim_holds(g, p) for g in mine)
+                  and not (own and p.startswith(own) and RUN_RECORD.fullmatch(p[len(own):])))  # LAND-RECORDS
 
 
 def claims_check(target=None, staged=False, cwd='.'):
@@ -7793,12 +7944,17 @@ def case_sdlc_variable(script, base):
     return fails
 
 
-def area_fixture(script, base, label, *config, on=True):
-    """A repo with folders src, lib and a plugin plugins/p, `write_areas: on` and the config lines given (T-1286)."""
-    if not (Path(script).parent / 'tickets.py').exists():  # a mutant's folder: --claim runs the tickets.py beside it
+def beside(script):
+    """Links the other scripts into a mutant's folder: open --claim and finish run the ones beside lanes.py."""
+    if not (Path(script).parent / 'tickets.py').exists():
         for f in HERE.glob('*.py'):
             if f.name != 'lanes.py':
                 os.symlink(str(f), str(Path(script).parent / f.name))
+
+
+def area_fixture(script, base, label, *config, on=True):
+    """A repo with folders src, lib and a plugin plugins/p, `write_areas: on` and the config lines given (T-1286)."""
+    beside(script)
     t = Fixture(base, script, label)
     t.commit('files', {k: 'x\n' for k in ('src/a.py', 'src/b.py', 'lib/x.py', 'docs/guide.md', 'docs/other.md',
                                           'plugins/p/.claude-plugin/plugin.json', 'plugins/p/x.py')})
@@ -8133,8 +8289,14 @@ def case_area_off(script, base):
 def pin_fixture(script, base, label, **kw):
     """finish_fixture with no verdict, `write_areas: on` and a commit on main the lane lacks (T-1287); and judged(name, verdict='pass',
     step='', at=''), which pins the lane as prepare does and writes the result with the dispatch and attempt records."""
+    beside(script)
     t, leaf, tree, b = finish_fixture(script, base, label, verdict=None, **kw)
-    t.commit('main moved', {'.sdlc/config': 'write_areas: on\n', 'other.py': 'x\n'})
+    t.commit('main moved', {'.sdlc/config': 'write_areas: on\nland_gate: none\n', 'other.py': 'x\n'})
+    return t, leaf, tree, b, judge(t, script, tree, b)
+
+
+def judge(t, script, tree, b):
+    """judged(name, verdict='pass', step='', at='') of pin_fixture for the lane at tree."""
     rd, pin_it = order.records_dir(tree / '.sdlc' / '0001-fin', create=True), load_script(script).pin_review
 
     def judged(name, step='', at='', pinned=True):
@@ -8146,7 +8308,7 @@ def pin_fixture(script, base, label, **kw):
         (d / f'{name}.dispatch.json').write_text(json.dumps(dict(role='verifier', review_sha=sha)))
         (d / f'{name}.attempt.json').write_text(json.dumps(dict(status='completed', started_at=at)))
         return sha
-    return t, leaf, tree, b, judged
+    return judged
 
 
 def case_pin_review(script, base):
@@ -8243,6 +8405,233 @@ def case_pin_chain(script, base):
         rc, o = t.lanes('finish', leaf, env=FIN_ENV)
         if rc or finish_state(t, b, leaf) != ('done', False, False, False):
             fails.append(f'pin chain: want the state the newest pass judged landed, got {rc}: {o}')
+    return fails
+
+
+def paths_of(script, t, lane):
+    """lane_paths of a lane, as a sorted list."""
+    mod = load_script(script)
+    ctx = mod.Ctx(str(t.top))
+    got = mod.lane_paths(ctx, next(d for d in mod.discover(ctx) if d['lane'] == lane))
+    return None if got is None else sorted(got)
+
+
+def case_land_paths(script, base, only=('merge', 'stack', 'main')):
+    """T-1288, setting off: a file main brought does not count as the lane's, after one merge, two, one not committed yet and a rebase; one both
+    changed, one the merge commit itself wrote or took back, and a name git would quote do. The same for a lane opened on another lane's
+    branch, one opened on a commit main dropped, one that took main's upstream, and one that landed and is still open. only: parts, for a mutant."""
+    fails = []
+
+    def want(label, t, lane, *paths):
+        got = paths_of(script, t, lane)
+        if got != sorted(paths):
+            fails.append(f'land paths {label}: want {sorted(paths)}, got {got}')
+
+    def merge(tree, ref, files=None, how='--no-commit'):
+        t.ok('merge', '-q', '--no-ff', how, ref, cwd=tree)  # a conflict is resolved by files
+        t.write(files or {}, cwd=tree)
+
+    if 'merge' in only:
+        t = Fixture(base, script, 'land-paths')
+        t.commit('files', {'both.txt': 'a\n', 'drop.txt': 'a\n', 'z/m1.txt': 'a\n'})
+        leaf, tree, b = t.open('a', 'T-1')
+        t.work(tree, {'own.py': 'x\n', 'both.txt': 'lane\n', 'caf\u00e9.py': 'x\n'})
+        t.commit('main one', {'both.txt': 'main\n', 'drop.txt': 'main\n', 'z/m1.txt': 'b\n'})
+        merge(tree, 'main', {'both.txt': 'lane and main\n', 'drop.txt': 'a\n', 'merged.py': 'x\n'})
+        mine = ('own.py', 'both.txt', 'caf\u00e9.py', 'drop.txt', 'merged.py')
+        want('open merge', t, leaf, *mine)
+        t.g('add', '-A', cwd=tree)
+        t.commit('merge one', cwd=tree)
+        want('one merge', t, leaf, *mine)
+        t.commit('main two', {'z/m1.txt': 'c\n', 'z/m2.txt': 'x\n'})
+        merge(tree, 'main', how='--no-edit')
+        t.write({'new.py': 'x\n'}, cwd=tree)
+        want('two merges', t, leaf, *mine, 'new.py')
+        rc, o = t.lanes('list', '--overlap', 'z', 'both.txt')
+        if rc or o != f'overlap {leaf} both.txt':
+            fails.append(f'land paths overlap: want both.txt alone, got {rc}: {o}')
+        t.g('add', '-A', cwd=tree)
+        t.commit('rest', cwd=tree)
+        t.merge(b)
+        t.commit('main three', {'z/m3.txt': 'x\n'})
+        want('landed', t, leaf, *mine, 'new.py')
+    if 'stack' in only:
+        t = Fixture(base, script, 'land-paths')
+        la, ta, ba = t.open('a', 'T-1')
+        t.work(ta, {'a.py': 'x\n', 'a2.py': 'x\n'})
+        lb, tb, bb = t.open('b', 'T-2', '--base', ba)
+        t.work(tb, {'b.py': 'x\n'})
+        want('stacked', t, lb, 'b.py')
+        t.commit('main one', {'m.txt': 'x\n'})
+        merge(tb, 'main', how='--no-edit')
+        want('stacked merge', t, lb, 'b.py')
+        t.merge(ba)
+        t.g('rm', '-q', 'a2.py', 'm.txt', cwd=tb)
+        t.commit('take back', cwd=tb)
+        want('several', t, lb, 'b.py', 'a2.py', 'm.txt')
+    if 'main' in only:
+        t = Fixture(base, script, 'land-paths')
+        t.commit('soon dropped', {'d.txt': 'x\n'})
+        leaf, tree, b = t.open('a', 'T-1')
+        t.work(tree, {'own.py': 'x\n'})
+        t.g('commit', '-q', '--amend', '-m', 'written again')
+        want('rewritten main', t, leaf, 'own.py')
+        t.commit('main one', {'m.txt': 'x\n'})
+        t.g('rebase', '-q', '--onto', 'main', 'HEAD~1', cwd=tree)
+        want('rebased', t, leaf, 'own.py')
+        t.g('push', '-q', '-f', '-u', 'origin', 'main')
+        t.commit('on origin', {'o.txt': 'x\n'})
+        t.g('push', '-q', 'origin', 'main')
+        t.g('reset', '-q', '--hard', 'HEAD~1')
+        merge(tree, 'origin/main', how='--no-edit')
+        want('upstream', t, leaf, 'own.py')
+    return fails
+
+
+def land_state(t, tree):
+    """What a stopped finish leaves alone: main, its checkout, the lane's commit and files."""
+    return t.g('rev-parse', 'main'), t.g('status', '--porcelain'), t.g('rev-parse', 'HEAD', cwd=tree), t.g('status', '--porcelain', cwd=tree)
+
+
+def case_land_claim(script, base):
+    """T-1288: finish stops before its first step and names each file no claim of the lane covers, a deleted one, both sides of a rename and an
+    uncommitted one too; main's files, the ticket's records, a log and lane_generated: files need none. The command it prints goes on."""
+    beside(script)
+    t, leaf, tree, b = finish_fixture(
+        script, base, 'land-claim', verdict=None, gate='true', config=('write_areas: on', 'lane_generated: gen/*.txt'),
+        body='\n- Files: `src/`, `fin*.txt`\n- Shared: `notes.md`\n', more={'move.txt': 'a\nb\n', 'gen/a.txt': 'a\n', 'notes.md': 'n\n'})
+    fails = []
+    t.commit('main moved', {'README': 'main\n'})
+    t.g('mv', 'move.txt', 'moved.txt', cwd=tree)
+    t.commit('move', {'src/deep/a.py': 'x\n', 'notes.md': 'n\nm\n', 'gen/a.txt': 'b\n', '.sdlc/0001-fin/runs.jsonl': '{}\n'}, cwd=tree)
+    t.g('merge', '-q', '--no-edit', 'main', cwd=tree)
+    (tree / 'old.txt').unlink()
+    t.write({'app/[id] x.py': 'x\n', '.sdlc/0001-fin/tool.py': 'x\n', 'gen/a.py': 'x\n', 'run.log': 'x\n'}, cwd=tree)  # finish commits no log
+    judge(t, script, tree, b)('verifier-L2')
+    was = land_state(t, tree)
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    want = {'.sdlc/0001-fin/tool.py', 'app/[id] x.py', 'gen/a.py', 'move.txt', 'moved.txt', 'old.txt'}
+    if rc != 1 or set(re.findall(r'(?m)^not claimed: (.*)$', o)) != want or 'claims: stopped: ' not in o or 'record:' in o or land_state(t, tree) != was:
+        return [f'land claim: want a stop at claims that names {sorted(want)} and changes nothing, got {rc}: {o}']
+    (tree / 'run.log').unlink()
+    rc, o2 = t.lanes(*shlex.split(re.search(r'`lanes\.py (claim .*?)`', o).group(1)))
+    rc2, o3 = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or rc2 or finish_state(t, b, leaf) != ('done', False, False, False) or not t.ok('cat-file', '-e', 'main:moved.txt'):
+        fails.append(f'land claim again: want the printed command to let finish land, got {rc}: {o2} then {rc2}: {o3}')
+    return fails
+
+
+def case_land_claims(script, base):
+    """T-1288, in process: which files a claim covers; a ticket with no `Files:` line needs none, one that lists files does although its claims
+    are gone, an integration lane never, a live lane does; an unreadable claims.json stops."""
+    beside(script)
+    mod, fails = load_script(script), []
+    for g, path, want in (('src', 'src/a/b.py', 1), ('src/a.py', 'src/a.py', 1), ('src/*.py', 'src/a.py', 1), ('src/*.py', 'src/x/a.py', 0), ('**', 'a/b', 1),
+                          ('src/**', 'src/x/a.py', 1), ('src/a.py', 'src', 0), ('src/a.py', 'src/a.pyc', 0), ('app/[id]/x', 'app/[id]/x', 1),
+                          ('app/i/x', 'app/[id]/x', 0), ('app/*/x', 'app/[id]/x', 1), ('a[^b]', 'ac', 1), ('a[^b]', 'ab', 0)):
+        if mod.claim_holds(g, path) != bool(want):
+            fails.append(f'land holds: want claim {g} {"to cover" if want else "not to cover"} {path}')
+    t = area_fixture(script, base, 'land-claims', 'max_writers: 9', on=False)
+    area_ticket(t, 1, 'None.')
+    area_ticket(t, 2, '- Files: `src/a.py`')
+    area_open(t, 1), area_open(t, 2)
+    t.lanes('open', 'wave/1', '--kind', 'integration')
+    t.lanes('open', 'talk', '--kind', 'live')
+    ctx = mod.Ctx(str(t.top))
+    lanes, said = mod.discover(ctx), []
+    ctx.cfg['land_gate'] = 'none'
+    if mod.land_gate(ctx) != 'none':
+        fails.append('land off: without the setting land_gate: none is the command it was')
+    ctx.cfg['land_gate'] = None
+    for d in (x for x in lanes if x['owner']):
+        t.work(d['path'], {'lib/x.py': 'new\n'})
+        if mod.gate_stop(ctx, d, said.append) or said:
+            fails.append('land off: without the setting no gate is asked for')
+    ctx.cfg['write_areas'] = True
+    for d in (x for x in lanes if x['owner']):
+        want = [] if d['kind'] == 'integration' or d['tickets'] == ['T-0001'] else ['lib/x.py']
+        got = mod.unclaimed(ctx, lanes, d)
+        if got != want:
+            fails.append(f'land alone {d["lane"]}: want {want}, got {got}')
+    t.tree('claims.json').write_text('{')
+    why = mod.claims_stop(ctx, lanes, next(d for d in lanes if d['tickets'] == ['T-0002']), lambda x: None)
+    if 'cannot read the path claims' not in (why or ''):
+        fails.append(f'land unreadable: want a stop, got {why}')
+    return fails
+
+
+def case_land_gate(script, base, only=None):
+    """T-1288: with the setting on and no land_gate: finish and finish --no-ticket stop and name the line; `land_gate: none` lands and says the
+    merged code is not tested. The ticket has no `Files:` line, so its lane claims the repository. only: the ticket lane, for a mutant."""
+    beside(script)
+    t, leaf, tree, b = finish_fixture(script, base, 'land-gate', verdict=None, config=('write_areas: on',))
+    judge(t, script, tree, b)('verifier-L2')
+    fails, was = [], land_state(t, tree)
+    tell, said = 'add the line `land_gate: <command>` to .sdlc/config, or `land_gate: none`', 'gate: land_gate: none, so the merged code is not tested'
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc != 1 or 'gate: stopped: write_areas: on needs' not in o or tell not in o or 'record:' in o or land_state(t, tree) != was:
+        return [f'land gate missing: want a stop at gate that changes nothing, got {rc}: {o}']
+    t.commit('none', {'.sdlc/config': 'write_areas: on\nland_gate: none\n'})
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or said not in o or finish_state(t, b, leaf) != ('done', False, False, False):
+        fails.append(f'land gate none: want the lane landed and the line, got {rc}: {o}')
+    if only:
+        return fails
+    leaf, tree, b = t.open('talk', None, '--kind', 'live')
+    t.lanes('claim', leaf, 'live.txt')
+    t.work(tree, {'live.txt': 'x\n', 'more.txt': 'x\n'})
+    rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    t.lanes('claim', leaf, 'more.txt')
+    t.commit('no gate', {'.sdlc/config': 'write_areas: on\n'})
+    rc2, o2 = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    t.commit('none again', {'.sdlc/config': 'write_areas: on\nland_gate: none\n'})
+    rc3, o3 = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    if rc != 1 or 'not claimed: more.txt' not in o or rc2 != 1 or tell not in o2 or 'verdict:' in o2 or rc3 or said not in o3 or not t.ok('cat-file', '-e', 'main:more.txt'):
+        fails.append(f'land gate --no-ticket: want a stop at claims, one at gate, then the lane landed, got {rc}: {o} then {rc2}: {o2} then {rc3}: {o3}')
+    return fails
+
+
+def case_land_red(script, base, moved=(False, True), edit=True):
+    """T-1288: of two lanes that pass alone and fail together the second does not land: main and the lane's work stay, and the stop says how to go
+    on; the fixed lane then lands. moved: the first lane lands before the second starts (False), or after its merge passed (True); edit: with a
+    hand edit in the finish tree."""
+    beside(script)
+    fails = []
+    for late in moved:
+        t, leaf, tree, b = finish_fixture(script, base, 'land-red', verdict=None, config=('write_areas: on',), body='\n- Files: `fin.txt`, `fin2.txt`\n',
+                                          gate='! test -e fin2.txt || ! test -e two.txt || test -e fix.txt')
+        two, ttwo, _ = t.open('two', None, '--kind', 'live')
+        t.lanes('claim', two, 'two.txt')
+        t.work(ttwo, {'two.txt': 'x\n'})
+        t.g('add', '-A', cwd=tree)
+        t.commit('rest', cwd=tree)
+        judged, integ = judge(t, script, tree, b), t.tree(leaf).parent / 'finish' / leaf
+        judged('verifier-L2')
+        if late:
+            t.sh([sys.executable, str(HERE / 'fanout.py'), 'land', b, '--ticket', 'T-0001', '--integration', f'finish/{leaf}', '--lanes-dir', str(integ), '--base',
+                  'refs/heads/main', '--rewrite-refs', '--lane', 'solo', '--gate', 'test -e fin2.txt'], t.top, dict(os.environ, **FIN_ENV))
+        rc, o = t.lanes('finish', two, '--no-ticket', env=FIN_ENV)
+        if rc:
+            return fails + [f'land red {late}: the first lane did not land: {o}']
+        was = land_state(t, tree)
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        step = 'settle' if late else 'land'
+        if rc != 1 or f'{step}: stopped: the merged code fails the land gate: red: ' not in o or 'main did not move' not in o or 'then rerun lanes.py finish' not in o \
+                or not re.search(r'\((?:log|logs in) ', o) or land_state(t, tree) != was or finish_state(t, b, leaf)[:3] != ('claimed', True, True):
+            return fails + [f'land red {late}: want a stop at {step} with main and the lane as they were, got {rc}: {o}']
+        t.commit('fix', {'fix.txt': 'x\n'}, cwd=tree)
+        t.lanes('claim', leaf, 'fix.txt')
+        judged('verifier-L2-2', at='2')
+        if late and edit:
+            keep = integ / 'integration' / 'fin.txt'
+            keep.write_text('by hand\n')
+            rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+            if rc != 1 or 'has uncommitted changes and lacks the present' not in o or not keep.exists() or keep.read_text() != 'by hand\n':
+                return fails + [f'land red edited: want an edit in the finish tree kept, got {rc}: {o}']
+            keep.write_text('work\n')
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if rc or finish_state(t, b, leaf) != ('done', False, False, False) or not t.ok('cat-file', '-e', 'main:fix.txt') or 'its merge starts again' not in o:
+            fails.append(f'land red {late} fixed: want the fixed lane landed, got {rc}: {o}')
     return fails
 
 
@@ -8521,21 +8910,66 @@ PIN_MUTANTS = (  # T-1287
 )
 
 
+LAND_MUTANTS = (  # T-1288
+    ('PATHS-MAIN', "for x in (d['into'] or ctx.main, ctx.main)) if r]" + '  # PATHS-MAIN', "for x in (d['into'] or ctx.main,)) if r]  # PATHS-MAIN",
+     lambda s, b: case_land_paths(s, b, ('stack',)), 'land paths stacked merge', 'without main a lane into another branch owns what main brought (T-1288)'),
+    ('PATHS-UPSTREAM', "refs += [r for r in (up or '').split() if has_ref(top, r)]" + '  # PATHS-UPSTREAM', 'pass  # PATHS-UPSTREAM',
+     lambda s, b: case_land_paths(s, b, ('main',)), 'land paths upstream', 'without it a lane that took origin/main owns its files (T-1288)'),
+    ('PATHS-LANDED', "if git(top, 'merge-base', '--is-ancestor', tips[0], ref).returncode == 0:" + '  # PATHS-LANDED', 'if False:  # PATHS-LANDED',
+     lambda s, b: case_land_paths(s, b, ('merge',)), 'land paths landed', 'without it a landed open lane shows no files (T-1288)'),
+    ('PATHS-OPENED', "if d['base_sha'] and git(top, 'merge-base', '--is-ancestor', d['base_sha'], tips[0]).returncode == 0:" + '  # PATHS-OPENED', 'if False:  # PATHS-OPENED',
+     lambda s, b: case_land_paths(s, b, ('main',)), 'land paths rewritten main', 'without it a lane owns the commit it was opened on (T-1288)'),
+    ('PATHS-MERGING', "merging = out(d['path'], 'rev-parse', '--verify', '-q', 'MERGE_HEAD') if d['exists'] else None" + '  # PATHS-MERGING', 'merging = None  # PATHS-MERGING',
+     lambda s, b: case_land_paths(s, b, ('merge',)), 'land paths open merge', 'without it a merge not committed yet counts as the lane\'s work (T-1288)'),
+    ('PATHS-SEVERAL', 'if mine.get(p) != (main.get(p) if len(new) > 1 else new.pop() if new else old.get(p)):' + '  # PATHS-SEVERAL', 'if mine.get(p) not in [x.get(p) for x in was]:  # PATHS-SEVERAL',
+     lambda s, b: case_land_paths(s, b, ('stack',)), 'land paths several', 'without the older version a change the lane took back goes unseen (T-1288)'),
+    ('LAND-SETTING', "loose = unclaimed(ctx, lanes, d, folder) if ctx.cfg['write_areas'] else []" + '  # LAND-SETTING', 'loose = unclaimed(ctx, lanes, d, folder)  # LAND-SETTING',
+     lambda s, b: beside(s) or case_claims_check(s, b), 'claims finish: once released', 'without the setting test every lane needs claims (T-1288)'),
+    ('LAND-CLAIM', 'if loose:' + '  # LAND-CLAIM', 'if False:  # LAND-CLAIM', case_land_claim, 'land claim: want', 'without it a file nobody claimed lands (T-1288)'),
+    ('LAND-GENERATED', "mine += [g for g in map(claim_path, ctx.cfg['lane_generated']) if g]" + '  # LAND-GENERATED', 'pass  # LAND-GENERATED', case_land_claim,
+     'land claim: want', 'without it a generated file needs a claim (T-1288)'),
+    ('LAND-RECORDS', 'and not (own and p.startswith(own) and RUN_RECORD.fullmatch(p[len(own):])))' + '  # LAND-RECORDS', ')  # LAND-RECORDS', case_land_claim,
+     'land claim: want', 'without it the ticket\'s records need a claim (T-1288)'),
+    ('LAND-KIND', "if d['kind'] not in WRITERS:" + '  # LAND-KIND', 'if False:  # LAND-KIND', case_land_claims, 'land alone wave', 'without it an integration lane needs claims (T-1288)'),
+    ('LAND-ALONE', "if not mine and d['tickets']:" + '  # LAND-ALONE', 'if False:  # LAND-ALONE', case_land_claims, 'land alone T-0001',
+     'without it a lane that ran alone is stopped (T-1288)'),
+    ('LAND-LISTED', "if not mine and d['tickets']:" + '  # LAND-ALONE', "if not mine and d['tickets']: return []  # LAND-ALONE\n    if False:", case_land_claims,
+     'land alone T-0002', 'without the list a lane that gave up its claims lands anything (T-1288)'),
+    ('LAND-NONE', "return None if ctx.cfg['write_areas'] and (gate or '').lower() == 'none' else gate" + '  # LAND-NONE', 'return gate  # LAND-NONE',
+     lambda s, b: case_land_gate(s, b, 'ticket'), 'land gate none', 'without it `none` runs as a command (T-1288)'),
+    ('LAND-NONE-OFF', "return None if ctx.cfg['write_areas'] and (gate or '').lower() == 'none' else gate" + '  # LAND-NONE', "return None if (gate or '').lower() == 'none' else gate  # LAND-NONE",
+     case_land_claims, 'land off: without the setting land_gate', 'without the setting test `none` changes meaning for every repository (T-1288)'),
+    ('LAND-REQUIRED', "if not ctx.cfg['write_areas'] or nothing_left(ctx, d):" + '  # LAND-REQUIRED', 'if True:  # LAND-REQUIRED',
+     lambda s, b: case_land_gate(s, b, 'ticket'), 'land gate missing', 'without it a lane lands with nothing tested and nothing said (T-1288)'),
+    ('LAND-OPTIONAL', "if not ctx.cfg['write_areas'] or nothing_left(ctx, d):" + '  # LAND-REQUIRED', 'if nothing_left(ctx, d):  # LAND-REQUIRED', case_land_claims,
+     'land off: without the setting no gate', 'without the setting test every repository needs a gate (T-1288)'),
+    ('LAND-FRESH', "if ctx.cfg['write_areas'] and has_ref(top, f'refs/heads/{integ}'):" + '  # LAND-FRESH', 'if False:  # LAND-FRESH',
+     lambda s, b: case_land_red(s, b, (True,), False), 'land red True fixed', 'without it a lane fixed after a red settle never lands (T-1288)'),
+    ('LAND-EDITED', "if wt and out(wt, 'status', '--porcelain', '--untracked-files=no'):" + '  # LAND-EDITED', 'if False:  # LAND-EDITED',
+     lambda s, b: case_land_red(s, b, (True,)), 'land red edited', 'without it an edit made in the finish tree is lost (T-1288)'),
+    ('LAND-RED', "return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))" + '  # LAND-RED', "return stop('land', script_why(r))  # LAND-RED",
+     lambda s, b: case_land_red(s, b, (False,)), 'land red False: want a stop at land', 'without it the stop does not say how to go on (T-1288)'),
+    ('SETTLE-RED', "return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))" + '  # SETTLE-RED', "return stop('settle', script_why(r))  # SETTLE-RED",
+     lambda s, b: case_land_red(s, b, (True,)), 'land red True: want a stop at settle', 'without it the stop is a git bisect line (T-1288)'),
+)
+
+
 FIN_ENV = {'SDLC_GATE_SLOTS': '0'}  # the land gate runs bare: no machine-wide gate queue in a selftest
 FIN_VERDICT = '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\n{}\n\n## Evidence\nran\n'
 
 
-def finish_fixture(script, base, label, verdict='pass', gate=None, size='L2'):
+def finish_fixture(script, base, label, verdict='pass', gate=None, size='L2', config=(), body='', more=()):
     """A repo tracking .sdlc/ (not .sdlc/runtime/) with claimed ticket T-0001 (size L2, or size) and a solo lane on it: one
     commit, one uncommitted file and a verifier result with the given verdict in the lane's records dir. size L4 makes
-    it a chain ticket, which fanout.py land merges as a full lane (T-1002)."""
+    it a chain ticket, which fanout.py land merges as a full lane (T-1002). config, body and more add config lines, handoff text
+    and files."""
     t = Fixture(base, script, label)
     files = {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
              '.sdlc/0001-fin/handoff.md': '---\nid: T-0001\ntitle: "Finish me"\ntype: feature\nstatus: claimed\nsize: ' + size + '\n'
                                           'priority: P2\ndepends: []\ncreated: 2026-10-15\nclaimed_by: claude 2026-10-15\n---\n\n'
-                                          '## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n'}
-    if gate:
-        files['.sdlc/config'] = f'land_gate: {gate}\n'
+                                          '## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n' + body, **dict(more)}
+    if gate or config:
+        files['.sdlc/config'] = '\n'.join(([f'land_gate: {gate}'] if gate else []) + list(config)) + '\n'
     t.commit('track .sdlc', files)
     leaf, tree, b = t.open('fin', 'T-0001', '--kind', 'solo')
     t.g('add', '-A')
@@ -9492,6 +9926,24 @@ def run_selftest(script, src, base, cases):
              'the handoff and run records do not count (T-1287)')
         need('pin chain', case_pin_chain(script, base), 'the newest pass over the steps of a chain ticket decides (T-1287)')
         each_mutant(PIN_MUTANTS)
+
+    @cases(130)
+    def landing():
+        need('land paths', case_land_paths(script, base),
+             'a file main brought is not the lane\'s after one merge, two, one not committed, a rebase, a stacked lane, a rewritten main and an upstream; one both '
+             'changed and one the merge commit wrote or took back is; a landed lane keeps its files (T-1288)')
+        need('land claim', case_land_claim(script, base),
+             'finish names each file no claim covers, a deletion, a rename and an uncommitted one too, and changes nothing; the printed command lets it land (T-1288)')
+        need('land claims', case_land_claims(script, base),
+             'what a claim covers; a ticket with no list, an integration lane and the setting off need none; released claims and a live lane do (T-1288)')
+        need('land gate', case_land_gate(script, base),
+             'no land_gate: line stops finish and finish --no-ticket naming it; land_gate: none lands and says the merged code is not tested (T-1288)')
+        need('land red', case_land_red(script, base),
+             'the second of two lanes that fail only together stops at land or settle, main unmoved; fixed, it lands (T-1288)')
+
+    @cases(170)
+    def land_mutants():
+        each_mutant(LAND_MUTANTS)
 
 
 if __name__ == '__main__':
