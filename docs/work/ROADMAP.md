@@ -5,19 +5,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1296 | [1296-rework-counts-in-the-cost](https://github.com/kimgranlund/nonoun-work/issues/669) | sdlc: a builder sent back after a failed check adds its cost to the ticket | bug | L1 | P2 | none | 🟡 claimed |
 
-Closed: 1256 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1257 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
 - ready: 0
-- claimed: 1
-  - T-1296 sdlc: a builder sent back after a failed check adds its cost to the ticket (1296-rework-counts-in-the-cost), claimed by nonoun-author 2026-12-22
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1256
+- done: 1257
 - dropped: 31
 
 ## Open follow-ups
@@ -100,3 +98,4 @@ Closed: 1256 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lanes.py:3856 `lane_paths`: a file both sides changed, resolved by taking main's exact content, does not count; nothing of the lane's lands, but criterion 7's wording says a both-changed file counts. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
 - decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
 - decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files. (from T-1294: four small fixes built and checked in the write-area trial (2026-12-22))
+- decide: plugins/sdlc/scripts/dispatch.py:2113 a completed verifier that was resumed and rewrote its report now records with exit 0 and `repriced`, while `result_sha256` stays the old one and the new report is not validated; before, exit 2 told the caller that nothing was recorded. (from T-1296: sdlc: a builder sent back after a failed check adds its cost to the ticket (2026-12-23))

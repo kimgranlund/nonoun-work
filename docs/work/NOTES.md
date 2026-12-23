@@ -2047,3 +2047,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/fanout.py:5249 the new case 19 tuple `[r1] collected 0 items\r\n` also passes with the old pattern, so it guards against a regression and does not prove the change; the other two new tuples fail on the base copy.
 - note: docs/references/sdlc-internals.md:236 describes the `gate_vacuous` rule by its phrases only and does not say that the phrase must start the line.
 - note: the worktree hook refused the throwaway prefix the brief names (it allows only `nonoun-work.worktrees/tmp`), so no worktree was made; the before-change runs used `git archive` file copies in the scratch dir.
+
+## T-1296: sdlc: a builder sent back after a failed check adds its cost to the ticket (2026-12-23)
+
+- decide: plugins/sdlc/scripts/dispatch.py:2113 a completed verifier that was resumed and rewrote its report now records with exit 0 and `repriced`, while `result_sha256` stays the old one and the new report is not validated; before, exit 2 told the caller that nothing was recorded.
+- note: plugins/sdlc/scripts/solo_run.py:439 `record --no-result` by another agent id on an unpriced row that names an agent prints `solo failed` but no longer marks the row failed (read from the code, not run).
+- note: the builder's report says all new solo_run.py cases failed before the change; `the same tokens at a new price change nothing` does not.
+- note: docs/work/1296-rework-counts-in-the-cost/skips.md is untracked in the lane and not in the review sha; it holds the time budget approval.
+- note: hooks/block-stray-worktree.sh refused the throwaway prefix the brief names (it allows only nonoun-work.worktrees/tmp), so the base and mutated copies were `git archive` exports in the scratch dir.
