@@ -275,6 +275,10 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               step's newest verifier result must say pass instead, or the step be covered by a ## Skipped verifier entry, as close
               reads it (tickets.gated_verifiers, T-1004);
               anything else (fail, none, or invalid: a pass its own Criteria contradict, T-1228) stops before any commit or merge: finish never closes without a pass verdict.
+              With write_areas: on the pass counts only for the commit it judged (T-1287, moved_since): `verdict: stopped: pass (<file>)
+              judged <sha12>, and <lane> changed since: <files>; ...` when the lane's content, uncommitted work and a merge of
+              main included, differs from the review_sha in the dispatch record of the newest pass (of a chain ticket: the
+              newest over its steps), or that record has none. The ticket folder's handoff.md, skips.md and in-place run records do not count.
   3. commit   a dirty lane tree is committed as `<id>: <title>` (logs and lock files left out); else `commit: clean`.
               First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
               CLAUDE.md) in the lane, committed or not, that no scope line of the ticket's handoff (Do, Scope, Files) names (the path or a folder
@@ -401,6 +405,8 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
   An entry that covers a top-level folder or a whole plugin prints `warn: ... covers all of <folder>`. A lane gives part back by
   claiming the files it changes and then releasing the entry: its own claims never refuse it, so nothing is unclaimed between.
   sweep does not count the claims of a ticket's lane as a sign of work: the ticket's status says that.
+  A verdict counts for one commit (T-1287): dispatch.py prepare verifier pins the ticket's lane as it stands in its ready ref
+  (pin_review: ready's snapshot, with no message, unlock or criteria test; a ref that holds that state stays), and finish lands only that content (Finish, 2. verdict).
 
 Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lanes_root: <path>        default wtroot.py root: the sibling <main checkout parent>/<name>.wt (T-1254; lanes under the
@@ -414,7 +420,8 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   lane_stale_days: <n>      default 10        lane_min_age_hours: <n>  default 2
   lane_disposable: <glob>...  ignored files sweep, close and finish may drop beside the built-in caches (DISPOSABLE: node_modules, __pycache__, ...)
   standalone_prefix: <p>    the branch prefix of standalone lanes, in place of claude/ and codex/
-  write_areas: on           a lane claims its ticket's files when it opens (Write areas); default off (T-1286)
+  write_areas: on           a lane claims its ticket's files when it opens (Write areas), and a verdict counts only for the
+                            commit it judged (T-1287); default off (T-1286)
   max_writers: <n>          with write_areas: on, the writer lanes open at once; default 4, also for a value that is no positive number
   shared_paths: <glob>...   with write_areas: on, the paths every ticket only adds to; repeat or list several; default none
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
@@ -2201,7 +2208,8 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
             return stop('verdict', ', '.join(f"{r['label']} {r['verdict'] or 'no verifier result'}"
                                              + (f" ({os.path.basename(r['path'])})" if r['path'] else '') for r in bad)
                         + '; nothing merged')
-        say('verdict: pass (' + ', '.join(f"{r['label']}/{os.path.basename(r['path'])}" if r['verdict'] == 'pass'
+        passes = [r['path'] for r in rows if r['verdict'] == 'pass']
+        said = ('verdict: pass (' + ', '.join(f"{r['label']}/{os.path.basename(r['path'])}" if r['verdict'] == 'pass'
                                           else f"{r['label']} skipped" for r in rows) + ')')
     else:
         newest = order.newest(str(rfolder), 'verifier')
@@ -2209,7 +2217,11 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         if verdict != 'pass':
             return stop('verdict', f'{verdict or "no verifier result"}' + (f' ({os.path.basename(newest)})' if newest else '') +
                         '; nothing merged')
-        say(f'verdict: pass ({os.path.basename(newest)})')
+        passes, said = [newest], f'verdict: pass ({os.path.basename(newest)})'
+    why = moved_since(d, (trel / slug).as_posix(), passes) if ctx.cfg['write_areas'] else None  # PIN-FINISH
+    if why:  # T-1287: a pass counts only for the commit it judged
+        return stop('verdict', f'{why}; nothing committed or merged')
+    say(said)
 
     # 3. commit: the lane's uncommitted work as `<id>: <title>`, never a host-loaded root file its handoff does not name
     stray = stray_root(tree, into, folder / 'handoff.md')  # STRAY-ROOT
@@ -3441,6 +3453,58 @@ def pin(path, tid, name, base, state=None):
         raise LaneError(f'cannot write the snapshot commit: {err(r)}')
     sha = r.stdout.strip()
     return sha, f'snapshot: {sha[:12]} holds the uncommitted work on HEAD {head[:12]}'
+
+
+def pin_review(tree, tid, base):
+    """T-1287: with `write_areas: on`, pin refs/sdlc/ready/<tid> at the present state of the ticket's lane for its verifier, as
+    ready pins it but with no message, unlock or check: (lane path, base). A ref that already holds that state stays. The lane
+    is the tree itself when its record lists tid; from the main checkout, the open lane whose record does, with the base that
+    lane started from. None without the setting or such a lane."""
+    ctx = Ctx(tree)
+    if not ctx.cfg['write_areas']:  # PIN-ON
+        return None
+    mine = [d for d in discover(ctx) if d['owner'] and d['exists'] and tid in map(str, d['tickets'])]
+    d = next((x for x in mine if samepath(x['path'], ctx.current)), None)
+    if d is None and samepath(ctx.current, ctx.top):  # PIN-MAIN
+        d = next((x for x in mine if x['kind'] != 'integration'), None)  # PIN-KIND
+        base = d['base_sha'] or base if d else base
+    if d is None:
+        return None
+    path, ref = d['path'], READY_REFS + tid
+    state, sha = snapshot(path), out(path, 'rev-parse', '--verify', '-q', ref + '^{commit}')
+    if not sha or ready_state(path, sha) != state:  # PIN-FRESH
+        r = git(path, 'update-ref', ref, pin(path, tid, d['lane'], base, state)[0])
+        if r.returncode:
+            raise LaneError(f'cannot write {ref}: {err(r)}')
+    return path, base
+
+
+# T-1287: the names the pipeline writes for a ticket: its handoff and the records of a ticket that keeps them in its folder
+RUN_RECORD = re.compile(r'(?:step-\d+(?:\.superseded-\d+)?/)?(?:handoff\.md|skips\.md|(?:runs|red-checkpoint)\.jsonl|(?:base|end)-sha|(?:\d+-)?'
+                        r'(?:scout|researcher|archaeologist|architect|planner|plan-reviewer|builder|verifier|filer|ui-designer|solo)'
+                        r'-L\d+(?:-(?:fail-)?\d+)?\.(?:md|limit|(?:attempt|dispatch)\.json))')
+
+
+def moved_since(d, folder, passes):
+    """T-1287: why the newest of passes (passing verifier result files) does not count for lane d as it stands, else None: its
+    dispatch record names no commit it judged (review_sha), or the lane's content, uncommitted work included, differs from that
+    commit in a file other than the pipeline's own in the ticket folder (lane-relative; RUN_RECORD)."""
+    if not passes:  # PIN-SKIPPED: a chain ticket whose every verifier was skipped: nothing was judged
+        return None
+    newest = max(passes, key=lambda p: str((read_json(Path(p).with_suffix('.attempt.json')) or {}).get('started_at') or ''))  # PIN-NEWEST
+    name, again = os.path.basename(newest), 'verify again with a new dispatch.py prepare verifier'
+    sha = (read_json(Path(newest).with_suffix('.dispatch.json')) or {}).get('review_sha')
+    if not sha:  # PIN-NONE
+        return f'pass ({name}) names no commit it judged; {again}'
+    r = git(d['path'], 'diff-tree', '-r', '-z', '--no-renames', '--name-only', f'{sha}^{{tree}}', snapshot(d['path'])[1])
+    if r.returncode:  # PIN-READ
+        return f'pass ({name}): cannot read the commit it judged, {sha[:12]}: {err(r)}; {again}'
+    own = f'{folder}/'
+    moved = [p for p in r.stdout.split('\0') if p and not (p.startswith(own) and RUN_RECORD.fullmatch(p[len(own):]))]  # PIN-OWN
+    if not moved:
+        return None
+    more = f' and {len(moved) - 20} more' if len(moved) > 20 else ''
+    return f'pass ({name}) judged {sha[:12]}, and {d["lane"]} changed since: {", ".join(moved[:20])}{more}; {again}'
 
 
 def warned_before(ctx):
@@ -8066,6 +8130,122 @@ def case_area_off(script, base):
     return fails
 
 
+def pin_fixture(script, base, label, **kw):
+    """finish_fixture with no verdict, `write_areas: on` and a commit on main the lane lacks (T-1287); and judged(name, verdict='pass',
+    step='', at=''), which pins the lane as prepare does and writes the result with the dispatch and attempt records."""
+    t, leaf, tree, b = finish_fixture(script, base, label, verdict=None, **kw)
+    t.commit('main moved', {'.sdlc/config': 'write_areas: on\n', 'other.py': 'x\n'})
+    rd, pin_it = order.records_dir(tree / '.sdlc' / '0001-fin', create=True), load_script(script).pin_review
+
+    def judged(name, step='', at='', pinned=True):
+        d = rd / step
+        d.mkdir(exist_ok=True)
+        got = pin_it(str(tree), 'T-0001', t.g('merge-base', 'main', b)) if pinned else None
+        sha = t.g('rev-parse', READY_REFS + 'T-0001') if got else None
+        (d / f'{name}.md').write_text(FIN_VERDICT.format('pass'))
+        (d / f'{name}.dispatch.json').write_text(json.dumps(dict(role='verifier', review_sha=sha)))
+        (d / f'{name}.attempt.json').write_text(json.dumps(dict(status='completed', started_at=at)))
+        return sha
+    return t, leaf, tree, b, judged
+
+
+def case_pin_review(script, base):
+    """T-1287: pin_review pins the lane with its uncommitted work, keeps a ref that holds that state, moves it after an edit,
+    finds the lane from the main checkout, and pins nothing without the setting."""
+    t, leaf, tree, b, _ = pin_fixture(script, base, 'pin-review')
+    fails, mod, ref = [], load_script(script), READY_REFS + 'T-0001'
+    t.open('integ', 'T-0001', '--kind', 'integration')
+    start, before = t.g('rev-parse', f'{b}~1'), t.g('status', '--porcelain', cwd=tree)
+    got = mod.pin_review(str(tree), 'T-0001', start)
+    one = t.g('rev-parse', ref)
+    if got != (str(tree), start) or t.g('show', f'{one}:fin2.txt') != 'more' or f'Lane-Base: {start}' not in t.g('log', '-1', '--format=%B', one) \
+            or t.g('status', '--porcelain', cwd=tree) != before:
+        fails.append(f'pin review: want the uncommitted fin2.txt pinned with its base and the lane untouched, got {got} {one}')
+    mod.pin_review(str(tree), 'T-0001', t.g('rev-parse', b))
+    if t.g('rev-parse', ref) != one:
+        fails.append('pin review fresh: a ref that holds the present state moved')
+    t.write({'fin2.txt': 'fixed\n'}, cwd=tree)
+    got = mod.pin_review(str(t.top), 'T-0001', t.g('rev-parse', 'main'))
+    if not got or got[0] != str(tree) or got[1] == t.g('rev-parse', 'main') or t.g('show', f'{ref}:fin2.txt') != 'fixed':
+        fails.append(f'pin review main: want the edited lane pinned from the main checkout with its own base, got {got}')
+    if mod.pin_review(str(t.dir / 'repo'), 'T-0099', start) is not None:
+        fails.append('pin review main: a ticket with no lane was pinned')
+    two = t.g('rev-parse', ref)
+    t.write({'fin2.txt': 'again\n'}, cwd=tree)
+    t.write({'.sdlc/config': '\n'})
+    if mod.pin_review(str(tree), 'T-0001', start) is not None or t.g('rev-parse', ref) != two:
+        fails.append('pin review off: pinned without the setting')
+    return fails
+
+
+def case_pin_finish(script, base):
+    """T-1287: finish stops, naming the files, when the lane differs from the commit its newest pass judged: an edit, a file in
+    the ticket folder, a merge of main, a new pin with no new pass, a pass with no commit; the pipeline's own files do not count."""
+    t, leaf, tree, b, judged = pin_fixture(script, base, 'pin-finish')
+    fails, main0 = [], t.g('rev-parse', 'main')
+
+    def stops(label, *tell):
+        tip = t.g('rev-parse', b)
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if rc != 1 or 'verdict: stopped: pass (' not in o or 'verify again' not in o or 'commit:' in o or any(x not in o for x in tell) \
+                or (t.g('rev-parse', 'main'), t.g('rev-parse', '-q', '--verify', b) if t.ok('rev-parse', '-q', '--verify', b) else '') != (main0, tip):
+            fails.append(f'pin finish {label}: want exit 1 at verdict with {tell} and nothing committed, got {rc}: {o}')
+        return not fails
+
+    judged('verifier-L2', pinned=False)
+    if not stops('none', 'names no commit it judged'):
+        return fails
+    judged('verifier-L2')
+    t.write({'fin2.txt': 'fixed\n', '.sdlc/0001-fin/tool.py': 'x\n'}, cwd=tree)
+    if not stops('edit', 'changed since: .sdlc/0001-fin/tool.py, fin2.txt;'):
+        return fails
+    load_script(script).pin_review(str(tree), 'T-0001', main0)  # a second verifier is prepared; its verdict is not in yet
+    if not stops('second', 'fin2.txt'):
+        return fails
+    judged('verifier-L2-2', at='2')
+    t.commit('kept', {'fin2.txt': 'fixed\n', '.sdlc/0001-fin/tool.py': 'x\n'}, cwd=tree)
+    t.g('merge', '-q', '--no-edit', 'main', cwd=tree)
+    if not stops('merge', 'other.py'):
+        return fails
+    judged('verifier-L2-3', at='3')
+    rec = tree / '.sdlc' / '0001-fin'
+    was = json.loads((order.records_dir(rec) / 'verifier-L2-3.dispatch.json').read_text())
+    (order.records_dir(rec) / 'verifier-L2-3.dispatch.json').write_text(json.dumps(dict(was, review_sha='f' * 40)))
+    if not stops('unreadable', 'cannot read the commit it judged'):
+        return fails
+    (order.records_dir(rec) / 'verifier-L2-3.dispatch.json').write_text(json.dumps(was))
+    hand = (rec / 'handoff.md').read_text()
+    t.write({'handoff.md': hand.replace('priority: P2', 'priority: P1'), 'skips.md': '## Skipped\n', 'runs.jsonl': '{}\n', 'step-1/verifier-L2.md': 'x\n',
+             'step-1/verifier-L2.attempt.json': '{}\n'}, cwd=rec)
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or 'verdict: pass (verifier-L2-3.md)' not in o or finish_state(t, b, leaf) != ('done', False, False, False):
+        fails.append(f'pin finish own files: want the handoff and run records to pass and the lane landed, got {rc}: {o}')
+    return fails
+
+
+def case_pin_chain(script, base):
+    """T-1287: of a chain ticket the newest pass over its steps decides, also when that is an earlier step's."""
+    t, leaf, tree, b, judged = pin_fixture(script, base, 'pin-chain', size='L4')
+    judged('verifier-L2', 'step-2', at='1')
+    t.write({'fin2.txt': 'fixed\n'}, cwd=tree)
+    judged('verifier-L2', 'step-1', at='2')
+    t.write({'fin2.txt': 'more\n'}, cwd=tree)  # what step 2's older pass judged
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    fails = [] if rc == 1 and 'changed since: fin2.txt;' in o and 'commit:' not in o else [f'pin chain older: want exit 1 at verdict, got {rc}: {o}']
+    try:
+        none = load_script(script).moved_since(dict(path=str(tree), lane=leaf), '.sdlc/0001-fin', [])
+    except ValueError as e:
+        none = e
+    if none is not None:
+        fails.append(f'pin chain skipped: a ticket whose verifiers were all skipped has no judged commit to compare, got {none!r}')
+    t.write({'fin2.txt': 'fixed\n'}, cwd=tree)
+    if not fails:
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if rc or finish_state(t, b, leaf) != ('done', False, False, False):
+            fails.append(f'pin chain: want the state the newest pass judged landed, got {rc}: {o}')
+    return fails
+
+
 MUTANTS = (
     ('CLOSE-CHECK', "and force is not True else None" + '  # CLOSE-CHECK', 'and False else None  # CLOSE-CHECK', case_close_check, 'close check ignored',
      'without the shared check close deletes my.env (T-1262)'),
@@ -8308,6 +8488,36 @@ AREA_MUTANTS = (  # T-1286
      'area sweep', 'without it no finished ticket lane is swept (T-1286)'),
     ('AREA-GLOBS', "met = [globs_meet(*x) for x in names] if ctx.cfg['write_areas'] else meets(ctx.top, names)" + '  # AREA-GLOBS', 'met = meets(ctx.top, names)  # AREA-GLOBS', lambda s, b: case_area_open(s, b, 'meets'),
      'area meets gen/a*', 'without it two wildcards that share a file both open (T-1286)'),
+)
+
+
+PIN_MUTANTS = (  # T-1287
+    ('PIN-ON', "if not ctx.cfg['write_areas']:" + '  # PIN-ON', 'if False:  # PIN-ON', case_pin_review, 'pin review off',
+     'without the setting test every verifier pins its lane (T-1287)'),
+    ('PIN-MAIN', 'if d is None and samepath(ctx.current, ctx.top):' + '  # PIN-MAIN', 'if False:  # PIN-MAIN', case_pin_review, 'pin review main: want',
+     'without it a verifier prepared from the main checkout has no pin (T-1287)'),
+    ('PIN-KIND', "next((x for x in mine if x['kind'] != 'integration'), None)" + '  # PIN-KIND', 'mine[0] if mine else None  # PIN-KIND', case_pin_review,
+     'pin review main: want', 'without the kind the integration tree is pinned for the lane (T-1287)'),
+    ('PIN-FRESH', 'if not sha or ready_state(path, sha) != state:' + '  # PIN-FRESH', 'if True:  # PIN-FRESH', case_pin_review, 'pin review fresh',
+     'without the comparison a pin the worker made is replaced (T-1287)'),
+    ('PIN-STALE', 'if not sha or ready_state(path, sha) != state:' + '  # PIN-FRESH', 'if not sha:  # PIN-FRESH', case_pin_review, 'pin review main: want',
+     'without the comparison a second verifier gets the first one\'s commit (T-1287)'),
+    ('PIN-FINISH', "why = moved_since(d, (trel / slug).as_posix(), passes) if ctx.cfg['write_areas'] else None" + '  # PIN-FINISH', 'why = None  # PIN-FINISH',
+     case_pin_finish, 'pin finish none', 'without the check finish lands work no verifier saw (T-1287)'),
+    ('PIN-SETTING', "passes) if ctx.cfg['write_areas'] else None" + '  # PIN-FINISH', 'passes)  # PIN-FINISH', lambda s, b: case_finish_pass(s, b), 'finish pass: want exit 0',
+     'without the setting test every finish needs a pinned commit (T-1287)'),
+    ('PIN-NONE', 'if not sha:' + '  # PIN-NONE', 'if not sha: return None  # PIN-NONE\n    if False:', case_pin_finish, 'pin finish none',
+     'without it a pass that names no commit lands (T-1287)'),
+    ('PIN-SKIPPED', 'if not passes:' + '  # PIN-SKIPPED', 'if False:  # PIN-SKIPPED', case_pin_chain, 'pin chain skipped',
+     'without it finish breaks on a chain ticket whose verifiers were all skipped (T-1287)'),
+    ('PIN-READ', 'if r.returncode:' + '  # PIN-READ', 'if False:  # PIN-READ', case_pin_finish, 'pin finish unreadable',
+     'without it a commit that is gone reads as no change (T-1287)'),
+    ('PIN-OWN', 'and not (p.startswith(own) and RUN_RECORD.fullmatch(p[len(own):]))]' + '  # PIN-OWN', ']  # PIN-OWN', case_pin_finish, 'pin finish own files',
+     'without it the records written after the verdict stop the landing (T-1287)'),
+    ('PIN-BESIDE', 'and not (p.startswith(own) and RUN_RECORD.fullmatch(p[len(own):]))]' + '  # PIN-OWN', 'and not p.startswith(own)]  # PIN-OWN', case_pin_finish,
+     'pin finish edit', 'without the names a source file in the ticket folder goes unseen (T-1287)'),
+    ('PIN-NEWEST', "newest = max(passes, key=lambda p: str((read_json(Path(p).with_suffix('.attempt.json')) or {}).get('started_at') or ''))" + '  # PIN-NEWEST',
+     'newest = passes[-1]  # PIN-NEWEST', case_pin_chain, 'pin chain older', 'without the order an older pass of a later step decides (T-1287)'),
 )
 
 
@@ -9272,6 +9482,16 @@ def run_selftest(script, src, base, cases):
     @cases(110)
     def area_mutants():
         each_mutant(AREA_MUTANTS)
+
+    @cases(40)
+    def verdict_pin():
+        need('pin review', case_pin_review(script, base),
+             'a verifier pins the lane with its uncommitted work, again after an edit, from the main checkout too; not without the setting (T-1287)')
+        need('pin finish', case_pin_finish(script, base),
+             'finish stops on an edit, a file in the ticket folder, a merge of main, a new pin with no pass and a pass with no commit; '
+             'the handoff and run records do not count (T-1287)')
+        need('pin chain', case_pin_chain(script, base), 'the newest pass over the steps of a chain ticket decides (T-1287)')
+        each_mutant(PIN_MUTANTS)
 
 
 if __name__ == '__main__':
