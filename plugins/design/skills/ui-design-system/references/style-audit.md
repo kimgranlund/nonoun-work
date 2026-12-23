@@ -46,13 +46,13 @@ Use trusted, duplicate-free policy JSON. The scanner expects ordinary CSS files 
 | Rest, hover, focus, press, selection and disabled | Use real pointer and keyboard input in isolation and together. Check focus against hover, persistent selection after blur, disabled behaviour, forced colours and reduced motion. |
 | App, guide, exports and print | Compare matched identities first. Record size, type, padding, radius, border, fill, outline, motion and actual behaviour independently. Inspect transient states and settled values. |
 
-Classify each difference as shared behaviour, approved variant, host layout, guide simulation, defect or unverified. For exceptions require an owner, property, scoped context, rationale, evidence, decision and review date. Bind the [release matrix](conformance.md) to the assessed revision. Keep private traces separate. Use the style projection in `context:agent-contracts` to index declarations, effective bindings, token consumers and receipts. Keep shipped status separate from guide verification.
+Classify each difference as shared behaviour, approved variant, host layout, guide simulation, defect or unverified. For exceptions require an owner, property, scoped context, rationale, evidence, decision and review date. Bind the [release matrix](conformance.md) to the assessed revision. Keep private traces separate. Index declarations, effective bindings, token consumers and receipts by stable ID, one row per consumer, property and context, and keep the losing declarations. Say declared, matched, effective, computed, verified or shipped only with evidence for that claim. `context:agent-contracts` has a style projection that does this lookup if it is installed; without it, keep the rows in your report and mark the lookup as not checked. Keep shipped status separate from guide verification.
 
 For migration, freeze a baseline per host. Compare by stable owner, component, part, context and rule ID with locations as evidence. Block new violations, report remaining debt and remove exceptions after verification. Fix the earliest shared source, rebuild and repeat across consumers. Follow the [lint strategy](lint.md) for rollout.
 
 ## Shared regression exercise
 
-Use trusted copies of these three skills. Install the pinned dependencies in this skill and in `agent-contracts` with `npm ci --ignore-scripts`. Set the three variables below to absolute skill or project directories. The Playwright project needs Chromium installed.
+This exercise is optional: it needs `design:ui-frameworks` and `context:agent-contracts` beside this skill. Without them, run `node --test` here, repeat the host cases above by hand on the product, and report the shared exercise as not run. With them, use trusted copies of the three skills. Install the pinned dependencies in this skill and in `agent-contracts` with `npm ci --ignore-scripts`. Set the three variables below to absolute skill or project directories. The Playwright project needs Chromium installed.
 
 ```sh
 node "$FRAMEWORKS/scripts/probe-hosts.mjs" "$PW"

@@ -32,6 +32,6 @@ For the product, prefer its installed test suite. Otherwise copy the driver and 
 
 ## Report
 
-Give the command, the build (name, version, hash), the browser version and launch options, each control exercised with its result, one deliberately broken case that failed for the expected reason, and cleanup. Mark a dispatched toolbar action and a denial set by script as simulated. The native permission prompt and an installed host nobody opened are unverified: name the next action for each.
+Give one record per launch configuration: the command, the build (name, version, hash), the installed path and extension id, the running browser's version and launch options, the viewport, reported and measured scale where pixels matter, each control exercised with its result, one deliberately broken case that failed for the expected reason, and cleanup. Mark a dispatched toolbar action and a denial set by script as simulated. The native permission prompt and an installed host nobody opened are unverified: name the next action for each.
 
 The scripts and examples here are generated copies; `scripts/generated.json` names their sources.

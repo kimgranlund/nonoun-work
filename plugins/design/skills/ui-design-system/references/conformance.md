@@ -4,7 +4,21 @@ Start with one component, its composite parent and a second surface. Compare the
 
 ## Generate the matrix
 
-Use Node 20+. Set `AC` to an explicitly trusted local copy of `agent-contracts` with its locked dependencies installed in a disposable directory. Read its `references/conformance.md` for the shared checks and exception rules. Its `assets/conformance.schema.json` owns the exchange. Keep the UI catalogue and evidence separate.
+Use Node 20+. Judge each target (a subject on a surface, in a variant and environment) on seven separate questions:
+
+| Check | Evidence |
+|---|---|
+| declared | The requirement, decision and owner that apply |
+| resolved | The actual value, path, capability or dependency selected |
+| rendered | What appeared in the target host |
+| behavioural | Which input changed what, and how rejection or recovery worked |
+| accessible | That the intended user could perceive and operate it with the relevant adaptations |
+| published | The approved implementation actually delivered to this audience |
+| verified | An independent check that reproduced the claim on this artifact |
+
+Record `pass` with an evidence locator, `fail` with evidence and a reason, `unknown` with the missing fact, or `not-applicable` with a scoped reason. An `accepted-exception` keeps the observation and adds a reason, an owner, a decision reference and a review date; review it again once that date has passed. It is not an approval. Only an approved, implemented target can pass `published`. Leave `verified` unknown while another check is pending or failing. Bind the report to the release digest and source revision, and keep it apart from the UI catalogue.
+
+The commands below need only this skill, up to the `release=` line. The last two use the optional `context:agent-contracts`, which writes the report template and checks a filled report against the release; set `AC` to an explicitly trusted local copy with its locked dependencies installed in a disposable directory. Without it, keep the report by hand with one row per target and check, all starting `unknown`, and report the paired validation as not checked.
 
 ```sh
 work=$(mktemp -d)
@@ -16,12 +30,12 @@ node "$AC/scripts/conformance.mjs" "$release" --template > "$work/report.json"
 node "$AC/scripts/conformance.mjs" "$release" "$work/report.json"
 ```
 
-The [plan](../assets/conformance/plan.json) produces ten targets and seventy unknown checks. The last command returns 2 until reviewed. Preserve the output as an internal record. Never convert missing observations into a pass. Run `node scripts/exercise-contracts.mjs "$AC"` for the paired regression, including a freshly hashed incompatible dependency and stale observations. Also run the [catalogue checks](contracts.md#check-a-release).
+The [plan](../assets/conformance/plan.json) produces ten targets and seventy unknown checks. The last command, when you have it, returns 2 until reviewed. Preserve the output as an internal record. Never convert missing observations into a pass. With the companion, run `node scripts/exercise-contracts.mjs "$AC"` for the paired regression, including a freshly hashed incompatible dependency and stale observations. Also run the [catalogue checks](contracts.md#check-a-release).
 
 1. Start from a freshly generated trusted guide. Use a reviewed, duplicate-free plan. Enumerate all host and environment pairs, then the variants for each subject. An omitted variant list means one regular variant. Compare both lists with independent product entry points. Declare browser, mode, scheme, viewport and input where needed. The [adapter](../scripts/matrix.mjs) expands their product, rejects unknown observations and leaves unrecorded targets unknown. Partition large runs before the 1 MiB exchange limit.
 2. List the examples reviewers can actually locate. A sheet **illustrates** a subject directly or indirectly. A parent **composes** children from its declared inventory. Each composite needs a demonstration of its own orchestration, including focus order, interruption and recovery. Review `needsExample` and `needsOrchestration` even with full child coverage. Explicitly map any different native IDs to canonical IDs. Keep separate, typed links to tokens, symbols and their consumers. Count unmatched IDs in both directions. Never infer containment from an anchor.
 3. Record adoption for each observed cell. A removable tag might ship while a disabled tag appears only in the guide. A channel that publishes a demo cannot establish adoption in the product. Pin native sources, registry inputs, staging and deployment separately. Rerun the matrix against the current guide and compare index bytes before reusing a report. The exchange pins the snapshot it was given. It cannot detect later edits to external inputs by itself.
-4. Fill the template from receipts. Check applicability dimension by dimension. Record test output, artifact locator, environment and producer. Keep an accepted exception on the affected check with reason, evidence, owner, decision and review date. Reassess after a release or expiry. Report totals by status and list unobserved cases. Keep private paths and source artwork out of public handoffs.
+4. Fill the template, or your own table, from receipts. Check applicability dimension by dimension. Record test output, artifact locator, environment and producer. Keep an accepted exception on the affected check with reason, evidence, owner, decision and review date. Reassess after a release or expiry. Report totals by status and list unobserved cases. Keep private paths and source artwork out of public handoffs.
 
 ## Probe the actual control
 
