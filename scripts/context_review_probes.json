@@ -1959,6 +1959,33 @@
    "request": "Convene a council on whether we should rewrite the backend."
   },
   {
+   "id": "brand-design.authoring-voice.p1",
+   "set": "positive",
+   "skill": "brand-design:authoring-voice",
+   "expected": [
+    "brand-design:authoring-voice"
+   ],
+   "request": "Interview me about how I write and record it as a voice manifest."
+  },
+  {
+   "id": "brand-design.authoring-voice.p2",
+   "set": "positive",
+   "skill": "brand-design:authoring-voice",
+   "expected": [
+    "brand-design:authoring-voice"
+   ],
+   "request": "Does this bio match our voice.manifest.json?"
+  },
+  {
+   "id": "brand-design.authoring-voice.n1",
+   "set": "near-miss",
+   "skill": "brand-design:authoring-voice",
+   "expected": [
+    "brand-design:check-brand-rubric"
+   ],
+   "request": "Score our tone of voice against the brand rubric."
+  },
+  {
    "id": "brand-design.brand-corpus.p1",
    "set": "positive",
    "skill": "brand-design:brand-corpus",

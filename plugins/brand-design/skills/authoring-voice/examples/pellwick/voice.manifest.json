@@ -1,0 +1,228 @@
+{
+  "format": 1,
+  "name": "Pellwick",
+  "who": "product",
+  "surfaces": {
+    "article": {
+      "tone": "A grower who has made the mistake already. Specific, dry, never excited."
+    },
+    "title": {
+      "tone": "Says what the piece is about before it tries to be clever."
+    },
+    "bio": {
+      "tone": "One fact about what the controller does, then one limit."
+    },
+    "interface": {
+      "tone": "Short and flat. The words on the box, not the words in the advert."
+    },
+    "instructions": {
+      "tone": "One action, then what the reader should see."
+    }
+  },
+  "casing": {
+    "title": "sentence"
+  },
+  "contractions": {
+    "article": "use"
+  },
+  "headline": {
+    "least": "plain",
+    "most": "descriptive"
+  },
+  "rules": [
+    {
+      "id": "no-hype",
+      "rule": "Name the result, not the feeling",
+      "reason": "Growers compare controllers on what they do to a bed of plants.",
+      "surfaces": [
+        "article",
+        "title",
+        "bio"
+      ],
+      "do": [
+        "The valve closes when the soil reaches 40%"
+      ],
+      "dont": [
+        "Seamless watering for every bed",
+        "Effortless control of the valve"
+      ],
+      "whyNot": "Neither says what the valve does, so any product could say it.",
+      "check": {
+        "by": "banned",
+        "of": [
+          "seamless",
+          "effortless"
+        ]
+      },
+      "source": "Interview, question 4"
+    },
+    {
+      "id": "one-name-for-a-plan",
+      "rule": "Call it a watering plan everywhere",
+      "reason": "Two names for one thing made people look for a second feature.",
+      "surfaces": [
+        "article",
+        "interface",
+        "instructions"
+      ],
+      "do": [
+        "Edit watering plan"
+      ],
+      "dont": [
+        "Edit irrigation schedule"
+      ],
+      "whyNot": "The screen, the help and the article then name three things.",
+      "check": {
+        "by": "terms",
+        "of": [
+          "watering plan"
+        ]
+      },
+      "source": "Interview, question 6"
+    },
+    {
+      "id": "short-steps",
+      "rule": "Keep a step to 14 words",
+      "reason": "People read a step with wet hands and one eye on the tap.",
+      "surfaces": [
+        "instructions"
+      ],
+      "do": [
+        "Turn the tap until the light goes green."
+      ],
+      "dont": [
+        "Turn the tap slowly until the light on the front of the controller goes green and stays green."
+      ],
+      "whyNot": "The state to look for comes after the reader has stopped reading.",
+      "check": {
+        "by": "sentence",
+        "max": 14
+      },
+      "source": "Drafted from the approved steps"
+    },
+    {
+      "id": "one-grower",
+      "rule": "Tell a story through one grower and one bed",
+      "reason": "A named bed can be checked; growers in general cannot.",
+      "surfaces": [
+        "article"
+      ],
+      "do": [
+        "Bed three stayed dry for two days because the plan still said winter."
+      ],
+      "dont": [
+        "Growers everywhere struggle with dry beds."
+      ],
+      "whyNot": "Nobody can picture it, and nobody can check it.",
+      "check": {
+        "by": "reader",
+        "ask": "Can you name the bed or the grower this happened to?"
+      },
+      "source": "Interview, question 5"
+    }
+  ],
+  "terms": [
+    {
+      "write": "Pellwick",
+      "not": [],
+      "surfaces": [
+        "article",
+        "title",
+        "bio",
+        "interface",
+        "instructions"
+      ]
+    },
+    {
+      "write": "watering plan",
+      "not": [
+        "irrigation schedule",
+        "watering program"
+      ],
+      "meaning": "the times and amounts for one bed",
+      "surfaces": [
+        "article",
+        "title",
+        "interface",
+        "instructions"
+      ]
+    }
+  ],
+  "banned": [
+    {
+      "phrase": "seamless",
+      "surfaces": [
+        "article",
+        "title",
+        "bio"
+      ]
+    },
+    {
+      "phrase": "effortless",
+      "surfaces": [
+        "article",
+        "title",
+        "bio"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "surface": "title",
+      "text": "Why bed three stayed dry",
+      "source": "Approved by the owner, sample 1"
+    },
+    {
+      "surface": "title",
+      "text": "What Pellwick does when the tap is off",
+      "source": "Approved by the owner, sample 2"
+    },
+    {
+      "surface": "title",
+      "text": "How a watering plan changes in spring",
+      "source": "Approved by the owner, sample 3"
+    },
+    {
+      "surface": "article",
+      "text": "You don't need a wetter bed. You need a later one.",
+      "source": "Approved by the owner, sample 4"
+    },
+    {
+      "surface": "article",
+      "text": "The sensor didn't fail. It's buried where the hose never reaches.",
+      "source": "Approved by the owner, sample 5"
+    },
+    {
+      "surface": "article",
+      "text": "If the light won't go green, the tap isn't open.",
+      "source": "Approved by the owner, sample 6"
+    },
+    {
+      "surface": "interface",
+      "text": "Edit watering plan",
+      "source": "Approved by the owner, sample 7"
+    }
+  ],
+  "inferred": [
+    {
+      "field": "surfaces.title",
+      "because": "drafted for this voice; nobody stated it"
+    },
+    {
+      "field": "surfaces.bio",
+      "because": "drafted for this voice; nobody stated it"
+    },
+    {
+      "field": "casing.title",
+      "because": "all 3 approved texts fit sentence case and no other"
+    },
+    {
+      "field": "contractions.article",
+      "because": "3 approved texts use contractions and none spells one out"
+    },
+    {
+      "field": "rules.short-steps",
+      "because": "drafted for this voice; nobody stated it"
+    }
+  ]
+}

@@ -21,6 +21,14 @@ A readout needs both its number and its name: read Values, then Labels.
 The order is: accuracy and safety, accessibility, the product's own terms and casing, the project's voice, then this
 skill's defaults. A project with no written voice uses the defaults as they are.
 
+A project may keep its voice in a `voice.manifest.json`, at its top or in the product's folder. Then:
+
+1. For a label, read what the file says for the surface `interface`; for a step, a reply or a message, `instructions`.
+   Rules for other surfaces, such as `article` or `title`, never apply here.
+2. `scripts/words.mjs` finds the file by itself, or takes it as `--voice <file>`. It uses the project's terms, casing and
+   rules in place of its own defaults, and prints what only a reader can judge. A broken file exits 2: fix it first.
+3. A voice cannot make a claim true, remove a warning, or allow a label that does not say what it does.
+
 ## Quick edit
 
 For one label or one message, answer three questions, then return the new words and anything still unverified:

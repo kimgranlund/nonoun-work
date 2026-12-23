@@ -84,6 +84,7 @@ ship-digest|.|node scripts/check.mjs
 make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @repo|.|bash scripts/test-design-browser.sh
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check
+@voice-copy|.|node plugins/brand-design/skills/authoring-voice/scripts/copy-voice.mjs --check --and-skill
 @digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.

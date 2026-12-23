@@ -1,0 +1,13 @@
+{
+ "skill": "authoring-voice",
+ "note": "First suite (T-1293). Not run against a model yet. The negatives are the nearest neighbours: brand strategy, the rubric score, the passage review, and a label in a project with no manifest.",
+ "cases": [
+  { "id": "t01", "prompt": "Interview me and write down how I write, so other people can write like me.", "expect": "trigger" },
+  { "id": "t02", "prompt": "Does this bio match the voice in our voice.manifest.json?", "expect": "trigger" },
+  { "id": "t03", "prompt": "Turn our approved articles into a voice manifest and a style guide generated from it.", "expect": "trigger" },
+  { "id": "n01", "prompt": "Work out what our brand's voice should stand for.", "expect": "no-trigger", "comment": "owner: make-brand" },
+  { "id": "n02", "prompt": "Score our tone of voice against the brand voice rubric.", "expect": "no-trigger", "comment": "owner: check-brand-rubric" },
+  { "id": "n03", "prompt": "What should this export button say?", "expect": "no-trigger", "comment": "owner: ui-content, in the design plugin" },
+  { "id": "n04", "prompt": "Give me a 2x2 of directions for the brand voice.", "expect": "no-trigger", "comment": "owner: make-brand-guidelines" }
+ ]
+}
