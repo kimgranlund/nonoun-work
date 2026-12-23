@@ -4,6 +4,20 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.87] - 2026-12-23
+
+Report: [docs/reports/2026-12-23-release-1-0-87.md](docs/reports/2026-12-23-release-1-0-87.md)
+
+Marketplace release: `sdlc` 1.19.1, `design` 0.23.1; `brand-design` 0.23.0, `context` 0.15.0, `dev-tools` 0.8.1, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. Fixes from the first live run of write areas: a passing gate is no longer refused because its log quotes an empty test run, and rework counts in a ticket's cost.
+
+### Fixed
+
+- The bench skill's cleanup removes only the worktree the run made and no longer runs a repository-wide git worktree prune (T-1294)
+- A flaky receipt's failure text for a unittest failure ends with its own traceback, without the closing rule or the `Ran N tests` line (T-1294)
+- check-packaging fails on a link inside a design skill that names a missing file, and reads links with a double-quoted title or percent-encoding (T-1294)
+- A land or verify gate is no longer refused as empty because a log line quotes `no tests ran`, `Ran 0 tests` or `collected 0 items`: only a line that starts with the runner's own words counts (T-1295)
+- Recording a resumed solo or verifier again adds the later cost: the same agent's one runs.jsonl row takes the higher usage, cost and duration, and dispatch.py record --update reprices a resumed builder (T-1296)
+
 ## [1.0.86] - 2026-12-22
 
 Report: [docs/reports/2026-12-22-release-1-0-86.md](docs/reports/2026-12-22-release-1-0-86.md)

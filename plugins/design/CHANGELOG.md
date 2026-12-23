@@ -4,6 +4,12 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-23
+
+### Fixed
+
+- ship-digest: a CI run with no conclusion no longer adds to the CI wall time, even when it has a finish time (T-1294)
+
 ## [0.23.0] - 2026-12-22
 
 ### Added

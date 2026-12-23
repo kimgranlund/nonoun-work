@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.87](reports/2026-12-23-release-1-0-87.md): fixes from the first live run of write areas: a passing gate is not refused over quoted words, and rework counts in the cost; `sdlc` 1.19.1, `design` 0.23.1.
 - [Release 1.0.86](reports/2026-12-22-release-1-0-86.md): write areas (off by default) decide when a second writer may start; every skill works from its own folder; new skill `authoring-voice`; `sdlc` 1.19.0, `design` 0.23.0, `brand-design` 0.23.0, `dev-tools` 0.8.1.
 - [Release 1.0.85](reports/2026-12-22-release-1-0-85.md): worktree cleanup, migration, reuse and removal act only on what is provably owned and finished; one flaky test no longer costs a whole rerun; new skill `ui-iconographer`; `sdlc` 1.18.0, `design` 0.22.0, `brand-design` 0.22.1.
 - [Release 1.0.84](reports/2026-12-21-release-1-0-84.md): a green full check counts once, rules are proven before review, a changelog file per change; `ui-design-system` finds, matches and packs guide pages; `sdlc` 1.17.0, `context` 0.15.0, `design` 0.21.0, `brand-design` 0.22.0.
