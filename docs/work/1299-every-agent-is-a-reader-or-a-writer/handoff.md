@@ -3,11 +3,12 @@ id: T-1299
 issue: 672
 title: "plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1298]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 created: 2026-12-23
+claimed_by: nonoun-author 2026-12-23
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
