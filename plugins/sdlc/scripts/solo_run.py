@@ -1441,6 +1441,15 @@ def selftest():
         expect('T-1296 another agent id (or none) does not reprice the row; the same agent does, keeping the longer duration',
                other is None and nobody is None and kept and bool(same) and same > grown and rows()[0]['duration_ms'] == 300
                and rows()[0]['agent_id'] == 'ag-1')
+        cheaper = dict(rows()[0], cost_usd=rows()[0]['cost_usd'] / 2)  # as after a price table change
+        rf.write_text(json.dumps(cheaper) + '\n')
+        before = rf.read_bytes()
+        expect('T-1296 the same tokens at a new price change nothing', again(three) is None and rf.read_bytes() == before)
+        rf.unlink()
+        rc, disp = dispatch_json(str(d), 'M', 'brief')
+        again(None, agent='ag-1', ms=50)
+        expect('T-1296 another agent does not price a row that has an agent and no cost yet',
+               again(turns('one.jsonl', 1), agent='ag-2') is None and rows()[0]['cost_usd'] is None and rows()[0]['agent_id'] == 'ag-1')
         rf.unlink()
         rc, disp = dispatch_json(str(d), 'M', 'brief')
         first = again(turns('agent-ag-7.jsonl', 1), agent=None)

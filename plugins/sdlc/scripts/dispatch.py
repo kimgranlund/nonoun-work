@@ -4643,6 +4643,13 @@ def selftest(spec=None, listing=False):
         row_ = lines_of(rb / '.sdlc' / 'rp3')[0]
         case('T-1296: a corrected report with a lower figure keeps the higher cost and duration',
              rc3 == 0 and (row_['usage'], row_['duration_ms']) == (use(3000), 900))
+        put(rb / '.sdlc' / 'rp5' / 'handoff.md')
+        rc, rp5, _, _ = go(rb, 'verifier', 'L1', '.sdlc/rp5/handoff.md', body=contradicted, agent_id='ag-v', usage=use(1000), duration_ms=900)
+        rc4, _ = again(rp5, BODY['verifier'], agent_id='ag-v', usage=use(3000), duration_ms=5)
+        row_ = lines_of(rb / '.sdlc' / 'rp5')[0]
+        case('T-1296: a corrected report with a higher cost and a shorter duration keeps the longer duration',
+             rc4 == 0 and (row_['usage'], row_['duration_ms']) == (use(3000), 900))
+
         def cli(*argv):
             o_ = io.StringIO()
             with clean_env(), cwd(rb), contextlib.redirect_stdout(o_), contextlib.redirect_stderr(io.StringIO()):
