@@ -1,0 +1,30 @@
+---
+id: T-1315
+issue: 688
+title: "sdlc: the packaging selftest and the agent list check run in the gates that need them"
+type: chore           # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-24
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+A mistake in an agent file or in the packaging check is caught before it lands, not at the release.
+
+## Context
+`check-packaging.py --selftest` (15 cases, T-1294) is run by no gate. `check.sh --changed` keeps the packaging job for a changed skill or skill independence file only (`check.sh`, the T-1289 block), so a new agent that is missing from `scripts/agent-access.json` passes it; `--fast` and the full run catch it (T-1299).
+
+## Acceptance criteria
+- [ ] 1. `check.sh` has a fast job that runs `check-packaging.py --selftest`, in this repository only, like the packaging job.
+- [ ] 2. `check.sh --changed` keeps the packaging job when a file in `plugins/*/agents/`, `scripts/check_agent_access.py` or `scripts/agent-access.json` changed. A changed `scripts/check-packaging.py` selects both jobs.
+- [ ] 3. A path that matches none of these selects what it did before.
+- [ ] 4. Shown on a throwaway worktree: an agent file added without its entry fails `check.sh --changed`, and passes it on the base.
+
+## Constraints
+- Starts after release 1.0.88 (maintainer decision 2026-12-24).
+- No GitHub writes, no CI, no paid calls, no installs.
+- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`
+- Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`

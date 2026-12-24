@@ -12,18 +12,34 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
+| T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🔵 ready |
+| T-1312 | [1312-receipt-skips-a-needed-build](https://github.com/kimgranlund/nonoun-work/issues/685) | sdlc: a gate that builds is not skipped when a later gate still has to run | bug | L1 | P2 | T-1303 | 🔵 ready |
+| T-1313 | [1313-missing-command-is-not-red](https://github.com/kimgranlund/nonoun-work/issues/686) | sdlc: a command that cannot run does not count as a test that failed first | bug | L2 | P2 | none | 🔵 ready |
+| T-1314 | [1314-rewritten-verifier-report-is-checked](https://github.com/kimgranlund/nonoun-work/issues/687) | sdlc: a verifier report rewritten after it was recorded is not passed over in silence | bug | L1 | P2 | T-1301 | 🔵 ready |
+| T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🔵 ready |
+| T-1316 | [1316-page-row-shows-the-preset-gutter](https://github.com/kimgranlund/nonoun-work/issues/689) | design: the containers table shows the preset's own page gutter | bug | L2 | P3 | none | 🔵 ready |
+| T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
+| T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 
 Closed: 1264 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 5
+- ready: 13
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
+  - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict)
+  - T-1312 sdlc: a gate that builds is not skipped when a later gate still has to run (1312-receipt-skips-a-needed-build)
+  - T-1313 sdlc: a command that cannot run does not count as a test that failed first (1313-missing-command-is-not-red)
+  - T-1314 sdlc: a verifier report rewritten after it was recorded is not passed over in silence (1314-rewritten-verifier-report-is-checked)
+  - T-1315 sdlc: the packaging selftest and the agent list check run in the gates that need them (1315-packaging-checks-run-everywhere)
+  - T-1316 design: the containers table shows the preset's own page gutter (1316-page-row-shows-the-preset-gutter)
+  - T-1317 sdlc: opening a lane does not walk an ignored node_modules at the top (1317-ignored-walk-skips-node-modules)
+  - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
 - claimed: 2
   - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate), claimed by nonoun-author 2026-12-24
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
