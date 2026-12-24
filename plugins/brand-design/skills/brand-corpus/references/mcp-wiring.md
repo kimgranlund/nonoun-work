@@ -22,7 +22,7 @@ The bundled server discovers the corpus from the project it runs in, so no proje
 
 **Codex is different.** Codex starts the plugin's server in the installed plugin's own folder and documents no way for it to learn the open project, so there the server does not search: its tools return a "not configured" error with the setup step. See "Codex: bind the server to the open project" below.
 
-When an override is in force and the corpus lies outside the open project, every answer carries a `Binding:` line saying so. The override still wins. When the open project is unknown (the Codex plugin server), the line says that instead: check that the corpus belongs to the project you are in.
+When an override is in force and the corpus lies outside the open project, every answer carries a `Binding:` line saying so. The override still wins. When the open project is unknown (the Codex plugin server), the line says that instead: check that the corpus belongs to the project you are in. A corpus inside the server's own plugin (the parent of the server file's folder, holding a plugin manifest) gets no such line, so a stamped plugin that reads its bundled files answers without one.
 
 ## Codex: bind the server to the open project
 
