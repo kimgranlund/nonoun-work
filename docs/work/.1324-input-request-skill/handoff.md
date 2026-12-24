@@ -9,8 +9,6 @@ priority: P1
 depends: []
 created: 2026-12-24
 claimed_by: nonoun-author 2026-12-24
-branch: lane/T-1324-t1324
-worktree: ../nonoun-work.wt/T-1324-t1324
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
