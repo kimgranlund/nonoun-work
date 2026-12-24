@@ -2153,3 +2153,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/dev-tools/skills/input-request/scripts/input_request.py:189` looks for `seen` and `assumed` anywhere in a form hint, so a word such as "unseen" satisfies the `Seen:` check.
 - note: `plugins/sdlc/scripts/check.sh:11` and `docs/references/sdlc-internals.md:209` list the dev-tools jobs without the new `input_request` job.
 - note: the builder's mutant logs and `mutants-1.py`, `mutants-2.py` are in the main checkout's `.sdlc/runtime/tasks/1324-input-request-skill/`, not in the lane's Artifacts dir.
+
+## T-1329: sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (2026-12-24)
+
+- decide: `lanes.py` tables `FIELDS` and `AGENTS` are looped over by the tests; moving them to a `lane_*.py` (T-1305) would sign `a` with nothing lost (builder report, not checked here).
+- note: `plugins/sdlc/scripts/lanes_tests/closing.py:1425` (`need(k, ...)`, variable label) removed alone gives no sign; the builder report says all 151 labelled check statements lower the count, and whether it counted this one is unchecked.
+- fix-now: plugins/sdlc/references/worktrees.md:149 still describes sign `a` as fewer test cases "in a file"; it does not mention that a script and its test folder count as one.
+- note: contract dependents traced with `git grep` (`plugins/sdlc/scripts/lanes.py:2450-2547`, `tickets.py:4864-4941`, `lanes_tests/landing.py`): they use `signs`, `keep`, `kept` and `APPROVED` and take each sign line whole, so the longer line breaks none found.

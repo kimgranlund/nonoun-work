@@ -23,9 +23,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
-| T-1329 | [1329-loosened-sees-split-tests](https://github.com/kimgranlund/nonoun-work/issues/702) | sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own | bug | L2 | P1 | none | 🟡 claimed |
 
-Closed: 1271 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1272 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -48,12 +47,11 @@ Closed: 1271 done, 31 dropped (git log or .NNNN-* folders)
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
-- claimed: 2
+- claimed: 1
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area), claimed by nonoun-author 2026-12-24
-  - T-1329 sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (1329-loosened-sees-split-tests), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1271
+- done: 1272
 - dropped: 31
 
 ## Open follow-ups
@@ -160,3 +158,4 @@ Closed: 1271 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lanes.py `selftest` exits 0 with an empty list if the `return lanes_tests.run_tests(...)` line is removed, and lists 3 of 21 cases if the registration loop is removed; no permanent case catches either (both reproduced in copies). (from T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24))
 - decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here). (from T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24))
 - decide: `plugins/dev-tools/skills/input-request/SKILL.md:4` makes the skill user-only, so no agent starts it by itself; the builder asks the maintainer to confirm. (from T-1324: dev-tools: input-request, an issue that any agent can answer from its link alone (2026-12-24))
+- decide: `lanes.py` tables `FIELDS` and `AGENTS` are looped over by the tests; moving them to a `lane_*.py` (T-1305) would sign `a` with nothing lost (builder report, not checked here). (from T-1329: sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (2026-12-24))
