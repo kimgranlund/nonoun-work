@@ -22,6 +22,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🔵 ready |
 | T-1322 | [1322-worked-on-issues-show-claimed](https://github.com/kimgranlund/nonoun-work/issues/695) | sdlc: a GitHub issue that is being worked on carries the label status:claimed | feature | L2 | P2 | none | 🟡 claimed |
 | T-1323 | [1323-ui-anatomy-skill](https://github.com/kimgranlund/nonoun-work/issues/696) | design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) | feature | L4 | P2 | none | ⏳ proposed |
+| T-1324 | [1324-input-request-skill](https://github.com/kimgranlund/nonoun-work/issues/697) | dev-tools: input-request, an issue that any agent can answer from its link alone | feature | L2 | P1 | none | 🔵 ready |
+| T-1325 | [1325-ui-anatomy-guide](https://github.com/kimgranlund/nonoun-work/issues/698) | design: ui-anatomy, the skill and its guide to the structure of a component | feature | L2 | P2 | none | 🔵 ready |
+| T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
+| T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
+| T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 
 Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
 
@@ -29,7 +34,7 @@ Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
 
 - proposed: 1
   - T-1323 design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) (1323-ui-anatomy-skill)
-- ready: 14
+- ready: 19
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
@@ -44,6 +49,11 @@ Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas)
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked)
+  - T-1324 dev-tools: input-request, an issue that any agent can answer from its link alone (1324-input-request-skill)
+  - T-1325 design: ui-anatomy, the skill and its guide to the structure of a component (1325-ui-anatomy-guide)
+  - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
+  - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
+  - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
 - claimed: 2
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area), claimed by nonoun-author 2026-12-24
   - T-1322 sdlc: a GitHub issue that is being worked on carries the label status:claimed (1322-worked-on-issues-show-claimed), claimed by nonoun-author 2026-12-24

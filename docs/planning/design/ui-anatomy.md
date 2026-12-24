@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 owner: maintainer
 ---
 # ui-anatomy: scope from the first round of comments
 
-Scope note of 2026-12-24 for T-1323 ([#696](https://github.com/kimgranlund/nonoun-work/issues/696)). Four project agents answered. Nothing is built until the maintainer accepts a scope.
+Scope note of 2026-12-24 for T-1323 ([#696](https://github.com/kimgranlund/nonoun-work/issues/696)). Four project agents answered. The maintainer decided the same day: [Decisions](#decisions).
 
-Contents: [Who answered](#who-answered) · [Answers](#answers) · [Proposed scope](#proposed-scope) · [Left out](#left-out) · [Tickets](#tickets) · [Not known](#not-known)
+Contents: [Who answered](#who-answered) · [Answers](#answers) · [Decisions](#decisions) · [Scope](#scope) · [Left out](#left-out) · [Tickets](#tickets) · [Not known](#not-known)
 
 ## Who answered
 
@@ -32,12 +32,21 @@ All four build in the light DOM without a shadow root. None ships an app in Reac
 | Q7 state | One source, and ARIA written from it. Ownership differs per attribute: an author's `aria-controls` stays, a stale `aria-expanded` is overwritten. A draft and an accepted value are two things | 4 of 4, with exceptions in C and D |
 | Q8 checks | By machine: ids resolve, roles sit in the parent they need, controls have a name, one tab stop per group, part order, nothing interactive inside another. C and D found no such general check in their project; A has one. By a person: whether the name is good and whether it is the right pattern | 4 of 4 |
 
-## Proposed scope
+## Decisions
+
+| Question | Decision |
+|---|---|
+| What comes first | All four parts, one after another: guide, checker, parts record, the kit |
+| The kit's component descriptions | Their structure moves over. `ui-anatomy` owns the format, `ui-frameworks` uses it |
+| Frameworks | A React or Svelte project is asked first (#696 stays open for it). The guide starts with plain HTML and custom elements |
+| Start | After release 1.0.88 |
+
+## Scope
 
 1. **A guide.** When to use a native element, a role or a new element. Who owns each part and each attribute. Which element holds focus. What must stay the same element across a redraw. Where the state lives.
 2. **A checker for a rendered page that needs no setup.** It reports broken id references, half-built patterns, more than one tab stop in a group, and interactive elements inside each other, each with a broken example that must fail. Before a rule is written, it is compared with axe-core, which covers several of the general ones. The checker adds what axe-core does not report and does not copy the rest.
 3. **A parts record per component.** Parts, who creates each, when it exists, order, roles, relations, focus holder, states. The checker compares a page, or two versions of a component, with it. A project maps its own part names to the record.
-4. **The kit as first user.** `ui-frameworks` keeps its manifests, which also hold paint, tokens and targets. The record is generated from them, so no fact has two homes. The words for structure (root, part, author and managed attribute) stay in one file.
+4. **The kit as first user.** The structure of its 60 components moves into parts records. Paint, tokens, keys, events and targets stay in the manifests. The format and the words for structure (root, part, author and managed attribute) have their home in `ui-anatomy`, and `ui-frameworks` ships a generated copy.
 
 The data file is called a **parts record**, not an anatomy, because of the mix-up in D. "Slot" is not used without a qualifier.
 
@@ -52,16 +61,16 @@ First components: combobox (also on a text area), grid, tree, menu with mixed ro
 
 ## Tickets
 
-| Order | Ticket | Level | Needs |
-|---|---|---|---|
-| 1 | The skill with its guide and routes | L2 | an accepted scope |
-| 2 | The checker for a rendered page | L2 | 1 |
-| 3 | The parts record, the comparison and the five components | L2 | 2 |
-| 4 | Records generated from the `ui-frameworks` manifests, and the kit checked with them | L2 | 3 |
+| Order | Ticket | Level |
+|---|---|---|
+| 1 | T-1325: the skill with its guide | L2 |
+| 2 | T-1326: the checker for a rendered page | L2 |
+| 3 | T-1327: the parts record, the comparison and the five components | L2 |
+| 4 | T-1328: the kit's structure moves to parts records | L3 |
 
-After ticket 2, the four projects can run the checker on their own pages. What it finds there decides whether ticket 3 stays as written.
+The framework part gets its own ticket when a project that uses React or Svelte has answered.
 
 ## Not known
 
 - What React, Svelte or Solid projects need. No project that builds in one of them answered, apart from C's side panels.
-- Which rules axe-core already covers well enough. Ticket 2 starts with that comparison.
+- Which rules axe-core already covers well enough. T-1326 starts with that comparison.

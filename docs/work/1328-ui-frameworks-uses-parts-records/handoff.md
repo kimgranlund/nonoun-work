@@ -1,0 +1,30 @@
+---
+id: T-1328
+issue: 701
+title: "design: the structure of the kit components moves from ui-frameworks to parts records"
+type: feature        # feature | bug | chore | spike | idea
+status: ready
+size: L3
+priority: P2
+depends: [T-1327]
+created: 2026-12-24
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+The structure of a component has one format, owned by `ui-anatomy`. The kit in `ui-frameworks` uses it and stays complete by itself.
+
+## Context
+Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answers on #696. Read it first. The maintainer chose to move the structure over instead of generating records from the kit. The kit has 60 components. Their manifests also hold paint, tokens, keys, events and targets, which stay in `ui-frameworks`.
+
+## Acceptance criteria
+- [ ] 1. The schema and the words for structure have their one home in `ui-anatomy`. `ui-frameworks` ships a generated copy through `skills/ui-geometry/scripts/peer-copies.mjs`, so each skill works alone, and a changed copy fails the check.
+- [ ] 2. Each kit component has a parts record. Its manifest no longer holds those fields and names the record. No fact is in both.
+- [ ] 3. The registry, `kit.css`, the props and the React and Svelte targets that the scripts write are byte for byte the same as before, except where a file prints the manifest itself. The differences are listed.
+- [ ] 4. A kit made with `create-kit.mjs` before the change still passes `manifests.mjs --check`, or gets one clear message that names the command to move it. That command changes nothing without being asked.
+- [ ] 5. The checker of `ui-anatomy` compares the rendered kit components with their records. Differences are fixed or listed as findings.
+- [ ] 6. `bash scripts/check-design.sh` and the kit's browser checks pass.
+
+## Constraints
+- Files: `plugins/design/skills/ui-frameworks/**`, `plugins/design/skills/ui-anatomy/**`, `plugins/design/skills/ui-geometry/scripts/peer-copies.mjs`
+- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`

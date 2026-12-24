@@ -1,0 +1,31 @@
+---
+id: T-1325
+issue: 698
+title: "design: ui-anatomy, the skill and its guide to the structure of a component"
+type: feature        # feature | bug | chore | spike | idea
+status: ready
+size: L2
+priority: P2
+depends: []
+created: 2026-12-24
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+An agent that builds or reviews a component finds in one skill which element to use, who owns each part and attribute, which element holds focus and where the state lives.
+
+## Context
+Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answers on #696. Read it first. It is the first of four tickets: guide, checker, parts record, move of the kit. They run one after another, after release 1.0.88.
+
+## Acceptance criteria
+- [ ] 1. `plugins/design/skills/ui-anatomy/SKILL.md` routes by question to its references and names the neighbors: lengths, paint, words, behavior and the kit stay with their skills.
+- [ ] 2. The guide covers: native element, role or new element; parts and their owner (page, framework or component), with the light DOM as the hard case; ownership per attribute (an author's `aria-controls` stays, a stale `aria-expanded` is overwritten); relations between elements; which element holds focus and how many tab stops a group has; what must stay the same element when a list is drawn again; one source for a state, with draft and accepted value as two things.
+- [ ] 3. Each of the four kinds of mistake in the scope note appears as a wrong and a right example in HTML.
+- [ ] 4. The words for structure (root, part, author attribute, managed attribute) are taken over from `ui-frameworks` with the same meaning. "Slot" and "host" are used only with a qualifier.
+- [ ] 5. Plain HTML and custom elements are covered. For React, Svelte and Solid the guide says that this part waits for a project that uses them (#696).
+- [ ] 6. Every claim about a specification or a browser links to a primary source. Rules that `ui-interaction-dev` holds are named, not copied.
+- [ ] 7. `plugins/design/AGENTS.md` lists the skill, and `bash scripts/check-design.sh --changed <base>` and `python3 scripts/check-packaging.py` exit 0.
+
+## Constraints
+- Files: `plugins/design/skills/ui-anatomy/**`, `plugins/design/AGENTS.md`
+- Shared: `plugins/design/changelog.d/**`
