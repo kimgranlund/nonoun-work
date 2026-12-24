@@ -30,6 +30,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
+  - a .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
   - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint, packaging (SKILL.md size and
@@ -59,6 +60,7 @@ RECORD = os.path.join('.sdlc', 'runtime', 'check-last.json')
 JOB_RE = re.compile(r'\bjob\s+(fast|full)\s+(\S+)\s+(.*)$')
 IMPORT_RE = re.compile(r'^\s*(?:from\s+(\w+)\s+import\b|import\s+([\w\s,.]+))')
 ROOT_TOKEN = re.compile(r'\$root/(\S+)')
+TESTS_RE = re.compile(r'scripts/(\w+_tests)/')
 
 
 def parse_tiers(check_sh):
@@ -155,6 +157,8 @@ class Selector:
         own = self.owners(rel)
         base, ext = os.path.splitext(os.path.basename(rel))
         if rel.startswith('scripts/') or '/scripts/' in rel:
+            tests = TESTS_RE.match(rel)
+            base = tests.group(1) if tests else base
             sel = set(own)
             if ext == '.py':
                 for imp in self.importers.get(base, []):
@@ -475,6 +479,11 @@ def selftest():
     shared = s.select([PREFIX + 'scripts/roots.py'])
     check('shared module: its importers\' jobs', {'roots', 'check.py', 'tickets', 'steps'} <= set(shared)
           and len(shared) < n_all, shared)
+    for f in ('__init__', 'claims', 'closing', 'fixtures', 'landing', 'opening', 'ready', 'view'):  # T-1304
+        got = s.select([PREFIX + 'scripts/lanes_tests/%s.py' % f])
+        check('lanes_tests/%s.py: the lanes jobs and check.py' % f,
+              got == ['lanes-1', 'lanes-2', 'lanes-3', 'lanes-4', 'lanes-5', 'lanes-6', 'check.py'], got)
+    check('a package that is no <name>_tests folder: all', s.select([PREFIX + 'scripts/traces/cli.py']) == s.names)
     skill_script = s.select([PREFIX + 'skills/decompose/scripts/coverage_check.py'])
     check('skill script: its job before the skills/ rule', skill_script == ['check.py', 'coverage_check'], skill_script)
     docs = s.select(['docs/references/sdlc-internals.md'])

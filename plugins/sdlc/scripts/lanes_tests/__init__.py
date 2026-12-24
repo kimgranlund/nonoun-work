@@ -1,0 +1,128 @@
+"""The selftest of lanes.py, one file per area (T-1304); fixtures.py holds what several areas use.
+
+`lanes.py selftest` calls run_tests(). Each area registers its cases in its own register_selftest. A new case goes there, with a table of
+planted faults in the same file. The three mutants_<n> cases run the rows of MUTANTS, MUTANTS_2 and MUTANTS_3 of every area. A case function
+stands in the file of its area; a registered case that checks several areas imports the others. The tests import the module `lanes`, a second
+copy beside the running __main__, so run_tests() is here too: it catches the LaneError they raise.
+"""
+import importlib, os, sys, tempfile, time
+import shards
+from lanes import err, git, HERE, LaneError, Path
+
+# every file here but fixtures.py is an area, so no list names them and none can be left out
+AREAS = [importlib.import_module(f'lanes_tests.{p.stem}') for p in sorted(Path(__file__).parent.glob('[a-z]*.py')) if p.stem != 'fixtures']
+
+
+def run_tests(spec=None, listing=False):
+    script = HERE / 'lanes.py'
+    src = script.read_text()
+    cases = shards.Cases('lanes', spec)  # T-0860: check.sh runs them as `selftest --shard i/n` pool jobs
+    if listing:
+        run_selftest(script, src, None, cases)
+        return cases.list()
+    saved = dict(os.environ)
+    with tempfile.TemporaryDirectory() as t:
+        base = Path(os.path.realpath(t))
+        (base / 'bin').mkdir()
+        gh = base / 'bin' / 'gh'
+        # a cloud-thread gh (T-0998): only `gh api` REST answers; `gh pr`, `gh issue` and `gh api graphql` get 403
+        gh.write_text('#!/bin/sh\nif [ "$1" != api ] || [ "$2" = graphql ]; then echo "HTTP 403: GraphQL" >&2; exit 1; fi\n'
+                      'for a; do q=$a; done; s=${q#*state=}; b=$(printf %s "${q##*:}" | tr / _)\n'  # a folder answers per branch and state (T-1254)
+                      'if [ -f "$LANES_STUB_GH/$b.${s%%&*}" ]; then cat "$LANES_STUB_GH/$b.${s%%&*}"; exit; fi\n'
+                      'if [ -n "$LANES_STUB_GH" ] && [ -f "$LANES_STUB_GH" ]; then cat "$LANES_STUB_GH"; else echo "[]"; fi\n')
+        gh.chmod(0o755)
+        (base / 'gitconfig').write_text('')
+        for k in list(os.environ):
+            if k.startswith('GIT_') or k in ('SDLC_RUN_ID', 'LANES_STUB_GH'):
+                del os.environ[k]
+        ts = f'@{int(time.time() - 3 * 86400)} +0000'
+        os.environ.update(GIT_CONFIG_GLOBAL=str(base / 'gitconfig'), GIT_CONFIG_NOSYSTEM='1', XDG_CONFIG_HOME=str(base / 'xdg'), GIT_AUTHOR_NAME='lanes selftest',
+                          GIT_AUTHOR_EMAIL='lanes@selftest', GIT_COMMITTER_NAME='lanes selftest', GIT_COMMITTER_EMAIL='lanes@selftest',
+                          GIT_AUTHOR_DATE=ts, GIT_COMMITTER_DATE=ts, SDLC_GATE_DIR=str(base / 'gate-state'), PATH=f'{base / "bin"}{os.pathsep}{os.environ.get("PATH", "")}',
+                          PYTHONPATH=os.pathsep.join(x for x in (str(HERE), os.environ.get('PYTHONPATH')) if x))
+        old_cwd = os.getcwd()
+        try:
+            sentinel = base / 'sentinel'
+            sentinel.mkdir()
+            for c in (['init', '-q', '-b', 'main'], ['commit', '-q', '--allow-empty', '-m', 'sentinel']):
+                r = git(sentinel, *c)
+                if r.returncode:
+                    print(f'FAIL: isolation: cannot make the sentinel repo: {err(r)}')
+                    return 1
+            os.chdir(str(sentinel))  # a cwd-relative leak in any case lands here, never in the real repository
+            before = sentinel_state(sentinel)
+            run_selftest(script, src, base, cases)
+            try:
+                cases.run()
+            except LaneError as e:
+                print(f'FAIL: fixture: {e}')
+                sys.exit(1)
+            fails = []
+            d = state_diff(before, sentinel_state(sentinel))
+            if d:
+                fails.append(d)
+            git(sentinel, 'update-ref', 'refs/heads/leak', 'HEAD')
+            if not state_diff(before, sentinel_state(sentinel)):
+                fails.append('a planted refs/heads/leak was not caught')
+            git(sentinel, 'update-ref', '-d', 'refs/heads/leak')
+            git(sentinel, 'worktree', 'add', '-q', '--detach', str(base / 'planted-wt'))
+            if not state_diff(before, sentinel_state(sentinel)):
+                fails.append('a planted worktree was not caught')
+            if fails:
+                print('FAIL: isolation: ' + ' | '.join(fails))
+                return 1
+            print('ok: isolation: the sentinel repo is unchanged; a planted ref and a planted worktree are both caught')
+            print('ok: lanes.py selftest')
+            return 0
+        finally:
+            os.chdir(old_cwd)
+            os.environ.clear()
+            os.environ.update(saved)
+
+
+def sentinel_state(repo):
+    return [git(repo, 'worktree', 'list', '--porcelain').stdout, git(repo, 'for-each-ref').stdout]
+
+
+def state_diff(a, b):
+    """'' when the two snapshots match, else the changed lines marked - and +."""
+    la, lb = (set(''.join(x).splitlines()) for x in (a, b))
+    return '; '.join([f'-{l}' for l in sorted(la - lb)] + [f'+{l}' for l in sorted(lb - la)])
+
+
+def run_selftest(script, src, base, cases):
+    """Register the selftest cases on cases (shards.Cases, T-0860); run_tests() runs them inside its sentinel check."""
+    def need(label, fails, okline):
+        if fails:
+            print(f'FAIL: {label}: ' + ' | '.join(fails))
+            sys.exit(1)
+        print(f'ok: {label}: {okline}')
+
+    def each_mutant(rows):
+        for marker, line, repl, case, tell, why in rows:
+            if src.count(line) != 1:
+                need(f'mutant {marker}', [f'the marked line is in the script {src.count(line)} times, want 1'], '')
+            mdir = base / f'mutant-{marker}'
+            mdir.mkdir()
+            mutant = mdir / 'lanes.py'
+            mutant.write_text(src.replace(line, repl))
+            got = case(mutant, base)
+            need(f'mutant {marker}', [] if any(tell in g for g in got) else [f'the mutant must fail its case with {tell!r}, got {got}'],
+                 why)
+
+    for area in AREAS:
+        area.register_selftest(script, base, cases, need, each_mutant)
+    # an area without rows for one of the three has no such table
+    MUTANTS, MUTANTS_2, MUTANTS_3 = ([row for area in AREAS for row in getattr(area, name, ())] for name in ('MUTANTS', 'MUTANTS_2', 'MUTANTS_3'))
+
+    @cases(402)
+    def mutants_1():
+        each_mutant(MUTANTS)
+
+    @cases(400)
+    def mutants_2():
+        each_mutant(MUTANTS_2)
+
+    @cases(384)
+    def mutants_3():
+        each_mutant(MUTANTS_3)
