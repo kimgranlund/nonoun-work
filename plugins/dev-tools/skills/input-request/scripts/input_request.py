@@ -24,21 +24,21 @@ FIELDS = 'number,title,url,body,comments'
 SECTIONS = ('Goal', 'What exists today', 'What is proposed', 'What is not proposed', 'Who should answer',
             'How long it stays open', 'What happens with the answers', 'Questions', 'The form')
 NO_NEED = 'we do not need this'
-PLACEHOLDER = re.compile(r'\{\{\s*fill\b[^}\n]*(?:\}\})?')
+PLACEHOLDER = re.compile(r'\{\{\s*fill\b[^}]*(?:\}\})?')
 HOME = re.compile(r'/Users/\w'                      # macOS, and a Windows drive mounted in a Unix shell
                   r'|(?<![\w.])/home/\w'            # Linux; not a folder "home" inside a longer path or address
                   r'|(?<![\w.])/root/'
                   r'|(?i:[a-z]:\\+Users\\+\w)')  # Windows; doubled in quoted text
-EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b')
+EMAIL = re.compile(r'[\w.+-]+@[\w.-]+\.[A-Za-z]+')
 FENCE = re.compile(r'\s{0,3}(`{3,}|~{3,})(.*)')
 # Markup a writer may put before a label: heading signs, a bullet, bold. Not a quote sign: that is someone else's text.
-MARKUP = r'(?:#+[ ]+)?(?:[-*][ ]+)?(?:\*\*)?'
+MARKUP = r'(?:[#*-][#* ]*)?'
 QUESTION = re.compile(MARKUP + r'(Q\d+)\b(.*)')
-KIND = re.compile(r'(?:[-*]\s+)?(?:\*\*)?(K\d+)\b[\s:.*]*(.*)')
-KIND_ANSWER = re.compile(r'\W*(K\d+(?:\s*(?:,|/|&|\+|and)\s*K\d+)*)\b')
-MARK_LINE = re.compile(r'\s*(?:[-*]\s+)?(?:seen|assumed)\b[^:]*:\s*(.*)', re.I)
-SEEN = re.compile(r'(?<!not )\b(?:seen|observed)\b', re.I)
-ASSUMED = re.compile(r'(?<!not )\b(?:assumed|recommendation|judge?ment)\b', re.I)
+KIND = re.compile(MARKUP + r'(K\d+)\b[\s:.*]*(.*)')
+KIND_ANSWER = re.compile(r'(?:\W*(?:and )?K\d+\b)+')  # the numbers at the start: "K1", "K1, K2", "K1 and K2"
+MARK_LINE = re.compile(r'\s*' + MARKUP + r'(?:seen|assumed)[^:]*:[\s*]*(.*)', re.I)
+SEEN = re.compile(r'(?<!not )\b(?:seen|observed)', re.I)
+ASSUMED = re.compile(r'(?<!not )(?:assumed|recommendation|judge?ment)', re.I)
 SKIPPED = {'skip', 'skipped', 'n/a', 'no answer'}
 
 
@@ -55,7 +55,7 @@ def with_fences(lines):
         if fence is None and m:
             fence = m.group(1)
             yield line, 'open'
-        elif fence is not None and m and m.group(1).startswith(fence) and not m.group(2).strip():
+        elif m and m.group(1).startswith(fence) and not m.group(2).strip():
             fence = None
             yield line, 'close'
         else:
@@ -76,7 +76,6 @@ def sections(lines):
 
 def form_of(lines):
     """The lines of the first code block that has a line starting with a question number, or None."""
-    block = []
     for line, kind in with_fences(lines):
         if kind == 'open':
             block = []
@@ -84,7 +83,6 @@ def form_of(lines):
             block.append(line)
         elif kind == 'close' and any(QUESTION.match(x) for x in block):
             return block
-    return None
 
 
 def clean(text):
@@ -99,7 +97,7 @@ class Form:
         key = None
         for line in lines:
             q = QUESTION.match(line)
-            if q or (line.strip() and not re.match(r'\s|[-*]\s', line)):
+            if q or (line and not re.match(r'\s|[-*]\s', line)):
                 label, _, rest = (q.group(2) if q else line).partition(':')
                 key = q.group(1) if q else clean(label).lower()
                 self.order.append(key)
@@ -108,26 +106,24 @@ class Form:
             elif key is not None:
                 bodies[key].append(line)
         self.hint = {k: '\n'.join(v).strip() for k, v in bodies.items()}
-        self.questions = [k for k in self.order if QUESTION.fullmatch(k)]
+        self.questions = [k for k in self.order if k.startswith('Q')]  # every other key is lower case
 
     def start(self, line):
         """(key, the rest of the line) when the line starts an answer, else None."""
         m = QUESTION.match(line)
         if m and m.group(1) in self.label:
             rest, label = m.group(2), self.label[m.group(1)]
-            named = re.match(r'[\s.:*]*' + re.escape(label) + r'(?!\w)', rest, re.I) if label else None
+            named = re.match(r'[\s.:*]+' + re.escape(label) + r'(?!\w)', rest, re.I)
             if named:
                 return m.group(1), re.sub(r'^[\s:.*]+', '', rest[named.end():])
             # "Q1, as said above" is a sentence; "Q1:", "Q1." and "Q1 (seen):" are labels.
             if re.match(r'\s*(?:$|[:.)(*]|[-\u2013\u2014]\s)', rest):
                 return m.group(1), re.sub(r'^[\s:.)*\u2013\u2014-]+', '', rest)
-            return None
         for key in self.order:
             if key not in self.questions:
                 m = re.match(MARKUP + re.escape(self.label[key]) + r'(?!\w)[\s:*]*(.*)', line, re.I)
                 if m:
                     return key, m.group(1)
-        return None
 
 
 def answer_text(lines, hint):
@@ -137,14 +133,14 @@ def answer_text(lines, hint):
     if hint.startswith('(') and text.startswith(hint):
         text = text[len(hint):].strip()
     rows = [row for row in text.split('\n') if row.strip()]
-    marks = [MARK_LINE.fullmatch(row) for row in rows] + [True]  # the end counts as the next mark
+    marks = [MARK_LINE.match(row) for row in rows] + [True]  # the end counts as the next mark
     text = '\n'.join(row for row, m, after in zip(rows, marks, marks[1:]) if not (m and not m.group(1) and after))
     return '' if not re.search(r'\w', text) or clean(text).lower() in SKIPPED else text
 
 
 def mark_of(text):
     """seen, assumed, both or no mark. A mark counts where it introduces something: before a : or ; or dash."""
-    leads = [m.group(1) for m in re.finditer(r'([^.\n]*)(?:[:;]|\s\u2014)', text)]
+    leads = re.findall(r'[^.\n]*[:;\u2014]', text)
     marks = [name for name, word in (('seen', SEEN), ('assumed', ASSUMED)) if any(word.search(x) for x in leads)]
     return ' and '.join(marks) or 'no mark'
 
@@ -186,11 +182,11 @@ def check(text):
         out.append('no form: a code block with one line per question ("Q1 need:")')
     else:
         form = Form(block)
-        out += [f'{q} has no line of its own in the form' for q in (Counter(asked) - Counter(form.questions)).elements()]
+        out += [f'{q} has no line of its own in the form' for q in Counter(asked) - Counter(form.questions)]
         out += [f'{q} is in the form but not under "Questions"'
-                for q in (Counter(form.questions) - Counter(asked)).elements()]
+                for q in Counter(form.questions) - Counter(asked)]
         out += [f'{q} in the form has no "{mark}:" line' for q in form.questions for mark in ('Seen', 'Assumed')
-                if not re.search(rf'\b{mark}\b', form.hint[q], re.I)]
+                if mark.lower() not in form.hint[q].lower()]
         if 'not checked' not in form.order:
             out.append('the form has no "Not checked:" line')
     for number, line in enumerate(lines, 1):
@@ -261,7 +257,7 @@ def collect(data):
     for project, number, _, parts, _ in answers:
         given = next((parts[k] for k in form.order if k.startswith('kind') and parts.get(k)), '')
         m = KIND_ANSWER.match(given)
-        for kind in re.findall(r'K\d+', m.group(1)) if m else []:
+        for kind in re.findall(r'K\d+', m.group()) if m else []:
             came.setdefault(kind, []).append(project)
         if kinds and not m:
             out.append(f'  {project} (comment {number}) gave no K number')
