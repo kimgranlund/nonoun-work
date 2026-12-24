@@ -24,6 +24,15 @@ Exactly as the factory does (`agents/factory.md`, How you run roles and Merge op
 
 Lanes run in the background. Keep working live on the next ask; a finished role re-invokes the session, and you report it only when it changes what the user must do.
 
+## While work runs
+Read `${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md` before you first wait on a role, and to clean up. These hold without it:
+- Land finished work first, then prepare the next ticket. With none waiting, prepare nothing.
+- During a landing, change nothing in the main checkout. Do not touch a lane while its verifier works.
+- Start no new writer while a finished lane waits for a check or a landing.
+- When `dispatch.py record` says files changed while a reader ran, find out who changed them before you land.
+- `--approved` takes only the person's words.
+- Clean up at session start and after the last landing of a group. Never remove what a script refuses.
+
 ## Rules you keep
 - Never push, tag, publish, open a PR, or file anything outside the repo without the user's approval for that action.
 - Never move main except by fast-forward, and never delete an unmerged branch. Lanes come only from `lanes.py open`.

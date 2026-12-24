@@ -319,6 +319,10 @@ Detector families (`traces/detectors/`) are escalation, plan, hygiene, and cost.
 
 one per role; each defines its output format as its final message, which the runner saves.
 
+## `references/while-work-runs.md` (T-1319)
+
+The rules of the `factory`, `hybrid` and `live` session agents for the time roles run: use the wait, readers and writers, clean up. Each rule names its modes. The agents carry the path and a short list, because every line of a session agent is paid for on every turn. `live` never runs `lanes.py sweep --apply`, which has no filter by owner; it closes its own lanes with `lanes.py close <lane>`. No hook or script enforces the page; `check.py` item 64 only keeps its key phrases and the path in place.
+
 ## `agents/solo.md`
 
 A session agent, not a `run.sh` role: it delivers one ticket end to end in one session from a typed brief (ticket, files, check commands, done criterion), and is the default lane `steps.py lane` names for ticket levels L1 and L2. Its level table (L1 Sonnet high, L2 Opus medium, L3 Opus high; the solo level is the ticket level) lives in its body, since effort is a launch parameter, and the Claude rows are `solo` in `adapters/claude/levels.json`; the Codex levels are `solo` L1 to L3 in `adapters/codex/models.json`. Levels L2 and L3 end with one batched `run.sh verifier` at the task dir on another model family; `scripts/check.py` item 18 guards the file, the mapping, and the generated TOMLs.
