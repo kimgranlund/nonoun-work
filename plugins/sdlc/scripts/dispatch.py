@@ -779,7 +779,7 @@ def tree_changed(d, attempt):
             path = os.path.join(top, f)  # by name, not by where a link points
             where, name = os.path.split(path)
             return (where == records and (name.startswith(stem + '.') or name in (row + '.running', row + '.limit'))
-                    or any(path.startswith(os.path.realpath(p) + os.sep) for p in (d['tmp_prefix'], d.get('scratch')) if p))
+                    or any(path.startswith(os.path.realpath(p) + os.sep) for p in (d['tmp_prefix'], d['scratch'])))
         after = tree_state(d['tree'], before)
         attempt['tree_changed'] = after and dict(head=[before[0], after[0][0]] if before[0] != after[0][0] else None,
                                                  files=[f for f in after[1] if not own(f)])
@@ -6490,6 +6490,13 @@ def selftest(spec=None, listing=False):
         case('T-1300 the report of an earlier attempt is not its own: %r' % said, said.endswith('1 file: .sdlc/rd/scout-L1.md'))
         rc, said, _, _ = during(lambda: put(rd / 'scout-L1.limit', '{}\n'))
         case('T-1300 the limit marker of its own row does not count: %r' % said, (rc, said) == (0, ''))
+
+        d, _ = begin()
+        for n in (Path(d['result']).name, 'scout-L1.limit', 'scout-L1.running'):
+            put(tr / n)
+        rc, said, kept, _ = end(d)
+        case('T-1300 a file outside the records dir with the name of an own one is named: %r' % said,
+             (rc, kept['files']) == (0, sorted([Path(d['result']).name, 'scout-L1.limit', 'scout-L1.running'])))
 
         # scratch and tmp prefix inside the tree
         d, _ = begin()
