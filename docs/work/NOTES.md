@@ -2081,3 +2081,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/.claude-plugin/plugin.json and README.md do not name `design-reviewer`.
 - note: scripts/check_agent_access.py:91 the reader check does not look at the Agent tool; the brand-design conveners and chair have it and could start a writer.
 - note: scripts/check-packaging.py:318 the added `AttributeError` catch is not under Rule proofs; a string list entry gives rc=1 with or without it, only as a `FAIL:` line instead of a traceback.
+
+## T-1302: sdlc: the lanes.py tests run in jobs of even length (2026-12-23)
+
+- note: docs/work/1302-lanes-tests-in-even-shards/skips.md:1 is untracked in the lane and not in the review commit; it records the time budget approval.
+- note: plugins/sdlc/scripts/lanes.py:9080 rule proof repeated: with the tables sliced instead of written out, `loosened.py signs` exits 1 with `fewer test cases (1965, now 1789)`; on the real commit it prints `no sign`. The report lists one rule and the diff adds no other.
