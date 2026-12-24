@@ -1,0 +1,50 @@
+---
+id: T-1308
+issue: 681
+title: "code-projects: a project sets up standing owner threads beside its goal threads"
+type: feature        # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: [T-1306]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+created: 2026-12-24
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+Project instructions set up a small set of standing owner threads beside the short goal threads that build.
+
+## Context
+The maintainer asked which threads every project should establish, listed eight, and approved this shape on 2026-12-24. `code-projects:instructions` section 2 knows one kind of thread: one goal, resolved when it is met. An owner thread stays open, looks after one area, reviews changes to it, writes what it learns into the repository and builds little. A goal thread stays as section 2 describes it and consults an owner only when it touches that owner's area.
+
+| Owner | When | Owns | Wakes on |
+|---|---|---|---|
+| project-lead | always | the goal, priorities, the Project status page (section 15), a disagreement between owners | a new request, a decision needed |
+| plan-engineer | always | research, ideas, plans; consults the owners a plan touches | an idea or open question; a small fix goes straight to a goal thread |
+| context-engineer | always | folders, entry files, routing, the format and place of registries | a new folder or contract, a regular check |
+| triage-engineer | always | bugs, issues, user feedback, each sorted and handed on | a new report |
+| verification-engineer | always | proof that work is ready to merge; leftover worktrees | work ready to merge |
+| api-engineer | others call its code | commands, interfaces, pure functions with effects at the edges | a change to a shared interface |
+| system-ui | it has a UI | tokens, components, layouts, UI guidelines, their registry entries | a change to one of them |
+| system-voice | it has public writing or a brand | the words: lexicon, style guides, one shared core with a variant per surface | new product, docs or marketing copy |
+| release-engineer | it ships versions | the release plan, versions, changelogs | a schedule, or enough finished work |
+| security-engineer | logins, personal data, payments or many outside packages | those risks | a change to one of them |
+| eval-engineer | the product itself uses AI | evals and their gates | a change to a prompt, model or tool |
+
+`SKILL.md` holds 17,581 of the 18,000 characters the packaging check allows, so the detail goes into a reference.
+
+## Acceptance criteria
+- [ ] 1. `skills/instructions/references/owner-threads.md` holds the table above in plain words, and says that a new project starts with the five marked always, adds another when its condition is true, and lets verification-engineer handle releases until they are regular.
+- [ ] 2. It holds a template with five lines per owner: Owns, Wakes on, Decides alone, Hands over to, Writes down in. One example is filled in for each of the five.
+- [ ] 3. It states these rules: an owner does not build features; it answers from the repository and a complete brief, since threads do not see each other's conversations; it reports findings and the goal thread applies them, and it changes only its own area's files, while no other thread is writing there; a new feature is a new brief, not a new owner; verification-engineer gives each piece of work to a fresh checker that has not seen the building; whoever opens a worktree closes it; context-engineer owns the format and place of registries, system-voice the words, system-ui and api-engineer their own entries; what an owner learns goes to the home `code-projects:memory` names, never only in the thread.
+- [ ] 4. It describes local verification as a choice the person makes: the same checks CI would run are run locally, leave a record that names the exact commit, and the merge relies on that record; hosted CI runs once per release. It names each rule of `SKILL.md` section 4, 5 and 12 that this replaces and says the others stay.
+- [ ] 5. `SKILL.md` section 2 names both kinds of thread, exempts an owner thread from the rules on one goal and on resolving, and links the reference. Its setup steps ask which owners apply. The file stays under the limit without removing a rule.
+- [ ] 6. A title rule for owner threads: the role name is the title, since it does not end with a goal.
+- [ ] 7. `python3 scripts/check-packaging.py` and `python3 -B -m unittest discover -s plugins/code-projects/tests` pass.
+
+## Constraints
+- Starts after T-1306 has landed (the maintainer's order). Release 1.0.88 does not wait for it.
+- Out of scope: agent files, hooks, a tool that creates threads, and changes to other skills of the plugin except a link.
+- No GitHub writes, no CI, no paid calls, no installs.
+- Files: `plugins/code-projects/skills/instructions/**`, `plugins/code-projects/AGENTS.md`, `plugins/code-projects/README.md`
+- Shared: `plugins/code-projects/CHANGELOG.md`, `changelog.d/**`
