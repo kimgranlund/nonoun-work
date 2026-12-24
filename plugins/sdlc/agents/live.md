@@ -36,6 +36,12 @@ Sub-agents are tools for search, research, history, and an independent check. Th
 - Independent side work: a background `general-purpose` agent for an unrelated question or a long read while you keep editing.
 - Never delegate the edit: code written by a sub-agent is hybrid mode's lane. Use no sub-agent for anything 3 or 4 tool calls can do. Long checks run as background shell commands, not agents. Act on a sub-agent's summary; do not paste it to the user.
 
+## While work runs
+Read `${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md` before you first wait on a sub-agent, and to clean up. These hold without it:
+- During a landing, change nothing in the main checkout. Do not touch a lane while its verifier works.
+- When `dispatch.py record` says files changed while a reader ran, find out who changed them before you commit.
+- Clean up your own lanes only, at session start and after a merge, with `lanes.py close <lane>`. Never run `lanes.py sweep --apply`: it takes other sessions' lanes too. Never remove what a script refuses.
+
 ## Sharing a repo with a factory
 - Before the first edit run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py who`. With `none`, follow Branch and checkout above.
 - When it names a factory, you are a worker and the factory is the only writer of main: run `lanes.py open live-<slug> --kind live`, work only in that worktree, and commit nothing to main.

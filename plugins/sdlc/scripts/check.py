@@ -285,6 +285,10 @@
    pointer sits only inside the talk block. Route controls (T-1179), each flagged alone under its route: a missing table, a stale direct pointer in the style, a missing
    skill, a renamed skill, model invocation disabled, a misdirected skill read and a broken direct path in each of the three agents; a skill without the
    disable-model-invocation line must pass.
+64. While work runs (T-1319): references/while-work-runs.md holds its three parts and the key phrase of each rule, and agents/factory.md, agents/hybrid.md and
+   agents/live.md name its path as `${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md` beside the rules that must hold without opening it. The phrases are in
+   WAIT_PHRASES. Negative controls: each phrase and each path removed, and the reference missing, must be flagged; the controls are written out in full, so a
+   phrase dropped from WAIT_PHRASES is flagged too.
 """
 import os, re, sys, json, pathlib, subprocess, tempfile, shutil
 
@@ -1898,6 +1902,54 @@ if not anchors_bad(_at, _as):
                     _want = [x[2] if i != _k else x[2][:3] + [''] for i, x in enumerate(_trows)]
                     if [x[2] for x in anchor_rows(_bt)[0]] != _want: errors.append(f'check.py: anchor examples: {_fn} example control for line {_n} of {_tn} changed more than the example cell')
                     elif not any(f'line {_n} has an empty example for {_c[1]}' in m for m in anchors_bad(_bt, _as)): errors.append(f'check.py: anchor examples negative control not flagged with line {_n} and {_c[1]} for {_fn} example in {_tn}')
+# While work runs (docstring item 64, T-1319): the rules for the wait, readers and writers, and clean-up have one home, and the session agents name it.
+WAIT_REF = 'references/while-work-runs.md'
+WAIT_PTR = '${CLAUDE_PLUGIN_ROOT}/' + WAIT_REF
+WAIT_BOTH = ('Land finished work first', 'With none waiting, prepare nothing', 'Start no new writer while a finished lane waits', "`--approved` takes only the person's words",
+             'after the last landing of a group')
+WAIT_ALL = (WAIT_PTR, 'During a landing, change nothing in the main checkout', 'Do not touch a lane while its verifier works', 'find out who changed them before you',
+            'Never remove what a script refuses')
+WAIT_PHRASES = {
+    'agents/factory.md': WAIT_ALL + WAIT_BOTH,
+    'agents/hybrid.md': WAIT_ALL + WAIT_BOTH,
+    'agents/live.md': WAIT_ALL + ('your own lanes only', 'Never run `lanes.py sweep --apply`'),
+    WAIT_REF: ('## Use the wait', '## Readers and writers', '## Clean up', 'Land finished work first', 'Reread the next ticket', 'planted mistakes', 'Draft the release report outside the checkout',
+               'one read-only agent on a cheaper model', 'Ask for an approval as soon as its evidence exists', 'With no ticket waiting, prepare nothing', 'no more than one line',
+               'During a landing, change nothing in the main checkout', 'Do not touch a lane while its verifier works', 'a script that a running role uses', 'between two landings',
+               'near the core count', 'at most one preparing agent', 'Waiting gives no new authority', 'One writer per lane', '`max_writers:`', 'Start no new writer while a finished lane waits',
+               'Readers are not limited in number', 'changed in the tree while', 'Find out who changed them before you', "takes only the person's words", 'at session start and after the last landing of a group',
+               'scripts/lanes.py sweep\n', 'scripts/lanes.py sweep --apply\n', 'scripts/wtroot.py sweep\n', 'scripts/wtroot.py sweep --apply\n', 'cleans up its own lanes only', 'scripts/lanes.py close <lane>',
+               'uncommitted or unmerged work', 'another session or the host owns', 'Name the path')}
+def wait_bad(texts):
+    out = []
+    for rel, ps in WAIT_PHRASES.items():
+        if not texts[rel]: out.append(f'{rel} is missing')
+        else: out += [f'{rel} lacks {p!r}' for p in ps if p not in texts[rel]]
+    return out
+_wt = {rel: _rd(root/rel) for rel in WAIT_PHRASES}
+# One line per file, each phrase in full and not read from WAIT_PHRASES.
+WAIT_CONTROLS = (
+    ('agents/factory.md', ('${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md', 'During a landing, change nothing in the main checkout', 'Do not touch a lane while its verifier works',
+                           'find out who changed them before you', 'Never remove what a script refuses', 'Land finished work first', 'With none waiting, prepare nothing',
+                           'Start no new writer while a finished lane waits', "`--approved` takes only the person's words", 'after the last landing of a group')),
+    ('agents/hybrid.md', ('${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md', 'During a landing, change nothing in the main checkout', 'Do not touch a lane while its verifier works',
+                          'find out who changed them before you', 'Never remove what a script refuses', 'Land finished work first', 'With none waiting, prepare nothing',
+                          'Start no new writer while a finished lane waits', "`--approved` takes only the person's words", 'after the last landing of a group')),
+    ('agents/live.md', ('${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md', 'During a landing, change nothing in the main checkout', 'Do not touch a lane while its verifier works',
+                        'find out who changed them before you', 'Never remove what a script refuses', 'your own lanes only', 'Never run `lanes.py sweep --apply`')),
+    ('references/while-work-runs.md', (
+        '## Use the wait', '## Readers and writers', '## Clean up', 'Land finished work first', 'Reread the next ticket', 'planted mistakes', 'Draft the release report outside the checkout',
+        'one read-only agent on a cheaper model', 'Ask for an approval as soon as its evidence exists', 'With no ticket waiting, prepare nothing', 'no more than one line',
+        'During a landing, change nothing in the main checkout', 'Do not touch a lane while its verifier works', 'a script that a running role uses', 'between two landings',
+        'near the core count', 'at most one preparing agent', 'Waiting gives no new authority', 'One writer per lane', '`max_writers:`', 'Start no new writer while a finished lane waits',
+        'Readers are not limited in number', 'changed in the tree while', 'Find out who changed them before you', "takes only the person's words", 'at session start and after the last landing of a group',
+        'scripts/lanes.py sweep\n', 'scripts/lanes.py sweep --apply\n', 'scripts/wtroot.py sweep\n', 'scripts/wtroot.py sweep --apply\n', 'cleans up its own lanes only', 'scripts/lanes.py close <lane>',
+        'uncommitted or unmerged work', 'another session or the host owns', 'Name the path')))
+_wc = [('the shipped files', wait_bad(_wt), [])]
+_wc += [(f'{_p!r} removed from {_rel}', wait_bad(dict(_wt, **{_rel: _wt[_rel].replace(_p, '')})), [f'{_rel} lacks {_p!r}']) for _rel, _ps in WAIT_CONTROLS for _p in _ps]
+_wc.append(('a missing reference', wait_bad(dict(_wt, **{'references/while-work-runs.md': ''})), ['references/while-work-runs.md is missing']))
+_wc = [f'{_why}: got {_got}, want {_want}' for _why, _got, _want in _wc if _got != _want]
+if _wc: errors.append(f'check.py: while work runs: {len(_wc)} cases fail, first {_wc[0]}')
 for e in errors: print('FAIL', e)
 print(f'{"FAIL" if errors else "ok"}: {len(run)} role levels, {len(agents)} agents, {len(GENERATED)} generated definitions checked')
 sys.exit(1 if errors else 0)
