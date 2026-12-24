@@ -18,11 +18,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1316 | [1316-page-row-shows-the-preset-gutter](https://github.com/kimgranlund/nonoun-work/issues/689) | design: the containers table shows the preset's own page gutter | bug | L2 | P3 | none | 🔵 ready |
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
-| T-1319 | [1319-session-agents-use-the-wait](https://github.com/kimgranlund/nonoun-work/issues/692) | sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees | feature | L2 | P2 | none | 🟡 claimed |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🔵 ready |
 
-Closed: 1266 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -42,12 +41,11 @@ Closed: 1266 done, 31 dropped (git log or .NNNN-* folders)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas)
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked)
-- claimed: 2
+- claimed: 1
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area), claimed by nonoun-author 2026-12-24
-  - T-1319 sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (1319-session-agents-use-the-wait), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1266
+- done: 1267
 - dropped: 31
 
 ## Open follow-ups
@@ -145,3 +143,6 @@ Closed: 1266 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record. (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
 - decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here). (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
 - decide: plugins/sdlc/scripts/check_select.py per the solo report, a change to `dispatch.py` alone does not select `hook-selftest`, although the hook now depends on `dispatch.py ui-mode`; not checked here. (from T-1301: sdlc: ui-designer edits project files only in generate mode (2026-12-24))
+- decide: `plugins/sdlc/agents/factory.md:59` narrowed "keep writers out of it after that" (from the verifier being prepared) to "while its verifier works" (`factory.md:85`), so no line asks to keep writers out between the verdict and `finish`; `finish` still stops a changed lane. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))
+- decide: `plugins/sdlc/agents/factory.md:61` runs `lanes.py sweep --apply` after the preview with no exception for another session's lane; the exception is only at `while-work-runs.md:66`, and the script does not refuse such a lane, so "Never remove what a script refuses" does not cover it. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))
+- decide: `plugins/sdlc/references/while-work-runs.md:47` says to read each `remove:` line; `lanes.py open` locks every lane, so a finished lane still locked shows only as `keep: ... reason locked:` and stays until it is closed by name. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))

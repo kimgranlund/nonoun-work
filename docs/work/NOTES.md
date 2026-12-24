@@ -2117,3 +2117,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/gate_receipt.py:319 with several `--gate`, no case fails if `all(got)` becomes `any(got)`; `finish` passes one gate, so only a hand-run `settle --records` could see it.
 - note: `check.sh --changed` was not run: no criterion names it and the suites of the changed scripts ran instead.
 - note: two selftest loops and one shard run passed the 590 s foreground limit and the host moved them to the background; all finished with rc=0 before this verdict. The run went well past its 25 minute budget under load (up to 23).
+
+## T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24)
+
+- decide: `plugins/sdlc/agents/factory.md:59` narrowed "keep writers out of it after that" (from the verifier being prepared) to "while its verifier works" (`factory.md:85`), so no line asks to keep writers out between the verdict and `finish`; `finish` still stops a changed lane.
+- decide: `plugins/sdlc/agents/factory.md:61` runs `lanes.py sweep --apply` after the preview with no exception for another session's lane; the exception is only at `while-work-runs.md:66`, and the script does not refuse such a lane, so "Never remove what a script refuses" does not cover it.
+- decide: `plugins/sdlc/references/while-work-runs.md:47` says to read each `remove:` line; `lanes.py open` locks every lane, so a finished lane still locked shows only as `keep: ... reason locked:` and stays until it is closed by name.
+- note: the builder report left out the `sweep` detail lines, which are the `remove:` lines the reference tells the session to read.
+- note: the builder reports that `check.sh --changed` was never green in one piece; no criterion names it and I did not run it.
+- note: `plugins/sdlc/skills/fanout/SKILL.md:81` still runs `lanes.py sweep --apply` without the preview (outside `Files:`).
+- note: `plugins/sdlc/scripts/check.py:1948` the `the shipped files` row only makes the failure message name the missing phrase first; the other cases fail without it.

@@ -3,7 +3,7 @@ id: T-1319
 issue: 692
 title: "sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,24 @@ Every line of a session agent is paid for on every turn, and `factory.md` alread
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/agents/factory.md`, `plugins/sdlc/agents/hybrid.md`, `plugins/sdlc/agents/live.md`, `plugins/sdlc/references/while-work-runs.md`, `plugins/sdlc/scripts/check.py`, `plugins/sdlc/adapters/codex/agents/sdlc-factory-l1.toml`, `plugins/sdlc/adapters/codex/agents/sdlc-hybrid-l1.toml`, `plugins/sdlc/adapters/codex/agents/sdlc-live-l1.toml`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8a9fa4e8993e
+- Changed: see commits
+- Commits: 6402d28 T-1319: session agents use the wait, hold readers and writers apart, clean up; cb8ad9b T-1319: record lane T-1319-t1319
+- Check: 1 `references/while-work-runs.md` holds the rules in three parts, each rule with its modes: pass
+- Check: 2 Use the wait: pass
+- Check: 3 Limits: pass
+- Check: 4 Readers and writers: pass
+- Check: 5 Clean up: pass
+- Check: 6 Agents at most 700 characters over base, rules plus path, duplicates removed from `factory.md`: pass
+- Check: 7 `check.py` item with negative controls, Codex agents generated again: pass
+- Check: 8 Every command the reference names run once as written in a scratch repo, output shown: pass
+- Follow-up: decide: plugins/sdlc/agents/factory.md:59 narrowed "keep writers out of it... -> notes.md
+- Follow-up: decide: plugins/sdlc/agents/factory.md:61 runs lanes.py sweep --apply after... -> notes.md
+- Follow-up: decide: plugins/sdlc/references/while-work-runs.md:47 says to read each... -> notes.md
+- Follow-up: note: the builder report left out the sweep detail lines, which are the... -> notes.md
+- Follow-up: note: the builder reports that check.sh --changed was never green in one... -> notes.md
+- Follow-up: note: plugins/sdlc/skills/fanout/SKILL.md:81 still runs lanes.py sweep... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.py:1948 the the shipped files row only... -> notes.md
