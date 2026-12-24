@@ -20,13 +20,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🔵 ready |
+| T-1322 | [1322-worked-on-issues-show-claimed](https://github.com/kimgranlund/nonoun-work/issues/695) | sdlc: a GitHub issue that is being worked on carries the label status:claimed | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 14
+- ready: 15
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
@@ -41,6 +42,7 @@ Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas)
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked)
+  - T-1322 sdlc: a GitHub issue that is being worked on carries the label status:claimed (1322-worked-on-issues-show-claimed)
 - claimed: 1
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area), claimed by nonoun-author 2026-12-24
 - paused: 0
