@@ -3,11 +3,12 @@ id: T-1324
 issue: 697
 title: "dev-tools: input-request, an issue that any agent can answer from its link alone"
 type: feature        # feature | bug | chore | spike | idea
-status: ready
+status: claimed
 size: L2
 priority: P1
 depends: []
 created: 2026-12-24
+claimed_by: nonoun-author 2026-12-24
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
