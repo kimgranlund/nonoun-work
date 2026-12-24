@@ -31,17 +31,18 @@ Facts from the base, to be confirmed against the tree you start from:
 
 ## Acceptance criteria
 - [ ] 1. The working code is in modules by the same areas as the tests (T-1304), each with the part of the usage text that describes it, plus one for shared helpers. Modules depend on each other in one direction, and a check fails on a cycle.
-- [ ] 2. `lanes.py` is the command: it reads the arguments and passes on every name that another script or test takes from it today. No importing script changes.
+- [ ] 2. `lanes.py` is the command: it reads the arguments and passes on every name that another script or test takes from it today. No importing script changes, except the file name in the planted fault MOVE-PARENTS of `migrate-worktrees.sh`, whose marked line moves to `lane_opening.py`.
 - [ ] 3. Every moved function and class has the same syntax tree as on the base; none is missing or there twice. Changes that a move needs are listed in the report, and nothing else changes.
 - [ ] 4. `lanes.py --help` and the help of each command are the same byte for byte.
 - [ ] 5. A name a test or another script replaces at run time still takes effect. The report lists each such place.
-- [ ] 6. Planted faults aim at the module that holds the marked line, and their number is the same, each seen red.
+- [ ] 6. Planted faults aim at the module that holds the marked line, and none of the 186 is lost, each seen red; new ones for new cases are fine. This holds for faults that other scripts plant in `lanes.py` too.
 - [ ] 7. A case replaces the script files in the main checkout during a `finish`, and the landing ends with the version it started with.
-- [ ] 8. The full selftests of `lanes.py` and of the scripts that import it pass.
+- [ ] 8. The full selftests of `lanes.py` and of the scripts that import it pass, `migrate-worktrees.sh` included.
+- [ ] 9. `check_select.py` selects no fewer jobs for any script in `plugins/sdlc/scripts/` than on the base.
 
 ## Constraints
 - Starts after T-1304 has landed.
 - Move only. A fault you find goes under Notes.
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/check_select.py`
+- Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/migrate-worktrees.sh`
 - Shared: `plugins/sdlc/scripts/check.sh` (only the `lanes` job lines), `.sdlc/config`, `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
