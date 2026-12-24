@@ -2071,3 +2071,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: `plugins/sdlc/scripts/loosened.py` does not read `gate_files:`, so a lane that removes an entry raises no sign.
 - decide: `plugins/sdlc/agents/factory.md:59` mentions `land_gate:` and not `gate_files:`; it is an agent file outside the ticket's files.
 - decide: `plugins/sdlc/scripts/lanes.py` `case_checks_no_ticket`: no case fails when the first run reuses a gate receipt (observed by verifier-L2).
+
+## T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23)
+
+- decide: .sdlc/config:13 `gate_files` does not list `scripts/check_agent_access.py` or `scripts/agent-access.json`, so a later lane could weaken the check and be judged by its own copy.
+- decide: plugins/sdlc/scripts/check.sh:172 `--changed` does not select the packaging job for a changed agent file or for the two new files, so only `--fast` and the full run catch an unlisted agent (carried from verifier-L2.md, check.sh unchanged).
+- decide: plugins/design/agents/design-reviewer.md:1 has no `model:` line, so it takes the caller's model; the designers say `model: opus`.
+- decide: plugins/design/agents/design-reviewer.md:13 a live run of `design-reviewer` is UNVERIFIED, including that `${CLAUDE_PLUGIN_ROOT}` resolves in its body.
+- note: plugins/design/.claude-plugin/plugin.json and README.md do not name `design-reviewer`.
+- note: scripts/check_agent_access.py:91 the reader check does not look at the Agent tool; the brand-design conveners and chair have it and could start a writer.
+- note: scripts/check-packaging.py:318 the added `AttributeError` catch is not under Rule proofs; a string list entry gives rc=1 with or without it, only as a `FAIL:` line instead of a traceback.

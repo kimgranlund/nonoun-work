@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1299 | [1299-every-agent-is-a-reader-or-a-writer](https://github.com/kimgranlund/nonoun-work/issues/672) | plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer | feature | L2 | P2 | T-1298 | 🟡 claimed |
 | T-1300 | [1300-a-readers-shell-writes-show](https://github.com/kimgranlund/nonoun-work/issues/673) | sdlc: files that change while a reader runs are named in its record | feature | L2 | P2 | T-1298 | 🔵 ready |
 | T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🔵 ready |
 | T-1302 | [1302-lanes-tests-in-even-shards](https://github.com/kimgranlund/nonoun-work/issues/675) | sdlc: the lanes.py tests run in jobs of even length | chore | L1 | P2 | T-1298 | 🟡 claimed |
@@ -14,7 +13,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 
-Closed: 1259 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1260 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -26,12 +25,11 @@ Closed: 1259 done, 31 dropped (git log or .NNNN-* folders)
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
-- claimed: 2
-  - T-1299 plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (1299-every-agent-is-a-reader-or-a-writer), claimed by nonoun-author 2026-12-23
+- claimed: 1
   - T-1302 sdlc: the lanes.py tests run in jobs of even length (1302-lanes-tests-in-even-shards), claimed by nonoun-author 2026-12-23
 - paused: 0
 - blocked: 0
-- done: 1259
+- done: 1260
 - dropped: 31
 
 ## Open follow-ups
@@ -121,3 +119,7 @@ Closed: 1259 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/sdlc/scripts/loosened.py` does not read `gate_files:`, so a lane that removes an entry raises no sign. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
 - decide: `plugins/sdlc/agents/factory.md:59` mentions `land_gate:` and not `gate_files:`; it is an agent file outside the ticket's files. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
 - decide: `plugins/sdlc/scripts/lanes.py` `case_checks_no_ticket`: no case fails when the first run reuses a gate receipt (observed by verifier-L2). (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
+- decide: .sdlc/config:13 `gate_files` does not list `scripts/check_agent_access.py` or `scripts/agent-access.json`, so a later lane could weaken the check and be judged by its own copy. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
+- decide: plugins/sdlc/scripts/check.sh:172 `--changed` does not select the packaging job for a changed agent file or for the two new files, so only `--fast` and the full run catch an unlisted agent (carried from verifier-L2.md, check.sh unchanged). (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
+- decide: plugins/design/agents/design-reviewer.md:1 has no `model:` line, so it takes the caller's model; the designers say `model: opus`. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
+- decide: plugins/design/agents/design-reviewer.md:13 a live run of `design-reviewer` is UNVERIFIED, including that `${CLAUDE_PLUGIN_ROOT}` resolves in its body. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))

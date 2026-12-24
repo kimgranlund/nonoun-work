@@ -3,7 +3,7 @@ id: T-1299
 issue: 672
 title: "plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1298]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,23 @@ The designer files are kept identical to their source (`plugins/design/AGENTS.md
 - No GitHub writes, no CI, no paid calls, no installs. A live run of the reviewer is reported UNVERIFIED.
 - Files: `scripts/agent-access.json`, `scripts/check_agent_access.py`, `scripts/check-packaging.py`, `plugins/design/agents/design-reviewer.md`
 - Shared: `changelog.d/**`, `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`, `docs/references/maintainer-guide.md`
+
+## Outcome
+
+2026-12-23 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 722135e28871
+- Changed: see commits
+- Commits: adb885e T-1299: packaging fails when it stops running the agent access check; 2dfe841 T-1299: every agent is listed as a reader or a writer; design:design-reviewer; c730821 T-1299: record lane T-1299-t1299
+- Check: 1 One data file lists every agent once as reader or writer with a one-line reason: pass
+- Check: 2 A check run by `check.sh --fast` fails and names the file: pass
+- Check: 3 sdlc templates judged by role, list agrees with `SDLC_READONLY_ROLES`: pass
+- Check: 4 `design:design-reviewer` has only Read, Grep, Glob and behaves as described: pass
+- Check: 5 The 17 designer files do not change and are listed as writer: pass
+- Check: 6 `plugins/design/AGENTS.md` says when to use the reviewer and when a designer: pass
+- Check: 7 A case plants each failure of 2 and 3 with a clean neighbour and fails when its rule is removed: pass
+- Follow-up: decide: .sdlc/config:13 gate_files does not list... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/check.sh:172 --changed does not select the... -> notes.md
+- Follow-up: decide: plugins/design/agents/design-reviewer.md:1 has no model: line, so... -> notes.md
+- Follow-up: decide: plugins/design/agents/design-reviewer.md:13 a live run of... -> notes.md
+- Follow-up: note: plugins/design/.claude-plugin/plugin.json and README.md do not name... -> notes.md
+- Follow-up: note: scripts/check_agent_access.py:91 the reader check does not look at... -> notes.md
+- Follow-up: note: scripts/check-packaging.py:318 the added AttributeError catch is... -> notes.md
