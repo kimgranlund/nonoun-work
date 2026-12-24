@@ -20,7 +20,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🔵 ready |
-| T-1322 | [1322-worked-on-issues-show-claimed](https://github.com/kimgranlund/nonoun-work/issues/695) | sdlc: a GitHub issue that is being worked on carries the label status:claimed | feature | L2 | P2 | none | 🟡 claimed |
 | T-1323 | [1323-ui-anatomy-skill](https://github.com/kimgranlund/nonoun-work/issues/696) | design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) | feature | L4 | P2 | none | ⏳ proposed |
 | T-1324 | [1324-input-request-skill](https://github.com/kimgranlund/nonoun-work/issues/697) | dev-tools: input-request, an issue that any agent can answer from its link alone | feature | L2 | P1 | none | 🟡 claimed |
 | T-1325 | [1325-ui-anatomy-guide](https://github.com/kimgranlund/nonoun-work/issues/698) | design: ui-anatomy, the skill and its guide to the structure of a component | feature | L2 | P2 | none | 🔵 ready |
@@ -28,7 +27,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 
-Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1268 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -53,13 +52,12 @@ Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
-- claimed: 3
+- claimed: 2
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area), claimed by nonoun-author 2026-12-24
-  - T-1322 sdlc: a GitHub issue that is being worked on carries the label status:claimed (1322-worked-on-issues-show-claimed), claimed by nonoun-author 2026-12-24
   - T-1324 dev-tools: input-request, an issue that any agent can answer from its link alone (1324-input-request-skill), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1267
+- done: 1268
 - dropped: 31
 
 ## Open follow-ups
@@ -160,3 +158,5 @@ Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/sdlc/agents/factory.md:59` narrowed "keep writers out of it after that" (from the verifier being prepared) to "while its verifier works" (`factory.md:85`), so no line asks to keep writers out between the verdict and `finish`; `finish` still stops a changed lane. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))
 - decide: `plugins/sdlc/agents/factory.md:61` runs `lanes.py sweep --apply` after the preview with no exception for another session's lane; the exception is only at `while-work-runs.md:66`, and the script does not refuse such a lane, so "Never remove what a script refuses" does not cover it. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))
 - decide: `plugins/sdlc/references/while-work-runs.md:47` says to read each `remove:` line; `lanes.py open` locks every lane, so a finished lane still locked shows only as `keep: ... reason locked:` and stays until it is closed by name. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))
+- decide: plugins/sdlc/scripts/lanes.py:2897 (also :2917 and :2371, and `fanout.py land`) drops successful `tickets.py` output, so on the usual lane path a refused label shows no warning and a close does not show the still open issues; observed for `open --claim`, read in the code for the others. (from T-1322: sdlc: a GitHub issue that is being worked on carries the label status:claimed (2026-12-24))
+- decide: plugins/sdlc/scripts/tickets.py:2891 two tickets naming one source issue do not know of each other: releasing one frees the issue while the other is still claimed. (from T-1322: sdlc: a GitHub issue that is being worked on carries the label status:claimed (2026-12-24))

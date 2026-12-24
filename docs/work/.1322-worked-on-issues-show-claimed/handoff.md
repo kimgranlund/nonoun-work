@@ -3,7 +3,7 @@ id: T-1322
 issue: 695
 title: "sdlc: a GitHub issue that is being worked on carries the label status:claimed"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,24 @@ The label is also made without a colour, so it looks like every other label. In 
 - Selftests use the fake `gh` only. No real GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/ticket_issues.py`, `plugins/sdlc/agents/factory.md`, `plugins/sdlc/agents/hybrid.md`, `plugins/sdlc/agents/live.md`, `plugins/sdlc/adapters/codex/agents/sdlc-factory-l1.toml`, `plugins/sdlc/adapters/codex/agents/sdlc-hybrid-l1.toml`, `plugins/sdlc/adapters/codex/agents/sdlc-live-l1.toml`, `plugins/sdlc/skills/ticket/**`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 1f39902a3554
+- Changed: see commits
+- Commits: 726afca T-1322: a GitHub issue that is being worked on carries status:claimed; 22ce804 T-1322: record lane T-1322-t1322
+- Check: 1 `source_issues:` in front matter, `check` reports a non-number, a ticket without the line behaves...: pass
+- Check: 2 claim and `lanes.py open --claim` mark, release and close free, close leaves the issue open and n...: pass
+- Check: 3 `mark <issue> claimed` and `free`, refusals, already marked exits 0: pass
+- Check: 4 `issue_labels: on` in the file store; without it `mark` refuses and names the line and a claim ne...: pass
+- Check: 5 a refused label or no network never stops claim, release or close; one warning line names issue a...: pass
+- Check: 6 first creation of the label gets `fbca04` and "Being worked on now"; an existing label keeps its own: pass
+- Check: 7 agent files, ticket skill and template: pass
+- Check: 8 `tickets.py issues --claimed`: pass
+- Check: 9 selftest cases on the fake `gh` cover each rule and each fails without it: pass
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py:2897 also :2917 and :2371, and... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/tickets.py:2891 two tickets naming one source... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/tickets.py:2891 a failed free of an already... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/tickets.py:2937 issues --claimed has no... -> notes.md
+- Follow-up: note: docs/assets/schemas/ticket.json does not name source_issues, while... -> notes.md
+- Follow-up: note: /tmp/null is a stray output file from one of my gate reruns; the... -> notes.md

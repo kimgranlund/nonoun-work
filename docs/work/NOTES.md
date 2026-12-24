@@ -2127,3 +2127,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: the builder reports that `check.sh --changed` was never green in one piece; no criterion names it and I did not run it.
 - note: `plugins/sdlc/skills/fanout/SKILL.md:81` still runs `lanes.py sweep --apply` without the preview (outside `Files:`).
 - note: `plugins/sdlc/scripts/check.py:1948` the `the shipped files` row only makes the failure message name the missing phrase first; the other cases fail without it.
+
+## T-1322: sdlc: a GitHub issue that is being worked on carries the label status:claimed (2026-12-24)
+
+- decide: plugins/sdlc/scripts/lanes.py:2897 (also :2917 and :2371, and `fanout.py land`) drops successful `tickets.py` output, so on the usual lane path a refused label shows no warning and a close does not show the still open issues; observed for `open --claim`, read in the code for the others.
+- decide: plugins/sdlc/scripts/tickets.py:2891 two tickets naming one source issue do not know of each other: releasing one frees the issue while the other is still claimed.
+- note: plugins/sdlc/scripts/tickets.py:2891 a failed free of an already closed source issue prints `mark <n> free`, which `mark` refuses for a closed issue.
+- note: plugins/sdlc/scripts/tickets.py:2937 `issues --claimed` has no `labels_allowed` gate, so in a file-store repository without `issue_labels: on` it still reads through `gh`.
+- note: docs/assets/schemas/ticket.json does not name `source_issues`, while docs/specs/doc-standards/work-items.md:25 says the schema states the same fields as the templates.
+- note: /tmp/null is a stray output file from one of my gate reruns; the role guard blocks me from removing it.
