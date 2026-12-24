@@ -12,7 +12,7 @@ Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Ste
 
 - `lanes.py` has 9,950 lines; its tests start at line 4,873. It changed in 32 of the last 120 merges.
 - One of its two test jobs took 2,538 s in the full check of 2026-12-23, which is as long as the whole check took.
-- A landing runs its gate twice, about 7.5 min together, although often only the ticket's record files changed in between.
+- A landing ran its gate twice, about 7.5 min together, although often only the ticket's record files changed in between. T-1303 has since removed that repeat.
 - `finish` and `finish --no-ticket` are two code paths, so a new landing rule is written twice or missing from one.
 
 ## What the replay shows

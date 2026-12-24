@@ -19,7 +19,7 @@ The plan and its numbers: `docs/planning/sdlc/landing-refactor.md`.
 
 Eleven of twelve past tickets on `lanes.py` edited the one shared test list. The planted faults are text swaps on marked lines of `lanes.py`, run from a copy; a marked line that is missing fails loudly. `case_retire_race` loads the script a second time.
 
-Counted on 2026-12-24, before T-1303 landed: 150 `case_*` functions, 180 planted faults in 8 tables, and `run_selftest`, one function whose 22 inner functions register the cases. The tests use 28 names of the working code and no `global`. `lanes.py` runs as a command, so a test file that imports `lanes` gets a second copy of the module: `selftest` catches `LaneError` by class, and that has to be the class the cases raise. `check.sh` is a `gate_files:` entry, so a change there is first judged by main's version.
+Counted on 2026-12-24, after T-1303 landed: 152 `case_*` functions, 186 planted faults in 9 tables (`MUTANTS`, `MUTANTS_2`, `MUTANTS_3`, `AREA_`, `PIN_`, `LAND_`, `LOOSE_`, `CHECKS_` and `ONCE_MUTANTS`), and `run_selftest`, one function whose 23 inner functions register the cases. The tests use 28 names of the working code and no `global`. `lanes.py` runs as a command, so a test file that imports `lanes` gets a second copy of the module: `selftest` catches `LaneError` by class, and that has to be the class the cases raise. `check.sh` is a `gate_files:` entry, so a change there is first judged by main's version.
 
 ## Acceptance criteria
 - [ ] 1. The cases, their fixtures and their planted faults are in a folder `plugins/sdlc/scripts/lanes_tests/`, one file per area (open, claims, ready and verdict, land, close and sweep, view), each registering its own cases. Shared fixtures have a file of their own.
