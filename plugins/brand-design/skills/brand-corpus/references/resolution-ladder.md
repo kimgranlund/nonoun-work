@@ -46,7 +46,7 @@ plugin's server starts in the plugin's folder and cannot learn which project is 
 in the open project for the folder that holds `00-meta/corpus.json` or `00-meta--corpus.json` (often
 `brand/`), read it directly, and pass on the setup step from the answer ([mcp-wiring.md](mcp-wiring.md)
 § Codex). An answer with a `Binding:` line comes from an explicit override: confirm that its corpus
-belongs to the open project before using it, and otherwise use rung 2.
+belongs to the open project before using it, and otherwise use rung 2. A plugin server reading the files bundled in its own plugin adds no such line.
 
 So query tokens on their own call, never infer them from the document list. After a miss, look for
 the file at rung 2 when a filesystem is available, or ask where it lives. If neither settles it,

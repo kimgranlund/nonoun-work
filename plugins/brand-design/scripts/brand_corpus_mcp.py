@@ -37,6 +37,7 @@ MANIFESTS = ("00-meta/corpus.json", "00-meta--corpus.json", "brand/00-meta/corpu
 TOKEN_PATHS = ("tokens.json", "design-tokens.json", "tokens.css", "01-foundation/tokens.json") + tuple(
     sep + f for sep in ("04-expression/", "04-expression--") for f in ("tokens.css", "tokens.json", "design-tokens.json"))
 PLACEHOLDER = re.compile(r"\$\{[^}]*\}")
+PLUGIN_MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 
 
 def _override(env):
@@ -54,6 +55,18 @@ def _under(path, root):
     return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
 
 
+def _plugin_root(script=None):
+    """The folder that would be this server's plugin: the parent of the server file's folder, by real path."""
+    return os.path.dirname(os.path.dirname(os.path.realpath(script or __file__)))
+
+
+def _bundled(path, script=None):
+    """True when `path` lies inside the plugin this server belongs to: `_plugin_root` holding a plugin manifest, never a
+    folder an environment variable names. Links in `path` resolve first, so one leaving the plugin does not count."""
+    plugin = _plugin_root(script)
+    return any(os.path.isfile(os.path.join(plugin, m)) for m in PLUGIN_MANIFESTS) and _under(path, plugin)
+
+
 def _start_dir(env=None, cwd=None, script=None):
     """The directory that stands for the open project: CLAUDE_PROJECT_DIR, else `cwd`, else the process working
     directory. "" when the project is unknown: Codex starts the installed plugin's server inside the plugin folder
@@ -63,7 +76,7 @@ def _start_dir(env=None, cwd=None, script=None):
     if start and not PLACEHOLDER.search(start):
         return start
     start = cwd or os.getcwd()
-    plugin = os.path.dirname(os.path.dirname(os.path.realpath(script or __file__)))
+    plugin = _plugin_root(script)
     if os.path.isfile(os.path.join(plugin, ".codex-mcp.json")) and _under(start, plugin):
         return ""
     return start
@@ -93,10 +106,11 @@ def _resolve_corpus(env=None, cwd=None, script=None):
 
 def _binding_note(env=None, cwd=None, script=None):
     """What an answer from an override must add: the corpus lies outside the open project (the nearest folder with a
-    `.git`, else the start directory), or the project is unknown so nobody checked. "" when there is nothing to say."""
+    `.git`, else the start directory), or the project is unknown so nobody checked. "" when there is nothing to say, which
+    includes a corpus bundled in the server's own plugin (`_bundled`)."""
     env = os.environ if env is None else env
     explicit = _override(env)
-    if not explicit:
+    if not explicit or _bundled(explicit, script):
         return ""
     start = _start_dir(env, cwd, script)
     if not start:
@@ -629,11 +643,11 @@ def selftest():
         os.makedirs(os.path.join(plugin, "scripts"))
         server = os.path.join(plugin, "scripts", "brand_corpus_mcp.py")
         shutil.copy(os.path.abspath(__file__), server)
-        def ask(cwd, **env):
+        def ask(cwd, script=None, **env):
             req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                    "params": {"name": "search_brand", "arguments": {"query": "MARK"}}}
             env = dict({k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}, PYTHONIOENCODING="utf-8", **env)
-            r = subprocess.run([sys.executable, server], cwd=cwd, env=env, input=json.dumps(req) + "\n",
+            r = subprocess.run([sys.executable, script or server], cwd=cwd, env=env, input=json.dumps(req) + "\n",
                                capture_output=True, encoding="utf-8", timeout=60)
             res = json.loads(r.stdout)["result"]
             return ("\n".join(c["text"] for c in res["content"]), res["isError"])
@@ -662,6 +676,67 @@ def selftest():
                              ask(plugin, CLAUDE_PROJECT_DIR=root, BRAND_CORPUS_DIR=os.path.join(one, "brand"))):
                 check(not err and "MARK ONE" in txt and f"outside the open project {root}" in txt,
                       f"override outside {root} not served, or the mismatch not said: {txt!r}")
+
+        # T-1310: a plugin's own bundled files get no Binding line. The fixtures are hand-made, so they travel with this file.
+        def installed(name, marker):
+            root = project(f"installed/{name}", marker)
+            os.makedirs(os.path.join(root, "bin"))
+            shutil.copy(os.path.abspath(__file__), os.path.join(root, "bin", "brand-corpus-mcp.py"))
+            return (root, os.path.join(root, "brand"), os.path.join(root, "bin", "brand-corpus-mcp.py"))
+        own, own_brand, own_server = installed("own-brand", "OWN")
+        codex, codex_brand, codex_server = installed("codex-brand", "CODEX")
+        other, other_brand, _other_server = installed("other-brand", "OTHER")
+        mk("installed/other-brand/.claude-plugin/plugin.json")
+        open(os.path.join(own, ".codex-mcp.json"), "w", encoding="utf-8").write("{}\n")  # lets the project be unknown
+        txt, err = ask(one, own_server, BRAND_CORPUS_DIR=own_brand)
+        check(not err and f"outside the open project {one}" in txt, f"control: no manifest, yet no Binding line: {txt!r}")
+        txt, err = ask(own, own_server, BRAND_CORPUS_DIR=own_brand)
+        check(not err and "cannot tell which project is open" in txt, f"control: no manifest, project unknown: {txt!r}")
+        mk("installed/own-brand/.claude-plugin/plugin.json")
+        mk("installed/codex-brand/.codex-plugin/plugin.json")
+        for how, marker, (txt, err) in (
+                ("another project", "OWN", ask(one, own_server, BRAND_CORPUS_DIR=own_brand)),
+                ("CLAUDE_PROJECT_DIR", "OWN", ask(own, own_server, BRAND_CORPUS_DIR=own_brand, CLAUDE_PROJECT_DIR=two)),
+                ("project unknown", "OWN", ask(own, own_server, BRAND_CORPUS_DIR=own_brand)),
+                ("Codex manifest only", "CODEX", ask(one, codex_server, BRAND_CORPUS_DIR=codex_brand))):
+            check(not err and f"MARK {marker}" in txt and txt.count("MARK ") == 1 and "Binding:" not in txt,
+                  f"bundled, {how}: {txt!r}")
+        txt, err = ask(two, own_server, BRAND_CORPUS_DIR=os.path.join(one, "brand"))
+        check(not err and f"outside the open project {two}" in txt, f"a project corpus outside the plugin was exempt: {txt!r}")
+        txt, err = ask(two, own_server, BRAND_CORPUS_DIR=other_brand, CLAUDE_PLUGIN_ROOT=other)
+        check(not err and "MARK OTHER" in txt and f"outside the open project {two}" in txt,
+              f"a second plugin's corpus was exempt: {txt!r}")
+        if symlinks_ok:
+            os.symlink(os.path.join(one, "brand"), os.path.join(own, "linked"))
+            txt, err = ask(two, own_server, BRAND_CORPUS_DIR=os.path.join(own, "linked"))
+            check(not err and "MARK ONE" in txt and f"outside the open project {two}" in txt,
+                  f"a link leaving the plugin was exempt: {txt!r}")
+            via = os.path.join(tmp, "via", "bin", "server.py")
+            os.makedirs(os.path.dirname(via))
+            os.symlink(own_server, via)
+            txt, err = ask(one, via, BRAND_CORPUS_DIR=own_brand)
+            check(not err and "MARK OWN" in txt and "Binding:" not in txt,
+                  f"the plugin was not found from the server's real path: {txt!r}")
+
+        # the same through a real stamp. brand_stamp.py is not beside a stamped copy of this file, which skips this.
+        stamp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_stamp.py")
+        if not os.path.isfile(stamp):
+            print("brand-corpus-mcp selftest: stamped-plugin case skipped, no brand_stamp.py beside this copy")
+        else:
+            mk("source/00-meta/corpus.json")
+            os.makedirs(os.path.join(tmp, "source", "01-foundation"))
+            open(os.path.join(tmp, "source", "01-foundation", "position.md"), "w", encoding="utf-8").write("# P\nMARK STAMP\n")
+            r = subprocess.run([sys.executable, stamp, "plugin", os.path.join(tmp, "source"), "--name", "demo", "--stage", "1",
+                                "-o", os.path.join(tmp, "stamped")], capture_output=True, encoding="utf-8", timeout=60)
+            check(r.returncode == 0, f"stamp failed: {r.stderr}")
+            if r.returncode == 0:
+                made = os.path.realpath(os.path.join(tmp, "stamped", "plugin", "demo-brand"))
+                with open(os.path.join(made, ".mcp.json"), encoding="utf-8") as fh:
+                    wiring = fh.read().replace("${CLAUDE_PLUGIN_ROOT}", json.dumps(made)[1:-1])  # as the host expands it
+                entry = json.loads(wiring)["mcpServers"]["brand-corpus"]
+                txt, err = ask(two, entry["args"][0], **entry["env"])
+                check(not err and "MARK STAMP" in txt and txt.count("MARK ") == 1 and "Binding:" not in txt,
+                      f"a stamped plugin's own corpus, from another project: {txt!r}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
