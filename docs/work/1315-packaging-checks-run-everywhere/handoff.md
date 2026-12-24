@@ -22,9 +22,10 @@ A mistake in an agent file or in the packaging check is caught before it lands, 
 - [ ] 2. `check.sh --changed` keeps the packaging job when a file in `plugins/*/agents/`, `scripts/check_agent_access.py` or `scripts/agent-access.json` changed. A changed `scripts/check-packaging.py` selects both jobs.
 - [ ] 3. A path that matches none of these selects what it did before.
 - [ ] 4. Shown on a throwaway worktree: an agent file added without its entry fails `check.sh --changed`, and passes it on the base.
+- [ ] 5. `shards.py check` fails for a job whose selftest registers no case at all. Today it prints `0 cases` and passes, so a selftest that lost all its cases would stay green (found while moving the `lanes.py` tests, T-1304). A selftest case covers it and fails without the rule.
 
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`
+- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/shards.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
