@@ -17,7 +17,7 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 
 ## Decisions (maintainer, 2026-10-14, /ask)
 - Codex live named-agent exchange (T-0507, T-0316): deferred past 0.23.0, stays UNVERIFIED in release notes.
-- ui-designer per-mode write gate: declined; the role contract and check.py guard are enough until a mis-edit is observed.
+- ui-designer per-mode write gate: declined until a mis-edit is observed. Superseded on 2026-12-23: a hook holds the rule (T-1301).
 - `/compact` `--write-handoff` live check (T-0465): left off for now.
 - Daily sdlc reports post unattended to `kimgranlund/nonoun-work` as GitHub issues, one per new finding, with metrics plus evidence excerpts; credential-shaped lines are dropped, repeats deduped, at most 3 new issues a run (2026-12-11; T-0993, T-0994).
 - Folders sdlc writes get typed ICM files (`CONTEXT.md`, `INDEX.md`, `INSTRUCTIONS.md`, `CONTRIBUTING.md`) instead of nested `AGENTS.md` + `CLAUDE.md` pairs; host files stay only at the repository root, and the root `AGENTS.md` (imported by `CLAUDE.md`) declares every subfolder entry file, so routing starts there; built as one ticket, not spec-first (2026-12-11; T-0996, supersedes the keep-the-router recommendation in `docs/specs/repo-onboarding/icm-layout.md`).
@@ -28,7 +28,7 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - The factory may comment on and close this repository's own GitHub issues without asking each time, such as posting a ticket's test results (maintainer, 2026-12-19).
 - Write areas are on in this repository since 2026-12-23, with up to 4 writers and `check.sh --fast` plus the changed design checks as the land gate; the plugin default stays off (maintainer; [the live test](../planning/sdlc/write-areas.md#proof-before-defaults)).
 - A landing may skip its second gate run when only the ticket's own records changed since the first, and `lanes.py finish` with and without a ticket becomes one path; the `fanout.py` commands stay (maintainer, 2026-12-23; T-1303, T-1306, [the plan](../planning/sdlc/landing-refactor.md)).
-- `ui-designer` gets a hook that lets it edit only in generate mode (maintainer, 2026-12-23; T-1301, supersedes the 2026-10-14 line above once it lands).
+- `ui-designer` gets a hook that lets it edit only in generate mode (maintainer, 2026-12-23; T-1301, supersedes the 2026-10-14 line above).
 
 ## Live caveats and open decisions
 

@@ -36,7 +36,8 @@
 # hooks above each block a sub-agent role input and pass an input with no role, an interactive
 # factory, or a non-SDLC agent. block-role-write.sh lets a read-only role sub-agent Write only
 # its dispatch result path (Write elsewhere, Edit, and NotebookEdit denied) and leaves the
-# builder, solo, the factory, and no role unrestricted. block-role-rm.sh (T-0538) lets a read-only
+# builder, solo, the factory, and no role unrestricted; it holds a ui-designer to the same limit unless
+# its run was prepared in generate mode (T-1301). block-role-rm.sh (T-0538) lets a read-only
 # role remove files only under its throwaway prefix: rm, rmdir, or unlink of a path under it passes (and
 # prints an allow decision when the command is only rm and cd), a path outside it, with .. or an expansion
 # the hook cannot read, is denied with a stderr naming the role, and every other role or no role passes.
@@ -1036,7 +1037,8 @@ done
 
 # block-role-write.sh: a read-only role sub-agent may Write only its dispatch result path (the
 # "result" of a <stem>.dispatch.json beside it); Edit and NotebookEdit and any other Write are denied;
-# the builder, solo, the factory, and a session with no role are not restricted.
+# the builder, solo, the factory, and a session with no role are not restricted. A ui-designer run no
+# dispatch names is denied too; its modes have their own block below (T-1301).
 wd="$wtmp/write"; mkdir -p "$wd/sub"
 printf '%s' "$(jq -n --arg r "$wd/verifier-L3.md" '{subagent_type:"sdlc:verifier-L3",role:"verifier",result:$r}')" >"$wd/verifier-L3.dispatch.json"
 printf '%s' "$(jq -n --arg r "$wd/planner-L1.md" '{subagent_type:"sdlc:planner-L1",role:"planner",result:$r}')" >"$wd/planner-L1.dispatch.json"
@@ -1059,7 +1061,8 @@ for spec in "sdlc:verifier-L3|Write|$wd/notes.md" "sdlc:verifier-L3|Write|$wd/ot
   "sdlc:verifier-L3|Edit|$wd/verifier-L3.md" "sdlc:verifier-L3|Edit|$wd/notes.md" \
   "sdlc:scout-L1|NotebookEdit|$wd/n.ipynb" "sdlc:plan-reviewer-L1|Write|$wd/plan-review.md" \
   "sdlc:researcher-L2|Write|/etc/x" "sdlc:architect-L1|Write|$wd/decompose/m.json" \
-  "sdlc:archaeologist-L1|Write|$wd/x.md" "sdlc:filer-L1|Write|$wd/x.md"; do
+  "sdlc:archaeologist-L1|Write|$wd/x.md" "sdlc:filer-L1|Write|$wd/x.md" \
+  "sdlc:ui-designer-L1|Edit|$wd/notes.md" "sdlc:ui-designer-L1|Write|$wd/notes.md"; do
   IFS='|' read -r at tool path <<<"$spec"
   out=$(run "$wrh" "$(wrj "$at" "$tool" "$path")"); rc=$?
   [[ $rc -eq 2 ]] || fail "block-role-write denies $at $tool '$path': exit $rc, want 2"
@@ -1068,11 +1071,10 @@ for spec in "sdlc:verifier-L3|Write|$wd/notes.md" "sdlc:verifier-L3|Write|$wd/ot
 done
 run "$wrh" "$(wrj "" Write "$wd/notes.md")" SDLC_ROLE=planner >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-role-write denies a SDLC_ROLE=planner Write elsewhere: exit $rc, want 2"
-# Not restricted (negative controls): the builder, solo, ui-designer, the factory, other agents, no role, other tools.
+# Not restricted (negative controls): the builder, solo, the factory, other agents, no role, other tools.
 for spec in "sdlc:builder-L3|Write|$wd/notes.md" "sdlc:builder-L3|Edit|$wd/notes.md" \
   "sdlc:builder-L3|NotebookEdit|$wd/n.ipynb" "sdlc:builder-L3|Write|/tmp/x.md" \
   "sdlc:solo-L2|Write|$wd/notes.md" "sdlc:solo-L2|Edit|$wd/notes.md" "sdlc:solo-M|Write|$wd/notes.md" \
-  "sdlc:ui-designer-L1|Edit|$wd/notes.md" "sdlc:ui-designer-L1|Write|$wd/notes.md" \
   "sdlc:factory|Write|$wd/notes.md" "general-purpose|Write|$wd/notes.md" \
   "|Write|$wd/notes.md" "|Edit|$wd/notes.md" "sdlc:verifier-L3|Read|$wd/notes.md" "sdlc:verifier-L3|Bash|$wd/notes.md"; do
   IFS='|' read -r at tool path <<<"$spec"
@@ -1109,6 +1111,102 @@ run "$wrh" "$(scj sdlc:builder-L3 Write "$wtmp/outside/probe.md")" TMPDIR="$sr_t
 printf '%s' "$(jq -n --arg r "$wd/elsewhere.md" '{subagent_type:"sdlc:verifier-L3",role:"verifier",result:$r}')" >"$wd/stale-L3.dispatch.json"
 run "$wrh" "$(wrj sdlc:verifier-L3 Write "$wd/stale-L3.md")" >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-role-write: a record whose result is another path unlocked this path: exit $rc, want 2"
+
+# T-1301: a ui-designer run edits only in generate mode. Each run here is a real dispatch.py prepare on a handoff that
+# differs in its mode line alone, and a transcript whose first message is the prompt prepare printed, as the host keeps it.
+ui="$wtmp/ui"; mkdir -p "$ui/s/subagents"
+git init -q "$ui/repo" && git -C "$ui/repo" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit --allow-empty -qm seed ||
+  fail "ui-designer mode: could not build the throwaway repo"
+# uisay <transcript> <message>: append one user message.
+uisay() { jq -nc --arg m "$2" '{type:"user",message:{role:"user",content:$m}}' >>"$1"; }
+# uiprep <run> <text of the handoff after its question>: prepare the run and write its transcript.
+uiprep() {
+  mkdir -p "$ui/repo/.sdlc/$1"
+  printf '## Goal\nx\n\n## Question\nWhich layout?\n\n%s\n' "$2" >"$ui/repo/.sdlc/$1/handoff.md"
+  pd "$ui/repo" "" prepare ui-designer L1 ".sdlc/$1/handoff.md" >"$ui/$1.json" 2>"$ui/err" || fail "ui-designer mode: prepare of $1 failed: $(cat "$ui/err")"
+  uisay "$ui/s/subagents/agent-$1.jsonl" "<teammate-message teammate_id=\"team-lead\">
+$(jq -r .prompt "$ui/$1.json")
+</teammate-message>"
+}
+# uicall <agent_type> <run> <tool> <path> [VAR=value ...]: the hook on one call of that run; its stderr in $out, its exit code in $rc.
+uicall() {
+  local json
+  json=$(jq -n --arg at "$1" --arg id "$2" --arg t "$3" --arg p "$4" --arg c "$PWD" --arg tp "$ui/s.jsonl" \
+    '{tool_name:$t,tool_input:{file_path:$p,content:"x"},cwd:$c,agent_type:$at,agent_id:$id,transcript_path:$tp}')
+  shift 4
+  out=$(run "$wrh" "$json" TMPDIR="$sr_tmp" "$@"); rc=$?
+}
+# uideny <label> <text the message holds>: the last call was refused with it.
+uideny() {
+  [[ $rc -eq 2 ]] || fail "ui-designer mode: $1: exit $rc, want 2"
+  grep -qF -- "$2" <<<"$out" || fail "ui-designer mode: $1: the message lacks '$2': $out"
+}
+uiallow() { [[ $rc -eq 0 ]] || fail "ui-designer mode: $1: exit $rc, want 0: $out"; }
+uiresult() { jq -r .result "$ui/$1.json"; }
+uiprep plan 'mode: plan'
+uiprep review 'mode: review'
+uiprep generate 'mode: generate'
+uiprep nomode 'Not a line of its own: mode: generate'
+uiprep twomodes 'mode: plan
+mode: generate'
+uiprep othermode 'mode: draft'
+css="$ui/repo/a.css"
+for m in plan review; do
+  uicall sdlc:ui-designer-L1 $m Edit "$css"; uideny "Edit in $m mode" "'ui-designer' in $m mode: Edit is not allowed. Outside generate mode this role writes no file"
+  uicall sdlc:ui-designer-L1 $m NotebookEdit "$ui/repo/n.ipynb"; uideny "NotebookEdit in $m mode" "in $m mode: NotebookEdit is not allowed"
+  uicall sdlc:ui-designer-L1 $m Write "$css"; uideny "Write of a project file in $m mode" "in $m mode: "
+  uicall sdlc:ui-designer-L1 $m Write "$ui/repo/README.md"; uideny "Write of a project .md file in $m mode" "in $m mode: '$ui/repo/README.md' is not the report path of this run"
+  uicall sdlc:ui-designer-L1 $m Write "$(uiresult generate)"; uideny "Write of another run's report in $m mode" "in $m mode: "
+  uicall sdlc:ui-designer-L1 $m Edit "$(uiresult $m)"; uideny "Edit of the report in $m mode" "in $m mode: "
+  uicall sdlc:ui-designer-L1 $m Write "$(uiresult $m)"; uiallow "Write of the report in $m mode"
+  uicall sdlc:ui-designer-L1 $m Write "$sr/0001-planner-L2/probe.html"; uiallow "Write of a scratch file in $m mode"
+done
+uicall sdlc:ui-designer-L1 generate Edit "$css"; uiallow "Edit in generate mode"
+uicall sdlc:ui-designer-L1 generate NotebookEdit "$ui/repo/n.ipynb"; uiallow "NotebookEdit in generate mode"
+uicall sdlc:ui-designer-L1 generate Write "$css"; uiallow "Write of a project file in generate mode"
+# The mode is the dispatch's: neither a later message nor a later edit of the handoff moves a plan run to generate, and
+# a record that comes after other lines of the transcript is still found.
+{ printf '{"type":"queue-operation"}\n'; cat "$ui/s/subagents/agent-plan.jsonl"; } >"$ui/s/subagents/agent-late.jsonl"
+uisay "$ui/s/subagents/agent-late.jsonl" "$(jq -r .prompt "$ui/generate.json")"
+printf 'mode: generate\n' >"$ui/repo/.sdlc/plan/handoff.md"
+uicall sdlc:ui-designer-L1 late Edit "$css"; uideny "Edit of a plan run told generate later" "in plan mode: "
+# No mode: the edit is refused with the reason, and the report, where the role says it is blocked, still passes.
+for m in nomode twomodes othermode; do
+  uicall sdlc:ui-designer-L1 $m Edit "$css"; uideny "Edit with a handoff of kind $m" "whose mode cannot be read ($(uiresult $m | sed 's/md$/dispatch.json/') names no mode: the handoff needs exactly one line"
+  uicall sdlc:ui-designer-L1 $m Write "$(uiresult $m)"; uiallow "Write of the report with a handoff of kind $m"
+done
+uicall sdlc:ui-designer-L1 absent Edit "$css"; uideny "Edit with no transcript" "whose mode cannot be read (its dispatch cannot be read: [Errno 2]"
+uisay "$ui/s/subagents/agent-byhand.jsonl" "Handoff: $ui/repo/.sdlc/generate/handoff.md
+mode: generate"
+uicall sdlc:ui-designer-L1 byhand Edit "$css"; uideny "Edit of a run started without a dispatch" "its first message has no \`Report file:\` line"
+uisay "$ui/s/subagents/agent-lost.jsonl" "Report file: $ui/lost.md (x)"
+uicall sdlc:ui-designer-L1 lost Edit "$css"; uideny "Edit of a run whose record is gone" "lost.dispatch.json"
+uicall sdlc:ui-designer-L1 lost Write "$ui/lost.md"; uiallow "Write of the report of a run whose record is gone"
+printf '{"type":"assistant"}\n' >"$ui/s/subagents/agent-mute.jsonl"
+uicall sdlc:ui-designer-L1 mute Edit "$css"; uideny "Edit of a run with no first message" "its dispatch cannot be read: StopIteration"
+printf '{}' >"$ui/older.dispatch.json"
+uisay "$ui/s/subagents/agent-older.jsonl" "Report file: $ui/older.md (x)"
+uicall sdlc:ui-designer-L1 older Edit "$css"; uideny "Edit of a run prepared before the record held a mode" "older.dispatch.json names no mode"
+printf '{"mode":5}' >"$ui/broken.dispatch.json"
+uisay "$ui/s/subagents/agent-broken.jsonl" "Report file: $ui/broken.md (x)"
+uicall sdlc:ui-designer-L1 broken Edit "$css"; uideny "Edit when the lookup itself fails" "whose mode cannot be read (dispatch.py ui-mode failed)"
+# Every other role is as before, with the same transcripts: a builder in a plan run edits, a verifier in a generate run does not.
+uicall sdlc:builder-L3 plan Edit "$css"; uiallow "a builder's Edit"
+uicall general-purpose plan Edit "$css"; uiallow "an Edit of an agent with no role"
+uicall sdlc:verifier-L3 generate Edit "$css"; uideny "a verifier's Edit" "Blocked for sdlc role 'verifier': Edit is not allowed. A read-only role writes no file"
+# A run.sh session (SDLC_ROLE) has no dispatch record: its first message names the handoff, whose mode counts, also for a
+# sub-agent it starts itself.
+for m in review generate; do
+  : >"$ui/s.jsonl"; uisay "$ui/s.jsonl" "Handoff: $ui/repo/.sdlc/$m/handoff.md
+Artifacts dir: $ui"
+  uicall "" "" Edit "$css" SDLC_ROLE=ui-designer
+  if [[ $m == generate ]]; then uiallow "Edit in a run.sh session in generate mode"; else
+    uideny "Edit in a run.sh session in review mode" "in review mode: "
+    uicall sdlc:ui-designer-L1 generate Edit "$css" SDLC_ROLE=ui-designer; uideny "Edit of a sub-agent of a run.sh session in review mode" "in review mode: "
+  fi
+done
+: >"$ui/s.jsonl"; uisay "$ui/s.jsonl" "x"
+uicall "" "" Edit "$css" SDLC_ROLE=ui-designer; uideny "Edit in a run.sh session with no handoff line" "its first message has no \`Handoff:\` line"
 
 # block-role-rm.sh (T-0538): a read-only role removes files only under its throwaway prefix. Allowed under it
 # (and the allow decision is printed when the command is only rm and cd), refused outside it, and every

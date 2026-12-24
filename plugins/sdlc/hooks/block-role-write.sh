@@ -9,21 +9,32 @@
 # role), or when its canonical real path (symlinks and `..` resolved, so /var and /private/var agree
 # and an escape out of the root fails) is strictly inside the scratch root; any other path is denied
 # (exit 2).
+# ui-designer (T-1301) edits only in generate mode. dispatch.py ui-mode reads the mode of the run that made the call from
+# its dispatch, never from what the role says. In plan and review mode, and when the mode cannot be read, the run is held
+# to the limits above, with the report path of its own dispatch as the one result path; in generate mode it passes.
 # The builder, solo, the factory, a session with no role, and every other tool pass untouched.
 set -uo pipefail
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
 input=$(cat)
 role=$(sdlc_role "$input")
-[[ -n "$role" && "$SDLC_READONLY_ROLES" == *" $role "* ]] || exit 0
+[[ -n "$role" && "$SDLC_READONLY_ROLES ui-designer " == *" $role "* ]] || exit 0
 tool=$(jq -r '.tool_name // ""' <<<"$input" 2>/dev/null)
 case "$tool" in
   Edit|Write|NotebookEdit) ;;
   *) exit 0 ;;
 esac
 
+who="'$role'" rule="A read-only role" own=""
+if [[ "$role" == ui-designer ]]; then
+  IFS=$'\x1f' read -r mode own why < <(python3 "$(dirname "${BASH_SOURCE[0]}")/../scripts/dispatch.py" ui-mode <<<"$input" 2>/dev/null)
+  [[ "$mode" != generate ]] || exit 0
+  who="'$role' in $mode mode" rule="Outside generate mode this role"
+  [[ -n "$mode" ]] || who="'$role', whose mode cannot be read (${why:-dispatch.py ui-mode failed})"
+fi
+
 block() {
-  echo "Blocked for sdlc role '$role': $1. A read-only role writes no file except its dispatch result path, the one its brief names ('Report file: <path>'), and scratch files under the scratch dir its brief names; put everything else in your final message." >&2
+  echo "Blocked for sdlc role $who: $1. $rule writes no file except its dispatch result path, the one its brief names ('Report file: <path>'), and scratch files under the scratch dir its brief names; put everything else in your final message." >&2
   exit 2
 }
 
@@ -42,6 +53,10 @@ fp = os.path.realpath(sys.argv[3])
 sys.exit(0 if fp != root and os.path.commonpath([root, fp]) == root else 1)
 PY
 [[ "$fp" == *.md ]] || block "'${fp:-no path}' is not a dispatch result path"
+if [[ "$role" == ui-designer ]]; then
+  [[ "$fp" == "$own" ]] || block "'$fp' is not the report path of this run"
+  exit 0
+fi
 atype=$(jq -r '.agent_type // ""' <<<"$input" 2>/dev/null)
 record="${fp%.md}.dispatch.json"
 if [[ -f "$record" ]] &&
