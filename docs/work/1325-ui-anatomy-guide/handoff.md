@@ -19,10 +19,10 @@ Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answ
 
 ## Acceptance criteria
 - [ ] 1. `plugins/design/skills/ui-anatomy/SKILL.md` routes by question to its references and names the neighbors: lengths, paint, words, behavior and the kit stay with their skills.
-- [ ] 2. The guide covers: native element, role or new element; parts and their owner (page, framework or component), with the light DOM as the hard case; ownership per attribute (an author's `aria-controls` stays, a stale `aria-expanded` is overwritten); relations between elements; which element holds focus and how many tab stops a group has; what must stay the same element when a list is drawn again; one source for a state, with draft and accepted value as two things.
-- [ ] 3. Each of the four kinds of mistake in the scope note appears as a wrong and a right example in HTML.
-- [ ] 4. The words for structure (root, part, author attribute, managed attribute) are taken over from `ui-frameworks` with the same meaning. "Slot" and "host" are used only with a qualifier.
-- [ ] 5. Plain HTML and custom elements are covered. For React, Svelte and Solid the guide says that this part waits for a project that uses them (#696).
+- [ ] 2. The guide covers: native element, role or new element; parts and their owner (page, framework or component), with the light DOM as the hard case; ownership per attribute (an author's `aria-controls` stays, a stale `aria-expanded` is overwritten); relations between elements; which element holds focus and how many tab stops a group has; what must stay the same element when a list is drawn again; children that arrive late, are replaced or are wrapped, and a component inside its own kind; the element that carries role, name, label target and form value; one source for a state, with draft and accepted value as two things; attributes that the page and the component both write.
+- [ ] 3. Each of the six kinds of mistake in the scope note (Q1) appears as a wrong and a right example in HTML.
+- [ ] 4. The words for structure (root, part, author attribute, managed attribute) are taken over from `ui-frameworks` with the same meaning. "Slot", "host" and "variant" are used only with a stated meaning.
+- [ ] 5. Plain HTML and custom elements are covered, in light and in shadow DOM (role and name through ElementInternals, element references instead of ids, `tabindex="-1"` on a host). One page covers React, Svelte and Solid with the differences the projects saw (Q5 in the scope note). Each has a primary source and a version, or it is left out.
 - [ ] 6. Every claim about a specification or a browser links to a primary source. Rules that `ui-interaction-dev` holds are named, not copied.
 - [ ] 7. `plugins/design/AGENTS.md` lists the skill, and `bash scripts/check-design.sh --changed <base>` and `python3 scripts/check-packaging.py` exit 0.
 
