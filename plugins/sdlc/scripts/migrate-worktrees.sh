@@ -578,7 +578,7 @@ selftest_destinations() {
   is "redirect: a parent swapped for a symlink after the preview keeps the lane; sibling, refs, registrations and records stay" \
     '[[ "$snap" == "$(all)" && -z "$(ls -A "$d/sibling")" && "$out" == *"skip ../repo.worktrees/inner/picker: destination "*"/repo.wt/inner is a symlink to $d/sibling"* ]]'
   out=$(run); is "redirect: the next preview says so too" '[[ "$out" == *"skip ../repo.worktrees/inner/picker: destination "*" is a symlink to $d/sibling"* ]]'
-  mutant lanes.py 's/^    why = .*  # MOVE-PARENTS/    why = None/'; out=$(run --apply); script=""
+  mutant lane_opening.py 's/^    why = .*  # MOVE-PARENTS/    why = None/'; out=$(run --apply); script=""
   is "mutant MOVE-PARENTS: without the parent check the lane lands in the sibling" 'at_ "$d/sibling/picker"'
 
   # the state changes during the apply: the plan holds both trees, and moving the first one breaks the second

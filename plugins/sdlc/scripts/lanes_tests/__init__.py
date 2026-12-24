@@ -90,10 +90,10 @@ def state_diff(a, b):
     return '; '.join([f'-{l}' for l in sorted(la - lb)] + [f'+{l}' for l in sorted(lb - la)])
 
 
-# the names dispatch.py, fanout.py, solo_run.py, tickets.py and wtroot.py take from lanes (T-1305); most are read only when the command runs
+# the names dispatch.py, fanout.py, solo_run.py, tickets.py, wtroot.py and migrate-worktrees.sh take from lanes (T-1305); most are read only when the command runs
 PASSED_ON = """Ctx DISPOSABLE LaneError NODE_MODULES RECORD add_exclude carry_records close_lane config copy_newer copy_record cwd_user discover family
-    has_ref host_record in_use landed landed_and_gone lane_states open_lane out patch_landed pin pin_review port_of read_json ready_state resolve_into
-    runtime_records samepath snapshot still_open sweep tool_files under""".split()
+    has_ref host_record in_use landed landed_and_gone lane_states move_blocked moved_by open_lane out patch_landed pin pin_review port_of read_json
+    ready_state resolve_into root_blocked runtime_records samepath snapshot still_open sweep tool_files under write_record""".split()
 
 
 def in_a_ring(texts):
