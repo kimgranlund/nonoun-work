@@ -12,6 +12,20 @@ Upgrading to the topics layout (`migrate-layout [--dry-run] [--rewrite-refs]`): 
 
 A `ticket_store: github` line in `.sdlc/config` makes each ticket a GitHub issue (an optional `ticket_repo: OWNER/NAME` line names the repository, else the checkout's remote). `new` still writes the local handoff and posts the issue, `push <id>` publishes the filled handoff to its GitHub issue, `claim` takes the remote claim ref and writes the local handoff from the issue, and `release` and `close` update the issue; every call is REST `gh api`. `list` prints one line per open ticket, in either store. With no line the file store stays, the default with no GitHub remote or no gh auth.
 
+## Plain issues
+
+`source_issues: [612, 613]` in a ticket's front matter names the plain GitHub issues the ticket solves. `check` reports an entry that is not a number. After `claim` (also through `lanes.py open --claim`) each of them carries the label `status:claimed`; `release` and `close` take it off. `close` leaves the issues open and names the ones that still are. Only this one label changes, never another label, the title or the body. A closed issue, a pull request and an issue that is itself a ticket are not marked; a warning says so.
+
+- For work without a ticket: `mark 612 claimed` before you start, `mark 612 free` when it is done or dropped.
+- With tickets in files, SDLC does this only with an `issue_labels: on` line in `.sdlc/config`. Without it `mark` refuses, and claiming a ticket never calls `gh`. `ticket_store: github` needs no such line.
+- When GitHub refuses the label or cannot be reached, the claim, release or close still succeeds. One `warning:` line names the issue and the `mark` command to run later. A cloud thread gets the same line.
+- `issues --claimed` lists the open issues that carry the label while no claimed ticket is or names them, as `#612 2026-12-24T10:00:00Z no ticket <title>`, with the time the label was set. An issue marked by hand is listed too, so check with its worker before you free it. It changes nothing.
+- When SDLC first makes the label in a repository, it gets the colour `fbca04` and the description "Being worked on now". An existing label keeps its own.
+
+## Files the citation scan skips
+
+Each `citation_skip: a, b` line of `.sdlc/config` holds globs of files the citation scan leaves out, and `runtime/` under the ticket root is always left out. The globs match the toplevel-relative path, which includes its `.sdlc/` prefix, so a bare file-name glob skips nothing (`citation_skip: .sdlc/docs/inventory.md`, not `inventory.md`). With `--rewrite-refs`, close, archive, number and migrate-layout never rewrite a file under a frozen path (the `## Frozen paths` list of `docs/layout.md`, plus `rewrite_skip: a, b` config globs): they print `kept frozen: <file>` instead (T-0577).
+
 ## Cloud ticket drafts
 
 In a Claude Code cloud thread with `ticket_store: github`, the proxy refuses every GitHub write, so `new` exits 0 with a ticket draft instead: `<work>/drafts/<slug>.md` (`docs/work/drafts/` under `work_root: docs/work`), holding `type`, `slug`, `title` and `size` and the template body, with no id and no issue. Fill in its sections, then commit and push it on the session's `claude/` branch; it reaches main when the user merges that branch. Every other write still refuses in a cloud thread.
