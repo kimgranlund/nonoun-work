@@ -19,10 +19,15 @@ The plan and its numbers: `docs/planning/sdlc/landing-refactor.md`.
 
 `finish_steps` and `finish_ticketless` each do their own checks, merge and gate. The maintainer decided on 2026-12-23 to join these two and to leave the `fanout.py` commands as they are.
 
+Since T-1305 both functions live in `plugins/sdlc/scripts/lane_landing.py`, with the checks they share in part: `main_checks`, `gate_stop`, `loosened_stop`, `claims_stop`, `nothing_left`, `red_gate`. Three facts to keep:
+- `finish` ends with the scripts it started with: `main` in `lanes.py` imports `messages` and `ticket_issues` before it, and the cases `replaced`, `LATE-MESSAGES` and `LATE-ISSUES` hold that. A step list must not load a script late.
+- `gate_receipt.py` puts its own folder first in the import path, which is why `lanes.py` imports `lane_landing` last.
+- `lanes_tests/` replaces names through `replace(mod, name=value)`, which reaches every `lane_*.py` module.
+
 ## Acceptance criteria
 - [ ] 1. The report starts with a table of every rule in both paths on the base: which path has it, and whether the other lacks it on purpose. It is kept in `docs/references/sdlc-internals.md`.
 - [ ] 2. Both forms run through one ordered list of rules. A rule for one form only says so at its place in the list, with the reason.
-- [ ] 3. No rule is lost: every selftest case of both forms passes unchanged. A rule that one form lacked by accident is listed in the report and not added here.
+- [ ] 3. No rule is lost: every selftest case of both forms passes unchanged. A rule that one form lacked by accident is listed in the report and not added here. A planted fault marks a line of the code by its text: where two copies of a line become one, both faults stay and point at the one line, and the report lists each fault whose text changed. None is dropped.
 - [ ] 4. The printed lines and exit codes of both forms stay as they are, or each change is listed in the report with its reason.
 - [ ] 5. A case adds a made-up rule to the list and sees it stop both forms.
 - [ ] 6. A landing that was interrupted after each step can be started again in both forms, as before.
