@@ -46,6 +46,17 @@ contracts-engineer takes in the api-engineer of the maintainer's first list (202
 - [ ] 7. A title rule for owner threads: the role name is the title, since it does not end with a goal; domain-expert is the one exception (criterion 4).
 - [ ] 8. `python3 scripts/check-packaging.py` and `python3 -B -m unittest discover -s plugins/code-projects/tests` pass.
 - [ ] 9. For contracts-engineer it says: a contract change is its own small goal thread and lands before the work that uses it; one thread at a time writes contracts; a change that breaks a caller names the callers and the way over; a migration says how to go back, or that it cannot; and what stays inside one part is not a contract. One filled-in template example is for this owner.
+- [ ] 10. The reference says who keeps the project's words, kinds, relations and knowledge, with this table in plain words and these rules (maintainer, 2026-12-24):
+
+  | Kind | Answers | Who decides | Where |
+  |---|---|---|---|
+  | Lexicon | what we call it | system-voice for public words, each owner for its own area's terms | one word list per repository |
+  | Taxonomy | what kind it is | the owner of the area | the same word list, as broader and narrower terms |
+  | Ontology | how things relate and what follows from it | contracts-engineer for data and types, domain-expert for the field | schemas and types, plus a short model page when needed |
+  | Registry | what we have | the owner of the area | generated from a small manifest per item |
+  | Knowledge | what we learned or decided | domain-expert for research, project-lead for decisions | references, decision records, dated reports |
+
+  The owner of a subject decides what is true, context-engineer decides how and where it is stored and covers a row whose owner the project does not have, and whoever changes a thing updates its record in the same change. Start with a flat word list and add structure only after a real mix-up. One word list per repository, with both meanings recorded when two areas use a word differently. A word is retired, not deleted, so that a check can find it. Any thread can propose a term with two places that use it or one real dispute.
 
 ## Constraints
 - Starts after T-1306 has landed (the maintainer's order). Release 1.0.88 does not wait for it.
