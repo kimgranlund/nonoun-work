@@ -22,6 +22,8 @@
                                           (T-0732) a pre_verify_role in .sdlc/config whose pre_verify_paths the build touches: steps.py next
                                           prints review and advance prepares that role on a generated pre-verify.md before the verifier
   dispatch.py started --agent-id ID <dispatch.json>   store the spawned sub-agent's id in its running attempt, so status can show its last activity (T-0476)
+  dispatch.py ui-mode < <hook input>      the mode, report path and, with no mode, the reason for the ui-designer run that made this tool call,
+                                          for hooks/block-role-write.sh (T-1301): see ui_mode
   dispatch.py prune [--root DIR] [--done NAME | --add NAME | --forget-stale]   the queue of finished sub-agents to stop (T-0368); --done also closes the agent's host lane (T-0453)
   dispatch.py status <handoff dir>        each attempt: running, completed, failed, orphaned (also a running one whose ticket is done or dropped,
                                           T-0796), or interrupted; a running one with a stored agent id and a
@@ -746,6 +748,40 @@ def reader(role):
     """True for a role that never edits the project: the SDLC_READONLY_ROLES line of hooks/_role.sh (T-1300)."""
     line = re.search(r'^SDLC_READONLY_ROLES="([^"]*)"', (PLUGIN / 'hooks' / '_role.sh').read_text(encoding='utf-8'), re.M)
     return role in line.group(1).split()
+
+
+def handoff_mode(text):
+    """The mode a ui-designer handoff names: its one `mode:` line when that is plan, review or generate, else '' (T-1301)."""
+    found = [v.strip() for v in re.findall(r'^mode:(.*)$', text, re.M)]
+    return found[0] if len(found) == 1 and found[0] in ('plan', 'review', 'generate') else ''
+
+
+def ui_mode(call, headless):
+    """(mode, report path, why there is no mode) of the ui-designer run that made the tool call `call`, a hook's input (T-1301).
+    The run is known by its first message, the prompt its parent sent, in the transcript the host keeps. A sub-agent's prompt
+    names the report path, and the dispatch record beside that holds the mode prepare read from the handoff, so a later edit
+    of the handoff changes nothing. headless is a run.sh session (SDLC_ROLE set): it has no such record, and its prompt
+    names the handoff. A sub-agent it starts gets the session's mode, never one from a prompt the role wrote itself."""
+    result = ''
+    try:
+        path = call['transcript_path']
+        if not headless:
+            path = '%s/subagents/agent-%s.jsonl' % (path[:-len('.jsonl')], call['agent_id'])
+        with open(path, encoding='utf-8') as f:
+            prompt = next(r for r in map(json.loads, f) if r.get('type') == 'user')['message']['content']
+        line = re.search(r'^Handoff: (.+)$' if headless else r'^Report file: (.+?)\.md \(', prompt, re.M)
+        if not line:
+            raise ValueError('its first message has no `%s:` line' % ('Handoff' if headless else 'Report file'))
+        if headless:
+            source = line.group(1)
+            mode = handoff_mode(Path(source).read_text(encoding='utf-8'))
+        else:
+            result, source = line.group(1) + '.md', line.group(1) + '.dispatch.json'
+            mode = json.loads(Path(source).read_text(encoding='utf-8')).get('mode', '')
+    except Exception as e:  # whatever is missing or malformed on the way, the hook refuses the edit and says it
+        return '', result, 'its dispatch cannot be read: %s' % (' '.join(str(e).split()) or type(e).__name__)
+    return mode, result, '' if mode else ('%s names no mode: the handoff needs exactly one line `mode: plan`, `mode: review` or '
+                                          '`mode: generate` before the run is prepared' % source)
 
 
 def tree_state(tree, before=None):
@@ -1647,6 +1683,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                         routing_reason=reason or 'Caller selected this role and level; no task-specific rationale supplied.',
                         attempt_file=str(records / (stem + '.attempt.json')), plugin_version=plugin_min.running(PLUGIN, 'claude')[0],
                         dispatch_file=str(records / (stem + '.dispatch.json')), dry_run=dry_run)
+        if role == 'ui-designer':  # T-1301: what hooks/block-role-write.sh holds the run to
+            dispatch['mode'] = handoff_mode(handoff.read_text(encoding='utf-8', errors='replace'))
         if notify:
             dispatch.update(notify=notify, notify_re=notify_re)
         if dry_run:
@@ -3011,6 +3049,7 @@ def main(argv):
                            help='re-record a completed attempt whose agent was resumed and rewrote its report: re-add the header, refresh end-sha (T-0714)')
     dl = sub.add_parser('deliver', help='send (or confirm sent) the verdict message a dispatch asked for with --notify; idempotent')
     dl.add_argument('dispatch', help='the <stem>.dispatch.json prepare wrote')
+    sub.add_parser('ui-mode', help='print the mode, report path and reason of the ui-designer run whose tool call is on stdin (T-1301)')
     sd = sub.add_parser('started', help='store the spawned sub-agent id in the running attempt, so status can show its last activity')
     sd.add_argument('--agent-id', required=True, help='the sub-agent id the Agent tool returned')
     sd.add_argument('dispatch', help='the <stem>.dispatch.json prepare wrote')
@@ -3052,6 +3091,9 @@ def main(argv):
             print('dispatch.py: %s' % e, file=sys.stderr)
             return 2
         return selftest(args.shard, args.list)
+    if args.cmd == 'ui-mode':  # before the stale check: a session that outlives an update still runs the old hook
+        print('\x1f'.join(ui_mode(json.load(sys.stdin), bool(os.environ.get('SDLC_ROLE')))))
+        return 0
     if plugin_min.check_stale():  # T-0679 warning; T-0808: exit 2 from an older install folder beside a newer one
         return 2
     if args.cmd == 'settle-held':
@@ -6290,6 +6332,11 @@ def selftest(spec=None, listing=False):
         p = subprocess.run(old_prep, cwd=str(pm), env=dict(stale_env, SDLC_ALLOW_STALE_PLUGIN='1'), capture_output=True, text=True)
         case('stale: SDLC_ALLOW_STALE_PLUGIN=1 runs the older cache folder with the warning only',
              p.returncode == 0 and p.stderr.count(line) == 1 and 'refusing' not in p.stderr)
+        put(sc / 'r.dispatch.json', json.dumps({'mode': 'generate'}))
+        put(sc / 's' / 'subagents' / 'agent-a1.jsonl', json.dumps({'type': 'user', 'message': {'content': 'Report file: %s (x)' % (sc / 'r.md')}}) + '\n')
+        p = subprocess.run([sys.executable, str(sc / have / 'scripts' / 'dispatch.py'), 'ui-mode'], cwd=str(pm), env=stale_env, capture_output=True, text=True,
+                           input=json.dumps({'transcript_path': str(sc / 's.jsonl'), 'agent_id': 'a1'}))
+        case('T-1301 ui-mode still answers from an older cache folder: %r' % (p.stdout + p.stderr)[-200:], (p.returncode, p.stdout) == (0, 'generate\x1f%s\x1f\n' % (sc / 'r.md')))
         # T-0946: the default cache is nonoun-work/sdlc, falling back to the pre-rename nonoun/sdlc when only that exists.
         croot = tmp / 'cache-root'
         (croot / 'nonoun' / 'sdlc').mkdir(parents=True)
@@ -6423,6 +6470,30 @@ def selftest(spec=None, listing=False):
         (pr / rel).write_text((pr / rel).read_text() + '\nbase: %s\n' % first)
         rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
         case('T-1287 a base the handoff names wins over the lane start: %s' % err[-200:], rc == 0 and d['base_sha'] == first != start)
+
+    @cases(6)
+    def case_ui_mode():
+        # T-1301: the record holds the mode the handoff named, and ui_mode reads it back from the prompt; hook-selftest.sh has the denials
+        got = {}
+        for name, line in (('plan', 'mode: plan'), ('review', 'mode: review'), ('generate', 'mode: generate'), ('none', 'not a line of its own: mode: plan'), ('two', 'mode: plan\nmode: plan'), ('other', 'mode: draft')):
+            put(sdlc / ('um-' + name) / 'handoff.md', '## Goal\nx\n\n%s\n' % line)
+            got[name] = prep(repo, 'ui-designer', 'L1', '.sdlc/um-%s/handoff.md' % name, '--dry-run')[1]
+        modes = {k: d['mode'] for k, d in got.items()}
+        case('T-1301 prepare stores the one mode a ui-designer handoff names, and none for no, two or another: %r' % modes,
+             modes == {'plan': 'plan', 'review': 'review', 'generate': 'generate', 'none': '', 'two': '', 'other': ''})
+        case('T-1301 another role gets no mode', 'mode' not in prep(repo, 'scout', 'L1', '.sdlc/um-plan/handoff.md', '--dry-run')[1])
+        d = dict(got['plan'], result=str(tmp / 'um' / 'r.md'))
+        put(tmp / 'um' / 'r.dispatch.json', json.dumps(d))
+        put(tmp / 'um' / 's' / 'subagents' / 'agent-a1.jsonl',
+            json.dumps({'type': 'user', 'message': {'content': d['prompt'].replace(got['plan']['result'], d['result'])}}) + '\n')
+        with clean_env(), contextlib.redirect_stdout(io.StringIO()) as out:
+            stdin, sys.stdin = sys.stdin, io.StringIO(json.dumps({'transcript_path': str(tmp / 'um' / 's.jsonl'), 'agent_id': 'a1'}))
+            try:
+                rc = main(['ui-mode'])
+            finally:
+                sys.stdin = stdin
+        case('T-1301 ui-mode prints the mode and the report path of the run: %r' % out.getvalue(),
+             (rc, out.getvalue()) == (0, 'plan\x1f%s\x1f\n' % d['result']))
 
     @cases(33)
     def case_tree_changed():
