@@ -139,6 +139,8 @@ job fast resource_budget_example python3 "$root/skills/architect/references/reso
 if [ -f "$root/../dev-tools/.claude-plugin/plugin.json" ]; then
   job fast recording_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py"
   job fast stale_target_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py"
+  # The script, template and saved issue are named so that --changed runs the test when one of them changes (T-1324).
+  job fast input_request python3 "$root/../dev-tools/skills/input-request/scripts/test_input_request.py" "$root/../dev-tools/skills/input-request/scripts/input_request.py" "$root/../dev-tools/skills/input-request/templates/issue.md" "$root/../dev-tools/skills/input-request/scripts/fixtures/issue-696.json"
 fi
 # The repository gate: docs/ conforms to docs/layout.md (this repository only; a consumer install has no docs/layout.md beside it).
 if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; fi
