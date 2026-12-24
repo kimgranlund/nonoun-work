@@ -20,13 +20,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1319 | [1319-session-agents-use-the-wait](https://github.com/kimgranlund/nonoun-work/issues/692) | sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees | feature | L2 | P2 | none | 🟡 claimed |
+| T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🔵 ready |
 
 Closed: 1265 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 13
+- ready: 14
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
@@ -40,6 +41,7 @@ Closed: 1265 done, 31 dropped (git log or .NNNN-* folders)
   - T-1316 design: the containers table shows the preset's own page gutter (1316-page-row-shows-the-preset-gutter)
   - T-1317 sdlc: opening a lane does not walk an ignored node_modules at the top (1317-ignored-walk-skips-node-modules)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
+  - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas)
 - claimed: 2
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
   - T-1319 sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (1319-session-agents-use-the-wait), claimed by nonoun-author 2026-12-24
