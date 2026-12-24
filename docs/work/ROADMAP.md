@@ -21,12 +21,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🔵 ready |
 | T-1322 | [1322-worked-on-issues-show-claimed](https://github.com/kimgranlund/nonoun-work/issues/695) | sdlc: a GitHub issue that is being worked on carries the label status:claimed | feature | L2 | P2 | none | 🟡 claimed |
+| T-1323 | [1323-ui-anatomy-skill](https://github.com/kimgranlund/nonoun-work/issues/696) | design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) | feature | L4 | P2 | none | ⏳ proposed |
 
 Closed: 1267 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 0
+- proposed: 1
+  - T-1323 design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) (1323-ui-anatomy-skill)
 - ready: 14
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
