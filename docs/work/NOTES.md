@@ -2092,3 +2092,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files.
 - note: plugins/sdlc/scripts/dispatch.py:781 an architect's `decompose/` manifest counts as a change where the records folder is not git-ignored, as the builder reports.
 - note: `check.sh --changed` was not rerun (no criterion names it), so the builder's exit 0 is unverified here.
+
+## T-1310: brand-design: a brand plugin's own files carry no outside-the-project notice (2026-12-24)
+
+- note: plugins/brand-design/skills/brand-corpus/references/resolution-ladder.md:49 the added sentence runs past the wrap width of the lines around it.

@@ -3,7 +3,7 @@ id: T-1310
 issue: 683
 title: "brand-design: a brand plugin's own files carry no outside-the-project notice"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,15 @@ A stamped brand plugin that reads its own bundled brand files answers without th
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/brand-design/scripts/brand_corpus_mcp.py`, `plugins/brand-design/skills/brand-corpus/references/mcp-wiring.md`, `plugins/brand-design/skills/brand-corpus/references/resolution-ladder.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-24 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L1 (opus) · base: 530a60d0f21e
+- Changed: see commits
+- Commits: 6f2d27a T-1310: record lane T-1310-t1310
+- Check: 1 a bundled override adds no `Binding:` line, with another project open and with the project unknown: pass
+- Check: 2 the plugin is found by the script's real path plus a manifest, not a caller's variable, and a lin...: pass
+- Check: 3 every other outside override, a second brand plugin included, carries the line: pass
+- Check: 4 one case runs a really stamped plugin from another project, and each rule has a failing case: pass
+- Check: 5 one sentence in each reference: pass
+- Follow-up: note: plugins/brand-design/skills/brand-corpus/references/resolution-ladd... -> notes.md
