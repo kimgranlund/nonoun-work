@@ -54,6 +54,12 @@ Data-visualization directors, the same shape for charts, data stories, dashboard
 | `mike-bostock` | Mike Bostock: building for the web |
 | `tamara-munzner` | Tamara Munzner: task analysis and interaction |
 
+`design-reviewer` (T-1299) is the read-only way to ask one of these 17 for a critique. Its caller names the designer and the files or screenshots; it reads that designer's file and returns findings. It has only Read, Grep and Glob.
+
+- Use `design-reviewer` when the work must not change: a review, a second opinion, a critique before a decision.
+- Use the designer's own agent to set direction, to make or fix work, or when the critique needs the page opened in a browser. A designer has every tool, so one asked only for a critique can still edit files.
+- A new or changed agent file needs its entry in `scripts/agent-access.json`: [agent access](../../docs/references/maintainer-guide.md#agent-access).
+
 ## Rules
 
 - Each skill works from its own folder: [skill independence](../../docs/references/maintainer-guide.md#skill-independence). A skill that needs another's code ships a generated copy: `skills/ui-geometry/scripts/peer-copies.mjs` holds the table of copies and their sources, for `component-variants`, `ship-digest`, `ui-frameworks` (`scripts/peers/`), `ui-kit-inspector`, `ui-materials` and `wireframe-review`, and for dev-tools' `browser-extension-verify`. Each skill lists its own in `scripts/generated.json`. Edit the source, never a copy, then run `node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs`; the `@peer-copies` row of `scripts/check-design.sh` runs it with `--check` and fails on drift. Run it after a change to `ui-materials/references/paint.json` too, because that skill's `scripts/peers.json` holds the colours ui-colors makes of its request (T-1290). `ui-content` still links into peers (T-1292).

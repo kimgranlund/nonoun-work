@@ -69,6 +69,11 @@ A skill does its whole job from its own folder (T-1289, #656). A peer may add so
 `python3 scripts/check_skill_independence.py` reports every relative link, code import, plugin-root path and versioned cache path that leaves a skill; `scripts/check-packaging.py` runs it, and `check.sh --changed` runs that when any skill changes. `--run <skill>` runs one skill's own checks in place and alone in an empty folder, and compares them.
 `scripts/skill-independence.json` holds the exceptions (`units`: a plugin or a named set of skills, with a reason) and accepted failures (`known`, empty since 2026-12-22). Never add to `known`: fix the reference. A skill's use of its own plugin's `scripts/` or `agents/` is counted, not failed.
 
+## Agent access
+
+`scripts/agent-access.json` lists every `plugins/*/agents/*.md` as `reader` or `writer`, with a reason of one line (T-1299). A new agent gets its entry in the same change. A reader's tool line must leave out Edit, NotebookEdit and Write; the `sdlc` readers keep Write, because a hook limits it to their report, and they must match `SDLC_READONLY_ROLES` in `plugins/sdlc/hooks/_role.sh`. What a reader does through a shell command is not checked.
+`python3 scripts/check_agent_access.py` checks the list, and `selftest` runs its cases; `scripts/check-packaging.py` runs both.
+
 ## Validation proportional to the change
 
 Run commands from the repository root. Select checks for the affected behavior; passing a structural validator alone does not establish runtime correctness.
