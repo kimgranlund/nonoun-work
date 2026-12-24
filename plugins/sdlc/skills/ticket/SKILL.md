@@ -15,12 +15,14 @@ Arguments: `$ARGUMENTS`
 
 | Argument | Meaning | Default | Example |
 |---|---|---|---|
-| `new`, `close`, `claim`, `release`, `list`, `push`, `roadmap`, `check`, `archive`, `number`, `migrate-layout`, `migrate-work-root`, `migrate-size`, `migrate-issues`, `drafts`, `blockers`, `inventory` | The subcommand, passed to `tickets.py` as written | `check` | `roadmap` |
+| `new`, `close`, `claim`, `release`, `list`, `push`, `mark`, `issues`, `roadmap`, `check`, `archive`, `number`, `migrate-layout`, `migrate-work-root`, `migrate-size`, `migrate-issues`, `drafts`, `blockers`, `inventory` | The subcommand, passed to `tickets.py` as written | `check` | `roadmap` |
 | `<type>` | With `new`: `feature`, `bug`, `chore`, `spike`, or `idea` | - | `new bug board-crash` |
 | `<slug>` | With `new`: the bare slug of the new folder. With `close`: the ticket folder | - | `close board-crash` |
 | `"title"` | With `new`: the title stamped into the ticket | none | `new bug board-crash "Board crashes on empty root"` |
 | `--numbered` | With `new`, `close`, `roadmap`, `check`, or `archive`: use `NNNN-<slug>` folders for this call | the `ticket_folders:` line in `.sdlc/config` | `new bug board-crash --numbered` |
 | `<id>` | With `claim`, `release` or `push`: the ticket id (`T-NNNN`) or folder name | - | `claim T-0042 --by claude` |
+| `<issue> <state>` | With `mark`: a plain issue's number, and `claimed` or `free` | - | `mark 612 claimed` |
+| `--claimed` | With `issues`: list the open marked issues with no claimed ticket | - | `issues --claimed` |
 | `--tickets ID,ID` | With `claim`: claim these comma-separated ids in order after any `<id>`, duplicates dropped; every id is tried and the exit is 1 if any claim fails. `lanes.py open` takes the same flag | none | `claim --tickets T-0042,T-0043 --by claude` |
 | `--by AGENT` | With `claim`: the agent taking the ticket, written as `claimed_by: <agent> <YYYY-MM-DD>`. In git the claim also creates `refs/sdlc/claims/<id>` (create only if absent), so a second claim from any worktree refuses naming the holder; release and close delete it | `$SDLC_HOST`, else `claude` or `codex` with `:<session>` from the host | `--by codex` |
 | `--handover` | With `claim`: take over a held claim, replacing the value and appending one dated body line; needs `--reason` | off | `claim T-0042 --by codex --handover --reason "claude session ended"` |
@@ -46,7 +48,9 @@ Arguments: `$ARGUMENTS`
 
 Config note for the store: `ticket_store: github` makes each ticket a GitHub issue; `list`, `push` and the store: `references/layout-and-router.md`.
 
-Config note for `close`: each `citation_skip: a, b` line of `.sdlc/config` holds globs of files the citation scan leaves out, and `runtime/` under the ticket root is always left out. The globs match the toplevel-relative path, which includes its `.sdlc/` prefix, so a bare file-name glob skips nothing (`citation_skip: .sdlc/docs/inventory.md`, not `inventory.md`). With `--rewrite-refs`, close, archive, number and migrate-layout never rewrite a file under a frozen path (the `## Frozen paths` list of `docs/layout.md`, plus `rewrite_skip: a, b` config globs): they print `kept frozen: <file>` instead (T-0577).
+Files `close` leaves out of the citation scan (`citation_skip:`, `rewrite_skip:`): the same reference.
+
+Plain GitHub issues a ticket solves go in its front matter, `source_issues: [612, 613]`: `claim` puts the label `status:claimed` on each, `release` and `close` take it off. With tickets in files this needs `issue_labels: on` in `.sdlc/config`. More: the same reference.
 
 1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc $ARGUMENTS`. With no args, run `check`.
 2. On `new`, show the created path and ask the user to fill in the body sections. With `ticket_store: github` in `.sdlc/config`, publish the filled handoff with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>`. Give the new ticket a budget at filing with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/budget.py set <ticket dir> --tier L1|L2|L3` (by ticket level: L1 $5, L2 $30, L3 $60; L4 and L5 get none), editable with `--usd N`. When a run stops at 80 percent of it (`dispatch.py prepare` exit 4; Codex: `run.sh`), ask the user one question and record the answer with `budget.py ack <ticket dir> --usd N --reason TEXT`. In a cloud thread `new` writes a draft: `references/layout-and-router.md` (Cloud ticket drafts).

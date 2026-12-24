@@ -12,10 +12,14 @@ posts the issue and prints `T-NNNN #<n> <url>` before the handoff path; push <id
 the issue when absent; release and close update the issue (close writes the ## Outcome to the issue and reads it back
 before closing it); roadmap and check read the merged set of open ticket issues and local folders, plus each closed
 ticket issue no local folder holds, as a done or dropped entry. list prints one line per open ticket in either store.
+Plain issues (T-1322): a ticket may name the plain GitHub issues it solves in `source_issues: [612, 613]`. claim puts the
+label status:claimed on each, release and close take it off, and mark does the same for one issue without a ticket; a
+failure there is one `warning:` line and never stops the ticket. In the file store this needs an `issue_labels: on` line
+in <root>/config, else no command calls gh for it.
 In a Claude Code cloud thread the proxy refuses every GitHub write (T-1013), so new writes a ticket draft instead
 (T-1048, below) and drafts --apply files it later from a local session.
 
-Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | migrate-issues [--apply] | drafts [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
+Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close <slug> [--force] [--filer] [--changed TEXT] [--lessons TEXT]... [--reason TEXT] [--ack-warnings TEXT] [--dry-run] [--skip N[,N...]] [--ticket N] [--expect DIGEST] [--rewrite-refs | --keep-refs] [--numbered] [--preflight] | claim [<id>] [--tickets ID,ID] [--by <agent>] [--handover --reason TEXT] [--numbered] | release <id> [--numbered] | list | push <id> | mark <issue> {claimed|free} | issues --claimed | roadmap [--numbered] | check [--numbered] | archive [--dry-run] [--rewrite-refs] [--force] [--numbered] | number [--dry-run] | migrate-layout [--dry-run] [--rewrite-refs] | migrate-work-root [--to PATH] [--dry-run] [--rewrite-refs] | migrate-size [--apply] | migrate-issues [--apply] | drafts [--apply] | blockers [--scope PATH] | inventory [--into BRANCH]... [--days N] [--json] | selftest}
   --root    dir holding roadmap.md, config, notes.md, _templates and the ticket dirs (default: .sdlc in the cwd,
             like board.py). With a `ticket_root: tickets` line in <root>/config the ticket dirs live in
             <root>/tickets (the ticket root) instead; roadmap.md, config, notes.md and _templates stay at <root>
@@ -104,6 +108,12 @@ Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close
             no longer match (the list changed since the dry run, so the indices may point at other
             items). Plain close without --skip or --ticket needs no token. --dry-run, --skip, --expect
             and --ticket refuse together with --reason
+  mark      <issue> claimed puts the label status:claimed on one plain GitHub issue (a number), <issue> free takes it
+            off (T-1322). Refuses a closed issue, a pull request and an issue that is itself a ticket (claim and release
+            are the way there); an issue already in that state is said so, exit 0
+  issues    --claimed lists the open issues with the label status:claimed that no claimed ticket is or names in
+            source_issues:, as `#<n> <time the label was set> <T-NNNN status, ... | no ticket> <title>`, else `none`; it
+            changes nothing (T-1322)
   archive   numbered mode only: rename every existing done or dropped NNNN-<slug> folder to
             .NNNN-<slug>, then regenerate the roadmap. Refuses, writing nothing, outside numbered
             mode, on a bad ticket, or when any target .NNNN-<slug> exists. Before any write it runs
@@ -492,6 +502,8 @@ SUCCESSOR_RE = re.compile(r'(?:([A-Za-z0-9][A-Za-z0-9._-]*):)?(T-\d{4})')  # T-0
 SUBJECT_ID_RE = re.compile(r'(T-\d{4}):')  # T-0528: a commit subject that starts with a ticket id
 LANE_RECORD_RE = re.compile(r'T-\d{4}(?:, T-\d{4})*: (?:record lane \S+|lane \S+ closed)')  # T-1137: lanes.py
 STORE_RE = re.compile(r'\s*ticket_store\s*:\s*(\S+)\s*(?:#.*)?')  # T-0997: github | files
+ISSUE_LABELS_RE = re.compile(r'\s*issue_labels\s*:\s*(\S+)\s*(?:#.*)?')  # T-1322: on
+ISSUE_NO_RE = re.compile(r'[1-9][0-9]*')  # a GitHub issue number, fullmatch (source_issues, mark)
 TICKET_REPO_RE = re.compile(r'\s*ticket_repo\s*:\s*(\S+)\s*(?:#.*)?')  # T-0997: OWNER/NAME of the ticket issues
 
 HEADER = """# Roadmap
@@ -1749,6 +1761,12 @@ def problems(ts, numbered=False, areas=None):
                 for x in m['provides']:
                     if not (isinstance(x, str) and CAP_RE.fullmatch(x)):
                         errs.append(f"{slug}: provides item '{x}' is not a name like [A-Za-z0-9][A-Za-z0-9._-]*")
+        if 'source_issues' in m:  # T-1322
+            if not isinstance(m['source_issues'], list):
+                errs.append(f'{slug}: source_issues {m["source_issues"]!r} is not a list like [612, 613]')
+            else:
+                errs += [f'{slug}: source_issues entry {x!r} is not an issue number like 612'
+                         for x in m['source_issues'] if not ISSUE_NO_RE.fullmatch(x)]
         if 'successor' in m and not (isinstance(m['successor'], str) and SUCCESSOR_RE.fullmatch(m['successor'])):
             errs.append(f'{slug}: successor {m["successor"]!r} is not T-NNNN or <repo>:T-NNNN')
         if 'from' in m and not isinstance(m['from'], str):
@@ -2831,6 +2849,107 @@ def cmd_push(root, ref, numbered=False):
     publish(root, it, path, slug, tid)
     write_roadmap(root, load(td))
     return f'{tid}: pushed to issue #{n} {it.get("html_url") or ""}'.rstrip()
+
+
+# ---------- plain issues (T-1322) ----------
+
+def labels_allowed(root):
+    """True when SDLC may set status:claimed on a plain issue: ticket_store: github, or `issue_labels: on` in config."""
+    return config_ticket_store(root) == 'github' or _config_last(root, ISSUE_LABELS_RE) == 'on'
+
+
+def source_issues(m):
+    """The issue numbers in meta m's `source_issues:`; an entry check reports is left out."""
+    v = m.get('source_issues')
+    return [int(x) for x in v if ISSUE_NO_RE.fullmatch(x)] if isinstance(v, list) else []
+
+
+def ticket_of(issue):
+    """The T-NNNN id of an issue that is itself a ticket (an id, and the label `ticket` or that id), else None."""
+    import ticket_issues as ti
+    tid = str(issue_meta(issue).get('id'))
+    return tid if ID_RE.fullmatch(tid) and {ti.TICKET_LABEL, tid} & set(ti.label_names(issue)) else None
+
+
+def unmarkable(issue):
+    """Why status:claimed on issue is not SDLC's to set or remove as on a plain issue, else None."""
+    if issue.get('pull_request'):
+        return 'is a pull request'
+    tid = ticket_of(issue)
+    return f'is itself ticket {tid}: use tickets.py claim {tid} or release {tid}' if tid else None
+
+
+def set_mark(root, issue, on):
+    """Put status:claimed on issue or take it off; False when it is in that state already."""
+    import ticket_issues as ti
+    if (ti.CLAIMED_LABEL in ti.label_names(issue)) is on:
+        return False
+    issue_store(root).mark(issue['number'], on)
+    return True
+
+
+def label_sources(root, m, cmd):
+    """After claim, release or close of the ticket with meta m succeeded: status:claimed on each source issue, or off it.
+    Returns the lines to add to the output, each after a newline: the issues marked or freed, after a close the ones
+    still open, and one warning per issue that failed, with the mark command to run later. Never raises a gh failure."""
+    if not labels_allowed(root):
+        return ''
+    import ticket_issues as ti
+    on = cmd == 'claim'
+    done, still, warns = [], [], []
+    for n in source_issues(m):
+        try:
+            it = issue_store(root).get(n)
+            closed = it.get('state') != 'open'
+            why = unmarkable(it) or ('is closed' if on and closed else None)
+            if why:
+                warns.append(f'warning: source issue #{n} {why}; its label is unchanged')
+                continue
+            if not closed:
+                still.append(f'#{n}')
+            set_mark(root, it, on)
+            done.append(f'#{n}')
+        except Fail as e:
+            warns.append(f'warning: source issue #{n}: {" ".join(str(e).split())}; {ti.CLAIMED_LABEL} not '
+                         f'{"set" if on else "removed"}; run later: tickets.py mark {n} {"claimed" if on else "free"}')
+    out = [f'source issues {"marked" if on else "freed of"} {ti.CLAIMED_LABEL}: {", ".join(done)}'] if done else []
+    if cmd == 'close' and still:
+        out.append(f'source issues still open: {", ".join(still)}')
+    return ''.join('\n' + x for x in out + warns)
+
+
+def cmd_mark(root, ref, state):
+    """status:claimed on (state claimed) or off (state free) one plain issue, for work without a ticket."""
+    if not labels_allowed(root):
+        raise Fail(f'mark needs an `issue_labels: on` line in {root}/config (or ticket_store: github); nothing written')
+    if not ISSUE_NO_RE.fullmatch(ref):
+        raise Fail(f'{ref!r} is not an issue number like 612; nothing written')
+    it = issue_store(root).get(int(ref))
+    why = unmarkable(it) or ('is closed' if it.get('state') != 'open' else None)
+    if why:
+        raise Fail(f'issue #{ref} {why}; nothing written')
+    on = state == 'claimed'
+    if not set_mark(root, it, on):
+        return f'issue #{ref} is {"already marked" if on else "not marked"} status:claimed; nothing written'
+    return f'issue #{ref}: status:claimed {"set" if on else "removed"}'
+
+
+def cmd_issues(root):
+    """The open issues with status:claimed that no claimed ticket is or names, oldest number first. Reads only."""
+    import ticket_issues as ti
+    st, named = issue_store(root), collections.defaultdict(list)
+    for _, m in ticket_set(root, layout_paths(root).tickets):
+        for n in source_issues(m):
+            named[n].append(m)
+    rows = []
+    for it in sorted(st.labelled(ti.CLAIMED_LABEL), key=lambda i: i['number']):
+        n = it['number']
+        ms = [issue_meta(it)] if ticket_of(it) else named[n]
+        if any(m.get('status') == 'claimed' and m.get('claimed_by') for m in ms):
+            continue
+        who = ', '.join(f'{m.get("id")} {m.get("status")}' for m in ms) or 'no ticket'
+        rows.append(f"#{n} {st.marked_at(n)} {who} {' '.join(str(it.get('title') or '').split())[:120]}")
+    return '\n'.join(rows) or 'none'
 
 
 def cmd_list(root):
@@ -5146,7 +5265,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     if ack_warnings is not None:
         out += f'; warnings acknowledged: {ack_warnings.strip()}'
     out += ''.join('; ' + x for x in deferred)
-    return out + rewrote + cite_note + lane_report(root, pid) + ''.join('\n' + m for m in moved + stray) + ref_note
+    return out + rewrote + cite_note + lane_report(root, pid) + ''.join('\n' + m for m in moved + stray) + ref_note + label_sources(root, meta, 'close')
 
 
 OUTCOME_DATE_RE = re.compile(r'^(\d{4}-\d{2}-\d{2}) · lane:', re.M)
@@ -5845,10 +5964,15 @@ def run(root, cmd, args=(), **kw):
         if cmd == 'roadmap':
             return 0, cmd_roadmap(root, **kw), ''
         gh = cmd in ('claim', 'release') and config_ticket_store(root) == 'github'  # T-0997
-        if cmd == 'claim':
-            return 0, (issue_claim if gh else cmd_claim)(root, *args, **kw), ''
-        if cmd == 'release':
-            return 0, (issue_release if gh else cmd_release)(root, *args, **kw), ''
+        if cmd in ('claim', 'release'):
+            fn = {'claim': issue_claim if gh else cmd_claim, 'release': issue_release if gh else cmd_release}[cmd]
+            out = fn(root, *args, **kw)
+            m = next((m for s, m in load(layout_paths(root).tickets) if args[0] in (s, m.get('id'))), {})
+            return 0, out + label_sources(root, m, cmd), ''  # T-1322: last, when the ticket is claimed or released
+        if cmd == 'mark':
+            return 0, cmd_mark(root, *args), ''
+        if cmd == 'issues':
+            return 0, cmd_issues(root), ''
         if cmd == 'push':
             return 0, cmd_push(root, *args, **kw), ''
         if cmd == 'list':
@@ -11122,6 +11246,13 @@ def main(argv):
     p = sub.add_parser('push', help='ticket_store: github only: publish a local handoff to its issue (title, body, '
                                     'labels); claim, release and close move claimed, done and dropped')
     p.add_argument('id', help='the ticket id (T-NNNN) or folder name')
+    p = sub.add_parser('mark', help='put the label status:claimed on one plain GitHub issue you work on without a '
+                                    'ticket, or take it off (free); the file store needs issue_labels: on in config')
+    p.add_argument('issue', help='the issue number')
+    p.add_argument('state', choices=('claimed', 'free'))
+    p = sub.add_parser('issues', help='read-only: the open issues with status:claimed that no claimed ticket is or '
+                                      'names in source_issues:, with the time the label was set')
+    p.add_argument('--claimed', action='store_true', required=True, help='the one list there is')
     p = sub.add_parser('release', help='release a claim: remove claimed_by, set status ready, regenerate the roadmap')
     p.add_argument('id', help='the ticket id (T-NNNN) or folder name')
     p.add_argument('--numbered', action='store_true', help='also validate numbered folders (also on via config)')
@@ -11200,7 +11331,7 @@ def main(argv):
         return 2
     args = {'new': lambda: (a.type, a.slug, a.title), 'close': lambda: (a.slug, a.force),
             'claim': lambda: (a.id, claim_by(a.by, os.environ)), 'release': lambda: (a.id,), 'branch': lambda: (a.id, a.branch),
-            'push': lambda: (a.id,)}.get(cmd, tuple)()
+            'push': lambda: (a.id,), 'mark': lambda: (a.issue, a.state)}.get(cmd, tuple)()
     kw = ({'numbered': getattr(a, 'numbered', False)}
           if cmd in ('new', 'close', 'roadmap', 'check', 'archive', 'claim', 'release') else {})
     if cmd == 'claim':

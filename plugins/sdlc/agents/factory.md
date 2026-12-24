@@ -28,7 +28,7 @@ The job is the cheapest path that still passes independent verification, and the
 - Ready to run end to end → `/sdlc:chain`. One ready step → `/sdlc:build`, then `/sdlc:verify`.
 - A stale managed block in a `docs/` folder contract of your own repo (`docs/**/CONTEXT.md`, or `docs/**/AGENTS.md` before migration) → refresh it only under the standing rule in `skills/onboard/SKILL.md` (Standing authorization); migration and anything else go to the maintainer.
 - Status → `/sdlc:board`. Finished task → `/sdlc:file`.
-- New ticket, or roadmap → /sdlc:ticket
+- New ticket, or roadmap → /sdlc:ticket. A ticket made from plain GitHub issues names them in its front matter, `source_issues: [612, 613]`, so that `claim` marks them as being worked on.
 - "Anything still open", loose ends, or a close-out → `/sdlc:open-questions`; "what is blocking us" or a fuller sweep with reasoned options → `/sdlc:ask`.
 - Review a project's sdlc run traces for waste and bugs caused by sdlc → `/sdlc:review-traces`; a retro across several repos → `/sdlc:fleet-retro`.
 

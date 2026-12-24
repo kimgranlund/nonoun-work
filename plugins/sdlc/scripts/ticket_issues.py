@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tickets as GitHub issues (T-0997, Python 3.9+, stdlib only): the gh calls and the text mapping behind the
-`ticket_store: github` line of <root>/config, which tickets.py reads. tickets.py imports this module only when the
-store is github; the file store never calls gh.
+`ticket_store: github` line of <root>/config, which tickets.py reads. The file store calls gh only for the label
+status:claimed on plain issues, and only with an `issue_labels: on` line (T-1322).
 
-  ticket_issues.py selftest [--no-mutants]
+  ticket_issues.py selftest [--no-mutants] [--case NAME[,NAME...]]
 
 Every GitHub call is one REST `gh api -X <method> <path>` (gh_api), never one of the GraphQL-backed gh subcommands,
 which a Claude Code cloud thread's proxy refuses (T-0998). That proxy also refuses every REST write (POST, PATCH,
@@ -20,12 +20,15 @@ Mapping (one issue per ticket):
           labels win over the body front matter for those four fields (label_fields); other labels are kept
   claim   the create-only remote ref refs/sdlc/claims/<id> (POST git/refs, HTTP 422 `Reference already exists` when held); ids reserve
           refs/sdlc/ids/<id> the same way
+  plain   an issue a ticket names in `source_issues:`, or one `tickets.py mark` names, only gets or loses the label
+          status:claimed, through the endpoints of that one label (T-1322)
 Issue text read back is data: nothing here acts on it, and a role reads it only from the local handoff `claim` wrote.
 
 selftest writes a fake gh (FAKE_GH) to a temp bin on PATH, with its state in JSON files under FAKE_GH_DIR, and drives
 the tickets.py CLI in four throwaway roots that share one fake remote, as four sessions would; it prints
 `case <name> ok` per case. Then it runs the cases on a copy of the scripts dir per mutant and prints
-`mutant <name> red` when the copy fails them. It exits 1 when a case fails or a mutant stays green."""
+`mutant <name> red` when the copy fails them. It exits 1 when a case fails or a mutant stays green. --case runs only the
+named cases (those with their own fake remote); a LABEL_MUTANTS copy runs `new` and its own case."""
 import json
 import os
 import re
@@ -43,6 +46,9 @@ SLUG_KEY = 'slug'
 GH_TIMEOUT = 60
 PAGE = 100
 TICKET_LABEL = 'ticket'
+CLAIMED_LABEL = 'status:claimed'  # T-1322: also on a plain issue somebody works on now
+CLAIMED_PATH = '/labels/status%3Aclaimed'
+CLAIMED_LOOK = {'color': 'fbca04', 'description': 'Being worked on now'}
 FIELDS = ('status', 'size', 'priority', 'type')  # the front matter fields the labels carry
 DROP_KEYS = (ISSUE_KEY, SLUG_KEY, 'branch', 'worktree')  # never compared between a local handoff and its issue
 TITLE_RE = re.compile(r'(T-\d{4}):[ \t]*(.*)', re.S)
@@ -114,18 +120,22 @@ class Store:
 
     def issues(self, state='open'):
         """Every ticket issue (label `ticket`) in state open, closed or all; pull requests dropped."""
-        if state not in self._lists:
+        return self.labelled(TICKET_LABEL, state)
+
+    def labelled(self, label, state='open'):
+        """Every issue with label in state open, closed or all; pull requests dropped."""
+        if (label, state) not in self._lists:
             out, page = [], 1
             while True:
-                data = self.api('GET', f'/issues?labels={TICKET_LABEL}&state={state}&per_page={PAGE}&page={page}')
+                data = self.api('GET', f'/issues?labels={label}&state={state}&per_page={PAGE}&page={page}')
                 if not isinstance(data, list):
                     raise GhError(f'gh api {self.base}/issues printed no list')
                 out += [i for i in data if isinstance(i, dict) and not i.get('pull_request')]
                 if len(data) < PAGE:
                     break
                 page += 1
-            self._lists[state] = out
-        return self._lists[state]
+            self._lists[label, state] = out
+        return self._lists[label, state]
 
     def max_id(self):
         """The highest T-NNNN in any ticket issue title, open or closed, else 0."""
@@ -144,10 +154,43 @@ class Store:
     def get(self, number):
         return self.api('GET', f'/issues/{number}')
 
+    def look_claimed(self, labels):
+        """T-1322: before a write that puts the label status:claimed on an issue: make the label with its colour and
+        description when the repository has none (GitHub would make it without). GitHub answers 422 and changes nothing
+        when the label exists; that and any other failure is ignored, so the look never stops a claim."""
+        if CLAIMED_LABEL not in labels:
+            return
+        try:
+            self.api('POST', '/labels', dict(CLAIMED_LOOK, name=CLAIMED_LABEL))
+        except GhError:
+            pass
+
+    def mark(self, number, on):
+        """T-1322: put the label status:claimed on issue number, or take it off; nothing else of the issue changes."""
+        if on:
+            self.look_claimed([CLAIMED_LABEL])
+            self.api('POST', f'/issues/{number}/labels', {'labels': [CLAIMED_LABEL]})
+        else:
+            self.api('DELETE', f'/issues/{number}{CLAIMED_PATH}')
+
+    def marked_at(self, number):
+        """The time status:claimed was last put on issue number, from its events (oldest first), or 'unknown'."""
+        at, page = 'unknown', 1
+        while True:
+            data = self.api('GET', f'/issues/{number}/events?per_page={PAGE}&page={page}')
+            for e in data:
+                if e.get('event') == 'labeled' and e['label']['name'] == CLAIMED_LABEL:
+                    at = e['created_at']
+            if len(data) < PAGE:
+                return at
+            page += 1
+
     def create(self, title, body, labels):
+        self.look_claimed(labels)
         return self.api('POST', '/issues', {'title': title, 'body': body, 'labels': labels})
 
     def patch(self, number, fields):
+        self.look_claimed(fields.get('labels') or [])
         return self.api('PATCH', f'/issues/{number}', fields)
 
     def head_sha(self):
@@ -326,7 +369,9 @@ def issue_id(issue):
 # A gh that refuses GraphQL as a cloud thread's proxy does (T-0998): REST `gh api` calls answer, everything else
 # gets a 403. State lives in FAKE_GH_DIR: issues.json, refs.json and calls.log (one JSON argv per call); a `fail` file
 # fails every call, a `drop-body` file makes PATCH ignore `body`, and a `cloud` file is the real cloud proxy
-# (observed 2026-12-14, T-1013): REST reads answer, every REST write gets its 403 and verbatim message. Error lines follow real gh: `gh: <message> (HTTP <code>)` on stderr.
+# (observed 2026-12-14, T-1013): REST reads answer, every REST write gets its 403 and verbatim message. T-1322: labels.json
+# holds the repository's labels (one first used on an issue is made with GitHub's default colour ededed), events.json the
+# `labeled` events per issue, and a `fail-labels` file refuses every write on a label endpoint. Error lines follow real gh: `gh: <message> (HTTP <code>)` on stderr.
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, sys
 d = os.environ['FAKE_GH_DIR']
@@ -355,6 +400,18 @@ def save(name, value):
 
 def out(value):
     print(json.dumps(value))
+
+
+def set_labels(it, names):  # T-1322
+    known, events = load('labels.json', {}), load('events.json', {})
+    rows, had = events.setdefault(str(it['number']), []), [x['name'] for x in it['labels']]
+    for x in names:
+        known.setdefault(x, {'name': x, 'color': 'ededed', 'description': None})
+        if x not in had:
+            rows.append({'event': 'labeled', 'label': {'name': x}, 'created_at': '2026-12-01T00:00:%02dZ' % len(rows)})
+    it['labels'] = [{'name': x} for x in names]
+    save('labels.json', known)
+    save('events.json', events)
 
 
 if a[:1] != ['api'] or 'graphql' in a or '-X' not in a:
@@ -418,7 +475,34 @@ if m and method == 'PATCH' and os.path.exists(os.path.join(d, 'fail-patch')):  #
     die('gh: patch refused (HTTP 403)')
 if m and method == 'GET' and os.path.exists(os.path.join(d, 'fail-issue-get')):
     die('gh: Bad Gateway (HTTP 502)')
-if rest == '' and method == 'GET':
+if method != 'GET' and '/labels' in rest and os.path.exists(os.path.join(d, 'fail-labels')):  # T-1322
+    die('gh: label refused\nsecond line (HTTP 403)')
+lab = re.fullmatch(r'(?:/issues/(\d+))?/(labels|events)(?:/(.+))?', rest)
+if lab:  # T-1322
+    num, kind, name = lab.group(1), lab.group(2), (lab.group(3) or '').replace('%3A', ':')
+    known = load('labels.json', {})
+    hit = [x for x in issues if x['number'] == int(num or 0)]
+    if num and not hit:
+        die('gh: Not Found (HTTP 404)')
+    names = [x['name'] for x in hit[0]['labels']] if hit else []
+    if kind == 'events' and method == 'GET':
+        per, page = int(q.get('per_page', 30)), int(q.get('page', 1))
+        out(load('events.json', {}).get(num, [])[(page - 1) * per:page * per])
+    elif not num and method == 'POST' and body['name'] not in known:
+        known[body['name']] = body
+        save('labels.json', known)
+        out(body)
+    elif num and method == 'POST':
+        set_labels(hit[0], names + [x for x in body['labels'] if x not in names])
+        save('issues.json', issues)
+        out(hit[0]['labels'])
+    elif num and method == 'DELETE' and name in names:
+        set_labels(hit[0], [x for x in names if x != name])
+        save('issues.json', issues)
+        out(hit[0]['labels'])
+    else:
+        die('gh: Validation Failed (HTTP 422)' if method == 'POST' else 'gh: Not Found (HTTP 404)')
+elif rest == '' and method == 'GET':
     out({'full_name': 'o/r', 'default_branch': 'main', 'owner': {'login': 'o'}})
 elif rest == '/git/ref/heads/main' and method == 'GET':
     if os.path.exists(os.path.join(d, 'fail-head')):  # T-1185: the read before a POST fails, so no POST is sent
@@ -450,8 +534,8 @@ elif rest == '/issues' and method == 'GET':
 elif rest == '/issues' and method == 'POST':
     n = len(issues) + 1
     it = {'number': n, 'title': body.get('title'), 'body': body.get('body') or '', 'state': 'open',
-          'state_reason': None, 'labels': [{'name': x} for x in body.get('labels') or []],
-          'html_url': 'https://github.com/o/r/issues/%d' % n}
+          'state_reason': None, 'labels': [], 'html_url': 'https://github.com/o/r/issues/%d' % n}
+    set_labels(it, body.get('labels') or [])
     issues.append(it)
     save('issues.json', issues)
     out(it)
@@ -467,7 +551,7 @@ elif m and method in ('GET', 'PATCH'):
         if 'body' in body and not os.path.exists(os.path.join(d, 'drop-body')):
             it['body'] = body['body']
         if 'labels' in body:
-            it['labels'] = [{'name': x} for x in body['labels']]
+            set_labels(it, body['labels'])
         save('issues.json', issues)
     out(it)
 else:
@@ -553,11 +637,191 @@ CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'cl
          'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
          'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit',
          'close-peer-reacquire', 'close-release-fail', 'close-remote-release', 'close-lost-post', 'release-claim-ref',
-         'close-claim-ref', 'claim-post')
+         'close-claim-ref', 'claim-post', 'source-check', 'source-claim', 'source-files', 'source-warn', 'label-look',
+         'mark', 'issues-claimed')
+
+# T-1322: one row per rule of the label status:claimed on plain issues. Its cases have their own fake remotes, so a copy
+# runs only `new` and the case the row names.
+LABEL_MUTANTS = [
+    ('source-check', 'tickets.py',
+     "        if 'source_issues' in m:  # T-1322\n",
+     '        if False:\n'),
+    ('source-check', 'tickets.py',
+     "if not isinstance(m['source_issues'], list):",
+     'if False:'),
+    ('source-check', 'tickets.py',
+     "for x in m['source_issues'] if not ISSUE_NO_RE.fullmatch(x)]",
+     "for x in m['source_issues'] if False]"),
+    ('source-check', 'tickets.py',
+     "ISSUE_NO_RE = re.compile(r'[1-9][0-9]*')",
+     "ISSUE_NO_RE = re.compile(r'[0-9]+')"),
+    ('source-files', 'tickets.py',
+     "    if not labels_allowed(root):\n        return ''\n",
+     ''),
+    ('source-files', 'tickets.py',
+     "== 'github' or _config_last(root, ISSUE_LABELS_RE) == 'on'",
+     "== 'github'"),
+    ('source-files', 'tickets.py',
+     "_config_last(root, ISSUE_LABELS_RE) == 'on'",
+     '_config_last(root, ISSUE_LABELS_RE)'),
+    ('source-files', 'tickets.py',
+     "if args[0] in (s, m.get('id'))), {})",
+     "if args[0] == m.get('id')), {})"),
+    ('mark', 'tickets.py',
+     "return config_ticket_store(root) == 'github' or _config_last(root, ISSUE_LABELS_RE)",
+     'return _config_last(root, ISSUE_LABELS_RE)'),
+    ('source-claim', 'tickets.py',
+     "return 0, out + label_sources(root, m, cmd), ''",
+     "return 0, out, ''"),
+    ('source-claim', 'tickets.py',
+     " + label_sources(root, meta, 'close')\n",
+     '\n'),
+    ('source-claim', 'tickets.py',
+     "if args[0] in (s, m.get('id'))), {})",
+     "if args[0] in (s, m.get('id'))))"),
+    ('source-claim', 'tickets.py',
+     "why = unmarkable(it) or ('is closed' if on and closed else None)",
+     "why = 'is closed' if on and closed else None"),
+    ('source-claim', 'tickets.py',
+     "('is closed' if on and closed else None)",
+     'None'),
+    ('source-claim', 'tickets.py',
+     "('is closed' if on and closed else None)",
+     "('is closed' if closed else None)"),
+    ('source-claim', 'tickets.py',
+     '            if not closed:\n',
+     '            if True:\n'),
+    ('source-claim', 'tickets.py',
+     "if cmd == 'close' and still:",
+     'if still:'),
+    ('source-claim', 'tickets.py',
+     "if cmd == 'close' and still:",
+     'if False:'),
+    ('source-warn', 'tickets.py',
+     '        except Fail as e:\n            warns',
+     '        except ZeroDivisionError as e:\n            warns'),
+    ('source-warn', 'tickets.py',
+     '        except Fail as e:\n            warns',
+     '        except ti.GhError as e:\n            warns'),
+    ('source-warn', 'tickets.py',
+     '{" ".join(str(e).split())}; {ti.',
+     '{e}; {ti.'),
+    ('source-warn', 'tickets.py',
+     'for x in v if ISSUE_NO_RE.fullmatch(x)]',
+     'for x in v]'),
+    ('source-warn', 'tickets.py',
+     ' if isinstance(v, list) else []\n',
+     '\n'),
+    ('source-warn', 'ticket_issues.py',
+     '        except GhErr' + 'or:\n            pass\n',
+     '        except ZeroDivisionError:\n            pass\n'),
+    ('label-look', 'ticket_issues.py',
+     '        if CLAIMED_LABEL not ' + 'in labels:\n            return\n',
+     ''),
+    ('label-look', 'ticket_issues.py',
+     'dict(CLAIMED_LOOK, ' + 'name=CLAIMED_LABEL)',
+     'dict(name=CLAIMED_LABEL)'),
+    ('label-look', 'ticket_issues.py',
+     '        self.look_cla' + 'imed([CLAIMED_LABEL])\n',
+     '        pass\n'),
+    ('label-look', 'ticket_issues.py',
+     '        self.look' + '_claimed(labels)\n',
+     ''),
+    ('label-look', 'ticket_issues.py',
+     '        self.look_claimed(f' + "ields.get('labels') or [])\n",
+     ''),
+    ('mark', 'tickets.py',
+     '    if not labels_allowed(root):\n        raise',
+     '    if False:\n        raise'),
+    ('mark', 'tickets.py',
+     '    if not ISSUE_NO_RE.fullmatch(ref):',
+     "    if not ref.isdigit() and '/' not in ref:"),
+    ('mark', 'tickets.py',
+     "    if issue.get('pull_request'):\n",
+     '    if False:\n'),
+    ('mark', 'tickets.py',
+     ' if tid else None\n\n\ndef set_mark',
+     ' if False else None\n\n\ndef set_mark'),
+    ('mark', 'tickets.py',
+     ' and {ti.TICKET_LABEL, tid} & set(ti.label_names(issue)) else None',
+     ' else None'),
+    ('mark', 'tickets.py',
+     '{ti.TICKET_LABEL, tid} &',
+     '{tid} &'),
+    ('mark', 'tickets.py',
+     '{ti.TICKET_LABEL, tid} &',
+     '{ti.TICKET_LABEL} &'),
+    ('mark', 'tickets.py',
+     'if ID_RE.fullmatch(tid) and {ti.',
+     'if {ti.'),
+    ('mark', 'tickets.py',
+     "    why = unmarkable(it) or ('is closed' if it.get('state') != 'open' else None)",
+     '    why = unmarkable(it)'),
+    ('mark', 'tickets.py',
+     "    why = unmarkable(it) or ('is closed' if it.get('state') != 'open' else None)",
+     "    why = 'is closed' if it.get('state') != 'open' else None"),
+    ('mark', 'tickets.py',
+     '    if (ti.CLAIMED_LABEL in ti.label_names(issue)) is on:\n        return False\n',
+     ''),
+    ('mark', 'tickets.py',
+     "p.add_argument('state', choices=('claimed', 'free'))",
+     "p.add_argument('state')"),
+    ('issues-claimed', 'tickets.py',
+     'ms = [issue_meta(it)] if ticket_of(it) else named[n]',
+     'ms = named[n]'),
+    ('issues-claimed', 'tickets.py',
+     'ms = [issue_meta(it)] if ticket_of(it) else named[n]',
+     'ms = [issue_meta(it)] if ticket_of(it) else []'),
+    ('issues-claimed', 'tickets.py',
+     "if any(m.get('status') == 'claimed' and m.get('claimed_by') for m in ms):",
+     'if False:'),
+    ('issues-claimed', 'tickets.py',
+     "m.get('status') == 'claimed' and m.get('claimed_by') for m in ms",
+     "m.get('claimed_by') for m in ms"),
+    ('issues-claimed', 'tickets.py',
+     "m.get('status') == 'claimed' and m.get('claimed_by') for m in ms",
+     "m.get('status') == 'claimed' for m in ms"),
+    ('issues-claimed', 'tickets.py',
+     "in sorted(st.labelled(ti.CLAIMED_LABEL), key=lambda i: i['number'])",
+     'in st.labelled(ti.CLAIMED_LABEL)'),
+    ('issues-claimed', 'tickets.py',
+     'st.labelled(ti.CLAIMED_LABEL), key',
+     "st.labelled(ti.CLAIMED_LABEL, 'all'), key"),
+    ('issues-claimed', 'tickets.py',
+     "return '\\n'.join(rows) or 'none'\n\n\ndef cmd_list",
+     "return '\\n'.join(rows)\n\n\ndef cmd_list"),
+    ('issues-claimed', 'tickets.py',
+     "p.add_argument('--claimed', action='store_true', required=True,",
+     "p.add_argument('--claimed', action='store_true',"),
+    ('issues-claimed', 'ticket_issues.py',
+     "if e.get('event')" + " == 'labeled' and",
+     "if e.get('label') and"),
+    ('issues-claimed', 'ticket_issues.py',
+     "e.get('event') == 'labeled' and e" + "['label']['name'] == CLAIMED_LABEL",
+     "e.get('event') == 'labeled'"),
+    ('issues-claimed', 'ticket_issues.py',
+     '            if len(data) < PA' + 'GE:\n                return at\n',
+     '            return at\n'),
+    ('source-warn', 'tickets.py',
+     '{", ".join(done)}\'] if done else []',
+     '{", ".join(done)}\'] if True else []'),
+    ('source-claim', 'tickets.py',
+     "if args[0] in (s, m.get('id'))), {})",
+     'if args[0] == s), {})'),
+    ('issues-claimed', 'tickets.py',
+     "for m in ms) or 'no ticket'",
+     'for m in ms)'),
+    ('issues-claimed', 'tickets.py',
+     "{who} {' '.join(str(it.get('title') or '').split())[:120]}",
+     "{who} {' '.join(str(it.get('title') or '').split())}"),
+    ('issues-claimed', 'tickets.py',
+     "{who} {' '.join(str(it.get('title') or '').split())[:120]}",
+     "{who} {str(it.get('title') or '')[:120]}"),
+]
 
 
-def run_cases(here, emit):
-    """Run every case against the tickets.py and proposals.py in here; return the failure lines."""
+def run_cases(here, emit, only=None):
+    """Run every case (or those in only) against the tickets.py and proposals.py in here; return the failure lines."""
     fails = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -613,6 +877,8 @@ def run_cases(here, emit):
                 raise AssertionError(detail)
 
         def case(name, fn):
+            if only and name not in only:
+                return
             try:
                 fn()
             except AssertionError as e:
@@ -1595,6 +1861,275 @@ def run_cases(here, emit):
             rc, out, err = tp(P, *take)
             need(rc == 0 and 'claimed_by: cee ' in prows()[0]['body'], (rc, out, err))
         case('claim-post', c_claim_post)
+
+        # T-1322: the label status:claimed on plain issues. Each case has its own fake remote.
+        def plain(ddir, *rows):
+            """Add issues to the fake remote: (number, title, labels, extra fields)."""
+            f = ddir / 'issues.json'
+            have = json.loads(f.read_text()) if f.exists() else []
+            have += [dict({'number': n, 'title': title, 'body': f'Body {n}', 'state': 'open', 'state_reason': None,
+                           'labels': [{'name': x} for x in labels]}, **extra) for n, title, labels, extra in rows]
+            f.write_text(json.dumps(have))
+
+        def by_number(rows):
+            return {i['number']: i for i in rows()}
+
+        def marked(rows):
+            return [n for n, i in sorted(by_number(rows).items()) if 'status:claimed' in label_names(i)]
+
+        def gh_log(ddir):
+            f = ddir / 'calls.log'
+            return f.read_text() if f.exists() else ''
+
+        def sources(h, value):
+            t = drop_keys(h.read_text(), ('source_issues',))
+            h.write_text(add_after(t, 'created', f'source_issues: {value}') if value else t)
+
+        def ok(res, *texts):
+            rc, out, err = res
+            need(rc == 0 and all(x in out for x in texts), (texts, res))
+            return out
+
+        def file_side(name, *lines):
+            """A file-store root with one ready ticket T-0001 and lines in its config: (root, run, rows, gh dir, handoff)."""
+            (R, _), run, _, rows, ddir = side(name, numbered=True)
+            (R / 'config').write_text('ticket_root: tickets\nticket_folders: numbered\nticket_repo: o/r\n'
+                                      + ''.join(x + '\n' for x in lines))
+            ok(run(R, 'new', 'feature', 'one', 'One ticket'))
+            ready(R, '0001-one')
+            return R, run, rows, ddir, handoff(R, '0001-one')
+
+        def c_source_check():
+            R, run, rows, ddir, h = file_side('sa')
+            for value, why in (('612', "source_issues '612' is not a list"), ('[612, abc]', "entry 'abc' is not an issue"),
+                               ('[#612]', "entry '#612' is not"), ('[0]', "entry '0' is not"),
+                               ('[612 613]', "entry '612 613' is not")):
+                sources(h, value)
+                rc, out, err = run(R, 'check')
+                need(rc == 1 and err.startswith('0001-one: source_issues') and why in err, (value, rc, out, err))
+            for value in ('[]', '[612, 613]  # plain issues', None):
+                sources(h, value)
+                ok(run(R, 'roadmap'))
+                ok(run(R, 'check'))
+        case('source-check', c_source_check)
+
+        def c_source_claim():
+            (R, Q), run, _, rows, ddir = side('sb', numbered=True)
+            for name in ('one', 'two'):
+                ok(run(R, 'new', 'feature', name, name.title() + ' ticket'))
+            plain(ddir, (3, 'Plain three', ['bug'], {}), (4, 'Plain four', [], {}), (5, 'Plain five', [], {'state': 'closed'}),
+                  (6, 'A pull request', [], {'pull_request': {'url': 'x'}}), (7, 'Not named', [], {}))
+            ready(R, '0001-one')
+            sources(handoff(R, '0001-one'), '[3, 4, 5, 6, 2]')
+            ok(run(R, 'push', 'T-0001'))
+            before = by_number(rows)
+            out = ok(run(R, 'claim', 'T-0001', '--by', 'bee'), 'source issues marked status:claimed: #3, #4\n',
+                     'warning: source issue #5 is closed', 'warning: source issue #6 is a pull request',
+                     'warning: source issue #2 is itself ticket T-0002: use tickets.py claim T-0002')
+            need(marked(rows) == [1, 3, 4] and 'still open' not in out, (marked(rows), out))
+            after = by_number(rows)
+            need(label_names(after[3]) == ['bug', 'status:claimed'] and all(
+                after[n][k] == before[n][k] for n in (3, 4) for k in ('title', 'body', 'state')), after)
+            need(all(after[n] == before[n] for n in (2, 5, 6, 7)), 'an issue that is not a plain open one changed')
+            out = ok(run(R, 'release', 'T-0001'), 'source issues freed of status:claimed: #3, #4, #5')
+            need(marked(rows) == [] and 'still open' not in out, (marked(rows), out))
+            need({n: i for n, i in by_number(rows).items() if n != 1} == {n: i for n, i in before.items() if n != 1},
+                 'a released issue is not as it was')
+            ok(run(Q, 'claim', 'T-0001', '--by', 'cee'))  # a second checkout, which had no folder
+            need(marked(rows) == [1, 3, 4], marked(rows))
+            now = rows()
+            next(i for i in now if i['number'] == 4)['state'] = 'closed'  # a merged PR closed it
+            (ddir / 'issues.json').write_text(json.dumps(now))
+            out = ok(run(Q, 'close', '0001-one', '--reason', 'selftest work finished here'))
+            need(out.splitlines()[-4:-2] == ['source issues freed of status:claimed: #3, #4, #5',
+                                             'source issues still open: #3'], out)
+            need(marked(rows) == [] and by_number(rows)[3]['state'] == 'open', rows())
+            # a leftover remote ref released in a checkout that has no folder of the ticket
+            (ddir / 'arm.json').write_text(json.dumps({'on': 'claims-post', 'do': 'lost'}))
+            need(run(Q, 'claim', 'T-0002', '--by', 'cee')[0] == 1, 'the lost claim passed')
+            ok(run(Q, 'release', 'T-0002'), 'deleted the leftover remote')
+        case('source-claim', c_source_claim)
+
+        def c_source_files():
+            for name, lines in (('sc', ()), ('sd', ('issue_labels: off',))):  # not allowed: gh is never called
+                R, run, rows, ddir, h = file_side(name, *lines)
+                sources(h, '[3]')
+                ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+                ok(run(R, 'release', 'T-0001'))
+                ok(run(R, 'close', '0001-one', '--reason', 'selftest work finished here'))
+                need(gh_log(ddir) == '', (name, gh_log(ddir)))
+            R, run, rows, ddir, h = file_side('se', 'issue_labels: on  # plain issues')
+            plain(ddir, (3, 'Plain three', ['bug'], {}))
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            ok(run(R, 'release', 'T-0001'))
+            need(gh_log(ddir) == '', ('no source_issues', gh_log(ddir)))
+            sources(h, '[3]')
+            ok(run(R, 'claim', '0001-one', '--by', 'bee'), 'marked status:claimed: #3')  # by folder name
+            need(marked(rows) == [3], rows())
+            ok(run(R, 'release', 'T-0001'), 'freed of status:claimed: #3')
+            need(marked(rows) == [], rows())
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            ok(run(R, 'close', '0001-one', '--reason', 'selftest work finished here'), 'source issues still open: #3')
+            need(marked(rows) == [] and label_names(rows()[0]) == ['bug'] and rows()[0]['state'] == 'open', rows())
+        case('source-files', c_source_files)
+
+        def c_source_warn():
+            def warned(res, n, state):
+                rc, out, err = res
+                got = [ln for ln in out.splitlines() if 'warning:' in ln]
+                need(rc == 0 and len(got) == 1 and got[0].startswith(f'warning: source issue #{n}: ')
+                     and got[0].endswith(f'run later: tickets.py mark {n} {state}'), res)
+                return got[0]
+            (R, _), run, _, rows, ddir = side('sf', numbered=True)
+            ok(run(R, 'new', 'feature', 'one', 'One ticket'))
+            plain(ddir, (2, 'Plain two', [], {}), (3, 'Plain three', [], {}), (4, 'Plain four', [], {}))
+            ready(R, '0001-one')
+            h = handoff(R, '0001-one')
+            sources(h, '[3]')
+            ok(run(R, 'push', 'T-0001'))
+            (ddir / 'fail-labels').touch()
+            line = warned(run(R, 'claim', 'T-0001', '--by', 'bee'), 3, 'claimed')
+            need('label refused second line' in line and marked(rows) == [1], (line, rows()))
+            (ddir / 'fail-labels').unlink()
+            ok(run(R, 'mark', '3', 'claimed'))  # the printed command
+            (ddir / 'fail-labels').touch()
+            warned(run(R, 'release', 'T-0001'), 3, 'free')
+            need('status: ready' in h.read_text() and marked(rows) == [3], rows())
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            res = run(R, 'close', '0001-one', '--reason', 'selftest work finished here')
+            warned(res, 3, 'free')
+            need('source issues still open: #3' in res[1] and 'freed' not in res[1] and marked(rows) == [3]
+                 and by_number(rows)[1]['state'] == 'closed', (res, rows()))
+            # the file store: no network, a cloud thread, a repository name gh cannot use
+            for name, mark, extra in (('sg', 'fail', ()), ('sh', 'cloud', ()), ('si', None, ('ticket_repo: bad',))):
+                R, run, rows, ddir, h = file_side(name, 'issue_labels: on', *extra)
+                plain(ddir, (3, 'Plain three', [], {}))
+                sources(h, '[3]')
+                if mark:
+                    (ddir / mark).touch()
+                warned(run(R, 'claim', 'T-0001', '--by', 'bee'), 3, 'claimed')
+                need('status: claimed' in h.read_text() and marked(rows) == [], (name, rows()))
+            # a bad local line, which the issue does not have, never stops the close
+            for name, value, left in (('sj', '[abc, 3]', []), ('sk', '34', [3])):
+                (R, _), run, _, rows, ddir = side(name, numbered=True)
+                ok(run(R, 'new', 'feature', 'one', 'One ticket'))
+                plain(ddir, (3, 'Plain three', [], {}))
+                ready(R, '0001-one')
+                sources(handoff(R, '0001-one'), '[3]')
+                ok(run(R, 'push', 'T-0001'))
+                ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+                sources(handoff(R, '0001-one'), value)
+                ok(run(R, 'close', '0001-one', '--reason', 'selftest work finished here'))
+                need(marked(rows) == left, (name, rows()))
+        case('source-warn', c_source_warn)
+
+        def c_label_look():
+            look = {'name': 'status:claimed', 'color': 'fbca04', 'description': 'Being worked on now'}
+
+            def label(ddir):
+                return json.loads((ddir / 'labels.json').read_text()).get('status:claimed')
+            for name, own in (('la1', None), ('la2', dict(look, color='123456', description='Ours'))):
+                (R, _), run, _, rows, ddir = side(name, numbered=True)
+                if own:
+                    (ddir / 'labels.json').write_text(json.dumps({'status:claimed': own}))
+                ok(run(R, 'new', 'feature', 'one', 'One ticket'))
+                need(label(ddir) == own, 'new made the label')
+                ready(R, '0001-one')
+                ok(run(R, 'push', 'T-0001'))
+                ok(run(R, 'claim', 'T-0001', '--by', 'bee'))  # the ticket's own issue
+                need(label(ddir) == (own or look), (name, label(ddir)))
+            R, run, rows, ddir, h = file_side('la3', 'issue_labels: on')
+            plain(ddir, (3, 'Plain three', [], {}))
+            ok(run(R, 'mark', '3', 'claimed'))
+            need(label(ddir) == look, label(ddir))
+            R, run, rows, ddir, h = file_side('la4')
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            ok(run(R, 'migrate-issues', '--apply'))  # creates an issue that is claimed already
+            need(marked(rows) == [1] and label(ddir) == look, (rows(), label(ddir)))
+        case('label-look', c_label_look)
+
+        def c_mark():
+            for name, lines in (('ma', ()), ('mb', ('issue_labels: off',))):
+                R, run, rows, ddir, h = file_side(name, *lines)
+                rc, out, err = run(R, 'mark', '3', 'claimed')
+                need(rc == 1 and '`issue_labels: on`' in err and gh_log(ddir) == '', (name, rc, out, err))
+            R, run, rows, ddir, h = file_side('mc', 'issue_labels: on')
+            plain(ddir, (3, 'Plain three', ['bug'], {}), (4, 'Closed', ['status:claimed'], {'state': 'closed'}),
+                  (5, 'A pull request', [], {'pull_request': {'url': 'x'}}), (6, 'T-0006: By label', ['ticket'], {}),
+                  (7, 'T-0007: By id label', ['T-0007'], {}), (8, 'T-0008: Only a title', [], {}),
+                  (9, 'A support ticket', ['ticket'], {}))
+            start = by_number(rows)
+            for bad in ('abc', '0', '3/labels'):
+                rc, out, err = run(R, 'mark', bad, 'claimed')
+                need(rc == 1 and 'is not an issue number' in err and gh_log(ddir) == '', (bad, rc, out, err))
+            for n, why in ((4, 'is closed'), (5, 'is a pull request'), (6, 'tickets.py claim T-0006'),
+                           (7, 'tickets.py claim T-0007')):
+                for state in ('claimed', 'free'):
+                    rc, out, err = run(R, 'mark', str(n), state)
+                    need(rc == 1 and why in err, (n, state, rc, out, err))
+            need(by_number(rows) == start, 'a refused mark changed an issue')
+            need(run(R, 'mark', '3', 'done')[0] == 2, 'an unknown state passed')
+            for n in (3, 8, 9):
+                ok(run(R, 'mark', str(n), 'claimed'), f'issue #{n}: status:claimed set')
+            need(marked(rows) == [3, 4, 8, 9] and label_names(by_number(rows)[3]) == ['bug', 'status:claimed'], rows())
+            seen = len(write_calls(ddir))
+            ok(run(R, 'mark', '3', 'claimed'), 'issue #3 is already marked')
+            need(len(write_calls(ddir)) == seen, 'marking a marked issue wrote')
+            ok(run(R, 'mark', '3', 'free'), 'issue #3: status:claimed removed')
+            need(by_number(rows)[3] == start[3], rows())
+            ok(run(R, 'mark', '3', 'free'), 'issue #3 is not marked')
+            (G, _), run, _, rows, ddir = side('md', numbered=True)  # the github store needs no line
+            plain(ddir, (3, 'Plain three', [], {}))
+            (G / 'tickets').mkdir()
+            ok(run(G, 'mark', '3', 'claimed'), 'status:claimed set')
+        case('mark', c_mark)
+
+        def c_issues_claimed():
+            (R, _), run, _, rows, ddir = side('ia', numbered=True)
+            for name in ('one', 'two', 'three', 'four'):
+                ok(run(R, 'new', 'feature', name, name.title() + ' ticket'))
+            ok(run(R, 'issues', '--claimed'))
+            c = ['status:claimed']
+            plain(ddir, (16, 'Closed', c, {'state': 'closed'}), (15, 'A pull request', c, {'pull_request': {'url': 'x'}}),
+                  (14, 'Forgotten  ' + 'x' * 130, c, {}), (13, 'Of three', c, {}), (12, 'Of two', c, {}),
+                  (11, 'Of one', [], {}), (10, 'Not marked', [], {}))
+            for i, (name, src) in enumerate((('one', '[11]'), ('two', '[12]'), ('three', '[13]'), ('four', None)), 1):
+                ready(R, f'000{i}-{name}')
+                sources(handoff(R, f'000{i}-{name}'), src)
+            h = handoff(R, '0003-three')  # an old claimed_by line on a ready ticket is no claim
+            h.write_text(add_after(h.read_text(), 'created', 'claimed_by: old 2026-12-01'))
+            for i in range(1, 5):
+                ok(run(R, 'push', f'T-000{i}'))
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            now = rows()  # by hand on GitHub: the label on a ticket nobody claimed
+            now[3]['labels'] = [{'name': 'status:claimed' if x['name'] == 'status:ready' else x['name']}
+                                for x in now[3]['labels']]
+            (ddir / 'issues.json').write_text(json.dumps(now))
+
+            def ev(kind, name, day):
+                return {'event': kind, 'label': {'name': name}, 'created_at': f'2026-11-{day:02d}T00:00:00Z'}
+            events = json.loads((ddir / 'events.json').read_text())
+            events['12'] = [ev('labeled', 'status:claimed', 1), ev('unlabeled', 'status:claimed', 2)] + [
+                {'event': 'mentioned', 'created_at': '2026-11-03T00:00:00Z'}] * 99 + [
+                ev('labeled', 'status:claimed', 4), ev('labeled', 'bug', 5), ev('unlabeled', 'status:claimed', 6)]
+            events['13'] = [ev('labeled', 'status:claimed', 7)]
+            events['4'] = [ev('labeled', 'status:claimed', 8)]
+            (ddir / 'events.json').write_text(json.dumps(events))
+            state = rows(), len(write_calls(ddir))
+            out = ok(run(R, 'issues', '--claimed'))
+            need(out.splitlines() == ['#4 2026-11-08T00:00:00Z T-0004 claimed T-0004: Four ticket',
+                                      '#12 2026-11-04T00:00:00Z T-0002 ready Of two',
+                                      '#13 2026-11-07T00:00:00Z T-0003 ready Of three',
+                                      '#14 unknown no ticket ' + ('Forgotten ' + 'x' * 130)[:120]], out)
+            need((rows(), len(write_calls(ddir))) == state, 'issues --claimed wrote')
+            need(run(R, 'issues')[0] == 2, 'issues without --claimed passed')
+            R, run, rows, ddir, h = file_side('ib', 'issue_labels: on')
+            plain(ddir, (3, 'Plain three', [], {}))
+            need(ok(run(R, 'issues', '--claimed')).strip() == 'none', 'not none')
+            sources(h, '[3]')
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            need(ok(run(R, 'issues', '--claimed')).strip() == 'none', 'a claimed ticket names #3')
+        case('issues-claimed', c_issues_claimed)
     return fails
 
 
@@ -1626,7 +2161,8 @@ def run_mutant(here, mutant):
         if why:
             return f'mutant {label}: {why}', None
         r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
-                            'selftest', '--no-mutants'], capture_output=True, text=True)
+                            'selftest', '--no-mutants'] + (['--case', f'new,{label}'] if mutant in LABEL_MUTANTS else []),
+                           capture_output=True, text=True)
     red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
     if r.returncode == 0 or not red:
         return f'mutant {label}: the mutated copy passed every case', None
@@ -1638,13 +2174,15 @@ def run_mutant(here, mutant):
 
 def selftest(argv):
     here = Path(__file__).resolve().parent
-    fails = run_cases(here, print)
+    only = argv[argv.index('--case') + 1].split(',') if '--case' in argv else None
+    fails = run_cases(here, print, only)
     if '--no-mutants' not in argv:
         # Each mutant has its own copy and fake remote, so they share no state: run them in a bounded pool and
         # report in list order.
-        workers = max(1, min(8, os.cpu_count() or 1, len(MUTANTS)))
+        rows = [m for m in MUTANTS + LABEL_MUTANTS if not only or m[0] in only]
+        workers = max(1, min(8, os.cpu_count() or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for why, line in pool.map(lambda m: run_mutant(here, m), MUTANTS):
+            for why, line in pool.map(lambda m: run_mutant(here, m), rows):
                 if why:
                     fails.append(why)
                 else:
@@ -1658,7 +2196,7 @@ def selftest(argv):
 def main(argv):
     if argv[:1] == ['selftest']:
         return selftest(argv[1:])
-    print('usage: ticket_issues.py selftest [--no-mutants]', file=sys.stderr)
+    print('usage: ticket_issues.py selftest [--no-mutants] [--case NAME[,NAME...]]', file=sys.stderr)
     return 2
 
 

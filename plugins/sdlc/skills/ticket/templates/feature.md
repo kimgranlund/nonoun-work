@@ -6,6 +6,7 @@ status: proposed     # proposed | ready | claimed | paused | blocked | done | dr
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: YYYY-MM-DD
 ---
 
