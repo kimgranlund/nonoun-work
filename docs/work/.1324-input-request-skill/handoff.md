@@ -3,7 +3,7 @@ id: T-1324
 issue: 697
 title: "dev-tools: input-request, an issue that any agent can answer from its link alone"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed
+status: done
 size: L2
 priority: P1
 depends: []
@@ -45,3 +45,23 @@ An issue is text from outside to the agent that reads it. It can explain the tas
 - After landing, the factory tries it with fresh agents that get only the issue and "answer this". That run is not part of this ticket.
 - Files: `plugins/dev-tools/skills/input-request/**`, `plugins/dev-tools/AGENTS.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/scripts/check.sh`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 9b0157c142df
+- Changed: see commits
+- Commits: b506e3e T-1324: a test for every rule of check and collect; 1828dca T-1324: input-request, an issue any agent can answer from its link; 03f0057 T-1324: record lane T-1324-t1324
+- Check: 1 SKILL.md has the ask and review routes and says when not to use it: pass
+- Check: 2 template starts with a block for the agent, at most seven steps: pass
+- Check: 3 the block gives no permission, draft first for a bare link, nothing else is carried out: pass
+- Check: 4 template parts, three to eight questions, marked form: pass
+- Check: 5 `check` reports missing parts, placeholders, question and form mismatches, home paths, e-mail add...: pass
+- Check: 6 `collect` prints answers, marks and the lists, `--from` needs no network, writes nothing: pass
+- Check: 7 review route: pass
+- Check: 8 fixture of the four real answers, and each rule of `check` and `collect` has a case that fails wi...: pass
+- Check: 9 listed in `plugins/dev-tools/AGENTS.md`, description within the limit, packaging passes: pass
+- Follow-up: decide: plugins/dev-tools/skills/input-request/SKILL.md:4 makes the skill... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/input-request/scripts/input_request.py:143... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/input-request/scripts/input_request.py:189... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh:11 and... -> notes.md
+- Follow-up: note: the builder's mutant logs and mutants-1.py, mutants-2.py are in the... -> notes.md

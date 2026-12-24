@@ -2145,3 +2145,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here).
 - note: plugins/sdlc/scripts/lanes_tests/landing.py:7, opening.py:7 and ready.py:6 import case functions from other areas, so two tickets can still meet through a combined registered case.
 - note: plugins/sdlc/scripts/lanes_tests/__init__.py:13 `--list` and run order now follow file names, not the base order.
+
+## T-1324: dev-tools: input-request, an issue that any agent can answer from its link alone (2026-12-24)
+
+- decide: `plugins/dev-tools/skills/input-request/SKILL.md:4` makes the skill user-only, so no agent starts it by itself; the builder asks the maintainer to confirm.
+- note: `plugins/dev-tools/skills/input-request/scripts/input_request.py:143` now counts a dash with no space before it as a mark; no test fails when the space is required again (the removal of the dash itself does turn a test red).
+- note: `plugins/dev-tools/skills/input-request/scripts/input_request.py:189` looks for `seen` and `assumed` anywhere in a form hint, so a word such as "unseen" satisfies the `Seen:` check.
+- note: `plugins/sdlc/scripts/check.sh:11` and `docs/references/sdlc-internals.md:209` list the dev-tools jobs without the new `input_request` job.
+- note: the builder's mutant logs and `mutants-1.py`, `mutants-2.py` are in the main checkout's `.sdlc/runtime/tasks/1324-input-request-skill/`, not in the lane's Artifacts dir.
