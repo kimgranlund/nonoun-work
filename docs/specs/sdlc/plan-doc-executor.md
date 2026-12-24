@@ -1,6 +1,6 @@
 # Plan doc, plan_done.py and run-plan
 
-Status: built (design T-0410, approved 2026-10-10; build tickets A to D, T-0431 to T-0434). Version 0.2. The first customer plan doc is `docs/work/plan-reliability-docs/plan-doc.md`; its live run is the maintainer's call (section 8). Evidence labels: [V] read in the file or command named, [I] inferred, [D] a decision this design makes for approval.
+Status: built (design T-0410, approved 2026-10-10; build tickets A to D, T-0431 to T-0434). Version 0.2. The first customer plan doc was `docs/work/plan-reliability-docs/plan-doc.md` (its steps are built; removed 2026-12-24, in git at `5cb6c1f1a`); its live run is the maintainer's call (section 8). Evidence labels: [V] read in the file or command named, [I] inferred, [D] a decision this design makes for approval.
 
 ## 1. Answer in one paragraph
 
