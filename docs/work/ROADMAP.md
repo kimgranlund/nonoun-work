@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🟡 claimed |
 | T-1303 | [1303-one-gate-run-per-landing](https://github.com/kimgranlund/nonoun-work/issues/676) | sdlc: a landing does not test the same code twice | chore | L2 | P2 | T-1302 | 🟡 claimed (branch lane/T-1303-t1303) |
 | T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🔵 ready |
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
@@ -22,7 +21,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1319 | [1319-session-agents-use-the-wait](https://github.com/kimgranlund/nonoun-work/issues/692) | sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1264 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1265 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -41,13 +40,12 @@ Closed: 1264 done, 31 dropped (git log or .NNNN-* folders)
   - T-1316 design: the containers table shows the preset's own page gutter (1316-page-row-shows-the-preset-gutter)
   - T-1317 sdlc: opening a lane does not walk an ignored node_modules at the top (1317-ignored-walk-skips-node-modules)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
-- claimed: 3
-  - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate), claimed by nonoun-author 2026-12-24
+- claimed: 2
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
   - T-1319 sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (1319-session-agents-use-the-wait), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1264
+- done: 1265
 - dropped: 31
 
 ## Open follow-ups
@@ -144,3 +142,4 @@ Closed: 1264 done, 31 dropped (git log or .NNNN-* folders)
 - decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files. (from T-1300: sdlc: files that change while a reader runs are named in its record (2026-12-24))
 - decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record. (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
 - decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here). (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
+- decide: plugins/sdlc/scripts/check_select.py per the solo report, a change to `dispatch.py` alone does not select `hook-selftest`, although the hook now depends on `dispatch.py ui-mode`; not checked here. (from T-1301: sdlc: ui-designer edits project files only in generate mode (2026-12-24))

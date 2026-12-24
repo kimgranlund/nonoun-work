@@ -2101,3 +2101,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record.
 - decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here).
+
+## T-1301: sdlc: ui-designer edits project files only in generate mode (2026-12-24)
+
+- note: plugins/sdlc/scripts/dispatch.py:753 a mode line with a trailing remark, such as `mode: generate, only a.css`, counts as no mode, and `prepare` gives no warning; the run is then refused at its first edit.
+- note: plugins/sdlc/hooks/block-role-write.sh:30 a `ui-designer` started by hand, with no dispatch, can no longer edit; criterion 3 asks for this.
+- note: plugins/sdlc/scripts/run.sh:490 the legacy `run.sh` path is covered by a synthetic transcript only; no real `claude -p` session was observed.
+- decide: plugins/sdlc/scripts/check_select.py per the solo report, a change to `dispatch.py` alone does not select `hook-selftest`, although the hook now depends on `dispatch.py ui-mode`; not checked here.
