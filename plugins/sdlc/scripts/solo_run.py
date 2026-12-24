@@ -205,8 +205,15 @@ def dispatch_json(task_dir, tier, brief, worktree=None, tree=None):
     d['result'] = str(records(tdir) / f'{d["name"]}.md')  # T-0682: the solo's report file, which dispatch.py record reads
     # T-0753: a sub-agent's shell has no SDLC_BASE_SHA; the base and the export sentence match dispatch.py prepare (T-0735)
     base_line = f'Base sha: {d["base_sha"]} (the commit this build started from). {dispatch.base_export(d["base_sha"])}\n' if d['base_sha'] else ''
+    import wtroot  # same scripts/ dir: the scratch root dispatch.py prepare uses
+    # T-1307: a removal through a variable stops at the host's prompt; one folder per run, so none has to clear another's
+    scratch = wtroot.scratch_dir(f'{d["name"]}-{attempt[:8]}', worktree or tree or tdir)
+    scratch_lines = (f'Scratch folder for this run: {scratch} (make it with mkdir -p when you first need it; put scratch files there).\n'
+                     'Use a new folder name there instead of deleting an old one. '
+                     'When a deletion is needed, write the full literal path in a Bash call that does nothing else. '
+                     'Never repeat a deletion that was refused.\n')
     d['prompt'] = (f'{dispatch.list_title(tdir, "solo", tier, 1)}\nHandoff: {dispatch.handoff_locator(d["handoff"])}\nArtifacts dir: '
-                   f'{dispatch.handoff_locator(d["artifacts_dir"])}\n{report_lines(d["result"], dispatch.handoff_locator(d["handoff"]), d["base_sha"], worktree or tree)}\n{base_line}{brief}')
+                   f'{dispatch.handoff_locator(d["artifacts_dir"])}\n{report_lines(d["result"], dispatch.handoff_locator(d["handoff"]), d["base_sha"], worktree or tree)}\n{base_line}{scratch_lines}{brief}')
     tree = worktree or tree  # T-0550: a --worktree lane gets the same Tree line dispatch.py prepare writes; the lane wins
     if tree:
         d['tree'] = os.path.realpath(str(tree))
@@ -1381,6 +1388,19 @@ def selftest():
                and lines[5] == dispatch.SEARCH_SCOPE  # T-0702
                and pathlib.Path(disp['result']).name == f"{disp['name']}.md" and pathlib.Path(disp['result']).parent.samefile(order.records_dir(d))
                and json.loads((order.records_dir(d) / 'runs.jsonl').read_text().splitlines()[0])['file'] == f"{disp['name']}.md")
+        # T-1307: the prompt names one scratch folder for this run and the three deletion rules
+        import wtroot  # same scripts/ dir
+        scratch_at = lambda where, dd: f"\nScratch folder for this run: {wtroot.scratch_root(where) / (dd['name'] + '-' + dd['attempt_id'][:8])} ("
+        expect('T-1307 the prompt names the run scratch folder as a full path under the scratch root, with no variable',
+               scratch_at(d.resolve(), disp) in disp['prompt'] and str(wtroot.scratch_root(d)).startswith(os.path.join(tempfile.gettempdir(), 'sdlc', ''))
+               and os.path.isabs(str(wtroot.scratch_root(d))) and '$' not in disp['prompt'].split('Scratch folder for this run: ')[-1])
+        expect('T-1307 the prompt says to make the folder when first needed and to put scratch files there',
+               '(make it with mkdir -p when you first need it; put scratch files there).\n' in disp['prompt'])
+        expect('T-1307 rule: a new folder name instead of deleting an old one',
+               'Use a new folder name there instead of deleting an old one.' in disp['prompt'])
+        expect('T-1307 rule: the full literal path in a Bash call that does nothing else',
+               'When a deletion is needed, write the full literal path in a Bash call that does nothing else.' in disp['prompt'])
+        expect('T-1307 rule: never repeat a refused deletion', 'Never repeat a deletion that was refused.' in disp['prompt'])
         # T-0753: a solo sub-agent's shell has no SDLC_BASE_SHA, so the brief names the base and the export, as dispatch.py prepare does (T-0735)
         gd = d / 'g'
         gd.mkdir()
@@ -1519,6 +1539,13 @@ def selftest():
         dc = cli('--cwd', str(other))
         expect('run --cwd: base_sha is the --cwd HEAD and the prompt names that tree as Tree (T-0546)',
                dc.get('base_sha') == other_head != sess_head and dc.get('tree') == real and f'\nTree: {real} ' in dc.get('prompt', ''))
+        expect('T-1307 run --cwd: the scratch folder is under the scratch root of the tree the solo builds in',
+               f"\nScratch folder for this run: {wtroot.scratch_root(other) / (dc.get('name', '') + '-' + dc.get('attempt_id', '')[:8])} ("
+               in dc.get('prompt', '') and wtroot.scratch_root(other) != wtroot.scratch_root(sess))
+        for label, trees in (('the lane alone', (str(other),)), ('the lane over --cwd', (str(other), str(sess)))):
+            got = dispatch_json(str(td), 'L1', 'b', *trees)[1]
+            expect(f'T-1307 {label}: the scratch folder is under the lane repository scratch root',
+                   f"\nScratch folder for this run: {wtroot.scratch_root(other) / (got['name'] + '-' + got['attempt_id'][:8])} (" in got['prompt'])
         expect('T-1271 the report check names the base and the tree the solo builds in',
                f' --base {other_head} --root {shlex.quote(real)}; ' in dc.get('prompt', ''))
         dn = cli()
