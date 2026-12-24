@@ -2086,3 +2086,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: docs/work/1302-lanes-tests-in-even-shards/skips.md:1 is untracked in the lane and not in the review commit; it records the time budget approval.
 - note: plugins/sdlc/scripts/lanes.py:9080 rule proof repeated: with the tables sliced instead of written out, `loosened.py signs` exits 1 with `fewer test cases (1965, now 1789)`; on the real commit it prints `no sign`. The report lists one rule and the diff adds no other.
+
+## T-1300: sdlc: files that change while a reader runs are named in its record (2026-12-24)
+
+- decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files.
+- note: plugins/sdlc/scripts/dispatch.py:781 an architect's `decompose/` manifest counts as a change where the records folder is not git-ignored, as the builder reports.
+- note: `check.sh --changed` was not rerun (no criterion names it), so the builder's exit 0 is unverified here.

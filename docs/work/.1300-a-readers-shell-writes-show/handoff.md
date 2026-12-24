@@ -3,7 +3,7 @@ id: T-1300
 issue: 673
 title: "sdlc: files that change while a reader runs are named in its record"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1298]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,19 @@ Another writer may work in the same tree, so a change does not prove the reader 
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/dispatch.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: e7a9b8ba6af1
+- Changed: see commits
+- Commits: 64abe6f T-1300: a file outside the records dir never counts as the role's own; ce78096 T-1300: files that change while a reader runs are named in its record; dcb031c T-1300: record lane T-1300-t1300
+- Check: 1 `prepare` for a reader role stores head and tracked and untracked content, ignored files left out: pass
+- Check: 2 `record` prints one line with the first 10 files and a count and says they changed during the run...: pass
+- Check: 3 the role's own report and scratch files never count; a peer commit is named as a moved head: pass
+- Check: 4 no change to verdict, exit code or later step; an unchanged tree prints nothing; recording again ...: pass
+- Check: 5 neither step changes the index, files or refs; added time measured and at most 2 s each: pass
+- Check: 6 selftest cases for tracked edit, new file, deleted file, moved head, own report and clean run, ea...: pass
+- Check: 7 `docs/references/sdlc-internals.md` says what is recorded and what it does not prove: pass
+- Follow-up: decide: docs/references/maintainer-guide.md:74 still says what a reader... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/dispatch.py:781 an architect's decompose/... -> notes.md
+- Follow-up: note: check.sh --changed was not rerun no criterion names it, so the... -> notes.md

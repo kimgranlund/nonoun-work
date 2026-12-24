@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1300 | [1300-a-readers-shell-writes-show](https://github.com/kimgranlund/nonoun-work/issues/673) | sdlc: files that change while a reader runs are named in its record | feature | L2 | P2 | T-1298 | 🟡 claimed |
 | T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🔵 ready |
 | T-1303 | [1303-one-gate-run-per-landing](https://github.com/kimgranlund/nonoun-work/issues/676) | sdlc: a landing does not test the same code twice | chore | L2 | P2 | T-1302 | 🟡 claimed (branch lane/T-1303-t1303) |
 | T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🔵 ready |
@@ -13,7 +12,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 | T-1307 | [1307-builders-delete-by-full-path](https://github.com/kimgranlund/nonoun-work/issues/680) | sdlc: builders do not stop at a prompt for deleting scratch files | bug | L1 | P1 | T-1300 | 🔵 ready |
 
-Closed: 1261 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1262 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -24,12 +23,11 @@ Closed: 1261 done, 31 dropped (git log or .NNNN-* folders)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1307 sdlc: builders do not stop at a prompt for deleting scratch files (1307-builders-delete-by-full-path)
-- claimed: 2
-  - T-1300 sdlc: files that change while a reader runs are named in its record (1300-a-readers-shell-writes-show), claimed by nonoun-author 2026-12-23
+- claimed: 1
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
 - paused: 0
 - blocked: 0
-- done: 1261
+- done: 1262
 - dropped: 31
 
 ## Open follow-ups
@@ -123,3 +121,4 @@ Closed: 1261 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/check.sh:172 `--changed` does not select the packaging job for a changed agent file or for the two new files, so only `--fast` and the full run catch an unlisted agent (carried from verifier-L2.md, check.sh unchanged). (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
 - decide: plugins/design/agents/design-reviewer.md:1 has no `model:` line, so it takes the caller's model; the designers say `model: opus`. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
 - decide: plugins/design/agents/design-reviewer.md:13 a live run of `design-reviewer` is UNVERIFIED, including that `${CLAUDE_PLUGIN_ROOT}` resolves in its body. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
+- decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files. (from T-1300: sdlc: files that change while a reader runs are named in its record (2026-12-24))
