@@ -60,6 +60,7 @@ Use the root validation matrix. Useful focused checks, run from the repository r
 - Sub-agent dispatch (`prepare`, the pre-launch half of `run.sh`, and `record`, the validate-and-record half): `python3 plugins/sdlc/scripts/dispatch.py selftest`; a gate or `runs.jsonl` change in `run.sh` needs the same change in `dispatch.py`, which the parity cases compare.
 - Codex adapter: `python3 plugins/sdlc/scripts/codex-selftest.py`.
 - Tickets, board, steps, ordering, fanout: the affected `plugins/sdlc/scripts/<name>.py selftest`.
+- `lanes.py` working code: the `plugins/sdlc/scripts/lane_*.py` module of its area, with its part of the usage text; `lanes.py` holds only the arguments (T-1305, [the modules](../../docs/references/sdlc-internals.md#scriptslanespy)).
 - `lanes.py` cases and planted faults: `plugins/sdlc/scripts/lanes_tests/`, one file per area; add a case to the `register_selftest` of its area, with its fault rows in the same file, and run it with `lanes.py selftest --shard i/n` (T-1304).
 - Evals and the model-table lock: `python3 plugins/sdlc/scripts/evals.py check` (and `selftest`).
 - Proposals mined from runs: `python3 plugins/sdlc/scripts/proposals.py selftest`; read [the proposals entry file](../../docs/work/proposals/CONTEXT.md) before scan, accept, reject, or promote.

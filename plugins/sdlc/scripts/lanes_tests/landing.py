@@ -1270,24 +1270,30 @@ def case_finish_moved(script, base):
     return fails
 
 
+def issue_env(t, title, local, slug):
+    """(environment, state folder) of a fake GitHub that holds ticket T-0001, whose handoff text is local, as an open ticket issue."""
+    import ticket_issues as ti  # same scripts/ dir; local as the issue store is
+    bindir, gdir = t.dir / 'gh-bin', t.dir / 'gh-state'
+    bindir.mkdir()
+    gdir.mkdir()
+    (bindir / 'gh').write_text(ti.FAKE_GH)
+    (bindir / 'gh').chmod(0o755)
+    (gdir / 'issues.json').write_text(json.dumps([{
+        'number': 1, 'title': ti.title_for('T-0001', title), 'body': ti.body_from_local(local, slug),
+        'state': 'open', 'state_reason': None, 'html_url': 'https://github.com/o/r/issues/1',
+        'labels': [{'name': n} for n in ti.labels_for(tickets.parse(local), 'T-0001')]}]))
+    return dict(FIN_ENV, PATH=f'{bindir}{os.pathsep}{os.environ.get("PATH", "")}', FAKE_GH_DIR=str(gdir)), gdir
+
+
 def case_issue_store_claim_finish(script, base):
     """T-0997: with ticket_store: github, open --claim claims a ticket that exists only as a ticket issue on the fake
     remote (the remote claim ref, status:claimed, the ticket folder committed in main), and finish closes it (the issue
     closed with its ## Outcome, the remote claim ref gone, and close's warning about its lost DELETE printed, T-1230)."""
     import ticket_issues as ti  # same scripts/ dir; local as the issue store is
     t = Fixture(base, script, 'issueclaim')
-    bindir, gdir = t.dir / 'gh-bin', t.dir / 'gh-state'
-    bindir.mkdir()
-    gdir.mkdir()
-    (bindir / 'gh').write_text(ti.FAKE_GH)
-    (bindir / 'gh').chmod(0o755)
-    env = dict(FIN_ENV, PATH=f'{bindir}{os.pathsep}{os.environ.get("PATH", "")}', FAKE_GH_DIR=str(gdir))
     local = ('---\nid: T-0001\ntitle: "Issue me"\ntype: feature\nstatus: ready\nsize: L2\npriority: P2\ndepends: []\n'
              'created: 2026-10-15\n---\n\n## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n')
-    (gdir / 'issues.json').write_text(json.dumps([{
-        'number': 1, 'title': ti.title_for('T-0001', 'Issue me'), 'body': ti.body_from_local(local, 'one'),
-        'state': 'open', 'state_reason': None, 'html_url': 'https://github.com/o/r/issues/1',
-        'labels': [{'name': n} for n in ti.labels_for(tickets.parse(local), 'T-0001')]}]))
+    env, gdir = issue_env(t, 'Issue me', local, 'one')
     t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
                              '.sdlc/config': 'ticket_folders: numbered\nticket_store: github\nticket_repo: o/r\n'})
 
@@ -1326,6 +1332,24 @@ def case_issue_store_claim_finish(script, base):
         fails.append(f'issue store: finish left the issue {it.get("state")} with body {it.get("body")!r}')
     if 'refs/sdlc/claims/T-0001' in refs:
         fails.append(f'issue store: finish kept the remote claim ref: {refs}')
+    return fails
+
+
+def case_finish_replaced(script, base):
+    """T-1305: the lane replaces every script in the main checkout finish runs from by one that stops when it is loaded: finish loads none and ends with the
+    version it started with. With ticket_store: github, since the close step then loads the most."""
+    beside(script)
+    rel = 'plugins/sdlc/scripts'
+    old = {f'{rel}/{p.name}': p.read_text() for p in Path(script).parent.glob('*.py')}
+    t, leaf, tree, b = finish_fixture(script, base, 'finish-replaced', gate='true', config=('ticket_store: github', 'ticket_repo: o/r'),
+                                      more={**old, '.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n__pycache__/\n'})
+    t.write({k: f'raise SystemExit("the new {Path(k).name} was loaded")\n' for k in old}, cwd=tree)
+    t.script = t.top / rel / 'lanes.py'
+    env = issue_env(t, 'Finish me', (t.top / '.sdlc/0001-fin/handoff.md').read_text(), 'fin')[0]
+    rc, o = t.lanes('finish', leaf, env=env)
+    fails = [] if rc == 0 and f'finish: {leaf} done' in o and 'was loaded' not in o else [f'finish replaced: want exit 0 and no new script loaded, got {rc}: {o}']
+    if finish_state(t, b, leaf) != ('done', False, False, False) or 'was loaded' not in t.script.read_text():
+        fails.append(f'finish replaced: want the lane landed and the scripts replaced, got {finish_state(t, b, leaf)}: {o}')
     return fails
 
 
@@ -1535,6 +1559,12 @@ MUTANTS_3 = (
      + '  # CHAIN-SKIP', 'vskips = []  # CHAIN-SKIP', case_finish_chain_skip, 'finish chain skip: want exit 0',
      'passing [] as the skip entries stops finish at verdict on a step that close lets through (T-1004)'),
 )
+LATE_MUTANTS = (  # T-1305
+    ('LATE-MESSAGES', 'import messages, ticket_issues  #', 'import ticket_issues  #', case_finish_replaced, 'the new messages.py was loaded',
+     'without the early load of messages.py the close step of finish takes it from the version it just landed'),
+    ('LATE-ISSUES', 'import messages, ticket_issues  #', 'import messages  #', case_finish_replaced, 'the new ticket_issues.py was loaded',
+     'without the early load of ticket_issues.py the close step of finish takes it from the version it just landed'),
+)
 
 
 def register_selftest(script, base, cases, need, each_mutant):
@@ -1609,6 +1639,12 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('issue store', case_issue_store_claim_finish(script, base),
              'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
              'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
+
+    @cases(40)
+    def replaced():
+        need('finish replaced', case_finish_replaced(script, base),
+             'a lane that replaces every script finish runs from lands, and finish loads none of the new ones (T-1305)')
+        each_mutant(LATE_MUTANTS)
 
     @cases(99)
     def landing():

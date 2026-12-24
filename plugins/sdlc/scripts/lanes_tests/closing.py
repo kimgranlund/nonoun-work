@@ -2,7 +2,7 @@
 import contextlib, fcntl, io, json, os, re, shlex, shutil, subprocess, sys, time
 import wtroot
 from lanes import HERE, Path, read_json, RECORD, samepath, still_open, utcnow
-from lanes_tests.fixtures import FIN_ENV, Fixture, as_agent, everything, finish_fixture, fixed, load_script, ticket_file, today
+from lanes_tests.fixtures import FIN_ENV, Fixture, as_agent, everything, finish_fixture, fixed, load_script, replace, ticket_file, today
 
 
 def case_row1(script, base):
@@ -833,7 +833,7 @@ def case_retire_target(script, base):
             if a[:2] == ('worktree', 'remove') and a[-1] == str(tree['branch']):
                 t.g('update-ref', 'refs/heads/to-branch', old)
             return r
-        mod.copy_sdlc, mod.carry_lane_records, mod.git = copy, carry, git_
+        replace(mod, copy_sdlc=copy, carry_lane_records=carry, git=git_)
         os.environ.update(env)
         try:
             res = mod.sweep(apply=True, cwd=str(t.top), branches=True)[0] if how == 'sweep' else \
@@ -941,7 +941,7 @@ def case_retire_race(script, base):
         if a[:2] == ('worktree', 'remove') and a[-1] == str(ls['refused'][1]):
             t.write({'last.txt': 'typed after the last check\n'}, ls['refused'][1])
         return real_git(cwd, *a, **kw)
-    mod.copy_sdlc, mod.git = copy, git_
+    replace(mod, copy_sdlc=copy, git=git_)
     heads = t.g('for-each-ref')
     res, rc = mod.sweep(apply=True, cwd=str(t.top), branches=True)
     said = '\n'.join(x['message'] for x in res)
@@ -984,7 +984,7 @@ def case_retire_branch(script, base):
         if a[:2] == ('worktree', 'remove') and a[-1] == str(ls['moved'][1]):
             t.g('update-ref', f'refs/heads/{ls["moved"][2]}', 'main')
         return r
-    mod.git = git_
+    replace(mod, git=git_)
     res, rc = mod.sweep(apply=True, cwd=str(t.top), branches=True)
     said = '\n'.join(x['message'] for x in res)
     if rc or t.ok('rev-parse', '--verify', '-q', f'refs/heads/{ls["gone"][2]}') or \
@@ -1077,7 +1077,7 @@ def case_live_race(script, base):
             if a[:2] == ('worktree', 'remove') and a[-1] == str(tree['removing']):
                 tried.append(real_git(tree['removing'], 'checkout', '-q', '--detach').returncode)
             return real_git(cwd, *a, **kw)
-        mod.copy_sdlc, mod.carry_lane_records, mod.git = copy, carry, git_
+        replace(mod, copy_sdlc=copy, carry_lane_records=carry, git=git_)
         refs = t.g('for-each-ref')
         res = mod.sweep(apply=True, cwd=str(t.top))[0] if how == 'sweep' else [mod.close_lane(ls[n][0], cwd=str(t.top)) for n in names[:4]]
         said = '\n'.join(x['message'] for x in res)
@@ -1175,7 +1175,7 @@ def case_close_carry(script, base):
     def copy(path, dest):
         t.write({'my.env': 'typed during the close\n'}, tree)
         return real(path, dest)
-    mod.copy_sdlc = copy
+    replace(mod, copy_sdlc=copy)
     r = mod.close_lane(leaf, cwd=str(t.top))
     fails = []
     if r['rc'] != 1 or not (tree / 'my.env').is_file():
@@ -1222,7 +1222,7 @@ def case_carry_undo(script, base):
             if stop == 'refused' and a[:2] == ('worktree', 'remove'):
                 t.write({'late.txt': 'typed\n'}, a[-1])
             return real_git(cwd, *a, **kw)
-        mod.carry_lane_records, mod.git = carry, git_
+        replace(mod, carry_lane_records=carry, git=git_)
         res = mod.sweep(apply=True, cwd=str(t.top))[0] if how == 'sweep' else [mod.close_lane(ls[n][0], cwd=str(t.top)) for n in ls]
         said = '\n'.join(x['message'] for x in res)
         if copied != [True, True] or not all(ls[n][1].is_dir() for n in ls):

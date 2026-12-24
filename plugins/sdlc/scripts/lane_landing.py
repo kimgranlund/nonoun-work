@@ -1,0 +1,982 @@
+"""lane_landing.py: lanes.py finish, with and without a ticket: its gates, the merge and the backup push.
+
+A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
+import argparse, os, re, shlex, shutil, subprocess, sys, tempfile
+import tickets  # same scripts/ dir: the only front matter parser
+import order  # same scripts/ dir: newest-result ordering
+import results  # same scripts/ dir: the verifier verdict
+import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
+import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
+from lane_shared import (
+    commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
+    script_why, snapshot, under, worktrees)
+from lane_claims import claim_lines, unclaimed
+from lane_ready import moved_since
+from lane_closing import archive_entries, carry_records, close_lane, identity_block, owner_root, tree_block
+
+USAGE = {'finish': """\
+  lanes.py finish <name|path> [--backup REMOTE/REF] [--transcript JSONL] [--verifier-transcript JSONL]
+                  [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]] [--force] [--approved "<who: why>"]
+                                           --no-ticket (T-0821): a lane with no local ticket commits, merges into a scratch
+                                           tree at into, runs the land gate there, fast-forwards into and closes the lane;
+                                           no record, verdict or ticket close; a hash_bound: path needs a pass verdict
+                                           from --verifier-agent-id (its transcript's final message or the file it names);
+                                           T-0872: refuses conflict markers, regenerates lane_generated: conflicts, runs
+                                           lane_after_land:, and lands into the record's into, main or not (Finish);
+                                           T-0942: stops at scope before the commit on a new or changed host-loaded root
+                                           file (stray_root), unless --allow-root lands it on purpose
+"""}
+HELP = {'Finish': """
+Finish (T-0594): `finish <lane>` runs, from the main checkout, the whole end of a lane whose record names one local
+ticket and whose into is the main checkout's branch, composing the existing commands. It prints one `<step>: ...` line
+per step and stops at the first failure with `<step>: stopped: <why>; fix it, then rerun lanes.py finish <lane>: done
+steps are skipped` (exit 1). Each step skips itself when its effect is already there, so a rerun goes on from the stop.
+  0. claims   (T-0875) a path the lane changed that meets another open lane's own claim stops with its `owned by`
+              lines before anything is recorded, committed or merged; append matches print and go on. Skipped when
+              the tree is clean and the branch is in into. finish --no-ticket runs it first too.
+              With write_areas: on (T-1288) a changed file that no claim of the lane covers stops too, one `not claimed: <path>` line
+              each and the lanes.py claim command for them (Write areas). Then `gate: stopped: ...` without a land_gate: line.
+  1. record   dispatch.py record each *.dispatch.json in the ticket's records dir in the lane tree (and in its step-<n>/
+              dirs, T-1002): a verifier whose attempt is still running (--verifier-transcript prices it), and the solo (--transcript prices its row
+              once; it is idempotent); `nothing pending` when neither is due. --verifier-agent-id ID (--solo-agent-id
+              for the solo, T-0800) finds subagents/agent-<ID>.jsonl under the Claude projects folder as dispatch.py
+              record --agent-id does (a --transcript or --verifier-transcript names it instead), passes --agent-id,
+              --tool-uses and --duration-ms read from it (cost_estimate.transcript_activity; tokens and the result come
+              from the transcript inside record); for the verifier then dispatch.py prune --done <dispatch name>, printed
+              `; pruned <name>` (the solo is queued later, by the land); no transcript found stops.
+  2. verdict  the newest verifier result there must say pass; with live step-<n>/ dirs (a chain ticket, T-1002) each
+              step's newest verifier result must say pass instead, or the step be covered by a ## Skipped verifier entry, as close
+              reads it (tickets.gated_verifiers, T-1004);
+              anything else (fail, none, or invalid: a pass its own Criteria contradict, T-1228) stops before any commit or merge: finish never closes without a pass verdict.
+              With write_areas: on the pass counts only for the commit it judged (T-1287, moved_since): `verdict: stopped: pass (<file>)
+              judged <sha12>, and <lane> changed since: <files>; ...` when the lane's content, uncommitted work and a merge of
+              main included, differs from the review_sha in the dispatch record of the newest pass (of a chain ticket: the
+              newest over its steps), or that record has none. The ticket folder's handoff.md, skips.md and in-place run records do not count.
+              Then a loosened check stops it (T-1297, loosened_stop): `loosened: <line>` per line under ## Loosened checks of a passing
+              result and per sign of loosened.py between the merge base and the lane, uncommitted work included. --approved "<who: why>"
+              lands them, kept in the skips.md of the records dir and by close in the ## Outcome. A passing result without that section stops too,
+              --approved or not. Not in finish --no-ticket, which has no verdict and no Outcome.
+  3. commit   a dirty lane tree is committed as `<id>: <title>` (logs and lock files left out); else `commit: clean`.
+              First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
+              CLAUDE.md) in the lane, committed or not, that no scope line of the ticket's handoff (Do, Scope, Files) names (the path or a folder
+              of it below the top one) stops it: `scope: stopped: host-loaded root files ...` naming each (T-0938).
+              The marker guard (below) covers a ticketed lane too (T-1186): a conflict marker in the staged change stops
+              here, `commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`.
+  gate files  (T-1298, main_checks) only with gate_files: when the lane changes, deletes or renames a file it matches, land_gate: first runs on
+              the merged code with each such file as into has it; a file only the lane has stays. It runs in a detached tree of its own,
+              <lanes root>/finish-checks/<lane>/tree, removed after green and red, and by the next finish when this one was killed. Red stops
+              before anything merges: `gate files: stopped: main's own checks refused the change to <files>; ...`, its log beside that
+              tree. It reads and writes no receipt, and step 4 runs the normal gate after a green one all the same. --approved "<who: why>" lands
+              a refused lane on the normal gate alone, kept as in step 2; when the approval already covers loosened checks, only a refusal an
+              earlier finish printed for the same lane content. A rerun skips this once finish/<lane> holds the lane and into.
+              finish --no-ticket runs it too, on its scratch merge, with no --approved.
+  4. land     fanout.py land <branch> --ticket <id> --integration finish/<lane> --lanes-dir <lanes root>/finish/<lane>
+              --base <into> --rewrite-refs (--lane solo for a solo lane, --gate <land_gate:> when .sdlc/config sets it,
+              default none): the merge with its conflict rules, the record carry, the gate and the ticket close stay
+              fanout's. Skipped when the branch is already in into or in finish/<lane>. Before the merge the marker
+              guard reads <into>..<branch> (T-1186): a conflict marker any commit added stops it, `land: stopped:
+              conflict marker in <path> at <sha7> <subject>: <line>; nothing merged`. With write_areas: on (T-1288) a red gate, here
+              or in settle, says so with its log and that into did not move, and a finish/<lane> without the lane's present tip (the
+              lane was fixed after a stop) is retired behind an archive ref first, so the merge starts again from into.
+  5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
+              integration tree closes; the per-lane lanes dir goes. The gate of step 4 is not run again (T-1303) when it was green and
+              only plain files in the ticket's folder and under lane_generated: changed since its merge, and the notes file by the section close adds for it: `settle: gate not run again:
+              ... (receipt <path>, log <path>)`. Any other change, a merge of into, a new land_gate:, a run that was red, printed nothing,
+              was stopped or passed only with a flaky test, and gate_receipts: off run it again. Skipped when finish/<lane> does not exist. With no
+              gate and into moved past finish/<lane> (a rerun after a stop), finish first merges into into it in its
+              tree, the generated files resolved as a land does (fanout.merge_generated), and commits (T-0595).
+  6. close    when the ticket in main is not done or dropped (a merge made by hand, a land stopped after its merge):
+              carry the lane's records into main (carry_records), tickets.py close <slug> --rewrite-refs (the verdict
+              gate), and commit what it changed as `close <id>`.
+  7. lane     close_lane (landed by ancestry), then commit what that close wrote in main as `<id>: lane <lane> closed`,
+              a tracked path in an ignored directory included; a failed commit stops (T-0595).
+  8. backup   only with --backup REMOTE/REF: git push REMOTE refs/heads/<into>:REF (refs/heads/ added to a bare REF)
+              in a detached background process (T-0800), printed `backup: pushing <into> to <remote> <ref> in the
+              background; log <git common dir>/sdlc-backup.log`; finish does not wait, and the log ends `exit <code>`.
+              A later finish whose log ends `exit <code>` nonzero prints `backup: previous push failed (exit N), see
+              <log>` after its steps and exits 1 at least (T-0802).
+              Without it nothing is pushed.
+  A lane already gone with a landed archive ref prints `finish: <lane> is already finished (archive <ref>)` and exits 0,
+  after the backup step when --backup is given.
+  --no-ticket (T-0821, T-0872 for #92): a lane whose record lists no local ticket (a live or integration lane) lands into
+  the record's into, which may be any local branch (a live lane opened --into <b>), with no record, verdict or close:
+  verdict (a hash_bound: path needs --verifier-agent-id with a pass), commit (`lane <lane>`), land, settle, lane, backup.
+    stray root (T-0942)  a ticketless lane has no handoff to name a host-loaded root path (HOST_ROOT), so a new or changed one
+                  stops before the commit step (`scope: stopped: host-loaded root files ...; nothing committed or merged`)
+                  unless --allow-root is given.
+    marker guard  (ticketed lanes too, T-1186: steps 3 and 4 above) a line `<<<<<<< ` or `>>>>>>> ` (MARKER_RE, agents/planner.md's pattern: `^\\+\\+?(<<<<<<<|>>>>>>>)( |$)`
+                  over a diff; a bare ======= alone is a setext heading, not a marker) added by the staged change stops
+                  the commit step (`commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`), and
+                  one added by any commit in <into>..<branch> (git log --cc, so a merge resolved with markers counts)
+                  stops before the merge (`land: stopped: conflict marker in <path> at <sha7> <subject>: <line>; nothing
+                  merged`). Trailing whitespace is not checked (no git diff --check).
+    land          git merge --no-ff in a detached scratch tree <lanes root>/finish/<lane> at into. A conflict stops with
+                  nothing merged, unless lane_regenerate: is set and every conflicted path matches a lane_generated: glob:
+                  then each takes into's side (removed when into lacks it), lane_regenerate runs through the shell (sh, as
+                  lane_setup) in the scratch tree, every path the globs match is staged, the marker guard reruns over
+                  the staged merge, and the merge commits, printed `land: regenerated <paths> (<cmd>)`. Any other
+                  conflicted path stops: `conflict in <path> (not a lane_generated: path); nothing merged`. Then the
+                  land_gate: runs there (through gate_lock.py unless SDLC_GATE_SLOTS=0).
+    settle        into fast-forwards to the gated merge: merge --ff-only in the worktree that has into checked out (the
+                  main checkout for main), else update-ref from its old sha; into only ever moves by fast-forward.
+    after-land    each lane_after_land: command, in order, through the shell (sh) in that worktree, only on the run that
+                  fast-forwarded into; `after-land: ok (<cmd>)` each, or `after-land: failed rc=<n> (<cmd>)` and the rest
+                  skipped. A failure keeps the landing, the lane still closes, and finish exits 1 (`finish: <lane>
+                  landed and closed, but lane_after_land failed; ...`): rerun the command by hand. No worktree holding
+                  into prints `after-land: skipped (no worktree has <into> checked out)`.
+  On Codex these commands write .git and trees outside the checkout: run finish with full access (plugins/sdlc AGENTS.md
+  Lanes).
+"""}
+
+MARKER_RE = re.compile(r'^\+\+?(<<<<<<<|>>>>>>>)( |$)')  # T-0872: agents/planner.md's conflict-marker pattern over a diff
+
+
+def forward(top, integ, into, ldir):
+    """T-0595: merge into into the diverged integ in its worktree, under <ldir>/merge.lock, the generated files resolved
+    as a land does (fanout.merge_generated, T-0565), and commit it. Returns None, or why with the merge aborted."""
+    import fanout  # same scripts/ dir; local because fanout imports lanes
+    wt = next((Path(w['path']) for w in worktrees(top) if w['branch'] == integ), None)
+    if wt is None:
+        return f'no worktree has {integ} checked out; nothing merged'
+    if out(wt, 'status', '--porcelain', '--untracked-files=no'):
+        return f'{wt} has uncommitted tracked changes: commit or discard them first; nothing merged'
+    sha = out(top, 'rev-parse', f'refs/heads/{into}')
+    ldir.mkdir(parents=True, exist_ok=True)
+    with fanout.MergeLock(ldir / 'merge.lock'):
+        m = fanout.merge_generated(wt, sha, wt / '.sdlc')
+        if m in (None, 'up to date'):
+            c = git(wt, 'commit', '-q', '-m', f'finish: merge {into} {sha[:7]} into {integ}') if m is None else None
+            if c is None or c.returncode == 0:
+                return None
+            why = f'the merge commit failed: {err(c)}'
+        else:
+            why = f'{m[0]}: {m[1]}'
+        git(wt, 'merge', '--abort')
+    return f'merging {into} {sha[:7]} into {integ} in {wt}: {why}; the merge is aborted'
+
+
+def claim_ref_left(r):
+    """T-1230: the `warning:` lines of a tickets.py close (or a fanout.py land that ran one) that succeeded with the
+    remote claim ref left behind: the caller prints them, since they hold the recovery command."""
+    return re.findall(r'(?m)warning: .*refs/sdlc/claims/.*$', r.stdout or '')
+
+
+HOST_ROOT = re.compile(r'(\.mcp\.json|AGENTS\.md|CLAUDE\.md|\.(claude|agents|codex)/.+)')  # T-0938: host-loaded at the root
+
+
+def named_in(text, path):
+    """True when text names path, or a folder of it below the top one (`.claude/skills/x` names .claude/skills/x/SKILL.md),
+    as a whole path: not a part of a longer one."""
+    parts = path.split('/')
+    for i in range(len(parts), 1 if len(parts) > 2 else len(parts) - 1, -1):
+        p = '/'.join(parts[:i])
+        if re.search(r'(?<![\w./-])' + re.escape(p) + r'(?![\w-]|/[\w.-]|\.\w)', text):
+            return True
+    return False
+
+
+def stray_root(tree, into, handoff):
+    """T-0938: the new or changed host-loaded paths at the lane's root (HOST_ROOT), committed since it left into or
+    uncommitted, that the ticket's handoff does not name; a role's generated .mcp.json or .claude/ files never land
+    unasked."""
+    mb = out(tree, 'merge-base', 'HEAD', f'refs/heads/{into}')
+    paths = set(out(tree, 'diff', '--name-only', '--no-renames', '--diff-filter=d', mb, 'HEAD').splitlines()) if mb else set()
+    for l in porcelain(tree):
+        if 'D' not in l[:2]:
+            paths.add(l[3:].split(' -> ')[-1].strip('"'))
+    try:
+        text = Path(handoff).read_text() if handoff else ''
+    except OSError:
+        text = ''
+    text = scope_text(text)  # T-0983: only a scope line names a root path
+    return sorted(p for p in paths if HOST_ROOT.fullmatch(p) and not named_in(text, p))
+
+
+def finished(top, target):
+    """The archive ref of a lane that finish (or any landed close) already removed, else None."""
+    for e in archive_entries(top):
+        b = e['branch']
+        if (b == target or b.endswith('/' + target)) and not b.startswith('finish/') and e['reason'] != 'discarded':
+            return e['ref']
+    return None
+
+
+def backup_log(top):
+    return Path(top, out(top, 'rev-parse', '--git-common-dir') or '.git', 'sdlc-backup.log').resolve()
+
+
+def failed_backup(top):
+    """(exit code, log path) when the last background push ended nonzero (T-0802), else None: no log, a push still
+    running (no `exit` line yet) and `exit 0` are all fine."""
+    log = backup_log(top)
+    try:
+        last = log.read_text().rstrip().rsplit('\n', 1)[-1]
+    except OSError:
+        return None
+    m = re.fullmatch(r'exit (\d+)', last)
+    return (int(m.group(1)), log) if m and int(m.group(1)) else None
+
+
+def push_backup(top, branch, backup, say):
+    """The backup step: push refs/heads/<branch> to <remote>/<ref> only when backup names one, in a detached
+    background process logging to <git common dir>/sdlc-backup.log (its last line `exit <code>` once the push ends), so
+    finish never waits on the push (T-0800).
+    Returns 1 when it stopped, else 0."""
+    if not backup:
+        say('backup: none (no --backup)')
+        return 0
+    remote, _, ref = backup.partition('/')
+    dst = ref if ref.startswith('refs/') else f'refs/heads/{ref}'
+    if not (remote and ref):
+        say(f'backup: stopped: --backup {backup}: give <remote>/<ref>, as origin/backup-main; fix it, then rerun lanes.py '
+            'finish: done steps are skipped')
+        return 1
+    log = backup_log(top)
+    try:
+        with open(log, 'w') as f:
+            f.write(f'git push -q {remote} refs/heads/{branch}:{dst}\n')
+            f.flush()
+            # the last log line is `exit <code>` once the push ends
+            subprocess.Popen(['sh', '-c', 'git push -q "$0" "$1"; echo "exit $?"', remote, f'refs/heads/{branch}:{dst}'],
+                             cwd=str(top), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+    except OSError as e:
+        say(f'backup: stopped: {e}; fix it, then rerun lanes.py finish: done steps are skipped')
+        return 1
+    say(f'backup: pushing {branch} to {remote} {dst} in the background; log {log}')
+    return 0
+
+
+def agent_flags(agent_id, transcript):
+    """(dispatch.py record flags, why) for one sub-agent (T-0800): with agent_id, its transcript found under the Claude
+    projects folder (dispatch.find_subagent_transcript) unless transcript names it, plus --agent-id, --tool-uses and
+    --duration-ms read from it; why is set when no transcript is found."""
+    if not agent_id:
+        return (['--transcript', transcript] if transcript else []), None
+    import dispatch  # same scripts/ dir; local because dispatch imports lanes (and is heavy)
+    import cost_estimate
+    path = transcript or dispatch.find_subagent_transcript(agent_id)
+    if not path:
+        return [], f'no transcript agent-{agent_id}.jsonl under the Claude projects folder; pass its path'
+    flags = ['--agent-id', agent_id, '--transcript', path]
+    tools, ms = cost_estimate.transcript_activity(path) or (None, None)
+    flags += ['--tool-uses', str(tools)] if tools is not None else []
+    flags += ['--duration-ms', str(ms)] if ms is not None else []
+    return flags, None
+
+
+def finish(target, backup=None, transcript=None, verifier_transcript=None, cwd='.', say=print, solo_agent_id=None,
+           verifier_agent_id=None, no_ticket=False, allow_root=False, force=False, approved=None):
+    """Finish one lane end to end (see the docstring, finish); say prints each step's line. Returns the exit code, 1
+    at least when the previous background backup push failed (T-0802): read before this run's own push rewrites the log."""
+    prev = failed_backup(Ctx(cwd).top)
+    rc = finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket, allow_root,
+                      force, approved)
+    if prev:
+        say(f'backup: previous push failed (exit {prev[0]}), see {prev[1]}')
+    return rc or (1 if prev else 0)
+
+
+def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket=False, allow_root=False,
+                 force=False, approved=None):
+    ctx = Ctx(cwd)
+    top = ctx.top
+    lanes = discover(ctx)
+    d, refusal = find(ctx, lanes, str(target))
+    if refusal:
+        ref = finished(top, str(target))
+        if not ref:
+            say(refusal['message'])
+            return refusal['rc']
+        if push_backup(top, ctx.main, backup, say):  # a rerun after the lane step still owes the backup
+            return 1
+        say(f'finish: {target} is already finished (archive {ref})')
+        return 0
+    name = d['lane']
+
+    def stop(step, why):
+        say(f'{step}: stopped: {why}; fix it, then rerun lanes.py finish {name}: done steps are skipped')
+        return 1
+
+    if not d['owner']:
+        say(f'not a plugin lane: {d["path"]}')
+        return 2
+    if not d['exists']:
+        return stop('lane', f'no tree at {d["path"]}')
+    tree, b, into = Path(d['path']), d['branch'], d['into']
+    if ctx.current and samepath(tree, ctx.current):
+        return stop('lane', f'run finish from the main checkout {top}, not from the lane it removes')
+    ids = [str(t) for t in d['tickets'] if LOCAL_ID.fullmatch(str(t))]
+    if no_ticket:  # T-0872: a ticketless lane lands into its own into, main or not (a live lane --into <branch>)
+        if ids:
+            return stop('lane', f'--no-ticket takes a lane with no local ticket; the record lists {", ".join(ids)}')
+        if not has_ref(top, f'refs/heads/{into}'):
+            return stop('lane', f'the lane lands into {into}, which is no local branch')
+        return finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verifier_transcript, allow_root, force)
+    if into != ctx.main:
+        return stop('lane', f'the lane lands into {into}, not {ctx.main} (the branch of the main checkout {top})')
+    if len(ids) != 1:
+        return stop('lane', f'finish takes a lane with one local ticket; the record lists {ids or "none"}')
+    tid = ids[0]
+    try:
+        ltdir = tickets.ticket_dir(tree / '.sdlc')
+        slug, meta = next((s, m) for s, m in tickets.load(ltdir) if m.get('id') == tid)
+    except (tickets.Fail, StopIteration):
+        return stop('lane', f'no ticket {tid} under {tree / ".sdlc"}')
+    folder, title = ltdir / slug, str(meta.get('title') or '')
+    trel = ltdir.relative_to(tree)
+    why = claims_stop(ctx, lanes, d, say, (trel / slug).as_posix())
+    if why:
+        return stop('claims', why)
+    why = gate_stop(ctx, d, say)
+    if why:
+        return stop('gate', why)
+
+    # 1. record: each pending verifier dispatch, then the solo (dispatch.py record prices its row once, T-0350)
+    done = []
+    rfolder = owner_root('records', tree).parent / folder.relative_to(tree)  # T-0752: the tree that owns the records
+    rdir = order.records_dir(rfolder)
+    pending = sorted(rdir.glob('*.dispatch.json')) + sorted(rdir.glob('step-*/*.dispatch.json')) if rdir.is_dir() else ()
+    for df in pending:  # T-1002: a chain ticket's step verifiers dispatch from step-<n>/
+        rec = read_json(df) or {}
+        if rec.get('role') == 'verifier':
+            att = read_json(rec.get('attempt_file') or '') or {}
+            if att.get('status') not in ('running', 'limit-stopped'):
+                continue
+            aid, extra, why = verifier_agent_id, *agent_flags(verifier_agent_id, verifier_transcript)
+        elif rec.get('role') == 'solo':
+            aid, extra, why = solo_agent_id, *agent_flags(solo_agent_id, transcript)
+        else:
+            continue
+        if why:
+            return stop('record', f'{df.name}: {why}')
+        r = script_run([str(HERE / 'dispatch.py'), 'record', *extra, str(df)], tree)
+        if r.returncode:
+            return stop('record', f'{df.name}: {script_why(r)}')
+        done.append(f'{df.name} ({script_why(r)})')
+        if aid and rec.get('role') == 'verifier' and rec.get('name'):  # T-0800: it leaves the prune queue (the stop is the factory's TaskStop); land queues the solo
+            p = script_run([str(HERE / 'dispatch.py'), 'prune', '--root', top, '--done', rec['name']], top)
+            if p.returncode:
+                return stop('record', f'prune --done {rec["name"]}: {script_why(p)}')
+            done[-1] += f'; pruned {rec["name"]}'
+    say('record: ' + ('; '.join(done) or 'nothing pending'))
+
+    # 2. verdict: the newest verifier result of the lane's records dir must pass, before anything is committed or merged;
+    # a chain ticket (live step-<n>/ dirs) needs each step's newest verifier to pass, as tickets.py close does (T-1002)
+    if tickets.live_steps(rfolder):
+        sf = tickets.skips_path(rfolder)  # T-1004: a recorded verifier skip covers a step, as in tickets.py close
+        vskips = [kv for role, kv in tickets.skip_entries(sf.read_text(encoding='utf-8') if sf.is_file() else '') if role == 'verifier']  # CHAIN-SKIP
+        rows = tickets.gated_verifiers(rfolder, vskips)
+        bad = [r for r in rows if r['verdict'] != 'pass' and not r['cover']]
+        if bad:
+            return stop('verdict', ', '.join(f"{r['label']} {r['verdict'] or 'no verifier result'}"
+                                             + (f" ({os.path.basename(r['path'])})" if r['path'] else '') for r in bad)
+                        + '; nothing merged')
+        passes = [r['path'] for r in rows if r['verdict'] == 'pass']
+        said = ('verdict: pass (' + ', '.join(f"{r['label']}/{os.path.basename(r['path'])}" if r['verdict'] == 'pass'
+                                          else f"{r['label']} skipped" for r in rows) + ')')
+    else:
+        newest = order.newest(str(rfolder), 'verifier')
+        verdict = results.checked_verdict(newest) if newest else None  # T-1228: a pass its own Criteria contradict is 'invalid'
+        if verdict != 'pass':
+            return stop('verdict', f'{verdict or "no verifier result"}' + (f' ({os.path.basename(newest)})' if newest else '') +
+                        '; nothing merged')
+        passes, said = [newest], f'verdict: pass ({os.path.basename(newest)})'
+    why = moved_since(d, (trel / slug).as_posix(), passes) if ctx.cfg['write_areas'] else None  # PIN-FINISH
+    if why:  # T-1287: a pass counts only for the commit it judged
+        return stop('verdict', f'{why}; nothing committed or merged')
+    say(said)
+    why = loosened_stop(ctx, d, say, passes, rfolder, approved)
+    if why:
+        return stop('loosened', why)
+
+    # 3. commit: the lane's uncommitted work as `<id>: <title>`, never a host-loaded root file its handoff does not name
+    stray = stray_root(tree, into, folder / 'handoff.md')  # STRAY-ROOT
+    if stray:
+        return stop('scope', f'host-loaded root files the {tid} handoff does not name: {", ".join(stray)}; remove them '
+                    'from the lane, or name each in the handoff; nothing committed or merged')
+    moved = identity_block(ctx, d)  # FINISH-IDENTITY
+    if moved:  # T-1278: a commit made here would not be on the lane's branch
+        return stop('lane', f'{moved[1]}; nothing committed or merged')
+    held = None if force else tree_block(ctx, str(tree), asked=True)  # FINISH-CHECK
+    if held:  # T-1262: the lane step would stop on it after the merge
+        return stop('lane', f'{held[1]}; nothing committed or merged (--force removes it with the lane)')
+    if porcelain(tree):
+        r = git(tree, 'add', '-A', '--', '.', ':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock',
+                ':(exclude,glob)**/*.running')
+        if r.returncode:
+            return stop('commit', err(r))
+        hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))  # MARKER-T-STAGED
+        if hit:  # T-1186: the T-0872 guard, as finish --no-ticket runs it
+            return stop('commit', f'conflict marker in {hit[1]} (staged): {hit[2]}; nothing committed')
+        if git(tree, 'commit', '-q', '-m', f'{tid}: {title}').returncode:
+            return stop('commit', 'git commit failed')
+        say(f'commit: {out(tree, "rev-parse", "--short=7", "HEAD")} {tid}: {title}')
+    else:
+        say('commit: clean')
+
+    # 4. land: fanout.py land into a per-lane integration branch (the merge, the generated-file handling, the record
+    #    carry, the land_gate, the close), skipped when the branch is already in it or in main
+    tip = out(top, 'rev-parse', '--verify', f'refs/heads/{b}^{{commit}}')
+    if not tip:
+        return stop('land', f'no branch {b}')
+    integ = f'finish/{name}'
+    ldir = ctx.root / 'finish' / name
+    gate = land_gate(ctx)
+    held = [git(top, 'merge-base', '--is-ancestor', x, y).returncode == 0 for x, y in (
+        (tip, f'refs/heads/{into}'), (tip, f'refs/heads/{integ}'), (f'refs/heads/{into}', f'refs/heads/{integ}'))]
+    if not held[0] and not (held[1] and held[2]):  # CHECKS-AGAIN: finish/<lane> with both was made after these checks
+        why = main_checks(ctx, d, out(top, 'rev-parse', f'refs/heads/{into}'), tip, say, rfolder, approved)
+        if why:
+            return stop('gate files', why)
+        if porcelain(tree):  # CHECKS-IN-PLACE: records kept in the ticket folder are tracked, so the approval lands with the lane
+            if git(tree, 'add', '-A', '--', trel / slug).returncode or git(tree, 'commit', '-q', '-m', f'{tid}: approval').returncode:
+                return stop('gate files', 'cannot commit the approval')
+            tip = out(tree, 'rev-parse', 'HEAD')
+    if held[0]:
+        say(f'land: skipped ({b} is in {into})')
+    elif has_ref(top, f'refs/heads/{integ}') and git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{integ}').returncode == 0:
+        say(f'land: skipped ({b} is in {integ})')
+    else:
+        # T-1186 (#521): a marker any lane commit added (a merge of main resolved with one) never reaches into
+        log = git_text(top, 'log', '--reverse', '--cc', *DIFF_FLAGS, '--format=%x00%h %s', f'refs/heads/{into}..refs/heads/{b}')
+        if log is None:
+            return stop('land', f'cannot read the commits {into}..{b}; nothing merged')
+        hit = diff_markers(log)  # MARKER-T-RANGE
+        if hit:
+            return stop('land', f'conflict marker in {hit[1]} at {hit[0]}: {hit[2]}; nothing merged')
+        if ctx.cfg['write_areas'] and has_ref(top, f'refs/heads/{integ}'):  # LAND-FRESH
+            line, why = fresh_land(ctx, name, integ)
+            if why:
+                return stop('land', why)
+            say(line)
+        argv = [str(HERE / 'fanout.py'), 'land', b, '--ticket', tid, '--integration', integ, '--lanes-dir', str(ldir),
+                '--base', f'refs/heads/{into}', '--rewrite-refs']
+        argv += ['--lane', 'solo'] if d['kind'] == 'solo' else []
+        argv += ['--gate', gate, '--receipt'] if gate else []  # ONCE-RECEIPT
+        r = script_run(argv, top)
+        if r.returncode:
+            return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # LAND-RED
+        say(f'land: merged {b} into {integ}' + (f' (gate: {gate})' if gate else ' (no land_gate)'))
+        for line in claim_ref_left(r):  # the land closed the ticket
+            say(line)
+
+    # 5. settle: fast-forward main to the integration branch, then close its tree (fanout.py settle)
+    if has_ref(top, f'refs/heads/{integ}'):
+        # a rerun after into moved past the land: with no gate, settle cannot --forward, so finish merges into first
+        if not gate and git(top, 'merge-base', '--is-ancestor', f'refs/heads/{into}', f'refs/heads/{integ}').returncode \
+                and git(top, 'merge-base', '--is-ancestor', f'refs/heads/{integ}', f'refs/heads/{into}').returncode:
+            why = forward(top, integ, into, ldir)
+            if why:
+                return stop('settle', why)
+        argv = [str(HERE / 'fanout.py'), 'settle', integ] + (['--forward', '--gate', gate] if gate else [])
+        if gate:  # T-1303: close may rename the ticket folder to .<slug>
+            own = [f':(top,literal){(trel / n).as_posix()}' for n in (slug, f'.{slug}')]  # ONCE-FOLDER
+            own += [f':(top,glob){g}' for g in ctx.cfg['lane_generated']]  # ONCE-GENERATED
+            argv += [f'--records={p}' for p in own] + ['--notes-of', tid]  # ONCE-NOTES
+        r = script_run(argv, top)
+        if r.returncode:
+            return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # SETTLE-RED
+        if ldir.is_dir() and not any(under(w['path'], ldir) for w in worktrees(top)):
+            shutil.rmtree(str(ldir), ignore_errors=True)
+        shutil.rmtree(str(ctx.root / 'finish-checks' / name), ignore_errors=True)  # CHECKS-LOG: of an approved refusal
+        for line in re.findall(r'(?m)^gate not run again: .*$', r.stdout):  # ONCE-SAID
+            say(f'settle: {line}')
+        say(f'settle: {into} at {out(top, "rev-parse", "--short=7", "HEAD")}')
+    else:
+        say(f'settle: skipped (no {integ})')
+
+    # 6. close: the ticket in main, when the land did not (a merge made by hand, or a land stopped after its merge)
+    mtdir = Path(top) / trel
+    m = next((m for _, m in tickets.load(mtdir) if m.get('id') == tid), None) if mtdir.is_dir() else None
+    if m is not None and m.get('status') in ('done', 'dropped'):
+        say(f'close: skipped ({tid} is {m["status"]} in {into})')
+    else:
+        try:
+            carry_records(folder, mtdir / slug)
+        except OSError as e:
+            return stop('close', f'cannot carry the records of {tid} into {top}: {e}')
+        pre = porcelain(top)
+        r = script_run([str(HERE / 'tickets.py'), '--root', '.sdlc', 'close', slug, '--rewrite-refs'], top)
+        if r.returncode:
+            return stop('close', script_why(r))
+        sha = commit_new(top, pre, f'close {tid}')
+        if sha is None:
+            return stop('close', f'{tid} closed but the close commit failed: commit it as `close {tid}`')
+        say(f'close: {tid} done' + (f' ({sha} close {tid})' if sha else ''))
+        for line in claim_ref_left(r):
+            say(line)
+
+    # 7. lane: close_lane (landed by ancestry), then commit what its close wrote in main (the ticket's branch: line)
+    pre = porcelain(top)
+    r = close_lane(str(tree), cwd=top, force=force)
+    if r['rc']:
+        return stop('lane', r['message'].splitlines()[-1] if r['message'] else f'rc={r["rc"]}')
+    sha = commit_new(top, pre, f'{tid}: lane {name} closed')
+    if sha is None:
+        return stop('lane', f'{name} closed but the commit failed: commit what it changed as `{tid}: lane {name} closed`')
+    say('lane: ' + '; '.join(l for l in r['message'].splitlines() if l) + (f' ({sha} {tid}: lane {name} closed)' if sha else ''))
+
+    # 8. backup: only with --backup, the one push, of main as it now stands
+    if push_backup(top, into, backup, say):
+        return 1
+    say(f'finish: {name} done')
+    return 0
+
+
+def transcript_verdict(agent_id, transcript):
+    """(verdict, why) of a verifier sub-agent (T-0821): its transcript's final message read as a verifier result, else
+    the first existing file that message names; why is set when no transcript or no verdict is found."""
+    import dispatch  # same scripts/ dir; local as in agent_flags
+    import cost_estimate
+    path = transcript or dispatch.find_subagent_transcript(agent_id)
+    final = cost_estimate.transcript_final(path) if path else None
+    if not final:
+        return None, f'no final message in the transcript of agent {agent_id}; pass --verifier-transcript'
+    with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as f:
+        f.write(final[0])
+    try:
+        verdict = results.checked_verdict(f.name)  # T-1228: 'invalid', never None, stops the fallback
+    finally:
+        os.unlink(f.name)
+    for tok in re.findall(r'\S+\.md\b', final[0]) if verdict is None else ():
+        if os.path.isfile(tok):
+            verdict = results.checked_verdict(tok)
+            break
+    return verdict, None if verdict else f'no verifier verdict in the final message of agent {agent_id}'
+
+
+def nothing_left(ctx, d):
+    """True when lane d has nothing to land: a clean tree and its branch in into."""
+    b, into = d['branch'], d['into'] or ctx.main
+    return not porcelain(d['path']) and bool(b) and \
+        git(ctx.top, 'merge-base', '--is-ancestor', f'refs/heads/{b}', f'refs/heads/{into}').returncode == 0
+
+
+def land_gate(ctx):
+    """The land_gate: command or None. With write_areas: on `none` is no command but the choice to land untested (T-1288)."""
+    gate = ctx.cfg['land_gate']
+    return None if ctx.cfg['write_areas'] and (gate or '').lower() == 'none' else gate  # LAND-NONE
+
+
+GATE_FILES = 'gate files: '  # T-1298: how the approval line of main_checks starts, beside those of loosened_stop
+
+
+def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
+    """T-1298: why finish may not land lane d, or None. When the lane changes, deletes or renames a gate_files: file, land_gate: runs on the
+    merged code with each such file as into has it, in a tree of its own that is always removed. start is into's commit, which ref (the
+    lane's) is merged into here as a land does; or with ref None the merge itself. No receipt is read or written: the normal gate still runs.
+    A red run stops until approved ("<who: why>"), which goes into the skips.md of the ticket's records dir (folder). An approval that
+    already covers loosened checks does not cover a refusal nobody was shown, so that one stops once more."""
+    gate, globs = land_gate(ctx), ctx.cfg['gate_files']
+    if not (gate and globs):
+        return None
+    import fanout  # same scripts/ dir; local because fanout imports lanes
+    top, into, home = ctx.top, d['into'], ctx.root / 'finish-checks' / d['lane']
+    tree, log, shown = home / 'tree', home / 'gate.log', home / 'refused'  # shown: the lane content whose refusal was printed
+    skips, others = None, []
+    if folder:
+        skips, mark = Path(order.records_dir(folder, create=True)) / 'skips.md', f'{loosened.APPROVED}{approved}: '
+        others = [x[len(mark):] for x in loosened.kept(skips) if x.startswith(mark) and not x.startswith(mark + GATE_FILES)]
+        loosened.keep(skips, approved, others)  # CHECKS-STALE
+
+    def drop():
+        git(top, 'worktree', 'remove', '--force', '--force', str(tree))  # twice: one stopped while git made it is locked
+        shutil.rmtree(str(tree), ignore_errors=True)
+
+    drop()  # CHECKS-LEFT
+    home.mkdir(parents=True, exist_ok=True)
+    try:
+        r = git(top, 'worktree', 'add', '-q', '--detach', str(tree), start)
+        if r.returncode:
+            return f'cannot make {tree}: {err(r)}'
+        if ref:
+            m = fanout.merge_generated(tree, ref, tree / '.sdlc', union=tickets.merge_union_globs(tree / '.sdlc'))  # CHECKS-UNION
+            if m not in (None, 'up to date'):  # CHECKS-CONFLICT
+                return f'merging {d["branch"]} into {into}: {m[0]}: {m[1]}'
+            r = git(tree, 'commit', '-q', '--no-verify', '-m', f'Merge {d["branch"]}') if m is None else r
+            if r.returncode:
+                return f'merging {d["branch"]} into {into}: {err(r)}'
+        base = start if ref else out(tree, 'rev-parse', 'HEAD^1')
+        r = git(tree, 'diff', '-z', '--name-only', '--no-renames', '--diff-filter=a', base, 'HEAD', '--', *(':(top,glob)' + g for g in globs))
+        if r.returncode:
+            return f'cannot compare the gate_files: of {into} with the merged code: {err(r)}'
+        files = [x for x in r.stdout.split('\0') if x]
+        if not files:  # CHECKS-NONE
+            shutil.rmtree(str(home), ignore_errors=True)
+            return None
+        names, state = ', '.join(files), out(top, 'rev-parse', f'{ref or start}^{{tree}}')
+        seen = shown.is_file() and shown.read_text(encoding='utf-8') == state  # CHECKS-STATE
+        if not (approved and seen):  # CHECKS-SEEN
+            r = git(tree, '--literal-pathspecs', 'checkout', base, '--', *files)  # CHECKS-MAIN
+            r = r if r.returncode else git(tree, 'commit', '-q', '--no-verify', '--allow-empty', '--amend', '--no-edit')
+            if r.returncode:
+                return f'cannot put {names} back as {into} has them: {err(r)}'
+            say(f'gate files: the lane changes {names}; first the land gate with them as {into} has them')
+            rc = fanout.run_logged(fanout.gate_argv({'gate_lock': not fanout.gate_slots_off()}, argparse.Namespace(name=d['lane']),
+                                                    argparse.Namespace(id='gate_files'), gate), str(tree), fanout.ENV, log, 'gate-files')
+            text = fanout.log_tail(log)
+            waited = fanout.gate_timeout(rc, text)
+            if waited:  # CHECKS-WAITED
+                return f'the land gate waited {waited} s for a slot and did not run'
+            empty, rc = fanout.gate_decision(rc, text, gate)  # CHECKS-EMPTY
+            if not rc:
+                shutil.rmtree(str(home), ignore_errors=True)
+                say(f"gate files: {into}'s own checks pass")
+                return None
+            say(f"gate files: {into}'s own checks refused the change: {gate} " + ('ran no tests' if empty else f'rc={rc}')
+                + f' with {names} as {into} has {"it" if len(files) == 1 else "them"} (log {log}): {fanout.gate_fail_line(text).removeprefix("[gate-files] ")}')
+            if not approved or others:  # CHECKS-STOP
+                shown.write_text(state, encoding='utf-8')
+                return (f"{into}'s own checks refused the change to {names}; {into} did not move. Fix the lane, or "
+                        + ('when they cannot judge it (a script they run was renamed), show a person the line above and add --approved "<who: why>" '
+                           'to this finish' if folder else 'land it with a ticket, where a person can approve it')
+                        + (f' again: the approval by {approved} was for the loosened checks' if others else ''))
+        loosened.keep(skips, approved, [*others, f"{GATE_FILES}{names}: {into}'s own checks refused the change"])  # CHECKS-KEEP
+        say(f'gate files: approved by {approved}; the normal land gate decides')
+        return None
+    finally:
+        drop()  # CHECKS-DROP
+
+
+def gate_stop(ctx, d, say):
+    """T-1288: why finish may not land lane d with write_areas: on, or None: .sdlc/config has no land_gate: line, so nothing would
+    test the merged code. `land_gate: none` lands, and says so."""
+    if not ctx.cfg['write_areas'] or nothing_left(ctx, d):  # LAND-REQUIRED
+        return None
+    if not ctx.cfg['land_gate']:
+        return ('write_areas: on needs a land gate, the tests to run on the merged code; add the line `land_gate: <command>` to '
+                '.sdlc/config, or `land_gate: none` to land without testing it; nothing committed or merged')
+    if not land_gate(ctx):
+        say('gate: land_gate: none, so the merged code is not tested')
+    return None
+
+
+def loosened_stop(ctx, d, say, passes, folder, approved):
+    """T-1297: why finish may not land lane d with write_areas: on, or None: a passing verifier result (passes) says nothing under
+    ## Loosened checks, or it or loosened.signs names a loosened check, each said first, and approved ("<who: why>") is not given.
+    The approval and its lines go into the skips.md of the ticket's records dir, which tickets.py close reads. A lane with nothing left to
+    land is not checked."""
+    if not ctx.cfg['write_areas'] or nothing_left(ctx, d):  # LOOSE-ON
+        return None
+    told = {p: results.loosened_checks(p) for p in passes}
+    silent = [os.path.relpath(p, order.records_dir(folder)) for p, lines in told.items() if lines is None]
+    if silent:  # LOOSE-SILENT
+        return (f'{", ".join(silent)} has no `## {results.LOOSENED}` section, or an empty one; ask that verifier for it (None, or one line per loosened '
+                'check), or verify again with a new dispatch.py prepare verifier; nothing committed or merged')
+    lines = [re.sub(r'^[-*]\s+', '', x) for got in told.values() for x in got]  # LOOSE-TOLD
+    try:
+        base = out(ctx.top, 'merge-base', f'refs/heads/{d["into"]}', f'refs/heads/{d["branch"]}')
+        lines += [x for _, x in loosened.signs(ctx.top, base, snapshot(d['path'])[1])]  # LOOSE-SIGNS
+        for x in lines:
+            say(f'loosened: {x}')
+        if lines and not approved:  # LOOSE-STOP
+            return (f'{d["lane"]} loosens a check, and a person approves that: show them the lines above, then add --approved "<who: why>" '
+                    'to this finish; nothing committed or merged')
+        loosened.keep(Path(order.records_dir(folder, create=True)) / 'skips.md', approved, lines)
+    except (LaneError, ValueError, OSError) as e:  # LOOSE-READ
+        return f'cannot tell whether the lane loosens a check: {e}; nothing committed or merged'
+    if lines:
+        say(f'loosened: approved by {approved}')
+    return None
+
+
+def fresh_land(ctx, name, integ):
+    """T-1288: with write_areas: on, retire a finish/<lane> an earlier stopped finish left without the lane's present tip: its merge
+    of the old tip closed the ticket there, so the fixed lane could not land into it. An archive ref keeps it. (line or None, why
+    it stopped or None)."""
+    wt = next((w['path'] for w in worktrees(ctx.top) if w['branch'] == integ), None)
+    if wt and out(wt, 'status', '--porcelain', '--untracked-files=no'):  # LAND-EDITED
+        return None, f'{wt} has uncommitted changes and lacks the present {name}: move them to the lane or discard them'
+    r = close_lane(wt or integ, discard=True, cwd=ctx.top, force=True)
+    if r['rc']:
+        return None, f'cannot retire {integ} of the earlier run: {r["message"]}'
+    return f'land: {integ} of the earlier run lacks the present {name}, so its merge starts again (the old one: {r["archive"]})', None
+
+
+def red_gate(r, into, ldir):
+    """T-1288: what to say when the land gate failed on the merged code in a fanout.py land or settle run, else None."""
+    red = re.findall(r'(?m)^(?:\[fanout-[0-9a-f]+\] \[[^\]]*\] \S+ )?(red: .*)$', r.stdout or '')
+    logs = '' if not red or '(log ' in red[-1] else f' (logs in {ldir / "logs"})'
+    return (f'the merged code fails the land gate: {red[-1]}{logs}; {into} did not move. Merge {into} into the lane to see it there, fix it, '
+            'and have the lane verified again') if red else None
+
+
+def claims_stop(ctx, lanes, d, say, folder=None):
+    """T-0875: finish's claims step, before anything is recorded, committed or merged: the refusal text when the lane
+    changes a path another open lane owns (each `owned by` line said first), else None after saying the append warnings.
+    With write_areas: on (T-1288) also when it changes a path its own claims do not cover (folder is its ticket's, lane-relative).
+    A lane with nothing left to land (clean, its branch in into: a rerun after the land) is not checked."""
+    if nothing_left(ctx, d):
+        return None
+    try:
+        owned, append = claim_lines(ctx, lanes, d)
+        loose = unclaimed(ctx, lanes, d, folder) if ctx.cfg['write_areas'] else []  # LAND-SETTING
+    except (LaneError, tickets.Fail, OSError) as e:
+        return f'{e}; nothing committed or merged'
+    for line in owned + append:
+        say(line)
+    if owned:
+        return f'{d["lane"]} changes a path another lane owns; nothing committed or merged'
+    for p in loose:
+        say(f'not claimed: {p}')
+    if loose:  # LAND-CLAIM
+        return (f'{d["lane"]} changes {len(loose)} file{"s" if len(loose) > 1 else ""} it did not claim; claim with `lanes.py claim '
+                f'{shlex.join([d["lane"], *loose])}` (--append for one it only adds lines to), or take the change out of the lane; '
+                'nothing committed or merged')
+    say('claims: ' + ('append warnings only' if append else 'no path another lane claims'))
+    return None
+
+
+def finish_ticketless(ctx, lanes, d, stop, say, backup, verifier_agent_id, verifier_transcript, allow_root=False, force=False):
+    """finish --no-ticket (T-0821): a lane with no local ticket (a live session's lane) lands behind the land gate with
+    no record, verdict or ticket close. A lane touching a hash_bound: path stops unless --verifier-agent-id names a
+    verifier whose verdict is pass. Steps: commit (refused when the staged change adds a conflict marker), land (refused
+    when a commit in into..branch added one; merge into a detached scratch tree at into, lane_generated: conflicts
+    regenerated by lane_regenerate:, run the gate there), settle (fast-forward into in the tree holding it, else
+    update-ref), after-land (lane_after_land:), lane (close_lane), backup; a rerun skips the done steps (T-0872)."""
+    import steps  # same scripts/ dir; local because steps is heavy
+    top, tree, b, into, name = ctx.top, Path(d['path']), d['branch'], d['into'], d['lane']
+    base = out(top, 'merge-base', f'refs/heads/{into}', f'refs/heads/{b}')
+    if not base:
+        return stop('lane', f'no merge base of {b} and {into}')
+    why = claims_stop(ctx, lanes, d, say)
+    if why:
+        return stop('claims', why)
+    why = gate_stop(ctx, d, say)
+    if why:
+        return stop('gate', why)
+    try:
+        hits = steps.declared_hits(str(tree), tickets.hash_bound_globs(Path(top) / '.sdlc'), base, untracked=True)
+    except ValueError as e:
+        return stop('verdict', f'cannot read the hash_bound paths: {e}')
+    if hits:
+        if not verifier_agent_id:
+            return stop('verdict', f'the lane touches hash_bound paths {", ".join(hits)}; land it with a pass verdict '
+                                   f'(--verifier-agent-id ID); nothing merged')
+        verdict, why = transcript_verdict(verifier_agent_id, verifier_transcript)
+        if verdict != 'pass':
+            return stop('verdict', f'{why or verdict} (hash_bound paths {", ".join(hits)}); nothing merged')
+        say(f'verdict: pass (agent {verifier_agent_id}, hash_bound paths {", ".join(hits)})')
+    else:
+        say('verdict: none needed (no ticket, no hash_bound path)')
+
+    # T-0942: no handoff can name a host-loaded root file here, so it lands only on purpose (--allow-root)
+    stray = [] if allow_root else stray_root(tree, into, None)  # STRAY-ROOT-NT
+    if stray:
+        return stop('scope', f'host-loaded root files with no ticket handoff to name them: {", ".join(stray)}; remove them '
+                    'from the lane, or land them on purpose with --allow-root; nothing committed or merged')
+
+    moved = identity_block(ctx, d)  # FINISH-IDENTITY-NT
+    if moved:  # T-1278: a commit made here would not be on the lane's branch
+        return stop('lane', f'{moved[1]}; nothing committed or merged')
+    held = None if force else tree_block(ctx, str(tree), asked=True)  # FINISH-CHECK-NT
+    if held:  # T-1262: the lane step would stop on it after the merge
+        return stop('lane', f'{held[1]}; nothing committed or merged (--force removes it with the lane)')
+    if porcelain(tree):
+        r = git(tree, 'add', '-A', '--', '.', ':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock',
+                ':(exclude,glob)**/*.running')
+        if r.returncode:
+            return stop('commit', err(r))
+        hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))  # MARKER-STAGED
+        if hit:
+            return stop('commit', f'conflict marker in {hit[1]} (staged): {hit[2]}; nothing committed')
+        if git(tree, 'commit', '-q', '-m', f'lane {name}').returncode:
+            return stop('commit', 'git commit failed')
+        say(f'commit: {out(tree, "rev-parse", "--short=7", "HEAD")} lane {name}')
+    else:
+        say('commit: clean')
+
+    tip = out(top, 'rev-parse', '--verify', f'refs/heads/{b}^{{commit}}')
+    gate = land_gate(ctx)
+    landed_tree, after_rc = None, 0
+    if git(top, 'merge-base', '--is-ancestor', tip, f'refs/heads/{into}').returncode == 0:
+        say(f'land: skipped ({b} is in {into})')
+    else:
+        # T-0872 (#92): a marker any lane commit added (a rebase or merge continued over one) never reaches into
+        log = git_text(top, 'log', '--reverse', '--cc', *DIFF_FLAGS, '--format=%x00%h %s', f'refs/heads/{into}..refs/heads/{b}')
+        if log is None:
+            return stop('land', f'cannot read the commits {into}..{b}; nothing merged')
+        hit = diff_markers(log)  # MARKER-RANGE
+        if hit:
+            return stop('land', f'conflict marker in {hit[1]} at {hit[0]}: {hit[2]}; nothing merged')
+        scratch = ctx.root / 'finish' / name
+        if scratch.exists():
+            git(top, 'worktree', 'remove', '--force', str(scratch))
+            shutil.rmtree(str(scratch), ignore_errors=True)
+        scratch.parent.mkdir(parents=True, exist_ok=True)
+        r = git(top, 'worktree', 'add', '-q', '--detach', str(scratch), f'refs/heads/{into}')
+        if r.returncode:
+            return stop('land', err(r))
+
+        def drop():
+            git(top, 'worktree', 'remove', '--force', str(scratch))
+            shutil.rmtree(str(scratch), ignore_errors=True)
+
+        r = git(scratch, 'merge', '--no-ff', '-q', '-m', f'Merge lane {name}', f'refs/heads/{b}')
+        if r.returncode:
+            why = resolve_generated(ctx, scratch, f'Merge lane {name}', err(r), say)
+            if why:
+                drop()
+                return stop('land', f'merging {b} into {into} failed: {why}')
+        why = main_checks(ctx, d, out(scratch, 'rev-parse', 'HEAD'), None, say)  # CHECKS-NT
+        if why:
+            drop()
+            return stop('gate files', f'{why}; nothing merged')
+        got = gate_receipt.reuse(scratch, [gate]) if gate else None
+        if got:  # REUSE-FINISH
+            note = gate_receipt.flaky_note(got)
+            say(f"land: gate reused: {gate} (receipt {got['receipt']}, log {got['log']})" + (f': {note}' if note else ''))  # FLAKY-FINISH
+        elif gate:
+            cmd = ['bash', '-c', gate]
+            try:
+                slots = int(os.environ.get('SDLC_GATE_SLOTS') or 1)
+            except ValueError:
+                slots = 1
+            if slots >= 1:
+                cmd = [sys.executable, str(HERE / 'gate_lock.py'), 'run', '--nice', '--'] + cmd
+            g = subprocess.run(cmd, cwd=str(scratch), capture_output=True, text=True)
+            if g.returncode:
+                drop()
+                tail = (g.stdout + g.stderr).strip().splitlines()[-1:] or ['']
+                return stop('land', f'land gate red (exit {g.returncode}): {tail[0]}; nothing merged')
+        merged = out(scratch, 'rev-parse', 'HEAD')
+        drop()
+        landed_tree, why = advance(top, into, merged)  # T-0872: into's own tree, so a live lane --into <b> lands too
+        if why:
+            return stop('settle', f'{into} cannot fast-forward to the gated merge {merged[:7]}: {why}')
+        say(f'land: merged {b} into {into}' + (f' (gate: {gate})' if gate else ' (no land_gate)'))
+        say(f'settle: {into} at {out(top, "rev-parse", "--short=7", f"refs/heads/{into}")}')
+        if ctx.cfg['lane_after_land']:
+            if landed_tree:
+                after_rc = after_land(ctx.cfg['lane_after_land'], landed_tree, say)
+            else:
+                say(f'after-land: skipped (no worktree has {into} checked out)')
+
+    pre = porcelain(top)
+    r = close_lane(str(tree), cwd=top, force=force)
+    if r['rc']:
+        return stop('lane', r['message'].splitlines()[-1] if r['message'] else f'rc={r["rc"]}')
+    sha = commit_new(top, pre, f'lane {name} closed')
+    if sha is None:
+        return stop('lane', f'{name} closed but the commit failed: commit what it changed as `lane {name} closed`')
+    say('lane: ' + '; '.join(l for l in r['message'].splitlines() if l) + (f' ({sha} lane {name} closed)' if sha else ''))
+    if push_backup(top, into, backup, say):
+        return 1
+    if after_rc:  # T-0872: the landing is kept; the after-land command is the user's to fix and rerun
+        say(f'finish: {name} landed and closed, but lane_after_land failed; rerun that command in {landed_tree}')
+        return 1
+    say(f'finish: {name} done')
+    return 0
+
+
+DIFF_FLAGS = ('-p', '-U0', '--no-color', '--no-ext-diff', '--no-textconv')
+
+
+def git_text(cwd, *args):
+    """git output decoded with errors replaced (a diff may hold any bytes), or None when git fails."""
+    r = subprocess.run(['git', '-c', 'core.quotePath=false', *args], cwd=str(cwd), capture_output=True, text=True,
+                       errors='replace')
+    return r.stdout if r.returncode == 0 else None
+
+
+def diff_markers(text):
+    """T-0872 (#92): (commit, path, line) of the first conflict-marker line (MARKER_RE: a `<<<<<<< ` or `>>>>>>> ` line,
+    with `++` in a combined diff) a git diff or `git log --format=%x00%h %s -p` output adds; commit is `<sha7> <subject>`
+    from the log's NUL-led line, '' for a plain diff. None when there is none or text is None. A bare `=======` alone is
+    not a marker (a setext heading)."""
+    commit, path, head = '', '', False
+    for line in (text or '').splitlines():
+        if line.startswith('\x00'):
+            commit, path, head = line[1:].strip(), '', False
+        elif line.startswith('diff '):
+            head, path = True, line.split(' ')[-1]
+        elif head and line.startswith('+++ '):
+            p = line[4:].strip('"')
+            path = p[2:] if p.startswith('b/') else p
+        elif line.startswith('@@'):
+            head = False
+        elif not head and MARKER_RE.match(line):
+            return commit, path, line.lstrip('+')[:60]
+    return None
+
+
+def resolve_generated(ctx, scratch, msg, why, say):
+    """T-0872 (#92): after a conflicted scratch merge, when lane_regenerate: is set and every conflicted path matches a
+    lane_generated: glob (a git :(top,glob) pathspec): take into's side of each (ours in the scratch tree; removed when
+    into lacks it), run lane_regenerate through the shell in the scratch tree, stage every path the globs match, re-run
+    the marker guard and commit the merge as msg. Returns None once committed, else why it stopped (why unchanged when
+    neither key is set, so such a repo stops as before)."""
+    globs, cmd = ctx.cfg['lane_generated'], ctx.cfg['lane_regenerate']
+    if not (globs or cmd):
+        return why
+    conflicted = (out(scratch, 'diff', '--name-only', '--diff-filter=U') or '').splitlines()
+    if not conflicted:
+        return why
+    specs = ['--'] + [':(top,glob)' + g for g in globs]
+    gen = set((out(scratch, 'diff', '--name-only', '--diff-filter=U', *specs) or '').splitlines()) if globs else set()
+    other = [p for p in conflicted if p not in gen]
+    if other:
+        return f'conflict in {other[0]} (not a lane_generated: path); nothing merged'
+    if not cmd:
+        return f'conflict in generated {conflicted[0]} and no lane_regenerate: line; nothing merged'
+    for p in conflicted:
+        took = git(scratch, 'checkout', '--ours', '--', p) if git(scratch, 'cat-file', '-e', f'HEAD:{p}').returncode == 0 \
+            else git(scratch, 'rm', '-q', '-f', '--', p)
+        if took.returncode:
+            return f'cannot take {p} from into: {err(took)}; nothing merged'
+    try:
+        g = subprocess.run(cmd, shell=True, cwd=str(scratch), capture_output=True, text=True, errors='replace',
+                           stdin=subprocess.DEVNULL)
+        rc, tail = g.returncode, ((g.stdout + g.stderr).strip().splitlines() or [''])[-1]
+    except OSError as e:
+        rc, tail = 127, str(e)
+    if rc:
+        return f'lane_regenerate failed rc={rc} ({cmd}): {tail}; nothing merged'
+    listed = git(scratch, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', *specs)
+    paths = sorted({x for x in listed.stdout.split('\0') if x}) if not listed.returncode else None
+    r = git(scratch, 'add', '-A', '--', *paths) if paths else listed  # by path: an unmatched glob must not fail the add
+    if paths is None or r.returncode:
+        return f'cannot stage the regenerated paths: {err(r)}; nothing merged'
+    left = out(scratch, 'diff', '--name-only', '--diff-filter=U')
+    if left:
+        return f'{left.splitlines()[0]} is still conflicted after lane_regenerate; nothing merged'
+    hit = diff_markers(git_text(scratch, 'diff', '--cached', *DIFF_FLAGS))
+    if hit:
+        return f'conflict marker in {hit[1]} after lane_regenerate: {hit[2]}; nothing merged'
+    r = git(scratch, 'commit', '-q', '-m', msg)
+    if r.returncode:
+        return f'cannot commit the regenerated merge: {err(r)}; nothing merged'
+    say(f'land: regenerated {", ".join(conflicted)} ({cmd})')
+    return None
+
+
+def advance(top, into, new):
+    """T-0872: fast-forward refs/heads/<into> to new: merge --ff-only in the worktree that has into checked out (the main
+    checkout for main), else update-ref from its old sha. Returns (that worktree or None, why it failed or None)."""
+    holder = next((w['path'] for w in worktrees(top) if w['branch'] == into and not w['bare']), None)
+    if holder:
+        r = git(holder, 'merge', '--ff-only', '-q', new)
+        return holder, (err(r) if r.returncode else None)
+    old = out(top, 'rev-parse', '--verify', f'refs/heads/{into}')
+    if not old or git(top, 'merge-base', '--is-ancestor', old, new).returncode:
+        return None, f'{new[:7]} is not a fast-forward of {into}'
+    r = git(top, 'update-ref', f'refs/heads/{into}', new, old)
+    return None, (err(r) if r.returncode else None)
+
+
+def after_land(cmds, cwd, say):
+    """T-0872 (#92): each lane_after_land: command through the shell in cwd, in order; prints `after-land: ok (<cmd>)`,
+    or `after-land: failed rc=<n> (<cmd>)` and its last output line, and the first failure stops the rest. Returns that
+    rc, else 0."""
+    for cmd in cmds:
+        try:
+            g = subprocess.run(cmd, shell=True, cwd=str(cwd), capture_output=True, text=True, errors='replace',
+                               stdin=subprocess.DEVNULL)
+            rc, tail = g.returncode, ((g.stdout + g.stderr).strip().splitlines() or [''])[-1]
+        except OSError as e:
+            rc, tail = 127, str(e)
+        if rc:
+            say(f'after-land: failed rc={rc} ({cmd})' + (f'\nafter-land: {tail}' if tail else ''))
+            return rc
+        say(f'after-land: ok ({cmd})')
+    return 0

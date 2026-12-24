@@ -128,17 +128,26 @@ def fixed(t, fails, label, *a, want=1, tell='', cwd=None, env=None):
 
 
 def load_script(script):
+    """A copy of lanes.py with lane_*.py modules of its own, from the folder of script. `lanes` keeps the ones it was loaded with."""
+    for n in [n for n in sys.modules if n.startswith('lane_')]:
+        del sys.modules[n]
     spec = importlib.util.spec_from_file_location('lanes_race', str(script))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
 
 
+def replace(m, **names):
+    """Put each value in place of the name in every module of load_script's copy m, since a function reads the name in its own module (T-1305)."""
+    for part in m.MODULES:
+        vars(part).update(names)
+
+
 def beside(script):
     """Links the other scripts into a mutant's folder: open --claim and finish run the ones beside lanes.py."""
     if not (Path(script).parent / 'tickets.py').exists():
         for f in HERE.glob('*.py'):
-            if f.name != 'lanes.py':
+            if not (Path(script).parent / f.name).exists():
                 os.symlink(str(f), str(Path(script).parent / f.name))
 
 
