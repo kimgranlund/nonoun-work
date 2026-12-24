@@ -19,6 +19,13 @@ The plan and its numbers: `docs/planning/sdlc/landing-refactor.md`.
 
 `dispatch.py`, `fanout.py`, `solo_run.py`, `tickets.py` and others import names from `lanes`. A landing runs `lanes.py` from the main checkout while it replaces that checkout's files, so a module loaded late could come from the new version.
 
+Facts from the base, to be confirmed against the tree you start from:
+- Five scripts take 37 names from `lanes`: `dispatch.py` 12 (`Ctx LaneError close_lane discover has_ref host_record pin pin_review port_of read_json ready_state snapshot`), `fanout.py` 21 (`Ctx LaneError NODE_MODULES RECORD add_exclude append carry_records close_lane config copy_newer copy_record discover host_record landed_and_gone open_lane read_json runtime_records samepath sweep tool_files under`), `solo_run.py` 7 (`Ctx LaneError discover family lane_states open_lane samepath`), `tickets.py` 8 (`Ctx discover landed open_lane out patch_landed resolve_into still_open`), `wtroot.py` 3 (`DISPOSABLE cwd_user in_use`).
+- Replaced at run time: `pin_review` by the selftest of `dispatch.py` (two places). In `lanes_tests/`: `git`, `copy_sdlc`, `write_claims`, `flock` and `carry_lane_records` on the loaded module (14 places). A name that is only passed on from `lanes.py` would no longer reach the code that uses it.
+- `lanes_tests` is imported only by `selftest`. A landing must not load it, nor load any module after it has started to replace files (criterion 7).
+- `case_no_prune` in `lanes_tests/closing.py` reads `scripts/*.py`, so new `lane_*.py` files are covered by it.
+- `loosened.py` does not see a planted fault that is lost from `lanes_tests/` until T-1329 has landed. So the report lists the number of rows per table before and after (186 in all).
+
 ## Acceptance criteria
 - [ ] 1. The working code is in modules by the same areas as the tests (T-1304), each with the part of the usage text that describes it, plus one for shared helpers. Modules depend on each other in one direction, and a check fails on a cycle.
 - [ ] 2. `lanes.py` is the command: it reads the arguments and passes on every name that another script or test takes from it today. No importing script changes.
