@@ -3,12 +3,13 @@ id: T-1329
 issue: 702
 title: "sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-24
+claimed_by: nonoun-author 2026-12-24
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
