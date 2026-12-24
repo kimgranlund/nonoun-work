@@ -7,7 +7,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1300 | [1300-a-readers-shell-writes-show](https://github.com/kimgranlund/nonoun-work/issues/673) | sdlc: files that change while a reader runs are named in its record | feature | L2 | P2 | T-1298 | 🟡 claimed |
 | T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🔵 ready |
-| T-1303 | [1303-one-gate-run-per-landing](https://github.com/kimgranlund/nonoun-work/issues/676) | sdlc: a landing does not test the same code twice | chore | L2 | P2 | T-1302 | 🔵 ready |
+| T-1303 | [1303-one-gate-run-per-landing](https://github.com/kimgranlund/nonoun-work/issues/676) | sdlc: a landing does not test the same code twice | chore | L2 | P2 | T-1302 | 🟡 claimed |
 | T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🔵 ready |
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
@@ -17,14 +17,14 @@ Closed: 1261 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 5
+- ready: 4
   - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate)
-  - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing)
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
-- claimed: 1
+- claimed: 2
   - T-1300 sdlc: files that change while a reader runs are named in its record (1300-a-readers-shell-writes-show), claimed by nonoun-author 2026-12-23
+  - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23
 - paused: 0
 - blocked: 0
 - done: 1261
