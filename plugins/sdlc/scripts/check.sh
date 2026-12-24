@@ -62,8 +62,12 @@ job full dispatch-1 python3 "$root/scripts/dispatch.py" selftest --shard 1/3
 job full dispatch-2 python3 "$root/scripts/dispatch.py" selftest --shard 2/3
 job full dispatch-3 python3 "$root/scripts/dispatch.py" selftest --shard 3/3
 job full run-selftest bash "$root/scripts/run-selftest.sh"
-job full lanes-1 python3 "$root/scripts/lanes.py" selftest --shard 1/2
-job full lanes-2 python3 "$root/scripts/lanes.py" selftest --shard 2/2
+job full lanes-1 python3 "$root/scripts/lanes.py" selftest --shard 1/6
+job full lanes-2 python3 "$root/scripts/lanes.py" selftest --shard 2/6
+job full lanes-3 python3 "$root/scripts/lanes.py" selftest --shard 3/6
+job full lanes-4 python3 "$root/scripts/lanes.py" selftest --shard 4/6
+job full lanes-5 python3 "$root/scripts/lanes.py" selftest --shard 5/6
+job full lanes-6 python3 "$root/scripts/lanes.py" selftest --shard 6/6
 job full messages python3 "$root/scripts/messages.py" selftest
 job full supervisor python3 "$root/scripts/supervisor.py" selftest
 job full tickets python3 "$root/scripts/tickets.py" selftest
