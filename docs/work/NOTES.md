@@ -2108,3 +2108,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/hooks/block-role-write.sh:30 a `ui-designer` started by hand, with no dispatch, can no longer edit; criterion 3 asks for this.
 - note: plugins/sdlc/scripts/run.sh:490 the legacy `run.sh` path is covered by a synthetic transcript only; no real `claude -p` session was observed.
 - decide: plugins/sdlc/scripts/check_select.py per the solo report, a change to `dispatch.py` alone does not select `hook-selftest`, although the hook now depends on `dispatch.py ui-mode`; not checked here.
+
+## T-1303: sdlc: a landing does not test the same code twice (2026-12-24)
+
+- note: docs/planning/sdlc/landing-refactor.md:15 still says a landing runs its gate twice; the file is outside this ticket.
+- note: plugins/sdlc/scripts/fanout.py:145 `--receipt`, `--records` and `--notes-of` are left out of the usage lines.
+- note: docs/work/1303-one-gate-run-per-landing/handoff.md in the lane is older than main's copy (no notes file amendment); the landing should keep main's.
+- note: plugins/sdlc/scripts/gate_receipt.py:319 with several `--gate`, no case fails if `all(got)` becomes `any(got)`; `finish` passes one gate, so only a hand-run `settle --records` could see it.
+- note: `check.sh --changed` was not run: no criterion names it and the suites of the changed scripts ran instead.
+- note: two selftest loops and one shard run passed the 590 s foreground limit and the host moved them to the background; all finished with rc=0 before this verdict. The run went well past its 25 minute budget under load (up to 23).
