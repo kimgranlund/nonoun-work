@@ -13,18 +13,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1307 | [1307-builders-delete-by-full-path](https://github.com/kimgranlund/nonoun-work/issues/680) | sdlc: builders do not stop at a prompt for deleting scratch files | bug | L1 | P1 | T-1300 | 🟡 claimed |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
+| T-1310 | [1310-own-brand-files-no-notice](https://github.com/kimgranlund/nonoun-work/issues/683) | brand-design: a brand plugin's own files carry no outside-the-project notice | bug | L1 | P3 | none | 🔵 ready |
 
 Closed: 1262 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 5
+- ready: 6
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
+  - T-1310 brand-design: a brand plugin's own files carry no outside-the-project notice (1310-own-brand-files-no-notice)
 - claimed: 3
   - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate), claimed by nonoun-author 2026-12-24
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
