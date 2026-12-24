@@ -9077,6 +9077,7 @@ def case_land_red(script, base, moved=(False, True), edit=True):
     return fails
 
 
+# T-1302: one table per mutants_<n> case, written out whole: loosened.py does not count the rows of a sliced table
 MUTANTS = (
     ('CLOSE-CHECK', "and force is not True else None" + '  # CLOSE-CHECK', 'and False else None  # CLOSE-CHECK', case_close_check, 'close check ignored',
      'without the shared check close deletes my.env (T-1262)'),
@@ -9127,7 +9128,8 @@ MUTANTS = (
     ('DEST-REGISTERED', "if any(samepath(w['path'], dest) for w in ctx.wts):" + '  # DEST-REGISTERED', 'if False:  # DEST-REGISTERED', case_moved_by, 'moved to gone',
      'without it a move takes the path of a missing tree (T-1279)'),
     ('DEST-NESTED', "if inside:" + '  # DEST-NESTED', 'if False:  # DEST-NESTED', case_moved_by, 'moved to other/x',
-     'without it a move nests a tree in another (T-1279)'),
+     'without it a move nests a tree in another (T-1279)'),)
+MUTANTS_2 = (
     ('REGISTERED', "if not w or not top or not samepath(top, path) or not samepath(os.path.join(path, common or ''), ctx.common):" + '  # REGISTERED', 'if False:  # REGISTERED', case_moved_by, 'moved by replaced',
      'without it a clone at a registered path is taken for the lane (T-1279)'),
     ('RECORD-WHOLE', "if not all(isinstance(rec.get(k), str) and rec[k] for k in ('lane', 'branch')) or rec.get('kind') not in KINDS:" + '  # RECORD-WHOLE', 'if False:  # RECORD-WHOLE', case_moved_by, 'moved by kindless',
@@ -9177,7 +9179,8 @@ MUTANTS = (
     ('CLOSE-PROOF', 'gap = None if moved else proof_gap(ctx, sha, b, info)' + '  # CLOSE-PROOF', 'gap = None  # CLOSE-PROOF', case_retire_target,
      'carried a record', 'without the recheck a target rewound since the evaluation is found only after records are carried (T-1281)'),
     ('PROOF-HELD', 'gap = None if moved else proof_gap(ctx, sha, b, info, ask=False)' + '  # PROOF-HELD', 'gap = None  # PROOF-HELD', case_retire_target,
-     'late: want', 'without the last look a target rewound right before the removal loses the tree (T-1281)'),
+     'late: want', 'without the last look a target rewound right before the removal loses the tree (T-1281)'),)
+MUTANTS_3 = (
     ('TARGET-MOVED', "if now != info['into_sha']:" + '  # TARGET-MOVED', 'if False:  # TARGET-MOVED', case_retire_target,
      'moved-pr: want', 'without the comparison a pull request retires a lane whose target moved since the evaluation (T-1281)'),
     ('BRANCH-PROOF', 'gap = proof_gap(ctx, sha, b, info, ask=False)' + '  # BRANCH-PROOF', 'gap = None  # BRANCH-PROOF', case_retire_target,
@@ -10113,7 +10116,7 @@ def run_selftest(script, src, base, cases):
             sys.exit(1)
         print(f'ok: {label}: {okline}')
 
-    @cases(32)
+    @cases(50)
     def truth_table():
         rows = (('row 1', case_row1, 'a manual tree refuses with exit 2'), ('row 2', case_row2, 'no lane <name>'),
                 ('row 3', case_row3, 'a branch checked out in another worktree refuses'),
@@ -10141,7 +10144,7 @@ def run_selftest(script, src, base, cases):
              'under work_root: docs/work close carries the lane records of a docs/work ticket into main')
         print('ok: C6: every truth table row gives its outcome')
 
-    @cases(40)
+    @cases(61)
     def checks_c1_to_c13():
         need('C1', case_c1_nested(script, base) + case_c1_outside(script, base),
              'a stray nested tree, a record outside the lanes root and a lane really under the checkout fail')
@@ -10166,7 +10169,7 @@ def run_selftest(script, src, base, cases):
              'a dangling commit with a unique change is listed, a squash-landed snapshot ref is not, nothing written')
         need('C13', case_c13(script, base), 'the description is set at open and copied into the archive tag')
 
-    @cases(58)
+    @cases(65)
     def open_and_close():
         need('branch list', case_branch_list(script, base),
              'list --all joins a manual worktree to its ticket by branch: with verdict pass; no branch:, no ticket')
@@ -10202,7 +10205,7 @@ def run_selftest(script, src, base, cases):
              'a repo that does not ignore .claude/settings.local.json: git add -A in a lane never stages it (T-0724)')
         need('sibling root', case_sibling_root(script, base), 'the default lanes root is <parent>/<name>.wt, outside the main checkout (T-0563)')
 
-    @cases(26)
+    @cases(40)
     def host_lanes_and_ready():
         need('host record', case_host_record(script, base), 'every field written under the lanes.lock port pick, and discover reads it')
         need('host-owned', case_host_owned(script, base),
@@ -10231,7 +10234,7 @@ def run_selftest(script, src, base, cases):
         need('sweep merge.lock', case_sweep_mergelock(script, base),
              'a held merge.lock keeps a landed lane as merging; once released sweep closes it')
 
-    @cases(125)
+    @cases(252)
     def finish():
         need('finish pass', case_finish_pass(script, base),
              'a pass verdict commits, lands through the gate, settles, closes, backs up and removes the lane; a rerun is done')
@@ -10296,18 +10299,18 @@ def run_selftest(script, src, base, cases):
         need('finish live into', case_finish_live_into(script, base),
              'finish --no-ticket lands a live lane --into another branch there, main unmoved (T-0872)')
 
-    @cases(10)
+    @cases(12)
     def issue_store_claim_finish():
         need('issue store', case_issue_store_claim_finish(script, base),
              'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
              'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
 
-    @cases(6)
+    @cases(4)
     def status_view():
         need('status', case_status(script, base),
              'status shows ahead/behind, merges clean or conflict, uncommitted count, the gate row by cwd and overlaps on both rows (T-0873)')
 
-    @cases(20)
+    @cases(34)
     def claims():
         need('claims', case_claims(script, base),
              'a second own claim is refused naming the owner, two append claims hold, --overlap and status show claims, '
@@ -10316,7 +10319,7 @@ def run_selftest(script, src, base, cases):
              'claims check refuses an owned path, warns on an append one and passes its own; ready, finish and finish '
              '--no-ticket stop with nothing pinned, committed or merged; released, ready pins and finish lands (T-0875)')
 
-    @cases(45)
+    @cases(124)
     def write_areas():
         need('area open', case_area_open(script, base),
              'open claims Files: own and Shared: and shared_paths: append; a folder, a glob, a new file and a pair of wildcards refuse '
@@ -10335,7 +10338,7 @@ def run_selftest(script, src, base, cases):
         need('area sweep', case_area_sweep(script, base), 'a finished ticket lane is swept with its claims, a claimed live lane is kept (T-1286)')
         need('area off', case_area_off(script, base), 'without the setting, or from fanout.py, nothing is claimed or refused (T-1286)')
 
-    @cases(60)
+    @cases(217)
     def worktree_lifecycle():
         need('onboard codex', case_onboard_codex(script, base),
              'probe and open: a new task opens codex/fix-picker, a fresh session reuses it, an app-owned detached checkout is '
@@ -10383,7 +10386,7 @@ def run_selftest(script, src, base, cases):
              '--delete-branches deletes at the verified tip behind an archive ref; protected and moved branches and remote '
              'refs stay (T-1254)')
 
-    @cases(30)
+    @cases(126)
     def close_checks():
         need('close check', case_close_check(script, base),
              'close stops on an ignored file and on a process in the tree, dry run and --discard too, with no archive ref; --force '
@@ -10419,15 +10422,23 @@ def run_selftest(script, src, base, cases):
             need(f'mutant {marker}', [] if any(tell in g for g in got) else [f'the mutant must fail its case with {tell!r}, got {got}'],
                  why)
 
-    @cases(130)
-    def mutants():
+    @cases(402)
+    def mutants_1():
         each_mutant(MUTANTS)
 
-    @cases(110)
+    @cases(400)
+    def mutants_2():
+        each_mutant(MUTANTS_2)
+
+    @cases(384)
+    def mutants_3():
+        each_mutant(MUTANTS_3)
+
+    @cases(179)
     def area_mutants():
         each_mutant(AREA_MUTANTS)
 
-    @cases(40)
+    @cases(181)
     def verdict_pin():
         need('pin review', case_pin_review(script, base),
              'a verifier pins the lane with its uncommitted work, again after an edit, from the main checkout too; not without the setting (T-1287)')
@@ -10437,7 +10448,7 @@ def run_selftest(script, src, base, cases):
         need('pin chain', case_pin_chain(script, base), 'the newest pass over the steps of a chain ticket decides (T-1287)')
         each_mutant(PIN_MUTANTS)
 
-    @cases(130)
+    @cases(99)
     def landing():
         need('land paths', case_land_paths(script, base),
              'a file main brought is not the lane\'s after one merge, two, one not committed, a rebase, a stacked lane, a rewritten main and an upstream; one both '
@@ -10451,14 +10462,14 @@ def run_selftest(script, src, base, cases):
         need('land red', case_land_red(script, base),
              'the second of two lanes that fail only together stops at land or settle, main unmoved; fixed, it lands (T-1288)')
 
-    @cases(100)
+    @cases(210)
     def loosened_checks():
         need('loosened', case_loosened(script, base) + case_loosened_not(script, base) + case_loosened_gate(script, base),
              'finish stops with a line per loosened check, or without the section, and lands with --approved, kept in the Outcome; a neighbour that loosens '
              'nothing lands; a failed verdict, a red gate and a value that is no "<who: why>" still stop (T-1297)')
         each_mutant(LOOSE_MUTANTS)
 
-    @cases(320)
+    @cases(370)
     def own_checks():
         need('checks refuse', case_checks_refuse(script, base),
              'a lane that guts the gate script and breaks the code is refused with nothing merged and no tree left, after a killed finish too; without gate_files: it lands (T-1298)')
@@ -10470,7 +10481,7 @@ def run_selftest(script, src, base, cases):
              "finish --no-ticket asks main's own checks too; no receipt stands in for either run, and a run that tests nothing is no pass (T-1298)")
         each_mutant(CHECKS_MUTANTS)
 
-    @cases(170)
+    @cases(154)
     def land_mutants():
         each_mutant(LAND_MUTANTS)
 
