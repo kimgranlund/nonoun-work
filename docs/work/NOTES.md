@@ -2096,3 +2096,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1310: brand-design: a brand plugin's own files carry no outside-the-project notice (2026-12-24)
 
 - note: plugins/brand-design/skills/brand-corpus/references/resolution-ladder.md:49 the added sentence runs past the wrap width of the lines around it.
+
+## T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24)
+
+- decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record.
+- decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here).

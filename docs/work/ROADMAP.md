@@ -10,11 +10,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🔵 ready |
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
-| T-1307 | [1307-builders-delete-by-full-path](https://github.com/kimgranlund/nonoun-work/issues/680) | sdlc: builders do not stop at a prompt for deleting scratch files | bug | L1 | P1 | T-1300 | 🟡 claimed |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
 
-Closed: 1263 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1264 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -25,13 +24,12 @@ Closed: 1263 done, 31 dropped (git log or .NNNN-* folders)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
-- claimed: 3
+- claimed: 2
   - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate), claimed by nonoun-author 2026-12-24
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
-  - T-1307 sdlc: builders do not stop at a prompt for deleting scratch files (1307-builders-delete-by-full-path), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1263
+- done: 1264
 - dropped: 31
 
 ## Open follow-ups
@@ -126,3 +124,5 @@ Closed: 1263 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/agents/design-reviewer.md:1 has no `model:` line, so it takes the caller's model; the designers say `model: opus`. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
 - decide: plugins/design/agents/design-reviewer.md:13 a live run of `design-reviewer` is UNVERIFIED, including that `${CLAUDE_PLUGIN_ROOT}` resolves in its body. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
 - decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files. (from T-1300: sdlc: files that change while a reader runs are named in its record (2026-12-24))
+- decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record. (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
+- decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here). (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
