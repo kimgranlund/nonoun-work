@@ -40,5 +40,5 @@ Facts from the base, to be confirmed against the tree you start from:
 - Starts after T-1304 has landed.
 - Move only. A fault you find goes under Notes.
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `.sdlc/config`
-- Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
+- Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/check_select.py`
+- Shared: `plugins/sdlc/scripts/check.sh` (only the `lanes` job lines), `.sdlc/config`, `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
