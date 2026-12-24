@@ -2136,3 +2136,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/tickets.py:2937 `issues --claimed` has no `labels_allowed` gate, so in a file-store repository without `issue_labels: on` it still reads through `gh`.
 - note: docs/assets/schemas/ticket.json does not name `source_issues`, while docs/specs/doc-standards/work-items.md:25 says the schema states the same fields as the templates.
 - note: /tmp/null is a stray output file from one of my gate reruns; the role guard blocks me from removing it.
+
+## T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24)
+
+- note: rule proofs, each removed alone in a copy and seen red: the `run_tests` return line (`--list` empty against 21 on the base), the registration loop (`--list` 3 cases against 21), the `_tests` rule in `check_select.py` (8 `FAIL`), the `fixtures` exclusion in `AREAS` (`AttributeError`, no list).
+- decide: plugins/sdlc/scripts/loosened.py does not follow a fault table from an area file into `lanes_tests/__init__.py` or `fixtures.py`, so later row removals there go unseen.
+- decide: plugins/sdlc/scripts/lanes.py `selftest` exits 0 with an empty list if the `return lanes_tests.run_tests(...)` line is removed, and lists 3 of 21 cases if the registration loop is removed; no permanent case catches either (both reproduced in copies).
+- decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here).
+- note: plugins/sdlc/scripts/lanes_tests/landing.py:7, opening.py:7 and ready.py:6 import case functions from other areas, so two tickets can still meet through a combined registered case.
+- note: plugins/sdlc/scripts/lanes_tests/__init__.py:13 `--list` and run order now follow file names, not the base order.

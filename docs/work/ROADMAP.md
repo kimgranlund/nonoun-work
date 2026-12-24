@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🟡 claimed |
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
@@ -26,7 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 
-Closed: 1269 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1270 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -50,12 +49,11 @@ Closed: 1269 done, 31 dropped (git log or .NNNN-* folders)
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
-- claimed: 2
-  - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area), claimed by nonoun-author 2026-12-24
+- claimed: 1
   - T-1324 dev-tools: input-request, an issue that any agent can answer from its link alone (1324-input-request-skill), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1269
+- done: 1270
 - dropped: 31
 
 ## Open follow-ups
@@ -158,3 +156,6 @@ Closed: 1269 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/sdlc/references/while-work-runs.md:47` says to read each `remove:` line; `lanes.py open` locks every lane, so a finished lane still locked shows only as `keep: ... reason locked:` and stays until it is closed by name. (from T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24))
 - decide: plugins/sdlc/scripts/lanes.py:2897 (also :2917 and :2371, and `fanout.py land`) drops successful `tickets.py` output, so on the usual lane path a refused label shows no warning and a close does not show the still open issues; observed for `open --claim`, read in the code for the others. (from T-1322: sdlc: a GitHub issue that is being worked on carries the label status:claimed (2026-12-24))
 - decide: plugins/sdlc/scripts/tickets.py:2891 two tickets naming one source issue do not know of each other: releasing one frees the issue while the other is still claimed. (from T-1322: sdlc: a GitHub issue that is being worked on carries the label status:claimed (2026-12-24))
+- decide: plugins/sdlc/scripts/loosened.py does not follow a fault table from an area file into `lanes_tests/__init__.py` or `fixtures.py`, so later row removals there go unseen. (from T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24))
+- decide: plugins/sdlc/scripts/lanes.py `selftest` exits 0 with an empty list if the `return lanes_tests.run_tests(...)` line is removed, and lists 3 of 21 cases if the registration loop is removed; no permanent case catches either (both reproduced in copies). (from T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24))
+- decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here). (from T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24))

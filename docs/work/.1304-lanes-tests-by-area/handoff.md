@@ -3,7 +3,7 @@ id: T-1304
 issue: 677
 title: "sdlc: the lanes.py tests live in one file per area"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1303]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,25 @@ Counted on 2026-12-24, after T-1303 landed: 152 `case_*` functions, 186 planted 
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/shards.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-24 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c582f90e7a7f
+- Changed: see commits
+- Commits: 5560917 T-1304: the lanes.py tests live in one file per area; a6a35d9 T-1304: record lane T-1304-t1304
+- Check: 1 folder with one file per area, own registration, shared fixtures: pass
+- Check: 2 working code of `lanes.py` unchanged: pass
+- Check: 3 moved functions keep their trees, listed changes only: pass
+- Check: 4 `selftest`, `--list`, `--shard i/n` as before, every planted fault seen red: pass
+- Check: 5 plugin copy and scripts copy run, `check_select.py` picks `lanes`: pass
+- Check: 6 full selftests of `lanes.py` and its importers: pass
+- Deviation: loosened check approved: Kim Granlund: Approve, fix the detector (Recommended), 2026-12-24: the tests of lanes.py move to lanes_tests, none is missing: `plugins/sdlc/scripts/lanes.py`: `loosened.py signs` reports `fewer test cases (2067, now 0)`; the cases moved to `lanes_tests/` and none is missing.
+- Deviation: loosened check approved: Kim Granlund: Approve, fix the detector (Recommended), 2026-12-24: the tests of lanes.py move to lanes_tests, none is missing: `plugins/sdlc/scripts/lanes_tests/*.py`: removing a planted-fault row no longer produces a `loosened.py` sign. Dropping one row raised sign `a` for each of the nine tables on the base and raises none for any table in any area file now.
+- Deviation: loosened check approved: Kim Granlund: Approve, fix the detector (Recommended), 2026-12-24: the tests of lanes.py move to lanes_tests, none is missing: `plugins/sdlc/scripts/lanes_tests/closing.py`: `case_no_prune` still globs `scripts/*.py`, `*.sh` and `traces/*.py`, so it no longer scans the test code that used to sit in `lanes.py`.
+- Deviation: loosened check approved: Kim Granlund: Approve, fix the detector (Recommended), 2026-12-24: the tests of lanes.py move to lanes_tests, none is missing: plugins/sdlc/scripts/lanes.py: fewer test cases (2067, now 0)
+- Follow-up: note: rule proofs, each removed alone in a copy and seen red: the... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/loosened.py does not follow a fault table from... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lanes.py selftest exits 0 with an empty list... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/shards.py:109 check accepts a selftest with 0... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes_tests/landing.py:7, opening.py:7 and... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes_tests/init.py:13 --list and run order... -> notes.md
