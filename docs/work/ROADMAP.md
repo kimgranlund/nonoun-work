@@ -23,15 +23,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
-| T-1330 | [1330-claimed-mark-holds](1330-claimed-mark-holds/handoff.md) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L1 | P2 | none | ⏳ proposed |
+| T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
 
 Closed: 1272 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
-- ready: 17
+- proposed: 0
+- ready: 18
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
@@ -49,6 +48,7 @@ Closed: 1272 done, 31 dropped (git log or .NNNN-* folders)
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
+  - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
 - claimed: 1
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area), claimed by nonoun-author 2026-12-24, branch lane/T-1305-t1305
 - paused: 0
