@@ -8,6 +8,9 @@
   loosened.py selftest
 
 The list is closed. Each sign compares a file with what it was before, a renamed file under its old name; a file new in the lane has none.
+For a and b a script `<name>.py` and the Python files of its test folder `<name>_tests/` beside it count as one file (T-1329): a case or a
+table moved between them is not lost, and a sign names the files that lost something. As in one file, only the total counts, so a row added
+in one file hides a row lost in another: ROWS = (1, 2) now (1, 2, 5) in a.py and (3, 4) now (3,) in b.py give no sign.
   a fewer cases   a test file, or a script with its own cases, has fewer of them; a deleted file has none left
   b more skipped  it has more skipped cases and no more running ones
   c job gone      a `job` line of check.sh is gone: no line has its name, and none runs its command
@@ -18,22 +21,23 @@ What a case is (cases()), in Python, in a test file or a script with a selftest 
   - a function named test* or case*
   - a call of a name of LABELS with a label, by itself or as a method: expect('x', ...), c.expect('x', ...)
   - a row of a list, tuple or dict a loop of the selftest code goes through, whatever its name; also through another name, `+`, a
-    comprehension, map(), or a helper's argument
+    comprehension, map(), or a helper's argument; a script and its test folder also share the tables at the top of their files (Python.joined)
   - an assert in the selftest code: a test file, a selftest, test or case function, or what only those use
 A case in a loop counts once per row, and one in a test function stands for it, so a case moved from one form to another is not lost.
 Not counted: a helper with a name of its own (_run_gate(...)), assertEqual and its kin beyond the test function they stand in, a bare
-`if ...: failed.append(...)`, a table filled by append, read from a file or another module, given to a decorator (parametrize), cut by a slice or filled by
-update. A check taken out from inside a row or a test function that still counts, such as its only assert when it still calls something else, can show no sign.
+`if ...: failed.append(...)`, a table filled by append, read from a file or from a module outside the test folder, imported from a file of it under
+another name, read by getattr straight into a loop, given to a decorator (parametrize), cut by a slice or filled by update. A check taken out from inside a row or a test function that still counts, such as its only assert when it still calls something else, can show no sign.
 
 In JavaScript and TypeScript a case is a test( or it( call, or a labelled call of LABELS; in Go a func Test; in shell a bats @test or a
 line that starts with one of LABELS. Any other language has no cases here. What is not counted, a raised limit, a widened list, a refusal
 turned into a warning, a weaker case under the same name: only the verifier sees those, and reports them under `## Loosened checks`.
 """
-import ast, math, os, re, subprocess, sys, tempfile, types
+import ast, functools, math, os, re, subprocess, sys, tempfile, types
 from pathlib import Path
 
 LABELS = r'(?:\w+_)?(?:expect|check|case|ok|need|mutant|refused|control|want\w*)'
-TEST_NAME = re.compile(r'(?:^|/)(?:tests?|__tests__)/|(?:^|[/_.-])(?:self)?(?:test|spec)s?[_.-]')
+TEST_NAME = re.compile(r'(?:^|[/_])(?:tests?|__tests__)/|(?:^|[/_.-])(?:self)?(?:test|spec)s?[_.-]')
+FOLDER = re.compile(r'(.*)_tests/.+\.py')  # a file of the test folder of the script <1>.py
 SELFTEST = re.compile(r'self[-_]?test')
 SKIPS = {'skip', 'skipif', 'skipIf', 'skipUnless', 'skipTest', 'SkipTest', 'xfail', 'expectedFailure'}
 JS = re.compile(r'(?m)^\s*(?:await\s+)?(?:(?:test|it|xtest|xit)(?:\.\w+)*\(|%s\(\s*[\'"`])' % LABELS)
@@ -80,10 +84,12 @@ def tells(n):
 
 
 class Python:
-    """The cases of one Python test file, or script with a selftest."""
+    """The cases of one Python test file or script with a selftest, or of a script and its test folder together: trees by path."""
 
-    def __init__(self, path, tree):
-        self.nodes, self.up = list(ast.walk(tree)), {}
+    def __init__(self, trees):
+        self.tree = ast.Module([*trees.values()], [])
+        self.files = [(Path(p).stem, t) for p, t in trees.items()] if len(trees) > 1 else []
+        self.nodes, self.up = list(ast.walk(self.tree)), {}
         for n in self.nodes:
             self.up.update((kid, n) for kid in ast.iter_child_nodes(n))
         self.names, self.calls, self.bound, self.known, self.turns = {}, {}, {}, {}, {}
@@ -97,8 +103,8 @@ class Python:
                     self.bind(t, lambda n=n: [n.value], n)
             for g in getattr(n, 'generators', [n] if isinstance(n, (ast.For, ast.AsyncFor)) else ()):
                 self.bind(g.target, lambda g=g, n=n: self.rows(g.iter, n) or (), n)
-        self.own = {tree} if TEST_NAME.search(path) else {n for n in self.nodes if named(n) or isinstance(n, FUNC) and SELFTEST.search(n.name)}
-        units, more = [n for n in tree.body if isinstance(n, (*FUNC, ast.ClassDef))], True
+        self.own = {n for n in self.nodes if named(n) or isinstance(n, FUNC) and SELFTEST.search(n.name)} | {t for p, t in trees.items() if TEST_NAME.search(p)}
+        units, more = [n for t in trees.values() for n in t.body if isinstance(n, (*FUNC, ast.ClassDef))], True
         while more:  # a function or class that only selftest code names is selftest code too
             more = [u for u in units if u not in self.own and (used := [n for n in self.names.get(u.name, ()) if u not in self.above(n)])
                     and all(self.own & {*self.above(n)} for n in used)]
@@ -153,8 +159,20 @@ class Python:
                         k = params.index(name)
                         parts += [(c.args[k], c) for c in self.calls.get(s.name, ()) if len(c.args) > k]
                     self.known[s, name] = self.add(parts)
-                return self.known[s, name]
-        return None
+                if self.known[s, name] is not None:
+                    return self.known[s, name]
+                break
+        return self.joined(name)
+
+    def joined(self, name):
+        """The rows of the tables with this name at the top of the files, when a script and its test folder count as one: of one file for
+        `file.NAME`, else of every file, for a NAME that is imported or that a file fills from the others (getattr(area, 'NAME', ()))."""
+        if name not in self.known:
+            self.known[name] = None  # a table that adds to itself
+            stem, _, last = name.rpartition('.')
+            files = [t for x, t in self.files if x == stem.rpartition('.')[2]] or [t for _, t in self.files]
+            self.known[name] = self.add([(v, n) for t in files for f, n in self.bound.get((t, last), []) for v in f()])
+        return self.known[name]
 
     def add(self, parts):
         got = [r for r in (self.rows(x, at) for x, at in parts) if r is not None]
@@ -194,16 +212,25 @@ class Python:
         return out
 
 
-def py_cases(path, text):
+def tested(path, text):
+    """The tree of a Python file; None when it runs no case: no test file and no script with a selftest, or it does not parse."""
+    tree = parsed(text)
+    return tree if tree and (TEST_NAME.search(path) or any(isinstance(n, FUNC) and SELFTEST.search(n.name) for n in ast.walk(tree))) else None
+
+
+def parsed(text):
     try:
-        tree = ast.parse(text)
+        return ast.parse(text)
     except (SyntaxError, ValueError):  # a file that no longer parses runs no case
-        return 0, 0, 0, 0
-    if not TEST_NAME.search(path) and not any(isinstance(n, FUNC) and SELFTEST.search(n.name) for n in ast.walk(tree)):
-        return 0, 0, 0, 0
-    p = Python(path, tree)
+        return None
+
+
+def py_cases(files):
+    """cases() of {path: text}: one file, or a script and its test folder counted as one."""
+    trees = {p: t for p, x in files.items() if (t := parsed(x) if len(files) > 1 else tested(p, x))}
+    p = Python(trees)
     off = p.skips()
-    return p.count(tree, 1, ()), p.count(tree, 0, ()), len(off), p.count(tree, 1, {n for n in off if isinstance(n, FUNC)})
+    return p.count(p.tree, 1, ()), p.count(p.tree, 0, ()), len(off), p.count(p.tree, 1, {n for n in off if isinstance(n, FUNC)})
 
 
 def cases(path, text):
@@ -211,7 +238,7 @@ def cases(path, text):
     script does not read."""
     ext = os.path.splitext(path)[1]
     if ext == '.py':
-        return py_cases(path, text)
+        return py_cases({path: text})
     if ext not in OTHERS or not TEST_NAME.search(path) and not SELFTEST.search(text):
         return 0, 0, 0, 0
     n, skipped = (len(x.findall(text)) for x in OTHERS[ext])
@@ -236,16 +263,33 @@ def config(text):
     return vals, int(top) if re.fullmatch(r'0*[1-9]\d*', top) else 4, shared
 
 
+def fewer(was, now, name, note=''):
+    """The signs a and b of two results of cases(); name(i) says where the number at i got worse."""
+    (all0, live0, skip0, run0), (all1, live1, skip1, run1), out = was, now, []
+    if all1 < all0:
+        out.append(('a', f'{name(0)}: fewer test cases ({all0}, now {all1}{note})'))
+    elif live1 < live0:
+        out.append(('a', f'{name(1)}: fewer test cases that check something ({live0}, now {live1}{note})'))
+    if skip1 > skip0 and run1 <= run0:
+        out.append(('b', f'{name(2)}: more skipped test cases ({skip0}, now {skip1}{note})'))
+    return out
+
+
+def together(old, new, moved):
+    """The signs of a script and its test folder, counted as one: {path: text} before and now, and {old path: new path} of the renamed.
+    A sign names each file that makes the number better again when it alone is put back, else every changed one."""
+    was, now = py_cases(old), py_cases(new)
+    changed = {moved.get(p, p): x for p, x in old.items() if new.get(moved.get(p, p)) != x}
+
+    def name(i):
+        back = {p: py_cases({**new, p: x})[i] for p, x in changed.items()}
+        return ', '.join([p for p, n in back.items() if (n < now[i] if i == 2 else n > now[i])] or changed)
+    return fewer(was, now, name, ', the script and its test folder counted as one')
+
+
 def compare(path, old, new, now):
     """[(sign, line)] of one file: old its text before, new its text now ('' for a deleted one), now its present path."""
-    out = []
-    (all0, live0, skip0, run0), (all1, live1, skip1, run1) = cases(path, old), cases(now, new)
-    if all1 < all0:
-        out.append(('a', f'{now}: fewer test cases ({all0}, now {all1})'))
-    elif live1 < live0:
-        out.append(('a', f'{now}: fewer test cases that check something ({live0}, now {live1})'))
-    if skip1 > skip0 and run1 <= run0:
-        out.append(('b', f'{now}: more skipped test cases ({skip0}, now {skip1})'))
+    out = fewer(cases(path, old), cases(now, new), lambda i: now)
     if os.path.basename(path) == 'check.sh':
         has = jobs(new)
         tiers = {cmd: tier for tier, cmd in has.values()}
@@ -272,17 +316,34 @@ def git(top, *args):
     return r.stdout.decode('utf-8', 'replace')
 
 
+def script(path):
+    """The script whose test folder holds path, else path itself."""
+    m = FOLDER.fullmatch(path)
+    return f'{m[1]}.py' if m else path
+
+
 def signs(top, base, now):
     """[(sign, line)] between two commits or trees of the repository at top. Raises ValueError when git cannot say."""
-    rows, out = iter(git(top, 'diff-tree', '-r', '-z', '-M', '--name-status', f'{base}^{{tree}}', f'{now}^{{tree}}').split('\0')), []
-    for kind in rows:
-        if not kind:
-            break
-        old = next(rows)
-        new = next(rows) if kind[0] == 'R' else old
-        read = os.path.splitext(old)[1] in ('.py', *OTHERS) or old == CONFIG
-        if kind[0] != 'A' and read:
-            out += compare(old, git(top, 'show', f'{base}:{old}'), '' if kind[0] == 'D' else git(top, 'show', f'{now}:{new}'), new)
+    fields = iter(git(top, 'diff-tree', '-r', '-z', '-M', '--name-status', f'{base}^{{tree}}', f'{now}^{{tree}}').split('\0'))
+    rows = [(kind[0], old, next(fields) if kind[0] == 'R' else old) for kind in fields if kind for old in [next(fields)]]
+    moved = {old: new for kind, old, new in rows if kind == 'R'}
+    was, has = (git(top, 'ls-tree', '-r', '-z', '--name-only', '--full-tree', x).split('\0') for x in (base, now))
+    split = {script(f) for f in (*was, *has) if script(f) != f} & {*was, *has}  # the scripts with a test folder, before or now
+    out, done = [], set()
+    for kind, old, new in rows:
+        if kind == 'A' or os.path.splitext(old)[1] not in ('.py', *OTHERS) and old != CONFIG:
+            continue
+        s = script(old)
+        if s not in split:
+            out += compare(old, git(top, 'show', f'{base}:{old}'), '' if kind == 'D' else git(top, 'show', f'{now}:{new}'), new)
+        elif s not in done:
+            done.add(s)
+            before = {f: git(top, 'show', f'{base}:{f}') for f in was if script(f) == s}
+            after = {f: git(top, 'show', f'{now}:{f}') for f in has if script(f) in (s, moved.get(s))}
+            for f in [moved[f] for f in before if f in moved]:  # moved out of the folder: it counts where it is still a test
+                text = git(top, 'show', f'{now}:{f}')
+                after.update({f: text} if tested(f, text) else {})
+            out += together(before, after, moved)
     return out
 
 
@@ -371,6 +432,8 @@ CASES = (  # name, path, text before, text now, the signs
     ('an assert of the script', 'tool.py', HELPER + '\n\ndef app():\n    same(2)\n', HELPER.replace('    assert a.b\n', '') + '\n\ndef app():\n    same(2)\n', ''),
     ('a case function', 'tool.py', OWN, OWN.replace('case_x', 'helper'), 'a'),
     ('a labelled call', 'tool.py', OWN, OWN.replace('    check(f"two", 2)\n', ''), 'a'),
+    ('a a test folder without its script', 'x_tests/a.py', 'def f():\n    assert a\n    assert b\n', 'def f():\n    assert a\n', 'a'),
+    ('a a local name that is no table', 'tool.py', LOOP.replace(' for', ' ROWS = f()\n    for', 1), LOOP.replace(' for', ' ROWS = f()\n    for', 1).replace('(1, 2), ', ''), ''),
     ('a no test', 'app.py', PY2 + 'check("x", 1)\n', '', ''),
     ('a js', 'web/a.test.mjs', JS2, JS2[:22], 'a'),
     ('a js label', 'web/check.mjs', '// selftest\ncheck("x", 1)\n', '// selftest\n', 'a'),
@@ -415,10 +478,57 @@ CASES = (  # name, path, text before, text now, the signs
     ('e another key', CONFIG, CFG, CFG + 'lane_ports: 1-2\n', ''),
     ('e another file', 'sub/.sdlc/config', CFG, '', ''),
 )
+T, I, A, B = 'p/tool.py', 'p/tool_tests/__init__.py', 'p/tool_tests/a.py', 'p/tool_tests/b.py'
+PAD = '# a long enough line to stay alike\n' * 9
+EACH = 'def each(rows):\n    for x in rows:\n        run(x)\n\n\n'
+CASE_A = '\n\ndef case_a():\n    expect("a", 1)\n    expect("b", 2)\n'
+JOIN = EACH + "def go(areas):\n    ROWS, MORE = ([r for x in areas for r in getattr(x, name, ())] for name in ('ROWS', 'MORE'))\n    each(ROWS)\n    each(MORE)\n"
+SPLIT = {T: SELF + 'tool_tests.go()\n' + PAD, I: JOIN, A: PAD + 'ROWS = (1, 2)\n' + CASE_A, B: PAD + 'ROWS = (3, 4)\nMORE = (5, 6)\n'}
+WHOLE = {T: 'ROWS = (1, 2, 3, 4)\nMORE = (5, 6)\n' + CASE_A + '\n\n' + EACH + SELF + 'each(ROWS)\n    each(MORE)\n'}
+BY_FILE = {**SPLIT, I: EACH + 'def go():\n    each(tool_tests.a.ROWS)\n    each(b.ROWS)\n    each(b.MORE)\n'}
+LOOPED = {**SPLIT, I: 'for x in b.ROWS:\n    run(x)\n'}
+HOSTS = {T: PAD + 'HOSTS = (1, 2)\n', I: 'for x in tool.HOSTS:\n    run(x)\n'}
+SELF_ADD = {**SPLIT, B: 'ROWS = (3, 4)\nROWS = ROWS + (5, 6)\n'}
+TELL = {**SPLIT, A: 'def test_a():\n    x = f()\n    assert x\n'}
+LOOSE = {**SPLIT, B: PAD + 'def helper():\n    assert a\n    assert b\n'}
+TOOL2 = {k.replace('tool', 'tool2'): x for k, x in SPLIT.items()}
+FOLDERS = (  # name, {path: text} before, what is other now (None: gone), each sign with the files it names
+    ('folder a comment', SPLIT, {B: SPLIT[B] + '# x\n'}, ''),
+    ('folder a row', SPLIT, {B: SPLIT[B].replace('(3, 4)', '(3,)')}, f'a {B}'),
+    ('folder a row of the other table', SPLIT, {B: SPLIT[B].replace('(5, 6)', '(5,)')}, f'a {B}'),
+    ('folder a row by file.NAME', BY_FILE, {B: SPLIT[B].replace('(3, 4)', '(3,)')}, f'a {B}'),
+    ('folder a row of the script', HOSTS, {T: PAD + 'HOSTS = (1,)\n'}, f'a {T}'),
+    ('folder a table that adds to itself', SELF_ADD, {B: SELF_ADD[B].replace('(3, 4)', '(3,)')}, f'a {B}'),
+    ('folder a case', SPLIT, {A: SPLIT[A].replace(CASE_A, '')}, f'a {A}'),
+    ('folder a labelled check', SPLIT, {A: SPLIT[A].replace('    expect("b", 2)\n', '')}, f'a {A}'),
+    ('folder an assert', LOOSE, {B: LOOSE[B].replace('    assert b\n', '')}, f'a {B}'),
+    ('folder an emptied test', TELL, {A: TELL[A].replace('assert x', 'pass'), B: SPLIT[B] + '# x\n'}, f'a {A}'),
+    ('folder a skip', SPLIT, {A: SPLIT[A].replace('def case_a', '@skip\ndef case_a'), B: SPLIT[B] + '# x\n'}, f'b {A}'),
+    ('folder a shell test', {**SPLIT, 'p/tool_tests/run.sh': 'check one\ncheck two\n'}, {'p/tool_tests/run.sh': 'check one\n'}, 'a p/tool_tests/run.sh'),
+    ('folder a file', SPLIT, {A: None}, f'a {A}'),
+    ('folder a file that no longer parses', SPLIT, {A: SPLIT[A] + '('}, f'a {A}'),
+    ('folder gone', SPLIT, {I: None, A: None, B: None}, f'a {I}, {A}'),
+    ('folder a loop and its table', LOOPED, {I: 'pass\n', B: PAD}, f'a {I}, {B}'),
+    ('folder two rows lost and one added', SPLIT, {A: SPLIT[A].replace('(1, 2)', '(1, 2, 7)'), B: PAD + 'ROWS = (3,)\nMORE = (5,)\n'}, f'a {B}'),
+    ('folder a row lost and one added', SPLIT, {A: SPLIT[A].replace('(1, 2)', '(1, 2, 7)'), B: SPLIT[B].replace('(3, 4)', '(3,)')}, ''),  # the limit
+    ('folder a row moved', SPLIT, {A: SPLIT[A].replace('(1, 2)', '(1, 2, 3)'), B: SPLIT[B].replace('(3, 4)', '(4,)')}, ''),
+    ('folder a case moved', SPLIT, {A: SPLIT[A].replace(CASE_A, ''), B: SPLIT[B] + CASE_A}, ''),
+    ('folder two tables in one', BY_FILE, {I: BY_FILE[I].replace('    each(tool_tests.a.ROWS)\n', ''), A: PAD + CASE_A, B: SPLIT[B].replace('(3', '(1, 2, 3')}, ''),
+    ('folder split from the script', WHOLE, SPLIT, ''),
+    ('folder back in the script', BY_FILE, {**WHOLE, I: None, A: None, B: None}, ''),
+    ('folder the script goes', {**SPLIT, T: CASE_A + '\n\n' + SELF + 'pass\n'}, {T: None, A: SPLIT[A] + CASE_A.replace('_a', '_b')}, ''),
+    ('folder a new script', {A: SPLIT[A]}, {A: SPLIT[A].replace(CASE_A, ''), T: CASE_A}, ''),
+    ('folder without a script', {A: SPLIT[A], B: SPLIT[B] + CASE_A}, {A: SPLIT[A] + CASE_A.replace('_a', '_b'), B: SPLIT[B]}, f'a {B}'),
+    ('folder a renamed file', SPLIT, {B: None, 'p/tool_tests/c.py': SPLIT[B].replace('(3, 4)', '(3,)')}, 'a p/tool_tests/c.py'),
+    ('folder a file moved and a loop and its table', LOOPED, {A: None, 'p/tool_tests/c.py': SPLIT[A], I: 'pass\n', B: PAD}, f'a {I}, {B}'),
+    ('folder a file moved to another test', SPLIT, {A: None, 'p/test_a.py': SPLIT[A]}, ''),
+    ('folder a file moved to no test', SPLIT, {A: None, 'p/a.py': SPLIT[A]}, 'a p/a.py'),
+    ('folder renamed with its script', SPLIT, {**dict.fromkeys(SPLIT), **TOOL2, 'p/tool2_tests/a.py': PAD + 'ROWS = (1, 2)\n', 'p/tool2_tests/c.py': CASE_A}, ''),
+)
 MUTANTS = (  # the rule removed, its text, the text without it, a case that then fails
     ('fewer cases', 'if all1 < all0:', 'if False:', 'a python'),
     ('a helper is no case', '(?![a-z])', '', 'a helper gone'),
-    ('a file that does not parse', "runs no case\n        return 0, 0,", "runs no case\n        return 9, 9,", 'a no longer parses'),
+    ('a file that does not parse', "runs no case\n        return None", "runs no case\n        return ast.parse('assert 1\\n' * 9)", 'a no longer parses'),
     ('a test that tells nothing', 'elif live1 < live0:', 'elif False:', 'a emptied'),
     ('a test with another assertion', '(1 if tells(n) else empty)', 'empty', 'a another assertion'),
     ('a table row', "len(r) for r in got", "1 for r in got", 'a table row'),
@@ -449,7 +559,7 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a test function stands for its cases', "return held or (1", "return held + (1", 'form 5 to 0'),
     ('a case function', "(?:test|case)(?!", "(?:test)(?!", 'a case function'),
     ('a labelled call', "return held + (labelled(n) or ", "return held + (", 'a labelled call'),
-    ('only a python test', "for n in ast.walk(tree)):\n        return 0, 0, 0, 0", "for n in ast.walk(tree)):\n        pass", 'a no test'),
+    ('only a python test', "for n in ast.walk(tree))) else None", "for n in ast.walk(tree))) else tree", 'a no test'),
     ('only a test', "or not TEST_NAME.search(path) and not SELFTEST.search(text)", "", 'a js no test'),
     ('a script with a selftest', " and not SELFTEST.search(text)", "", 'a shell'),
     ('a js label', "|%s\\(\\s*[\\'\"`])' % LABELS", "|%s\\(\\s*@@)' % LABELS", 'a js label'),
@@ -481,10 +591,43 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('writers lowered', 'if top1 > top0:', 'if top1 != top0:', 'e writers lowered'),
     ('writers default', 'else 4, shared', 'else 0, shared', 'e writers gone'),
     ('shared paths', 'for x in dict.fromkeys(shared1) if x not in shared0]', 'for x in ()]', 'e shared'),
-    ('a deleted file', "if kind[0] == 'D' else", "if False else", 'git'),
+    ('a deleted file', "if kind == 'D' else", "if False else", 'git'),
     ('a renamed file', "'-M', ", "'--no-renames', ", 'git'),
-    ('a new file', "if kind[0] != 'A' and read:", 'if read:', 'git'),
+    ('a new file', "if kind == 'A' or ", 'if ', 'git'),
     ('a moved config', "config(new if now == path else '')", 'config(new)', 'git'),
+    ('a folder of tests', '(?:^|[/_])(?:tests?|', '(?:^|/)(?:tests?|', 'a a test folder without its script'),
+    ('one file shares no table', 'if len(trees) > 1 else []', '', 'a a local name that is no table'),
+    ('a table of another file', 'return self.joined(name)', 'return None', 'folder a row'),
+    ('a joined table under its own name', "return self.known[s, name]\n                break", "return self.known[s, name]\n                return None", 'folder a row'),
+    ('a local name hides a table', "return self.known[s, name]\n                break", "return self.known[s, name]\n                pass", 'a a local name that is no table'),
+    ('a table of any file', "or [t for _, t in self.files]", "or []", 'folder a row'),
+    ('file.NAME below its package', "x == stem.rpartition('.')[2]", "x == stem", 'folder two tables in one'),
+    ('only the Python files of a folder', "(.*)_tests/.+\\.py", "(.*)_tests/.+", 'folder a shell test'),
+    ('a table by file.NAME', "self.bound.get((t, last), [])", "self.bound.get((t, name), [])", 'folder a row by file.NAME'),
+    ('file.NAME is of that file', "[t for x, t in self.files if x == stem.rpartition('.')[2]] or ", '', 'folder two tables in one'),
+    ('a table that adds to itself', 'self.known[name] = None  #', 'pass  #', 'folder a table that adds to itself'),
+    ('a script without a selftest', 'parsed(x) if len(files) > 1 else tested(p, x)', 'tested(p, x)', 'folder a row of the script'),
+    ('every test file is test code', ' | {t for p, t in trees.items() if TEST_NAME.search(p)}', '', 'folder an assert'),
+    ('it names what lost something', '[p for p, n in back.items() if (n < now[i] if i == 2 else n > now[i])] or ', '', 'folder two rows lost and one added'),
+    ('it does not name what gained', 'n > now[i])', 'n != now[i])', 'folder two rows lost and one added'),
+    ('it names the new skip', '(n < now[i] if i == 2 else n > now[i])', 'n > now[i]', 'folder a skip'),
+    ('it names the emptied test', 'name(1)', 'name(0)', 'folder an emptied test'),
+    ('it names the skipping file', 'name(2)', 'name(0)', 'folder a skip'),
+    ('it names every file of a joint loss', ' or changed)', ')', 'folder a loop and its table'),
+    ('only a changed file is named', ' if new.get(moved.get(p, p)) != x}', '}', 'folder a loop and its table'),
+    ('a renamed file is itself', 'new.get(moved.get(p, p))', 'new.get(p)', 'folder a file moved and a loop and its table'),
+    ('a renamed file by its new name', 'changed = {moved.get(p, p): x', 'changed = {p: x', 'folder a renamed file'),
+    ('a folder counts with its script', "return f'{m[1]}.py' if m else path", 'return path', 'folder a case moved'),
+    ('a folder that was there', 'for f in (*was, *has) if', 'for f in has if', 'folder gone'),
+    ('a folder that is there now', 'for f in (*was, *has) if', 'for f in was if', 'folder split from the script'),
+    ('a folder has a script', ' & {*was, *has}', '', 'folder without a script'),
+    ('a script that was there', ' & {*was, *has}', ' & {*has}', 'folder the script goes'),
+    ('a script that is there now', ' & {*was, *has}', ' & {*was}', 'folder a new script'),
+    ('a folder counts once', 'elif s not in done:', 'else:', 'folder two rows lost and one added'),
+    ('a renamed script', 'in (s, moved.get(s))}', 'in (s,)}', 'folder renamed with its script'),
+    ('a file moved out of the folder', 'for f in [moved[f] for f in before if f in moved]:', 'for f in ():', 'folder a file moved to another test'),
+    ('a file moved out is still a test', 'if tested(f, text) else {}', '', 'folder a file moved to no test'),
+    ('run in a subfolder', "'--full-tree', ", '', 'folder a row'),
     ('an earlier approval goes', 'if not x.startswith(APPROVED)', '', 'keep'),
     ('the replay counts a merge once', '.add(sha)', '.add(line)', 'replay'),
 )
@@ -493,8 +636,6 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
 def git_case(m, tmp):
     """Deleted, renamed and new files, and the replay, in a repository of its own."""
     top = Path(tmp)
-    for k in [k for k in os.environ if k.startswith('GIT_')]:
-        del os.environ[k]
 
     def commit(files, msg='x'):
         for f, text in files.items():
@@ -518,6 +659,22 @@ def git_case(m, tmp):
     run('merge', '-q', '--no-ff', '-m', 'Merge lane/T-1-x: T-1', 'lane')
     got['replay'] = m.replay(top, 5)[-1]
     return got
+
+
+@functools.lru_cache(maxsize=None)
+def folder_trees(top):
+    """{'<row of FOLDERS>-<0 before, 1 now>': tree}, all made at once in one repository."""
+    (top / 'sub').mkdir(parents=True)
+    for i, (_, old, other, _) in enumerate(FOLDERS):
+        for k, files in enumerate((old, {**old, **other})):
+            for f, text in files.items():
+                (top / f'{i}-{k}' / f).parent.mkdir(parents=True, exist_ok=True)
+                if text is not None:
+                    (top / f'{i}-{k}' / f).write_text(text)
+    git(top, 'init', '-q')
+    git(top, 'add', '-A')
+    rows = git(top, 'ls-tree', git(top, 'write-tree').strip()).splitlines()
+    return {x.split('\t')[1]: x.split()[2] for x in rows}
 
 
 def values():
@@ -567,6 +724,15 @@ def problems(m, tmp, only=None):
                 got = f'{type(e).__name__} {e}'
             if got != want:
                 bad[name] = f'want {want or "no sign"}, got {got or "none"}'
+    for i, (name, _, _, want) in enumerate(FOLDERS):
+        if only in (None, name):
+            top = Path(tmp).parent / 'folders'
+            try:  # asked from a subfolder; each sign with the files it names
+                got = ' | '.join(f'{s} {x.split(": ")[0]}' for s, x in m.signs(top / 'sub', *(folder_trees(top)[f'{i}-{k}'] for k in (0, 1))))
+            except (AttributeError, RecursionError) as e:
+                got = f'{type(e).__name__} {e}'
+            if got != want:
+                bad[name] = f'want {want or "no sign"}, got {got or "none"}'
     if only not in (None, 'git', 'replay', 'keep'):
         return bad
     try:
@@ -591,6 +757,8 @@ def problems(m, tmp, only=None):
 def selftest():
     code, rest = Path(__file__).read_text(encoding='utf-8').split('# ---- selftest ----\n', 1)
     failed = []
+    for k in [k for k in os.environ if k.startswith('GIT_')]:
+        del os.environ[k]
     with tempfile.TemporaryDirectory(prefix='loosened-selftest-') as tmp:
         def run(m, n, only=None):
             d = Path(tmp) / str(n)
@@ -613,7 +781,7 @@ def selftest():
             failed += [] if why else [rule]
     for x in failed:
         print(f'FAIL: {x}')
-    print('loosened.py selftest: ' + (f'{len(failed)} failed' if failed else f'ok ({len(CASES) + len(list(values())) + 3} cases, {len(MUTANTS)} rules)'))
+    print('loosened.py selftest: ' + (f'{len(failed)} failed' if failed else f'ok ({len(CASES) + len(list(values())) + len(FOLDERS) + 3} cases, {len(MUTANTS)} rules)'))
     return 1 if failed else 0
 
 
