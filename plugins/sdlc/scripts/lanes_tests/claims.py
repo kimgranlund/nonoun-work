@@ -2,7 +2,7 @@
 import argparse, json, os, re, subprocess, sys
 import tickets
 from lanes import Path
-from lanes_tests.fixtures import FIN_ENV, Fixture, area_fixture, area_open, area_ticket, as_agent, finish_fixture, fixed, load_script, ticket_file
+from lanes_tests.fixtures import FIN_ENV, Fixture, area_fixture, area_open, area_ticket, as_agent, finish_fixture, fixed, load_script, replace, ticket_file
 
 
 def case_claims(script, base):
@@ -280,7 +280,7 @@ def case_area_race(script, base, acts=('open', 'name', 'claim', 'owners', 'two')
                 seen.append(area_open(t, 1) if act != 'name' else t.lanes('open', 'talk', '--kind', 'live'))
                 seen.append(area_left(t))
             return real(path)
-        mod.flock = flock_
+        replace(mod, flock=flock_)
         if act == 'open':
             r = mod.open_lane('n2', tickets=['T-0002'], kind='solo', cwd=str(t.top), steer=True)
         elif act == 'name':
@@ -334,7 +334,7 @@ def case_area_undo(script, base):
 
     def broken(*a):
         raise OSError('disk full')
-    mod.write_claims = broken
+    replace(mod, write_claims=broken)
     try:
         mod.open_lane('n2', tickets=['T-0002'], kind='solo', cwd=str(t.top), steer=True, check_claim=False, lock=True)
         fails.append('area undo write: a failed claim write was not reported')
