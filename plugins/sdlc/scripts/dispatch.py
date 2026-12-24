@@ -183,6 +183,11 @@ it then does the following.
                host-owned trees (~/.codex/worktrees/*, Claude Code's .claude/worktrees/agent-*), are not reported. Report only.
   stale        a handoff sha256 that differs from the one prepare stored prints "stale input: <handoff> changed
                while <role> ran" and sets stale_input. The exit code is unchanged by cleanup, strays, and stale.
+  tree_changed (T-1300) for a role of SDLC_READONLY_ROLES (hooks/_role.sh): prepare stores tree_before, the head commit and a tree
+               hash of the tracked and untracked files of Tree, in the attempt record; record compares, stores tree_changed
+               ({head, files}) there and says on stderr which files changed during the run, the first 10 and a count, and
+               a moved head. It names no writer, leaves out the attempt's own records and scratch, and changes no exit code.
+               Recorded again, it repeats the stored answer.
   result_sha256 (T-0388) the sha256 of the result file as accepted, after the header write, stored in the attempt
                record and the runs.jsonl line; a later edit no longer matches it. Old records lack the field.
   runs.jsonl   one line with the key set run.sh writes, plus agent_id and cost_reason, with transport subagent;
@@ -735,6 +740,60 @@ def build_end(tree):
                 return ''
         p = subprocess.run(['git', 'write-tree'], cwd=tree, env=env, capture_output=True, text=True)
     return p.stdout.strip() if p.returncode == 0 else ''
+
+
+def reader(role):
+    """True for a role that never edits the project: the SDLC_READONLY_ROLES line of hooks/_role.sh (T-1300)."""
+    line = re.search(r'^SDLC_READONLY_ROLES="([^"]*)"', (PLUGIN / 'hooks' / '_role.sh').read_text(encoding='utf-8'), re.M)
+    return role in line.group(1).split()
+
+
+def tree_state(tree, before=None):
+    """[head, tree hash] of tree as it stands (check_select.snapshot: tracked and untracked files through a copy of the index,
+    ignored files left out); with before, an earlier one, (that state, the paths that differ). None, said on stderr, when git
+    cannot tell. Writes objects, never the index, a file or a ref (T-1300)."""
+    import check_select  # same scripts/ dir
+    try:
+        now = list(check_select.snapshot(tree))
+        if before is None:
+            return now
+        out = subprocess.run(['git', 'diff-tree', '-r', '-z', '--name-only', before[1], now[1]], cwd=tree, check=True,
+                             capture_output=True).stdout
+        return now, [os.fsdecode(f) for f in out.split(b'\0') if f]
+    except (OSError, subprocess.CalledProcessError) as e:
+        say('cannot tell whether files change while the role runs in %s: %s' % (tree, ' '.join(os.fsdecode(getattr(e, 'stderr', None) or str(e)).split())[:300]))
+        return None
+
+
+def tree_changed(d, attempt):
+    """Say what changed in a reader's Tree since prepare (T-1300). It proves no writer: another may work in the same tree. The
+    first call stores the answer in attempt['tree_changed'] ({head: [old, new] or None, files}, None when git could not tell), and a
+    later one repeats it. The attempt's own records, tmp prefix and scratch never count."""
+    if not attempt.get('tree_before'):
+        return
+    if 'tree_changed' not in attempt:
+        before, records = attempt['tree_before'], os.path.realpath(d['artifacts_dir'])
+        top, stem, row = os.path.realpath(d['tree']), Path(d['result']).stem, '%s-%s' % (d['role'], d['level'])
+
+        def own(f):
+            path = os.path.join(top, f)  # by name, not by where a link points
+            where, name = os.path.split(path)
+            return (where == records and (name.startswith(stem + '.') or name in (row + '.running', row + '.limit'))
+                    or any(path.startswith(os.path.realpath(p) + os.sep) for p in (d['tmp_prefix'], d['scratch'])))
+        after = tree_state(d['tree'], before)
+        attempt['tree_changed'] = after and dict(head=[before[0], after[0][0]] if before[0] != after[0][0] else None,
+                                                 files=[f for f in after[1] if not own(f)])
+    c = attempt['tree_changed']
+    if not c or not (c['head'] or c['files']):
+        return
+    what, n = ['head moved %s to %s' % tuple(h[:12] for h in c['head'])] if c['head'] else [], len(c['files'])
+    if n:
+        names = ', '.join(re.sub(r'[\x00-\x1f\x7f]', '?', f) for f in c['files'][:CHANGED_LISTED])
+        what.append('%d file%s: %s%s' % (n, '' if n == 1 else 's', names, ' and %d more' % (n - CHANGED_LISTED) if n > CHANGED_LISTED else ''))
+    say('changed in the tree while %s ran, by it or by another writer: %s' % (attempt.get('agent_name') or d['role'], '; '.join(what)))
+
+
+CHANGED_LISTED = 10  # the changed files tree_changed names before it only counts the rest
 
 
 def step_end(records, tree):
@@ -1608,6 +1667,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                        reason_source='caller' if reason else 'fallback', status='running', started_at=run_lifecycle.now(),
                        project=os.getcwd(), handoff=str(handoff), plugin_version=dispatch['plugin_version'], parent_pid=pid, parent_pid_source=source, handoff_sha256=sha, time_budget_min=minutes,
                        worktrees_before=[p for p, _ in worktrees(toplevel)], branches_before=branches(toplevel))
+        if reader(role):  # T-1300: what record compares the tree with
+            attempt['tree_before'] = tree_state(toplevel)
         dispatch['attempt_id'] = attempt['attempt_id']
         run_lifecycle.write(Path(dispatch['attempt_file']), attempt)
         run_lifecycle.write(Path(dispatch['dispatch_file']), dispatch)
@@ -2123,6 +2184,7 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         raise Refuse(2, 'dispatch.py: %s belongs to another attempt than %s' % (attempt_path, dispatch_file))
     correcting = corrected(attempt, result)
     if attempt.get('status') == 'completed' and reprice_row(d, attempt, agent_id, usage, duration_ms, transcript):
+        tree_changed(d, attempt)
         return 0
     if correcting:
         attempt['refused_sha256'] = attempt.get('refused_sha256', []) + [attempt.get('result_sha256')]
@@ -2180,6 +2242,7 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         else:
             text, error = '', said.strip() or 'no result file at %s (the %s must write its report there before it ends)' % (result, role)
     if not text.strip():
+        tree_changed(d, attempt)
         log = result.with_suffix('.log')
         log.write_text(error + '\n', encoding='utf-8')
         remove_tmp(tree, prefix)
@@ -2192,6 +2255,7 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         deliver_quietly(dispatch_file)
         return 1
 
+    tree_changed(d, attempt)  # before record itself writes or removes anything
     body = write_header(d, result, text)
     result_sha = hashlib.sha256(result.read_bytes()).hexdigest()  # T-0388: the accepted bytes, after the header write
     remove_tmp(tree, prefix)
@@ -6359,6 +6423,153 @@ def selftest(spec=None, listing=False):
         (pr / rel).write_text((pr / rel).read_text() + '\nbase: %s\n' % first)
         rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
         case('T-1287 a base the handoff names wins over the lane start: %s' % err[-200:], rc == 0 and d['base_sha'] == first != start)
+
+    @cases(33)
+    def case_tree_changed():
+        # T-1300: a reader's record names what changed in its Tree while it ran, and no one as the writer. The records dir is a legacy one
+        # inside the tree, not ignored, so the role's own report would show without its rule
+        tr, rel = tmp / 'changed', '.sdlc/rd/handoff.md'
+        init_repo(tr)
+        rd, body = tr / '.sdlc' / 'rd', '## Map\nNone\n\n## Entry points\nNone\n\n## Not found\nNone\n\n## Carry forward\nNone\n'
+        put(tr / rel)
+        put(rd / 'runs.jsonl', '{}\n')
+        put(tr / '.gitignore', 'ignored.txt\n')
+        for n in ('edit.txt', 'gone.txt'):
+            put(tr / n, 'one\n')
+        g = lambda *a: subprocess.run(['git', '-C', str(tr), '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', *a],  # noqa: E731
+                                      check=True, capture_output=True, text=True).stdout.strip()
+        g('add', '-A')
+        g('commit', '-qm', 'start')
+
+        def begin(role='scout', where=rel, **env):
+            rc, d, err = prep(tr, role, 'L1', where, SDLC_DISPATCH_PARENT_PID=live_pid, **env)
+            if rc != 0:
+                raise AssertionError('prepare failed in the T-1300 selftest: ' + err)
+            return d, err
+
+        def end(d, text=body, **kw):
+            """(exit code, the changed line without its prefix or '', tree_changed of the attempt, all of stderr)"""
+            if text:
+                Path(d['result']).write_text(text, encoding='utf-8')
+            e = io.StringIO()
+            with contextlib.redirect_stderr(e), contextlib.redirect_stdout(io.StringIO()):
+                rc = record(d['dispatch_file'], **kw)
+            said = [x.split('dispatch.py: changed in the tree ', 1)[1] for x in e.getvalue().splitlines() if 'changed in the tree' in x]
+            return rc, '\n'.join(said), attempt_of(d).get('tree_changed'), e.getvalue()
+
+        def during(change, text=body, **kw):
+            d, _ = begin()
+            change()
+            return end(d, text, **kw)
+        who = 'while rd-scout-L1%s ran, by it or by another writer: '
+        rc, said, kept, _ = during(lambda: None)
+        case('T-1300 a clean run says nothing, its own report, records and marker included: %r %r' % (said, kept), (rc, said, kept) == (0, '', {'head': None, 'files': []}))
+        rc, said, kept, _ = during(lambda: put(tr / 'edit.txt', 'two\n'))
+        case('T-1300 a tracked edit is named, and the exit code stays 0: %r' % said,
+             (rc, said, kept) == (0, who % '-2' + '1 file: edit.txt', {'head': None, 'files': ['edit.txt']}))
+        rc, said, _, _ = during(lambda: put(tr / 'new.txt'))
+        case('T-1300 a new file is named: %r' % said, (rc, said) == (0, who % '-3' + '1 file: new.txt'))
+        rc, said, _, _ = during((tr / 'gone.txt').unlink)
+        case('T-1300 a deleted file is named: %r' % said, (rc, said) == (0, who % '-4' + '1 file: gone.txt'))
+        rc, said, kept, _ = during(lambda: None)
+        case('T-1300 work that was open before the run does not count: %r' % said, (rc, said, kept['files']) == (0, '', []))
+        rc, said, _, _ = during(lambda: put(tr / 'ignored.txt'))
+        case('T-1300 an ignored file does not count: %r' % said, (rc, said) == (0, ''))
+        old = g('rev-parse', 'HEAD')
+        rc, said, kept, _ = during(lambda: g('commit', '-q', '--allow-empty', '-m', 'peer'))
+        new = g('rev-parse', 'HEAD')
+        case('T-1300 a commit during the run is named as a moved head, with no file: %r' % said,
+             (rc, said, kept) == (0, who % '-7' + 'head moved %s to %s' % (old[:12], new[:12]), {'head': [old, new], 'files': []}))
+        many = ['m%02d.txt' % i for i in range(12)]
+        rc, said, kept, _ = during(lambda: [put(tr / n) for n in many])
+        case('T-1300 the line names 10 of 12 files and counts the rest; the attempt keeps all: %r' % said,
+             said == who % '-8' + '12 files: ' + ', '.join(many[:10]) + ' and 2 more' and kept['files'] == many)
+        rc, said, _, _ = during(lambda: put(tr / 'two\nlines.txt'))
+        case('T-1300 a line break in a file name stays out of the line: %r' % said, said == who % '-9' + '1 file: two?lines.txt')
+        rc, said, _, _ = during(lambda: put(rd / 'scout-L1.md', 'x\n'))
+        case('T-1300 the report of an earlier attempt is not its own: %r' % said, said.endswith('1 file: .sdlc/rd/scout-L1.md'))
+        rc, said, _, _ = during(lambda: put(rd / 'scout-L1.limit', '{}\n'))
+        case('T-1300 the limit marker of its own row does not count: %r' % said, (rc, said) == (0, ''))
+
+        d, _ = begin()
+        for n in (Path(d['result']).name, 'scout-L1.limit', 'scout-L1.running'):
+            put(tr / n)
+        rc, said, kept, _ = end(d)
+        case('T-1300 a file outside the records dir with the name of an own one is named: %r' % said,
+             (rc, kept['files']) == (0, sorted([Path(d['result']).name, 'scout-L1.limit', 'scout-L1.running'])))
+
+        # scratch and tmp prefix inside the tree
+        d, _ = begin()
+        d.update(scratch=str(tr / 'scratch'), tmp_prefix=str(tr / 'tmp-prefix'))
+        Path(d['dispatch_file']).write_text(json.dumps(d))
+        for n in ('scratch/probe.txt', 'tmp-prefix/probe.txt', 'scratch-of-another/x.txt'):
+            put(tr / n)
+        (tr / 'link').symlink_to('scratch/probe.txt')
+        rc, said, _, _ = end(d)
+        case('T-1300 its scratch and tmp prefix do not count, a folder with a longer name and a link into it do: %r' % said,
+             said.endswith('2 files: link, scratch-of-another/x.txt'))
+
+        # recorded again: the first answer, not a later tree
+        d, _ = begin()
+        put(tr / 'edit.txt', 'three\n')
+        first = end(d, '## Nothing\n')
+        put(tr / 'later.txt')
+        again = end(d)
+        case('T-1300 an invalid report still exits 3 and names the change: %r' % (first[:2],), first[0] == 3 and first[1].endswith('1 file: edit.txt'))
+        case('T-1300 recorded again after the correction: the same line, not the later tree: %r' % (again[:2],), again[0] == 0 and again[1:3] == first[1:3])
+        real, globals()['reprice_row'] = reprice_row, lambda *a: True
+        try:
+            third = end(d, '')
+        finally:
+            globals()['reprice_row'] = real
+        case('T-1300 a repriced record repeats the line: %r' % (third[:2],), third[0] == 0 and third[1:3] == first[1:3])
+        d, _ = begin()
+        put(tr / 'edit.txt', 'four\n')
+        rc, said, kept, _ = end(d, '')
+        case('T-1300 no result yet: exit 2, nothing said or stored: %r %r' % (said, kept), (rc, said, kept) == (2, '', None) and 'tree_changed' not in attempt_of(d))
+        rc, said, _, _ = end(d, '', no_result=True)
+        case('T-1300 a failed run names the change too, exit 1: %r' % said, rc == 1 and said.endswith('1 file: edit.txt'))
+
+        # git cannot tell: said, and nothing refused
+        subprocess.run(['git', 'init', '-q', str(tr / 'nested')], check=True)  # no commit: git add refuses it
+        d, err = begin()
+        rc, said, kept, _ = end(d)
+        case('T-1300 a tree git cannot read is said at prepare, and record goes on: %r' % err.splitlines()[:1],
+             'cannot tell whether files change' in err and "'nested/'" in err and (rc, said, kept) == (0, '', None))
+        shutil.rmtree(tr / 'nested')
+        rc, said, kept, err = during(lambda: subprocess.run(['git', 'init', '-q', str(tr / 'nested')], check=True))
+        case('T-1300 one it cannot read at record is said there, exit 0: %r' % err.splitlines()[:1], (rc, said, kept) == (0, '', None) and 'cannot tell whether files change' in err)
+        shutil.rmtree(tr / 'nested')
+
+        # index, files and refs stay: edit.txt gets a new mtime, which any git command that refreshes the index would write into it
+        g('add', '-A')
+        g('commit', '-qm', 'all')
+        index = tr / '.git' / 'index'
+        put(tr / 'open.txt')
+        os.utime(tr / 'edit.txt', (1, 1))
+        look = lambda: (index.read_bytes(), index.stat().st_mtime_ns, g('for-each-ref'), g('rev-parse', 'HEAD'),  # noqa: E731
+                        {str(p): p.read_bytes() for p in tr.rglob('*') if p.is_file() and '.git' not in p.parts and rd not in p.parents and p.name != 'prune.json'})
+        was = look()
+        d, _ = begin()
+        between = look()
+        rc = end(d)[0]
+        case('T-1300 prepare leaves the index, the files and the refs as they were', between == was)
+        case('T-1300 record leaves them too', rc == 0 and look() == was)
+
+        # every reader, and no writer
+        got = {}
+        for role in ('scout', 'researcher', 'architect', 'archaeologist', 'planner', 'plan-reviewer', 'verifier', 'filer', 'builder', 'ui-designer'):
+            put(tr / '.sdlc' / ('r-' + role) / 'handoff.md')
+            d, _ = begin(role, '.sdlc/r-%s/handoff.md' % role, SDLC_SPECGATE='off')
+            got[role] = bool(attempt_of(d).get('tree_before'))
+        case('T-1300 the state is stored for the eight readers and for neither writer: %r' % got,
+             got == {'scout': True, 'researcher': True, 'architect': True, 'archaeologist': True, 'planner': True, 'plan-reviewer': True, 'verifier': True,
+                     'filer': True, 'builder': False, 'ui-designer': False})
+        put(tr / '.sdlc' / 'r-w' / 'handoff.md')
+        d, _ = begin('builder', '.sdlc/r-w/handoff.md')
+        put(tr / 'edit.txt', 'five\n')
+        rc, said, kept, _ = end(d, '## Status\ndone\n', validate=lambda role, path: None)
+        case('T-1300 a writer gets no line: %r' % said, (rc, said, kept) == (0, '', None))
 
     @cases(8)
     def case_tmp_guard():
