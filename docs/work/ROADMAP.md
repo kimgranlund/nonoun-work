@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🔵 ready |
+| T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🟡 claimed |
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
@@ -27,8 +27,7 @@ Closed: 1266 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 15
-  - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
+- ready: 14
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
@@ -43,7 +42,8 @@ Closed: 1266 done, 31 dropped (git log or .NNNN-* folders)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas)
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked)
-- claimed: 1
+- claimed: 2
+  - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area), claimed by nonoun-author 2026-12-24
   - T-1319 sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (1319-session-agents-use-the-wait), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
