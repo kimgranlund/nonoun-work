@@ -124,6 +124,14 @@ Rerun the same `finish` after the claim or the fix; it goes on from there.
 - No claim is needed for the ticket's own `handoff.md`, `skips.md` and run records, for files that a `lane_generated: <glob>` line lists, or for files that came with main.
 - A lane opened for a ticket with no `Files:` path claimed the whole repository, so it is not stopped. An integration lane is not either. A live or standalone lane is: `finish --no-ticket` follows the same rules.
 - The gate runs on a finished merge commit, so a command that tests only what changed must compare with main, for example `check.sh --changed main`, not with `HEAD`.
+- Closing the ticket changes the merged code once more. The gate does not run again for that when its first run was green and only plain files in the ticket's folder and under `lane_generated:` changed since, and the notes file only gained the section the close adds for this ticket (T-1303). `finish` then prints the run it relies on:
+
+```text
+settle: gate not run again: only the ticket's records changed since its green run at 1a2b3c4: npm test (receipt ..., log ...)
+```
+
+- Everything else runs it again: another file, any other edit of the notes file (a changed or removed line, a section of another ticket, a notes file that did not exist yet), a changed file mode, a symlink, a commit from main, a changed `land_gate:`, and a first run that printed nothing, ran no tests, was stopped, or passed only with a flaky test. `gate_receipts: off` always runs it again.
+- To profit from it, list the roadmap that the close regenerates under `lane_generated:`.
 
 A ticket that loosens a check lands only when a person approved it (T-1297). `finish` stops after the verdict, before it commits or merges anything, and prints one line per loosened check:
 

@@ -127,7 +127,7 @@ The same two small tickets, which share no file, built from the same code. Every
 
 ### What it says about the land gate
 
-The gate runs twice per landing: on the merged code, and again when it settles. `check.sh --changed main` costs seconds for a skill and 32 minutes for a script that the large suites depend on. `check.sh --fast` took 3 min 33 s on the same machine (70 jobs) and leaves out the large suites.
+The gate runs on the merged code, and again when the landing settles. That second run is skipped when only the ticket's own record folder and `lane_generated:` files changed since a green first run, and the notes file only gained the section that the close adds for this ticket (T-1303). Any other edit of the notes file runs the gate again. `check.sh --changed main` costs seconds for a skill and 32 minutes for a script that the large suites depend on. `check.sh --fast` took 3 min 33 s on the same machine (70 jobs) and leaves out the large suites.
 
 Maintainer decision, 2026-12-23: this repository turns the setting on, with the fast check and the changed design checks as its gate. A builder still runs the large suites for the scripts it changes, and a release runs them all. The plugin default stays off.
 

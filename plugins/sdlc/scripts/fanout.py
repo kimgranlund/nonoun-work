@@ -140,6 +140,12 @@ settle (T-0438, T-0452)
   --forward with the current branch already in the integration branch (T-0701) has nothing to merge: it runs --gate at
   the integration tip under merge.lock and commits the ledger entry (red exits 1, main unmoved), or prints `settle: gates
   already passed at <sha7>` and skips them when the ledger holds a pass for the tip (the --require-covered rule).
+  --records PATHSPEC (T-1303, for lanes.py finish, so not in the usage above; it passes the ticket's record folder and the lane_generated: globs) skips them too
+  when `land --receipt` ran the same --gate green on the newest merge the current branch lacks and only plain files under those
+  pathspecs changed since: no ledger entry, one `gate not run again: ...` line per gate with the receipt and log of that run.
+  --notes-of <id> also allows the one section close appends for that ticket to the notes file (roots.py says where it is).
+  Another file, any other edit of the notes file, a file mode, a symlink, a merge of the current branch, another command, a run that was red, empty, stopped or
+  green only through a flaky rerun, or `gate_receipts: off` runs them.
   --require-covered (T-0481; --root, default .sdlc, names the ledger <rel>/gate-ledger.jsonl) runs before the
   fast-forward: it reads the ledger with `git show <integration>:<rel>/gate-ledger.jsonl` and refuses (exit 2, branch
   kept, nothing merged, the uncovered range `<from-or-to>..<tip>` printed) unless the newest entry has rc 0 and either
@@ -715,10 +721,14 @@ def gate_need(ctx, gate):
 
 def gate_argv(ctx, lane, t, gate):
     """The argv that runs one --gate command: bash -c, through gate_lock.py run unless the lock is off, with its
-    --need (gate_need) and the wait limit SDLC_GATE_TIMEOUT seconds when that is set."""
+    --need (gate_need) and the wait limit SDLC_GATE_TIMEOUT seconds when that is set. With ctx['receipt'] (land --receipt,
+    T-1303) the run writes a receipt, with the lock off too."""
     argv = ['bash', '-c', gate]
+    keep = ['--receipt'] if ctx.get('receipt') else []  # LAND-RECEIPT
+    if keep and not ctx.get('gate_lock'):
+        return [sys.executable, str(SCRIPTS / 'gate_lock.py'), 'run', '--slots', '0', *keep, '--', *argv]  # LAND-BARE
     if ctx.get('gate_lock'):
-        pre = [sys.executable, str(SCRIPTS / 'gate_lock.py'), 'run', '--name', f'{lane.name}/{t.id}', '--priority', '1']
+        pre = [sys.executable, str(SCRIPTS / 'gate_lock.py'), 'run', *keep, '--name', f'{lane.name}/{t.id}', '--priority', '1']
         need = gate_need(ctx, gate)
         if need:
             pre += ['--need', need]
@@ -2925,7 +2935,7 @@ def land_preflight(a):
             'lanes_dir': lanes_dir, 'integ_dir': integ_dir, 'integ_exists': where is not None, 'logs': lanes_dir / 'logs',
             'gates': list(a.gate or []), 'light_gates': list(a.light_gate or []), 'gate_needs': gate_needs_of(a),
             'driver': None, 'rewrite_refs': bool(a.rewrite_refs),
-            'numbered': tickets.config_numbered(root), 'kinds': {tid: (kind, tier)}, 'land': True,
+            'numbered': tickets.config_numbered(root), 'kinds': {tid: (kind, tier)}, 'land': True, 'receipt': a.receipt,
             'allow_empty_gate': bool(a.allow_empty_gate), 'gate_lock': not a.no_gate_lock and not gate_slots_off()}
 
 
@@ -3472,7 +3482,8 @@ def settle_forward(a, cwd, head):
     Raises Refuse (exit 2) as merge_into_integration does. When the current branch is already in the integration
     branch (T-0701, GitHub #44: nothing to merge, so no merge-time cover) the gates still run at its tip under the
     merge lock, unless the ledger already holds a pass for that tip (require_covered), which prints
-    `settle: gates already passed at <sha7>`; red exits 1 and the current branch stays unmoved."""
+    `settle: gates already passed at <sha7>`; red exits 1 and the current branch stays unmoved. With --records (T-1303) they
+    do not run either when only those paths changed since the merge they ran green on (gate_receipt.still_green)."""
     lpath, _top = ledger_rel(cwd, a.root)
 
     def cover(wt, lanes_dir):
@@ -3502,6 +3513,14 @@ def settle_forward(a, cwd, head):
         if git_out(wt, 'status', '--porcelain', '--untracked-files=no'):
             raise Refuse(f'settle --forward: {wt} has uncommitted tracked changes: commit or discard them first; '
                          f'nothing moved')
+        root = (wt / lpath).parent
+        got = a.records and gate_receipt.still_green(wt, a.gate, a.records, git_out(cwd, 'rev-parse', 'HEAD'), (root,), notes=(
+            tickets.layout_paths(root).notes.relative_to(wt).as_posix(), a.notes_of) if a.notes_of else (None, ''))  # SETTLE-NOTES
+        if got:  # SETTLE-RECORDS
+            for gate, r in zip(a.gate, got[1]):
+                print(f"gate not run again: only the ticket's records changed since its green run at {got[0][:7]}: "
+                      f"{' '.join(gate.split())} (receipt {r['receipt']}, log {r['log']})")
+            return 0
         lanes_dir = (cwd / a.lanes_dir).resolve() if a.lanes_dir else wt.parent
         lanes_dir.mkdir(parents=True, exist_ok=True)
         with MergeLock(lanes_dir / 'merge.lock'):
@@ -6766,6 +6785,59 @@ def selftest(spec=None, listing=False):
             if got:
                 print(f'fanout selftest: red without the rule ({mark}): {got[0][:140]}')
 
+    @cases(83)
+    def t1303():
+        # T-1303: land --receipt and settle --records run a gate once; either alone, or neither, runs it twice as before
+        def twice(name, script, kept, records, off='', **slots):  # off: a --root for settle whose config turns receipts off
+            r_, lanes_, count, env_ = tmp / name, tmp / f'{name}-lanes', tmp / f'{name}-count', gate_env(SDLC_GATE_DIR=str(tmp / f'{name}-gate'), **slots)
+            gate = f'echo ran | tee -a {shlex.quote(str(count))}'
+            sized_repo(r_, ['L1'], {'.gitignore': gi})
+            if off:
+                (r_ / off).mkdir()
+                (r_ / off / 'config').write_text('gate_receipts: off\n', encoding='utf-8')
+                sh(r_, 'add', off)
+                sh(r_, 'commit', '-q', '-m', 'state')
+            make_branch(r_, 'worktree-T-0001-solo', {'f1.txt': 'one\n'}, 'T-0001: Ticket t1')
+
+            def go(*args):
+                return subprocess.run([sys.executable, str(script), *args], cwd=str(r_), env=env_, capture_output=True, text=True, timeout=300)
+            got = [go('land', 'worktree-T-0001-solo', '--integration', 'fanout/x', '--lanes-dir', str(lanes_), '--base', 'main', '--gate', gate,
+                      *(['--receipt'] if kept else []))]
+            wrote = len(list((tmp / f'{name}-gate' / 'receipts').glob('*.json')))
+            got.append(go('settle', 'fanout/x', '--forward', '--gate', gate, *(['--records', ':(top,glob).sdlc/**'] if records else []), *(['--root', off] if off else [])))
+            runs = len(count.read_text().splitlines()) if count.is_file() else 0
+            once = kept and records and not off
+            if runs != (1 if once else 2) or wrote != int(kept) or ('gate not run again: ' in got[1].stdout) != once or sh(r_, 'show', 'main:f1.txt').stdout != 'one\n':
+                return [f'receipt={kept} records={records}: got {runs} run(s), {wrote} receipt(s): ' + ' | '.join(f'{p.returncode} {p.stdout[-600:]} {p.stderr[-300:]}' for p in got)]
+            return []
+
+        me = pathlib.Path(__file__).resolve()
+        for k, (kept, records) in enumerate(((False, False), (True, False), (False, True), (True, True))):
+            got = twice(f'once-{k}', me, kept, records)
+            expect(f'T-1303 one gate run: {got}', not got)
+        got = twice('once-bare', me, True, True, SDLC_GATE_SLOTS='0')
+        expect(f'T-1303 one gate run with the lock off: {got}', not got)
+        got = twice('once-off', me, True, True, 'state')
+        expect(f'T-1303 receipts off in the config of --root: {got}', not got)
+        for mark, line, less, kept, records, *slots in (
+                ('LAND-RECEIPT', "if ctx.get('receipt') else []" + '  # LAND-RECEIPT', '', False, False),
+                ('LAND-BARE', "if keep and not ctx" + ".get('gate_lock'):", 'if False:', True, True, '0'),
+                ('SETTLE-RECORDS', 'if got:' + '  # SETTLE-RECORDS', 'if False:', True, True),
+                ('SETTLE-ASKED', 'got = a.records and ' + 'gate_receipt.still_green(wt, a.gate, a.records,', "got = gate_receipt.still_green(wt, a.gate, a.records or [':(top)'],", True, False),
+                ('SETTLE-ROOT', "git_out(cwd, 'rev-parse', 'HEAD'), " + '(root,), notes=(', "git_out(cwd, 'rev-parse', 'HEAD'), (), notes=(", True, True, '', 'state')):
+            mdir = tmp / f'once-{mark}'
+            mdir.mkdir()
+            for f in me.parent.iterdir():
+                if f.name not in (me.name, '__pycache__'):
+                    (mdir / f.name).symlink_to(f)
+            src_ = me.read_text(encoding='utf-8')
+            expect(f'T-1303 negative control: the {mark} line is in the script once', src_.count(line) == 1)
+            (mdir / me.name).write_text(src_.replace(line, less), encoding='utf-8')
+            got = twice(f'oncem-{mark}', mdir / me.name, kept, records, *slots[1:], **{'SDLC_GATE_SLOTS': x for x in slots[:1] if x})
+            expect(f'T-1303 negative control: without {mark} the case fails', bool(got))
+            if got:
+                print(f'fanout selftest: red without the rule ({mark}): {got[0][:140]}')
+
     @cases(13)
     def t0701():
         # T-0701: main already in the integration branch means no forward merge, so no merge-time cover; settle --forward
@@ -7639,11 +7711,15 @@ def main(argv):
         sp.add_argument('--catch-up', action='store_true', help='bring the current branch into the integration branch '
                         '(T-0681): the --forward merge under the merge lock, with the generated files regenerated, and '
                         'stop: no cover, no fast-forward, the worktree and branch kept')
+        sp.add_argument('--notes-of', metavar='T-NNNN', help='with --records: the section `tickets.py close` adds for this ticket to the '
+                        'notes file may have changed too, and nothing else in that file (T-1303)')
         sp.add_argument('--force', action='store_true', help='with --forward or --catch-up: skip the running-role check (T-0656), which '
                         'otherwise refuses (exit 2, nothing merged) while a `<role>-<level>.running` marker is under the '
                         'integration worktree or a lane into it')
         sp.add_argument('--gate', action='append', metavar='CMD', help='with --forward: the full gate set cover runs '
                         'in the integration worktree (repeatable, in order; the first red one stops)')
+        sp.add_argument('--records', action='append', metavar='PATHSPEC', help='with --forward: do not run --gate when `land --receipt` '
+                        'ran it green on the last merge and only plain files under PATHSPEC changed since (repeatable, T-1303)')
         sp.add_argument('--lanes-dir', help='with --forward or --catch-up: where merge.lock and logs/ are (default: the integration '
                         'worktree\'s parent)')
         sp.add_argument('--gate-need', action='append', metavar='[PREFIX::]RES=N', help='as for run')
@@ -7716,6 +7792,7 @@ def main(argv):
                         '(default <worktree root>/fanout: the sibling <main checkout>.wt/fanout)')
         lp.add_argument('--gate', action='append', metavar='CMD', help='run in the integration worktree after the '
                         'merge; red resets the merge (repeatable, in order)')
+        lp.add_argument('--receipt', action='store_true', help='keep a receipt of each gate run, which `settle --records` reads (T-1303)')
         lp.add_argument('--light-gate', action='append', metavar='CMD', help='the light set, run instead of --gate when '
                         'every merged path outside the ticket root matches a light_scope glob and <root>/config declares '
                         '`merge_gate: light` (else exit 2; repeatable, T-0481)')

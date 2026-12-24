@@ -287,6 +287,38 @@ def reuse(wt, gates, config_dirs=()):
     return got
 
 
+def gained(wt, path, ticket, old, new):
+    """Whether the file path at commit new is the one at old plus the section `tickets.py close` adds for ticket (append_notes), byte for byte."""
+    was, now = (subprocess.run(['git', '-C', str(wt), 'cat-file', 'blob', f'{c}:{path}'], capture_output=True, check=True).stdout for c in (old, new))
+    section = rb'\n## ' + re.escape(ticket).encode() + rb': [^\n]*\n\n(?:- [^\n]*\n)+'
+    return now.startswith(was) and bool(re.fullmatch(section, now[len(was):]))  # OWN-SECTION
+
+
+def still_green(wt, gates, paths, since, config_dirs=(), notes=(None, '')):
+    """T-1303: (merge, [a receipt per gate]) when gates need no second run at HEAD of the worktree wt, else None. merge is the newest
+    merge in since..HEAD; every gate has a green receipt for its tree, and HEAD differs from it only in plain files under the
+    pathspecs paths, and in the file of notes, (its path from the top, a ticket), by that ticket's section only. A gate that is green only because its failed tests passed alone runs again."""
+    try:
+        merge = git(wt, 'rev-list', '-1', '--merges', f'{since}..HEAD').strip()  # NEWEST-MERGE
+        if not merge:
+            return None
+        diff = ('diff-tree', '-r', '-z', '--ignore-submodules=none', merge, 'HEAD')
+        changed, own = (git(wt, *diff, *only).split('\0') for only in ((), ('--', *paths)))
+        names = changed[1::2]
+        if set(names) - set(own[1::2]) - {notes[0]}:  # ELSEWHERE
+            return None
+        if notes[0] in names and not gained(wt, *notes, merge, 'HEAD'):  # NOTES
+            return None
+        modes = {m for entry in changed[:-1:2] for m in entry[1:].split()[:2]}
+        if not modes <= {'000000', '100644'}:  # PLAIN-FILES
+            return None
+        tree = git(wt, 'rev-parse', merge + '^{tree}').strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    got = [covers(['bash', '-c', g], wt, tree, config_dirs)[0] for g in gates]
+    return (merge, got) if all(got) and not any(map(flaky, got)) else None  # NOT-FLAKY
+
+
 def cmd_covers(argv):
     cut = argv.index('--') if '--' in argv else len(argv)
     ap = argparse.ArgumentParser(prog='gate_receipt.py covers', description='Does a green receipt cover this tree and command?')
@@ -849,6 +881,152 @@ def case_reuse(b):
     return [] if (one, two) == ('[False, False]', '[True, True]') else [f'install reuse: {one} then {two}']
 
 
+NOTES = '# Notes\n\n## T-1: one (2026-01-01)\n\n- note: first\n- note: second\n'
+OWN = '\n## T-2: two (2026-01-02)\n\n- note: a.py:1 a loose end\n- decide: b\n'
+
+
+def stands(b, change=None, gate='echo checked', edit=None, notes=NOTES):
+    """Whether still_green lets gate's run on a merge stand for the commit that change (a function) makes after it; edit: receipt fields."""
+    b.git('checkout', '-q', '-b', 'finish')
+    b.git('checkout', '-q', '-b', 'lane')
+    (b.top / 'rec').mkdir()
+    b.write('rec/handoff.md', 'open\n')
+    b.write('gen.txt', 'old\n')
+    (b.top / 'notes.md').write_bytes(notes.encode())
+    b.commit('lane')
+    b.git('checkout', '-q', 'finish')
+    b.git('merge', '-q', '--no-ff', '-m', 'merge', 'lane')
+    b.run('bash', '-c', gate)
+    if edit:
+        b.edit(**edit)
+    if change:
+        change()
+        b.commit('close')
+    ask = ('import sys; sys.path.insert(0, sys.argv[1]); import gate_receipt as g; '
+           'print(bool(g.still_green(".", [sys.argv[2]], [":(top,literal)rec", ":(top,glob)gen*"], "main", notes=("notes.md", "T-2"))))')
+    r = subprocess.run([sys.executable, '-c', ask, str(b.scripts), gate], cwd=str(b.top), env=b.env, capture_output=True, text=True)
+    return {'True\n': True, 'False\n': False}.get(r.stdout, r.stderr[-300:])
+
+
+def wanted(got, want, label):
+    return [] if got is want else [f'{label}: the first run stands: {got}, wanted {want}']
+
+
+def case_still(b):
+    def close():
+        b.write('rec/handoff.md', 'done\n')
+        b.write('rec/new.md', 'new\n')
+        b.write('gen.txt', 'new\n')
+    return wanted(stands(b, close), True, 'records and a generated file')
+
+
+def noted(b, text, want, label, was=NOTES):
+    """The first run stands, or not, when the notes file goes from was to text."""
+    return wanted(stands(b, lambda: (b.top / 'notes.md').write_bytes(text.encode()), notes=was), want, label)
+
+
+def case_notes_own(b):
+    return noted(b, NOTES + OWN, True, "the ticket's own section")
+
+
+def case_notes_changed(b):
+    return noted(b, NOTES.replace('first', 'other') + OWN, False, 'a changed line and the own section')
+
+
+def case_notes_removed(b):
+    return noted(b, NOTES.replace('- note: second\n', '') + OWN, False, 'a removed line and the own section')
+
+
+def case_notes_other(b):
+    return noted(b, NOTES + OWN.replace('T-2', 'T-20'), False, 'a section of another ticket')
+
+
+def case_notes_both(b):
+    return noted(b, NOTES + OWN + OWN.replace('T-2', 'T-3'), False, 'the own section and one of another ticket')
+
+
+def case_notes_endings(b):
+    return noted(b, NOTES + OWN, False, 'line endings changed', NOTES.replace('\n', '\r\n'))
+
+
+def case_still_same(b):
+    return wanted(stands(b), True, 'nothing changed')
+
+
+def case_still_elsewhere(b):
+    def close():
+        b.write('rec/handoff.md', 'done\n')
+        b.write('record.txt', 'beside the folder\n')
+    return wanted(stands(b, close), False, 'another file')
+
+
+def case_still_mode(b):
+    return wanted(stands(b, lambda: (b.top / 'rec' / 'handoff.md').chmod(0o755)), False, 'a file mode')
+
+
+def case_still_symlink(b):
+    def close():
+        (b.top / 'gen.txt').unlink()
+        (b.top / 'gen.txt').symlink_to('a.txt')
+    return wanted(stands(b, close), False, 'a symlink')
+
+
+def case_still_submodule(b):
+    """A moved submodule pointer counts, also when .gitmodules hides it from a diff."""
+    kit = b.top / 'kit'
+    kit.mkdir()
+    b.git('init', '-q', cwd=kit)
+    b.git('commit', '-q', '--allow-empty', '-m', 'one', cwd=kit)
+    b.write('.gitmodules', '[submodule "kit"]\n\tpath = kit\n\turl = ./kit\n\tignore = all\n')
+
+    def point():
+        b.git('update-index', '--add', '--cacheinfo', f"160000,{b.git('rev-parse', 'HEAD', cwd=kit)},kit")
+    point()
+    b.commit('submodule')
+
+    def close():
+        b.git('commit', '-q', '--allow-empty', '-m', 'two', cwd=kit)
+        point()
+    return wanted(stands(b, close), False, 'a moved submodule')
+
+
+def case_still_main(b):
+    """A later merge of main counts, also when main changed only a generated file."""
+    def close():
+        b.git('checkout', '-q', 'main')
+        b.write('gen2.txt', 'main\n')
+        b.commit('main moved')
+        b.git('branch', '-q', 'moved')
+        b.git('reset', '-q', '--hard', 'HEAD~1')
+        b.git('checkout', '-q', 'finish')
+        b.git('merge', '-q', '--no-ff', '-m', 'main in', 'moved')
+    return wanted(stands(b, close), False, 'a commit from main')
+
+
+def case_still_landed(b):
+    """A merge main already has says nothing about what came after it."""
+    def close():
+        b.git('branch', '-f', 'main', 'HEAD')
+        b.write('gen.txt', 'new\n')
+    return wanted(stands(b, close), False, 'a merge that is in main')
+
+
+def case_still_red(b):
+    return wanted(stands(b, gate='echo checked; exit 1'), False, 'a red run')
+
+
+def case_still_empty(b):
+    return wanted(stands(b, gate='echo Ran 0 tests in 0.1s'), False, 'a run of no tests')
+
+
+def case_still_stopped(b):
+    return wanted(stands(b, edit={'outcome': 'cancelled', 'rc': 143}), False, 'a stopped run')
+
+
+def case_still_flaky(b):
+    return wanted(stands(b, edit={'outcome': 'child_failed', 'rc': 1, 'failed_tests': 1, 'alone': [{'test': 't', 'result': 'passed'}]}), False, 'a flaky run')
+
+
 # ---- cases: one failed test, run alone (T-1270) ----
 
 RUNNER = '''import os, pathlib, sys
@@ -1261,6 +1439,25 @@ RULES = (
     ('run always runs the command', case_always_runs, 'gate_lock.py', '    if not cmd:\n        print(\'gate_lock.py run: no command',
      '    import gate_receipt\n    if cmd and a.receipt is not None and gate_receipt.covers(cmd)[0]:\n        return 0\n'
      '    if not cmd:\n        print(\'gate_lock.py run: no command'),
+    # T-1303: the first gate run of a landing stands for the commit that closes the ticket
+    ('a second run after records only', case_still, 'gate_receipt.py', "if set(names) - set(own[1::2]) - {notes[0]}:  # ELSEWHERE", 'if set(names) - {notes[0]}:'),
+    ('a second run of the same commit', case_still_same, 'gate_receipt.py', 'return (merge, got) if all(got)', 'return (merge, got) if names and all(got)'),
+    ('a changed file outside the records', case_still_elsewhere, 'gate_receipt.py', "if set(names) - set(own[1::2]) - {notes[0]}:  # ELSEWHERE", 'if False:'),
+    ("the ticket's own section in the notes file", case_notes_own, 'gate_receipt.py', '- set(own[1::2]) - {notes[0]}', '- set(own[1::2])'),
+    ('a changed line of the notes file', case_notes_changed, 'gate_receipt.py', 'return now.startswith(was) and', 'return'),
+    ('a removed line of the notes file', case_notes_removed, 'gate_receipt.py', "if notes[0] in names and not gained(wt, *notes, merge, 'HEAD'):  # NOTES", 'if False:'),
+    ('a section of another ticket', case_notes_other, 'gate_receipt.py', 're.escape(ticket).encode()', "rb'T-[0-9]+'"),
+    ('a second section of another ticket', case_notes_both, 'gate_receipt.py', 're.fullmatch(section, now', 're.match(section, now'),
+    ('changed line endings of the notes file', case_notes_endings, 'gate_receipt.py', "check=True).stdout for c in (old, new))", "check=True).stdout.replace(b'\\r', b'') for c in (old, new))"),
+    ('a changed file mode', case_still_mode, 'gate_receipt.py', "if not modes <= {'000000', '100644'}:  # PLAIN-FILES", 'if False:'),
+    ('a file that became a symlink', case_still_symlink, 'gate_receipt.py', "if not modes <= {'000000', '100644'}:  # PLAIN-FILES", 'if False:'),
+    ('a submodule that moved', case_still_submodule, 'gate_receipt.py', "'-z', '--ignore-submodules=none',", "'-z',"),
+    ('a merge of main after the run', case_still_main, 'gate_receipt.py', "'rev-list', '-1', '--merges'", "'rev-list', '-1', '--skip=1', '--merges'"),
+    ('a merge main already has', case_still_landed, 'gate_receipt.py', "f'{since}..HEAD').strip()  # NEWEST-MERGE", "'HEAD').strip()"),
+    ('a red first run', case_still_red, 'gate_receipt.py', "if (r['outcome'] != 'ok' or r.get('rc') != 0) and not flaky(r):  # RED", 'if False:'),
+    ('a first run of no tests', case_still_empty, 'gate_receipt.py', 'if VACUOUS_GATE.search(text):  # NO-TESTS', 'if False:'),
+    ('a first run that was stopped', case_still_stopped, 'gate_receipt.py', "why = quality(same[0])", "why = ''"),
+    ('a flaky first run', case_still_flaky, 'gate_receipt.py', 'if all(got) and not any(map(flaky, got)) else None  # NOT-FLAKY', 'if all(got) else None'),
     # T-1270: one failed test, run alone
     ('a flaky test turns the receipt', case_flaky, 'gate_receipt.py', "r.get('rc') != 0) and not flaky(r):  # RED", "r.get('rc') != 0):"),
     ('covers names the flaky test', case_flaky, 'gate_receipt.py', "f\"log: {r['log']}\", flaky_note(r)", "f\"log: {r['log']}\", ''"),

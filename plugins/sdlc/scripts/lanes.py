@@ -308,7 +308,10 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               or in settle, says so with its log and that into did not move, and a finish/<lane> without the lane's present tip (the
               lane was fixed after a stop) is retired behind an archive ref first, so the merge starts again from into.
   5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
-              integration tree closes; the per-lane lanes dir goes. Skipped when finish/<lane> does not exist. With no
+              integration tree closes; the per-lane lanes dir goes. The gate of step 4 is not run again (T-1303) when it was green and
+              only plain files in the ticket's folder and under lane_generated: changed since its merge, and the notes file by the section close adds for it: `settle: gate not run again:
+              ... (receipt <path>, log <path>)`. Any other change, a merge of into, a new land_gate:, a run that was red, printed nothing,
+              was stopped or passed only with a flaky test, and gate_receipts: off run it again. Skipped when finish/<lane> does not exist. With no
               gate and into moved past finish/<lane> (a rerun after a stop), finish first merges into into it in its
               tree, the generated files resolved as a land does (fanout.merge_generated), and commits (T-0595).
   6. close    when the ticket in main is not done or dropped (a merge made by hand, a land stopped after its merge):
@@ -458,15 +461,15 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
   factory: <name>         the mailbox receiver ready sends to; default factory (T-0590)
   lane_landing: local       finish lands into main locally although main tracks an upstream, so open commits the claim
                             and the record in main; default: a PR repo when main tracks an upstream (T-0609, T-0804)
-  lane_generated: <glob>... finish --no-ticket's generated paths (git :(top,glob) pathspecs; repeat or list several), which need no claim;
-                            default none (T-0872)
+  lane_generated: <glob>... finish --no-ticket's generated paths (git :(top,glob) pathspecs; repeat or list several), which need no claim
+                            and, changed by the close, no second gate run (T-1303); default none (T-0872)
   lane_regenerate: <cmd>    run in the scratch tree when a --no-ticket merge conflicts only in lane_generated: paths,
                             after into's side is taken; default none, and then every conflict stops (T-0872)
   lane_after_land: <cmd>    run after finish --no-ticket fast-forwards into, in the worktree holding into (the main
                             checkout for main); repeat the line for several, run in order, the first failure stops the
                             rest and makes finish exit 1 with the landing kept (T-0872)
 """
-import argparse, contextlib, datetime, fcntl, fnmatch, importlib.util, io, json, os, pathlib, re, shlex, shutil, socket, subprocess, sys, tempfile, time, urllib.parse
+import argparse, contextlib, datetime, fcntl, fnmatch, importlib.util, io, json, os, pathlib, re, shlex, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.parse
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -2321,7 +2324,7 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         argv = [str(HERE / 'fanout.py'), 'land', b, '--ticket', tid, '--integration', integ, '--lanes-dir', str(ldir),
                 '--base', f'refs/heads/{into}', '--rewrite-refs']
         argv += ['--lane', 'solo'] if d['kind'] == 'solo' else []
-        argv += ['--gate', gate] if gate else []
+        argv += ['--gate', gate, '--receipt'] if gate else []  # ONCE-RECEIPT
         r = script_run(argv, top)
         if r.returncode:
             return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # LAND-RED
@@ -2338,12 +2341,18 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
             if why:
                 return stop('settle', why)
         argv = [str(HERE / 'fanout.py'), 'settle', integ] + (['--forward', '--gate', gate] if gate else [])
+        if gate:  # T-1303: close may rename the ticket folder to .<slug>
+            own = [f':(top,literal){(trel / n).as_posix()}' for n in (slug, f'.{slug}')]  # ONCE-FOLDER
+            own += [f':(top,glob){g}' for g in ctx.cfg['lane_generated']]  # ONCE-GENERATED
+            argv += [f'--records={p}' for p in own] + ['--notes-of', tid]  # ONCE-NOTES
         r = script_run(argv, top)
         if r.returncode:
             return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # SETTLE-RED
         if ldir.is_dir() and not any(under(w['path'], ldir) for w in worktrees(top)):
             shutil.rmtree(str(ldir), ignore_errors=True)
         shutil.rmtree(str(ctx.root / 'finish-checks' / name), ignore_errors=True)  # CHECKS-LOG: of an approved refusal
+        for line in re.findall(r'(?m)^gate not run again: .*$', r.stdout):  # ONCE-SAID
+            say(f'settle: {line}')
         say(f'settle: {into} at {out(top, "rev-parse", "--short=7", "HEAD")}')
     else:
         say(f'settle: skipped (no {integ})')
@@ -9033,6 +9042,85 @@ def case_checks_no_ticket(script, base, only=None):
     return fails
 
 
+def killed_finish(t, leaf, hold):
+    """Start finish on lane leaf, whose gate writes its pid to hold and sleeps, and stop this whole run in the middle of that gate."""
+    p = subprocess.Popen([sys.executable, str(t.script), 'finish', leaf], cwd=str(t.top), env=dict(os.environ, **FIN_ENV), stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    end = time.time() + 60
+    while time.time() < end and p.poll() is None and not hold.read_text().strip():
+        time.sleep(0.05)
+    os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
+    if hold.read_text().strip():
+        os.kill(int(hold.read_text()), signal.SIGKILL)  # the gate has a session of its own
+    hold.unlink()
+
+
+def case_once(script, base, only=None):
+    """T-1303: finish runs the land gate once when only the ticket's records and lane_generated: files changed since, and says which run it relies
+    on. The section close adds to the notes file counts as a record, also under work_root:; an edit of an older line there, a notes file that is new, gate_receipts: off, a run that printed nothing, a new land_gate:, a main that moved and a finish killed in
+    the middle of the gate each run it again. only: one label, for a mutant."""
+    beside(script)
+    fails = []
+    for label, want in (('records', 1), ('numbered', 1), ('notes', 1), ('work root', 1), ('notes edited', 2), ('notes new', 2), ('not generated', 2), ('off', 2), ('silent', 2), ('new gate', 2), ('main moved', 2), ('killed', 2)):
+        if only not in (None, label):
+            continue
+        name = 'once-' + label.replace(' ', '-')
+        note, hold = (base / f'{name}-{Path(script).parent.name}.{x}' for x in ('runs', 'hold'))
+        gate = f'echo ran >> {note}; ' + ('' if label == 'silent' else 'echo ran; ') + f'[ ! -f {hold} ] || {{ echo $$ > {hold}; exec sleep 60; }}'
+        work = 'docs/work' if label == 'work root' else '.sdlc'
+        config = {'numbered': ('ticket_folders: numbered',), 'off': ('gate_receipts: off',), 'work root': ('work_root: docs/work', 'lane_generated: docs/work/ROADMAP.md')}.get(label, ())
+        config += () if label == 'not generated' else ('lane_generated: .sdlc/roadmap.md',)
+        old = {'notes': '.sdlc/notes.md', 'notes edited': '.sdlc/notes.md', 'work root': 'docs/work/NOTES.md'}.get(label)
+        t, leaf, tree, b = finish_fixture(script, base, name, gate=gate, config=config, work=work, more={old: '# Notes\n\n## T-0009: old (2026-01-01)\n\n- note: x\n'} if old else ())
+        if old or label == 'notes new':
+            rd = order.records_dir(tree / work / '0001-fin')
+            (rd / 'verifier-L2.md').write_text(FIN_VERDICT.format('pass') + '\n## Notes\n- note: src/a.py:1 a loose end\n')
+        if label in ('new gate', 'main moved', 'notes edited'):
+            t.write({'fin.txt': 'in the way\n'})  # the settle stops on it, after the first run
+            rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+            (t.top / 'fin.txt').unlink()
+            if rc != 1 or 'settle: stopped: ' not in o:
+                return fails + [f'once {label}: the fixture must stop at settle, got {rc}: {o}']
+        if label == 'killed':
+            hold.write_text('')
+            killed_finish(t, leaf, hold)
+            if not t.ok('merge-base', '--is-ancestor', b, f'finish/{leaf}'):
+                return fails + ['once killed: the fixture must leave the merge of a killed finish']
+        if label == 'notes edited':
+            integ = t.tree(leaf).parent / 'finish' / leaf / 'integration'
+            t.commit('hand edit', {old: (integ / old).read_text().replace('note: x', 'note: y')}, cwd=integ)
+        if label == 'new gate':
+            t.write({'.sdlc/config': t.g('show', 'main:.sdlc/config').replace('land_gate: ', 'land_gate: true; ') + '\n'})
+        if label == 'main moved':
+            t.commit('main moved', {'other.txt': 'x\n'})
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        n = len(note.read_text().splitlines())
+        said = re.findall(r"(?m)^settle: gate not run again: only the ticket's records changed since its green run at ([0-9a-f]{7}): .*, log (\S+)\)$", o)
+        merge = t.g('log', '--merges', '--format=%H', '-1', '--grep=^Merge .*T-0001$', 'main')[:7]
+        if rc or n != want or finish_state(t, b, leaf) != ('done', False, False, False):
+            fails.append(f'once {label}: want the lane landed after {want} gate run(s), got {rc} and {n}: {o}')
+        elif len(said) != 2 - want or said and (said[0][0] != merge or Path(said[0][1]).read_text() != 'ran\n'):
+            fails.append(f'once {label}: want the line of the run it relies on only without a second one, got {said}: {o}')
+        if (old or label == 'notes new') and 'a loose end' not in t.g('show', 'main:' + (old or '.sdlc/notes.md')):
+            fails.append(f'once {label}: the fixture must have close add to the notes file')
+    return fails
+
+
+def case_once_checks(script, base):
+    """T-1303: the extra run with main's gate files (T-1298) stays and counts for no normal run: a lane whose own gate printed is tested by main's
+    gate and once by its own; one whose own gate printed nothing twice, although main's printed."""
+    fails = []
+    for label, tail, want in (('once-checks', 'echo ok\n', ['main', 'lane']), ('once-checks-silent', '', ['main', 'lane', 'lane'])):
+        note = shlex.quote(str(base / f'{label}-{Path(script).parent.name}.runs'))
+        t, leaf, tree, b, own, runs = own_fixture(script, base, label, {'gate.sh': f'echo lane >> {note}\n{tail}'}, 'gate_files: gate.sh', 'lane_generated: .sdlc/roadmap.md',
+                                                  main={'gate.sh': f'echo main >> {note}\necho ok\n'})
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if rc or runs() != want or "main's own checks pass" not in o:
+            fails.append(f'{label}: want the runs {want}, got {rc}, {runs()}: {o}')
+    return fails
+
+
 def case_land_red(script, base, moved=(False, True), edit=True):
     """T-1288: of two lanes that pass alone and fail together the second does not land: main and the lane's work stay, and the stop says how to go
     on; the fixed lane then lands. moved: the first lane lands before the second starts (False), or after its merge passed (True); edit: with a
@@ -9471,14 +9559,30 @@ FIN_ENV = {'SDLC_GATE_SLOTS': '0'}  # the land gate runs bare: no machine-wide g
 FIN_VERDICT = '<!-- role=verifier level=L2 model=opus effort=high -->\n## Verdict\n{}\n\n## Evidence\nran\n'
 
 
-def finish_fixture(script, base, label, verdict='pass', gate=None, size='L2', config=(), body='', more=()):
+ONCE_MUTANTS = (
+    ('ONCE-RECEIPT', "gate, '--receipt'] if gate else []" + '  # ONCE-RECEIPT', 'gate] if gate else []  # ONCE-RECEIPT', lambda s, b: case_once(s, b, 'records'), 'once records',
+     'without a receipt of the first run the gate runs twice (T-1303)'),
+    ('ONCE-OPEN', "for n in (slug, f'.{slug}')]" + '  # ONCE-FOLDER', "for n in (f'.{slug}',)]  # ONCE-FOLDER", lambda s, b: case_once(s, b, 'records'), 'once records',
+     'without the folder of the ticket its close runs the gate again (T-1303)'),
+    ('ONCE-CLOSED', "for n in (slug, f'.{slug}')]" + '  # ONCE-FOLDER', 'for n in (slug,)]  # ONCE-FOLDER', lambda s, b: case_once(s, b, 'numbered'), 'once numbered',
+     'without the closed name a renamed folder runs the gate again (T-1303)'),
+    ('ONCE-GENERATED', "own += [f':(top,glob){g}' for g in ctx.cfg['lane_generated']]" + '  # ONCE-GENERATED', 'pass  # ONCE-GENERATED', lambda s, b: case_once(s, b, 'records'),
+     'once records', 'without lane_generated: the roadmap runs the gate again (T-1303)'),
+    ('ONCE-NOTES', " + ['--notes-of', tid]" + '  # ONCE-NOTES', '  # ONCE-NOTES', lambda s, b: case_once(s, b, 'notes'), 'once notes',
+     'without it a verifier note that close files runs the gate again (T-1303)'),
+    ('ONCE-SAID', "for line in re.findall(r'(?m)^gate not run again: .*$', r.stdout):" + '  # ONCE-SAID', 'for line in ():  # ONCE-SAID', lambda s, b: case_once(s, b, 'records'),
+     'want the line of the run', 'without it finish does not name the run it relies on (T-1303)'),
+)
+
+
+def finish_fixture(script, base, label, verdict='pass', gate=None, size='L2', config=(), body='', more=(), work='.sdlc'):
     """A repo tracking .sdlc/ (not .sdlc/runtime/) with claimed ticket T-0001 (size L2, or size) and a solo lane on it: one
     commit, one uncommitted file and a verifier result with the given verdict in the lane's records dir. size L4 makes
     it a chain ticket, which fanout.py land merges as a full lane (T-1002). config, body and more add config lines, handoff text
-    and files."""
+    and files; work is the folder of the tickets, which config must name."""
     t = Fixture(base, script, label)
     files = {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
-             '.sdlc/0001-fin/handoff.md': '---\nid: T-0001\ntitle: "Finish me"\ntype: feature\nstatus: claimed\nsize: ' + size + '\n'
+             f'{work}/0001-fin/handoff.md': '---\nid: T-0001\ntitle: "Finish me"\ntype: feature\nstatus: claimed\nsize: ' + size + '\n'
                                           'priority: P2\ndepends: []\ncreated: 2026-10-15\nclaimed_by: claude 2026-10-15\n---\n\n'
                                           '## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n' + body, **dict(more)}
     if gate or config:
@@ -9490,14 +9594,14 @@ def finish_fixture(script, base, label, verdict='pass', gate=None, size='L2', co
     t.work(tree, {'fin.txt': 'work\n'})
     t.write({'fin2.txt': 'more\n'}, cwd=tree)
     if verdict:  # None: no result yet (a case prepares its own verifier dispatch)
-        rd = order.records_dir(tree / '.sdlc' / '0001-fin', create=True)
+        rd = order.records_dir(tree / work / '0001-fin', create=True)
         (rd / 'verifier-L2.md').write_text(FIN_VERDICT.format(verdict))
     return t, leaf, tree, b
 
 
 def finish_state(t, b, leaf):
     """(ticket status in main, lane tree exists, lane branch exists, finish branch exists)."""
-    meta = next((m for _, m in tickets.load(t.top / '.sdlc') if m.get('id') == 'T-0001'), {})
+    meta = next((m for _, m in tickets.load(tickets.ticket_dir(t.top / '.sdlc')) if m.get('id') == 'T-0001'), {})
     return (meta.get('status'), t.tree(leaf).exists(), t.ok('rev-parse', '--verify', '-q', f'refs/heads/{b}'),
             t.ok('rev-parse', '--verify', '-q', f'refs/heads/finish/{leaf}'))
 
@@ -10480,6 +10584,14 @@ def run_selftest(script, src, base, cases):
         need('checks no-ticket', case_checks_no_ticket(script, base),
              "finish --no-ticket asks main's own checks too; no receipt stands in for either run, and a run that tests nothing is no pass (T-1298)")
         each_mutant(CHECKS_MUTANTS)
+
+    @cases(222)
+    def one_run():
+        need('once', case_once(script, base),
+             "the land gate runs once when only the ticket's records, its section of the notes file and generated files changed since, and finish names that run and its log; anything else, "
+             'a killed, silent or replaced gate and a main that moved run it again (T-1303)')
+        need('once checks', case_once_checks(script, base), "the extra run with main's gate files stays and stands in for no normal run (T-1303)")
+        each_mutant(ONCE_MUTANTS)
 
     @cases(154)
     def land_mutants():
