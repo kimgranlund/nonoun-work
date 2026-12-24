@@ -24,6 +24,7 @@ A mistake in an agent file or in the packaging check is caught before it lands, 
 - [ ] 4. Shown on a throwaway worktree: an agent file added without its entry fails `check.sh --changed`, and passes it on the base.
 - [ ] 5. `shards.py check` fails for a job whose selftest registers no case at all. Today it prints `0 cases` and passes, so a selftest that lost all its cases would stay green (found while moving the `lanes.py` tests, T-1304). A selftest case covers it and fails without the rule.
 - [ ] 6. A case function in `lanes_tests/*.py` that `lanes.py selftest --list` does not reach fails a check. Today the list shrinks from 21 cases to 3 without a complaint when the loop that registers them is gone (T-1304).
+- [ ] 7. `check.sh --changed` picks the job `migrate-worktrees` for a change to `lanes.py` or a `lane_*.py` file. That shell script imports `lanes` from embedded Python, and `check_select.py` reads imports only from `.py` files, so today only the fast tier runs it (T-1305).
 
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
