@@ -302,7 +302,7 @@ def still_green(wt, gates, paths, since, config_dirs=(), notes=(None, '')):
         merge = git(wt, 'rev-list', '-1', '--merges', f'{since}..HEAD').strip()  # NEWEST-MERGE
         if not merge:
             return None
-        diff = ('diff-tree', '-r', '--raw', '-z', '--no-renames', '--ignore-submodules=none', merge, 'HEAD')
+        diff = ('diff-tree', '-r', '-z', '--ignore-submodules=none', merge, 'HEAD')
         changed, own = (git(wt, *diff, *only).split('\0') for only in ((), ('--', *paths)))
         names = changed[1::2]
         if set(names) - set(own[1::2]) - {notes[0]}:  # ELSEWHERE
@@ -971,6 +971,25 @@ def case_still_symlink(b):
     return wanted(stands(b, close), False, 'a symlink')
 
 
+def case_still_submodule(b):
+    """A moved submodule pointer counts, also when .gitmodules hides it from a diff."""
+    kit = b.top / 'kit'
+    kit.mkdir()
+    b.git('init', '-q', cwd=kit)
+    b.git('commit', '-q', '--allow-empty', '-m', 'one', cwd=kit)
+    b.write('.gitmodules', '[submodule "kit"]\n\tpath = kit\n\turl = ./kit\n\tignore = all\n')
+
+    def point():
+        b.git('update-index', '--add', '--cacheinfo', f"160000,{b.git('rev-parse', 'HEAD', cwd=kit)},kit")
+    point()
+    b.commit('submodule')
+
+    def close():
+        b.git('commit', '-q', '--allow-empty', '-m', 'two', cwd=kit)
+        point()
+    return wanted(stands(b, close), False, 'a moved submodule')
+
+
 def case_still_main(b):
     """A later merge of main counts, also when main changed only a generated file."""
     def close():
@@ -1432,6 +1451,7 @@ RULES = (
     ('changed line endings of the notes file', case_notes_endings, 'gate_receipt.py', "check=True).stdout for c in (old, new))", "check=True).stdout.replace(b'\\r', b'') for c in (old, new))"),
     ('a changed file mode', case_still_mode, 'gate_receipt.py', "if not modes <= {'000000', '100644'}:  # PLAIN-FILES", 'if False:'),
     ('a file that became a symlink', case_still_symlink, 'gate_receipt.py', "if not modes <= {'000000', '100644'}:  # PLAIN-FILES", 'if False:'),
+    ('a submodule that moved', case_still_submodule, 'gate_receipt.py', "'-z', '--ignore-submodules=none',", "'-z',"),
     ('a merge of main after the run', case_still_main, 'gate_receipt.py', "'rev-list', '-1', '--merges'", "'rev-list', '-1', '--skip=1', '--merges'"),
     ('a merge main already has', case_still_landed, 'gate_receipt.py', "f'{since}..HEAD').strip()  # NEWEST-MERGE", "'HEAD').strip()"),
     ('a red first run', case_still_red, 'gate_receipt.py', "if (r['outcome'] != 'ok' or r.get('rc') != 0) and not flaky(r):  # RED", 'if False:'),

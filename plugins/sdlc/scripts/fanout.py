@@ -6785,13 +6785,18 @@ def selftest(spec=None, listing=False):
             if got:
                 print(f'fanout selftest: red without the rule ({mark}): {got[0][:140]}')
 
-    @cases(68)
+    @cases(83)
     def t1303():
         # T-1303: land --receipt and settle --records run a gate once; either alone, or neither, runs it twice as before
-        def twice(name, script, kept, records, **slots):
+        def twice(name, script, kept, records, off='', **slots):  # off: a --root for settle whose config turns receipts off
             r_, lanes_, count, env_ = tmp / name, tmp / f'{name}-lanes', tmp / f'{name}-count', gate_env(SDLC_GATE_DIR=str(tmp / f'{name}-gate'), **slots)
             gate = f'echo ran | tee -a {shlex.quote(str(count))}'
             sized_repo(r_, ['L1'], {'.gitignore': gi})
+            if off:
+                (r_ / off).mkdir()
+                (r_ / off / 'config').write_text('gate_receipts: off\n', encoding='utf-8')
+                sh(r_, 'add', off)
+                sh(r_, 'commit', '-q', '-m', 'state')
             make_branch(r_, 'worktree-T-0001-solo', {'f1.txt': 'one\n'}, 'T-0001: Ticket t1')
 
             def go(*args):
@@ -6799,9 +6804,9 @@ def selftest(spec=None, listing=False):
             got = [go('land', 'worktree-T-0001-solo', '--integration', 'fanout/x', '--lanes-dir', str(lanes_), '--base', 'main', '--gate', gate,
                       *(['--receipt'] if kept else []))]
             wrote = len(list((tmp / f'{name}-gate' / 'receipts').glob('*.json')))
-            got.append(go('settle', 'fanout/x', '--forward', '--gate', gate, *(['--records', ':(top,glob).sdlc/**'] if records else [])))
+            got.append(go('settle', 'fanout/x', '--forward', '--gate', gate, *(['--records', ':(top,glob).sdlc/**'] if records else []), *(['--root', off] if off else [])))
             runs = len(count.read_text().splitlines()) if count.is_file() else 0
-            once = kept and records
+            once = kept and records and not off
             if runs != (1 if once else 2) or wrote != int(kept) or ('gate not run again: ' in got[1].stdout) != once or sh(r_, 'show', 'main:f1.txt').stdout != 'one\n':
                 return [f'receipt={kept} records={records}: got {runs} run(s), {wrote} receipt(s): ' + ' | '.join(f'{p.returncode} {p.stdout[-600:]} {p.stderr[-300:]}' for p in got)]
             return []
@@ -6812,11 +6817,14 @@ def selftest(spec=None, listing=False):
             expect(f'T-1303 one gate run: {got}', not got)
         got = twice('once-bare', me, True, True, SDLC_GATE_SLOTS='0')
         expect(f'T-1303 one gate run with the lock off: {got}', not got)
+        got = twice('once-off', me, True, True, 'state')
+        expect(f'T-1303 receipts off in the config of --root: {got}', not got)
         for mark, line, less, kept, records, *slots in (
                 ('LAND-RECEIPT', "if ctx.get('receipt') else []" + '  # LAND-RECEIPT', '', False, False),
                 ('LAND-BARE', "if keep and not ctx" + ".get('gate_lock'):", 'if False:', True, True, '0'),
                 ('SETTLE-RECORDS', 'if got:' + '  # SETTLE-RECORDS', 'if False:', True, True),
-                ('SETTLE-ASKED', 'got = a.records and ' + 'gate_receipt.still_green(wt, a.gate, a.records,', "got = gate_receipt.still_green(wt, a.gate, a.records or [':(top)'],", True, False)):
+                ('SETTLE-ASKED', 'got = a.records and ' + 'gate_receipt.still_green(wt, a.gate, a.records,', "got = gate_receipt.still_green(wt, a.gate, a.records or [':(top)'],", True, False),
+                ('SETTLE-ROOT', "git_out(cwd, 'rev-parse', 'HEAD'), " + '(root,), notes=(', "git_out(cwd, 'rev-parse', 'HEAD'), (), notes=(", True, True, '', 'state')):
             mdir = tmp / f'once-{mark}'
             mdir.mkdir()
             for f in me.parent.iterdir():
@@ -6825,7 +6833,7 @@ def selftest(spec=None, listing=False):
             src_ = me.read_text(encoding='utf-8')
             expect(f'T-1303 negative control: the {mark} line is in the script once', src_.count(line) == 1)
             (mdir / me.name).write_text(src_.replace(line, less), encoding='utf-8')
-            got = twice(f'oncem-{mark}', mdir / me.name, kept, records, **{'SDLC_GATE_SLOTS': x for x in slots})
+            got = twice(f'oncem-{mark}', mdir / me.name, kept, records, *slots[1:], **{'SDLC_GATE_SLOTS': x for x in slots[:1] if x})
             expect(f'T-1303 negative control: without {mark} the case fails', bool(got))
             if got:
                 print(f'fanout selftest: red without the rule ({mark}): {got[0][:140]}')
