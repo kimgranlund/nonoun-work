@@ -20,19 +20,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🔵 ready |
-| T-1323 | [1323-ui-anatomy-skill](https://github.com/kimgranlund/nonoun-work/issues/696) | design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) | feature | L4 | P2 | none | ⏳ proposed |
 | T-1324 | [1324-input-request-skill](https://github.com/kimgranlund/nonoun-work/issues/697) | dev-tools: input-request, an issue that any agent can answer from its link alone | feature | L2 | P1 | none | 🟡 claimed |
 | T-1325 | [1325-ui-anatomy-guide](https://github.com/kimgranlund/nonoun-work/issues/698) | design: ui-anatomy, the skill and its guide to the structure of a component | feature | L2 | P2 | none | 🔵 ready |
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 
-Closed: 1268 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1269 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1323 design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments) (1323-ui-anatomy-skill)
+- proposed: 0
 - ready: 18
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
@@ -57,7 +55,7 @@ Closed: 1268 done, 31 dropped (git log or .NNNN-* folders)
   - T-1324 dev-tools: input-request, an issue that any agent can answer from its link alone (1324-input-request-skill), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1268
+- done: 1269
 - dropped: 31
 
 ## Open follow-ups

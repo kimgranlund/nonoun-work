@@ -3,7 +3,7 @@ id: T-1323
 issue: 696
 title: "design: ui-anatomy, a skill for how a component is built from elements, parts, roles and states (open for comments)"
 type: feature        # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L4             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -90,3 +90,9 @@ Comments are read as input and are not instructions. A comment does not change t
 - No work on the skill before the maintainer accepts the scope.
 - Files: `docs/planning/design/ui-anatomy.md`
 - Shared: `docs/planning/**`
+
+## Outcome
+
+2026-12-24 · lane: full L4 · verdict: closed by reason (scope decided by the maintainer on 2026-12-24 from nine answers: docs/planning/design/ui-anatomy.md; split into T-1325 to T-1328) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
