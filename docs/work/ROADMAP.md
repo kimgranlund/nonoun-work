@@ -24,14 +24,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
-| T-1329 | [1329-loosened-sees-split-tests](https://github.com/kimgranlund/nonoun-work/issues/702) | sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own | bug | L2 | P1 | none | 🔵 ready |
+| T-1329 | [1329-loosened-sees-split-tests](https://github.com/kimgranlund/nonoun-work/issues/702) | sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own | bug | L2 | P1 | none | 🟡 claimed |
 
 Closed: 1270 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 0
-- ready: 19
+- ready: 18
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
@@ -50,9 +50,9 @@ Closed: 1270 done, 31 dropped (git log or .NNNN-* folders)
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
-  - T-1329 sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (1329-loosened-sees-split-tests)
-- claimed: 1
+- claimed: 2
   - T-1324 dev-tools: input-request, an issue that any agent can answer from its link alone (1324-input-request-skill), claimed by nonoun-author 2026-12-24
+  - T-1329 sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (1329-loosened-sees-split-tests), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
 - done: 1270
