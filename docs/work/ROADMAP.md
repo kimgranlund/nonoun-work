@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🔵 ready |
+| T-1301 | [1301-ui-designer-edits-only-in-generate](https://github.com/kimgranlund/nonoun-work/issues/674) | sdlc: ui-designer edits project files only in generate mode | feature | L1 | P2 | T-1300 | 🟡 claimed |
 | T-1303 | [1303-one-gate-run-per-landing](https://github.com/kimgranlund/nonoun-work/issues/676) | sdlc: a landing does not test the same code twice | chore | L2 | P2 | T-1302 | 🟡 claimed (branch lane/T-1303-t1303) |
 | T-1304 | [1304-lanes-tests-by-area](https://github.com/kimgranlund/nonoun-work/issues/677) | sdlc: the lanes.py tests live in one file per area | chore | L3 | P2 | T-1303 | 🔵 ready |
 | T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🔵 ready |
@@ -19,15 +19,15 @@ Closed: 1262 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 7
-  - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate)
+- ready: 6
   - T-1304 sdlc: the lanes.py tests live in one file per area (1304-lanes-tests-by-area)
   - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area)
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
   - T-1307 sdlc: builders do not stop at a prompt for deleting scratch files (1307-builders-delete-by-full-path)
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
-- claimed: 1
+- claimed: 2
+  - T-1301 sdlc: ui-designer edits project files only in generate mode (1301-ui-designer-edits-only-in-generate), claimed by nonoun-author 2026-12-24
   - T-1303 sdlc: a landing does not test the same code twice (1303-one-gate-run-per-landing), claimed by nonoun-author 2026-12-23, branch lane/T-1303-t1303
 - paused: 0
 - blocked: 0
