@@ -15,7 +15,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🟡 claimed (branch lane/T-1320-t1320) |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🟡 claimed (branch lane/T-1321-t1321) |
-| T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
+| T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🟡 claimed |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
@@ -26,7 +26,7 @@ Closed: 1277 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 12
+- ready: 11
   - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict)
   - T-1313 sdlc: a command that cannot run does not count as a test that failed first (1313-missing-command-is-not-red)
   - T-1314 sdlc: a verifier report rewritten after it was recorded is not passed over in silence (1314-rewritten-verifier-report-is-checked)
@@ -34,15 +34,15 @@ Closed: 1277 done, 31 dropped (git log or .NNNN-* folders)
   - T-1316 design: the containers table shows the preset's own page gutter (1316-page-row-shows-the-preset-gutter)
   - T-1317 sdlc: opening a lane does not walk an ignored node_modules at the top (1317-ignored-walk-skips-node-modules)
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed)
-  - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 3
+- claimed: 4
   - T-1312 sdlc: a gate that builds is not skipped when a later gate still has to run (1312-receipt-skips-a-needed-build), claimed by nonoun-author 2026-12-24
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24, branch lane/T-1320-t1320
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked), claimed by nonoun-author 2026-12-24, branch lane/T-1321-t1321
+  - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
 - done: 1277
