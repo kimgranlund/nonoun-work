@@ -3,7 +3,7 @@ id: T-1321
 issue: 694
 title: "docs: 'lane' gets one meaning in the glossary, and retired words are found by a check"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,21 @@ Many aliases in the column are ordinary words (`phase`, `mode`, `worker`, `rank`
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `docs/references/glossary.md`, `docs/specs/doc-standards/knowledge-ops.md`, `docs/specs/doc-standards/README.md` (the row and the rule line for S-8), `docs/specs/sdlc/**`, `plugins/sdlc/scripts/docs_check.py`, `plugins/sdlc/scripts/plan_check.py`
 - Shared: `changelog.d/**`, `docs/references/**`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: eba54dc1f6e7
+- Changed: see commits
+- Commits: 7b434a3 T-1321: a case for the words around a skipped span; f095bda T-1321: a failing case for each rule of S-8; 8bdf5bc T-1321: criterion 5 asks for one correct use, not a count of all; 560adb2 T-1321: lane and route get one meaning each, and retired words are checked; 5a956b5 T-1321: scope takes in the rule list, which names every rule; 996ba95 T-1321: scope takes in plan_check.py, which reads the same column; f02bbce T-1321: record lane T-1321-t1321
+- Check: 1 `lane` is the worktree and branch, `route` is a new term, other entries agree: pass
+- Check: 2 entry for `write area` and for terms with two meanings, at most five new, two places each: pass
+- Check: 3 backticked alias is checked, plain one is advice, both documents say so: pass
+- Check: 4 `docs_check.py` warns with file and line, skips the listed places, unchanged output otherwise: pass
+- Check: 5 the report lists for every alias its occurrences, reads and retired meanings, with a correct use ...: pass
+- Check: 6 route prose corrected in `docs/references/` and `docs/specs/sdlc/` only; no command, output, file...: pass
+- Check: 7 selftest cases fail when their rule is removed; `docs_check.py --root .` reports 0 errors: pass
+- Check: 8 `plan_check.py` finds a backticked alias, with a selftest case that fails without the change: pass
+- Follow-up: decide: plugins/sdlc/scripts/docs_check.py alias_rule reads line by line... -> notes.md
+- Follow-up: decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and... -> notes.md
+- Follow-up: note: docs/specs/sdlc/solo-lane/solo-lane-assessment.md:2 pins the... -> notes.md
+- Follow-up: note: docs/README.md:40 and docs/specs/sdlc/README.md:17 use plan file in... -> notes.md

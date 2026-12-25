@@ -2205,3 +2205,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/fanout.py:167-169 describes receipt reuse without the later-gate condition, so a user who sees a covered gate run again finds no reason in the help.
 - note: the builder's result file predates commit 091659731; it says sdlc-internals.md was not edited, and that commit edits it. I did not run `check.sh --changed` on the final commit; the builder reports it green on 81372cf73, and the later commit changes one line of that page only.
 - note: my own slip, not the build's: I copied gate_receipt.py to /tmp/null, outside my scratch folder. The guard hook refused the removal, so that file can be deleted by hand.
+
+## T-1321: docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (2026-12-24)
+
+- decide: plugins/sdlc/scripts/docs_check.py `alias_rule` reads line by line, so it warns inside an indented code block and a wrapped code span, while criterion 4 says it skips code blocks and spans; the docstring says so.
+- decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and docs/references/maintainer-guide.md:24 say `steps.py lane` prints `fix`; an earlier run found the code returns `solo`, `lean` or `full`. This predates the change.
+- note: docs/specs/sdlc/solo-lane/solo-lane-assessment.md:2 pins the contract by blob e60e1b04c912, which an earlier run found matches neither the base nor the review blob; no script reads it.
+- note: docs/README.md:40 and docs/specs/sdlc/README.md:17 use `plan file` in its retired meaning; it stays advice, so criterion 5 does not require a fix.
