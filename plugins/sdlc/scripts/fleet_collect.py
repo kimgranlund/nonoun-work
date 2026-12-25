@@ -388,13 +388,13 @@ def num(v):
 def nested_tickets(sdlc):
     """True when `<sdlc>/config` has a `ticket_root: tickets` line (roots.parse): the ticket folders then live in
     `<sdlc>/tickets/`, and any other folder under `.sdlc` is a plain task."""
-    return any(v == 'tickets' for v, _ in sdlc_roots.parse(read_text(os.path.join(sdlc, 'config'))).ticket_root)
+    return any(v == 'tickets' for v, _ in sdlc_roots.parse(read_text(sdlc_roots.settings_path(sdlc))).ticket_root)
 
 
 def work_root(sdlc):
     """The work_root value `<sdlc>/config` sets (roots.py), as a path relative to the checkout, else None. A value
     roots.py refuses is None too: the collector never fails on config."""
-    text = read_text(os.path.join(sdlc, 'config'))
+    text = read_text(sdlc_roots.settings_path(sdlc))
     if not sdlc_roots.parse(text).work_root:
         return None
     try:

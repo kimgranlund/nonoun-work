@@ -53,6 +53,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import roots  # noqa: E402  the project settings (T-1336)
 
 RECORD_EXT = ('.md', '.json', '.jsonl', '.txt')
 RECORD_NAMES = ('config', 'base-sha')
@@ -71,7 +72,6 @@ NAME_RES = (re.compile(r'\b(?:def|class|function)\s+([A-Za-z_]\w*)'), re.compile
 
 def record_prefixes(root):
     """The repo-relative prefixes of the tracked work records: .sdlc/ plus the work_root of <root>/.sdlc/config, if any."""
-    import roots
     try:
         return roots.record_prefixes(root)
     except (roots.Fail, OSError, ValueError):
@@ -153,8 +153,7 @@ def docs_problem(root):
 def pilot_on(root):
     """True when <root>/.sdlc/config has a `tests_gate: pilot` line."""
     try:
-        with open(os.path.join(root, '.sdlc', 'config'), encoding='utf-8') as fh:
-            return any(PILOT_RE.fullmatch(ln) for ln in fh.read().splitlines())
+        return any(PILOT_RE.fullmatch(ln) for ln in (roots.read_config(os.path.join(root, '.sdlc')) or '').splitlines())
     except OSError:
         return False
 

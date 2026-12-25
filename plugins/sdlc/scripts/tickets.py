@@ -593,10 +593,7 @@ def load(root):
 def config_numbered(root):
     """True when <root>/config has a `ticket_folders: numbered` line. A missing file or any other
     content means plain slug folders; blank and # comment lines are ignored."""
-    path = root / 'config'
-    if not path.is_file():
-        return False
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         if CONFIG_RE.fullmatch(line):
@@ -606,11 +603,8 @@ def config_numbered(root):
 
 def _config_last(root, regex):
     """The group of the last line of <root>/config that regex fullmatches, or None; blank and # lines ignored."""
-    path = root / 'config'
-    if not path.is_file():
-        return None
     out = None
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if line.strip() and not line.lstrip().startswith('#'):
             mo = regex.fullmatch(line)
             if mo:
@@ -643,11 +637,8 @@ def config_areas(root):
     order, each stripped, empty names dropped. A missing file or no such line gives []. Blank and # comment lines
     are ignored. An area is a ticket's domain (the `area:` front matter value), never a lane or branch name:
     lanes stay `lane/<ticket>-<slug>`."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         mo = AREAS_RE.fullmatch(line)
@@ -660,11 +651,8 @@ def config_citation_skip(root):
     """The globs on every `citation_skip: a, b` line of <root>/config, in order, comma-separated, each stripped,
     empty ones dropped; they accumulate like areas:. outside_refs leaves out a file whose toplevel-relative path
     matches one (fnmatch), so a generated inventory that lists ticket paths is no citation (T-0535)."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         mo = CITATION_SKIP_RE.fullmatch(line)
@@ -675,11 +663,8 @@ def config_citation_skip(root):
 
 def config_rewrite_skip(root):
     """The globs on every `rewrite_skip: a, b` line of <root>/config, collected as config_citation_skip does."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         mo = REWRITE_SKIP_RE.fullmatch(line)
@@ -712,11 +697,8 @@ def tickets_cmd(root):
     stripped, with a trailing ` # comment` dropped; '' when the file or the line is missing. The router
     procedures print it in place of `python3 <plugin-root>/scripts/tickets.py --root <R>`, so the launcher
     supplies the root itself. Blank and # comment lines are ignored, as in config_areas."""
-    path = root / 'config'
-    if not path.is_file():
-        return ''
     out = ''
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         mo = TICKETS_CMD_RE.fullmatch(line)
@@ -729,7 +711,7 @@ def root_guard(root):
     """Refuse a <root> that is not a ticket root: one holding no config, no roadmap.md and no ticket folder (a
     dir with a handoff.md) in <root> or <root>/tickets. run applies it to every command but new, which is how
     a root starts. It catches a --root resolved from the wrong directory before anything is read or written."""
-    if (root / 'config').is_file() or (root / 'roadmap.md').is_file():
+    if roots.settings_path(root).is_file() or (root / 'roadmap.md').is_file():
         return
     for d in (root, root / 'tickets'):
         if d.is_dir() and any((p / 'handoff.md').is_file() for p in d.iterdir() if p.is_dir()):
@@ -806,11 +788,10 @@ def ensure_numbered_config(root):
     the router files, since by-hand.md follows the folder mode (T-0641)."""
     if config_numbered(root):
         return
-    path = root / 'config'
-    old = path.read_text(encoding='utf-8') if path.is_file() else ''
+    old = roots.read_config(root) or ''
     if old and not old.endswith('\n'):
         old += '\n'
-    path.write_text(old + 'ticket_folders: numbered\n', encoding='utf-8')
+    roots.settings_path(root).write_text(old + 'ticket_folders: numbered\n', encoding='utf-8')
     write_router(root, load(layout_paths(root).tickets))
 
 
@@ -819,8 +800,7 @@ def ensure_topics_config(root, write=True):
     ticket_root line exists, and unless every layout line already says topics, drop every `layout:` line and append
     `layout: topics`. Every other line stays byte-identical. Returns the lines added; write=False only computes
     them (for --dry-run)."""
-    path = root / 'config'
-    old = path.read_text(encoding='utf-8') if path.is_file() else ''
+    old = roots.read_config(root) or ''
     lines = old.splitlines(keepends=True)
 
     def live(line, rx):
@@ -837,18 +817,15 @@ def ensure_topics_config(root, write=True):
         new = ''.join(lines)
         if new and not new.endswith('\n'):
             new += '\n'
-        path.write_text(new + ''.join(x + '\n' for x in added), encoding='utf-8')
+        roots.settings_path(root).write_text(new + ''.join(x + '\n' for x in added), encoding='utf-8')
     return added
 
 
 def external_branches(root):
     """The branch names registered by `external_branch: <branch>` lines in <root>/config, in file order,
     deduplicated; blank and # comment lines are ignored, as in config_numbered. [] when the file is missing."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = EXTERNAL_RE.fullmatch(line)
@@ -862,11 +839,8 @@ def hash_bound_globs(root):
     `hash_bound: <glob> [<glob>...]` line in <root>/config, in file order, deduplicated; blank and # comment lines and a
     trailing # comment are ignored, as for external_branch. [] when the file or the line is missing. Each glob is a git
     :(glob) pathspec relative to the repository root (docs/references/sdlc-internals.md, fanout merge class)."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = HASH_BOUND_RE.fullmatch(line)
@@ -881,11 +855,8 @@ def merge_union_globs(root):
     `merge_union: <glob> [<glob>...]` line in <root>/config, in file order, deduplicated; blank and # comment lines and
     a trailing # comment are ignored, as for hash_bound. [] when the file or the line is missing. Each glob is a git
     :(glob) pathspec relative to the repository root."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = MERGE_UNION_RE.fullmatch(line)
@@ -898,10 +869,7 @@ def merge_union_globs(root):
 def merge_union_gate(root):
     """The command on the first uncommented, non-empty `merge_union_gate: <cmd>` line in <root>/config (T-0683), run by
     fanout land after a union merge and before its merge commit; None when the file or the line is missing."""
-    path = root / 'config'
-    if not path.is_file():
-        return None
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = MERGE_UNION_GATE_RE.fullmatch(line)
@@ -915,11 +883,8 @@ def light_scope_globs(root):
     `light_scope: <glob> [<glob>...]` line in <root>/config, in file order, deduplicated; blank and # comment lines and
     a trailing # comment are ignored, as for hash_bound. [] when the file or the line is missing. Each glob is a git
     :(glob) pathspec relative to the repository root."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = LIGHT_SCOPE_RE.fullmatch(line)
@@ -935,11 +900,8 @@ def pre_verify(root):
     (the hash_bound comment rules; each glob a git :(glob) pathspec from the repository root). None when the file or the
     role line is missing, so a repo without it routes as before. Raises Fail on a role line that is not `<role> L<n>`, two
     role lines, or a role line with no paths, so a required review never silently reads as off."""
-    path = root / 'config'
-    if not path.is_file():
-        return None
     roles, globs = [], []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = PRE_VERIFY_ROLE_RE.fullmatch(line)
@@ -953,7 +915,7 @@ def pre_verify(root):
         return None
     m = re.fullmatch(r'([a-z][a-z-]*)\s+(L\d)', roles[0])
     if len(roles) > 1 or m is None or not globs:
-        raise Fail(f'{path}: pre_verify_role needs one `<role> L<n>` line and at least one pre_verify_paths glob '
+        raise Fail(f'{roots.settings_path(root)}: pre_verify_role needs one `<role> L<n>` line and at least one pre_verify_paths glob '
                    f'(got role {roles!r}, paths {globs!r})')
     return m.group(1), m.group(2), globs
 
@@ -961,10 +923,7 @@ def pre_verify(root):
 def merge_gate_declared(root):
     """True only when <root>/config holds an uncommented `merge_gate: light` line (T-0481): the owner's opt-in to the
     fanout light gate class. A missing file, a # comment line or any other value is False."""
-    path = root / 'config'
-    if not path.is_file():
-        return False
-    return any(MERGE_GATE_RE.fullmatch(line) for line in path.read_text(encoding='utf-8').splitlines()
+    return any(MERGE_GATE_RE.fullmatch(line) for line in (roots.read_config(root) or '').splitlines()
                if line.strip() and not line.lstrip().startswith('#'))
 
 
@@ -972,10 +931,7 @@ def profile(root):
     """'inner-loop' when <root>/config holds an uncommented `profile: inner-loop` line (T-0510), else None: the
     owner's opt-in to the inner-loop profile (docs/planning/inner-loop-profile.md). A missing file, a # comment
     line or any other value is None."""
-    path = root / 'config'
-    if not path.is_file():
-        return None
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = PROFILE_RE.fullmatch(line)
@@ -985,11 +941,8 @@ def profile(root):
 
 
 def _gate_commands(root, regex):
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = regex.fullmatch(line)
@@ -1094,11 +1047,8 @@ TOP_ALLOWED = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'by-ha
 
 def config_top_level_allow(root):
     """The globs on every `top_level_allow: a, b` line of <root>/config, comma-separated, each stripped (T-0544)."""
-    path = root / 'config'
-    if not path.is_file():
-        return []
     out = []
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in (roots.read_config(root) or '').splitlines():
         mo = TOP_LEVEL_ALLOW_RE.fullmatch(line)
         if mo and not line.lstrip().startswith('#'):
             out += [g.strip() for g in mo.group(1).split(',') if g.strip() and g.strip() not in out]
@@ -1274,7 +1224,7 @@ def branch_tickets(root, branch):
         top = pathlib.Path(git(anchor, 'rev-parse', '--show-toplevel').decode('utf-8').strip()).resolve()
         rel = here.relative_to(top).as_posix()
         try:
-            cfg = git(top, 'cat-file', '-p', f'{branch}:config' if rel == '.' else f'{branch}:{rel}/config')
+            cfg = git(top, 'cat-file', '-p', f'{branch}:{roots.settings_path(rel).as_posix()}')
         except ValueError:
             cfg = b''  # no config blob on the branch: no line
         try:  # the branch's own ticket_root or work_root line (T-0623) moves its ticket root
@@ -1817,12 +1767,10 @@ def config_claim_days(root):
     """The `claim_days: N` value in <root>/config (the last such line), default 7. A claim older than this with
     no running attempt in its folder is listed by check."""
     days = 7
-    path = root / 'config'
-    if path.is_file():
-        for line in path.read_text(encoding='utf-8').splitlines():
-            m = re.fullmatch(r'\s*claim_days\s*:\s*(\d+)\s*(?:#.*)?', line)
-            if m:
-                days = int(m.group(1))
+    for line in (roots.read_config(root) or '').splitlines():
+        m = re.fullmatch(r'\s*claim_days\s*:\s*(\d+)\s*(?:#.*)?', line)
+        if m:
+            days = int(m.group(1))
     return days
 
 
@@ -4212,8 +4160,7 @@ def new_repo_config(root):
     added, then NEW_REPO_LINE. None when <root> is not new, so an existing repo is never changed."""
     if not new_repo(root):
         return None
-    path = root / 'config'
-    old = path.read_text(encoding='utf-8') if path.is_file() else ''
+    old = roots.read_config(root) or ''
     if old and not old.endswith('\n'):
         old += '\n'
     return old + NEW_REPO_LINE + '\n'
@@ -4236,7 +4183,7 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
         text = new_repo_config(root)
         if text is not None:
             root.mkdir(parents=True, exist_ok=True)
-            (root / 'config').write_text(text, encoding='utf-8')
+            roots.settings_path(root).write_text(text, encoding='utf-8')
             if notes is not None:
                 notes.append(NEW_REPO_NOTE)
     td = layout_paths(root).tickets
@@ -5610,8 +5557,7 @@ def cmd_migrate_issues(root, apply=False):
         lines.append(f"created {tid} #{(parse(text) or {}).get(ti.ISSUE_KEY)}")
     switched = config_ticket_store(root) != 'github'
     if switched:
-        cfg = root / 'config'
-        old = cfg.read_text(encoding='utf-8') if cfg.is_file() else ''
+        cfg, old = roots.settings_path(root), roots.read_config(root) or ''
         cfg.write_text(old + ('' if not old or old.endswith('\n') else '\n') + 'ticket_store: github\n',
                        encoding='utf-8')
         lines.append(f'config: ticket_store: github ({cfg})')
@@ -5824,7 +5770,8 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
     if rel is None:
         raise Fail(f'{label}: {root} is not inside a git work tree; the cite scan needs git to find the files that '
                    f'cite the moved paths; nothing written')
-    text = read_text(root / 'config') if (root / 'config').is_file() else ''
+    path = roots.settings_path(root)
+    text = read_text(path) if path.is_file() else ''
     keep = [x for x in text.splitlines(keepends=True)
             if not (x.strip() and not x.lstrip().startswith('#')
                     and (TICKET_ROOT_RE.fullmatch(x.rstrip('\r\n')) or LAYOUT_RE.fullmatch(x.rstrip('\r\n'))
@@ -5959,7 +5906,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
     for d in (root / n for n in topic_dirs):
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()
-    (root / 'config').write_text(new_text, encoding='utf-8')
+    roots.settings_path(root).write_text(new_text, encoding='utf-8')
     write_roadmap(root, load(layout_paths(root).tickets))
     try:
         checked = cmd_check(root)

@@ -45,6 +45,7 @@ import argparse, concurrent.futures, contextlib, json, os, pathlib, re, secrets,
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import roots  # noqa: E402  the project settings (T-1336)
 
 MAX_AGE = 24 * 3600
 KEEP = 7 * 24 * 3600
@@ -195,12 +196,12 @@ def reuse_off(repo, top, dirs=()):
         dirs.append(os.path.join(os.path.dirname(repo), '.sdlc'))
     for d in dirs:
         try:
-            text = pathlib.Path(d, 'config').read_text(encoding='utf-8')
+            text = roots.read_config(d) or ''
         except (OSError, ValueError):
             continue
         m = re.search(r'^\s*gate_receipts\s*:\s*([^#\n]*)', text, re.M)
         if m and m.group(1).strip().lower() != 'on':
-            return os.path.join(str(d), 'config')
+            return str(roots.settings_path(d))
     return None
 
 
@@ -1553,14 +1554,18 @@ def selftest():
                 return case(Box(td / name, scripts))
             except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as e:
                 return [f'{type(e).__name__}: {e}']
+
+        def copies(name):
+            (td / name).mkdir()
+            for f in ('gate_receipt.py', 'gate_lock.py', 'check_select.py', 'roots.py'):
+                shutil.copy2(HERE / f, td / name / f)
+            return td / name
+
         def row(i):
             """(misses, the red line) of one rule: its case as shipped, then on a copy without the rule."""
             label, case, name, line, mutant = RULES[i]
             bad = [f'{label}: {x}' for x in go(case, HERE, f'real{i}')]
-            scripts = td / f'scripts{i}'
-            scripts.mkdir()
-            for f in ('gate_receipt.py', 'gate_lock.py', 'check_select.py'):
-                shutil.copy2(HERE / f, scripts / f)
+            scripts = copies(f'scripts{i}')
             src = (HERE / name).read_text()
             body, sep, rest = src.partition('\n# (label, case, file, marked line')  # the table quotes the lines it changes
             if body.count(line) != 1:
@@ -1570,6 +1575,8 @@ def selftest():
             if got:
                 return bad, f'gate_receipt selftest: red without the rule ({label}): {got[0][:150]!r}'
             return bad + [f'{label}: the case still passes with the rule removed'], ''
+        # a copy that lacks a file it imports would make every case red for that alone
+        misses += [f'a copy with every rule: {x}' for x in go(RULES[0][1], copies('whole'), 'copy')]
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             for bad, red in pool.map(row, range(len(RULES))):
                 misses += bad

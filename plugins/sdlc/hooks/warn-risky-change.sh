@@ -19,8 +19,10 @@ command -v python3 >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || exit 0
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
 [[ -z "$(sdlc_role "$input")" ]] || exit 0
-SDLC_RISKY_INPUT="$input" python3 - <<'PY' 2>/dev/null || true
+SDLC_RISKY_INPUT="$input" python3 - "$(dirname "${BASH_SOURCE[0]}")/../scripts" <<'PY' 2>/dev/null || true
 import hashlib, json, os, re, shlex, subprocess, sys
+sys.path.insert(0, sys.argv[1])
+import roots  # the project settings (T-1336)
 
 RISKY_RE = re.compile(r'\s*risky_paths\s*:\s*([^#]*?)\s*(?:#.*)?')
 SEP = set(';&|()')
@@ -36,10 +38,9 @@ def git(repo, *args):
 
 
 def globs(top):
-    path = os.path.join(top, '.sdlc', 'config')
     out = []
     try:
-        lines = open(path, encoding='utf-8').read().splitlines()
+        lines = roots.read_config(os.path.join(top, '.sdlc')).splitlines()  # no file: the error ends the hook, as no risky_paths does
     except OSError:
         return out
     for line in lines:

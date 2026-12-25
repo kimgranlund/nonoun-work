@@ -86,6 +86,8 @@ import subprocess
 import sys
 import tempfile
 
+import roots  # same scripts/ dir: where the project settings are (T-1336)
+
 HOMES = '## Homes'
 FROZEN = '## Frozen paths'
 SECTIONS = (HOMES, FROZEN)
@@ -1342,7 +1344,7 @@ def block_mode(text, find=None):
     return m.group(1) if m else 'factory'
 
 
-SDLC_CONFIG_PATH = '.sdlc/config'
+SDLC_CONFIG_PATH = roots.settings_path('.sdlc').as_posix()
 ONBOARD_CONFIG_LINE = 'work_root: docs/tickets'  # T-0857: the config a newly onboarded repo gets
 
 

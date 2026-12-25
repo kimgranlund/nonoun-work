@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sourced library: the records-dir rule of scripts/order.py (records_dir) for bash.
-# No top-level side effects. Usage:
+# It only sets _records_home, the folder of this file, when sourced. Usage:
 #   . scripts/records.sh
 #   records_dir <dir>        print the records dir for a task or step dir (no create)
 #   records_dir_make <dir>   same, and for a runtime result mkdir -p it and write
@@ -15,6 +15,10 @@
 #      that holds one of those; records stay in place (skips.md is no marker);
 #   5. else <base>/runtime/tasks/<key>.
 # A relative input is prefixed with $PWD/. Symlinks are not resolved.
+# Where a project's settings are comes from `roots.py settings-path` (T-1336), asked once per call for all ancestors: without
+# python3 a work_root is not seen.
+
+_records_home=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)  # $0 names a sourced file in zsh
 
 _records_base() {
   local q=${1%/*} up
@@ -29,18 +33,27 @@ _records_base() {
   q=${1%/*}
   q=${q:-/}
   # rule 2: the nearest ancestor A (q itself included) whose A/.sdlc/config sets a work_root W holding q
-  local a=$q w
+  local a=$q w cfg
+  set --
   while :; do
-    w=$(_records_work_root "${a%/}/.sdlc/config")
+    set -- "$@" "${a%/}/.sdlc"
+    [[ $a == / ]] && break
+    a=${a%/*}
+    a=${a:-/}
+  done
+  a=$q
+  while IFS= read -r cfg; do
+    w=$(_records_work_root "$cfg")
     if [[ -n $w ]]; then
       case $q in
         "${a%/}/$w"|"${a%/}/$w"/*) printf '%s\n' "${a%/}/.sdlc"; return 0 ;;
       esac
     fi
-    [[ $a == / ]] && break
     a=${a%/*}
     a=${a:-/}
-  done
+  done <<EOF
+$(python3 "$_records_home/roots.py" settings-path "$@")
+EOF
   printf '%s\n' "$q"
 }
 

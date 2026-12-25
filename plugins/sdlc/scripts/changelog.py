@@ -40,6 +40,8 @@ import sys
 import tempfile
 import types
 
+import roots  # same scripts/ dir: the project settings (T-1336)
+
 FOLDER = 'changelog.d'
 CHANGELOG = 'CHANGELOG.md'
 GROUPS = ('Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security')
@@ -84,10 +86,8 @@ def write(path, text):
 
 def enabled(top):
     """True with `changelog: fragments` in <top>/.sdlc/config, False with no such line; any other value refuses."""
-    path = os.path.join(top, '.sdlc', 'config')
-    if not os.path.isfile(path):
-        return False
-    vals = [m.group(1) for m in map(CONFIG_RE.fullmatch, read(path).splitlines()) if m]
+    text = roots.read_config(os.path.join(top, '.sdlc'))
+    vals = [m.group(1) for m in map(CONFIG_RE.fullmatch, (text or '').splitlines()) if m]
     for v in vals:
         if v != 'fragments':
             raise Fail('.sdlc/config: changelog: %s is not supported; the one value is changelog: fragments' % v)
@@ -1103,7 +1103,7 @@ MUTANTS = (
     ('an entry file that is not text is named', 'not_text', '    except UnicodeDecodeError:', '    except ZeroDivisionError:'),
     ('.gitkeep is no entry file', 'gitkeep', " or os.path.basename(rel) == '.gitkeep'", ''),
     ('--date is a date', 'date', "if not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', date):", 'if False:'),
-    ('a repository without a config file is off', 'no_config', '    if not os.path.isfile(path):\n        return False', '    if False:\n        return False'),
+    ('a repository without a config file is off', 'no_config', "(text or '').splitlines()", 'text.splitlines()'),
     ('add refuses to extend a broken file', 'add_to_broken_file', "        if bad:\n            raise Fail('\\n'.join(bad))\n    if new", '        if False:\n            pass\n    if new'),
     ('the name of an entry file is a ticket or slug', 'file_name', ' or not NAME_RE.fullmatch(name)\n', '\n'),
     ('a file Git ignores is not pending', 'ignored_file', "'--exclude-standard', ", ''),

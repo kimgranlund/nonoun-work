@@ -3,6 +3,7 @@
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
 import argparse, contextlib, json, os, re, shlex, shutil, subprocess, sys
 import tickets  # same scripts/ dir: the only front matter parser
+import roots  # same scripts/ dir: the file with the project settings (T-1336)
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 import plugin_min  # same scripts/ dir: the repo's minimum plugin version (T-0593)
 from lane_shared import (
@@ -646,7 +647,7 @@ def probe(name, kind=None, ids=(), agent=None, cwd='.', **kw):
     if kind == 'standalone' and not fam:
         raise LaneError('name the agent: --agent claude or --agent codex')
     r = locate(ctx, name, kind, ids, fam, who, bool(agent), steer=True, **kw)
-    r['instructions'] = [f for f in ('AGENTS.md', 'CLAUDE.md', '.sdlc/config') if Path(ctx.top, f).is_file()]
+    r['instructions'] = [f for f in ('AGENTS.md', 'CLAUDE.md', roots.settings_path('.sdlc').as_posix()) if Path(ctx.top, f).is_file()]
     argv = ['python3', str(HERE / 'lanes.py'), 'open', name, '--kind', kind]
     for flag, v in [('--ticket', t) for t in ids] + [('--agent', agent or (fam if kind == 'standalone' else None))] + \
             [('--' + k, v) for k, v in kw.items()]:

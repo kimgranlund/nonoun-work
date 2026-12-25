@@ -3,6 +3,7 @@
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
 import contextlib, datetime, fcntl, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile
 import tickets  # same scripts/ dir: the only front matter parser
+import roots  # same scripts/ dir: the project settings (T-1336)
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 
 USAGE = {'who': """\
@@ -165,9 +166,7 @@ def config(toplevel):
     """The lane keys of <toplevel>/.sdlc/config with their defaults (see the docstring)."""
     top = Path(toplevel)
     vals, keep, setups, gen, after, disp, shared, own, parts = {}, [], [], [], [], [], [], [], []
-    path = top / '.sdlc' / 'config'
-    lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
-    for line in lines:
+    for line in (roots.read_config(top / '.sdlc') or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = re.match(r'\s*(%s)\s*:\s*(.*?)\s*$' % '|'.join(CONFIG_KEYS), line)
