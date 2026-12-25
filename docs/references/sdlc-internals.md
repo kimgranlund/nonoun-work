@@ -182,6 +182,48 @@ The one home of the lane lifecycle (T-0451): `probe` (read-only: what `open` wou
 
 Modules (T-1305): `lanes.py` is the command. It reads the arguments and passes on every name of the modules that hold the working code, so other scripts keep importing `lanes`: `lane_shared.py` (git, config, the lanes of a repository, `who`), `lane_claims.py`, `lane_ready.py`, `lane_closing.py` (landed test, close, sweep, archive), `lane_opening.py`, `lane_view.py` (list, status, check, port) and `lane_landing.py` (finish). A module imports only modules before it in that order, at its top; the selftest case `modules` fails on a ring. Each holds its parts of the usage text in `USAGE` and `HELP`, which `lanes.py` joins. A name replaced at run time counts only in the module that reads it, so a test replaces it with `replace(mod, name=value)` of `lanes_tests/fixtures.py`. `finish` loads what its close step needs before it lands, because the landing may replace these files.
 
+Landing rules (T-1306): `finish` with and without a ticket runs one ordered list, `RULES` in `lane_landing.py`. A new landing rule is one `rule_*` function and one line there, and holds for both forms unless the line names the one form and says why. `merging=True` skips it once the lane is merged, so a rerun goes on from a stop. A rule returns the exit code that ends the run, or 0 or None to go on; `run.stop(step, why)` prints the stop. It must not load a script of this folder for the first time after the landing. The cases `rule added` and `rule killed` hold the list: the second has the rule names of both forms in full, so add a new name there.
+
+Every rule of the two paths as they were before T-1306, which joined them and added none:
+
+| Rule | With a ticket | `--no-ticket` | In `RULES` | Why one form lacks it |
+|---|---|---|---|---|
+| the lane is one of the plugin's, its tree is there, and `finish` does not run from it | yes | yes | `rule_tree` | |
+| one local ticket, and into is the branch of the main checkout | yes | no | `rule_ticket` | on purpose: there is no ticket to close |
+| no local ticket, and into is a local branch with a merge base | no | yes | `rule_no_ticket` | on purpose: a ticket closes in the main checkout |
+| no path another lane claims, and with `write_areas: on` none the lane did not claim | yes | yes | `rule_claims` | |
+| a `land_gate:` line with `write_areas: on` | yes | yes | `rule_gate_line` | |
+| each pending dispatch is recorded | yes | no | `rule_record` | on purpose: no records dir |
+| the newest verifier result passes, per step for a chain ticket | yes | no | `rule_verdict` | on purpose: no criteria to judge |
+| with `write_areas: on` a pass counts only for the commit it judged | yes | no | `rule_verdict` | by accident: the pass a `hash_bound:` lane needs is tied to no commit, so a change after it lands |
+| a `hash_bound:` path needs a pass verdict | no | yes | `rule_hash_bound` | on purpose: a ticket always needs one |
+| a loosened check needs a person's approval | yes | no | `rule_loosened` | on purpose: no verdict that lists them and no `## Outcome` to keep the approval |
+| a new or changed host-loaded root file is there on purpose | named in the handoff | `--allow-root` | `rule_scope` | |
+| the checkout is the one the lane's record describes | yes | yes | `rule_checkout` | |
+| no ignored file of a person and no process in the tree | yes | yes | `rule_in_use` | |
+| uncommitted work is committed, without logs and lock files, never with a conflict marker | yes | yes | `rule_commit` | |
+| the lane's branch exists | yes | with the merge base | `rule_landed`, `rule_no_ticket` | |
+| nothing is merged again when into has the lane | yes | yes | `rule_landed` | |
+| nothing is merged again when `finish/<lane>` has the lane | yes | no | `rule_in_finish` | on purpose: only `fanout.py land` leaves its merge on a branch |
+| with `gate_files:` main's own checks judge the merge first | before the land, on a merge of their own | on the scratch merge | `rule_own_checks`, `rule_own_checks_merged` | |
+| `--approved` lands what main's own checks refused | yes | no | `rule_own_checks` | on purpose: no `## Outcome` to keep it |
+| no commit of the lane added a conflict marker | yes | yes | `rule_markers` | |
+| with `write_areas: on` a `finish/<lane>` without the lane's present tip starts again | yes | no | `rule_land` | on purpose: the scratch merge always starts again |
+| a conflict in generated files alone is resolved | sdlc's own files, by `fanout.py` | `lane_generated:` with `lane_regenerate:` | `rule_land`, `rule_merge` | on purpose: T-0872 left the merge rules of a ticket as they were |
+| `merge_union:` files merge by union | yes | no | `rule_land` | by accident: such a conflict stops `--no-ticket` |
+| the land gate passes on the merged code, or a green receipt covers it | yes | yes | `rule_land`, `rule_gate` | |
+| a gate that ran no tests is no pass | yes | no | `rule_land` | by accident: `--no-ticket` lands on `Ran 0 tests` |
+| a gate that waited for a slot and did not run is told from a red one | yes | no | `rule_land` | by accident: `--no-ticket` stops too, but calls it red |
+| a red gate names its log and, with `write_areas: on`, the way on | yes | no | `rule_land`, `rule_settle` | by accident: `--no-ticket` prints the last line of the gate and keeps no log |
+| the merge tree of a killed run does not block the next one, unless its folder is lost | goes on in it | makes it again | `rule_land`, `rule_merge` | |
+| into only fast-forwards | yes | yes | `rule_settle`, `rule_advance` | |
+| into that moved after the merge is merged in and gated again | in `settle` | by a new merge on the rerun | `rule_settle`, `rule_merge` | |
+| `lane_after_land:` runs after the landing | no | yes | `rule_after_land` | on purpose: T-0872 is for lanes with no ticket |
+| the ticket closes when the land did not close it | yes | no | `rule_close` | on purpose: no ticket |
+| the lane closes, and what that wrote in main is committed | yes | yes | `rule_lane` | |
+| `--backup` pushes into | yes | yes | `rule_backup` | |
+| `--backup` on a lane that is finished already pushes into | yes | no | before the list | by accident: it pushes main, also for a lane that landed into another branch |
+
 Tests (T-1304): `scripts/lanes_tests/` holds the selftest, one file per area: `opening.py`, `claims.py`, `ready.py`, `landing.py` (finish), `closing.py` (close, sweep, archive) and `view.py` (list, status, who, check), with shared fixtures in `fixtures.py`. `lanes.py selftest` loads the folder and no other command does. `__init__.py` makes the sandbox and calls each area's `register_selftest(script, base, cases, need, each_mutant)`; the tables `MUTANTS`, `MUTANTS_2` and `MUTANTS_3` are split over the areas and joined there. A planted fault is a text swap on a marked line, which has to be exactly once in `lanes.py` and the `lane_*.py` modules together. `check_select.py` maps a file of a `<name>_tests/` folder to the jobs of the script that imports it, and a `lane_*.py` module to the jobs of `lanes.py`.
 
 Status (T-0873, #101): `lanes.py status [--json]` is the read-only answer to "is anything stuck or about to collide": one row per plugin lane with its branch, ahead and behind its into (`git rev-list --left-right --count`), whether it merges cleanly (`git merge-tree --write-tree` exit 0 clean, 1 conflict, else `?`, as on git before 2.38), its uncommitted file count, last commit age, the newest mtime of an uncommitted file, its `gate_lock.py status --json` grant (`running`) or queue row (`queued #<n>`) whose `cwd` is under the lane path, and `overlaps <lane>` for each lane whose `lane_paths` share a path with it. It never fetches, takes no lock (`GIT_OPTIONAL_LOCKS=0`) and writes nothing; process health stays with `fleet_doctor.py` and the cross-repo view with `fleet_status.py`.
