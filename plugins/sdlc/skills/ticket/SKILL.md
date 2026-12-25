@@ -50,7 +50,7 @@ Config note for the store: `ticket_store: github` makes each ticket a GitHub iss
 
 Files `close` leaves out of the citation scan (`citation_skip:`, `rewrite_skip:`): the same reference.
 
-Plain GitHub issues a ticket solves go in its front matter, `source_issues: [612, 613]`: `claim` puts the label `status:claimed` on each, `release` and `close` take it off. With tickets in files this needs `issue_labels: on` in `.sdlc/config`. More: the same reference.
+Plain GitHub issues a ticket solves go in its front matter, `source_issues: [612, 613]`: each has the label `status:claimed` while a claimed ticket names it. With tickets in files this needs `issue_labels: on` in `.sdlc/config`. More: the same reference.
 
 1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc $ARGUMENTS`. With no args, run `check`.
 2. On `new`, show the created path and ask the user to fill in the body sections. With `ticket_store: github` in `.sdlc/config`, publish the filled handoff with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>`. Give the new ticket a budget at filing with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/budget.py set <ticket dir> --tier L1|L2|L3` (by ticket level: L1 $5, L2 $30, L3 $60; L4 and L5 get none), editable with `--usd N`. When a run stops at 80 percent of it (`dispatch.py prepare` exit 4; Codex: `run.sh`), ask the user one question and record the answer with `budget.py ack <ticket dir> --usd N --reason TEXT`. In a cloud thread `new` writes a draft: `references/layout-and-router.md` (Cloud ticket drafts).

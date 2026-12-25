@@ -713,6 +713,9 @@ LABEL_MUTANTS = [
      "others.get(n, ()))",
      "sorted({x for v in others.values() for x in v}))"),
     ('source-shared', 'tickets.py',
+     'claimed_sources(root, m) if others is None else others',
+     'claimed_sources(root, m)'),
+    ('source-shared', 'tickets.py',
      "for _, x in ticket_set(root, layout_paths(root).tickets):\n        tid, state",
      "for _, x in load(layout_paths(root).tickets):\n        tid, state"),
     ('source-shared', 'tickets.py',
@@ -728,8 +731,8 @@ LABEL_MUTANTS = [
      "if state == 'claimed' and x.get('claimed_by') or git",
      "if x.get('claimed_by') or git"),
     ('source-shared', 'tickets.py',
-     " or git and ref_read(git, CLAIM_REFS + tid)[0]:\n            for",
-     ":\n            for"),
+     " or git and ref_read(git, CLAIM_REFS + tid)[0]:\n                named",
+     ":\n                named"),
     ('source-shared', 'tickets.py',
      "git = None if config_ticket_store(root) == 'github' else ref_git(root)\n    named",
      "git = ref_git(root)\n    named"),
@@ -2088,7 +2091,9 @@ def run_cases(here, emit, only=None):
                                env=dict(env, FAKE_GH_DIR=str(ddir)), capture_output=True, text=True)
             need(p.stdout.strip() == "{13: ['T-0002']}", (p.stdout, p.stderr))  # not itself, though it is claimed
             need(keeps not in out + took and 'status: ready' in handoff(R, '0002-two').read_text(), out)
+            seen = len(gh_log(ddir))
             out = ok(run(R, 'release', 'T-0001'), 'freed of status:claimed: #14, #15\n', keeps + '#13 (T-0002)')
+            need('state=all' not in gh_log(ddir)[seen:].partition('/issues/13')[2], 'every ticket is read again for each issue')
             need([n for n in marked(rows) if n > 5] == [13] and 'warning: source' not in out, (marked(rows), out))
             four('status:claimed', 'status:ready')
             ok(run(R, 'claim', 'T-0001', '--by', 'bee'))

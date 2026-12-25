@@ -2064,7 +2064,7 @@ LATE_MUTANTS = (  # T-1305
 NOTES_MUTANTS = (  # T-1330
     ('NOTES-CLAIM', "lines += [f'claim: {t} claimed', *ticket_notes(r)]" + '  # NOTES-CLAIM', "lines += [f'claim: {t} claimed']  # NOTES-CLAIM", case_ticket_notes, 'notes claim',
      'without it open drops the warning of a claim'),
-    ('NOTES-RELEASE', 'lines += [] if r.returncode else ticket_notes(r)' + '  # NOTES-RELEASE', 'pass  # NOTES-RELEASE', lambda s, b: case_ticket_notes(s, b, True),
+    ('NOTES-RELEASE', 'lines += ticket_notes(r)' + '  # NOTES-RELEASE', 'pass  # NOTES-RELEASE', lambda s, b: case_ticket_notes(s, b, True),
      'notes by hand release', 'without it an undone open drops the warning of the release'),
     ('NOTES-LAND', 'for line in ticket_notes(r, land=True):' + '  # NOTES-LAND', 'for line in ():  # NOTES-LAND', case_ticket_notes, 'notes close',
      'without it finish drops what the close of the land said'),
@@ -2163,7 +2163,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
              'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
 
-    @cases(184)
+    @cases(139)
     def ticket_notes():
         need('ticket notes', case_ticket_notes(script, base) + case_ticket_notes(script, base, True),
              'open and finish print each warning of the tickets.py call they ran and the source issue still open, and nothing else of it (T-1330)')

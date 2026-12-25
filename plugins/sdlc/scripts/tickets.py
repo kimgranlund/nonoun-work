@@ -14,8 +14,8 @@ before closing it); roadmap and check read the merged set of open ticket issues 
 ticket issue no local folder holds, as a done or dropped entry. list prints one line per open ticket in either store.
 Plain issues (T-1322): a ticket may name the plain GitHub issues it solves in `source_issues: [612, 613]`. claim puts the
 label status:claimed on each, release and close take it off unless another claimed ticket names the issue (T-1330), and
-mark does the same for one issue without a ticket; a failure there is one `warning:` line and never stops the ticket. In the file store this needs an `issue_labels: on` line
-in <root>/config, else no command calls gh for it.
+mark does the same for one issue without a ticket; a failure there is one `warning:` line and never stops the ticket.
+In the file store this needs an `issue_labels: on` line in <root>/config, else no command calls gh for it.
 In a Claude Code cloud thread the proxy refuses every GitHub write (T-1013), so new writes a ticket draft instead
 (T-1048, below) and drafts --apply files it later from a local session.
 
@@ -2898,8 +2898,8 @@ def claimed_sources(root, m):
         tid, state = str(x.get('id')), x.get('status')
         if tid == m.get('id'):  # GitHub's list may still show it claimed
             continue
-        if state == 'claimed' and x.get('claimed_by') or git and ref_read(git, CLAIM_REFS + tid)[0]:
-            for n in source_issues(x):
+        for n in source_issues(x):  # first, so that git reads a ref only for a ticket that names an issue
+            if state == 'claimed' and x.get('claimed_by') or git and ref_read(git, CLAIM_REFS + tid)[0]:
                 named[n].append(tid)
     return named
 
@@ -2907,7 +2907,8 @@ def claimed_sources(root, m):
 def label_sources(root, m, cmd):
     """After claim, release or close of the ticket with meta m succeeded: status:claimed on each source issue, or off it
     unless another claimed ticket names the issue (T-1330). Returns the lines to add to the output, each after a newline:
-    the issues marked or freed, the ones that keep the label, after a close the ones still open, and one warning per issue that failed, with the mark command to run later. Never raises a gh failure."""
+    the issues marked or freed, the ones that keep the label, after a close the ones still open, and one
+    warning per issue that failed, with the mark command to run later. Never raises a gh failure."""
     if not labels_allowed(root):
         return ''
     import ticket_issues as ti
@@ -2917,7 +2918,7 @@ def label_sources(root, m, cmd):
         held = ''
         try:
             if not on:
-                others = claimed_sources(root, m) if others is None else others
+                others = claimed_sources(root, m) if others is None else others  # each write drops the list the store kept
                 held = ', '.join(others.get(n, ()))
             it = issue_store(root).get(n)
             closed = it.get('state') != 'open'

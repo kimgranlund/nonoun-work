@@ -182,7 +182,7 @@ def unclaim_tickets(ids, root='.sdlc', cwd='.'):
         r = script_run([str(HERE / 'tickets.py'), '--root', root, 'release', t], ctx.top)
         lines.append(f'claim: {t} not released: {script_why(r)}; run tickets.py release {t}' if r.returncode else
                      f'claim: {t} released, status ready: no lane opened')
-        lines += [] if r.returncode else ticket_notes(r)  # NOTES-RELEASE
+        lines += ticket_notes(r)  # NOTES-RELEASE
         done += [] if r.returncode else [t]
     if done and not pr_upstream(ctx):
         msg = 'release ' + ' '.join(done)
