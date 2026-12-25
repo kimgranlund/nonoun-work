@@ -1171,6 +1171,33 @@
    "request": "Draw a dependency graph of our npm packages."
   },
   {
+   "id": "design.ui-anatomy.p1",
+   "set": "positive",
+   "skill": "design:ui-anatomy",
+   "expected": [
+    "design:ui-anatomy"
+   ],
+   "request": "The page sets aria-controls on our select and the component overwrites it. Who should own that attribute?"
+  },
+  {
+   "id": "design.ui-anatomy.p2",
+   "set": "positive",
+   "skill": "design:ui-anatomy",
+   "expected": [
+    "design:ui-anatomy"
+   ],
+   "request": "Review the structure of our combobox component: which element should carry the role, the label and the focus?"
+  },
+  {
+   "id": "design.ui-anatomy.n1",
+   "set": "near-miss",
+   "skill": "design:ui-anatomy",
+   "expected": [
+    "design:ui-interaction-dev"
+   ],
+   "request": "Which arrow keys should move through our tree view, and where does focus go after an item is deleted?"
+  },
+  {
    "id": "design.component-variants.p1",
    "set": "positive",
    "skill": "design:component-variants",
