@@ -16,7 +16,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🟡 claimed (branch lane/T-1321-t1321) |
-| T-1325 | [1325-ui-anatomy-guide](https://github.com/kimgranlund/nonoun-work/issues/698) | design: ui-anatomy, the skill and its guide to the structure of a component | feature | L2 | P2 | none | 🟡 claimed |
+| T-1325 | [1325-ui-anatomy-guide](https://github.com/kimgranlund/nonoun-work/issues/698) | design: ui-anatomy, the skill and its guide to the structure of a component | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1325-t1325) |
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
@@ -46,7 +46,7 @@ Closed: 1275 done, 31 dropped (git log or .NNNN-* folders)
 - claimed: 3
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked), claimed by nonoun-author 2026-12-24, branch lane/T-1321-t1321
-  - T-1325 design: ui-anatomy, the skill and its guide to the structure of a component (1325-ui-anatomy-guide), claimed by nonoun-author 2026-12-24
+  - T-1325 design: ui-anatomy, the skill and its guide to the structure of a component (1325-ui-anatomy-guide), claimed by nonoun-author 2026-12-24, branch lane/T-1325-t1325
 - paused: 0
 - blocked: 0
 - done: 1275
