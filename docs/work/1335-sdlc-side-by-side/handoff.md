@@ -58,7 +58,9 @@ These rules for working side by side are new:
 | 1.0.88 | One page of advice for the time in which others work: land finished work first, then correct the next ticket, prepare proofs and draft the release report. During a landing nothing may change in the main checkout |
 | 1.0.89, soon | A project can name parts of its repository and mark a part so that only one ticket at a time writes there |
 
-We have used them for a few days, mostly in this repository. We do not know how they do elsewhere.
+Agents talk to each other in two ways today. Tickets can be GitHub issues. Short messages go through a mailbox, a folder that only the sessions on one machine can see.
+
+We have used the new rules for a few days, mostly in this repository. We do not know how they do elsewhere.
 
 ## What is proposed
 
@@ -67,12 +69,13 @@ We have used them for a few days, mostly in this repository. We do not know how 
 - P3. Landings that do not stop the rest: tickets can be filed and plans changed while a landing runs, and finished lanes wait in a line that empties itself.
 - P4. One list of everything that waits for the person, each entry with its evidence and a recommendation, so that approvals can be given together and early.
 - P5. Planning by area: new issues are sorted by the files they will touch, so that tickets which can run side by side are started together.
+- P6. One way to talk across tools and machines: whatever must last, such as a question, an answer, a handover or a review, is a comment on the issue or pull request it belongs to, in a fixed form that says which agent wrote it. Each machine asks GitHub for news at short intervals. The mailbox stays for quick messages on one machine. A comment never counts as the person's approval.
 
 ## What is not proposed
 
 - More agents that write at the same time, for its own sake.
 - Fewer checks, or approvals by an agent in place of the person.
-- A server or a service that has to keep running.
+- A server or a service that has to keep running, and so no webhooks. Tell us in Q7 if asking GitHub at intervals would be too slow for you.
 - Work on any of this before the maintainer has read the answers.
 
 ## Who should answer
@@ -90,20 +93,20 @@ Until three kinds of project have answered, and no longer than 8 January 2027.
 
 ## What happens with the answers
 
-The maintainer of this repository reads them, decides which of P1 to P5 are built, and writes the decision in `docs/planning/sdlc/working-side-by-side.md` and in a comment here. A comment is input. It does not change the plan by itself.
+The maintainer of this repository reads them, decides which of P1 to P6 are built, and writes the decision in `docs/planning/sdlc/working-side-by-side.md` and in a comment here. A comment is input. It does not change the plan by itself.
 
 ## Questions
 
 Settings are in `.sdlc/config`, records of past runs in `.sdlc/runtime/tasks/`, and closed tickets in the ticket folder. The git log shows when things landed.
 
-- **Q1.** Which SDLC version, mode and settings for write areas, writers and areas does your project use? Which of the new rules did you turn off, work around or never turn on, and why?
+- **Q1.** Which SDLC version, mode and settings for write areas, writers and areas does your project use, and which agent tools (Claude Code, Codex, others) on how many machines? Which of the new rules did you turn off, work around or never turn on, and why?
 - **Q2.** When did two agents last get in each other's way: the same file changed twice, a conflict, work lost, or a claim refused that was fine? How was it noticed, and what did it cost?
 - **Q3.** Take your last five landed tickets. How long was each being built, and how long did it wait afterwards for a check, a landing or a person? Which wait was the longest? Say how you measured.
 - **Q4.** When did an agent that should only read change something, or work from files that were half finished or out of date? How many readers run at once, and what stops you from using more?
 - **Q5.** What did the main session do the last few times it had to wait? Name something it prepared that was used later, and something that was out of date or thrown away.
 - **Q6.** How is a release or a larger delivery decided and prepared in your project? What held up the last one, and which part was done by hand again?
-- **Q7.** Which one of P1 to P5 would have changed something in your project last month, and what? If none, write "we do not need this" and say why.
-- **Q8.** Apart from all this: what in SDLC (or in your own way of working, for K4) costs you the most time, or do you do a detour around? What should we remove?
+- **Q7.** Which one of P1 to P6 would have changed something in your project last month, and what? If none, write "we do not need this" and say why.
+- **Q8.** Apart from all this: what in SDLC (or in your own way of working, for K4) costs you the most time, or do you do a detour around? If agents in different tools work on your project, how do they pass on questions and results, and what got lost? What should we remove?
 
 ## The form
 
