@@ -122,6 +122,24 @@ land: stopped: the merged code fails the land gate: red: npm test rc=1 (log ...)
 
 Rerun the same `finish` after the claim or the fix; it goes on from there.
 
+When the merge itself stops on a conflict, merge main into the lane and have the lane verified again, or resolve it in the finish tree, `<lanes root>/finish/<lane>/integration` (T-1311). With `gate_files:` set, `finish` stops at `gate files` on a conflict before it makes that tree, so merge main into the lane there:
+
+1. Run `git merge <lane branch>` there, resolve the conflict and `git add` the files.
+2. Commit it there and rerun `finish`. While the merge is open, `finish` stops and names the files still in conflict, or prints the command that commits it:
+
+```text
+land: stopped: /work/app.wt/finish/T-0042-parser/integration holds a merge whose conflicts are resolved: commit it there with `git -C /work/app.wt/finish/T-0042-parser/integration commit --no-edit`; ...
+```
+
+No verifier sees a commit made in the finish tree, so with `write_areas: on` `finish` prints each file it changes beyond what git makes of the merge, and stops before main moves on one the lane did not claim:
+
+```text
+finish tree: 1a2b3c4 changed src/parser.py (it was in conflict)
+```
+
+- A commit that resolves a conflict changes only the files that were in conflict, also when the lane claimed the other one. `finish` prints the command that puts the rest back.
+- The roadmap, `lane_generated:` files and the ticket's own records need no claim. The commits `finish` makes there itself are not checked.
+
 - No claim is needed for the ticket's own `handoff.md`, `skips.md` and run records, for files that a `lane_generated: <glob>` line lists, or for files that came with main.
 - A lane opened for a ticket with no `Files:` path claimed the whole repository, so it is not stopped. An integration lane is not either. A live or standalone lane is: `finish --no-ticket` follows the same rules.
 - The gate runs on a finished merge commit, so a command that tests only what changed must compare with main, for example `check.sh --changed main`, not with `HEAD`.

@@ -1,7 +1,7 @@
 """The lanes.py cases of finish: the verdict, scope and marker stops, the land gate, loosened checks and main's own checks."""
-import datetime, hashlib, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, time
+import datetime, hashlib, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, time, types
 import tickets, order, loosened
-from lanes import HERE, LOCAL_ID, Path, READY_REFS, RECORD
+from lanes import HERE, LaneError, LOCAL_ID, Path, READY_REFS, RECORD
 from lanes_tests.fixtures import (
     FIN_ENV, FIN_VERDICT, Fixture, area_fixture, area_open, area_ticket, beside, everything, finish_fixture, finish_state, fixed, judge, load_script, ticket_file)
 from lanes_tests.view import case_overlap, case_who
@@ -956,6 +956,270 @@ def case_land_red(script, base, moved=(False, True), edit=True):
     return fails
 
 
+def hand_fixture(script, base, label, *config, gate='true', more=()):
+    """A lane of finish_fixture that claims fin.txt, fin2.txt, c.txt and d.txt, with c.txt changed in the lane and in main, so that the two conflict.
+    Returns t, leaf, its branch, fin(), which runs finish, and at, the finish tree."""
+    beside(script)
+    t, leaf, tree, b = finish_fixture(script, base, f'hand-{label}', verdict=None, gate=gate, config=config, body='\n- Files: `fin.txt`, `fin2.txt`, `c.txt`, `d.txt`\n',
+                                      more={'c.txt': 'a\n', 'd.txt': 'a\n', 'other.txt': 'a\n', 'gen.txt': 'a\n', **dict(more)})
+    t.write({'c.txt': 'lane\n'}, cwd=tree)
+    t.g('add', '-A', cwd=tree)
+    t.commit('rest', cwd=tree)
+    judge(t, script, tree, b)('verifier-L2')
+    return t, leaf, b, (lambda: t.lanes('finish', leaf, env=FIN_ENV)), t.tree(leaf).parent / 'finish' / leaf / 'integration'
+
+
+def hand_merge(t, at, ref, files, commit=True):
+    """Merge ref in the finish tree at, which must conflict in c.txt, and resolve it by hand with files."""
+    if t.ok('merge', '-q', '--no-edit', ref, cwd=at) or t.g('diff', '--name-only', '--diff-filter=U', cwd=at) != 'c.txt':
+        raise LaneError('hand: the fixture must conflict in c.txt alone')
+    t.write(files, cwd=at)
+    if commit:
+        t.g('add', '-A', cwd=at)
+        t.g('commit', '-q', '--no-edit', cwd=at)
+
+
+def by_hand(o):
+    """The (file, was in conflict) pairs finish printed for the commits of the finish tree."""
+    return [(p, bool(c)) for p, c in re.findall(r'(?m)^finish tree: [0-9a-f]{7} changed (.*?)( \(it was in conflict\))?$', o)]
+
+
+HAND_ON = 'write_areas: on'
+
+
+def case_hand_open(script, base, only=None):
+    """T-1311: a merge left open in the finish tree. Unresolved, finish names the file; resolved, it prints the command that commits it, says nothing of
+    discarding, and changes nothing. After that command the lane lands, also when the lane or main moved meanwhile. The setting off says the same."""
+    fails = []
+    for label, config in (('open', HAND_ON), ('off', 'write_areas: off'), ('older', HAND_ON), ('main', HAND_ON)):
+        if only not in (None, label):
+            continue
+        t, leaf, b, fin, at = hand_fixture(script, base, label, config)
+        if label == 'main':  # main moves after the land, so the conflict is with main
+            t.write({'fin.txt': 'in the way\n'})
+            rc, o = fin()
+            (t.top / 'fin.txt').unlink()
+            ref, want = 'main', 'settle: stopped: '
+        else:
+            ref, want = b, 'land: stopped: '
+        t.commit('main moved', {'c.txt': 'main\n'})
+        rc, o = fin()
+        if rc != 1 or want not in o or 'conflict' not in o:
+            return fails + [f'hand {label}: the fixture must stop on the conflict, got {rc}: {o}']
+        hand_merge(t, at, ref, {'c.txt': 'both\n'}, commit=False)
+        was = t.g('rev-parse', 'main'), t.g('rev-parse', 'HEAD', cwd=at)
+        rc, o = fin()
+        if rc != 1 or f'land: stopped: {at} holds a merge with unresolved conflicts in c.txt: ' not in o or 'discard' in o:
+            return fails + [f'hand {label} unresolved: want a stop that names c.txt, got {rc}: {o}']
+        t.g('add', 'c.txt', cwd=at)
+        if label == 'older':
+            tree = t.tree(leaf)
+            t.commit('later', {'d.txt': 'later\n'}, cwd=tree)
+            judge(t, script, tree, b)('verifier-L2-2', at='2')
+        rc, o = fin()
+        said = re.search(r'land: stopped: (\S+) holds a merge whose conflicts are resolved: commit it there with `(.*?)`', o)
+        if rc != 1 or not said or said.group(1) != str(at) or 'discard' in o or (t.g('rev-parse', 'main'), t.g('rev-parse', 'HEAD', cwd=at)) != was:
+            return fails + [f'hand {label} resolved: want a stop with the command and nothing changed, got {rc}: {o}']
+        if (' && ' in said.group(2)) != (label == 'older'):
+            return fails + [f'hand {label} command: want the present lane merged too only when it is missing, got {said.group(2)}']
+        t.sh(['bash', '-c', said.group(2)], t.dir)
+        rc, o = fin()
+        if rc or finish_state(t, b, leaf) != ('done', False, False, False) or t.g('show', 'main:c.txt') != 'both' or 'starts again' in o:
+            fails.append(f'hand {label} committed: want the resolved lane landed, got {rc}: {o}')
+        elif by_hand(o) != ([] if label == 'off' else [('c.txt', True)]):
+            fails.append(f'hand {label} printed: want c.txt alone with the setting on, got {by_hand(o)}: {o}')
+        if label == 'older' and t.g('show', 'main:d.txt') != 'later':
+            fails.append(f'hand older: the later lane commit is not in main: {o}')
+    return fails
+
+
+def case_hand_commits(script, base, only=None):
+    """T-1311: what a commit made by hand in the finish tree changes beyond its merge. extra: a resolved conflict that also changes a claimed file stops, a
+    generated one does not. claim: a later commit needs the lane's claim. lost: also when the folder of the tree is gone. off: the setting off
+    checks and prints nothing. unsure: a commit git cannot compare, or a config nobody can read, stops. main never moves on a stop."""
+    fails = []
+    for label in ('extra', 'claim', 'lost', 'off', 'unsure'):
+        if only not in (None, label):
+            continue
+        t, leaf, b, fin, at = hand_fixture(script, base, label, 'write_areas: ' + ('off' if label == 'off' else 'on'), 'lane_generated: gen.txt')
+        t.commit('main moved', {'c.txt': 'main\n'})
+        main = t.g('rev-parse', 'main')
+        rc, o = fin()
+        hand_merge(t, at, b, {'c.txt': 'both\n', 'gen.txt': 'again\n', **({'d.txt': 'hand\n', 'new.txt': 'x\n'} if label == 'extra' else {})})
+        if label == 'extra':
+            rc, o = fin()
+            said = re.search(r'resolves a conflict in c\.txt and also changes d\.txt, new\.txt; .*? with `(.*?)`', o)
+            if rc != 1 or not said or t.g('rev-parse', 'main') != main or sorted(by_hand(o)) != [('c.txt', True), ('d.txt', False), ('gen.txt', False), ('new.txt', False)]:
+                return fails + [f'hand extra: want a stop that names d.txt and new.txt with main unmoved, got {rc}: {o}']
+            t.sh(['bash', '-c', said.group(1)], t.dir)
+            t.g('commit', '-q', '--amend', '--no-edit', cwd=at)
+            want = [('c.txt', True), ('gen.txt', False)]
+        elif label == 'unsure':
+            t.commit('bad config', {'.sdlc/config': 'write_areas: on\nwork_root: /x\n'}, cwd=at)
+            rc, o = fin()
+            if rc != 1 or 'land: stopped: cannot check the commits made by hand in ' not in o or t.g('rev-parse', 'main') != main:
+                return fails + [f'hand unsure config: want a stop with main unmoved, got {rc}: {o}']
+            t.g('reset', '-q', '--hard', 'HEAD~1', cwd=at)
+            root = t.g('commit-tree', '-m', 'root', 'HEAD^{tree}', cwd=at)
+            t.g('merge', '-q', '--no-edit', '--allow-unrelated-histories', '-s', 'ours', root, cwd=at)
+            rc, o = fin()
+            if rc != 1 or f'in {at}: {root[:7]} has no parent to compare it with; main did not move' not in o or t.g('rev-parse', 'main') != main:
+                return fails + [f'hand unsure root: want a stop with main unmoved, got {rc}: {o}']
+            mod = next(m for m in load_script(script).MODULES if m.__name__ == 'lane_landing')
+            real = mod.git
+            for what, sha, tell in (('merge-tree', 'HEAD', 'cannot repeat the merge '), ('diff-tree', 'HEAD^1', 'cannot read ')):
+                mod.git = lambda cwd, *a, **k: real(cwd, *((what, '--no-such-option') if a[0] == what else a), **k)
+                try:
+                    got = mod.hand_changes(at, t.g('rev-parse', sha, cwd=at))
+                except Exception as e:  # the LaneError of this copy of the modules
+                    got = str(e)
+                if tell not in str(got):
+                    fails.append(f'hand unsure {what}: want {tell!r} when git fails, got {got}')
+            mod.git, gone = real, t.dir / 'gone'
+            run = types.SimpleNamespace(top=str(t.top), name=leaf, branch=b, into='main', ldir=gone)
+            mod.noted(run, lambda: None)
+            if gone.exists():
+                fails.append('hand noted nothing: want no folder made for a step with no commit')
+            try:
+                mod.noted(run, lambda: t.commit('one', cwd=at))
+            except OSError as e:
+                fails.append(f'hand noted folder: want the folder made, got {e}')
+            else:
+                if (gone / 'commits').read_text().split() != [t.g('rev-parse', 'HEAD', cwd=at)]:
+                    fails.append('hand noted one: want the commit of the step noted')
+            continue
+        else:
+            t.commit('by hand', {'other.txt': 'hand\n', 'd.txt': 'hand\n'}, cwd=at)
+            want = [('c.txt', True), ('gen.txt', False), ('d.txt', False), ('other.txt', False)]
+            if label == 'lost':
+                shutil.rmtree(str(at))
+            if label != 'off':
+                rc, o = fin()
+                said = re.search(r'change 1 file \S+ did not claim: other\.txt; claim with `lanes\.py (claim .*?)`', o)
+                if rc != 1 or not said or t.g('rev-parse', 'main') != main or by_hand(o) != want:
+                    return fails + [f'hand {label}: want a stop that names other.txt with main unmoved, got {rc}: {o}']
+                if label == 'lost':
+                    continue
+                t.lanes(*shlex.split(said.group(1)))
+        rc, o = fin()
+        if rc or finish_state(t, b, leaf) != ('done', False, False, False) or t.g('show', 'main:c.txt') != 'both':
+            fails.append(f'hand {label} again: want the lane landed, got {rc}: {o}')
+        elif by_hand(o) != ([] if label == 'off' else want):
+            fails.append(f'hand {label} printed: want {want} with the setting on, got {by_hand(o)}: {o}')
+    return fails
+
+
+def case_hand_own(script, base, only=None):
+    """T-1311: the commits finish makes itself in the finish tree are no work by hand, on a rerun after a stop either: the land's close, which
+    rewrites a link in a file nobody claimed; main merged in by finish (none: no gate) or by the settle (gate), with the notes file joined. A commit
+    made by hand between two reruns is printed by each. unnoted: a land that a killed finish did not note needs no claim for the records of the close."""
+    fails = []
+    for label in ('none', 'gate', 'unnoted'):
+        if only not in (None, label):
+            continue
+        t, leaf, b, fin, at = hand_fixture(script, base, f'own-{label}', HAND_ON, 'ticket_folders: numbered', gate='none' if label == 'none' else '! test -e bad.txt',
+                                           more={} if label == 'unnoted' else {'link.md': '[t](.sdlc/0001-fin/handoff.md)\n', '.sdlc/notes.md': '# Notes\n'})
+        if label == 'unnoted':
+            t.write({'fin.txt': 'in the way\n'})
+            rc, o = fin()
+            (t.top / 'fin.txt').unlink()
+            noted = (at.parent / 'commits').read_text().splitlines()
+            (at.parent / 'commits').write_text('\n'.join(noted[2:]) + '\n')  # the merge and the close of the land; the settle's ledger line stays
+            if '.sdlc/.0001-fin/handoff.md' not in t.g('ls-tree', '-r', '--name-only', f'finish/{leaf}'):
+                return fails + [f'hand own unnoted: the fixture must close the ticket in the finish tree: {o}']
+            rc, o = fin()
+            if rc or finish_state(t, b, leaf) != ('done', False, False, False):
+                fails.append(f'hand own unnoted: want the lane landed, got {rc}: {o}')
+            continue
+        rd = order.records_dir(t.tree(leaf) / '.sdlc' / '0001-fin')
+        with open(rd / 'verifier-L2.md', 'a') as f:
+            f.write('\n## Notes\n- note: src/a.py:1 a loose end\n')
+        t.write({'fin.txt': 'in the way\n'})
+        rc, o = fin()
+        if rc != 1 or 'settle: stopped: ' not in o or by_hand(o) or '.0001-fin' not in t.g('show', f'finish/{leaf}:link.md'):
+            return fails + [f'hand own {label}: the fixture must stop at settle after a close that rewrote link.md, got {rc}: {o}']
+        t.commit('main moved', {'.sdlc/notes.md': '# Notes\n\n## T-0009: main (2026-01-01)\n\n- note: x\n', 'bad.txt': 'x\n'})
+        for n in (1, 2):
+            rc, o = fin()
+            if rc != 1 or 'settle: stopped: ' not in o or by_hand(o) or not t.ok('merge-base', '--is-ancestor', 'main', f'finish/{leaf}'):
+                return fails + [f'hand own {label} moved {n}: want a stop at settle, main merged in and nothing printed, got {rc}: {o}']
+        want = [('d.txt', False)] if label == 'gate' else []
+        if want:
+            t.commit('by hand', {'d.txt': 'hand\n'}, cwd=at)
+            t.commit('more', {'more.txt': 'x\n'})
+            rc, o = fin()
+            if rc != 1 or 'settle: stopped: ' not in o or by_hand(o) != want:
+                return fails + [f'hand own {label} commit: want a stop at settle and d.txt printed, got {rc}: {o}']
+        (t.top / 'fin.txt').unlink()
+        t.g('rm', '-q', 'bad.txt')
+        t.commit('good again')
+        rc, o = fin()
+        if rc or by_hand(o) != want or finish_state(t, b, leaf) != ('done', False, False, False):
+            fails.append(f'hand own {label} last: want the lane landed and {want} printed, got {rc}: {o}')
+    return fails
+
+
+HAND_MUTANTS = (  # T-1311
+    ('OPEN-RULE', "Rule(rule_open_merge, TICKET, ", "Rule(lambda run: 0, TICKET, ", lambda s, b: case_hand_open(s, b, 'open'), 'hand open unresolved', 'without it finish says to discard a resolved conflict'),
+    ('OPEN-MERGE', 'if not theirs:' + '  # OPEN-MERGE', 'if not wt:  # OPEN-MERGE', lambda s, b: case_land_red(s, b, (True,)), 'land red True: want a stop at settle', 'without it another edit in the finish tree reads as an open merge'),
+    ('OPEN-LEFT', 'if left:' + '  # OPEN-LEFT', 'if False:  # OPEN-LEFT', lambda s, b: case_hand_open(s, b, 'open'), 'hand open unresolved', 'without it finish says to commit an unresolved conflict'),
+    ('OPEN-TIP', "if not (is_in(top, run.tip, theirs) or is_in(top, run.tip, f'refs/heads/{integ}')):" + '  # OPEN-TIP', 'if False:  # OPEN-TIP', lambda s, b: case_hand_open(s, b, 'older'),
+     'hand older command', 'without it the commit finish asks for is retired by the next finish'),
+    ('OPEN-TIP-THEIRS', "if not (is_in(top, run.tip, theirs) or is_in(top, run.tip, f'refs/heads/{integ}')):" + '  # OPEN-TIP', "if not is_in(top, run.tip, f'refs/heads/{integ}'):  # OPEN-TIP",
+     lambda s, b: case_hand_open(s, b, 'open'), 'hand open command', 'without it the command merges the lane a second time'),
+    ('OPEN-TIP-OURS', "if not (is_in(top, run.tip, theirs) or is_in(top, run.tip, f'refs/heads/{integ}')):" + '  # OPEN-TIP', 'if not is_in(top, run.tip, theirs):  # OPEN-TIP',
+     lambda s, b: case_hand_open(s, b, 'main'), 'hand main command', 'without it an open merge of main asks for the lane again'),
+    ('HAND-RULE', 'Rule(rule_by_hand, TICKET, ', 'Rule(lambda run: 0, TICKET, ', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want', 'without it a commit made by hand lands unseen'),
+    ('HAND-SETTING', "if not ctx.cfg['write_areas']:" + '  # HAND-SETTING', 'if False:  # HAND-SETTING', lambda s, b: case_hand_commits(s, b, 'off'), 'hand off', 'without the setting test every repository is held to claims'),
+    ('HAND-MADE', 'for c in [c for c in finish_commits(run) if c not in made]:' + '  # HAND-MADE', 'for c in finish_commits(run):  # HAND-MADE', lambda s, b: case_hand_own(s, b, 'none'),
+     'hand own none: ', 'without it the link the close rewrote needs a claim'),
+    ('HAND-LAND', 'r = noted(run, lambda: script_run(argv, top))' + '  # HAND-LAND', 'r = script_run(argv, top)  # HAND-LAND', lambda s, b: case_hand_own(s, b, 'none'), 'hand own none: ',
+     'without it the commits of the land read as made by hand'),
+    ('HAND-FORWARD', 'why = noted(run, lambda: forward(top, integ, into, ldir))' + '  # HAND-FORWARD', 'why = forward(top, integ, into, ldir)  # HAND-FORWARD', lambda s, b: case_hand_own(s, b, 'none'),
+     'hand own none moved 2', 'without it the merge of main by finish reads as made by hand'),
+    ('HAND-SETTLE', 'r = noted(run, lambda: script_run(argv, top))' + '  # HAND-SETTLE', 'r = script_run(argv, top)  # HAND-SETTLE', lambda s, b: case_hand_own(s, b, 'gate'), 'hand own gate moved',
+     'without it the commits of the settle read as made by hand'),
+    ('HAND-NEW', 'if c not in old]' + '  # HAND-NEW', ']  # HAND-NEW', lambda s, b: case_hand_own(s, b, 'gate'), 'hand own gate last', 'without it a commit made by hand is printed once and then taken for one of finish'),
+    ('HAND-NONE', 'if new:' + '  # HAND-NONE', 'if True:  # HAND-NONE', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand noted nothing', 'without it a land that did nothing leaves a folder'),
+    ('HAND-FOLDER', 'run.ldir.mkdir(parents=True, exist_ok=True)' + '  # HAND-FOLDER', 'pass  # HAND-FOLDER', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand noted folder', 'without it finish breaks when its lanes folder is gone'),
+    ('HAND-NOTE', 'made = note.read_text().split() if note.is_file() else []', 'made = note.read_text().split()', lambda s, b: case_land_red(s, b, (True,)), 'land red True: want a stop at settle',
+     'without it a finish tree with no note ends in a traceback'),
+    ('HAND-LANE', "f'^refs/heads/{run.branch}', f'^refs/heads/{run.into}') or '').split()", "f'^refs/heads/{run.into}') or '').split()", lambda s, b: case_hand_open(s, b, 'open'), 'hand open printed',
+     'without it the commits of the lane read as made by hand'),
+    ('HAND-INTO', "f'^refs/heads/{run.branch}', f'^refs/heads/{run.into}') or '').split()", "f'^refs/heads/{run.branch}') or '').split()", lambda s, b: case_hand_open(s, b, 'main'), 'hand main printed',
+     'without it the commits of main read as made by hand'),
+    ('HAND-SAID', "run.say(f'finish tree: {c[:7]} changed {p}' + (' (it was in conflict)' if p in conflicts else ''))", 'pass', lambda s, b: case_hand_open(s, b, 'open'), 'hand open printed',
+     'without it nobody sees what was changed by hand'),
+    ('HAND-SAID-CONFLICT', "changed {p}' + (' (it was in conflict)' if p in conflicts else ''))", "changed {p}')", lambda s, b: case_hand_open(s, b, 'open'), 'hand open printed',
+     'without it a resolved conflict reads as any other change'),
+    ('HAND-PATHS', 'paths = lane_paths(ctx, d, landing=True) if paths is None else paths', 'paths = lane_paths(ctx, d, landing=True)', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want',
+     'without it the files of the lane are checked in place of those changed by hand'),
+    ('HAND-REGENERATED', 'rest = {p for p in paths if not regenerated(ctx, wt, p)}' + '  # HAND-REGENERATED', 'rest = set(paths)  # HAND-REGENERATED', lambda s, b: case_hand_commits(s, b, 'claim'),
+     'hand claim: want', 'without it a resolved conflict may not regenerate a file'),
+    ('HAND-ROADMAP', 'return path == roadmap or any(', 'return any(', lambda s, b: case_hand_own(s, b, 'unnoted'), 'hand own unnoted: want', 'without it the roadmap of an unnoted land needs a claim'),
+    ('HAND-GENERATED', "or any(claim_holds(g, path) for g in map(claim_path, ctx.cfg['lane_generated']) if g)" + '  # HAND-GENERATED', '  # HAND-GENERATED', lambda s, b: case_hand_commits(s, b, 'claim'),
+     'hand claim: want', 'without it a lane_generated: file may not change with a resolved conflict'),
+    ('HAND-CONFLICT', 'if extra:' + '  # HAND-CONFLICT', 'if False:  # HAND-CONFLICT', lambda s, b: case_hand_commits(s, b, 'extra'), 'hand extra: want', 'without it a resolved conflict changes a file that was in none'),
+    ('HAND-NO-CONFLICT', 'extra = sorted(rest - conflicts) if conflicts else []', 'extra = sorted(rest - conflicts)', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want',
+     'without it a claimed file may not change in a commit of its own'),
+    ('HAND-WAS-IN', 'extra = sorted(rest - conflicts) if conflicts else []', 'extra = sorted(rest) if conflicts else []', lambda s, b: case_hand_open(s, b, 'open'), 'hand open committed',
+     'without it no conflict can be resolved by hand'),
+    ('HAND-MERGE', 'if len(parents) == 2:' + '  # HAND-MERGE', 'if False:  # HAND-MERGE', lambda s, b: case_hand_open(s, b, 'open'), 'hand open printed', 'without it the whole lane reads as changed by hand'),
+    ('HAND-CLOSED', "for folder in (slug, f'.{slug}'):" + '  # HAND-CLOSED', 'for folder in (slug,):  # HAND-CLOSED', lambda s, b: case_hand_own(s, b, 'unnoted'), 'hand own unnoted: want', 'without it the handoff the close renamed needs a claim'),
+    ('HAND-OPENED', "for folder in (slug, f'.{slug}'):" + '  # HAND-CLOSED', "for folder in (f'.{slug}',):  # HAND-CLOSED", lambda s, b: case_hand_own(s, b, 'unnoted'), 'hand own unnoted: want', 'without it the old name of that handoff needs a claim'),
+    ('HAND-CLAIM', 'if loose:' + '  # HAND-CLAIM', 'if False:  # HAND-CLAIM', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want', 'without it a file nobody claimed lands from the finish tree'),
+    ('HAND-LOST', "if w['branch'] == integ and os.path.isdir(w['path'])), None)" + '  # HAND-LOST', "if w['branch'] == integ), None)  # HAND-LOST", lambda s, b: case_hand_commits(s, b, 'lost'), 'hand lost: want',
+     'without it finish breaks on a finish tree whose folder is gone'),
+    ('HAND-NO-TREE', "wt, note, loose = finish_tree(run.top, integ) or run.top,", 'wt, note, loose = finish_tree(run.top, integ),', lambda s, b: case_hand_commits(s, b, 'lost'), 'hand lost: want',
+     'without it the commits of a lost finish tree are not checked'),
+    ('HAND-UNSURE', 'except (LaneError, tickets.Fail) as e:' + '  # HAND-UNSURE', 'except LaneError as e:  # HAND-UNSURE', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure config', 'without it a bad config there ends in a traceback'),
+    ('HAND-UNSURE-GIT', 'except (LaneError, tickets.Fail) as e:' + '  # HAND-UNSURE', 'except tickets.Fail as e:  # HAND-UNSURE', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure root', 'without it a commit git cannot compare ends in a traceback'),
+    ('HAND-ROOT', 'if not parents:' + '  # HAND-ROOT', 'if False:  # HAND-ROOT', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure root', 'without it a commit with no parent ends in a traceback'),
+    ('HAND-REPEAT', 'if r.returncode not in (0, 1):' + '  # HAND-REPEAT', 'if False:  # HAND-REPEAT', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure merge-tree', 'without it a merge git cannot repeat is not named'),
+    ('HAND-READ', 'if r.returncode:' + '  # HAND-READ', 'if False:  # HAND-READ', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure diff-tree', 'without it a commit git cannot read passes as empty'),
+)
+
+
 LAND_MUTANTS = (  # T-1288
     ('PATHS-MAIN', "for x in (d['into'] or ctx.main, ctx.main)) if r]" + '  # PATHS-MAIN', "for x in (d['into'] or ctx.main,)) if r]  # PATHS-MAIN",
      lambda s, b: case_land_paths(s, b, ('stack',)), 'land paths stacked merge', 'without main a lane into another branch owns what main brought (T-1288)'),
@@ -1648,7 +1912,7 @@ def case_rule_killed(script, base, only=None):
     fails, mod = [], load_script(script)
     rules = (
         ('rule_tree', 'rule_ticket', 'rule_claims', 'rule_gate_line', 'rule_record', 'rule_verdict', 'rule_loosened', 'rule_scope', 'rule_checkout', 'rule_in_use',
-         'rule_commit', 'rule_landed', 'rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_settle', 'rule_close', 'rule_lane', 'rule_backup'),
+         'rule_commit', 'rule_landed', 'rule_open_merge', 'rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_by_hand', 'rule_settle', 'rule_close', 'rule_lane', 'rule_backup'),
         ('rule_tree', 'rule_no_ticket', 'rule_claims', 'rule_gate_line', 'rule_hash_bound', 'rule_scope', 'rule_checkout', 'rule_in_use', 'rule_commit', 'rule_landed',
          'rule_markers', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance', 'rule_after_land', 'rule_lane', 'rule_backup'))
     merging = ('rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance', 'rule_after_land')
@@ -1845,6 +2109,22 @@ def register_selftest(script, base, cases, need, each_mutant):
     @cases(154)
     def land_mutants():
         each_mutant(LAND_MUTANTS)
+
+    @cases(225)
+    def by_hand_checks():
+        need('hand open', case_hand_open(script, base),
+             'a merge left open in the finish tree: finish names the files in conflict, or the command that commits it, and then lands it, the setting on or off (T-1311)')
+        need('hand commits', case_hand_commits(script, base),
+             'a file a commit in the finish tree changes is printed and needs a claim; a resolved conflict changes only the files in conflict; main never moves on a stop (T-1311)')
+        need('hand own', case_hand_own(script, base), 'the commits finish makes there itself are not checked, on a rerun either (T-1311)')
+
+    @cases(360)
+    def hand_mutants_1():
+        each_mutant(HAND_MUTANTS[::2])
+
+    @cases(360)
+    def hand_mutants_2():
+        each_mutant(HAND_MUTANTS[1::2])
 
     @cases(210)
     def loosened_checks():
