@@ -4,6 +4,12 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-24
+
+### Added
+
+- `design-reviewer`: a read-only agent that critiques files and screenshots through one of the 17 designers and changes nothing. Name the designer and the work; it does not open a browser (T-1299)
+
 ## [0.23.1] - 2026-12-23
 
 ### Fixed

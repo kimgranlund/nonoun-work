@@ -4,6 +4,37 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.88] - 2026-12-24
+
+Report: [docs/reports/2026-12-24-release-1-0-88.md](docs/reports/2026-12-24-release-1-0-88.md)
+
+Marketplace release: `sdlc` 1.20.0, `design` 0.24.0, `brand-design` 0.23.1, `dev-tools` 0.9.0; `context` 0.15.0, `code-projects` 0.4.4 and `rsi` 0.3.0 unchanged. A check that gets looser needs a person's approval, the landing code is split by area and follows one list of rules, a plain GitHub issue shows when it is being worked on, and `/input-request` writes issues that any agent can answer from the link.
+
+### Added
+
+- SDLC: with `write_areas: on`, a ticket that loosens a check lands only with a person's approval. `lanes.py finish` prints each loosened check, from the verifier's new `## Loosened checks` section and from the signs `loosened.py` finds, and `--approved "<who: why>"` lands them and is kept in the ticket's Outcome (T-1297)
+- SDLC: a lane that changes the land gate no longer judges its own landing. List the gate's files in `.sdlc/config` as `gate_files: <glob>...`; when a lane changes, deletes or renames one, `lanes.py finish` first runs `land_gate:` on the merged code with main's version of them. A failure stops the landing with nothing merged, and `--approved "<who: why>"` lands it on the normal gate alone, kept in the ticket's Outcome (T-1298)
+- SDLC: when files change in the tree while a read-only role runs, its record says which. `dispatch.py prepare` stores the head commit and the content of tracked and untracked files, and `dispatch.py record` prints one line with the first 10 changed files, a count and a moved head. The attempt record keeps the full list. The line does not say who made the change, since another writer may work in the same tree, and it changes no verdict or exit code (T-1300)
+- SDLC: the `factory`, `hybrid` and `live` session agents say what to do while roles run: land finished work first, then prepare the next ticket without disturbing a landing or a verifier, start no new writer while a finished lane waits, find out who changed files while a read-only role ran, pass only a person's words to `--approved`, and clean up worktrees at session start and after a group of landings. The rules are in `references/while-work-runs.md`, which the agents read when they need it, and `check.py` item 64 keeps the key phrases in place. No hook enforces them (T-1319)
+- SDLC: a plain GitHub issue that is being worked on carries the label `status:claimed`. A ticket names the issues it solves in `source_issues: [612, 613]`; `claim` marks them, `release` and `close` free them, and `close` leaves them open and says which still are. `tickets.py mark <issue> claimed` and `mark <issue> free` do the same without a ticket, and `tickets.py issues --claimed` lists forgotten marks. With tickets in files this needs `issue_labels: on` in `.sdlc/config`. A label GitHub refuses never stops the ticket (T-1322)
+- dev-tools: the `input-request` skill asks other projects for input with one issue that an agent can answer from its link alone. Its script checks the issue text before it is filed and collects the answers per question; you start the skill yourself (T-1324)
+
+### Changed
+
+- SDLC: a `ui-designer` run changes project files with the edit tools only in generate mode. In plan and review mode `hooks/block-role-write.sh` refuses Edit and NotebookEdit, and Write outside the run's report path and its scratch files, and the message names the mode. The mode is the one the handoff named when `dispatch.py prepare` ran. When it cannot be read, as for a run started without a dispatch or prepared by an older version, the edit is refused and the message says why. Shell commands and Codex runs are not covered (T-1301)
+- SDLC: the `lanes.py` selftest runs as six check jobs of even length instead of two. The case weights match measured times and the `mutants` case is split in three, so each job takes under 900 s when the six run side by side (T-1302)
+- SDLC: `lanes.py finish` runs the `land_gate:` once instead of twice when it was green on the merged code and only the ticket's own record folder and `lane_generated:` files changed since, and the notes file only gained the section the close adds for that ticket. It prints the run it relies on, with its log. Any other change, a commit from main, a changed `land_gate:` or `gate_receipts: off` runs it again (T-1303)
+- SDLC: the tests of `lanes.py` moved out of the script into `scripts/lanes_tests/`, one file per area with its own cases and planted faults, so two changes to different areas no longer meet in one test list. `lanes.py selftest`, `--list` and `--shard i/n` run the same cases; `check.sh --changed` picks the `lanes` jobs for a change in that folder (T-1304)
+- SDLC: the working code of `lanes.py` and its usage text moved into one `lane_*.py` module per area (shared, claims, ready, closing, opening, view, landing), so two changes to different areas no longer meet in one file. `lanes.py` stays the command, with the same help text, and passes on every name other scripts import; `check.sh --changed` picks the same jobs for a `lane_*.py` file as for `lanes.py` (T-1305)
+- SDLC: `lanes.py finish` with and without a ticket runs one ordered list of landing rules (`RULES` in `lane_landing.py`), so a new rule is written once and holds for both. Its output, exit codes and flags stay as they were (T-1306)
+
+### Fixed
+
+- SDLC: `lanes.py finish` loads `messages.py` and `ticket_issues.py` before it lands, so a landing that replaces the scripts it runs from no longer takes them from the new version in its close step (T-1305)
+- SDLC: the prompt `solo_run.py run` builds for a Claude solo names one scratch folder for the run by its full path, and says to use a new folder name instead of deleting an old one, to write the full literal path in a Bash call that does nothing else when a deletion is needed, and never to repeat a refused deletion. `dispatch.py record` does not remove that folder, so the prompt promises no cleanup (T-1307)
+- brand-design: a plugin's server reading the brand files bundled in its own plugin no longer adds the outside-the-project Binding line (T-1310)
+- SDLC: `loosened.py` sees a test case or a planted fault that is lost from a script's test folder. A script `<name>.py` and the Python files of `<name>_tests/` beside it count as one file, so a case moved between them gives no sign and a lost one names its file (T-1329)
+
 ## [1.0.87] - 2026-12-23
 
 Report: [docs/reports/2026-12-23-release-1-0-87.md](docs/reports/2026-12-23-release-1-0-87.md)
