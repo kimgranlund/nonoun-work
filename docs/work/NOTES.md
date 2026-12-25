@@ -2315,3 +2315,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123.
 - note: plugins/design/skills/ui-frameworks/scripts/check-structure.mjs:166 findings are de-duplicated by text, so a listed "disabled item takes no focus" line would also hide the same difference on an enabled item of that component.
 - note: plugins/design/skills/ui-anatomy/scripts/check-records.mjs:530 the comment still says the case is a component "as a ui-frameworks manifest describes it", and the field table it mirrored has moved to ui-frameworks/docs/specs/manifest.md.
+
+## T-1333: dev-tools: app-as-cli checks an app: missing commands, undo, direct writes (2026-12-25)
+
+- note: plugins/dev-tools/skills/app-as-cli/scripts/check_app.py:321 `--prove` plants the undo faults in the first covered command only. On the faulty app with `card.remove` first, `an undo line that does not undo` says STAYS GREEN and exits 1, because that finding was there before. It errs toward fail, never toward pass.
+- note: docs/references/sdlc-internals.md:272 the list of proofs that judge only themselves does not name `test_check_app.py`.
+- note: the full `check.sh` was not run. A change to `check.sh` selects every job, `gate_receipt.py covers` found no receipt, and no criterion names it. The land gate runs it.

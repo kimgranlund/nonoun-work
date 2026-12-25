@@ -3,7 +3,7 @@ id: T-1333
 issue: 706
 title: "dev-tools: app-as-cli checks an app: missing commands, undo, direct writes"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,20 @@ Plan: `docs/planning/dev-tools/app-as-cli.md`, accepted on 2026-12-25 from two a
 - Each rule has a case that fails without it.
 - Files: `plugins/dev-tools/skills/app-as-cli/scripts/**`, `plugins/dev-tools/skills/app-as-cli/examples/**`, `plugins/dev-tools/skills/app-as-cli/references/checker.md`, `plugins/dev-tools/skills/app-as-cli/SKILL.md`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`, `plugins/sdlc/scripts/check.sh`, `scripts/skill-independence.json`
+
+## Outcome
+
+2026-12-25 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: baa2d0856846
+- Changed: see commits
+- Commits: e003c05 T-1333: each planted fault is caught for its own reason; 51af501 T-1333: a checker for apps built with app-as-cli; e85e5c5 T-1333: record lane T-1333-t1333
+- Check: 1 Input in one documented format, a wrong or empty input refused by field, standard library only: pass
+- Check: 2 Reach: pass
+- Check: 3 Undo: pass
+- Check: 4 Direct writes: pass
+- Check: 5 Same words: pass
+- Check: 6 Planted faults, no false pass, report ends with what was not checked: pass
+- Check: 7 Two example apps and a gate job: pass
+- Check: 8 The audit names the checker, `SKILL.md` under its limit: pass
+- Follow-up: note: plugins/dev-tools/skills/app-as-cli/scripts/check_app.py:321... -> notes.md
+- Follow-up: note: docs/references/sdlc-internals.md:272 the list of proofs that judge... -> notes.md
+- Follow-up: note: the full check.sh was not run -> notes.md
