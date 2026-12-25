@@ -2309,3 +2309,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: neighbor cases run here and green: `finish`, `one_list`, `one_run`, `verdict_pin`, `checks_c1_to_c13`; all 268 mutant rows still match exactly one line of the scripts.
 - note: `own_checks`, `loosened_checks`, `by_hand_checks` and `landing` did not finish here (my run was stopped after 16 minutes, time budget). The builder reports `check.sh --changed` with 92 jobs ok; `gate_receipt.py covers` found no receipt, so that is unverified.
 - note: the gate of `finish --no-ticket` now runs through `fanout.gate_argv`, so it no longer runs at nice 10 and it follows `SDLC_GATE_TIMEOUT`.
+
+## T-1328: design: the structure of the kit components moves from ui-frameworks to parts records (2026-12-25)
+
+- decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123.
+- note: plugins/design/skills/ui-frameworks/scripts/check-structure.mjs:166 findings are de-duplicated by text, so a listed "disabled item takes no focus" line would also hide the same difference on an enabled item of that component.
+- note: plugins/design/skills/ui-anatomy/scripts/check-records.mjs:530 the comment still says the case is a component "as a ui-frameworks manifest describes it", and the field table it mirrored has moved to ui-frameworks/docs/specs/manifest.md.

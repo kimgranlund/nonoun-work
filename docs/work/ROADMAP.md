@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🟡 claimed |
 | T-1333 | [1333-app-as-cli-checker](https://github.com/kimgranlund/nonoun-work/issues/706) | dev-tools: app-as-cli checks an app: missing commands, undo, direct writes | feature | L2 | P2 | none | 🔵 ready |
 | T-1334 | [1334-app-as-cli-lasting-acts](https://github.com/kimgranlund/nonoun-work/issues/707) | dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone | feature | L2 | P2 | T-1333 | 🔵 ready |
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
@@ -15,7 +14,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1338 | [1338-state-folder-on-demand](https://github.com/kimgranlund/nonoun-work/issues/711) | sdlc: .sdlc holds no file in git and is made only when something is written | feature | L3 | P2 | T-1337 | 🔵 ready |
 | T-1339 | [1339-move-state](https://github.com/kimgranlund/nonoun-work/issues/712) | sdlc: onboard moves a project out of the .sdlc folder | feature | L2 | P2 | T-1338 | 🔵 ready |
 
-Closed: 1292 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1293 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -29,11 +28,10 @@ Closed: 1292 done, 31 dropped (git log or .NNNN-* folders)
   - T-1338 sdlc: .sdlc holds no file in git and is made only when something is written (1338-state-folder-on-demand)
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state)
   - T-1340 sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (1340-hand-merge-rule-and-anchor)
-- claimed: 1
-  - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records), claimed by nonoun-author 2026-12-25
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1292
+- done: 1293
 - dropped: 31
 
 ## Open follow-ups
@@ -171,3 +169,4 @@ Closed: 1292 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/tickets.py:2229: a release prints `; issue #1` at the end of an appended warning line (`warning: 0004-four: ... (another ticket; run tickets.py check); issue #1`), seen in the `source-shared` output. Not from this change; `ticket_notes` now shows that line as it is. (from T-1330: sdlc: the claimed mark on a source issue is right, and a failed one is seen (2026-12-25))
 - decide: plugins/sdlc/scripts/check.sh:172 the packaging rule is in the `--changed` block only, so `check.sh --rerun` still does not pick `packaging` for a changed agent or skill file (also in the builder's notes) (from T-1315: sdlc: the packaging selftest and the agent list check run in the gates that need them (2026-12-25))
 - decide: `.sdlc/config:20`: `gate_files:` does not name `plugins/design/skills/ui-anatomy/scripts/check-records.mjs` (`grep -c check-records .sdlc/config`: 0), while other design proofs are listed there. (from T-1327: design: ui-anatomy describes a component in a parts record and compares pages with it (2026-12-25))
+- decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123. (from T-1328: design: the structure of the kit components moves from ui-frameworks to parts records (2026-12-25))
