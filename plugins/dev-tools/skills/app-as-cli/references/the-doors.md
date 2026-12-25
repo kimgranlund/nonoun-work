@@ -16,7 +16,7 @@ Group D of the seventeen parts in [the skill](../SKILL.md): each part has an int
 
 **D3. Self-description**
 - *Intent:* a person and a model learn the app from the app, and the model's context stays small.
-- *Steps:* Make `help`, `describe` and `man` one function over the declarations. With no argument it returns a compact index (names and one-line summaries); with a name it returns the arguments with their schema ranges, effects, inverse, aliases and an example. Give every argument whose valid values come from data a [catalog](#the-domain-catalog) of list and get reads. Keep the model's prompt to names and one-liners; arguments, examples and recipes load on demand. Put a budget on the prompt, each tool description and the whole tool list, and test it.
+- *Steps:* Make `help`, `describe` and `man` one function over the declarations. With no argument it returns a compact index (names and one-line summaries); with a name it returns the arguments with their schema ranges, effects, inverse (where one is declared), aliases and an example. Give every argument whose valid values come from data a [catalog](#the-domain-catalog) of list and get reads. Keep the model's prompt to names and one-liners; arguments, examples and recipes load on demand. Put a budget on the prompt, each tool description and the whole tool list, and test it.
 - *Check:* the index stays under a set fraction of the result cap. A test fails when a tool description holds an example or passes its budget. Every data-backed argument has a list read ([the domain catalog](#the-domain-catalog)).
 - *Where it bends:* the index grows with every op. Measure it, or it gets cut mid-JSON one day; past its margin, page it by namespace ([replay](replay.md)). One name means one thing in every door: a door-only tool (a PNG picture for a host with no screen) gets its own name rather than reusing a command's, is read-only, and can't shadow a generated tool. Where people outside the codebase build on the app, generate the command list into a published kit in CI, so they never read source: a [registry file and a typed API](registry.md#a-generated-registry-file-a2).
 
@@ -85,7 +85,7 @@ A CLI, an MCP server over stdio, a CI job and a serverless function keep no stat
 - **Contain the handle.** If the handle is a path, it must resolve inside the door's root after symlinks, and it must carry the document's file extension. Refuse anything else before the read.
 - **A missing document reads as the empty document**, so the first call needs no setup.
 - **Lock the whole call.** Each call locks the document for the read, the dispatch and the write. If the lock is held, the call waits a short while, then fails with `conflict` and a hint (retry, or call one at a time). A lock older than a set age is stale and expires, so a crashed call never blocks the document for good.
-- **Write a temp file, then rename it** over the document, so a crash never leaves half a document.
+- **Write a temp file, then rename it** over the document, so a crash never leaves half a document. A save of several files needs an order as well: [acts that last](lasting-acts.md#a-save-of-several-files).
 - *Check:* two parallel calls on one document both land.
 - *Negative controls:* a handle of `../x` is refused, and so is a symlink inside the root that points outside it. With the lock removed, the parallel test loses an edit.
 

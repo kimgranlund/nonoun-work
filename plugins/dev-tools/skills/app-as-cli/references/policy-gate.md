@@ -17,9 +17,25 @@ Derive each predicate from the table, never from a list of caller names. "May la
 
 - *Check:* one test per side door for each caller that only proposes. The state digest and the open proposals are unchanged after each attempt.
 
+## Decide by effect, not by name (B3)
+
+The same command can add or replace, so its name is too coarse for the table. Before it decides, the gate works out what the call would remove or replace in the state as it is now, in the document and [beside it](lasting-acts.md#state-beside-the-document). `notes.set` on an empty list is an add. On a list that has notes it is a replace, and it gets the answer that the caller's row gives for a replace.
+
+- **Clearing first.** One editor refused an agent that wanted to replace notes. The agent could still call `notes.clear`, which no rule named, and then `notes.set`, which found nothing left to replace. By effect, `notes.clear` removes the same notes, so it gets the same answer as the replace.
+- **In a batch**, compare each step with the state before the batch. Whatever was there then and is removed or changed by any step counts, also when a later step puts something in its place. One refused step refuses the batch.
+- **In a call that runs later** (queued, on a timer, a held proposal), decide again when it runs, on the state at that time and as the caller that asked. A person's yes covers the diff they saw: when the call would now remove or replace more, ask again.
+
+- *Check:* with notes in the document, an agent's `notes.set`, its `notes.clear` and a batch of both get the same answer, and the notes are unchanged. A `notes.set` that was queued on an empty list and runs on a full one gets that answer too.
+- *Negative control:* a gate that looks only at the command's name lets `notes.clear` and then `notes.set` through, and the test fails.
+
 ## Never give a door a "run a command line" tool
 
-A typed line is the person's spelling, so it runs as the person. A tool that runs a line would let any door skip every person-only step. A door's tool call reaches the kernel as a tool call from that door's caller, never as a typed line. An MCP server offers the generated tools and nothing that takes a raw line.
+A typed line is the person's spelling, so it runs as the person. A tool that runs a line would let any door skip every person-only step. A door's tool call reaches the kernel as a tool call from that door's caller, never as a typed line. An MCP server offers the generated tools and nothing that takes a raw line, with one exception.
+
+The one safe form is a tool whose line runs under the caller of that way in, never as the person. The door sets that caller, each command in the line (`;` and `|` included) gets the answer that the same tool call would get, and nothing in the line can name another caller.
+
+- *Check:* for each act that the agent's row holds or refuses, the line through this tool gets the same answer as the tool call.
+- *Negative control:* a tool that hands its line to the prompt where the person types applies the act directly, and the test fails.
 
 ## Caller and surface are separate
 

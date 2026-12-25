@@ -8,7 +8,7 @@
 # never runs here), the check_pool.py selftest, the wtroot.py selftest (worktree root, owner markers, crash sweep) and the
 # migrate-worktrees.sh selftest (the legacy .worktrees/ and .claude/worktrees/ to sibling-root migration on a fixture repo), the skill proofs
 # (checks-that-bite rollback_proof.py and cache_probe.py gate, architect resource_budget_example.py --self-test, and in this repository the
-# dev-tools app-as-cli recording_proof.py, stale_target_proof.py and test_check_app.py), the fleet_doctor.py selftest, the release fixture archive selftest
+# dev-tools app-as-cli recording_proof.py, stale_target_proof.py, halfway_save_proof.py and test_check_app.py), the fleet_doctor.py selftest, the release fixture archive selftest
 # (release-fixture-selftest.py), and in this repository scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py), its selftest (T-1315) and the
 # selftest of check_skill_independence.py (T-1289), a shellcheck pass,
 # plugin manifest validation.
@@ -140,6 +140,7 @@ job fast resource_budget_example python3 "$root/skills/architect/references/reso
 if [ -f "$root/../dev-tools/.claude-plugin/plugin.json" ]; then
   job fast recording_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/recording_proof.py"
   job fast stale_target_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/stale_target_proof.py"
+  job fast halfway_save_proof python3 "$root/../dev-tools/skills/app-as-cli/scripts/halfway_save_proof.py"
   # The checker, its reference and the example files are named for the same reason as below (T-1333).
   job fast app_as_cli_checker python3 -B "$root/../dev-tools/skills/app-as-cli/scripts/test_check_app.py" "$root/../dev-tools/skills/app-as-cli/scripts/check_app.py" "$root/../dev-tools/skills/app-as-cli/references/checker.md" "$root/../dev-tools/skills/app-as-cli/examples/sound/app.json" "$root/../dev-tools/skills/app-as-cli/examples/sound/todo.py" "$root/../dev-tools/skills/app-as-cli/examples/sound/store.py" "$root/../dev-tools/skills/app-as-cli/examples/faulty/app.json" "$root/../dev-tools/skills/app-as-cli/examples/faulty/board.py" "$root/../dev-tools/skills/app-as-cli/examples/faulty/files.py"
   # The script, template and saved issue are named so that --changed runs the test when one of them changes (T-1324).
