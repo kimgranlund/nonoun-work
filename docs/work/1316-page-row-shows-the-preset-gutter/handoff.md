@@ -29,5 +29,5 @@ An agent that reads the containers table gets the gutter the grid really uses.
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/design/skills/ui-geometry/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/wireframe-review/**`
+- Files: `plugins/design/skills/ui-geometry/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/wireframe-review/**`, and the generated copies of `derive.mjs` that `peer-copies.mjs` writes: `plugins/design/skills/component-variants/scripts/derive.mjs`, `plugins/design/skills/ui-materials/scripts/derive.mjs`, `plugins/design/skills/ui-frameworks/scripts/peers/ui-geometry/scripts/derive.mjs`
 - Shared: `plugins/design/changelog.d/**`
