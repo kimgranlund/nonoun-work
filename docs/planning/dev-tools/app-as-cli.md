@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 owner: maintainer
 ---
 # app-as-cli: the next version, from two answers
 
-Draft plan of 2026-12-25 for T-1332 ([#705](https://github.com/kimgranlund/nonoun-work/issues/705)). The maintainer closed the input round after two answers and asked for this plan. Nothing in it is built, and no ticket is filed yet.
+Plan of 2026-12-25 for T-1332 ([#705](https://github.com/kimgranlund/nonoun-work/issues/705)). The maintainer closed the input round after two answers and accepted this plan the same day. The work starts after release 1.0.89.
 
 Contents: [Who answered](#who-answered) · [Answers](#answers) · [Where the answers differ](#where-the-answers-differ) · [Decisions](#decisions) · [Proposal](#proposal) · [Left out](#left-out) · [Tickets](#tickets) · [Not known](#not-known)
 
@@ -51,7 +51,7 @@ Both are kind K1, an editor that holds one document. Nobody answered for K2 (ser
 | Question | Decision |
 |---|---|
 | More answers | None. The round closes on these two |
-| What starts now | This plan only |
+| What starts now | The plan, then both tickets after release 1.0.89 |
 
 ## Proposal
 
@@ -104,14 +104,12 @@ Neither answer helps to choose it, since both projects have nearly every part. I
 
 ## Tickets
 
-Proposed, not filed:
-
 | Order | Ticket | Level |
 |---|---|---|
-| 1 | The checker with its four checks, two example apps (one sound, one with a fault per check) and its row in the audit | L2 |
-| 2 | The page on acts that last, with the test that stops a save at each write, and the corrections from [Where the answers differ](#where-the-answers-differ) | L2 |
+| 1 | T-1333: the checker with its four checks, two example apps (one sound, one with a fault per check) and its row in the audit | L2 |
+| 2 | T-1334: the page on acts that last, with the test that stops a save at each write, and the corrections from [Where the answers differ](#where-the-answers-differ) | L2 |
 
-They touch different files except `SKILL.md`. The checker goes first because both projects asked for it.
+Both change `SKILL.md`, so they are built one after the other. The checker goes first because both projects asked for it.
 
 ## Not known
 
