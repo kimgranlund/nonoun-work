@@ -1555,6 +1555,7 @@ def gate_glossary(runner):
         'docs/workshop.md': ('A work card.\n', 1),
         'docs/specs/changelog.md': ('A work card.\n', 1),
         'docs/specs/upper.MD': ('A work card.\n', 1),
+        'docs/specs/after-span.md': ('A re`x`work card.\n', 1),
         'docs/specs/after-link.md': ('See [it](api.md), a work card (old).\n', 1),
         'docs/specs/after-url.md': ('See https://example.com for the work card.\n', 1),
         'docs/specs/after-note.md': ('As in [1]: a work card.\n', 1),
