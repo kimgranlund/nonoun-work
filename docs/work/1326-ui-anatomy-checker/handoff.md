@@ -17,6 +17,8 @@ One command reports the structural mistakes on a rendered page, in any framework
 ## Context
 Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answers on #696. Read it first. Seven of the ten projects found no general check in their own code.
 
+Known since T-1325 landed (2026-12-24, Chromium 153, Firefox 155, WebKit 26.6): the Tab key of the Playwright WebKit build passes over buttons and radios, so a tab stop that is missing only there is no finding. WebKit 26.6 has no `moveBefore`. An element reference from the page into a shadow tree reads back empty and leaves `aria-controls=""`, while one from the shadow tree out to the page is kept.
+
 ## Acceptance criteria
 - [ ] 1. A table compares the wanted rules with axe-core (version and date named): covered, partly covered, not covered. The checker adds only what is not or partly covered, and says how to run axe-core for the rest.
 - [ ] 2. Rules, where the comparison leaves them open: a half-built pattern (such as `aria-activedescendant` on a text area without `role="combobox"` and `aria-expanded`); an empty or dangling id reference while the popup is open; two elements with the same widget role in one widget; a popup role without a name; a label tied to an element that cannot be labelled; an interactive element inside an interactive role; more than one tab stop in a group that should have one; a group whose focus is lost when its content is drawn again.
