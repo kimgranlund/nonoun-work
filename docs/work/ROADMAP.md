@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🔵 ready |
-| T-1312 | [1312-receipt-skips-a-needed-build](https://github.com/kimgranlund/nonoun-work/issues/685) | sdlc: a gate that builds is not skipped when a later gate still has to run | bug | L1 | P2 | T-1303 | 🔵 ready |
+| T-1312 | [1312-receipt-skips-a-needed-build](https://github.com/kimgranlund/nonoun-work/issues/685) | sdlc: a gate that builds is not skipped when a later gate still has to run | bug | L1 | P2 | T-1303 | 🟡 claimed |
 | T-1313 | [1313-missing-command-is-not-red](https://github.com/kimgranlund/nonoun-work/issues/686) | sdlc: a command that cannot run does not count as a test that failed first | bug | L2 | P2 | none | 🔵 ready |
 | T-1314 | [1314-rewritten-verifier-report-is-checked](https://github.com/kimgranlund/nonoun-work/issues/687) | sdlc: a verifier report rewritten after it was recorded is not passed over in silence | bug | L1 | P2 | T-1301 | 🔵 ready |
 | T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🔵 ready |
@@ -27,9 +27,8 @@ Closed: 1276 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 13
+- ready: 12
   - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict)
-  - T-1312 sdlc: a gate that builds is not skipped when a later gate still has to run (1312-receipt-skips-a-needed-build)
   - T-1313 sdlc: a command that cannot run does not count as a test that failed first (1313-missing-command-is-not-red)
   - T-1314 sdlc: a verifier report rewritten after it was recorded is not passed over in silence (1314-rewritten-verifier-report-is-checked)
   - T-1315 sdlc: the packaging selftest and the agent list check run in the gates that need them (1315-packaging-checks-run-everywhere)
@@ -41,7 +40,8 @@ Closed: 1276 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 3
+- claimed: 4
+  - T-1312 sdlc: a gate that builds is not skipped when a later gate still has to run (1312-receipt-skips-a-needed-build), claimed by nonoun-author 2026-12-24
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked), claimed by nonoun-author 2026-12-24, branch lane/T-1321-t1321
   - T-1325 design: ui-anatomy, the skill and its guide to the structure of a component (1325-ui-anatomy-guide), claimed by nonoun-author 2026-12-24, branch lane/T-1325-t1325
