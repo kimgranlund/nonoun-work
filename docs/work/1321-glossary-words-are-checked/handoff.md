@@ -36,5 +36,5 @@ Many aliases in the column are ordinary words (`phase`, `mode`, `worker`, `rank`
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - Out of scope: moving the glossary to `vocabulary.json`, other plugins' `terms.json` files, and renaming a command.
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `docs/references/glossary.md`, `docs/specs/doc-standards/knowledge-ops.md`, `docs/specs/sdlc/**`, `plugins/sdlc/scripts/docs_check.py`, `plugins/sdlc/scripts/plan_check.py`
+- Files: `docs/references/glossary.md`, `docs/specs/doc-standards/knowledge-ops.md`, `docs/specs/doc-standards/README.md` (the row and the rule line for S-8), `docs/specs/sdlc/**`, `plugins/sdlc/scripts/docs_check.py`, `plugins/sdlc/scripts/plan_check.py`
 - Shared: `changelog.d/**`, `docs/references/**`
