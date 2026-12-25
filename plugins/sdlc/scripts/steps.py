@@ -500,7 +500,8 @@ Usage: steps.py {split <planner.md | task dir> [--only N ...] [--guard-timeout S
             then every target and new-text check swap makes. A retag runs as the (guard) line it becomes
             and records "- retag applied: ..." instead of "- amend applied: ...". The build is partial, so only a (guard)
             line's new spans run (exit 0, work tree unchanged) and a (red) line's new spans must each
-            exit nonzero now (a timeout refuses); a plain criterion is not run. When one line's text
+            exit nonzero now (a timeout refuses, and so does an exit 126 or 127: the command could not run,
+            T-1313); a plain criterion is not run. When one line's text
             after its marker equals the new text and every line holding the old span is that line, it prints
             "amend: already applied", exits 0, and writes nothing (checked before the replan cap). On
             success it replaces only the target line, appends "- amend applied: step <n>: old `<old>`
@@ -1396,6 +1397,13 @@ def red_restore(top, before, after, snap):
 CANNOT_RUN = (126, 127)  # the shell's exits for a command it found but could not execute, and one it did not find
 
 
+def could_not_run(span, rc, tail):
+    """Why a (red) span that exited rc tested nothing, with its last line of output, or None when its command ran (T-1313)."""
+    if rc in CANNOT_RUN:
+        return f'`{span}` could not run (exit {rc}), so it tested nothing: {tail[-1] if tail else "no output"}'
+    return None
+
+
 def red_first(items, top, cwd, base, results=None, tmp=None):
     """Run each (n, span, timeout) of items once, in order, in the current tree and return one message per
     refusal: a span that exits 0 is green now and cannot detect the change; one that exits 126 or 127
@@ -1416,8 +1424,8 @@ def red_first(items, top, cwd, base, results=None, tmp=None):
             out.append(f'{where}`{span}` is green now; it cannot detect the change')
         elif rc is None:
             out.append(f'{where}`{span}` timed out after {timeout:g}s; a (red) span must exit nonzero quickly')
-        elif rc in CANNOT_RUN:
-            out.append(f'{where}`{span}` could not run (exit {rc}), so it tested nothing: {tail[-1] if tail else "no output"}')
+        elif why := could_not_run(span, rc, tail):
+            out.append(where + why)
     after = tree_state(top) if before is not None else None
     changed = tree_changes(before, after) if after is not None else []
     if changed:
@@ -4959,7 +4967,7 @@ def amend(step_dir, timeout=300):
         detail, bad = [], []
         with span_tmp(top) as tmp:
             for s in spans:
-                rc, tail = run_guard(s, cwd, timeout, base, tmp)
+                rc, tail = run_guard(s, cwd, timeout, base, tmp, merged=red_line)
                 if guard and rc != 0:
                     why = f'timed out after {timeout:g}s' if rc is None else f'exit {rc}'
                     detail.append(f'steps amend: {d}: new (guard) span is red now ({why}): {s}')
@@ -4969,6 +4977,9 @@ def amend(step_dir, timeout=300):
                     why = f'timed out after {timeout:g}s' if rc is None else 'exit 0'
                     detail.append(f'steps amend: {d}: new (red) span is not red before the build ({why}): {s}')
                     bad.append(f'(red) green now: {s}')
+                elif why := could_not_run(s, rc, tail):  # T-1313: a (red) line, since a red guard is caught above
+                    detail.append(f'steps amend: {d}: new (red) span {why}')
+                    bad.append(f'(red) could not run: {s}')
         after = tree_state(top) if before is not None else None
         changed = tree_changes(before, after) if after is not None else []
         if changed:
@@ -7060,6 +7071,21 @@ def selftest():
         rc, _, _ = run_main(['amend', str(d)])
         check('(amend) a (red) line runs its new spans red-first, a (guard) line green, a plain line not at all',
               red_green and guard_red and rc == 0 and first_ok)
+        def red_amend(span):
+            t, d = a_task([('builder-L2.md', amend_b(new=f'(red) `{span}` (new check)'))])
+            (d / 'handoff.md').write_text(R_A, encoding='utf-8')
+            return t, d
+        for code, span, own in ((127, 'sh -c "echo out; echo own-line >&2; exit 127"', 'own-line'),
+                                (126, 'sh -c "echo own-line >&2; echo out; exit 126"', 'out')):
+            t, d = red_amend(span)
+            check(f'(amend) T-1313: a new (red) line that exits {code} is refused as red_first does, with the last line written',
+                  amend_refused(t, d, f'new (red) span `{span}` could not run (exit {code}), so it tested nothing: {own}\n'))
+        t, d = red_amend('./no-such-command.sh --x')
+        check('(amend) T-1313: a new (red) line with a missing command is refused', amend_refused(t, d, '(red) could not run: ./no-such'))
+        t, d = red_amend('sh -c "exit 3"')
+        rc, _, _ = run_main(['amend', str(d)])
+        check('(amend) T-1313: a new (red) line whose program ran and failed is accepted',
+              rc == 0 and '(red) `sh -c "exit 3"`' in (d / 'handoff.md').read_text(encoding='utf-8'))
         check('(amend) refuses: the step is already built',
               amend_refused(*a_task([('builder-L2.md', DONE), ('builder-L2-2.md', amend_b())]), 'already built')
               and amend_refused(*a_task([('builder-L2.md', DONE), ('verifier-L1.md', FAIL),
