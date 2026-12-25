@@ -1,5 +1,5 @@
 """The lanes.py cases of finish: the verdict, scope and marker stops, the land gate, loosened checks and main's own checks."""
-import datetime, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, time
+import datetime, hashlib, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, time
 import tickets, order, loosened
 from lanes import HERE, LOCAL_ID, Path, READY_REFS, RECORD
 from lanes_tests.fixtures import (
@@ -1112,6 +1112,43 @@ def case_finish_pass(script, base):
     return fails
 
 
+def recorded_sha(report, text):
+    """The attempt record dispatch.py record leaves beside report when it accepted text."""
+    report.with_suffix('.attempt.json').write_text(json.dumps(dict(status='completed', result_sha256=hashlib.sha256(text.encode()).hexdigest())))
+
+
+def case_finish_rewritten(script, base):
+    """T-1314: a report recorded as fail and rewritten to pass stops finish; the pass lands once it is the recorded one."""
+    t, leaf, tree, b = finish_fixture(script, base, 'finish-rewritten', verdict=None)
+    report = order.records_dir(tree / '.sdlc' / '0001-fin', create=True) / 'verifier-L2.md'
+    report.write_text(FIN_VERDICT.format('pass'))
+    recorded_sha(report, FIN_VERDICT.format('fail'))
+    main0, tip0 = t.g('rev-parse', 'main'), t.g('rev-parse', f'refs/heads/{b}')
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc != 1 or 'verdict: stopped: 0001-fin/verifier-L2.md differs from the report dispatch.py record stored' not in o or 'commit:' in o \
+            or (t.g('rev-parse', 'main'), t.g('rev-parse', f'refs/heads/{b}')) != (main0, tip0):
+        return [f'finish rewritten: want exit 1 at verdict with nothing committed or merged, got {rc}: {o}']
+    recorded_sha(report, FIN_VERDICT.format('pass'))
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc or finish_state(t, b, leaf) != ('done', False, False, False):
+        return [f'finish rewritten recorded: want the recorded pass landed, got {rc}: {o}']
+    return []
+
+
+def case_finish_rewritten_step(script, base):
+    """T-1314: of a chain ticket every passing report counts, not the last step's alone."""
+    t, leaf, tree, b = finish_fixture(script, base, 'finish-rewritten-step', verdict=None, size='L4')
+    rdir = order.records_dir(tree / '.sdlc' / '0001-fin', create=True)
+    for step, was in (('step-1', 'fail'), ('step-2', 'pass')):
+        (rdir / step).mkdir()
+        (rdir / step / 'verifier-L2.md').write_text(FIN_VERDICT.format('pass'))
+        recorded_sha(rdir / step / 'verifier-L2.md', FIN_VERDICT.format(was))
+    rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+    if rc != 1 or 'verdict: stopped: step-1/verifier-L2.md differs' not in o or 'step-2/' in o or 'commit:' in o:
+        return [f'finish rewritten step: want exit 1 naming step-1 alone, got {rc}: {o}']
+    return []
+
+
 def case_finish_resume(script, base):
     t, leaf, tree, b = finish_fixture(script, base, 'finish-resume')
     t.commit('rest', {'fin2.txt': 'more\n'}, cwd=tree)
@@ -1698,6 +1735,13 @@ LATE_MUTANTS = (  # T-1305
      'without the early load of ticket_issues.py the close step of finish takes it from the version it just landed'),
 )
 
+REWRITTEN_MUTANTS = (  # T-1314
+    ('REPORT-CHANGED', "if dispatch.report_changed(read_json(Path(p).with_suffix('.attempt.json')) or {}, Path(p))]" + '  # REPORT-CHANGED',
+     'if False]  # REPORT-CHANGED', case_finish_rewritten, 'finish rewritten: want exit 1', 'without the check finish lands a report nobody recorded (T-1314)'),
+    ('REPORT-EVERY', "changed = [f'{Path(p).parent.name}/{Path(p).name}' for p in passes" + '\n', "changed = [f'{Path(p).parent.name}/{Path(p).name}' for p in passes[-1:]\n",
+     case_finish_rewritten_step, 'finish rewritten step', 'checking the last pass alone lands an earlier step whose report was rewritten (T-1314)'),
+)
+
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
@@ -1765,6 +1809,12 @@ def register_selftest(script, base, cases, need, each_mutant):
              'lane_after_land: runs in main after the fast-forward; a failing command exits 1 with main landed (T-0872)')
         need('finish live into', case_finish_live_into(script, base),
              'finish --no-ticket lands a live lane --into another branch there, main unmoved (T-0872)')
+
+    @cases(34)
+    def rewritten_report():
+        need('finish rewritten', case_finish_rewritten(script, base) + case_finish_rewritten_step(script, base),
+             'finish stops, nothing committed or merged, on a passing report that is not the recorded one, of any step; the recorded one lands (T-1314)')
+        each_mutant(REWRITTEN_MUTANTS)
 
     @cases(12)
     def issue_store_claim_finish():
