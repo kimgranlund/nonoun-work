@@ -2282,3 +2282,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lane_opening.py:185: an undone open also prints the notes of a release that failed (no exit code guard); no case runs a failed release, and criterion 1 names only exit 0.
 - decide: plugins/sdlc/scripts/tickets.py:2229: a release prints `; issue #1` at the end of an appended warning line (`warning: 0004-four: ... (another ticket; run tickets.py check); issue #1`), seen in the `source-shared` output. Not from this change; `ticket_notes` now shows that line as it is.
 - note: `check.sh --changed` did not run (the brief rules it out); the builder's one pool run was red on `packaging` before the size fix, and `check-packaging.py` is green at 501c26ddb.
+
+## T-1315: sdlc: the packaging selftest and the agent list check run in the gates that need them (2026-12-25)
+
+- decide: plugins/sdlc/scripts/check.sh:172 the packaging rule is in the `--changed` block only, so `check.sh --rerun` still does not pick `packaging` for a changed agent or skill file (also in the builder's notes)
