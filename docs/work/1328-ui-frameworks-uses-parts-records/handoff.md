@@ -30,3 +30,4 @@ Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answ
 - Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`
 - A new check script is listed in `scripts/check-design.sh`; one that needs a browser also runs in `scripts/check-design-browser.sh`, with its stub in `scripts/test-design-browser.sh`.
 - Work through the 60 components with one script that moves the fields, so that a mistake is fixed in one place. Prove a rule per kind of rule, not once per component.
+- T-1327 has landed: `ui-anatomy/references/parts-record.md` holds the table from each manifest field to the record, and `scripts/compare-record.mjs` and `scripts/draft-record.mjs` exist. A state in a record that holds in no look of the page is a failure, so each state a kit record names needs a step in a states file, or the record leaves it out and says why.
