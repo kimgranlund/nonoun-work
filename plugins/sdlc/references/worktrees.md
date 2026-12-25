@@ -140,6 +140,7 @@ finish tree: 1a2b3c4 changed src/parser.py (it was in conflict)
 
 - A commit that resolves a conflict changes only the files that were in conflict, also when the lane claimed the other one. `finish` prints the command that puts the rest back.
 - The roadmap, `lane_generated:` files and the ticket's own records need no claim. The commits `finish` makes there itself are not checked.
+- Needing no claim does not let the roadmap or a `lane_generated:` file into a commit that resolves a conflict in another file (T-1340). Change it in the lane, or there in a commit of its own.
 
 - No claim is needed for the ticket's own `handoff.md`, `skips.md` and run records, for files that a `lane_generated: <glob>` line lists, or for files that came with main.
 - A lane opened for a ticket with no `Files:` path claimed the whole repository, so it is not stopped. An integration lane is not either. A live or standalone lane is: `finish --no-ticket` follows the same rules.

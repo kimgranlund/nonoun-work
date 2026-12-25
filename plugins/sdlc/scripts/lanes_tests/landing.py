@@ -956,23 +956,23 @@ def case_land_red(script, base, moved=(False, True), edit=True):
     return fails
 
 
-def hand_fixture(script, base, label, *config, gate='true', more=()):
+def hand_fixture(script, base, label, *config, gate='true', more=(), lane=()):
     """A lane of finish_fixture that claims fin.txt, fin2.txt, c.txt and d.txt, with c.txt changed in the lane and in main, so that the two conflict.
-    Returns t, leaf, its branch, fin(), which runs finish, and at, the finish tree."""
+    lane: more files the lane changes. Returns t, leaf, its branch, fin(), which runs finish, and at, the finish tree."""
     beside(script)
     t, leaf, tree, b = finish_fixture(script, base, f'hand-{label}', verdict=None, gate=gate, config=config, body='\n- Files: `fin.txt`, `fin2.txt`, `c.txt`, `d.txt`\n',
                                       more={'c.txt': 'a\n', 'd.txt': 'a\n', 'other.txt': 'a\n', 'gen.txt': 'a\n', **dict(more)})
-    t.write({'c.txt': 'lane\n'}, cwd=tree)
+    t.write({'c.txt': 'lane\n', **dict(lane)}, cwd=tree)
     t.g('add', '-A', cwd=tree)
     t.commit('rest', cwd=tree)
     judge(t, script, tree, b)('verifier-L2')
     return t, leaf, b, (lambda: t.lanes('finish', leaf, env=FIN_ENV)), t.tree(leaf).parent / 'finish' / leaf / 'integration'
 
 
-def hand_merge(t, at, ref, files, commit=True):
-    """Merge ref in the finish tree at, which must conflict in c.txt, and resolve it by hand with files."""
-    if t.ok('merge', '-q', '--no-edit', ref, cwd=at) or t.g('diff', '--name-only', '--diff-filter=U', cwd=at) != 'c.txt':
-        raise LaneError('hand: the fixture must conflict in c.txt alone')
+def hand_merge(t, at, ref, files, commit=True, conflicts='c.txt'):
+    """Merge ref in the finish tree at, which must conflict in conflicts, one name a line, and resolve it by hand with files."""
+    if t.ok('merge', '-q', '--no-edit', ref, cwd=at) or t.g('diff', '--name-only', '--diff-filter=U', cwd=at) != conflicts:
+        raise LaneError(f'hand: the fixture must conflict in {conflicts!r} alone')
     t.write(files, cwd=at)
     if commit:
         t.g('add', '-A', cwd=at)
@@ -1034,26 +1034,35 @@ def case_hand_open(script, base, only=None):
 
 
 def case_hand_commits(script, base, only=None):
-    """T-1311: what a commit made by hand in the finish tree changes beyond its merge. extra: a resolved conflict that also changes a claimed file stops, a
-    generated one does not. claim: a later commit needs the lane's claim. lost: also when the folder of the tree is gone. off: the setting off
+    """T-1311: what a commit made by hand in the finish tree changes beyond its merge. extra: a resolved conflict that also changes a claimed file, a
+    lane_generated: file or the roadmap stops (T-1340). generated: these two may change when they were in conflict. claim: a later commit needs the lane's
+    claim, but not for these two. lost: also when the folder of the tree is gone. off: the setting off
     checks and prints nothing. unsure: a commit git cannot compare, or a config nobody can read, stops. main never moves on a stop."""
     fails = []
-    for label in ('extra', 'claim', 'lost', 'off', 'unsure'):
+    for label in ('extra', 'generated', 'claim', 'lost', 'off', 'unsure'):
         if only not in (None, label):
             continue
-        t, leaf, b, fin, at = hand_fixture(script, base, label, 'write_areas: ' + ('off' if label == 'off' else 'on'), 'lane_generated: gen.txt')
-        t.commit('main moved', {'c.txt': 'main\n'})
+        also = {'gen.txt': 'x\n', '.sdlc/roadmap.md': 'x\n'} if label == 'generated' else {}
+        t, leaf, b, fin, at = hand_fixture(script, base, label, 'write_areas: ' + ('off' if label == 'off' else 'on'), 'lane_generated: gen.txt', lane=also)
+        if also:
+            t.lanes('claim', leaf, '.sdlc/roadmap.md')  # the lane itself changed it
+        t.commit('main moved', {'c.txt': 'main\n', **{p: 'main\n' for p in also}})
         main = t.g('rev-parse', 'main')
         rc, o = fin()
-        hand_merge(t, at, b, {'c.txt': 'both\n', 'gen.txt': 'again\n', **({'d.txt': 'hand\n', 'new.txt': 'x\n'} if label == 'extra' else {})})
+        hand_merge(t, at, b, {'c.txt': 'both\n', **{p: 'both\n' for p in also},
+                              **({'d.txt': 'hand\n', 'new.txt': 'x\n', 'gen.txt': 'again\n', '.sdlc/roadmap.md': 'again\n'} if label == 'extra' else {})},
+                   conflicts='.sdlc/roadmap.md\nc.txt\ngen.txt' if also else 'c.txt')
         if label == 'extra':
             rc, o = fin()
-            said = re.search(r'resolves a conflict in c\.txt and also changes d\.txt, new\.txt; .*? with `(.*?)`', o)
-            if rc != 1 or not said or t.g('rev-parse', 'main') != main or sorted(by_hand(o)) != [('c.txt', True), ('d.txt', False), ('gen.txt', False), ('new.txt', False)]:
-                return fails + [f'hand extra: want a stop that names d.txt and new.txt with main unmoved, got {rc}: {o}']
+            said = re.search(r'resolves a conflict in c\.txt and also changes \.sdlc/roadmap\.md, d\.txt, gen\.txt, new\.txt; .*? with `(.*?)`', o)
+            if rc != 1 or not said or t.g('rev-parse', 'main') != main or by_hand(o) != [
+                    ('.sdlc/roadmap.md', False), ('c.txt', True), ('d.txt', False), ('gen.txt', False), ('new.txt', False)]:
+                return fails + [f'hand extra: want a stop that names the roadmap, d.txt, gen.txt and new.txt with main unmoved, got {rc}: {o}']
             t.sh(['bash', '-c', said.group(1)], t.dir)
             t.g('commit', '-q', '--amend', '--no-edit', cwd=at)
-            want = [('c.txt', True), ('gen.txt', False)]
+            want = [('c.txt', True)]
+        elif label == 'generated':
+            want = [('.sdlc/roadmap.md', True), ('c.txt', True), ('gen.txt', True)]
         elif label == 'unsure':
             t.commit('bad config', {'.sdlc/config': 'write_areas: on\nwork_root: /x\n'}, cwd=at)
             rc, o = fin()
@@ -1089,8 +1098,8 @@ def case_hand_commits(script, base, only=None):
                     fails.append('hand noted one: want the commit of the step noted')
             continue
         else:
-            t.commit('by hand', {'other.txt': 'hand\n', 'd.txt': 'hand\n'}, cwd=at)
-            want = [('c.txt', True), ('gen.txt', False), ('d.txt', False), ('other.txt', False)]
+            t.commit('by hand', {'other.txt': 'hand\n', 'd.txt': 'hand\n', 'gen.txt': 'hand\n', '.sdlc/roadmap.md': 'hand\n'}, cwd=at)
+            want = [('c.txt', True), ('.sdlc/roadmap.md', False), ('d.txt', False), ('gen.txt', False), ('other.txt', False)]
             if label == 'lost':
                 shutil.rmtree(str(at))
             if label != 'off':
@@ -1194,16 +1203,17 @@ HAND_MUTANTS = (  # T-1311
      'without it a resolved conflict reads as any other change'),
     ('HAND-PATHS', 'paths = lane_paths(ctx, d, landing=True) if paths is None else paths', 'paths = lane_paths(ctx, d, landing=True)', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want',
      'without it the files of the lane are checked in place of those changed by hand'),
-    ('HAND-REGENERATED', 'rest = {p for p in paths if not regenerated(ctx, wt, p)}' + '  # HAND-REGENERATED', 'rest = set(paths)  # HAND-REGENERATED', lambda s, b: case_hand_commits(s, b, 'claim'),
-     'hand claim: want', 'without it a resolved conflict may not regenerate a file'),
-    ('HAND-ROADMAP', 'return path == roadmap or any(', 'return any(', lambda s, b: case_hand_own(s, b, 'unnoted'), 'hand own unnoted: want', 'without it the roadmap of an unnoted land needs a claim'),
-    ('HAND-GENERATED', "or any(claim_holds(g, path) for g in map(claim_path, ctx.cfg['lane_generated']) if g)" + '  # HAND-GENERATED', '  # HAND-GENERATED', lambda s, b: case_hand_commits(s, b, 'claim'),
-     'hand claim: want', 'without it a lane_generated: file may not change with a resolved conflict'),
+    ('HAND-ROADMAP', "rest = paths - {tickets.layout_paths(Path(wt) / '.sdlc').roadmap.relative_to(wt).as_posix()}" + '  # HAND-ROADMAP', 'rest = paths  # HAND-ROADMAP',
+     lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want', 'without it the roadmap needs a claim in a commit that resolves no conflict'),
+    ('HAND-GENERATED', 'extra = sorted(paths - conflicts) if conflicts else []', "extra = sorted(p for p in paths - conflicts if p != 'gen.txt') if conflicts else []",
+     lambda s, b: case_hand_commits(s, b, 'extra'), 'hand extra: want', 'with a way out for a lane_generated: file a resolved conflict changes one that was in none (T-1340)'),
+    ('HAND-GENERATED-ROADMAP', 'extra = sorted(paths - conflicts) if conflicts else []', "extra = sorted(p for p in paths - conflicts if p != '.sdlc/roadmap.md') if conflicts else []",
+     lambda s, b: case_hand_commits(s, b, 'extra'), 'hand extra: want', 'with a way out for the roadmap a resolved conflict changes it when it was in none (T-1340)'),
     ('HAND-CONFLICT', 'if extra:' + '  # HAND-CONFLICT', 'if False:  # HAND-CONFLICT', lambda s, b: case_hand_commits(s, b, 'extra'), 'hand extra: want', 'without it a resolved conflict changes a file that was in none'),
-    ('HAND-NO-CONFLICT', 'extra = sorted(rest - conflicts) if conflicts else []', 'extra = sorted(rest - conflicts)', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want',
+    ('HAND-NO-CONFLICT', 'extra = sorted(paths - conflicts) if conflicts else []', 'extra = sorted(paths - conflicts)', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want',
      'without it a claimed file may not change in a commit of its own'),
-    ('HAND-WAS-IN', 'extra = sorted(rest - conflicts) if conflicts else []', 'extra = sorted(rest) if conflicts else []', lambda s, b: case_hand_open(s, b, 'open'), 'hand open committed',
-     'without it no conflict can be resolved by hand'),
+    ('HAND-WAS-IN', 'extra = sorted(paths - conflicts) if conflicts else []', 'extra = sorted(paths) if conflicts else []', lambda s, b: case_hand_commits(s, b, 'generated'), 'hand generated again',
+     'without it no conflict can be resolved by hand, in a generated file or any other'),
     ('HAND-MERGE', 'if len(parents) == 2:' + '  # HAND-MERGE', 'if False:  # HAND-MERGE', lambda s, b: case_hand_open(s, b, 'open'), 'hand open printed', 'without it the whole lane reads as changed by hand'),
     ('HAND-CLOSED', "for folder in (slug, f'.{slug}'):" + '  # HAND-CLOSED', 'for folder in (slug,):  # HAND-CLOSED', lambda s, b: case_hand_own(s, b, 'unnoted'), 'hand own unnoted: want', 'without it the handoff the close renamed needs a claim'),
     ('HAND-OPENED', "for folder in (slug, f'.{slug}'):" + '  # HAND-CLOSED', "for folder in (f'.{slug}',):  # HAND-CLOSED", lambda s, b: case_hand_own(s, b, 'unnoted'), 'hand own unnoted: want', 'without it the old name of that handoff needs a claim'),
@@ -2018,7 +2028,8 @@ def talk(base, agent_id, *said):
 
 def case_judged(script, base):
     """T-1331: with write_areas: on the pass of a hash_bound: lane with no ticket counts only for the commit the verifier was last sent before its final
-    message. A sha in what it read or wrote, or sent after that, is none. With the setting off it counts as before."""
+    message. A sha in what it read or wrote, sent after that, or quoted in the middle of a line (T-1340) is none. With the setting off it counts
+    as before."""
     beside(script)
     fails, env, who = [], dict(FIN_ENV, SDLC_CLAUDE_PROJECTS=str(base / 'projects')), Path(script).parent.name
     for on in (False, True):
@@ -2033,7 +2044,8 @@ def case_judged(script, base):
         first = (('user', said.format(old)), ('user', [dict(type='tool_result', tool_use_id='a', content=[dict(type='text', text=f'Review sha: {new}')])]),
                  ('assistant', [dict(type='text', text=f'Review sha: {new}')]), passed)
         moved = f'judged {old[:12]}, and {leaf} changed since: late.txt; commit the lane\'s work and verify again, with the line `Review sha: '
-        for label, talked, want in (('none', (('user', f'Review sha: HEAD, not {new}'), passed), 'names no commit it judged; commit the lane'), ('moved', first, moved),
+        for label, talked, want in (('none', (('user', f'Review sha: HEAD, not {new}'), passed), 'names no commit it judged; commit the lane'),
+                                    ('quoted', (('user', f'Check it. The line `Review sha: {new}` was for another lane.'), passed), 'names no commit it judged; commit the lane'), ('moved', first, moved),
                                     ('after', (*first, ('user', said.format(new)), ('assistant', [dict(type='tool_use', id='b', name='Bash', input={})])), moved),
                                     ('again', (*first, ('user', [dict(type='text', text=said.format(new))]), passed), None)):
             if not on and label != 'none':
@@ -2253,6 +2265,7 @@ GAP_MUTANTS_1 = (  # T-1331
      'without it a commit the verifier wrote itself counts as judged'),
     ('JUDGED-FINAL', 'elif text.strip():' + '  # JUDGED-FINAL', 'if True:  # JUDGED-FINAL', case_judged, 'judged after: want a stop', 'without it a commit sent after the pass counts as judged'),
     ('JUDGED-EMPTY', 'elif text.strip():' + '  # JUDGED-FINAL', 'elif True:  # JUDGED-FINAL', case_judged, 'judged after: want a stop', 'without it a tool call after the pass counts as a pass'),
+    ('JUDGED-LINE', "re.findall(r'(?m)^Review sha: ", "re.findall(r'(?m)Review sha: ", case_judged, 'judged quoted: want a stop', 'without it a sha quoted in the middle of a line counts as judged (T-1340)'),
     ('JUDGED-LAST', 'or [asked])[-1]', 'or [asked])[-1] if not asked else asked', case_judged, 'judged again, setting True', 'without it a verifier asked again never passes'),
     ('GATE-EMPTY', 'if fanout.gate_vacuous(rc, text, gate):' + '  # GATE-EMPTY', 'if False:  # GATE-EMPTY', without(case_gate_says, 'empty'), 'gate says empty', 'without it a gate that tested nothing is a pass'),
     ('GATE-WAITED', 'if waited:' + '  # GATE-WAITED', 'if False:  # GATE-WAITED', without(case_gate_says, 'waited'), 'gate says waited', 'without it a gate that never ran is called red'),
@@ -2434,12 +2447,12 @@ def register_selftest(script, base, cases, need, each_mutant):
     def land_mutants():
         each_mutant(LAND_MUTANTS)
 
-    @cases(225)
+    @cases(193)
     def by_hand_checks():
         need('hand open', case_hand_open(script, base),
              'a merge left open in the finish tree: finish names the files in conflict, or the command that commits it, and then lands it, the setting on or off (T-1311)')
         need('hand commits', case_hand_commits(script, base),
-             'a file a commit in the finish tree changes is printed and needs a claim; a resolved conflict changes only the files in conflict; main never moves on a stop (T-1311)')
+             'a file a commit in the finish tree changes is printed and needs a claim; a resolved conflict changes only the files in conflict, generated or not; main never moves on a stop (T-1311, T-1340)')
         need('hand own', case_hand_own(script, base), 'the commits finish makes there itself are not checked, on a rerun either (T-1311)')
 
     @cases(360)
@@ -2484,10 +2497,10 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('rule killed', case_rule_killed(script, base), 'finish killed after each rule goes on from there in both forms and lands the lane once (T-1306)')
         each_mutant(LIST_MUTANTS)
 
-    @cases(118)
+    @cases(97)
     def gaps():
         need('judged', case_judged(script, base),
-             'the pass of a hash_bound: lane with no ticket counts for the commit its verifier was sent, with write_areas: on; a later change, or no commit, stops it (T-1331)')
+             'the pass of a hash_bound: lane with no ticket counts for the commit its verifier was sent, with write_areas: on; a later change, no commit, or one quoted in a line, stops it (T-1331, T-1340)')
         need('gate says', case_gate_says(script, base),
              'finish --no-ticket: a gate that ran no tests is no pass, one that waited is not called red, a red one names its log and the way on (T-1331)')
         need('union', case_union(script, base),
@@ -2495,7 +2508,7 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('backup into', case_backup_into(script, base), '--backup on a finished lane pushes main only when the lane last landed into main (T-1331)')
         need('after due', case_after_due(script, base), 'a finish after one cut short between the landing and lane_after_land: names the commands and exits 1 (T-1331)')
 
-    @cases(154)
+    @cases(138)
     def gap_mutants_1():
         each_mutant(GAP_MUTANTS_1)
 
