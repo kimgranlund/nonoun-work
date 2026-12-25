@@ -23,15 +23,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
-| T-1331 | [1331-landing-rule-gaps](1331-landing-rule-gaps/handoff.md) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L1 | P2 | none | ⏳ proposed |
+| T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 
 Closed: 1273 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 1
-  - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- ready: 17
+- proposed: 0
+- ready: 18
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
   - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict)
@@ -49,6 +48,7 @@ Closed: 1273 done, 31 dropped (git log or .NNNN-* folders)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
+  - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
 - claimed: 1
   - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path), claimed by nonoun-author 2026-12-24
 - paused: 0
