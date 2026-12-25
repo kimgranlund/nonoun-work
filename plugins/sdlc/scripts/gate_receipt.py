@@ -56,7 +56,7 @@ VACUOUS_GATE = re.compile(  # fanout.py uses it too
     r'(?:[ \t=]|\x1b\[[0-9;]*m)*'
     r'(?:(?:Ran 0 tests|no tests ran)(?:\x1b\[[0-9;]*m)* in (?:\x1b\[[0-9;]*m)*\d'
     r'|(?:collecting \.\.\. (?:\x1b\[[0-9;]*m)*)?collected 0 items\b)', re.M)
-INSTALL_WORDS = re.compile(r'\b(npm (ci|install|i)|pnpm (i|install)|yarn( install)?|bun install)\b')  # fanout.py uses it too
+INSTALL_WORDS = re.compile(r'\b(npm (ci|install|i)|pnpm (i|install)|yarn( install)?|bun install)\b')  # for fanout.py's light-set install (T-0742)
 PLAIN = re.compile(r'[A-Za-z0-9_@%+:,./-]+( +[A-Za-z0-9_@%+:,./=-]+)*')
 
 
@@ -278,13 +278,13 @@ def covers(cmd, cwd='.', tree=None, config_dirs=()):
 
 def reuse(wt, gates, config_dirs=()):
     """The receipt that stands in for gates[0] in the worktree wt, or None. gates is that gate and every one still to
-    run after it: a gate that installs is skipped only when no later gate needs what it installs."""
+    run after it: a gate is skipped only when every later gate is covered too, because a later gate that runs may need
+    what this one installs or builds, and an ignored file is not in the tree a receipt names."""
     def one(gate):
         return covers(['bash', '-c', gate], wt, config_dirs=config_dirs)[0]
-    got = one(gates[0])
-    if got and INSTALL_WORDS.search(gates[0]) and not all(one(g) for g in gates[1:]):  # INSTALL
+    if not all(one(g) for g in gates[1:]):  # LATER-GATE
         return None
-    return got
+    return one(gates[0])
 
 
 def gained(wt, path, ticket, old, new):
@@ -866,19 +866,24 @@ def case_always_runs(b):
 
 
 def case_reuse(b):
-    """reuse(), the merge step's question: an install gate is skipped only when no later gate still has to run."""
-    install, later = 'echo npm ci', 'echo later'
+    """reuse(), the merge step's question: a gate is skipped only when every later gate is covered too (T-1312)."""
+    build, test, lint, pack = 'echo build', 'echo test', 'echo lint', 'echo pack'  # pack is never run
     ask = ('import sys; sys.path.insert(0, sys.argv[1]); import gate_receipt as g; '
-           'print([bool(g.reuse(".", sys.argv[2:])), bool(g.reuse(".", sys.argv[3:]))])')
+           'gates = sys.argv[2:]; print("".join("s" if g.reuse(".", gates[i:]) else "r" for i in range(len(gates))))')
 
-    def got():
-        return subprocess.run([sys.executable, '-c', ask, str(b.scripts), install, later], cwd=str(b.top), env=b.env,
-                              capture_output=True, text=True).stdout.strip()
-    b.run('bash', '-c', install)
-    one = got()
-    b.run('bash', '-c', later)
-    two = got()
-    return [] if (one, two) == ('[False, False]', '[True, True]') else [f'install reuse: {one} then {two}']
+    def skips(label, want, *gates):
+        """want: one letter per gate, s skipped and r run, each asked with every gate still to run after it."""
+        got = subprocess.run([sys.executable, '-c', ask, str(b.scripts), *gates], cwd=str(b.top), env=b.env,
+                             capture_output=True, text=True).stdout.strip()
+        return [] if got == want else [f'{label}: wanted {want}, got {got}']
+    b.run('bash', '-c', build)
+    bad = skips('a covered build gate before an uncovered one', 'rrr', build, test, lint)
+    b.run('bash', '-c', test)
+    bad += skips('two covered gates before an uncovered one', 'rrr', build, test, lint)
+    b.run('bash', '-c', lint)
+    bad += skips('every gate covered', 'sss', build, test, lint)
+    bad += skips('a covered gate after the uncovered one', 'rrs', build, pack, lint)
+    return bad
 
 
 NOTES = '# Notes\n\n## T-1: one (2026-01-01)\n\n- note: first\n- note: second\n'
@@ -1435,7 +1440,10 @@ RULES = (
     ('a missing log', case_log, 'gate_receipt.py', "return f\"the log is missing ({r.get('log')})\"  # NO-LOG", "return ''"),
     ('a receipt over 24 hours', case_age, 'gate_receipt.py', 'if not -60 <= age <= MAX_AGE:  # AGE', 'if False:'),
     ('reuse turned off in .sdlc/config', case_config, 'gate_receipt.py', "if m and m.group(1).strip().lower() != 'on':", 'if False:'),
-    ('an install gate a later gate needs', case_reuse, 'gate_receipt.py', 'if got and INSTALL_WORDS', 'if False and INSTALL_WORDS'),
+    ('a later gate that still has to run', case_reuse, 'gate_receipt.py', 'if not all(one(g) for g in gates[1:]):  # LATER-GATE', 'if False:'),
+    ('every later gate, not only the next', case_reuse, 'gate_receipt.py', 'if not all(one(g) for g in gates[1:]):  # LATER-GATE', 'if not all(one(g) for g in gates[1:2]):'),
+    ('one covered later gate is not enough', case_reuse, 'gate_receipt.py', 'if not all(one(g) for g in gates[1:]):  # LATER-GATE', 'if gates[1:] and not any(one(g) for g in gates[1:]):'),
+    ('covered later gates do not stop a skip', case_reuse, 'gate_receipt.py', 'if not all(one(g) for g in gates[1:]):  # LATER-GATE', 'if gates[1:]:'),
     ('run always runs the command', case_always_runs, 'gate_lock.py', '    if not cmd:\n        print(\'gate_lock.py run: no command',
      '    import gate_receipt\n    if cmd and a.receipt is not None and gate_receipt.covers(cmd)[0]:\n        return 0\n'
      '    if not cmd:\n        print(\'gate_lock.py run: no command'),
