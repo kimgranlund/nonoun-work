@@ -22,6 +22,7 @@
   "known": [],
   "checks": {
     "dev-tools/app-as-cli": [
+      "python3 scripts/halfway_save_proof.py",
       "python3 scripts/recording_proof.py",
       "python3 scripts/stale_target_proof.py"
     ],

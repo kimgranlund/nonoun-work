@@ -39,7 +39,7 @@ From the [2026-07-28 revision](https://modelcontextprotocol.io/specification/202
 - **Origin trial.** `document.modelContext.registerTool` has been in a Chrome origin trial since Chrome 149, and its docs say the API may still change ([imperative API docs](https://developer.chrome.com/docs/ai/webmcp/imperative-api), [Intent to Experiment](https://groups.google.com/a/chromium.org/g/Blink-dev/c/gmYffo5WOE8), checked 17 December 2026).
 - **Feature-check, never version-check.** The object moved from `navigator.modelContext` to `document.modelContext`, and fields arrive in different Chrome versions (`outputSchema` came later than the rest). Test for the object and for each optional field, never for a browser version (same sources, checked 17 December 2026).
 - **Detect and degrade.** Register only where the API exists, on a secure origin. Where it's missing, the page runs with no adapter and shows no error.
-- **One tool per command.** Use the command's tool name and input schema, plus an output schema and the effect hints, and run each call through the same bus as the UI. The tab keeps one surface, and the browser agent is a caller of its own ([the policy gate](policy-gate.md)). An agent's edit then gets the same undo step, events and presence mark as a click.
+- **One tool per command** (advice, [not measured](registry.md#how-many-tools-b1)). Use the command's tool name and input schema, plus an output schema and the effect hints, and run each call through the same bus as the UI. The tab keeps one surface, and the browser agent is a caller of its own ([the policy gate](policy-gate.md)). An agent's edit then gets the same undo step, events and presence mark as a click.
 - **No handle.** The page already holds its state, so a tool's input is the command's input, with no session or state handle in it.
 - **Annotations.** Map reads to `readOnlyHint`, and destructive acts to `destructiveHint`, the hint that lets the browser ask the user to confirm before it runs the tool.
 - **Unregister.** Pass an `AbortSignal` when you register, and abort it to remove the tools when the page tears the door down (a route change, a closed document).
@@ -58,7 +58,10 @@ An in-app chat is a door whose model the app runs. Its first decision is where t
 
 - **Keep a static site static.** For the proxy, a serverless or edge function holds the key and the cap, so the rest of the site stays static files.
 - **One tool path.** Whatever the key option, the chat calls the same generated tools through the same bus as every other agent door, so all agents see the same commands, undo steps and presence marks.
-- **Expert mode.** The chat can accept a line in the CLI spelling (`accept $p1`) and run it directly, with no model call, which gives it a cheap expert mode.
+- **Expert mode.** The chat can accept a line in the CLI spelling (`accept $p1`) from the person and run it directly, with no model call, which gives it a cheap expert mode.
+- **Two callers in one chat.** With expert mode, one chat holds two callers: a line that the person types runs as the person, and the calls of the model run as the agent. The chat sets which one, by where the call came from (the input box or the model's reply), never the model. No tool input has a caller field, and a line in the model's reply stays the model's, even when the reply says that the person typed it.
+  - Check: where the agent's row holds a removal as a proposal, the model's request for `item.remove id=a` comes back as a proposal and the item is still there. The same line typed by the person applies directly.
+  - Negative control: a chat that marks the model's calls as the person's removes the item at once, and the test fails.
 - **Check.** No model key can be reached from the client bundle: build it and search the output for the key and its prefix. Negative control: a visitor over the cap gets a readable refusal from the proxy (a message saying the cap and when it resets), not a bare error or a silent failure.
 
 ## Tool names

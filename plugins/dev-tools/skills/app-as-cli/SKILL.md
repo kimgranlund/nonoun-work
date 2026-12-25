@@ -37,8 +37,8 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 
 **A2. One declaration per action**
 - *Intent:* the tool list, the CLI parser and the help text can't drift apart if they are generated from one source.
-- *Steps:* Declare each op once: the pure function, a JSON Schema for its arguments, effect hints (read-only, destructive, idempotent), its inverse op for anything that adds, the capabilities it needs (see D1), aliases, a recording policy per field (C1), and a version (a hash of its schema and aliases). Generate the model's tool list, the CLI parser, completion and `describe` from it.
-- *Check:* a test fails when an op lacks a schema, an effect hint, or (for an add) an inverse. The generated tool list and the CLI command list name the same ops.
+- *Steps:* Declare each op once: the pure function, a JSON Schema for its arguments, effect hints (read-only, destructive, idempotent), the capabilities it needs (see D1), aliases, a recording policy per field (C1), and a version (a hash of its schema and aliases). Generate the model's tool list, the CLI parser, completion and `describe` from it.
+- *Check:* a test fails when an op lacks a schema or an effect hint. The proof of undo is to run the example of each op that undo covers, undo it and compare the digests ([the checker](references/checker.md)), not a declared inverse. The generated tool list and the CLI command list name the same ops.
 - *Where it bends:* effect hints from your own code can be trusted; hints from third-party tools get pessimistic defaults.
 
 **A3. A text spelling for every action**
@@ -65,7 +65,7 @@ Naming choices, host actions (`unavailable`), input spellings, id lookups, contr
 
 **B1. Layers that compile to primitives**
 - *Intent:* the model and the person can work at any level of abstraction, and whatever they ask for arrives as primitive steps a person or a test can read.
-- *Steps:* Make a small set of primitive ops (L0) the only code that changes state. Stack the rest above it: reads and measures (L1, computed, never stored), parametric treatments (L2), batch jobs over many documents (L3), intent from a model (L4). Each higher layer emits L0 steps. Expose a few dozen tools to the model, with primitive op names as arguments to one `edit` tool rather than tools of their own.
+- *Steps:* Make a small set of primitive ops (L0) the only code that changes state. Stack the rest above it: reads and measures (L1, computed, never stored), parametric treatments (L2), batch jobs over many documents (L3), intent from a model (L4). Each higher layer emits L0 steps. Expose a few dozen tools to the model, with primitive op names as arguments to one `edit` tool rather than tools of their own (advice, [not measured](references/registry.md#how-many-tools-b1)).
 - *Check:* an import or path rule fails when anything above L0 writes state. Read tools are marked read-only and a test confirms they leave the state digest unchanged.
 - *Where it bends:* commands that are too fine flood the history and the model's context; commands that are too coarse hide what changed and can't be checked. The layers answer both.
 
@@ -77,17 +77,19 @@ Naming choices, host actions (`unavailable`), input spellings, id lookups, contr
 
 **B3. The policy gate**
 - *Intent:* who may do what is decided in one place, so no door reimplements the rules and no door can skip them.
-- *Steps:* Every call carries a caller kind (person, agent, ci, …) set by the surface, never by the caller. One function, `decide(caller, act, settings) → direct | propose | refuse`, with the reason, reads a table keyed by caller and by what the act does (read, small edit, large edit, ops on an always-propose list, export, delete). A proposal is a previewable diff the person accepts whole or in part. A few acts belong to the person alone (delete, free storage, discard unsaved work, accept an export); the agent is refused with a teaching error that names the command for the person to run.
+- *Steps:* Every call carries a caller kind (person, agent, ci, …) set by the surface, never by the caller. One function, `decide(caller, act, settings) → direct | propose | refuse`, with the reason, reads a table keyed by caller and by what the act would do to the state now (read, small edit, large edit, ops on an always-propose list, export, delete). A proposal is a previewable diff the person accepts whole or in part. A few acts belong to the person alone (delete, free storage, discard unsaved work, accept an export); the agent is refused with a teaching error that names the command for the person to run.
 - *Check:* one test per table cell. Negative controls: an agent call claiming to be the person is still the agent; a proposal-only act through `commit` is refused.
 - *Where it bends:* a proposal changes the result's type (applied vs proposed), so every caller must understand both. Decide the thresholds (how many targets before propose) as settings, not code.
 
-Side doors, caller versus surface, replay marks, the actor on every step, concurrent edits and gesture-gated acts (`needs_person`): read [the policy gate](references/policy-gate.md) before writing the caller table.
+Side doors, deciding by effect, caller versus surface, replay marks, the actor on every step, concurrent edits and gesture-gated acts (`needs_person`): read [the policy gate](references/policy-gate.md) before writing the caller table.
 
 **B4. Dry runs and one diff format**
 - *Intent:* any caller can see what a line would do, and throw it away.
 - *Steps:* Define one diff format (per document: items moved by id, added, removed, retyped; fields before and after; warnings and skipped targets). Add `--plan` to every write: run the line, print the diff (text, or data with `--json`), keep nothing (no undo step, no handle numbers, no history). Say whether the real run would apply or propose, and why. Add `explain <op> --on <doc>` that runs on a scratch copy and shows before and after.
 - *Check:* `--plan` leaves the digest and every counter unchanged. The plan's diff equals the diff of the real run.
 - *Where it bends:* a proposal is state that stays open; a plan is not. Keep both, for different callers.
+
+A save of several files, state beside the document (settings, saved items, device links), and acts that cannot be undone or repeated: [acts that last](references/lasting-acts.md).
 
 ### C. Record and replay
 
@@ -154,18 +156,7 @@ Run [the checker](references/checker.md) on the app first. Score each part with 
 |---|---|---|---|
 | A1 Action as data | holds / partial / missing | `path:line`, test name | one sentence |
 
-Run the [hardening checklist](references/hardening.md), one test per item. Then answer the ten questions. Each "no" marks a place where one interface knows something the others don't.
-
-1. Can every action a user takes in the GUI be written as one line of text?
-2. Is every change a plain data value, applied through one registry, whichever interface sent it?
-3. Does one declaration per action generate the tool list, the CLI parser and the help?
-4. Does the log of a session replay to the same state on a fresh one?
-5. Does each undo step say why, in the user's words?
-6. Are things addressed by stable id, never by index, position or display name?
-7. Are reads and writes separate tools, with reads marked safe?
-8. Do approval rules live in the kernel rather than in each interface?
-9. Do higher-level actions compile down to a small set of primitives that alone change state?
-10. Do agent evals check the state afterwards, not the calls made?
+Run the [hardening checklist](references/hardening.md), one test per item. Then answer its [ten questions](references/hardening.md#the-ten-questions): each "no" marks a place where one interface knows something the others don't.
 
 ## Rules of thumb
 

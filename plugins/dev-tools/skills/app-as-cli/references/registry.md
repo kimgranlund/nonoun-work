@@ -27,6 +27,13 @@ Noun first scales better past a few dozen commands; verb first is simpler for a 
 - *Check:* every tool name fits the budget and maps back to exactly one command, and every declaration's example passes its own input schema.
 - *Negative controls:* add `a.b_c` beside `a.b.c` and the build fails naming both. A declaration whose example has a value outside its schema fails the build. A name one character past the budget fails the build.
 
+## How many tools (B1)
+
+Nobody has measured how many tools suit a model best here. "A few dozen" in B1 and "one tool per command" for [WebMCP](protocols.md#webmcp) are advice, not findings. Two browser editors chose differently: one offers 24 tools for 107 operations, the other one tool per command, 96, on purpose. When the choice matters, measure it on your own app: run the same outcome evals (C3) with both lists, on the same model and effort, and compare the passes and the size of the prompt.
+
+- *Check:* both runs use the same cases, and the report names the model, the effort and the number of runs.
+- *Negative control:* take a tool that a case needs out of the list, and that case fails. If it still passes, the cases do not measure the choice of tools.
+
 ## Lock the contract (A2, C2)
 
 Generate a lock file from the registry and check it in (for example `api/commands.lock.json`). It holds a hash of each command's kind (read, edit, action) and its input and output schemas, plus one contract version for the whole command set (`commandsVersion`). The lock is the repo-side twin of the registry hash in the script header (C2).
@@ -41,7 +48,7 @@ Generate a lock file from the registry and check it in (for example `api/command
 
 ## A generated registry file (A2)
 
-Generate a registry data file from the command table (for example `registry.json`): every command and every primitive step (B1), field for field (name, kind, schemas, effect hints, inverse, needs, aliases, example, summary). Put the table's hash and the op set's hash in its head. Other tools, packages and docs read this file without importing the kernel, and the head tells them which contract they read. It is also the published kit of D3 ([the doors](the-doors.md)).
+Generate a registry data file from the command table (for example `registry.json`): every command and every primitive step (B1), field for field (name, kind, schemas, effect hints, inverse where one is declared, needs, aliases, example, summary). Put the table's hash and the op set's hash in its head. Other tools, packages and docs read this file without importing the kernel, and the head tells them which contract they read. It is also the published kit of D3 ([the doors](the-doors.md)).
 
 - *Check (a second way):* a test rebuilds the registry from the table on its own path and compares it with the generated file field for field. A row added to the table and not built is a fault, and so is a hash in the head that does not match.
 - *Negative controls:* add a row to the table without regenerating, and the test fails. Drop one field from one entry of the generated file, and the test fails.
