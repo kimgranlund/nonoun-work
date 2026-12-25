@@ -27,4 +27,5 @@ Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answ
 
 ## Constraints
 - Files: `plugins/design/skills/ui-anatomy/**`
-- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`
+- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`
+- A new check script is listed in `scripts/check-design.sh`: run it there when it needs no browser. When it needs one, run it in `scripts/check-design-browser.sh`, which runs before each release, with its stub in `scripts/test-design-browser.sh`.
