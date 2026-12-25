@@ -2263,3 +2263,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lane_landing.py:174 a failing `rev-list` reads as no commits, so `rule_by_hand` would check nothing (by reading; its refs are verified earlier).
 - note: plugins/sdlc/scripts/lane_landing.py:687 "amend that commit" does not fit when the resolving commit is no longer the tip of the finish tree (by reading).
 - note: `check.sh --changed` has no receipt for this tree and was not rerun; the builder's green run predates their last edits. `check.py`, `changelog.py check` and `git diff --check` ran clean here.
+
+## T-1316: design: the containers table shows the preset's own page gutter (2026-12-25)
+
+- decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for presets with no gutter line the Page row still differs from `layout › grid` by rounding, unchanged from the base and kept by criterion 1's second sentence. It is not only `ladder` (12px against 11.25px at n 14), as the builder report suggests: `standard`, the default preset, prints 8px against 7.5px at n 12, and differs at 22 of 58 default and loose cases (36 of 87 with compact). Whether the Goal wants these equal too is a ticket decision.

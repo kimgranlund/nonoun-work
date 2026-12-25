@@ -3,7 +3,7 @@ id: T-1316
 issue: 689
 title: "design: the containers table shows the preset's own page gutter"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,14 @@ An agent that reads the containers table gets the gutter the grid really uses.
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/design/skills/ui-geometry/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/wireframe-review/**`, and the generated copies of `derive.mjs` that `peer-copies.mjs` writes: `plugins/design/skills/component-variants/scripts/derive.mjs`, `plugins/design/skills/ui-materials/scripts/derive.mjs`, `plugins/design/skills/ui-frameworks/scripts/peers/ui-geometry/scripts/derive.mjs`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-25 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 0e65e6621fb6
+- Changed: see commits
+- Commits: 7483388 T-1316: design: the containers table shows the preset's own page gutter; 668634e T-1316: handoff: the generated copies are in scope; c63900f T-1316: record lane T-1316-t1316
+- Check: 1 The Page row prints the gutter of `layout › grid`, by the preset's own line where it has one; a p...: pass
+- Check: 2 A test compares the Page row with the grid table for every preset at n 10, 14 and 22, and fails o...: pass
+- Check: 3 Every generated copy is rebuilt and its check passes; the report lists the copies and how: pass
+- Check: 4 No other row changes; the report shows the output before and after for every preset: pass
+- Follow-up: decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for... -> notes.md

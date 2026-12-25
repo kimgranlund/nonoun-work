@@ -6,7 +6,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🔵 ready |
-| T-1316 | [1316-page-row-shows-the-preset-gutter](https://github.com/kimgranlund/nonoun-work/issues/689) | design: the containers table shows the preset's own page gutter | bug | L2 | P3 | none | 🟡 claimed (branch lane/T-1316-t1316) |
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🟡 claimed |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🟡 claimed |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
@@ -14,7 +13,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1332 | [1332-app-as-cli-next](https://github.com/kimgranlund/nonoun-work/issues/705) | dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 
-Closed: 1285 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1286 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -24,14 +23,13 @@ Closed: 1285 done, 31 dropped (git log or .NNNN-* folders)
   - T-1315 sdlc: the packaging selftest and the agent list check run in the gates that need them (1315-packaging-checks-run-everywhere)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 4
-  - T-1316 design: the containers table shows the preset's own page gutter (1316-page-row-shows-the-preset-gutter), claimed by nonoun-author 2026-12-25, branch lane/T-1316-t1316
+- claimed: 3
   - T-1317 sdlc: opening a lane does not walk an ignored node_modules at the top (1317-ignored-walk-skips-node-modules), claimed by nonoun-author 2026-12-25
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record), claimed by nonoun-author 2026-12-25
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
-- done: 1285
+- done: 1286
 - dropped: 31
 
 ## Open follow-ups
@@ -163,3 +161,4 @@ Closed: 1285 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lane_landing.py:681 a commit that resolves a conflict may also change the roadmap or a `lane_generated:` file that was not in conflict; criterion 3 says only the files in conflict. Passed as regenerated merge output, which `worktrees.md` documents. (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
 - decide: plugins/sdlc/scripts/lane_landing.py:669 a conflict marker or a loosened check in a commit made by hand in the finish tree is not looked for (builder's "Not built", confirmed by reading). (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
 - decide: plugins/sdlc/scripts/lane_landing.py:599 with `gate_files:` set a conflicting lane stops before a finish tree exists, and a merge made there by hand skips main's own checks (builder's claim, not run). (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
+- decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for presets with no gutter line the Page row still differs from `layout › grid` by rounding, unchanged from the base and kept by criterion 1's second sentence. It is not only `ladder` (12px against 11.25px at n 14), as the builder report suggests: `standard`, the default preset, prints 8px against 7.5px at n 12, and differs at 22 of 58 default and loose cases (36 of 87 with compact). Whether the Goal wants these equal too is a ticket decision. (from T-1316: design: the containers table shows the preset's own page gutter (2026-12-25))
