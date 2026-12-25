@@ -6,12 +6,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
-| T-1336 | [1336-settings-one-reader](https://github.com/kimgranlund/nonoun-work/issues/709) | sdlc: every script reads the project settings through one function | chore | L3 | P2 | T-1340 | 🟡 claimed |
 | T-1337 | [1337-settings-in-agents-md](https://github.com/kimgranlund/nonoun-work/issues/710) | sdlc: project settings live in a block of AGENTS.md | feature | L3 | P2 | T-1336 | 🔵 ready |
 | T-1338 | [1338-state-folder-on-demand](https://github.com/kimgranlund/nonoun-work/issues/711) | sdlc: .sdlc holds no file in git and is made only when something is written | feature | L3 | P2 | T-1337 | 🔵 ready |
 | T-1339 | [1339-move-state](https://github.com/kimgranlund/nonoun-work/issues/712) | sdlc: onboard moves a project out of the .sdlc folder | feature | L2 | P2 | T-1338 | 🔵 ready |
 
-Closed: 1296 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1297 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -21,11 +20,10 @@ Closed: 1296 done, 31 dropped (git log or .NNNN-* folders)
   - T-1337 sdlc: project settings live in a block of AGENTS.md (1337-settings-in-agents-md)
   - T-1338 sdlc: .sdlc holds no file in git and is made only when something is written (1338-state-folder-on-demand)
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state)
-- claimed: 1
-  - T-1336 sdlc: every script reads the project settings through one function (1336-settings-one-reader), claimed by nonoun-author 2026-12-25
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1296
+- done: 1297
 - dropped: 31
 
 ## Open follow-ups
@@ -165,3 +163,5 @@ Closed: 1296 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `.sdlc/config:20`: `gate_files:` does not name `plugins/design/skills/ui-anatomy/scripts/check-records.mjs` (`grep -c check-records .sdlc/config`: 0), while other design proofs are listed there. (from T-1327: design: ui-anatomy describes a component in a parts record and compares pages with it (2026-12-25))
 - decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123. (from T-1328: design: the structure of the kit components moves from ui-frameworks to parts records (2026-12-25))
 - decide: plugins/sdlc/scripts/lane_landing.py:690 if `finish` is killed between `fanout.py land` and the write of `<lanes dir>/commits`, a land merge with a conflict reads as made by hand and a regenerated roadmap in it now stops the rerun (from the builder's report, not run by me). (from T-1340: sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (2026-12-25))
+- decide: .sdlc/config:19 `gate_files:` does not list `plugins/sdlc/scripts/settings_check.py`, which `check.py` now imports to judge (item 65). `plugins/sdlc/references/worktrees.md:197` says to list such a module. `roots.py` is already listed. The same passage says a script with its tests inside cannot protect those tests this way, and `.sdlc/config` is outside this ticket's `Files:`. (from T-1336: sdlc: every script reads the project settings through one function (2026-12-25))
+- decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval. (from T-1336: sdlc: every script reads the project settings through one function (2026-12-25))

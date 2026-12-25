@@ -3,7 +3,7 @@ id: T-1336
 issue: 709
 title: "sdlc: every script reads the project settings through one function"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1340]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,20 @@ Plan: `docs/planning/sdlc/state-folder.md`, accepted on 2026-12-25. Read "Decisi
 - The change touches files listed under `gate_files:`, so the landing asks a person. It writes in the areas `tooling` and `contracts`, so it runs with no other SDLC ticket.
 - Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/hooks/**`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-25 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 8b09d5e75248
+- Changed: see commits
+- Commits: a7547a5 T-1336: a test row for every reader, and the records.sh note; 1993048 T-1336: every script and hook reads the settings through roots.py; e83fb53 T-1336: record lane T-1336-t1336
+- Check: 1 A list of all places that read the settings, made by a search, is in the report, each with its ne...: pass
+- Check: 2 A check in the selftests fails when a script or hook outside `roots.py` builds the path, red for ...: pass
+- Check: 3 With the one function pointed at another file, every command that depends on a setting follows it...: pass
+- Check: 4 A missing, empty or unreadable settings file gives the same result as at the base: pass
+- Check: 5 `bash plugins/sdlc/scripts/check.sh --changed <base>` is green: pass
+- Deviation: loosened check approved: Kim, AskUserQuestion 2026-12-25: 'Approve it (Recommended)' for the gate files stop of T-1336 (changelog.py, check.py, check.sh, onboard.py, roots.py): 16 of 75 jobs fail only because main's roots.py lacks settings_path; with only the new roots.py all 95 pass: gate files: plugins/sdlc/scripts/changelog.py, plugins/sdlc/scripts/check.py, plugins/sdlc/scripts/check.sh, plugins/sdlc/scripts/onboard.py, plugins/sdlc/scripts/roots.py: main's own checks refused the change
+- Follow-up: note: last attempt's failed rule proof is closed: the or '' without a... -> notes.md
+- Follow-up: note: plugins/sdlc/hooks/warn-risky-change.sh:43 with no settings file... -> notes.md
+- Follow-up: decide: .sdlc/config:19 gate_files: does not list... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/records.sh:54 now needs python3; without it a... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/gate_receipt.py:204 and... -> notes.md

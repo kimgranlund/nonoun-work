@@ -2334,3 +2334,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: docs/references/sdlc-internals.md:272 lists the proofs without `halfway_save_proof.py`.
 - note: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md:35 and SKILL.md:41 relax two pieces of skill guidance (a line tool exception, no inverse required). Criterion 6 orders both, and no repo test or guard is changed by them.
 - note: the full `check.sh --changed bae191ec7` was not rerun here (no criterion names it, and no receipt covers it). Run instead: the `check_select` selftest, `shards.py check`, packaging, skill independence, `test_check_app.py` (33 OK), `docs_check.py` (0 errors) and `git diff --check`, all passing.
+
+## T-1336: sdlc: every script reads the project settings through one function (2026-12-25)
+
+- note: last attempt's failed rule proof is closed: the `or ''` without a failing case is gone from `plugins/sdlc/hooks/warn-risky-change.sh:43`. Rule proofs sampled now, each removed alone and red: `or ''` in `lane_shared.config` (missing and folder states differ from base), `or ''` in `wtroot._config_root` (same two states), the `git_words` exclusion in `settings_check.py`.
+- note: plugins/sdlc/hooks/warn-risky-change.sh:43 with no settings file now ends through an `AttributeError` that `main` swallows; the output is the same as at the base.
+- decide: .sdlc/config:19 `gate_files:` does not list `plugins/sdlc/scripts/settings_check.py`, which `check.py` now imports to judge (item 65). `plugins/sdlc/references/worktrees.md:197` says to list such a module. `roots.py` is already listed. The same passage says a script with its tests inside cannot protect those tests this way, and `.sdlc/config` is outside this ticket's `Files:`.
+- decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval.
+- note: plugins/sdlc/scripts/gate_receipt.py:204 and plugins/sdlc/scripts/traces/detectors/hygiene.py:336 now print the path in normal form (`//`, `./`); the builder found no command that shows it.
