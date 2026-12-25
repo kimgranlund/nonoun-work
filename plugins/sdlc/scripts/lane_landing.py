@@ -9,9 +9,9 @@ import results  # same scripts/ dir: the verifier verdict
 import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
 import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
 from lane_shared import (
-    commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
+    claim_path, commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
     script_why, snapshot, under, worktrees)
-from lane_claims import claim_lines, unclaimed
+from lane_claims import claim_holds, claim_lines, unclaimed
 from lane_ready import moved_since
 from lane_closing import archive_entries, carry_records, close_lane, identity_block, owner_root, tree_block
 
@@ -81,6 +81,12 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               conflict marker in <path> at <sha7> <subject>: <line>; nothing merged`. With write_areas: on (T-1288) a red gate, here
               or in settle, says so with its log and that into did not move, and a finish/<lane> without the lane's present tip (the
               lane was fixed after a stop) is retired behind an archive ref first, so the merge starts again from into.
+              A conflict is resolved in the finish tree (T-1311): git merge <branch> there, resolve, commit, then finish again. A merge still
+              open there stops first (rule_open_merge): `land: stopped: <tree> holds a merge ...` names the files still in conflict, or
+              the command that commits it. With write_areas: on each commit there that finish did not make is checked before into moves
+              (rule_by_hand): `finish tree: <sha7> changed <path>` per file beyond what git makes of the merge, each of which needs the lane's
+              claim; a merge that resolves a conflict changes only the files that were in conflict. The roadmap, lane_generated: files and
+              the ticket's records need none.
   5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
               integration tree closes; the per-lane lanes dir goes. The gate of step 4 is not run again (T-1303) when it was green and
               only plain files in the ticket's folder and under lane_generated: changed since its merge, and the notes file by the section close adds for it: `settle: gate not run again:
@@ -156,6 +162,53 @@ def forward(top, integ, into, ldir):
             why = f'{m[0]}: {m[1]}'
         git(wt, 'merge', '--abort')
     return f'merging {into} {sha[:7]} into {integ} in {wt}: {why}; the merge is aborted'
+
+
+def finish_tree(top, integ):
+    """The path of the worktree that has finish/<lane> (integ) checked out, or None."""
+    return next((w['path'] for w in worktrees(top) if w['branch'] == integ and os.path.isdir(w['path'])), None)  # HAND-LOST
+
+
+def finish_commits(run):
+    """T-1311: the commits of finish/<lane> that neither the lane nor into holds, oldest first."""
+    return (out(run.top, 'rev-list', '--reverse', '--topo-order', f'refs/heads/finish/{run.name}', f'^refs/heads/{run.branch}', f'^refs/heads/{run.into}') or '').split()
+
+
+def noted(run, step):
+    """T-1311: step(), with each commit it makes on finish/<lane> noted in <lanes dir>/commits: rule_by_hand checks the others."""
+    old = finish_commits(run)
+    got = step()
+    new = [c for c in finish_commits(run) if c not in old]  # HAND-NEW
+    if new:  # HAND-NONE
+        run.ldir.mkdir(parents=True, exist_ok=True)  # HAND-FOLDER
+        with open(run.ldir / 'commits', 'a', encoding='utf-8') as f:
+            f.write('\n'.join(new) + '\n')
+    return got
+
+
+def hand_changes(wt, commit):
+    """T-1311: (paths, conflicts, tree) of a commit: the files it changes beyond tree, which is its first parent or, for a merge of two, what
+    git makes of that merge again; conflicts are the files git could not merge there. Raises LaneError when git cannot say."""
+    parents, conflicts = (out(wt, 'rev-list', '--parents', '-n', '1', commit) or '').split()[1:], set()
+    if not parents:  # HAND-ROOT
+        raise LaneError(f'{commit[:7]} has no parent to compare it with')
+    tree = parents[0]
+    if len(parents) == 2:  # HAND-MERGE
+        r = git(wt, 'merge-tree', '--write-tree', '--name-only', '-z', '--no-messages', *parents)
+        if r.returncode not in (0, 1):  # HAND-REPEAT
+            raise LaneError(f'cannot repeat the merge {commit[:7]}: {err(r)}')
+        tree, *names = r.stdout.split('\0')
+        conflicts = {p for p in names if p}
+    r = git(wt, 'diff-tree', '-r', '-z', '--no-renames', '--name-only', tree, commit)
+    if r.returncode:  # HAND-READ
+        raise LaneError(f'cannot read {commit[:7]}: {err(r)}')
+    return {p for p in r.stdout.split('\0') if p}, conflicts, tree
+
+
+def regenerated(ctx, wt, path):
+    """T-1311: True for the roadmap, which each land writes again, and for a lane_generated: file."""
+    roadmap = tickets.layout_paths(Path(wt) / '.sdlc').roadmap.relative_to(wt).as_posix()
+    return path == roadmap or any(claim_holds(g, path) for g in map(claim_path, ctx.cfg['lane_generated']) if g)  # HAND-GENERATED
 
 
 def claim_ref_left(r):
@@ -543,6 +596,22 @@ def rule_landed(run):
         run.say(f'land: skipped ({b} is in {into})')
 
 
+def rule_open_merge(run):
+    """T-1311: a merge left open in the finish tree is committed there, setting on or off, so a conflict resolved by hand is not thrown away."""
+    top, b, integ = run.top, run.branch, f'finish/{run.name}'
+    wt = finish_tree(top, integ)
+    theirs = wt and out(wt, 'rev-parse', '--verify', '-q', 'MERGE_HEAD')
+    if not theirs:  # OPEN-MERGE
+        return 0
+    commit = f'git -C {shlex.quote(wt)} commit --no-edit'
+    if not (is_in(top, run.tip, theirs) or is_in(top, run.tip, f'refs/heads/{integ}')):  # OPEN-TIP: rule_land starts again without the present lane
+        commit += f' && git -C {shlex.quote(wt)} merge --no-edit {shlex.quote(b)}'
+    left = [p for p in git(wt, 'diff', '-z', '--name-only', '--diff-filter=U').stdout.split('\0') if p]
+    if left:  # OPEN-LEFT
+        return run.stop('land', f'{wt} holds a merge with unresolved conflicts in {", ".join(left)}: resolve them and `git add` them there, then `{commit}`')
+    return run.stop('land', f'{wt} holds a merge whose conflicts are resolved: commit it there with `{commit}`')
+
+
 def rule_own_checks(run):
     """Main's own checks (T-1298) on a merge main_checks makes. An approval kept in the ticket's folder lands with the lane."""
     ctx, d, top, tree, into, stop, integ = run.ctx, run.d, run.top, run.tree, run.into, run.stop, f'refs/heads/finish/{run.name}'
@@ -589,12 +658,43 @@ def rule_land(run):
             '--base', f'refs/heads/{into}', '--rewrite-refs']
     argv += ['--lane', 'solo'] if d['kind'] == 'solo' else []
     argv += ['--gate', gate, '--receipt'] if gate else []  # ONCE-RECEIPT
-    r = script_run(argv, top)
+    r = noted(run, lambda: script_run(argv, top))  # HAND-LAND
     if r.returncode:
         return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # LAND-RED
     say(f'land: merged {b} into {integ}' + (f' (gate: {gate})' if gate else ' (no land_gate)'))
     for line in claim_ref_left(r):  # the land closed the ticket
         say(line)
+
+
+def rule_by_hand(run):
+    """T-1311: with write_areas: on, what a commit in the finish tree that finish did not make changes beyond its merge is printed and needs the
+    lane's claim. A resolved conflict changes only the files that were in conflict, claimed or not, and what a script regenerates."""
+    ctx, d, integ, trel, slug = run.ctx, run.d, f'finish/{run.name}', run.trel, run.slug
+    if not ctx.cfg['write_areas']:  # HAND-SETTING
+        return 0
+    wt, note, loose = finish_tree(run.top, integ) or run.top, run.ldir / 'commits', set()
+    try:
+        made = note.read_text().split() if note.is_file() else []
+        for c in [c for c in finish_commits(run) if c not in made]:  # HAND-MADE
+            paths, conflicts, merged = hand_changes(wt, c)
+            for p in sorted(paths):
+                run.say(f'finish tree: {c[:7]} changed {p}' + (' (it was in conflict)' if p in conflicts else ''))
+            rest = {p for p in paths if not regenerated(ctx, wt, p)}  # HAND-REGENERATED
+            extra = sorted(rest - conflicts) if conflicts else []
+            if extra:  # HAND-CONFLICT
+                return run.stop('land', f'{c[:7]} in {wt} resolves a conflict in {", ".join(sorted(conflicts))} and also changes {", ".join(extra)}; put that back as the '
+                                        f'merge gives it with `git -C {shlex.quote(str(wt))} restore --source {merged[:12]} --staged --worktree -- {shlex.join(extra)}`, '
+                                        f'amend that commit, and make the change in the lane; {run.into} did not move')
+            for folder in (slug, f'.{slug}'):  # HAND-CLOSED: the close renames the ticket's folder
+                rest = set(unclaimed(ctx, run.lanes, d, (trel / folder).as_posix(), rest))
+            loose |= rest
+    except (LaneError, tickets.Fail) as e:  # HAND-UNSURE
+        return run.stop('land', f'cannot check the commits made by hand in {wt}: {e}; {run.into} did not move')
+    if loose:  # HAND-CLAIM
+        names = sorted(loose)
+        return run.stop('land', f'commits made by hand in {wt} change {len(names)} file{"s" if len(names) > 1 else ""} {run.name} did not claim: {", ".join(names)}; claim '
+                                f'with `lanes.py claim {shlex.join([run.name, *names])}` (--append for one it only adds lines to), or take the change out of those '
+                                f'commits; {run.into} did not move')
 
 
 def rule_settle(run):
@@ -607,7 +707,7 @@ def rule_settle(run):
         return 0
     # a rerun after into moved past the land: with no gate, settle cannot --forward, so finish merges into first
     if not gate and not is_in(top, f'refs/heads/{into}', f'refs/heads/{integ}') and not is_in(top, f'refs/heads/{integ}', f'refs/heads/{into}'):
-        why = forward(top, integ, into, ldir)
+        why = noted(run, lambda: forward(top, integ, into, ldir))  # HAND-FORWARD
         if why:
             return stop('settle', why)
     argv = [str(HERE / 'fanout.py'), 'settle', integ] + (['--forward', '--gate', gate] if gate else [])
@@ -615,7 +715,7 @@ def rule_settle(run):
         own = [f':(top,literal){(trel / n).as_posix()}' for n in (slug, f'.{slug}')]  # ONCE-FOLDER
         own += [f':(top,glob){g}' for g in ctx.cfg['lane_generated']]  # ONCE-GENERATED
         argv += [f'--records={p}' for p in own] + ['--notes-of', tid]  # ONCE-NOTES
-    r = script_run(argv, top)
+    r = noted(run, lambda: script_run(argv, top))  # HAND-SETTLE
     if r.returncode:
         return stop('settle', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # SETTLE-RED
     if ldir.is_dir() and not any(under(w['path'], ldir) for w in worktrees(top)):
@@ -757,10 +857,12 @@ RULES = (
     Rule(rule_in_use),
     Rule(rule_commit),
     Rule(rule_landed),
+    Rule(rule_open_merge, TICKET, 'the merge with no ticket is made in a throwaway tree, where nobody works'),
     Rule(rule_own_checks, TICKET, 'fanout.py land merges, gates and closes in one command, so these run before it on a merge of their own', merging=True),
     Rule(rule_in_finish, TICKET, 'only fanout.py land leaves its merge on a branch', merging=True),
     Rule(rule_markers, merging=True),
     Rule(rule_land, TICKET, 'the merge also closes the ticket and carries its records, which fanout.py does', merging=True),
+    Rule(rule_by_hand, TICKET, 'the merge with no ticket is made anew each time, so no commit made by hand is in it'),
     Rule(rule_settle, TICKET, 'fanout.py land left the merge on finish/<lane>, also after a stop'),
     Rule(rule_merge, NO_TICKET, 'nothing to close or carry, so a throwaway tree is enough', merging=True),
     Rule(rule_own_checks_merged, NO_TICKET, 'rule_own_checks on the merge that is there already', merging=True),

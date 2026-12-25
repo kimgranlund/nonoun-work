@@ -617,8 +617,8 @@ def claim_holds(g, path):
     return meet_seq(glob_parts(g), path.split('/'), '**', same)
 
 
-def unclaimed(ctx, lanes, d, folder=None):
-    """T-1288: the files lane d would land that it did not claim, own or append, sorted. Needs no claim: the ticket's own records in
+def unclaimed(ctx, lanes, d, folder=None, paths=None):
+    """T-1288: the files lane d would land (or those of paths, T-1311) that it did not claim, own or append, sorted. Needs no claim: the ticket's own records in
     folder (RUN_RECORD), a lane_generated: file, an integration lane, which opens without claims, and a ticket lane with no claim
     whose ticket lists no file, which writes alone (area_refused); one opened that way holds WHOLE."""
     if d['kind'] not in WRITERS:  # LAND-KIND
@@ -628,7 +628,7 @@ def unclaimed(ctx, lanes, d, folder=None):
         texts = [TICKETS.handoff_text(Path(ctx.top) / '.sdlc', str(t)) for t in d['tickets'] if LOCAL_ID.fullmatch(str(t))]
         if texts and not any(listed(x or '', FILES_LABEL) for x in texts):
             return []
-    paths = lane_paths(ctx, d, landing=True)
+    paths = lane_paths(ctx, d, landing=True) if paths is None else paths
     if paths is None:
         raise LaneError(f'cannot read the paths {d["lane"]} changed')
     mine += [g for g in map(claim_path, ctx.cfg['lane_generated']) if g]  # LAND-GENERATED
