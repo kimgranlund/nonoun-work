@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🟡 claimed |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🟡 claimed |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
-| T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
+| T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1332 | [1332-app-as-cli-next](https://github.com/kimgranlund/nonoun-work/issues/705) | dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 
 Closed: 1288 done, 31 dropped (git log or .NNNN-* folders)
@@ -17,12 +17,12 @@ Closed: 1288 done, 31 dropped (git log or .NNNN-* folders)
 
 - proposed: 1
   - T-1332 dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) (1332-app-as-cli-next)
-- ready: 2
+- ready: 1
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
-  - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 2
+- claimed: 3
   - T-1315 sdlc: the packaging selftest and the agent list check run in the gates that need them (1315-packaging-checks-run-everywhere), claimed by nonoun-author 2026-12-25
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record), claimed by nonoun-author 2026-12-25
+  - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
 - done: 1288
