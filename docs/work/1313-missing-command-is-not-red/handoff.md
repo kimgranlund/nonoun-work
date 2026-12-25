@@ -30,5 +30,5 @@ A `(red)` criterion counts as failing now only when its command ran.
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/steps.py`, `plugins/sdlc/scripts/redck.py`, `plugins/sdlc/scripts/specgate.py`, `plugins/sdlc/scripts/verify_scope.py`, `plugins/sdlc/agents/solo*.md`, `plugins/sdlc/agents/builder*.md`
+- Files: `plugins/sdlc/scripts/steps.py`, `plugins/sdlc/scripts/redck.py`, `plugins/sdlc/scripts/specgate.py`, `plugins/sdlc/scripts/verify_scope.py`, `plugins/sdlc/agents/solo*.md`, `plugins/sdlc/agents/builder*.md`, `plugins/sdlc/adapters/codex/agents/sdlc-solo-l*.toml`, `plugins/sdlc/adapters/codex/agents/sdlc-builder-l*.toml`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `docs/specs/sdlc/**`
