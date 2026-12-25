@@ -4,13 +4,14 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships four skills
 
 | Skill | Use | Source (2026-12-17) |
 |---|---|---|
-| `instructions` | Standing project instructions: intent, threads, lanes, reviews, CI, parallel work, questions, models | `code-projects-0.2.0/skills/instructions`; sections 9, 13 and 14 moved whole to `references/` for the size limit; section 15 (status page) added here, detail in `references/status-page.md`; one precedence line (a repository's own process such as `sdlc` wins) |
+| `instructions` | Standing project instructions: intent, threads, lanes, reviews, CI, parallel work, questions, models | `code-projects-0.2.0/skills/instructions`; sections 3, 8, 9, 13 and 14 moved whole to `references/` for the size limit; section 15 (status page) added here, detail in `references/status-page.md`; one precedence line (a repository's own process such as `sdlc` wins) |
 | `memory` | Where each fact a thread learns lives, and an end-of-thread audit | `code-projects-0.2.0/skills/memory`; the optional milestone review (`references/milestone-review.md`) added here |
 | `context` | Entry files and routing, the knowledge stack, and a route test | `code-projects-0.2.0/skills/context` |
 | `transfer` | Package a project to move it to local Claude Code, Codex, another account or a fresh session: inventory, mirror into the repository, pickup prompt, proof | written here (2026-12-19); `references/targets.md` per target, `references/pickup-prompt.md`; `tests/test_transfer_proof.py` is a local simulated proof that reads the pickup template's own fields (T-1148) and runs the SHA-guarded checkout chain it reads from `pickup-prompt.md` in a clean shell, with remote, branch and SHA filled as single-quoted words, the SHA accepted bare or quoted (T-1152, T-1157, T-1159, T-1161), not a live two-account transfer |
 
 - Each description carries a use-when clause and a NOT clause naming the neighbour that owns the overlap: `dev-tools:claude-code-projects` (cloud sessions), `sdlc:handoff` (a task brief, not a project move), `context:context-system` (the general context method), `sdlc` (lanes, reviewers, models), `dev-tools:app-as-cli` (command API), `design:ui-frameworks` (UI kits). Keep them when the text changes.
 - `skills/instructions/references/owner-threads.md` holds the owner threads and local verification. Its last part quotes rules of `SKILL.md` sections 4, 5 and 12: when one of those changes, change its row there too (T-1308).
+- `skills/instructions/references/agent-work.md` holds the rules, templates and examples for briefs, results and failures. One home per rule across the four skills: the conditions for a second writer, the independent review and the protected checks are worded in `SKILL.md` sections 4 to 6, when to start fresh in `memory`, and the others link there (T-1309).
 - The skills name each other as `code-projects:<skill>`; keep the names.
 - A link to a skill in another plugin is written by name, never as a relative link.
 - Keep each `SKILL.md` under the size limit in `scripts/check-packaging.py`; move whole sections into `references/` instead of trimming them.

@@ -38,7 +38,7 @@ Entry files are a per-folder pattern, not single root files. A folder uses only 
 | `CONTEXT.md` | purpose, local rules and decisions to know before changing the folder | where a folder has them |
 | `AGENTS.md` | agent rules that apply only inside the folder | only when a folder needs its own rules |
 
-- The root `AGENTS.md` is the entry file for every coding agent; `CLAUDE.md` imports it (`@AGENTS.md`) and adds only Claude Code rules for the code. Path-scoped rules for one layer go in `.claude/rules/`.
+- The root `AGENTS.md` is the entry file for every coding agent; `CLAUDE.md` imports it (`@AGENTS.md`) and adds only Claude Code rules for the code (`code-projects:instructions`, section 8).
 - The root `AGENTS.md` has a routing table: "to work on X, read first Y", one row per layer, pointing at that layer's `INDEX.md` (lean profile: at the layer's authored index, its `CONTEXT.md`, or straight at the source file when the folder needs neither).
 - Before editing a file, read the nearest entry files from that file's folder up to the root. The nearest wins where two disagree.
 - Keep each one short and local. Link up to the parent and across to related folders; never repeat them.
@@ -56,7 +56,7 @@ Each concept is defined in exactly one layer. Everything below links to it or is
   4. Decision records: why things are the way they are, as `docs/decisions/NNNN-kebab-title.md`, with a summary table in `docs/decisions.md`.
 - **Authored per unit:** one manifest per unit (`modules/<id>/module.json`), validated against layers 1 to 3. It is the only place a unit describes itself.
 - **Generated in CI, never edited, never committed:** a registry indexed by id, version and hash; a knowledge base page per unit plus recipes; a knowledge graph once there are enough units to search; `llms.txt` (a short map to the registry, schemas and knowledge base) and `llms-full.txt`. They live in one published folder (`kit/`). If a downstream reader would have to read source, the build is missing something: fix the build, not the reader.
-- To add a term: add it to the lexicon with a definition in the same PR as the first unit that uses it. Lexicon, taxonomy and schemas are shared contracts, so a change to them merges before anything builds on it, and two threads adding terms merge one at a time.
+- To add a term: add it to the lexicon with a definition in the same PR as the first unit that uses it. Lexicon, taxonomy and schemas are shared contracts: `code-projects:instructions`, section 6, says how they change.
 - CI fails on drift in the generated layers and on unknown names.
 - Prefer JSON Schema plus a JSON graph over RDF and OWL unless the project truly needs to reason over the graph.
 - Start small: ontology, lexicon, one manifest, the registry and `llms.txt`.
