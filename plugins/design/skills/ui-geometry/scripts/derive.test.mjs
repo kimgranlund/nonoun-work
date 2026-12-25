@@ -415,6 +415,31 @@ test('container ladder: standard defaults at 14 and its identities at every dens
   }
 })
 
+test('the Page row prints the gutter of layout › grid, by its own line where the preset has one (T-1316)', async () => {
+  const { containers } = await import('./derive.mjs')
+  const page = (preset, n) => { const u = system(preset).q(n), g = containers({ preset, n }).find((r) => r.container === 'Page').gap[0]; return { why: g.e, px: g.q * u, u } }
+  const grid = (preset, n) => derive({ preset, n }).find((r) => r.id === 'layout.grid.g').px
+  const own = ['affine', 'affine-square-dense', 'affine-editorial']
+  // No line of its own: the row keeps M/2 in whole px, at 10, 14 and 22.
+  const half = { standard: [6, 12, 24], ladder: [2, 12, 30], 'standard-32': [6, 12, 24] }
+  assert.deepEqual([...own, ...Object.keys(half)].sort(), Object.keys(PRESETS).sort(), 'a new preset needs its case here')
+  for (const name of own) for (const n of [10, 14, 22]) {
+    const row = page(PRESETS[name], n)
+    assert.equal(row.why, "G: the preset's own line", `${name} at ${n}`)
+    assert.equal(row.px, grid(PRESETS[name], n), `${name} at ${n}`)
+  }
+  for (const [name, px] of Object.entries(half)) [10, 14, 22].forEach((n, i) => {
+    const row = page(PRESETS[name], n)
+    assert.equal(row.why, 'G = M / 2', `${name} at ${n}`)
+    close(row.px, px[i])
+    // The row rounds M/2 to whole px and the grid to ½q, so ladder's differ (12 and 11.25 at 14) by those two roundings at most.
+    assert.ok(Math.abs(row.px - grid(PRESETS[name], n)) <= 0.5 + row.u / 4 + 1e-9, `${name} at ${n}`)
+  })
+  // A gutter of 0 is a line of its own; a grid that names no gutter is not.
+  assert.deepEqual([page({ ...P, grid: { gutter: 0 } }, 14).why, page({ ...P, grid: { gutter: 0 } }, 14).px], ["G: the preset's own line", 0])
+  assert.deepEqual([page({ ...P, grid: { columns: 12 } }, 14).why, page({ ...P, grid: { columns: 12 } }, 14).px], ['G = M / 2', 12])
+})
+
 test('standard cards default to κ ½: R − d = 2q, while controls keep κ_s', () => {
   const at = (rows, sym) => rows.find((r) => r.symbol.startsWith(sym))
   const rows = derive({ n: 14, cardDepth: 4 })

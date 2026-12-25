@@ -817,7 +817,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
     row('layout', 'Region', 'sidebar, toolbar band', [c(`${L.panel}·I`, L.panel * I)], [c(`${L.panel}·I / 2`, snap(L.panel * I / 2))], [c('0', 0)], []),
     // A page section shares the page's edge: it pads only above and below, so content never sits 2M in.
     row('layout', 'Page section', 'headings, text and actions in the flow of a page, spaced in F; shares the page edge', [c(`${fl.section}·F block`, flow(fl.section)), c('0 inline', 0)], [c(`flow: kicker → heading ${fl.kicker}·F`, flow(fl.kicker)), c(`flow: heading → text ${fl.heading}·F`, flow(fl.heading)), c(`flow: paragraphs ${fl.paragraph}·F`, flow(fl.paragraph)), c(`flow: text → actions ${fl.actions}·F`, flow(fl.actions)), c(`flow: action → note ${fl.note}·F`, flow(fl.note))], [c('0', 0)], []),
-    row('layout', 'Page', 'grid of columns', [c(`M = ${pageLevel(P)}·I`, pageLevel(P) * I)], [c('G = M / 2', snap(pageLevel(P) * I / 2)), ...(sp.surfaceGap === undefined ? [] : [c("between surfaces: the preset's own line", sp.surfaceGap)])], [c('0', 0)], []),
+    row('layout', 'Page', 'grid of columns', [c(`M = ${pageLevel(P)}·I`, pageLevel(P) * I)], [P.grid?.gutter === undefined ? c('G = M / 2', snap(pageLevel(P) * I / 2)) : c("G: the preset's own line", P.grid.gutter), ...(sp.surfaceGap === undefined ? [] : [c("between surfaces: the preset's own line", sp.surfaceGap)])], [c('0', 0)], []),
   ]
 }
 
