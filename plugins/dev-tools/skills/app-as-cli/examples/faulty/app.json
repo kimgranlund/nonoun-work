@@ -1,0 +1,27 @@
+{
+  "commands": [
+    {"name": "card.add", "effect": "edit", "undo": true,
+     "input": {"properties": {"text": {"type": "string", "description": "what the card says"},
+                              "position": {"type": "integer", "description": "the place, counted from 0"}}},
+     "example": "card.add text=Plan position=0"},
+    {"name": "card.move", "effect": "edit", "undo": true,
+     "input": {"properties": {"text": {"type": "string", "description": "what the card says"},
+                              "position": {"type": "integer", "description": "the place, counted from 1"}}},
+     "setup": ["card.add text=Plan position=0", "card.add text=Build position=1"],
+     "example": "card.move text=Plan position=2"},
+    {"name": "card.remove", "effect": "edit", "undo": true,
+     "input": {"properties": {"text": {"type": "string", "description": "what the card says"}}},
+     "setup": ["card.add text=Plan position=0", "card.add text=Build position=1"],
+     "example": "card.remove text=Plan"}
+  ],
+  "surfaces": [
+    {"name": "shell", "commands": ["card.add", "card.move", "card.remove"]},
+    {"name": "chat", "commands": ["card.add", "card.move"]}
+  ],
+  "runner": {"command": ["python3", "-B", "board.py"], "undo": "undo"},
+  "writes": {
+    "calls": ["write_text"],
+    "files": ["*.py"],
+    "allowed": [{"path": "files.py", "reason": "the one place that writes a file"}]
+  }
+}

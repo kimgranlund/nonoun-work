@@ -1,0 +1,31 @@
+{
+  "commands": [
+    {"name": "item.add", "effect": "edit", "undo": true, "inverse": "item.remove",
+     "input": {"properties": {"id": {"type": "string", "description": "the id of the item"},
+                              "text": {"type": "string", "description": "what the item says"}}},
+     "example": "item.add id=a text=Milk"},
+    {"name": "item.rename", "effect": "edit", "undo": true,
+     "input": {"properties": {"id": {"type": "string", "description": "the id of the item"},
+                              "text": {"type": "string", "description": "what the item says"}}},
+     "setup": ["item.add id=a text=Milk"], "example": "item.rename id=a text=Bread"},
+    {"name": "item.remove", "effect": "edit", "undo": true,
+     "input": {"properties": {"id": {"type": "string", "description": "the id of the item"}}},
+     "setup": ["item.add id=a text=Milk", "item.add id=b text=Tea"], "example": "item.remove id=a"},
+    {"name": "item.list", "effect": "read", "undo": false,
+     "input": {"properties": {}}, "example": "item.list"},
+    {"name": "list.export", "effect": "file", "undo": false, "protection": "refuse",
+     "input": {"properties": {"path": {"type": "string", "description": "the file to write"}}},
+     "example": "list.export path=list.json"}
+  ],
+  "surfaces": [
+    {"name": "shell", "commands": ["item.add", "item.rename", "item.remove", "item.list", "list.export"]},
+    {"name": "chat", "commands": ["item.add", "item.rename", "item.remove", "item.list"],
+     "left_out": {"list.export": "a chat has no folder to write to"}}
+  ],
+  "runner": {"command": ["python3", "-B", "todo.py"], "undo": "undo"},
+  "writes": {
+    "calls": ["write_text"],
+    "files": ["*.py"],
+    "allowed": [{"path": "store.py", "reason": "the one place that writes a list"}]
+  }
+}
