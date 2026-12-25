@@ -544,7 +544,7 @@ def case_areas_landed(script, base):
     """T-1320: a lane holds its area with no commit yet, before its merge, with new work after it, and while its target is not made; it
     holds none once into has all of its work, or once it is closed."""
     t, fails, opened, refused, shown = areas_fixture(script, base, 'parts-landed')
-    for n, path in ((1, 'db/a.sql'), (2, 'db/b.sql'), (3, 'db/c.sql'), (4, 'ci/a'), (5, 'ci/b')):
+    for n, path in ((1, 'db/a.sql'), (2, 'db/b.sql'), (3, 'db/c.sql'), (4, 'ci/a'), (5, 'ci/b'), (6, 'db/d.sql')):
         area_ticket(t, n, f'- Files: `{path}`')
     opened(1)
     tree = t.tree('T-0001-n1')
@@ -567,10 +567,72 @@ def case_areas_landed(script, base):
     if rc:
         fails.append(f'areas closed: the close failed: {rc}: {o}')
     opened(3)
+    if fails:
+        return fails  # a lane the next steps work in did not open
+    t.work(t.tree('T-0003-n3'), {'db/c.sql': 'x\n'})
+    refused('before the fast-forward', 6, 'contracts', 'T-0003-n3')
+    t.g('merge', '-q', '--ff-only', t.g('branch', '--show-current', cwd=t.tree('T-0003-n3')))
+    opened(6)
     rc, o = area_open(t, 4, '--into', 'later')
     if rc:
         fails.append(f'areas into: want a lane into a branch made later, got {rc}: {o}')
     refused('target not made', 5, 'tooling', 'T-0004-n4')
+    return fails
+
+
+def case_areas_forward(script, base):
+    """T-1320, in process: after a fast-forward has_landed tells a lane whose own commits are in main from one that has none, by the
+    reflog of its branch; without a reflog the lane has not landed, unless a merge commit shows its changes."""
+    t, fails, mod = Fixture(base, script, 'forward'), [], load_script(script)
+    t.write({'.git/info/exclude': '.lane.json\n'})
+
+    def row(name, want, *steps):
+        """One lane on branch name, the steps run in its tree or in main, then the question."""
+        tree = t.dir / name
+        t.g('worktree', 'add', '-q', '-b', name, str(tree), 'main')
+        sha = t.g('rev-parse', 'main')
+
+        def do(step):
+            if step == 'commit':
+                t.commit('work', {f'{name}.txt': 'x\n'}, cwd=tree)
+            elif step == 'main moves':
+                t.commit('main moves', {f'main-{name}.txt': f'{len(t.g("log", "--format=%h"))}\n'})
+            elif step == 'main has it':
+                t.g('merge', '-q', '--ff-only', name)
+            elif step == 'main merges':
+                t.merge(name)
+            elif step == 'expire':
+                t.g('reflog', 'expire', '--expire=all', f'refs/heads/{name}')
+            else:
+                t.g(*step.split(), cwd=tree)
+        for step in steps:
+            do(step)
+        d = dict(lane=name, path=str(tree), branch=name, into='main', base_sha=sha, exists=True, tickets=[], kind='live', owner='record')
+        got = mod.has_landed(mod.Ctx(str(t.top)), d)
+        if got != want:
+            fails.append(f'areas forward {name}: want {"landed" if want else "not landed"}, got {got}')
+    t.g('checkout', '-q', '-b', 'side')
+    t.commit('side', {'side.txt': 'x\n'}, days=5)
+    t.g('checkout', '-q', 'main')
+    patch = t.dir / 'side.patch'
+    patch.write_text(t.g('format-patch', '-1', 'side', '--stdout') + '\n')
+    row('plain', True, 'commit', 'main has it')
+    row('main-moved-on', True, 'commit', 'main has it', 'main moves')
+    row('took-main-in', True, 'commit', 'main moves', 'merge -q --no-edit main', 'main has it')
+    row('amended', True, 'commit', 'commit -q --amend -m again', 'main has it')
+    row('picked', True, 'cherry-pick side', 'main has it')
+    row('reverted', True, 'revert --no-edit HEAD', 'main has it')
+    row('mailed', True, f'am -q {patch}', 'main has it')
+    row('rebased', True, 'commit', 'main moves', 'rebase -q main', 'main has it')
+    row('pulled-rebased', True, 'commit', 'main moves', 'pull -q --rebase . main', 'main has it')
+    row('merged-no-reflog', True, 'commit', 'expire', 'main merges')
+    row('empty', False)
+    row('empty-forwarded', False, 'main moves', 'merge -q --ff-only main')
+    row('empty-pulled', False, 'main moves', 'pull -q --ff-only . main')
+    row('empty-rebased', False, 'main moves', 'rebase -q main')
+    row('empty-reset', False, 'main moves', 'reset -q --hard main')
+    row('taken-back', False, 'commit', 'main moves', 'reset -q --hard main')
+    row('no-reflog', False, 'commit', 'expire', 'main has it')
     return fails
 
 
@@ -620,6 +682,32 @@ def case_areas_bad(script, base):
         if rc or rc2 or 'areas:' in o or 'area' in o2 or any('areas' in r for r in rows) or 'areas:' in t.lanes('list')[1]:
             fails.append(f'areas off {n}: want nothing said of areas, got {rc}: {o} | {rc2}: {o2} | {rows}')
     return fails
+
+
+FORWARD_MUTANTS = (  # T-1320: the lines of made_here, a case apart so that no shard waits for one long case
+    ('AREAS-PATHS', "did = lane_paths(ctx, d) or made_here(", 'did = made_here(', case_areas_forward,
+     'areas forward merged-no-reflog', 'without its changes a merged lane with no reflog keeps its area (T-1320)'),
+    ('AREAS-KEPT', "if own and git(ctx.top, 'merge-base', '--is-ancestor', sha, ref).returncode == 0:" + '  # AREAS-KEPT', 'if own:  # AREAS-KEPT', case_areas_forward,
+     'areas forward taken-back', 'without the test a commit that was taken back counts as landed (T-1320)'),
+    ('AREAS-MADE-ANY', 'if own and git(', 'if git(', case_areas_forward,
+     'areas forward empty-forwarded', "without the test main's commits count as the lane's (T-1320)"),
+    ('AREAS-ONTO', 'own = onto[1] != sha if onto else re.match(', 'own = re.match(', case_areas_forward,
+     'areas forward rebased', 'without it a rebased lane keeps its area (T-1320)'),
+    ('AREAS-ONTO-SAME', 'own = onto[1] != sha if onto else', 'own = True if onto else', case_areas_forward,
+     'areas forward empty-rebased', 'without it a rebase with no commit counts as work (T-1320)'),
+    ('AREAS-ONTO-PULL', "r'.*\\(finish\\): refs", "r'rebase \\(finish\\): refs", case_areas_forward,
+     'areas forward pulled-rebased', 'without it a lane rebased by git pull keeps its area (T-1320)'),
+    ('AREAS-COMMIT', 'r\'(commit|commit \\(amend\\)|', 'r\'(commit \\(amend\\)|', case_areas_forward,
+     'areas forward plain', 'without the message a plain commit does not count (T-1320)'),
+    ('AREAS-AMEND', 'commit|commit \\(amend\\)|', 'commit|', case_areas_forward,
+     'areas forward amended', 'without the message an amended commit does not count (T-1320)'),
+    ('AREAS-PICK', '|cherry-pick|revert|am)', '|revert|am)', case_areas_forward,
+     'areas forward picked', 'without the message a picked commit does not count (T-1320)'),
+    ('AREAS-REVERT', '|cherry-pick|revert|am)', '|cherry-pick|am)', case_areas_forward,
+     'areas forward reverted', 'without the message a revert does not count (T-1320)'),
+    ('AREAS-MAIL', '|cherry-pick|revert|am)', '|cherry-pick|revert)', case_areas_forward,
+     'areas forward mailed', 'without the message a commit from a patch does not count (T-1320)'),
+)
 
 
 AREAS_MUTANTS = (  # T-1320
@@ -673,8 +761,11 @@ AREAS_MUTANTS = (  # T-1320
      'areas alone, not merged', 'without it a lane with a commit loses its area before it lands (T-1320)'),
     ('AREAS-CLEAN', "clean = out(d['path'], 'status', '--porcelain') == ''" + '  # AREAS-CLEAN', 'clean = True  # AREAS-CLEAN', case_areas_landed,
      'areas alone, new work', 'without it a lane that goes on after its merge loses its area (T-1320)'),
-    ('AREAS-DID', 'did = lane_paths(ctx, d)' + '  # AREAS-DID', 'did = True  # AREAS-DID', case_areas_landed,
+    ('AREAS-DID', "did = lane_paths(ctx, d) or made_here(ctx, d['branch'], ref)" + '  # AREAS-DID', 'did = True  # AREAS-DID', case_areas_landed,
      'areas alone, no commit yet', 'without it a lane just opened counts as landed (T-1320)'),
+    ('AREAS-MADE', "did = lane_paths(ctx, d) or made_here(ctx, d['branch'], ref)" + '  # AREAS-DID', 'did = lane_paths(ctx, d)  # AREAS-DID', case_areas_landed,
+     'areas opened 6', 'without the reflog a lane landed by fast-forward keeps its area (T-1320)'),
+    ('LIST-SAY', "(f'  areas: {", '(f\'  parts: {', case_areas_open, 'areas list', 'without it the text of list shows no areas (T-1320)'),
     ('AREAS-SIZE', "if size in ('L3', 'L4', 'L5'):" + '  # AREAS-SIZE', 'if False:  # AREAS-SIZE', case_areas_cross,
      'areas cross L3', 'without it no large ticket is told to split (T-1320)'),
     ('AREAS-CROSS', 'if len(names) > 1:' + '  # AREAS-CROSS', 'if False:  # AREAS-CROSS', case_areas_cross,
@@ -784,7 +875,7 @@ def register_selftest(script, base, cases, need, each_mutant):
     def area_mutants():
         each_mutant(AREA_MUTANTS)
 
-    @cases(62)
+    @cases(80)
     def areas():
         need('areas config', case_areas_config(script, base), 'an area: line has a name, alone when marked and paths; each bad line is named (T-1320)')
         need('areas match', case_areas_match(script, base), 'a path belongs to the first line that matches it, a shared one to none (T-1320)')
@@ -792,9 +883,15 @@ def register_selftest(script, base, cases, need, each_mutant):
              'open and probe refuse a second writer in an area marked alone, by name; open and list show the areas (T-1320)')
         need('areas claim', case_areas_claim(script, base), 'a further file in an area marked alone is refused; append claims and integration lanes do not count (T-1320)')
         need('areas landed', case_areas_landed(script, base), 'a lane holds its area until main has its work or it is closed (T-1320)')
+        need('areas forward', case_areas_forward(script, base),
+             'after a fast-forward the reflog tells a lane with commits of its own from one that only took main in; without one it holds on (T-1320)')
         need('areas cross', case_areas_cross(script, base), 'a ticket that crosses areas opens with one line, with a split from L3 up (T-1320)')
         need('areas bad', case_areas_bad(script, base), 'a bad line opens nothing; without the setting or a line nothing is said of areas (T-1320)')
 
-    @cases(315)
+    @cases(385)
     def areas_mutants():
         each_mutant(AREAS_MUTANTS)
+
+    @cases(125)
+    def forward_mutants():
+        each_mutant(FORWARD_MUTANTS)

@@ -193,7 +193,7 @@ area: app src/** api/**
 - A folder or a glob in a claim counts in every area it can reach: `api/**` writes in `contracts` and `app`. List files, or claim the files and release the folder.
 - In an area marked `alone` a second writer lane is refused, by `open` and by `claim`, also when the files differ. The other areas go by files.
 - `Shared:` and `shared_paths:` paths, and `claim --append`, never count as writing in an area.
-- A lane holds its areas until it is closed, or until its target branch has its commits and its tree is clean. A squash merge does not show, so close that lane.
+- A lane holds its areas until it is closed, or until its target branch has its commits, by a merge or a fast-forward, and its tree is clean. A lane with no commit of its own keeps them, also after it took in a newer main. Two landings do not show, so close those lanes: a squash merge, and a fast-forward when the branch's reflog has expired or is off.
 - `open` prints the areas of the ticket, and `lanes.py list` those of each open writer lane. A ticket that crosses areas is never refused for that; `open` adds a line, with the advice to split from size L3 up:
 
 ```text

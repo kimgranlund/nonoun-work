@@ -50,7 +50,8 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
   that matches it, and one that none matches goes by files alone. A lane writes in the areas of its own claims; append claims and what
   shared_paths: covers count in none, and a claimed folder or glob counts in each area it can reach (areas_of). In an area marked alone a
   second writer lane is refused, by open and by claim, also when the files differ: `area refused: ...` with the area and the lane. A lane
-  whose work is in into, with nothing new in its tree, holds no area (has_landed); one merged as a squash does until it is closed. open
+  whose commits are in into, by a merge or a fast-forward, with nothing new in its tree, holds no area (has_landed). It holds its areas until
+  it is closed when it was merged as a squash, or fast-forwarded with no reflog left that shows a commit made on its branch. open
   prints `areas: ...`, and with two or more one `crosses areas: ...` line; it refuses nothing for that. list shows the areas of each open
   writer lane. A line with no name or no path, a name used twice, or a path outside the repository stops open and claim.
   An entry that covers a top-level folder or a whole plugin prints `warn: ... covers all of <folder>`. A lane gives part back by
@@ -285,15 +286,28 @@ def lane_claims_of(claims, d):
     return {g: h['mode'] for g, hs in claims.items() for h in hs if samepath(h['path'], d['path'])}
 
 
+def made_here(ctx, branch, ref):
+    """T-1320: True when ref holds a commit made on branch, by the branch's reflog. After a fast-forward nothing else tells a landed lane
+    from one with no commit that took a newer main in. A merge is no commit of the lane's own, and a rebase counts when it left the
+    lane ahead of what it went onto. False without a reflog or with a message git does not write: a doubt keeps the area."""
+    for line in (out(ctx.top, 'log', '-g', '--format=%H %gs', f'refs/heads/{branch}', '--') or '').splitlines():
+        sha, _, what = line.partition(' ')
+        onto = re.fullmatch(r'.*\(finish\): refs/heads/\S+ onto ([0-9a-f]+)', what)
+        own = onto[1] != sha if onto else re.match(r'(commit|commit \(amend\)|cherry-pick|revert|am): ', what)
+        if own and git(ctx.top, 'merge-base', '--is-ancestor', sha, ref).returncode == 0:  # AREAS-KEPT
+            return True
+    return False
+
+
 def has_landed(ctx, d):
-    """T-1320: True when into holds everything lane d did: its tip, which has changes of its own (a lane just opened has none), and a
-    clean tree. Not lane_closing.landed: that one takes a lane with no commit as landed, and asks GitHub."""
+    """T-1320: True when into holds everything lane d did: its tip, with changes (lane_paths) or commits (made_here) of its own, since a
+    lane just opened has none, and a clean tree. Not lane_closing.landed: that one takes a lane with no commit as landed, and asks GitHub."""
     ref = resolve_into(ctx, d['into'] or ctx.main, fetch=False)[0]
     if ref is None:  # AREAS-INTO
         return False
     merged = git(ctx.top, 'merge-base', '--is-ancestor', f'refs/heads/{d["branch"]}', ref).returncode == 0  # AREAS-MERGED
     clean = out(d['path'], 'status', '--porcelain') == ''  # AREAS-CLEAN
-    did = lane_paths(ctx, d)  # AREAS-DID
+    did = lane_paths(ctx, d) or made_here(ctx, d['branch'], ref)  # AREAS-DID
     return merged and clean and bool(did)
 
 
