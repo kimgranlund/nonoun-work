@@ -29,5 +29,5 @@ A mistake in an agent file or in the packaging check is caught before it lands, 
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/shards.py`, `plugins/sdlc/scripts/lanes_tests/**`
+- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/shards.py`, `plugins/sdlc/scripts/lanes_tests/__init__.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`

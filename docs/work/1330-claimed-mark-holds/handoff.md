@@ -29,5 +29,5 @@ Since T-1322 a ticket names the plain issues it solves in `source_issues:`, and 
 ## Constraints
 - Starts after T-1306 has landed.
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/ticket_issues.py`, `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`, `docs/assets/schemas/ticket.json`
+- Files: `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/ticket_issues.py`, `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/lane_opening.py`, `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/lane_shared.py`, `plugins/sdlc/scripts/lanes_tests/opening.py`, `plugins/sdlc/scripts/lanes_tests/landing.py`, `docs/assets/schemas/ticket.json`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/**`, `plugins/sdlc/skills/handoff-format/**`

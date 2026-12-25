@@ -26,5 +26,5 @@ Opening and landing a lane does not list every file of an installed package fold
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`
+- Files: `plugins/sdlc/scripts/lane_closing.py`, `plugins/sdlc/scripts/lanes_tests/closing.py`
 - Shared: `changelog.d/**`
