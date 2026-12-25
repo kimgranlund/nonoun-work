@@ -18,6 +18,8 @@ import { partsOn } from './parts-page.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url)), example = (name) => join(HERE, '..', 'examples', name)
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
+/** what a command printed; an empty answer when that is no JSON, so that the case fails by its name */
+const printed = ({ stdout }) => { try { return JSON.parse(stdout) } catch { return { differences: [], parts: {} } } }
 let ran = 0, bad = 0
 function expect(name, got, want) {
   ran++
@@ -252,12 +254,14 @@ function withoutBrowser() {
     ['a list of parts', { parts: ['a'] }, ['the map.parts is array, not object']],
     ['a part the record has not', { parts: { x: {} } }, ['the map names "x", which is no part of the record']],
   ]) expect(`map: ${what}`, mapProblems(map, small()), wrong)
+  expect('map: a root and no parts', mapProblems({ root: 'x' }, small()), [])
   expect('map: without a record any part will do', mapProblems({ parts: { x: {} } }), [])
   expect('map: selectors', selectorsFor(['root', 'a', 'b', 'c'], { parts: { b: { name: 'B "1"' }, c: { name: 'x', selector: '.c' } } }), { root: '[data-part="root"]', a: '[data-part="a"]', b: '[data-part="B \\"1\\""]', c: '.c' })
   expect('map: the selector of the root', [selectorsFor(['root'], { root: 'x-a' }), selectorsFor([], { parts: { root: { name: 'box' } } })], [{ root: 'x-a' }, { root: '[data-part="box"]' }])
   const theirs = JSON.parse(JSON.stringify(wide()).replaceAll('"field"', '"entry"').replaceAll('icon', 'glyph'))
   expect('map: names of another record', [compareRecords(wide(), theirs).length > 0, compareRecords(wide(), renamed(theirs, { parts: { field: { name: 'entry' }, icon: { name: 'glyph' }, root: { selector: 'x' } } }))], [true, []])
   expect('map: a record without the optional fields', renamed(record({ a: part('i') }), { parts: { b: { name: 'a' } } }), record({ b: part('i') }))
+  expect('map: without one the record keeps its names', compareRecords(wide(), renamed(wide())), [])
   expect('map: several names', renamed(several('a b', 'i'), { parts: { x: { name: 'a' } } }).parts.c.in, 'x b')
 
   // The commands, as far as they get without a browser.
@@ -293,7 +297,7 @@ function withoutBrowser() {
   const undecided = run('compare-record.mjs', good, put('open.json', { ...small(), focus: '?' })), turned = run('compare-record.mjs', put('open.json', { ...small(), focus: '?' }), good)
   expect('command: an open value in either record', [undecided, turned].map(({ status, stdout }) => [status, stdout.split('\n')[0]]), Array(2).fill([1, 'OPEN     focus: nobody has decided it, so it was not compared']))
   const json = run('compare-record.mjs', good, other, '--json')
-  expect('command: two records as JSON', [json.status, JSON.parse(json.stdout).differences[0]], [1, { part: 'a', owner: 'page', field: 'part', first: 'there', second: 'missing' }])
+  expect('command: two records as JSON', [json.status, printed(json).differences[0]], [1, { part: 'a', owner: 'page', field: 'part', first: 'there', second: 'missing' }])
   const named = run('compare-record.mjs', put('ours.json', record({ a: part('i') })), put('theirs.json', record({ b: part('i') })), '--map', put('map.json', { parts: { a: { name: 'b' } } }))
   expect('command: a map between two records', named.status, 0)
 
@@ -502,6 +506,7 @@ const DRAFTS = {
 // ---- first records: [what, html, what the record must hold, "part" or "part.field", more] ----
 const FIRST = [
   ['what a page cannot say', root(i), { root: { element: 'div', owner: '?', role: null, name: 'none', content: '?' }, a: { in: 'root', count: '?', element: 'i', owner: '?', role: null, name: 'none', content: '?' } }],
+  ['an empty data-part is no part', root(`${i}<i data-part=""></i>`), { 'a.count': '?', '': undefined }],
   ['nothing takes focus, a label or a value', root(i), { focus: null, label: null, form: null, tabStops: '0' }],
   ['a control without label and name', root('<input data-part="a" tabindex="-1">'), { focus: '?', label: '?', form: '?', tabStops: '0' }],
   ['a control with both', root('<label data-part="b"><input data-part="a" name="x"></label>'), { focus: 'a', label: 'a', form: 'a', tabStops: '1' }],
@@ -514,6 +519,7 @@ const FIRST = [
   ['a shadow tree', root('') + shadow(i), { 'a.tree': 'shadow', 'root.tree': undefined }],
   ['both trees', root(i) + shadow(i), { 'a.tree': undefined }],
   ['a relation', root(`<i data-part="a" aria-controls="b"></i>${B}`), { 'a.relations': { 'aria-controls': { to: 'b' } }, 'b.relations': undefined }],
+  ['one relation of two elements', root(`<i data-part="a" aria-controls="b"></i><i data-part="a" aria-controls="b"></i>${B}`), { 'a.relations': { 'aria-controls': { to: 'b' } } }],
   ['a relation that is not always there', root(`<i data-part="a" aria-controls="b"></i>${i}${B}`), { 'a.relations': { 'aria-controls': { to: 'b', when: '?' } } }],
   ['a relation that sometimes leads nowhere', root(`<i data-part="a" aria-controls="b"></i><i data-part="a" aria-controls="gone"></i>${B}`), { 'a.relations': { 'aria-controls': { to: 'b', when: '?' } } }],
   ['a relation to no part', root('<i data-part="a" aria-controls="x"></i><b id="x"></b>'), { 'a.relations': undefined }],
@@ -606,13 +612,13 @@ not on the page, so not checked: c
   const undecided = compare(put('open.json', record({ a: part('i', { owner: '?' }) })), broken)
   expect(`${engine} command: an open value alone`, [undecided.status, undecided.stdout.split('\n')[0]], [1, 'OPEN     a.owner: nobody has decided it, so it was not compared'])
   const json = compare(small, broken, '--json')
-  expect(`${engine} command: a page as JSON`, [json.status, JSON.parse(json.stdout).differences[0], JSON.parse(json.stdout).open], [1, { part: 'b', owner: 'page', field: 'count', element: 'html > body > div', is: 'missing', expected: '1', states: ['as loaded'] }, ['label']])
+  expect(`${engine} command: a page as JSON`, [json.status, printed(json).differences[0], printed(json).open], [1, { part: 'b', owner: 'page', field: 'count', element: 'html > body > div', is: 'missing', expected: '1', states: ['as loaded'] }, ['label']])
   const slow = compare(...menu, ...map, '--timeout', '1', ...states)
   expect(`${engine} command: --timeout`, [slow.status, slow.stdout.startsWith('FAILED   state "open": ')], [1, true])
   const made = first(example('menu.html'), ...states, ...map)
-  expect(`${engine} command: a first record`, [made.status, Object.keys(JSON.parse(made.stdout).parts), made.stderr.split('\n')[0], made.stderr.includes('\nto decide: label, form, root.owner, root.content, trigger.count,')], [0, ['root', 'trigger', 'popup', 'item', 'line', 'check', 'set', 'choice'], 'looked at: as loaded, open', true])
+  expect(`${engine} command: a first record`, [made.status, Object.keys(printed(made).parts), made.stderr.split('\n')[0], made.stderr.includes('\nto decide: label, form, root.owner, root.content, trigger.count,')], [0, ['root', 'trigger', 'popup', 'item', 'line', 'check', 'set', 'choice'], 'looked at: as loaded, open', true])
   const byMark = first(broken)
-  expect(`${engine} command: a first record by data-part`, [byMark.status, Object.keys(JSON.parse(byMark.stdout).parts)], [0, ['root', 'a']])
+  expect(`${engine} command: a first record by data-part`, [byMark.status, Object.keys(printed(byMark).parts)], [0, ['root', 'a']])
   const shut = first(example('menu.html'), ...map, '--states', put('never.json', [{ name: 'never', do: [], shows: '#gone' }]), '--timeout', '100')
   expect(`${engine} command: no first record when a state does not open`, [shut.status, shut.stdout, shut.stderr], [1, '', 'FAILED   state "never": "#gone" finds no visible element\n'])
   const capital = first(put('capital.html', root('<i data-part="menuItem"></i>')))
