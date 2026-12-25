@@ -21,7 +21,7 @@ These are one problem seen four ways: the system spends more roles, files, and t
 
 Counted from `.sdlc/` artifacts and `runs.jsonl` of closed tickets on main. Bytes are file sizes of everything in the ticket folder; role runs are `runs.jsonl` lines.
 
-| Ticket | Lane | Steps | Role runs | Files | Bytes (all) | Bytes (`.md`) |
+| Ticket | Route | Steps | Role runs | Files | Bytes (all) | Bytes (`.md`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | T-0188 | /fix | 1 | 2 (builder L1, verifier L1) | 8 | 8,010 | 4,521 |
 | T-0164 | /fix | 1 | 2 (builder L2, verifier L1) | 8 | 10,050 | 6,586 |
@@ -30,7 +30,7 @@ Counted from `.sdlc/` artifacts and `runs.jsonl` of closed tickets on main. Byte
 
 What the numbers say:
 
-- A chained ticket costs 22 to 27 times the bytes and 7 to 10 times the role runs of a /fix ticket. The fast lane already shows the floor: 2 role runs and 8 files.
+- A chained ticket costs 22 to 27 times the bytes and 7 to 10 times the role runs of a /fix ticket. The fast route already shows the floor: 2 role runs and 8 files.
 - Roughly 3.3 files are written per role run (a result, an `attempt.json`, a `base-sha` or step handoff, and a shared `runs.jsonl`).
 - Plans dominate the text. For T-0181 the three planner files total 105,542 bytes (22,152 for the L2 plan, then 33,296 and 50,094 for two L3 plans), about half of all `.md` bytes. The second L3 plan restated the whole plan to change part of it.
 - A step handoff restates the plan. T-0181 step 1's handoff is 13,079 bytes, longer than the ticket handoff (8,333), because `steps.py split` copies the step block and the planner writes the settled decisions into it.
@@ -44,18 +44,18 @@ What the numbers say:
 Made by the user on 2026-10-04.
 
 1. Batched verification waits for the runner change. `run.sh` and `codex_roles.resolve` are fixed so the verifier family rule fires for a verifier launched at the task directory, and `steps.py` learns the step state of a task-dir verifier result (rows V and S, added by the second review); after both, batching is allowed at any builder level (not pinned to verifier L3).
-2. The lean lane always runs the filer. No new `close` gate.
+2. The lean route always runs the filer. No new `close` gate.
 3. `roadmap.md` and `notes.md` move out of the `.sdlc/` root into topic folders (`tickets/roadmap.md`, `notes/notes.md`), with a migration.
 
 Defaults chosen by the author for the remaining questions, because the user asked for the safest option. Each is a default the user may change:
 
 4. Lean thresholds: at most two steps and 12 criteria per step (the stricter end; raise only after `footprint.py` measures a fixture).
 5. Migration: opt-in. Existing repos keep `layout: flat` and get a `check` warning that names `migrate-layout`; no release flips the default for them. New repos get `layout: topics`.
-6. Skips: the factory may record only a skip that `steps.py lane` permits for the current lane. Any other skip needs the user's approval through AskUserQuestion before it is recorded, at every size.
+6. Skips: the factory may record only a skip that `steps.py lane` permits for the current route. Any other skip needs the user's approval through AskUserQuestion before it is recorded, at every size.
 
 ## Principles
 
-1. Process follows risk. The full chain is for work whose failure is expensive or cross-cutting. Everything else takes a shorter lane, and the choice is made by a script, not by prose.
+1. Process follows risk. The full chain is for work whose failure is expensive or cross-cutting. Everything else takes a shorter route, and the choice is made by a script, not by prose.
 2. Write a fact once. A later role reads the earlier result and the files it cites. It does not re-derive them and it does not get a new copy of them.
 3. The folder system explains itself (as T-0175 to T-0179 did). A role that opens any folder learns the rules from that folder's `AGENTS.md`.
 4. Independent verification is not a cost to trim. Lean means fewer, larger units of verification, never unverified work.
@@ -63,13 +63,13 @@ Defaults chosen by the author for the remaining questions, because the user aske
 
 ## 1. Lean chain (T-0189)
 
-Today the lanes are `/fix` (ticket level L1, no planner) and `/chain` (everything else). A level L2 ticket pays for `/chain` in full. The change is a third lane between them and a planner rule that makes steps coarse.
+Today the routes are `/fix` (ticket level L1, no planner) and `/chain` (everything else). A level L2 ticket pays for `/chain` in full. The change is a third route between them and a planner rule that makes steps coarse.
 
-### Lane selection
+### Route selection
 
 `steps.py lane <ticket dir>` (new) prints `solo`, `lean`, or `full` and the reasons, from facts the files already hold: ticket size (front matter has `size` and no owner or subsystem field, `tickets.py:185-190`), planner level, step levels, merge steps, and, after planning, the files in each step's scope allow-list (parsed with the forms `widen` already recognizes, `steps.py:1460-1485`). A.1 extracts a `review_required()` function from `review_action` (which inlines its reasons at `1230-1242`) and `lane` calls it; selftest `(r)` stays green. The factory runs it and follows the first line, the way it follows `steps.py next`.
 
-| Lane | Use when | Roles |
+| Route | Use when | Roles |
 | --- | --- | --- |
 | fix | ticket level L1, one file's behavior, no plan needed (unchanged) | builder L1 or L2, verifier L1 |
 | lean | ticket level L1 or L2, every condition in the lean list below holds | planner L2, builder and verifier per coarse step, one close-out |
@@ -90,7 +90,7 @@ Today the lanes are `/fix` (ticket level L1, no planner) and `/chain` (everythin
 
 ### Decision points
 
-Before planning, size alone decides, with one limit: a ticket of level L1 or L2 with more than 20 checkbox criteria under `## Acceptance criteria` is `full`, with a reason that says to split it into tickets of at most 20 (T-0296). `lane` runs at three points and prints the same first-line contract each time: before planning (from ticket front matter only: size), after the planner result (adds step levels, merge steps, files), and after every append to `## Plan review` (a swap, a widen, a replan, or a review). A lean ticket that reaches a mandatory condition becomes `full` from that point; work already done stays valid and the factory continues at the next required role. Each call appends its result to the ticket's `skips.md` header, so the lane history is auditable.
+Before planning, size alone decides, with one limit: a ticket of level L1 or L2 with more than 20 checkbox criteria under `## Acceptance criteria` is `full`, with a reason that says to split it into tickets of at most 20 (T-0296). `lane` runs at three points and prints the same first-line contract each time: before planning (from ticket front matter only: size), after the planner result (adds step levels, merge steps, files), and after every append to `## Plan review` (a swap, a widen, a replan, or a review). A lean ticket that reaches a mandatory condition becomes `full` from that point; work already done stays valid and the factory continues at the next required role. Each call appends its result to the ticket's `skips.md` header, so the route history is auditable.
 
 ### Coarse steps
 
@@ -98,11 +98,11 @@ The planner rule changes from "one step per file or concern" to "one step per in
 
 `steps.py lint` gains a warning, not a refusal, when a lean-eligible plan has more than two steps or a step with one criterion, so the planner sees the rule without a hard failure.
 
-### Verification and review in the lean lane
+### Verification and review in the lean route
 
 - Plan review: not required, because a lean plan is a routine plan under the existing rule. The factory may still request one.
 - One verifier per step, which is already one per two steps at most. A verifier never runs on the builder's family (`run.sh` enforces it), so independence is unchanged.
-- Close-out: `tickets.py close --reason` skips every filer gate (`tickets.py:83-85`) and reads no builder or verifier notes, so a rule "filer only when there are follow-ups" would be prose with no check. Decision for the user (open question 6): the lean lane always runs the filer (one Sonnet run, about 2 KB, keeps close's gates intact; recommended), or `close` gains a gate that reads the verifier result's follow-ups. `/fix` stays without a filer.
+- Close-out: `tickets.py close --reason` skips every filer gate (`tickets.py:83-85`) and reads no builder or verifier notes, so a rule "filer only when there are follow-ups" would be prose with no check. Decision for the user (open question 6): the lean route always runs the filer (one Sonnet run, about 2 KB, keeps close's gates intact; recommended), or `close` gains a gate that reads the verifier result's follow-ups. `/fix` stays without a filer.
 
 ## 2. Single plan record (T-0191)
 
@@ -134,7 +134,7 @@ The pipeline fixes result names and reads them by name. `run.sh` writes every re
 
 ### Targets
 
-For a two-step ticket on the lean lane: at most 14 files and 60 KB of `.md`, against T-0181's 51 files and 185 KB. Planner text at most 20 KB. These are proposals until `footprint.py` measures a fixture ticket on both lanes.
+For a two-step ticket on the lean route: at most 14 files and 60 KB of `.md`, against T-0181's 51 files and 185 KB. Planner text at most 20 KB. These are proposals until `footprint.py` measures a fixture ticket on both routes.
 
 ## 3. Topic sub-folders as the default layout (T-0190)
 
@@ -170,7 +170,7 @@ A ticket's artifacts stay inside its own folder (`tickets/0181-messages-wait/ste
 | Hooks | No hook names `.sdlc/` paths (checked: none under `hooks/`); no change |
 | `onboard.py` | New repos get `layout: topics` and the folder entry files. `TEMPLATE_VERSION` (`onboard.py:219`) is part of the start marker, so a bump marks every existing block `stale` (`581-582`) and a rerun replaces it (`684`). To keep existing repos untouched, the managed block is rendered from the repo's resolved paths and a flat repo's text and version are unchanged; a topics repo renders the topics variant |
 | Path residue | `traces/sources/tickets.py:28` hardcodes `root / 'notes.md'`; the router template names `roadmap.md` and `notes.md` at root (`tickets.py:894`); `write_roadmap` also regenerates `messages/AGENTS.md` (`tickets.py:842-846`), so D1 owns that text |
-| Codex host skill | `skills/sdlc/SKILL.md` has no `steps.py` mention today, so `steps.py lane` and `resolve` reach Codex only if that skill is changed. It is part of the lane ticket |
+| Codex host skill | `skills/sdlc/SKILL.md` has no `steps.py` mention today, so `steps.py lane` and `resolve` reach Codex only if that skill is changed. It is part of the `lane` ticket |
 | `check.py` | Guards that the entry files exist for each topic folder, and that docs name `tickets/` paths |
 | Docs and skills | 38 files under `scripts/`, `hooks/`, `skills/`, and `agents/` mention `.sdlc`; the migration ticket updates the paths they print and the citing-file scan lists any that cite a moved folder |
 
@@ -211,7 +211,7 @@ Independent tickets run in `fanout` lanes when their file sets are disjoint and 
 
 ### Skip, and record every skip
 
-A role may be skipped only by an entry in the ticket's `skips.md` (one line: role, step, reason, who decided). The guard lives in `tickets.py check` and `close` (`tickets.py:1508-1514, 1300`), not in `check.py`, which checks plugin contracts and never runs in a consumer repo (`check.py:1-40`). It fails a closed ticket whose lane is `lean` or `fix` and that lacks the entry for any role the full chain would have run, and it exempts tickets closed before the feature (every existing `/fix` ticket has no `skips.md`), so `check` does not go red on upgrade. `steps.py lane` writes the lane and reasons to the same file, so the choice is auditable.
+A role may be skipped only by an entry in the ticket's `skips.md` (one line: role, step, reason, who decided). The guard lives in `tickets.py check` and `close` (`tickets.py:1508-1514, 1300`), not in `check.py`, which checks plugin contracts and never runs in a consumer repo (`check.py:1-40`). It fails a closed ticket whose route is `lean` or `fix` and that lacks the entry for any role the full chain would have run, and it exempts tickets closed before the feature (every existing `/fix` ticket has no `skips.md`), so `check` does not go red on upgrade. `steps.py lane` writes the route and reasons to the same file, so the choice is auditable.
 
 ### Never skipped
 
@@ -230,7 +230,7 @@ Each ticket is sized to plan at L2 where possible. L3 appears only where a ticke
 | Order | Ticket | Work (one owning file group per row) | Plan level | Depends |
 | --- | --- | --- | --- | --- |
 | L1 | T-0189 | `footprint` (A0): `scripts/footprint.py`, a selftest, and `footprint.py check --max-files --max-bytes` so a target is a gate. Measurement and its target check | L2 | none |
-| L2 | T-0189 | `lean-lane-text` (B): `skills/chain`, `agents/planner.md` coarse-step rule, `steps.py lint` warning. Lands before `lane` so `lane` never prints `lean` without a lean lane | L2 | none |
+| L2 | T-0189 | `lean-lane-text` (B): `skills/chain`, `agents/planner.md` coarse-step rule, `steps.py lint` warning. Lands before `lane` so `lane` never prints `lean` without a lean route | L2 | none |
 | L3 | T-0192 | `runner-family-task-dir` (V): `run.sh:198-207` and `codex_roles.resolve`: the family rule reads any step's newest builder (superseded dirs excluded) when the handoff dir has none; `run-selftest.sh` task-dir fixture (prints `--model sonnet` before, `--model opus` after) and a `codex-selftest.py` case (`resolve` returns `shared` false with no builder today). Negative control is the pre-fix output | L3 | none |
 | L4 | T-0192 | `batch-state` (S): `steps.py next` and `resume` treat a builder result listed by a task-dir verifier result as verified when unchanged; `board.py` renders it | L3 | L3 |
 | L5 | T-0192 | `lane` (A1a): `steps.py lane`, `review_required()` extracted from `review_action`, `skips.md` writer, Codex host skill mention | L3 | L2 |
@@ -254,7 +254,7 @@ Why this order: L1, L2, L3, L10, and L11 have no dependencies and can be filed a
 
 ## Transition and migration
 
-- Releases are additive. Lane, skips, and batching ship as a patch; deltas ship keyed on the presence of `revises:`, so `split` reads old plans unchanged (no version line). Layout ships `layout: flat` as the default for existing repos and `topics` for new ones, with `migrate-layout` and a documented upgrade note. Existing repos see a `check` warning that names `migrate-layout` and nothing else changes.
+- Releases are additive. Route, skips, and batching ship as a patch; deltas ship keyed on the presence of `revises:`, so `split` reads old plans unchanged (no version line). Layout ships `layout: flat` as the default for existing repos and `topics` for new ones, with `migrate-layout` and a documented upgrade note. Existing repos see a `check` warning that names `migrate-layout` and nothing else changes.
 - A consumer on 0.20.x runs `tickets.py roadmap` once (as 0.20.2 required) and later `migrate-layout` when it chooses.
 - A later minor release may flip the default for existing repos, after a `check` warning has run for one release.
 
@@ -262,7 +262,7 @@ Why this order: L1, L2, L3, L10, and L11 have no dependencies and can be filed a
 
 | Risk | Mitigation |
 | --- | --- |
-| Lean lane lets a risky change skip review | Lane is computed from facts by the same function `review` uses, recomputed at each decision point, skips need a record, negative controls prove refusal |
+| Lean route lets a risky change skip review | Route is computed from facts by the same function `review` uses, recomputed at each decision point, skips need a record, negative controls prove refusal |
 | Batched verification finds a failure late and the rebuild costs more | Batch only independent steps checkable on the final tree; keep per-step verification at L4/L5, merge, and gates |
 | Replan deltas make a plan unreadable | `steps.py resolve` prints the merged plan; a delta that does not apply cleanly is refused |
 | Migration breaks citations or ids | Reuses the existing citing-file scan, dry run first, idempotent, refuses on a dirty tree |
@@ -270,7 +270,7 @@ Why this order: L1, L2, L3, L10, and L11 have no dependencies and can be filed a
 | Contract text grows while the goal is to shrink it | Each ticket reports `footprint.py` before and after, and removes text as it adds |
 | `steps.py` merged view changes what `lint` and `review` see for every task with two planner files | Selftest `(r)` (`steps.py:2647`) and the closed tickets with two planner files are the regression set |
 | Row S grows beyond a small rule | Defer batching to a later release rather than ship half a rule |
-| Codex parity | Lane and layout logic live in scripts both hosts run. Claude-only hooks are not part of this design, so no enforcement claim crosses hosts |
+| Codex parity | Route and layout logic live in scripts both hosts run. Claude-only hooks are not part of this design, so no enforcement claim crosses hosts |
 
 ## Open questions
 
@@ -288,7 +288,7 @@ Every guard below has a positive case and a negative control.
 | Batched step state | A task-dir verifier result listing the builder results makes `next` and `resume` treat those steps as verified, and `board.py` renders it | A step whose builder result is newer than the listing, or one not listed, still resumes at `verify` |
 | Replan delta | A delta in `planner-L3-2.md` with `revises:` applies and `split` produces the merged plan; the plan-reviewer reads both | A delta naming a missing step is refused with a `plan defect:` last line |
 | Step block by reference | The builder finds the anchored decision with only the step handoff and the planner file | A step block with a dangling anchor fails `steps.py lint` |
-| Footprint targets | A fixture ticket on `full` and on `lean` (with one swap, since a swap appends `## Plan review` and flips lane) shows the bytes and files reduction | `footprint.py check --max-files` fails a fixture that writes extra files (L1 builds this check) |
+| Footprint targets | A fixture ticket on `full` and on `lean` (with one swap, since a swap appends `## Plan review` and flips the route) shows the bytes and files reduction | `footprint.py check --max-files` fails a fixture that writes extra files (L1 builds this check) |
 | `migrate-layout` | A fixture repo with cites migrates, `check` is clean, a second run is a no-op | A stray root folder fails `check`; a dirty tree is refused; an unrewritten cite is reported |
 | Live runs | One lean ticket and one full ticket run end to end on Claude and Codex in a throwaway project, with the footprint recorded | After planning, a ticket whose scope allow-list names `steps.py` is routed to `full` by `lane` (decision point 2; before planning, size alone decides) |
 

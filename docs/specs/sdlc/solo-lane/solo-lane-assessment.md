@@ -1,4 +1,4 @@
-# Solo lane assessment
+# Solo route assessment
 Subject: `sdlc/solo-lane`, criteria in [solo-lane-contract.md](solo-lane-contract.md) (blob e60e1b04c912).
 
 ## Revision and environment
@@ -9,7 +9,7 @@ The live runs below were recorded at earlier plugin commits (each record names i
 ## Criteria
 | # | Criterion | Check and result | Evidence | Status |
 |---|---|---|---|---|
-| 1 | Lane choice | `steps.py selftest` rc=0 at this revision; `steps.py lane` printed `solo` for the level L2 fixture (sized M at the time) in the live runs | [solo-live-run](../../../reports/solo-live-run.md) | met |
+| 1 | Route choice | `steps.py selftest` rc=0 at this revision; `steps.py lane` printed `solo` for the level L2 fixture (sized M at the time) in the live runs | [solo-live-run](../../../reports/solo-live-run.md) | met |
 | 2 | Levels | Claude M: model `claude-sonnet-5-5`, launch flag `--effort xhigh`; Claude S: `runs.jsonl` says sonnet, low, level L1; Codex M: rollout records `gpt-6.1-sol` high, role `sdlc-solo-l2`; Codex S: run record `gpt-6.1-sol` low, backend codex | [solo-live-run](../../../reports/solo-live-run.md), [solo-budget-gate](../../../reports/solo-budget-gate-live-run.md), [codex-fanout](../../../reports/codex-fanout-live-run.md) | met for levels L1 and L2 (assessed as S and M); level L3 not assessed |
 | 3 | Metering | One real session through `solo_run.py` wrote a `role solo` record whose cost equals the result event (0.1315212); null cost handled by `solo_run.py selftest` | [solo-cost](../../../reports/solo-cost-live-run.md) | met for Claude through the wrapper; the raw command and a Codex solo record nothing or null |
 | 4 | Budget gate | A 90 percent ticket was refused with exit 4 and no session; after `budget.py ack` it ran; boundary (80 refused, 79 starts) in `solo_run.py selftest`; fanout case 18 covers a gated lane | [solo-budget-gate](../../../reports/solo-budget-gate-live-run.md) | met; the gate reads recorded cost only |

@@ -8,7 +8,7 @@ Done is better than perfect. Trust that modern, advanced models are very capable
 
 | Pillar | Goal | Measure | In flight |
 |---|---|---|---|
-| Performance | The shortest safe path from ticket to verified-done | Wall minutes per closed ticket by lane; planner, reviewer and verifier time; tickets stuck over 2 hours | Solo-first lane, lane gate, plan review only for L4 and L5 steps, parallel lanes within machine limits |
+| Performance | The shortest safe path from ticket to verified-done | Wall minutes per closed ticket by route; planner, reviewer and verifier time; tickets stuck over 2 hours | Solo-first route, lane gate, plan review only for L4 and L5 steps, parallel lanes within machine limits |
 | Cost | Spend reasoning, effort and compute in proportion to risk | Dollars per closed ticket; planning and plan-review share of spend; CI minutes and dollars; CPU and browser use | `solo_run` metering, budget gate, gate lock and reaper, CI cuts |
 | Quality | Standards-conforming output, a smooth CI, simple and focused structures | Verifier first-pass rate; post-publish corrections; CI reds that were not code; concepts and tables that must agree | Independent verifier, the actionability rubric, per-level agents from one table, shellcheck in `check.sh` |
 | Resilience | Work survives interruption and recovers on its own | Runs lost or restarted per week; time to resume; orphan processes | Sub-agent mode, `.limit` markers, process-group kill, supervisor |
