@@ -1,5 +1,5 @@
 // The rules, as functions that run inside the page. Each one stands alone: Playwright sends its source to the browser.
-// `keep` runs before the page's own scripts, `look` runs the rules on what is shown, `focusIn` and `focusAfter` measure
+// `keep` and `reader` run before the page's own scripts, `look` runs the rules on what is shown, `focusIn` and `focusAfter` measure
 // focus around a redraw. What each rule reports and why: references/page-check.md.
 
 /** Every rule: what it needs to find on the page before it can say anything. */
@@ -30,75 +30,96 @@ export function keep() {
   }
 }
 
+/** Adds `read()`, which reads the page as it is now and returns what `look` and page-parts.mjs share. */
+export function reader() {
+  const kept = window[Symbol.for('ui-anatomy')]
+  kept.read = () => {
+    const { internals, roots } = kept
+    // ---- reading the page ----
+    const inner = (el) => el.shadowRoot ?? roots.get(el)
+    const up = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null
+    const above = (el) => { const line = []; for (let n = up(el); n; n = up(n)) line.push(n); return line }
+    const all = []
+    const walk = (node) => { for (const el of node.children) { all.push(el); if (inner(el)) walk(inner(el)); walk(el) } }
+    walk(document)
+    const shown = all.filter((el) => el.checkVisibility({ visibilityProperty: true })
+      && ![el, ...above(el)].some((n) => n.matches('[inert], [aria-hidden="true"]')))
+
+    const NATIVE = { button: 'button', dialog: 'dialog', tr: 'row' }
+    const FIELD = { text: 'textbox', email: 'textbox', tel: 'textbox', url: 'textbox', textarea: 'textbox', search: 'searchbox', number: 'spinbutton', range: 'slider', 'select-one': 'combobox' }
+    const native = (el) => {
+      if (el.matches('a[href]')) return 'link'
+      if (el.matches('input, select, textarea')) return FIELD[el.type]
+      return NATIVE[el.localName]
+    }
+    /** the role someone gave the element, or null: then its native one applies */
+    const given = (el) => el.getAttribute('role')?.trim().split(/\s+/)[0].toLowerCase() || internals.get(el)?.role || null
+    const role = (el) => given(el) ?? native(el)
+    const expanded = (el) => el.getAttribute('aria-expanded') ?? internals.get(el)?.ariaExpanded
+    const label = (el) => el.getAttribute('aria-label') ?? internals.get(el)?.ariaLabel
+
+    const PROP = { controls: 'ariaControlsElements', owns: 'ariaOwnsElements', labelledby: 'ariaLabelledByElements', describedby: 'ariaDescribedByElements', activedescendant: 'ariaActiveDescendantElement', errormessage: 'ariaErrorMessageElements' }
+    /** a relation, given by ids, by element reference or through ElementInternals; ids are looked up here, because Chromium 153 has no ariaOwnsElements */
+    const relation = (el, name) => {
+      const attribute = el.getAttribute(`aria-${name}`), ids = attribute?.split(/\s+/).filter(Boolean) ?? []
+      const reference = el[PROP[name]] ?? internals.get(el)?.[PROP[name]]
+      const byId = (id) => el.getRootNode().getElementById(id)
+      return {
+        set: attribute != null || reference != null,
+        missing: ids.filter((id) => !byId(id)),
+        found: ids.length ? ids.map(byId).filter(Boolean) : [reference ?? []].flat().filter((n) => n.isConnected),
+      }
+    }
+    const says = (...texts) => texts.some((text) => text?.trim())
+    /** the text in a node, without that of `skip`: a label may hold the control it names */
+    const words = (node, skip) => node === skip ? '' : node.nodeType === Node.TEXT_NODE ? node.data : [...node.childNodes].map((n) => words(n, skip)).join('')
+    const text = (el, skip) => says(words(el, skip), label(el), el.title, el.alt, el.querySelector('img')?.alt)
+    const PART = { table: 'caption', fieldset: 'legend' }
+    /** the elements that name this one in HTML: a caption, a legend, label elements */
+    const naming = (el) => {
+      const part = [...el.children].find((n) => n.localName === PART[el.localName])
+      const custom = el.localName.includes('-')
+      const labels = custom ? el.constructor.formAssociated && internals.get(el)?.labels : el.labels // else reading labels throws
+      return [part, ...labels || []].filter((n) => shown.includes(n))
+    }
+    const named = (el) => says(label(el), el.getAttribute('title'))
+      || relation(el, 'labelledby').found.some((n) => text(n))
+      || naming(el).some((n) => text(n, el))
+      || (el instanceof SVGElement && [...el.children].some((n) => n.localName === 'title' && text(n)))
+
+    // ---- naming an element: a Playwright selector, and its start tag ----
+    const path = (el) => {
+      const root = el.getRootNode(), steps = []
+      for (let n = el; n; n = n.parentElement) {
+        if (n.id && root.querySelectorAll(`#${CSS.escape(n.id)}`).length === 1) { steps.unshift(`#${CSS.escape(n.id)}`); break }
+        const same = [...n.parentNode.children].filter((s) => s.localName === n.localName)
+        steps.unshift(CSS.escape(n.localName) + (same.length > 1 ? `:nth-of-type(${same.indexOf(n) + 1})` : ''))
+      }
+      return (root.host ? `${path(root.host)} >> ` : '') + steps.join(' > ')
+    }
+    const tag = (el) => {
+      const full = `<${el.localName}${[...el.attributes].map((a) => ` ${a.name}="${a.value}"`).join('')}>`
+      return full.length > 160 ? `${full.slice(0, 157)}...` : full
+    }
+
+    // ---- operating an element ----
+    const HOLDERS = ['button', 'checkbox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'switch', 'tab', 'treeitem']
+    const interactive = (el) => el.matches('input, select, summary, [tabindex]') || [...HOLDERS, 'combobox', 'searchbox', 'slider', 'spinbutton', 'textbox'].includes(role(el))
+    const stop = (el) => el.tabIndex >= 0
+      && !el.matches(':disabled')
+      && !el.matches('a:not([href], [tabindex])') // tabIndex says 0, but it takes no focus
+      && !inner(el)?.delegatesFocus // the control inside is the stop
+      && !above(el).some((n) => inner(n) && n.matches('[tabindex^="-"]')) // such a shadow host takes its content out
+    /** tab stops, with native radios of one name as one */
+    const once = (stops) => [...new Map(stops.map((s) => [s.type === 'radio' && s.name ? s.name : s, s])).values()]
+    return { internals, inner, above, all, shown, HOLDERS, given, role, expanded, label, relation, says, words, text, naming, named, path, tag, interactive, stop, once }
+  }
+}
+
 /** Runs the named rules once. Returns { counts: { rule: elements looked at }, findings: [...] }. */
 export function look(rules) {
-  const { internals, roots } = window[Symbol.for('ui-anatomy')]
+  const { inner, above, shown, HOLDERS, role, expanded, relation, text, named, path, tag, interactive, stop, once } = window[Symbol.for('ui-anatomy')].read()
   const ARIA = 'https://www.w3.org/TR/wai-aria-1.2/#', HTML = 'https://html.spec.whatwg.org/multipage/', APG = 'https://www.w3.org/WAI/ARIA/apg/'
-
-  // ---- reading the page ----
-  const inner = (el) => el.shadowRoot ?? roots.get(el)
-  const up = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null
-  const above = (el) => { const line = []; for (let n = up(el); n; n = up(n)) line.push(n); return line }
-  const all = []
-  const walk = (node) => { for (const el of node.children) { all.push(el); if (inner(el)) walk(inner(el)); walk(el) } }
-  walk(document)
-  const shown = all.filter((el) => el.checkVisibility({ visibilityProperty: true })
-    && ![el, ...above(el)].some((n) => n.matches('[inert], [aria-hidden="true"]')))
-
-  const NATIVE = { button: 'button', dialog: 'dialog', tr: 'row' }
-  const FIELD = { text: 'textbox', email: 'textbox', tel: 'textbox', url: 'textbox', textarea: 'textbox', search: 'searchbox', number: 'spinbutton', range: 'slider', 'select-one': 'combobox' }
-  const native = (el) => {
-    if (el.matches('a[href]')) return 'link'
-    if (el.matches('input, select, textarea')) return FIELD[el.type]
-    return NATIVE[el.localName]
-  }
-  const role = (el) => el.getAttribute('role')?.trim().split(/\s+/)[0].toLowerCase() || internals.get(el)?.role || native(el)
-  const expanded = (el) => el.getAttribute('aria-expanded') ?? internals.get(el)?.ariaExpanded
-  const label = (el) => el.getAttribute('aria-label') ?? internals.get(el)?.ariaLabel
-
-  const PROP = { controls: 'ariaControlsElements', owns: 'ariaOwnsElements', labelledby: 'ariaLabelledByElements', describedby: 'ariaDescribedByElements', activedescendant: 'ariaActiveDescendantElement' }
-  /** a relation, given by ids, by element reference or through ElementInternals; ids are looked up here, because Chromium 153 has no ariaOwnsElements */
-  const relation = (el, name) => {
-    const attribute = el.getAttribute(`aria-${name}`), ids = attribute?.split(/\s+/).filter(Boolean) ?? []
-    const reference = el[PROP[name]] ?? internals.get(el)?.[PROP[name]]
-    const byId = (id) => el.getRootNode().getElementById(id)
-    return {
-      set: attribute != null || reference != null,
-      missing: ids.filter((id) => !byId(id)),
-      found: ids.length ? ids.map(byId).filter(Boolean) : [reference ?? []].flat().filter((n) => n.isConnected),
-    }
-  }
-  const says = (...texts) => texts.some((text) => text?.trim())
-  /** the text in a node, without that of `skip`: a label may hold the control it names */
-  const words = (node, skip) => node === skip ? '' : node.nodeType === Node.TEXT_NODE ? node.data : [...node.childNodes].map((n) => words(n, skip)).join('')
-  const text = (el, skip) => says(words(el, skip), label(el), el.title, el.alt, el.querySelector('img')?.alt)
-  const PART = { table: 'caption', fieldset: 'legend' }
-  /** the elements that name this one in HTML: a caption, a legend, label elements */
-  const naming = (el) => {
-    const part = [...el.children].find((n) => n.localName === PART[el.localName])
-    const custom = el.localName.includes('-')
-    const labels = custom ? el.constructor.formAssociated && internals.get(el)?.labels : el.labels // else reading labels throws
-    return [part, ...labels || []].filter((n) => shown.includes(n))
-  }
-  const named = (el) => says(label(el), el.getAttribute('title'))
-    || relation(el, 'labelledby').found.some((n) => text(n))
-    || naming(el).some((n) => text(n, el))
-    || (el instanceof SVGElement && [...el.children].some((n) => n.localName === 'title' && text(n)))
-
-  // ---- naming an element: a Playwright selector, and its start tag ----
-  const path = (el) => {
-    const root = el.getRootNode(), steps = []
-    for (let n = el; n; n = n.parentElement) {
-      if (n.id && root.querySelectorAll(`#${CSS.escape(n.id)}`).length === 1) { steps.unshift(`#${CSS.escape(n.id)}`); break }
-      const same = [...n.parentNode.children].filter((s) => s.localName === n.localName)
-      steps.unshift(CSS.escape(n.localName) + (same.length > 1 ? `:nth-of-type(${same.indexOf(n) + 1})` : ''))
-    }
-    return (root.host ? `${path(root.host)} >> ` : '') + steps.join(' > ')
-  }
-  const tag = (el) => {
-    const full = `<${el.localName}${[...el.attributes].map((a) => ` ${a.name}="${a.value}"`).join('')}>`
-    return full.length > 160 ? `${full.slice(0, 157)}...` : full
-  }
 
   const counts = {}, findings = []
   const report = (kind) => (rule, el, is, expected, source) => findings.push({ kind, rule, element: path(el), html: tag(el), is, expected, source })
@@ -106,7 +127,6 @@ export function look(rules) {
 
   // ---- the rules: each returns how many elements it looked at ----
   const GROUPS = ['grid', 'listbox', 'menu', 'menubar', 'radiogroup', 'tablist', 'toolbar', 'tree', 'treegrid']
-  const HOLDERS = ['button', 'checkbox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'switch', 'tab', 'treeitem']
   const check = {
     'half-combobox'() {
       const active = (el) => { const r = relation(el, 'activedescendant'); return r.found.length || r.missing.length }
@@ -170,7 +190,6 @@ export function look(rules) {
     },
 
     'nested-interactive'() {
-      const interactive = (el) => el.matches('input, select, summary, [tabindex]') || [...HOLDERS, 'combobox', 'searchbox', 'slider', 'spinbutton', 'textbox'].includes(role(el))
       for (const el of shown) {
         if (!interactive(el) || role(el) === 'treeitem') continue // a branch holds its items
         for (const outer of [el, ...above(el)]) {
@@ -186,16 +205,11 @@ export function look(rules) {
     },
 
     'tab-stops'() {
-      const stop = (el) => el.tabIndex >= 0
-        && !el.matches(':disabled')
-        && !el.matches('a:not([href], [tabindex])') // tabIndex says 0, but it takes no focus
-        && !inner(el)?.delegatesFocus // the control inside is the stop
-        && !above(el).some((n) => inner(n) && n.matches('[tabindex^="-"]')) // such a shadow host takes its content out
       const owner = (el) => [el, ...above(el)].find((n) => [...GROUPS, 'dialog'].includes(role(n)))
       const stops = shown.filter(stop), groups = shown.filter((el) => GROUPS.includes(role(el)))
       for (const el of groups) {
-        const own = new Map(stops.filter((s) => owner(s) === el).map((s) => [s.type === 'radio' && s.name ? s.name : s, s]))
-        if (own.size > 1) finding('tab-stops', el, `${own.size} tab stops in one ${role(el)}: ${[...own.values()].slice(0, 3).map(path).join(', ')}${own.size > 3 ? ' and more' : ''}`, 'one tab stop: tabindex="0" on the active item and "-1" on the others, or focus on the container with aria-activedescendant', role(el) === 'toolbar' ? `${APG}patterns/toolbar/` : `${APG}practices/keyboard-interface/#kbd_general_within`)
+        const own = once(stops.filter((s) => owner(s) === el))
+        if (own.length > 1) finding('tab-stops', el, `${own.length} tab stops in one ${role(el)}: ${own.slice(0, 3).map(path).join(', ')}${own.length > 3 ? ' and more' : ''}`, 'one tab stop: tabindex="0" on the active item and "-1" on the others, or focus on the container with aria-activedescendant', role(el) === 'toolbar' ? `${APG}patterns/toolbar/` : `${APG}practices/keyboard-interface/#kbd_general_within`)
       }
       return groups.length
     },

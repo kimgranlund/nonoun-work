@@ -1,9 +1,9 @@
-// Opens a page in each named state and runs the rules of page-rules.mjs on it. check-page.mjs is its command line.
+// Opens a page in each named state, and runs the rules of page-rules.mjs on it. check-page.mjs is its command line.
 import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { RULES, keep, look, focusIn, focusAfter } from './page-rules.mjs'
+import { RULES, keep, reader, look, focusIn, focusAfter } from './page-rules.mjs'
 
 /** A wrong argument, or no browser: the check could not start. The command line exits 2. */
 export class CannotRun extends Error {}
@@ -62,24 +62,19 @@ export function checkStates(states) {
 }
 
 /**
- * Looks at the page as loaded and in each state, every time on a fresh load.
- * Returns { looked: [state names], failures: [text], counts: { rule: n }, findings: [{ ..., states }], leftOut: [rules] }.
+ * Opens the page as loaded and in each state, every time on a fresh load, and calls `see(page, state, { one, run })`.
+ * `one` finds the one element a selector names, `run` runs steps. Returns the failures: a state that did not open, or
+ * an error in `see`.
  */
-export async function checkPage(browser, { url, states = [], rules = Object.keys(RULES), timeout = 5000 }) {
-  const looked = [], failures = [], counts = Object.fromEntries(rules.map((rule) => [rule, 0])), findings = new Map()
-  const add = (state, list) => {
-    for (const found of list) {
-      const key = JSON.stringify([found.rule, found.element, found.is])
-      if (!findings.has(key)) findings.set(key, { ...found, states: [] })
-      findings.get(key).states.push(state)
-    }
-  }
+export async function visit(browser, { url, states = [], timeout = 5000 }, see) {
+  const failures = []
   for (const state of [{ name: 'as loaded', do: [] }, ...states]) {
     const context = await browser.newContext()
     try {
       const page = await context.newPage()
       page.setDefaultTimeout(timeout)
       await page.addInitScript(keep)
+      await page.addInitScript(reader)
       let response
       try { response = await page.goto(url, { waitUntil: 'load', timeout: 30000 }) } catch (error) { throw new CannotRun(`the page did not load: ${error.message.split('\n')[0]}`) }
       if (response && !response.ok()) throw new CannotRun(`the page did not load: HTTP ${response.status()}`)
@@ -106,24 +101,43 @@ export async function checkPage(browser, { url, states = [], rules = Object.keys
       try {
         await run(state.do)
         if (state.shows) await visible(state.shows)
-        const seen = await page.evaluate(look, rules)
-        for (const [rule, n] of Object.entries(seen.counts)) counts[rule] += n
-        add(state.name, seen.findings)
-        looked.push(state.name)
-        if (state.redraw && rules.includes('focus-redraw')) {
-          const { group, focus } = state.redraw
-          const target = await (await one(focus)).elementHandle()
-          if (!await page.evaluate(focusIn, [await (await one(group)).elementHandle(), target])) throw new Error(`redraw: "${focus}" does not take focus`)
-          await run(state.redraw.do)
-          const now = page.locator(group)
-          const after = await page.evaluate(focusAfter, await now.count() ? await now.first().elementHandle() : null)
-          if (!after.drawn) throw new Error(`redraw: nothing in "${group}" changed`)
-          counts['focus-redraw']++
-          if (!after.held) add(state.name, [{ kind: 'finding', rule: 'focus-redraw', element: group, html: 'the group named in the redraw', is: `focus was on ${focus} and is on ${after.now} after the redraw`, expected: 'focus stays on an element of the group: update it in place, or move focus on purpose', source: 'https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model' }])
-        }
+        await see(page, state, { one, run })
       } catch (error) { failures.push(`state "${state.name}": ${error.message.split('\n')[0]}`) }
     } finally { await context.close() }
   }
+  return failures
+}
+
+/**
+ * Runs the rules on the page as loaded and in each state.
+ * Returns { looked: [state names], failures: [text], counts: { rule: n }, findings: [{ ..., states }], leftOut: [rules] }.
+ */
+export async function checkPage(browser, { url, states, rules = Object.keys(RULES), timeout }) {
+  const looked = [], counts = Object.fromEntries(rules.map((rule) => [rule, 0])), findings = new Map()
+  const add = (state, list) => {
+    for (const found of list) {
+      const key = JSON.stringify([found.rule, found.element, found.is])
+      if (!findings.has(key)) findings.set(key, { ...found, states: [] })
+      findings.get(key).states.push(state)
+    }
+  }
+  const failures = await visit(browser, { url, states, timeout }, async (page, state, { one, run }) => {
+    const seen = await page.evaluate(look, rules)
+    for (const [rule, n] of Object.entries(seen.counts)) counts[rule] += n
+    add(state.name, seen.findings)
+    looked.push(state.name)
+    if (state.redraw && rules.includes('focus-redraw')) {
+      const { group, focus } = state.redraw
+      const target = await (await one(focus)).elementHandle()
+      if (!await page.evaluate(focusIn, [await (await one(group)).elementHandle(), target])) throw new Error(`redraw: "${focus}" does not take focus`)
+      await run(state.redraw.do)
+      const now = page.locator(group)
+      const after = await page.evaluate(focusAfter, await now.count() ? await now.first().elementHandle() : null)
+      if (!after.drawn) throw new Error(`redraw: nothing in "${group}" changed`)
+      counts['focus-redraw']++
+      if (!after.held) add(state.name, [{ kind: 'finding', rule: 'focus-redraw', element: group, html: 'the group named in the redraw', is: `focus was on ${focus} and is on ${after.now} after the redraw`, expected: 'focus stays on an element of the group: update it in place, or move focus on purpose', source: 'https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model' }])
+    }
+  })
   for (const rule of rules) if (!counts[rule]) failures.push(`rule ${rule}: found no element; it needs ${RULES[rule]}`)
   return { looked, failures, counts, findings: [...findings.values()], leftOut: Object.keys(RULES).filter((rule) => !rules.includes(rule)) }
 }

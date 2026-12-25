@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Parts record: the structure of one component",
+  "description": "What each field means and how it is checked: parts-record.md. \"?\" marks a value nobody has decided yet.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["focus", "label", "form", "parts"],
+  "properties": {
+    "focus": { "$ref": "#/$defs/target", "description": "The part that takes DOM focus, or null: no part is a tab stop." },
+    "label": { "$ref": "#/$defs/target", "description": "The part a label element points to, or null." },
+    "form": { "$ref": "#/$defs/target", "description": "The part that submits the value, or null." },
+    "tabStops": { "type": "string", "pattern": "^\\d+(\\.\\.\\d*)?$", "description": "Tab stops in one instance: a number or a range, such as 1 or 0..1." },
+    "states": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["part", "source"],
+        "properties": {
+          "part": { "$ref": "#/$defs/name" },
+          "source": { "type": "string", "description": "The CSS selector the part matches while the state holds." }
+        }
+      }
+    },
+    "parts": {
+      "type": "object",
+      "required": ["root"],
+      "propertyNames": { "pattern": "^[a-z][a-z-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/part" }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+    "nameOrOpen": { "type": "string", "pattern": "^(\\?|[a-z][a-z-]*)$" },
+    "target": { "type": ["string", "null"], "pattern": "^(\\?|[a-z][a-z-]*( [a-z][a-z-]*)*)$" },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["element", "owner", "role", "name", "content"],
+      "properties": {
+        "element": { "type": "string", "pattern": "^(\\*|::before|::after|[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*)$", "description": "The tag, several tags, * for any, or a pseudo-element of the part it is in." },
+        "owner": { "enum": ["page", "component", "?"] },
+        "role": { "type": ["string", "null"], "pattern": "^(\\?|[a-z]+)$", "description": "The role given by attribute or ElementInternals, or null: the native one applies." },
+        "name": { "enum": ["none", "content", "label", "aria-label", "aria-labelledby", "title", "any", "?"], "description": "Where the accessible name comes from." },
+        "content": { "enum": ["none", "text", "static", "any", "?"], "description": "What the part may hold besides other parts." },
+        "in": { "type": "string", "pattern": "^(\\?|[a-z][a-z-]*( [a-z][a-z-]*)*)$", "description": "The nearest part around it, or several to choose from." },
+        "at": { "type": "string", "pattern": "^(start|end|after [a-z][a-z-]*)$" },
+        "count": { "type": "string", "pattern": "^(\\?|\\d+(\\.\\.\\d*)?)$", "description": "How many in each part named by in. Without it, one." },
+        "when": { "$ref": "#/$defs/nameOrOpen", "description": "The state it exists in. In every other state it is not there." },
+        "lazy": { "type": "boolean", "description": "The component makes it when it is first needed, so it may be missing until then." },
+        "tree": { "enum": ["light", "shadow"] },
+        "attrs": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(?!role$)[a-z][a-z-]*$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "value": { "type": "string", "description": "Without it, any value will do." },
+              "owner": { "enum": ["page", "component"], "description": "Without it, the owner of the part." }
+            }
+          }
+        },
+        "relations": {
+          "type": "object",
+          "propertyNames": { "enum": ["for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant", "aria-errormessage"] },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["to"],
+            "properties": {
+              "to": { "$ref": "#/$defs/name" },
+              "when": { "$ref": "#/$defs/nameOrOpen" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

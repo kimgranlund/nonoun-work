@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Comment</title>
+<div data-part="root">
+  <label data-part="label" id="note-label" for="note">Comment, @ for a person</label>
+  <textarea data-part="input" id="note" name="note"></textarea>
+</div>
+<script>
+  // The list is made when a name starts and removed when it ends. A text area may not take role="combobox".
+  const input = document.querySelector('#note'), root = input.parentElement
+  input.addEventListener('input', () => {
+    root.querySelector('[data-part=popup]')?.remove()
+    input.removeAttribute('aria-controls')
+    input.removeAttribute('aria-activedescendant')
+    if (!input.value.endsWith('@')) return
+    root.insertAdjacentHTML('beforeend', `<div data-part="popup" id="people" role="listbox" aria-label="People">
+      <div data-part="option" id="person-1" role="option" aria-selected="true">Ana</div>
+      <div data-part="option" id="person-2" role="option" aria-selected="false">Bo</div>
+    </div>`)
+    input.setAttribute('aria-controls', 'people')
+    input.setAttribute('aria-activedescendant', 'person-1')
+  })
+</script>
+</html>

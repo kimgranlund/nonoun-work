@@ -1,0 +1,4 @@
+[
+  { "name": "open", "do": [{ "click": "#city" }], "shows": "#cities" },
+  { "name": "active option", "do": [{ "focus": "#city" }, { "press": "ArrowDown" }], "shows": "#cities" }
+]

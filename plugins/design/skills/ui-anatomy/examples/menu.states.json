@@ -1,0 +1,3 @@
+[
+  { "name": "open", "do": [{ "click": "#view" }], "shows": "#view-menu" }
+]

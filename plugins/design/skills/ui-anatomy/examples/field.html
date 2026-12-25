@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Email field</title>
+<div data-part="root">
+  <label data-part="label" for="email">Email</label>
+  <input data-part="control" id="email" name="email" type="email" aria-describedby="email-hint">
+  <p data-part="hint" id="email-hint">We send one message a week.</p>
+</div>
+<script>
+  const input = document.querySelector('#email')
+  input.addEventListener('blur', () => {
+    document.querySelector('[data-part=error]')?.remove()
+    input.toggleAttribute('aria-invalid', false)
+    input.removeAttribute('aria-errormessage')
+    if (input.checkValidity()) return
+    input.setAttribute('aria-invalid', 'true')
+    input.setAttribute('aria-errormessage', 'email-error')
+    input.insertAdjacentHTML('afterend', '<p data-part="error" id="email-error">Write an address such as ana@example.com.</p>')
+  })
+</script>
+</html>

@@ -1,0 +1,44 @@
+{
+  "focus": "trigger",
+  "label": null,
+  "form": null,
+  "tabStops": "1",
+  "states": {
+    "open": { "part": "trigger", "source": "[aria-expanded=true]" }
+  },
+  "parts": {
+    "root": {
+      "element": "div", "owner": "page", "role": null, "name": "none", "content": "none"
+    },
+    "trigger": {
+      "element": "button", "owner": "page", "role": null, "name": "content", "content": "static", "in": "root", "at": "start",
+      "attrs": { "type": { "value": "button" }, "aria-haspopup": { "value": "menu", "owner": "component" }, "aria-expanded": { "owner": "component" } },
+      "relations": { "aria-controls": { "to": "popup", "when": "open" } }
+    },
+    "popup": {
+      "element": "div", "owner": "page", "role": "menu", "name": "aria-labelledby", "content": "none", "in": "root", "at": "end",
+      "relations": { "aria-labelledby": { "to": "trigger" } }
+    },
+    "item": {
+      "element": "div", "owner": "page", "role": "menuitem", "name": "content", "content": "static", "in": "popup", "count": "0..",
+      "attrs": { "tabindex": { "value": "-1", "owner": "component" } }
+    },
+    "line": {
+      "element": "div", "owner": "page", "role": "separator", "name": "none", "content": "none", "in": "popup", "count": "0.."
+    },
+    "check": {
+      "element": "div", "owner": "page", "role": "menuitemcheckbox", "name": "content", "content": "static", "in": "popup set", "count": "0..",
+      "attrs": { "tabindex": { "value": "-1", "owner": "component" }, "aria-checked": { "owner": "component" } }
+    },
+    "mark": {
+      "element": "::before", "owner": "component", "role": null, "name": "none", "content": "none", "in": "check"
+    },
+    "set": {
+      "element": "div", "owner": "page", "role": "group", "name": "aria-label", "content": "none", "in": "popup", "count": "0.."
+    },
+    "choice": {
+      "element": "div", "owner": "page", "role": "menuitemradio", "name": "content", "content": "static", "in": "set", "count": "1..",
+      "attrs": { "tabindex": { "value": "-1", "owner": "component" }, "aria-checked": { "owner": "component" } }
+    }
+  }
+}

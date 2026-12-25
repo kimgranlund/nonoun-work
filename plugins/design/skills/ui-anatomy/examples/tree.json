@@ -1,0 +1,25 @@
+{
+  "focus": "item",
+  "label": null,
+  "form": null,
+  "tabStops": "1",
+  "states": {
+    "expanded": { "part": "item", "source": "[aria-expanded=true]" }
+  },
+  "parts": {
+    "root": {
+      "element": "ul", "owner": "page", "role": "tree", "name": "aria-label", "content": "none"
+    },
+    "item": {
+      "element": "li", "owner": "page", "role": "treeitem", "name": "aria-labelledby", "content": "none", "in": "root group", "count": "1..",
+      "attrs": { "tabindex": { "owner": "component" } },
+      "relations": { "aria-labelledby": { "to": "label" } }
+    },
+    "label": {
+      "element": "span", "owner": "page", "role": null, "name": "none", "content": "static", "in": "item", "at": "start"
+    },
+    "group": {
+      "element": "ul", "owner": "page", "role": "group", "name": "none", "content": "none", "in": "item", "at": "end", "count": "0..1"
+    }
+  }
+}

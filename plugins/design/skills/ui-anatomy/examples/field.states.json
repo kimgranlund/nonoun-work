@@ -1,0 +1,3 @@
+[
+  { "name": "wrong address", "do": [{ "fill": "#email", "text": "ana" }, { "eval": "document.activeElement.blur()" }], "shows": "#email-error" }
+]

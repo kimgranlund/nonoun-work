@@ -1,0 +1,35 @@
+{
+  "focus": "column cell",
+  "label": null,
+  "form": null,
+  "tabStops": "1",
+  "parts": {
+    "root": {
+      "element": "table", "owner": "page", "role": "grid", "name": "aria-labelledby", "content": "none",
+      "relations": { "aria-labelledby": { "to": "caption" } }
+    },
+    "caption": {
+      "element": "caption", "owner": "page", "role": null, "name": "none", "content": "text", "in": "root", "at": "start"
+    },
+    "head": {
+      "element": "thead", "owner": "page", "role": null, "name": "none", "content": "none", "in": "root", "at": "after caption"
+    },
+    "head-row": {
+      "element": "tr", "owner": "page", "role": null, "name": "any", "content": "none", "in": "head"
+    },
+    "column": {
+      "element": "th", "owner": "page", "role": null, "name": "content", "content": "static", "in": "head-row", "count": "1..",
+      "attrs": { "tabindex": { "owner": "component" } }
+    },
+    "body": {
+      "element": "tbody", "owner": "page", "role": null, "name": "none", "content": "none", "in": "root", "at": "end"
+    },
+    "row": {
+      "element": "tr", "owner": "page", "role": null, "name": "any", "content": "none", "in": "body", "count": "0.."
+    },
+    "cell": {
+      "element": "td", "owner": "page", "role": null, "name": "any", "content": "any", "in": "row", "count": "1..",
+      "attrs": { "tabindex": { "owner": "component" } }
+    }
+  }
+}
