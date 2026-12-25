@@ -344,7 +344,7 @@ for name, call in (
         ('light_scope_globs', lambda: tickets.light_scope_globs(root)), ('pre_verify', lambda: tickets.pre_verify(root)),
         ('merge_gate_declared', lambda: tickets.merge_gate_declared(root)), ('profile', lambda: tickets.profile(root)),
         ('local_gate_commands', lambda: tickets.local_gate_commands(root)), ('config_top_level_allow', lambda: tickets.config_top_level_allow(root)),
-        ('config_claim_days', lambda: tickets.config_claim_days(root)), ('new_repo', lambda: tickets.new_repo(root)),
+        ('config_claim_days', lambda: tickets.config_claim_days(root)), ('new_repo', lambda: tickets.new_repo(root)), ('layout_lines', lambda: tickets.layout_lines(root)),
         ('ticket_dir', lambda: tickets.ticket_dir(root)), ('enabled', lambda: changelog.enabled(str(top))),
         ('config_target', lambda: daily_report.config_target(str(top))), ('verifier_scope_diff', lambda: dispatch.verifier_scope_diff(top / 'src' / 'x')),
         ('inner_loop', lambda: dispatch.inner_loop(top / 'src' / 'x')), ('nested_tickets', lambda: fleet_collect.nested_tickets(str(root))),
@@ -372,9 +372,11 @@ def case_bad_review(b):
     b.run(sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1])\nimport pathlib, tickets\nprint(tickets.pre_verify(pathlib.Path(sys.argv[2])))', b.scripts, b.top / '.sdlc')
 
 
-def case_fleet_work_root(b):
+def case_work_root_readers(b):
     b.put()
-    b.run(sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1])\nimport fleet_collect\nprint(fleet_collect.work_root(sys.argv[2]))', b.scripts, b.top / '.sdlc')
+    b.run(sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1])\nimport pathlib, fleet_collect, plan_check, report, tickets\n'
+          'root = pathlib.Path(sys.argv[2])\nprint(fleet_collect.work_root(str(root)))\nprint(plan_check.notes_rel(root))\n'
+          'print(report.ticket_homes(root))\nprint(tickets.work_dir(root))', b.scripts, b.top / '.sdlc')
 
 
 ALL = '''ticket_folders: numbered
@@ -397,6 +399,7 @@ local_gate: make quick
 top_level_allow: x*
 claim_days: 3
 ticket_root: tickets
+layout: topics
 changelog: fragments
 report_target: a/b
 verifier_scope: diff
@@ -433,7 +436,7 @@ CASES = (
     (case_commit, 'ticket_root: tickets\nwrite_areas: on\n'),
     (case_readers, ALL),
     (case_bad_review, 'pre_verify_role: ui-designer L1\n'),
-    (case_fleet_work_root, 'work_root: docs/work\n'),
+    (case_work_root_readers, 'work_root: docs/work\n'),
 )
 
 
@@ -450,7 +453,7 @@ READERS = (
     ('fanout.py', 'land_setup', case_copies),
     ('fanout.py', 'roll_setup', case_copies),
     ('fleet_collect.py', 'nested_tickets', case_readers),
-    ('fleet_collect.py', 'work_root', case_fleet_work_root),
+    ('fleet_collect.py', 'work_root', case_work_root_readers),
     ('gate_receipt.py', 'reuse_off', case_readers),
     ('lane_opening.py', 'probe', case_probe),
     ('lane_shared.py', 'config', case_write_areas),
@@ -460,7 +463,9 @@ READERS = (
     ('loosened.py', 'CONFIG', case_commit),
     ('onboard.py', 'SDLC_CONFIG_PATH', case_onboard),
     ('plugin_min.py', 'config_path', case_plugin_min),
+    ('plan_check.py', 'notes_rel', case_work_root_readers),
     ('report.py', 'read_thresholds', case_readers),
+    ('report.py', 'ticket_homes', case_work_root_readers),
     ('tickets.py', 'config_numbered', case_readers),
     ('tickets.py', '_config_last', case_ticket_store),
     ('tickets.py', 'config_areas', case_readers),
@@ -480,8 +485,11 @@ READERS = (
     ('tickets.py', 'profile', case_readers),
     ('tickets.py', '_gate_commands', case_readers),
     ('tickets.py', 'config_top_level_allow', case_readers),
+    ('tickets.py', 'layout_lines', case_readers),
+    ('tickets.py', 'work_dir', case_work_root_readers),
     ('tickets.py', 'branch_tickets', case_commit),
     ('tickets.py', 'config_claim_days', case_readers),
+    ('tickets.py', 'new_repo', case_readers),
     ('tickets.py', 'new_repo_config', case_new),
     ('tickets.py', 'cmd_new', case_new),
     ('tickets.py', 'cmd_migrate_issues', case_migrate_issues),

@@ -15,7 +15,8 @@
 #      that holds one of those; records stay in place (skips.md is no marker);
 #   5. else <base>/runtime/tasks/<key>.
 # A relative input is prefixed with $PWD/. Symlinks are not resolved.
-# Where a project's settings are comes from `roots.py settings-path` (T-1336), asked once per call for all ancestors.
+# Where a project's settings are comes from `roots.py settings-path` (T-1336), asked once per call for all ancestors: without
+# python3 a work_root is not seen.
 
 _records_home=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)  # $0 names a sourced file in zsh
 

@@ -40,7 +40,7 @@ def git(repo, *args):
 def globs(top):
     out = []
     try:
-        lines = (roots.read_config(os.path.join(top, '.sdlc')) or '').splitlines()
+        lines = roots.read_config(os.path.join(top, '.sdlc')).splitlines()  # no file: the error ends the hook, as no risky_paths does
     except OSError:
         return out
     for line in lines:
