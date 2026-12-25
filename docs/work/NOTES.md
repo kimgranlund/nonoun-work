@@ -2212,3 +2212,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and docs/references/maintainer-guide.md:24 say `steps.py lane` prints `fix`; an earlier run found the code returns `solo`, `lean` or `full`. This predates the change.
 - note: docs/specs/sdlc/solo-lane/solo-lane-assessment.md:2 pins the contract by blob e60e1b04c912, which an earlier run found matches neither the base nor the review blob; no script reads it.
 - note: docs/README.md:40 and docs/specs/sdlc/README.md:17 use `plan file` in its retired meaning; it stays advice, so criterion 5 does not require a fix.
+
+## T-1314: sdlc: a verifier report rewritten after it was recorded is not passed over in silence (2026-12-24)
+
+- note: `check.sh --changed` was not rerun here; no criterion names it, no receipt covers it, and the builder reports 926s. I ran the affected selftest shards (dispatch 1, 7, 9, 10 of 40; lanes 5, 22 of 40), `docs_check.py` (0 errors) and `check.py` (ok).
+- note: plugins/sdlc/scripts/lane_landing.py:456 compares the report once, at the verdict step. A report rewritten later in the same finish, for example during the land gate, is not compared again; read in the code, not run. The verdict and the T-1287 commit pin are read at the same point.
+- note: plugins/sdlc/scripts/lane_landing.py:460 advises a new `prepare verifier` also for an attempt `record` had refused (exit 3) and whose report was then corrected; there, running `record` again is enough (T-1252).
+- note: plugins/sdlc/scripts/dispatch.py:2460 `settle-held` appends to a recorded fail report and does not update `result_sha256`, so recording that verifier again would exit 2 "differs"; read, not run. Finish compares only passing reports.

@@ -7,7 +7,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1313 | [1313-missing-command-is-not-red](https://github.com/kimgranlund/nonoun-work/issues/686) | sdlc: a command that cannot run does not count as a test that failed first | bug | L2 | P2 | none | 🟡 claimed (branch lane/T-1313-t1313) |
-| T-1314 | [1314-rewritten-verifier-report-is-checked](https://github.com/kimgranlund/nonoun-work/issues/687) | sdlc: a verifier report rewritten after it was recorded is not passed over in silence | bug | L1 | P2 | T-1301 | 🟡 claimed (branch lane/T-1314-t1314) |
 | T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🔵 ready |
 | T-1316 | [1316-page-row-shows-the-preset-gutter](https://github.com/kimgranlund/nonoun-work/issues/689) | design: the containers table shows the preset's own page gutter | bug | L2 | P3 | none | 🔵 ready |
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
@@ -19,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 
-Closed: 1279 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1280 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -34,14 +33,13 @@ Closed: 1279 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 4
+- claimed: 3
   - T-1313 sdlc: a command that cannot run does not count as a test that failed first (1313-missing-command-is-not-red), claimed by nonoun-author 2026-12-24, branch lane/T-1313-t1313
-  - T-1314 sdlc: a verifier report rewritten after it was recorded is not passed over in silence (1314-rewritten-verifier-report-is-checked), claimed by nonoun-author 2026-12-24, branch lane/T-1314-t1314
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24, branch lane/T-1320-t1320
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1279
+- done: 1280
 - dropped: 31
 
 ## Open follow-ups
