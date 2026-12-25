@@ -6,7 +6,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
-| T-1337 | [1337-settings-in-agents-md](https://github.com/kimgranlund/nonoun-work/issues/710) | sdlc: project settings live in a block of AGENTS.md | feature | L3 | P2 | T-1336 | 🔵 ready |
+| T-1337 | [1337-settings-in-agents-md](https://github.com/kimgranlund/nonoun-work/issues/710) | sdlc: project settings live in a block of AGENTS.md | feature | L3 | P2 | T-1336 | 🟡 claimed |
 | T-1338 | [1338-state-folder-on-demand](https://github.com/kimgranlund/nonoun-work/issues/711) | sdlc: .sdlc holds no file in git and is made only when something is written | feature | L3 | P2 | T-1337 | 🔵 ready |
 | T-1339 | [1339-move-state](https://github.com/kimgranlund/nonoun-work/issues/712) | sdlc: onboard moves a project out of the .sdlc folder | feature | L2 | P2 | T-1338 | 🔵 ready |
 
@@ -16,11 +16,11 @@ Closed: 1297 done, 31 dropped (git log or .NNNN-* folders)
 
 - proposed: 1
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
-- ready: 3
-  - T-1337 sdlc: project settings live in a block of AGENTS.md (1337-settings-in-agents-md)
+- ready: 2
   - T-1338 sdlc: .sdlc holds no file in git and is made only when something is written (1338-state-folder-on-demand)
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state)
-- claimed: 0
+- claimed: 1
+  - T-1337 sdlc: project settings live in a block of AGENTS.md (1337-settings-in-agents-md), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
 - done: 1297

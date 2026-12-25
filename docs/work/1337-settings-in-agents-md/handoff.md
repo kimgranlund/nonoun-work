@@ -10,6 +10,8 @@ depends: [T-1336]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-25
 claimed_by: nonoun-author 2026-12-25
+branch: lane/T-1337-t1337
+worktree: ../nonoun-work.wt/T-1337-t1337
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
