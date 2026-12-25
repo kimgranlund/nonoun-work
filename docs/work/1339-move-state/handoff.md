@@ -1,0 +1,39 @@
+---
+id: T-1339
+issue: 712
+title: "sdlc: onboard moves a project out of the .sdlc folder"
+type: feature        # feature | bug | chore | spike | idea
+status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: [T-1338]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
+created: 2026-12-25
+router: .sdlc/CONTEXT.md  # how to claim and close this ticket
+---
+
+## Goal
+One command moves an existing project out of the tracked `.sdlc/` folder without losing a record, and this repository is moved with it.
+
+## Intent
+- Do: `onboard.py move-state` with a preview, `--apply` and `--finish`, and the move of this repository.
+- Non-goals: dropping the old layout, moving other repositories.
+- Done when: the criteria below hold.
+
+## Context
+Plan: `docs/planning/sdlc/state-folder.md`, accepted on 2026-12-25. Read "Decisions" and "Moving a project" first. An older version finds no settings after the move and works on without protections; tried with 1.19.1. With a `.sdlc/config` that holds only `plugin_min:` its version check refuses. `tickets.py` of 1.19.1 does not ask that check. In this repository the hand-written lines at the top of `.sdlc/CONTEXT.md` ("Other records") must be kept, `area: tooling` and `.gitignore` name files in the folder, and `gate_files:` takes 3,262 of the 4,485 bytes of the settings.
+
+## Acceptance criteria
+- [ ] 1. Without `--apply` the command prints every move and changes nothing. With it, a second run changes nothing.
+- [ ] 2. It refuses while a lane, a run or an unread message is open, and names it.
+- [ ] 3. Afterwards every tracked part is in its new place with the same content, hand-written lines included; ignored files are untouched; a file it does not know stays and is named.
+- [ ] 4. After the move `.sdlc/config` holds only the `plugin_min:` line. With the scripts of the last version before the new place, starting a role and opening a lane both refuse. `--finish` removes the file, and `git ls-files .sdlc` prints nothing.
+- [ ] 5. A run that is stopped after any step can be started again and ends in the same state.
+- [ ] 6. This repository is moved: its block is at most 1,500 bytes, every file that a `gate_files:` line covered before is still covered (shown by a list from both versions), and `check.sh --changed <base>` is green.
+- [ ] 7. The changelog says how to move and when to run `--finish`.
+
+## Constraints
+- The landing changes watched settings and asks a person. Show that no protection is lost.
+- Run it with no other lane open. Do not run `--finish` in this repository: the maintainer decides when.
+- Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/hygiene.py`, `plugins/sdlc/skills/onboard/**`, `.sdlc/**`, `AGENTS.md`, `.gitignore`, `docs/work/CONTEXT.md`, `docs/work/by-hand.md`, `docs/work/gate-ledger.jsonl`
+- Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
