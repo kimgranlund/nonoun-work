@@ -296,41 +296,57 @@ def report(app, out):
 
 
 def plants(app):
-    """(check, the fault, the input without it, a copy of the input with it)."""
-    def plant(check, fault, change, base=app):
-        planted = copy.deepcopy(base)
-        change(planted)
-        return check, fault, base, planted
+    """(check, the fault, the words of its own finding, the input without it, copies of the input with it).
+
+    One copy is enough to show the fault; a later copy is tried when the one before does not."""
+    def plant(check, fault, own, *changes, base=app):
+        def copies():
+            for change in changes:
+                planted = copy.deepcopy(base)
+                change(planted)
+                yield planted
+        return check, fault, own, base, copies()
 
     def command(effect='edit', **schema):
         return {'name': PLANT, 'effect': effect, 'example': PLANT, 'undo': False, 'input': {'properties': schema}}
 
-    yield plant('reach', 'a command that no surface has', lambda a: a['commands'].append(command()))
-    yield plant('reach', 'a reason for a command that does not exist',
-                lambda a: a['surfaces'][0].update(left_out={PLANT: 'planted'}))
-    covered = [c for c in app['commands'] if c['undo']][:1]
-    reads = [c['example'] for c in app['commands'] if c['effect'] in READS]
-    one = dict(app, commands=covered)  # one command is enough, and a session can be slow
-    yield plant('undo', 'a command with neither undo nor protection', lambda a: a['commands'].append(command()), one)
+    def undo_line(line):
+        return lambda a: a['runner'].update(undo=line)
+
+    yield plant('reach', 'a command that no surface has', f'{PLANT} is missing',
+                lambda a: a['commands'].append(command()))
+    yield plant('reach', 'a reason for a command that does not exist', f'{PLANT}, which is no command',
+                lambda a: a['surfaces'][0].update(left_out=dict(a['surfaces'][0].get('left_out') or {}, **{PLANT: 'planted'})))
+    covered = [c for c in app['commands'] if c['undo']]
+    one = dict(app, commands=covered[:1])  # one command is enough, and a session can be slow
+    yield plant('undo', 'a command with neither undo nor protection', f'{PLANT}: undo does not cover it',
+                lambda a: a['commands'].append(command()), base=one)
     if covered:
-        yield plant('undo', 'an example that is no command', lambda a: a['commands'][0].update(example=PLANT), one)
-        yield plant('undo', 'an undo line that does not undo',
-                    lambda a: a['runner'].update(undo=(reads + [PLANT])[0]), one)
-        yield plant('undo', 'an edit that is declared a read',
-                    lambda a: a['commands'][0].update(effect='read', undo=False), one)
-    yield plant('writes', 'no place where a write is allowed', lambda a: a['writes'].update(allowed=[]))
-    yield plant('writes', 'a write call with a typing error', lambda a: a['writes']['calls'].append(PLANT))
-    yield plant('words', 'one argument name with two types', lambda a: a['commands'].extend(
-        [command(planted={'type': 'string'}), command(planted={'type': 'integer'})]))
+        yield plant('undo', 'an example that is no command', f'`{PLANT}` was refused',
+                    lambda a: a['commands'][0].update(example=PLANT), base=one)
+        # A line that runs and does not undo: a read, or another example when no read runs here.
+        lines = [c['example'] for c in app['commands'] if c['effect'] in READS] + [c['example'] for c in covered]
+        yield plant('undo', 'an undo line that does not undo', 'undo does not bring the digest back',
+                    *map(undo_line, lines), base=one)
+        yield plant('undo', 'an edit that is declared a read', 'its example changes the document',
+                    lambda a: a['commands'][0].update(effect='read', undo=False), base=one)
+    yield plant('writes', 'no place where a write is allowed', 'outside the places it is allowed',
+                lambda a: a['writes'].update(allowed=[]))
+    yield plant('writes', 'a write call with a typing error', f'{PLANT}: this write call is found nowhere',
+                lambda a: a['writes']['calls'].append(PLANT))
+    yield plant('words', 'one argument name with two types', 'planted: another type',
+                lambda a: a['commands'].extend(
+                    [command(planted={'type': 'string'}), command(planted={'type': 'integer'})]))
 
 
 def prove(app, out):
     lines, green = [], 0
-    for check, fault, base, planted in plants(app):
+    for check, fault, own, base, copies in plants(app):
         before = CHECKS[check](base)[0]
-        new = [finding for finding in CHECKS[check](planted)[0] if finding not in before]
-        green += not new
-        lines.append(f'{check}: {fault}: ' + (f'red: {new[0]}' if new else 'STAYS GREEN: no finding that was not there before'))
+        red = next((finding for planted in copies for finding in CHECKS[check](planted)[0]
+                    if own in finding and finding not in before), None)
+        green += not red
+        lines.append(f'{check}: {fault}: ' + (f'red: {red}' if red else 'STAYS GREEN: no new finding names this fault'))
     if not any(command['undo'] for command in app['commands']):
         green += 1
         lines.append('undo: STAYS GREEN: no command has undo: true, so no fault can be planted in one')

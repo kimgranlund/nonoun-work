@@ -416,8 +416,46 @@ words: one argument name with two types: red: planted: another type: "string" in
                 finally:
                     check_app.CHECKS[name] = kept
                 self.assertEqual(code, 1, name)
-                self.assertEqual(out.count(': STAYS GREEN: no finding that was not there before\n'), plants, name)
+                self.assertEqual(out.count(': STAYS GREEN: no new finding names this fault\n'), plants, name)
                 self.assertTrue(out.endswith('result: FAIL\n' + self.END))
+
+    def test_a_finding_that_was_there_before_does_not_count(self):
+        code, out = self.prove(lambda a: a['writes'].update(allowed=[]))
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count('STAYS GREEN'), 1)
+        self.assertIn('writes: no place where a write is allowed: STAYS GREEN', out)
+
+    def test_a_plant_is_red_for_its_own_fault_only(self):
+        """Without the finding of one rule, its plant stays green and no other one does."""
+        for check, rule, fault in (
+                ('reach', 'planted.fault is missing and no reason', 'a command that no surface has'),
+                ('reach', 'which is no command', 'a reason for a command that does not exist'),
+                ('undo', 'no protection is named', 'a command with neither undo nor protection'),
+                ('undo', 'was refused', 'an example that is no command'),
+                ('undo', 'does not bring the digest back', 'an undo line that does not undo'),
+                ('undo', 'changes the document', 'an edit that is declared a read'),
+                ('writes', 'outside the places', 'no place where a write is allowed'),
+                ('writes', 'found nowhere', 'a write call with a typing error'),
+                ('words', 'another type', 'one argument name with two types')):
+            kept, count = check_app.CHECKS[check], iter(range(99))
+            # Another finding, a new one each time, stands in for the one that the rule would give.
+            check_app.CHECKS[check] = lambda app: (
+                [f'other finding {next(count)}' if rule in finding else finding for finding in kept(app)[0]], '')
+            try:
+                # The first surface has a reason of its own, and no read is there.
+                code, out = self.prove(lambda a: (a['surfaces'].reverse(), a['commands'].pop(3)))
+            finally:
+                check_app.CHECKS[check] = kept
+            self.assertEqual(code, 1, fault)
+            green = [line for line in out.splitlines() if 'STAYS GREEN' in line]
+            self.assertEqual(green, [f'{check}: {fault}: STAYS GREEN: no new finding names this fault'])
+
+    def test_a_planted_reason_keeps_the_others(self):
+        app = load()
+        app['surfaces'].reverse()
+        found = [check_app.check_reach(planted)[0] for check, fault, own, base, copies in check_app.plants(app)
+                 if fault == 'a reason for a command that does not exist' for planted in copies]
+        self.assertEqual(found, [['chat: a reason is written for planted.fault, which is no command']])
 
     def prove(self, change):
         app, out = load(), io.StringIO()
@@ -451,7 +489,12 @@ words: one argument name with two types: red: planted: another type: "string" in
     def test_an_app_without_a_read(self):
         code, out = self.prove(lambda a: a['commands'].pop(3))
         self.assertEqual(code, 0)
-        self.assertIn('undo: an undo line that does not undo: red: item.add: `planted.fault` was refused', out)
+        self.assertIn('undo: an undo line that does not undo: red: item.add: undo does not bring the digest back', out)
+
+    def test_an_app_with_one_edit_and_a_read(self):
+        code, out = self.prove(lambda a: a.update(commands=[a['commands'][0], a['commands'][3]]))
+        self.assertEqual(code, 0)
+        self.assertIn('undo: an undo line that does not undo: red: item.add: undo does not bring the digest back', out)
 
     def test_an_app_without_undo(self):
         code, out = self.prove(lambda a: a.update(commands=a['commands'][3:]))

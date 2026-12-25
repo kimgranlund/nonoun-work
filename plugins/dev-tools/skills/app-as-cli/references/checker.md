@@ -9,7 +9,7 @@ python3 -B scripts/check_app.py examples/sound/app.json
 python3 -B scripts/check_app.py --prove examples/sound/app.json
 ```
 
-The first form checks the app: exit 0 is a pass, 1 a finding, 2 an input that is refused, with the field named. `--prove` plants faults for each check in a copy of the input and exits 1 when a check stays green. Run it once per app and after each change to the runner, because a check that cannot fail proves nothing.
+The first form checks the app: exit 0 is a pass, 1 a finding, 2 an input that is refused, with the field named. `--prove` plants faults for each check in a copy of the input and exits 1 when a check stays green. Only a finding that names the planted fault counts as red, so the runner has to refuse a line that is no command. Run it once per app and after each change to the runner, because a check that cannot fail proves nothing.
 
 ## The checks
 
