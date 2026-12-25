@@ -29,6 +29,8 @@ Config (.sdlc/config of the main worktree; blank and # lines ignored):
                             default off (T-1286)
   max_writers: <n>          with write_areas: on, the writer lanes open at once; default 4, also for a value that is no positive number
   shared_paths: <glob>...   with write_areas: on, the paths every ticket only adds to; repeat or list several; default none
+  area: <name> [alone] <glob>...   with write_areas: on, one part of the project per line (Write areas); alone: one writer lane at a time.
+                            The first line that matches a path has it; default none (T-1320)
   lane_keep: <branch>...    sweep keeps these  lane_names:, lane_sweep:  read and returned only (fanout owns them)
   plugin_min: <X.Y.Z>       open refuses (exit 2) when the running plugin ($SDLC_BACKEND's manifest) is older (T-0593)
   land_gate: <cmd>          the gate finish passes to fanout.py land and settle; default none. With write_areas: on it is required,
@@ -59,7 +61,7 @@ LOCAL_ID = re.compile(r'T-\d+')
 CONFIG_KEYS = ('lanes_root', 'lane_into', 'lane_setup', 'lane_ports', 'lane_stale_days', 'lane_min_age_hours',
                'lane_keep', 'lane_names', 'lane_sweep', 'land_gate', 'factory', 'lane_landing', 'lane_generated',
                'lane_regenerate', 'lane_after_land', 'lane_disposable', 'standalone_prefix', 'write_areas', 'max_writers',
-               'shared_paths', 'gate_files')
+               'shared_paths', 'gate_files', 'area')
 READY_REFS = 'refs/sdlc/ready/'  # T-0590: dispatch.py READY_REFS
 SNAPSHOT_SKIP = (':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock', ':(exclude,glob)**/*.running')
 
@@ -141,10 +143,28 @@ def flock(path):
 
 # ---- config and repository context ------------------------------------------------------------------------
 
+def read_areas(values):
+    """T-1320: ([(name, alone, globs)], faults) of the `area:` values of .sdlc/config, in order; a fault names its line."""
+    areas, faults = [], []
+    for v in values:
+        name, *globs = re.split(r'[\s,]+', v.strip(' \t,'))
+        alone = globs[:1] == ['alone']  # AREAS-MARK
+        globs = globs[1:] if alone else globs
+        why = 'it names no area before its paths' if name == 'alone' or not re.fullmatch(r'[\w-]+', name) else \
+            f'the name {name} is used twice' if name in [a[0] for a in areas] else \
+            'it names no path' if not globs else \
+            next((f'{g} is no path inside the repository' for g in globs if claim_path(g) is None), None)
+        if why:
+            faults.append(f'bad line in .sdlc/config: `area: {v}`: {why}')
+        else:
+            areas.append((name, alone, [claim_path(g) for g in globs]))
+    return areas, faults
+
+
 def config(toplevel):
     """The lane keys of <toplevel>/.sdlc/config with their defaults (see the docstring)."""
     top = Path(toplevel)
-    vals, keep, setups, gen, after, disp, shared, own = {}, [], [], [], [], [], [], []
+    vals, keep, setups, gen, after, disp, shared, own, parts = {}, [], [], [], [], [], [], [], []
     path = top / '.sdlc' / 'config'
     lines = path.read_text(encoding='utf-8').splitlines() if path.is_file() else []
     for line in lines:
@@ -162,6 +182,8 @@ def config(toplevel):
             shared += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'gate_files':  # T-1298: globs on every line, as shared_paths
             own += [x for x in re.split(r'[\s,]+', v) if x]
+        elif k == 'area':  # T-1320: one area per line
+            parts.append(v)
         elif k == 'lane_setup':  # T-0692: every line counts, in order
             if v:
                 setups.append(v)
@@ -184,6 +206,7 @@ def config(toplevel):
             return d
     # T-0561: no lanes_root line takes wtroot.py root (a worktree_root: line, else the sibling <parent>/<name>.wt
     # of the main checkout, T-1254, else a bare clone's <bare parent>/lanes), never a path under the current lane
+    areas, faults = read_areas(parts if vals.get('write_areas') == 'on' else ())  # AREAS-ON
     root = os.path.expanduser(vals.get('lanes_root') or str(wtroot.root(top) or wtroot.default_root(top)))
     return dict(lanes_root=Path(os.path.normpath(os.path.join(str(top), root))), lane_into=vals.get('lane_into') or None,
                 lane_setup=setups, lane_ports=ports, lane_stale_days=num('lane_stale_days', 10),
@@ -193,7 +216,7 @@ def config(toplevel):
                 lane_regenerate=vals.get('lane_regenerate') or None, lane_after_land=after, lane_disposable=disp,
                 standalone_prefix=vals.get('standalone_prefix') or None, write_areas=vals.get('write_areas') == 'on',
                 max_writers=int(vals['max_writers']) if re.fullmatch(r'0*[1-9]\d*', vals.get('max_writers', '')) else 4,
-                shared_paths=[g for g in map(claim_path, shared) if g], gate_files=own)
+                shared_paths=[g for g in map(claim_path, shared) if g], gate_files=own, areas=areas, area_faults=faults)
 
 
 def worktrees(cwd):

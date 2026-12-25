@@ -4,7 +4,7 @@ owner: maintainer
 ---
 # Write areas: when a second writer may start
 
-Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287), rule 7 (T-1288), the approval of a loosened check (T-1297) and main's own gate for a lane that changes the gate (T-1298). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
+Built and off by default: rules 1 to 5 and 8 (T-1286), rule 6 (T-1287), rule 7 (T-1288), rule 9 (T-1320), the approval of a loosened check (T-1297) and main's own gate for a lane that changes the gate (T-1298). The [live test](#proof-before-defaults) ran on 2026-12-22 and found one fault, in the land gate, since fixed (T-1295). This repository has the setting on since 2026-12-23. The setting decides, each time a ticket opens, whether the ticket may be written beside the open ones or waits. It switches on parts SDLC already has (path claims, a pinned review commit, a land gate) and adds no session mode and no role.
 
 Contents: [Why](#why) · [What the replay shows](#what-the-replay-shows) · [Rules](#rules) · [Serial and parallel](#serial-and-parallel) · [Protected files](#protected-files) · [Tickets](#tickets) · [Proof before defaults](#proof-before-defaults) · [Out of scope](#out-of-scope)
 
@@ -49,6 +49,7 @@ The same 40 tickets in a simulated queue, where a ticket waits while its files a
 6. A verifier judges one commit. If the lane's content moves during or after the check, the verdict does not count. Merging main into a lane is such a move and costs a new check, so a lane takes main in before its check, or not at all: landing tests the merged code (rule 7).
 7. Landing refuses a changed file that the lane did not claim, and tests the merged code.
 8. Everything is off until `.sdlc/config` has `write_areas: on`.
+9. A project may name its parts with `area:` lines, and a part marked `alone` takes one writer at a time, also when the files differ ([how](../../../plugins/sdlc/references/worktrees.md#areas-of-a-project)).
 
 ## Serial and parallel
 

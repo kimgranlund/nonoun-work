@@ -46,6 +46,13 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
   A writer lane is every open plugin lane but an integration lane: ticket, live, standalone and host lanes, claims or not.
   One may write anything when it claims `**` (what open claims for a ticket with no `Files:` path) or has a ticket and no claim (a
   lane opened before the setting, or by fanout.py run). A ticketless lane claims nothing at open; it claims by lanes.py claim.
+  Areas (T-1320): each `area: <name> [alone] <glob>...` line of .sdlc/config names a part of the project. A path belongs to the first line
+  that matches it, and one that none matches goes by files alone. A lane writes in the areas of its own claims; append claims and what
+  shared_paths: covers count in none, and a claimed folder or glob counts in each area it can reach (areas_of). In an area marked alone a
+  second writer lane is refused, by open and by claim, also when the files differ: `area refused: ...` with the area and the lane. A lane
+  whose work is in into, with nothing new in its tree, holds no area (has_landed); one merged as a squash does until it is closed. open
+  prints `areas: ...`, and with two or more one `crosses areas: ...` line; it refuses nothing for that. list shows the areas of each open
+  writer lane. A line with no name or no path, a name used twice, or a path outside the repository stops open and claim.
   An entry that covers a top-level folder or a whole plugin prints `warn: ... covers all of <folder>`. A lane gives part back by
   claiming the files it changes and then releasing the entry: its own claims never refuse it, so nothing is unclaimed between.
   sweep does not count the claims of a ticket's lane as a sign of work: the ticket's status says that.
@@ -241,10 +248,67 @@ def covers(outer, inner):
     return (outer[0] in (inner[0], '*') or (not wild and fnmatch.fnmatchcase(inner[0], outer[0]))) and covers(outer[1:], inner[1:])
 
 
+def within(ctx, g, globs):
+    """True when one of globs covers all of g."""
+    parts = g.split('/') + (['**'] if os.path.isdir(os.path.join(ctx.top, g)) else [])
+    return any(covers(glob_parts(x), parts) for x in globs)
+
+
 def is_shared(ctx, g):
     """T-1286: True when a shared_paths: glob covers all of g; a folder that only holds a shared path is not shared."""
-    parts = g.split('/') + (['**'] if os.path.isdir(os.path.join(ctx.top, g)) else [])
-    return any(covers(glob_parts(x), parts) for x in ctx.cfg['shared_paths'])
+    return within(ctx, g, ctx.cfg['shared_paths'])
+
+
+def config_areas(ctx):
+    """T-1320: the area: lines as [(name, alone, globs)]; LaneError with each bad line."""
+    if ctx.cfg['area_faults']:  # AREAS-FAULT
+        raise LaneError('\n'.join(ctx.cfg['area_faults']))
+    return ctx.cfg['areas']
+
+
+def areas_of(ctx, claims):
+    """T-1320: the names of the areas that the own claims of one lane {glob: mode} write in, in config order. What an earlier line,
+    shared_paths: or an append claim covers is not the area's. A glob that may reach an area counts, so a doubt refuses."""
+    own, got = list(claims), []
+    taken = ctx.cfg['shared_paths'] + [g for g, mode in claims.items() if mode != 'own']  # an append claim covers itself, so it goes too
+    for name, _, globs in ctx.cfg['areas']:
+        own = [g for g in own if not within(ctx, g, taken)]  # AREAS-FIRST
+        left = [x for x in globs if not within(ctx, x, taken)]  # AREAS-LEFT
+        if any(globs_meet(g, x) for g in own for x in left):
+            got.append(name)
+        taken = taken + globs
+    return got
+
+
+def lane_claims_of(claims, d):
+    """{glob: mode} of the claims lane d holds."""
+    return {g: h['mode'] for g, hs in claims.items() for h in hs if samepath(h['path'], d['path'])}
+
+
+def has_landed(ctx, d):
+    """T-1320: True when into holds everything lane d did: its tip, which has changes of its own (a lane just opened has none), and a
+    clean tree. Not lane_closing.landed: that one takes a lane with no commit as landed, and asks GitHub."""
+    ref = resolve_into(ctx, d['into'] or ctx.main, fetch=False)[0]
+    if ref is None:  # AREAS-INTO
+        return False
+    merged = git(ctx.top, 'merge-base', '--is-ancestor', f'refs/heads/{d["branch"]}', ref).returncode == 0  # AREAS-MERGED
+    clean = out(d['path'], 'status', '--porcelain') == ''  # AREAS-CLEAN
+    did = lane_paths(ctx, d)  # AREAS-DID
+    return merged and clean and bool(did)
+
+
+def lane_areas(ctx, claims, d):
+    """T-1320: the areas open lane d writes in: none for a lane that is no writer or has landed."""
+    got = areas_of(ctx, lane_claims_of(claims, d)) if open_writers([d]) else []  # AREAS-WRITER
+    return [] if got and has_landed(ctx, d) else got  # AREAS-LANDED
+
+
+def areas_refused(ctx, lanes, claims, want):
+    """T-1320: one line per area marked alone that the claims want {glob: mode} write in while one of lanes writes there too."""
+    alone = [name for name, only, _ in config_areas(ctx) if only]  # AREAS-ALONE
+    mine = [a for a in areas_of(ctx, want) if a in alone]
+    return [f'area refused: {a} takes one writer at a time, and lane {d["lane"]} writes there: wait until it lands'
+            for d in (lanes if mine else ()) for a in lane_areas(ctx, claims, d) if a in mine]
 
 
 def area_glob(ctx, p):
@@ -294,14 +358,18 @@ def write_area(ctx, kind, ids, rootp, sha):
     """T-1286: what a lane for ids claims when it opens, or None without `write_areas: on` or for an integration lane:
     want {glob: mode} (`Files:` own, `Shared:` and shared_paths: append, WHOLE when a ticket lists no file), gaps (why it
     may write anything), bad (the paths no claim can hold) and lines to print. Takes no lock and writes nothing."""
+    config_areas(ctx)  # AREAS-BAD
     if not ctx.cfg['write_areas'] or kind == 'integration':  # AREA-ON
         return None
-    want, gaps, bad, lines, folders = {}, [], [], [], None
+    want, gaps, bad, lines, folders, large = {}, [], [], [], None, []
     for t in ids:
         try:
             text = TICKETS.handoff_text(rootp, t) if LOCAL_ID.fullmatch(t) else None
         except (TICKETS.Fail, OSError) as e:
             raise LaneError(f'cannot read the handoff of {t} for its `Files:` line: {e}')
+        size = (TICKETS.parse(text or '') or {}).get('size')
+        if size in ('L3', 'L4', 'L5'):  # AREAS-SIZE
+            large.append(f'{t} is {size}')
         files, shared = (listed(text or '', x) for x in (FILES_LABEL, SHARED_LABEL))
         if not files:
             gaps.append(f'{t} has no `Files:` line that names a path' if text else f'{t} has no handoff here with a `Files:` line')
@@ -325,9 +393,22 @@ def write_area(ctx, kind, ids, rootp, sha):
     if gaps:
         want[WHOLE] = 'own'
         lines.append(f'warn: {"; ".join(gaps)}: this lane claims the whole repository and no other writer lane opens beside it')
+    if ids and ctx.cfg['areas']:  # AREAS-SAY
+        names = areas_of(ctx, want)
+        lines.append(f'areas: {", ".join(names) or "none, so it goes by files"}')
+        if len(names) > 1:  # AREAS-CROSS
+            lines.append(f'crosses areas: {" and ".join(ids)} writes in {len(names)} areas: ' + (
+                f'{" and ".join(large)}, so consider splitting it by area and landing contracts first, then the design system, app code and content'
+                if large else 'one writer is fine for a small ticket'))
     if not ids:
         lines.append('write areas: no ticket, so nothing is claimed: run lanes.py claim <lane> <path>... before you edit')
     return dict(want=want, gaps=gaps, bad=bad, lines=lines)
+
+
+def open_writers(lanes):
+    """T-1286: the open lanes of a WRITERS kind."""
+    writers = [d for d in lanes if d['owner'] and d['exists'] and d['kind'] in WRITERS]  # AREA-WRITERS
+    return writers
 
 
 def area_refused(ctx, lanes, claims, area):
@@ -335,10 +416,10 @@ def area_refused(ctx, lanes, claims, area):
     WRITERS kind is a writer, claims or not; one with a ticket and no claim, or with WHOLE, may write anything."""
     if area['bad']:
         return area['bad']
-    writers = [d for d in lanes if d['owner'] and d['exists'] and d['kind'] in WRITERS]  # AREA-WRITERS
+    writers = open_writers(lanes)
     names, res, whole = ', '.join(d['lane'] for d in writers), [], False
     for d in writers:
-        mine = {g: h['mode'] for g, hs in claims.items() for h in hs if samepath(h['path'], d['path'])}
+        mine = lane_claims_of(claims, d)
         if mine.get(WHOLE) == 'own' or (d['tickets'] and not mine):  # AREA-BESIDE
             whole = True
             res.append(f'lane {d["lane"]} {"claims the whole repository" if mine else "holds no claim"}, so it may write anything and no '
@@ -349,6 +430,7 @@ def area_refused(ctx, lanes, claims, area):
                    f'other writer lane is open; open now: {names}. Add a `- Files:` line with the paths it writes')
     elif not whole:
         res += claims_meeting(ctx, claims, area['want'])[1]
+        res += areas_refused(ctx, lanes, claims, area['want'])  # AREAS-OPEN
     if len(writers) >= ctx.cfg['max_writers']:  # AREA-MAX
         res.append(f'max_writers: {len(writers)} writer lanes are open, the limit is {ctx.cfg["max_writers"]}: {names}; land or close one first')
     return res
@@ -410,8 +492,12 @@ def claim_paths(target, globs, append=False, cwd='.'):
     with flock(ctx.root / 'lanes.lock'):
         # T-1286: a lane opened since the first look holds claims too
         ctx.refresh()  # CLAIM-FRESH
-        claims = held_claims(ctx, discover(ctx))
+        lanes = discover(ctx)
+        claims = held_claims(ctx, lanes)
         lines, refused = claims_meeting(ctx, claims, want, me)
+        if open_writers([d]):  # AREAS-CLAIMANT
+            shared = {g: mode for g, mode in lane_claims_of(claims, d).items() if mode == 'append'}  # AREAS-SHARED
+            refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want})  # AREAS-CLAIM
         if refused:
             return result(1, '\n'.join(refused), lane=d['lane'], path=d['path'], branch=d['branch'])
         lines += hold_claims(ctx, claims, want, d['lane'], d['path'])

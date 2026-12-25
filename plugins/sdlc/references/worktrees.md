@@ -84,6 +84,7 @@ Off unless `.sdlc/config` has `write_areas: on` (T-1286). With it, opening a lan
 | the ticket names no `Files:` path and another writer lane is open | add the line, or run the ticket alone |
 | an open lane may write anything: its ticket names no `Files:` path, or it holds no claim | add the line to that ticket, claim its files in that lane, then `lanes.py claim --release <lane> '**'` |
 | `max_writers: <n>` writer lanes are open (default 4) | land or close one |
+| another writer lane writes in an area marked `alone` ([Areas](#areas-of-a-project)) | wait until the named lane lands |
 | a path is outside the repository | correct the path |
 
 Every open lane but an integration lane counts as a writer, a live or standalone one too. Those have no ticket, so they claim nothing at open: run `lanes.py claim <lane> <path>` before you edit. `fanout.py run` keeps its own scope check and neither claims nor is refused, but its open lanes count.
@@ -174,6 +175,52 @@ gate files: stopped: main's own checks refused the change to check.sh; main did 
 - `finish --no-ticket` runs it too, but takes no approval: land such a change with a ticket.
 - The run happens in a tree of its own that is removed afterwards. Only the log of a refusal stays, until the lane lands.
 - List each script the gate runs to judge other files, each script such a judge runs as a command, and the modules it imports itself to judge with, also when product code imports them. What those import in turn is judged by the lane's own copy unless you list it, so only the verifier can see a check weakened there. When main's copy does not fit the lane's code, the run fails and a person decides with `--approved`. A script whose tests are inside it (`lanes.py selftest`) cannot be protected this way: main's copy would test itself and not the lane's. A change that weakens such tests is a loosened check, see above.
+
+### Areas of a project
+
+Two tickets with separate files can still break each other in meaning: two database migrations, or two changes to the design tokens. Name the parts of the project once in `.sdlc/config`, one `area:` line each, and mark those that take one writer at a time with `alone` (T-1320):
+
+```text
+area: contracts alone api/schema/** db/migrations/**
+area: design-system alone tokens/** ui/shared/**
+area: knowledge alone AGENTS.md docs/decisions/**
+area: tooling alone .github/** package.json package-lock.json
+area: app src/** api/**
+```
+
+- A line holds a name (letters, digits, `-` and `_`), `alone` when the area takes one writer, and one or more paths or globs, as on a `Files:` line. A line with no name or no path, a name used twice, or a path outside the repository stops `open`, `probe` and `claim`; the message shows the line, and nothing is opened.
+- A path that several areas match belongs to the one whose line comes first, so put the narrow areas above the wide ones: `api/schema/user.sql` is in `contracts` above, not in `app`. A path that no line matches goes by files alone.
+- A folder or a glob in a claim counts in every area it can reach: `api/**` writes in `contracts` and `app`. List files, or claim the files and release the folder.
+- In an area marked `alone` a second writer lane is refused, by `open` and by `claim`, also when the files differ. The other areas go by files.
+- `Shared:` and `shared_paths:` paths, and `claim --append`, never count as writing in an area.
+- A lane holds its areas until it is closed, or until its target branch has its commits and its tree is clean. A squash merge does not show, so close that lane.
+- `open` prints the areas of the ticket, and `lanes.py list` those of each open writer lane. A ticket that crosses areas is never refused for that; `open` adds a line, with the advice to split from size L3 up:
+
+```text
+areas: contracts, app
+crosses areas: T-0042 writes in 2 areas: T-0042 is L3, so consider splitting it by area and landing contracts first, then the design system, app code and content
+```
+
+These `area:` lines are not the `areas:` line and the `area:` field of a ticket, which only name its topic on the roadmap.
+
+Areas to start from. Leave out what the project does not have:
+
+| Area | What is written there | Writers at once |
+|---|---|---|
+| Repository knowledge | entry files such as `AGENTS.md`, routing, decisions, status | one |
+| Design system | tokens, shared components, kits, UI and voice guides | one for tokens and shared parts; by file for separate components, so give those a line of their own without `alone` |
+| Contracts | API shapes, database schema and migrations, shared types | one, and it lands before the work that uses it |
+| App code | features, the inner parts of the API and the CLI | by file |
+| Tooling and release | CI, build, dependencies, lockfiles, versions | one |
+| Content (optional) | marketing pages, user guides, help text | by file |
+| Tests and evals | shared fixtures, test setup, eval sets | one for the shared setup; a test of one feature goes with that feature |
+
+Who writes what:
+
+- Facts about a feature change in the ticket that changes the feature, not in a later documentation ticket.
+- The words on a button or in an error stay with the component or feature that shows them.
+- A small ticket that crosses areas is one writer. A large one is split and landed in this order: contracts, design system, app code, content. No script enforces the order.
+- Many may read, but each ticket has one writer.
 
 ## Check a fresh session
 
