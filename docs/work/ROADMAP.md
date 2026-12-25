@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1334 | [1334-app-as-cli-lasting-acts](https://github.com/kimgranlund/nonoun-work/issues/707) | dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone | feature | L2 | P2 | T-1333 | 🔵 ready |
+| T-1334 | [1334-app-as-cli-lasting-acts](https://github.com/kimgranlund/nonoun-work/issues/707) | dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone | feature | L2 | P2 | T-1333 | 🟡 claimed |
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1340 | [1340-hand-merge-rule-and-anchor](https://github.com/kimgranlund/nonoun-work/issues/713) | sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test | bug | L2 | P2 | none | 🟡 claimed |
 | T-1336 | [1336-settings-one-reader](https://github.com/kimgranlund/nonoun-work/issues/709) | sdlc: every script reads the project settings through one function | chore | L3 | P2 | T-1340 | 🔵 ready |
@@ -19,13 +19,13 @@ Closed: 1294 done, 31 dropped (git log or .NNNN-* folders)
 
 - proposed: 1
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
-- ready: 5
-  - T-1334 dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone (1334-app-as-cli-lasting-acts)
+- ready: 4
   - T-1336 sdlc: every script reads the project settings through one function (1336-settings-one-reader)
   - T-1337 sdlc: project settings live in a block of AGENTS.md (1337-settings-in-agents-md)
   - T-1338 sdlc: .sdlc holds no file in git and is made only when something is written (1338-state-folder-on-demand)
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state)
-- claimed: 1
+- claimed: 2
+  - T-1334 dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone (1334-app-as-cli-lasting-acts), claimed by nonoun-author 2026-12-25
   - T-1340 sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (1340-hand-merge-rule-and-anchor), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
