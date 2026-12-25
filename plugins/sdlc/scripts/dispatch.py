@@ -9,6 +9,8 @@
                                           takes the higher cost, usage and duration, no second row; else exit 2 (T-1296)
                                           a completed verifier whose report changed since record is priced the same way, then exit 2: the new
                                           report is not recorded and a new verdict needs a new verifier run (T-1314)
+                                          for a solo_run.py dispatch (no attempt file) record prices the solo row, clears the live marker
+                                          and, the first time, removes the run's scratch folder; recorded again, it keeps it (T-1318)
   dispatch.py record --update <dispatch.json>   re-record a completed attempt whose agent was resumed by SendMessage and rewrote its
                                           report (a ui-designer changes-required review; builder, ui-designer and solo only): re-add the header, validate, store the new
                                           result_sha256, and for a builder rewrite end-sha so the verifier's Diff range ends at the fix;
@@ -1752,14 +1754,19 @@ def tmp_roots(tree):
 UNMARKED_LISTED = 3  # the unmarked folders, and the kept ones (T-1283), record names one by one before it only counts them (T-0966)
 
 
+def remove_scratch(tree, scratch):
+    """Remove one dispatch's scratch dir: only a folder strictly under the scratch root of tree's repository, never a symlink."""
+    root = str(wtroot.scratch_root(tree))
+    if scratch and not os.path.islink(scratch) and under(scratch, root) and os.path.realpath(scratch) != os.path.realpath(root):
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def sweep_tmp(tree, scratch):
     """Remove this dispatch's scratch dir (only one under the repo's scratch root), then run the crash sweep (wtroot.sweep:
     a dead owner past the limit goes, a folder with no owner marker is reported, never deleted, and one kept for what it
     holds is named with the reason, T-1283; a live or recent one is not mentioned). Never raises."""
     try:
-        if scratch and not os.path.islink(scratch) and under(scratch, str(wtroot.scratch_root(tree))) \
-                and os.path.realpath(scratch) != os.path.realpath(str(wtroot.scratch_root(tree))):
-            shutil.rmtree(scratch, ignore_errors=True)
+        remove_scratch(tree, scratch)
         unmarked = kept = 0
         for v, p in wtroot.sweep(tree, apply=True):
             if v.startswith('kept: '):
@@ -2669,6 +2676,13 @@ def rebind_solo_host(sd, agent_id):
         print(got)
 
 
+def remove_solo_scratch(sd):
+    """T-1318: remove the scratch folder a solo_run.py dispatch record names, under the scratch root of the tree the solo
+    built in (its tree, else the task folder, as solo_run.py picked it); a record without one removes nothing."""
+    if sd.get('scratch'):
+        remove_scratch(sd.get('tree') or os.path.dirname(sd['handoff']), sd['scratch'])
+
+
 def solo_dispatch_to_owner(dispatch_file, sd):
     """T-0786: copy a solo's dispatch record (and its attempt file, when one exists) into the records dir of the tree that
     owns the ticket's records (owned_records, T-0750), the twin rebind_solo_host bound, so it sits beside the report and
@@ -3224,13 +3238,14 @@ def main(argv):
                 if gone == 1:  # T-0719: --no-result closes a stalled solo failed and clears its live marker
                     solo_run.complete(sd['artifacts_dir'], sd['attempt_id'], sd.get('tier') or 'L1', args.transcript, args.tokens,
                                       agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
-                                      failed='no solo report at %s (--no-result)' % sd['result'])
+                                      failed='no solo report at %s (--no-result)' % sd['result'], first=lambda: remove_solo_scratch(sd))
                     print('solo failed; live marker cleared')
                     return 1
                 if gone:
                     return 2
                 cost = solo_run.complete(sd['artifacts_dir'], sd['attempt_id'], sd.get('tier') or 'L1', args.transcript, args.tokens,
-                                         agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms)
+                                         agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
+                                         first=lambda: remove_solo_scratch(sd))
                 print('solo recorded%s; live marker cleared' % ('' if cost is None else ', cost_usd %s' % cost))
                 return 0
             return record(args.dispatch, stdin=read_stdin, agent_id=args.agent_id, usage=used or None, duration_ms=args.duration_ms,
