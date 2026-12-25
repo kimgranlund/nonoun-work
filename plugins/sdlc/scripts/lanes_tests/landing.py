@@ -3,7 +3,7 @@ import datetime, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, 
 import tickets, order, loosened
 from lanes import HERE, LOCAL_ID, Path, READY_REFS, RECORD
 from lanes_tests.fixtures import (
-    FIN_ENV, FIN_VERDICT, Fixture, area_fixture, area_open, area_ticket, beside, finish_fixture, finish_state, judge, load_script, ticket_file)
+    FIN_ENV, FIN_VERDICT, Fixture, area_fixture, area_open, area_ticket, beside, everything, finish_fixture, finish_state, fixed, judge, load_script, ticket_file)
 from lanes_tests.view import case_overlap, case_who
 from lanes_tests.claims import case_claims_check
 from lanes_tests.opening import case_open_claim, case_open_claim_upstream, case_open_skips
@@ -1026,9 +1026,9 @@ LOOSE_MUTANTS = (  # T-1297
 
 
 CHECKS_MUTANTS = (  # T-1298
-    ('CHECKS-FIRST', "if not held[0] and not (held[1] and held[2]):" + '  # CHECKS-AGAIN', 'if False:  # CHECKS-AGAIN', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red',
+    ('CHECKS-FIRST', "if is_in(top, run.tip, integ) and is_in(top, f'refs/heads/{into}', integ):" + '  # CHECKS-AGAIN', 'if True:  # CHECKS-AGAIN', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red',
      'without the first run a gutted gate script lands (T-1298)'),
-    ('CHECKS-AGAIN', "if not held[0] and not (held[1] and held[2]):" + '  # CHECKS-AGAIN', 'if not held[0]:  # CHECKS-AGAIN', case_checks_pass, 'checks pass',
+    ('CHECKS-AGAIN', "if is_in(top, run.tip, integ) and is_in(top, f'refs/heads/{into}', integ):" + '  # CHECKS-AGAIN', 'if False:  # CHECKS-AGAIN', case_checks_pass, 'checks pass',
      'without it a rerun after the land pays for the first run again (T-1298)'),
     ('CHECKS-UNION', ", union=tickets.merge_union_globs(tree / '.sdlc'))" + '  # CHECKS-UNION', ')  # CHECKS-UNION', case_checks_pass, 'checks pass',
      'without it a merge the land can make stops here (T-1298)'),
@@ -1532,6 +1532,138 @@ def case_finish_no_ticket(script, base):
     return fails
 
 
+PLANT = '''import os, sys
+sys.path.insert(0, sys.argv[1])
+import lanes, lane_landing as landing
+
+def made_up(run):
+    if sys.argv[3] == 'stop':
+        return run.stop('made up', 'no')
+    sys.stdout.flush()
+    os.kill(os.getpid(), 9)
+
+at = [r.check.__name__ for r in landing.RULES].index(sys.argv[2]) + 1
+only = {'both': None, 'ticket': landing.TICKET, 'no ticket': landing.NO_TICKET}[sys.argv[4]]
+landing.RULES = (*landing.RULES[:at], landing.Rule(made_up, only), *landing.RULES[at:])
+sys.exit(lanes.main(['finish', *sys.argv[5:]]))
+'''
+
+
+def planted(t, after, does, form, *args):
+    """(exit code, output) of `finish <args>` with a made-up rule after the rule named after: it stops, or kills the run as a lost machine would."""
+    r = subprocess.run([sys.executable, '-c', PLANT, str(Path(t.script).parent), after, does, form, *args], cwd=str(t.top), env=dict(os.environ, **FIN_ENV),
+                       capture_output=True, text=True, timeout=300)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def two_lanes(script, base, label, note):
+    """One repository with a lane for a ticket and a live lane, each with work not committed, whose land gate adds a line to note: (t, (form, lane, its tree, its
+    branch, its new files, its finish arguments) of each)."""
+    beside(script)
+    t, leaf, tree, b = finish_fixture(script, base, label, gate=f'echo ran >> {shlex.quote(str(note))}; echo ran', config=('lane_generated: .sdlc/roadmap.md', 'lane_after_land: true'))
+    live, ltree, lb = t.open('live', None, '--kind', 'live')
+    t.work(ltree, {'live.txt': 'x\n'})
+    t.write({'live2.txt': 'x\n'}, cwd=ltree)
+    return t, (('ticket', leaf, tree, b, ('fin.txt', 'fin2.txt'), (leaf,)), ('no ticket', live, ltree, lb, ('live.txt', 'live2.txt'), (live, '--no-ticket')))
+
+
+def case_rule_added(script, base, only=None):
+    """T-1306: a made-up rule in the one list stops both forms, before anything changes or with the merge undone; one for a single form stops that form alone.
+    only: one form, for a mutant."""
+    t, forms = two_lanes(script, base, 'rule-added', base / f'rule-added-{Path(script).parent.name}.runs')
+    fails, tell = [], 'made up: stopped: no; fix it, then rerun lanes.py finish {}: done steps are skipped'
+    t.write({'.mcp.json': '{}\n'}, cwd=forms[0][2])
+    fixed(t, fails, 'rule allow root', 'finish', forms[0][1], '--allow-root', tell='scope: stopped: ', env=FIN_ENV)  # the flag is for finish --no-ticket
+    if fails:
+        return fails
+    (forms[0][2] / '.mcp.json').unlink()
+    for (form, leaf, tree, b, files, args), other, merged in zip(forms, ('no ticket', 'ticket'), ('rule_own_checks', 'rule_merge')):
+        if only not in (None, form):
+            continue
+        for whom in ('both', form):
+            was = everything(t)
+            rc, o = planted(t, 'rule_gate_line', 'stop', whom, *args)
+            if rc != 1 or tell.format(leaf) not in o or 'verdict:' in o or everything(t) != was:
+                return fails + [f'rule added {form}: want a rule for {whom} to stop it with nothing changed, got {rc}: {o}']
+        main, trees = t.g('rev-parse', 'main'), t.g('worktree', 'list').count('\n')
+        rc, o = planted(t, merged, 'stop', 'both', *args)
+        if rc != 1 or tell.format(leaf) not in o or t.g('rev-parse', 'main') != main or t.g('worktree', 'list').count('\n') != trees:
+            return fails + [f'rule merged {form}: want a stop after {merged} with main unmoved and no tree left, got {rc}: {o}']
+        if form == 'no ticket':  # as before T-1306: git refuses to make a tree again whose folder is lost
+            lost = t.tree(leaf).parent / 'finish' / leaf
+            t.g('worktree', 'add', '-q', '--detach', str(lost))
+            shutil.rmtree(str(lost))
+            rc, o = t.lanes('finish', *args, env=FIN_ENV)
+            if rc != 1 or 'land: stopped: ' not in o or t.g('rev-parse', 'main') != main:
+                return fails + [f'rule lost tree: want a stop at land with main unmoved, got {rc}: {o}']
+            t.g('worktree', 'remove', '--force', str(lost))
+        rc, o = planted(t, 'rule_gate_line', 'stop', other, *args)
+        if rc or 'made up' in o or f'finish: {leaf} done' not in o or not all(t.ok('cat-file', '-e', f'main:{f}') for f in files):
+            fails.append(f'rule other {form}: want a rule for {other} left out and the lane landed, got {rc}: {o}')
+    return fails
+
+
+def case_rule_killed(script, base, only=None):
+    """T-1306: finish killed after each rule of its list in turn, each run going on from the one before: both forms land the lane once, with the gate run as often as
+    a run reached it, and leave nothing behind. The names stand here in full, so a rule that leaves the list, or its place, is missed. only: one form, for a mutant."""
+    note = base / f'rule-killed-{Path(script).parent.name}.runs'
+    t, forms = two_lanes(script, base, 'rule-killed', note)
+    fails, mod = [], load_script(script)
+    rules = (
+        ('rule_tree', 'rule_ticket', 'rule_claims', 'rule_gate_line', 'rule_record', 'rule_verdict', 'rule_loosened', 'rule_scope', 'rule_checkout', 'rule_in_use',
+         'rule_commit', 'rule_landed', 'rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_settle', 'rule_close', 'rule_lane', 'rule_backup'),
+        ('rule_tree', 'rule_no_ticket', 'rule_claims', 'rule_gate_line', 'rule_hash_bound', 'rule_scope', 'rule_checkout', 'rule_in_use', 'rule_commit', 'rule_landed',
+         'rule_markers', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance', 'rule_after_land', 'rule_lane', 'rule_backup'))
+    merging = ('rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance', 'rule_after_land')
+    got = tuple(r.check.__name__ for r in mod.RULES if r.merging)
+    if got != merging:
+        return [f'rule list: want {merging} skipped for a merged lane, got {got}']
+    for (form, leaf, tree, b, files, args), names, gates in zip(forms, rules, (1, 2)):  # no ticket: killed after rule_gate, then after rule_advance
+        if only not in (None, form):
+            continue
+        got = tuple(r.check.__name__ for r in mod.RULES if r.only in (None, {'ticket': mod.TICKET, 'no ticket': mod.NO_TICKET}[form]))
+        if got != names:
+            return [f'rule list {form}: want {names}, got {got}']
+        note.write_text('')
+        for name in names[:-1]:  # once rule_lane is done the lane is gone, and only the backup is left
+            rc, o = planted(t, name, 'kill', 'both', *args)
+            if rc != -9 or 'stopped' in o or 'no worktree has' in o:
+                return fails + [f'rule killed {form}: want finish to go on to {name}, got {rc}: {o}']
+        rc, o = t.lanes('finish', *args, '--backup', f'origin/{leaf}', env=FIN_ENV)
+        if rc or 'is already finished' not in o or wait_origin(t, f'refs/heads/{leaf}') != t.g('rev-parse', 'main'):
+            fails.append(f'rule killed {form}: want the last run to owe the backup alone, got {rc}: {o}')
+        left = [x for x in t.g('worktree', 'list').splitlines() if leaf in x]
+        merges = [x for x in t.g('log', '--merges', '--format=%s', 'main').splitlines() if leaf in x]
+        said = {f'T-0001: lane {leaf} closed', 'T-0001: Finish me'} if form == 'ticket' else {f'lane {leaf}'}
+        if not said <= set(t.g('log', '--format=%s', 'main').splitlines()):
+            fails.append(f'rule commits {form}: want the commits {sorted(said)} in main, got {t.g("log", "--format=%s", "main")}')
+        runs = note.read_text().splitlines()
+        if left or t.ok('rev-parse', '--verify', '-q', f'refs/heads/{b}') or len(runs) != gates or len(merges) != 1 or t.g('status', '--porcelain') \
+                or not all(t.ok('cat-file', '-e', f'main:{f}') for f in files):
+            fails.append(f'rule killed {form}: want one merge, {gates} gate run(s) and nothing left, got {merges}, {len(runs)} and {left}: {o}')
+    if only != 'no ticket' and finish_state(t, forms[0][3], forms[0][1]) != ('done', False, False, False):
+        fails.append(f'rule killed ticket: want the ticket done, got {finish_state(t, forms[0][3], forms[0][1])}')
+    return fails
+
+
+LIST_MUTANTS = (  # T-1306
+    ('LIST-STOP', 'if rc:' + '  # LIST-STOP', 'if False:  # LIST-STOP', case_rule_added, 'rule allow root', 'without it a rule that says stop stops nothing (T-1306)'),
+    ('LIST-ONLY', 'if rule.only not in (None, form) or rule.merging and run.merged:' + '  # LIST-SKIP', 'if rule.merging and run.merged:  # LIST-SKIP',
+     lambda s, b: case_rule_killed(s, b, 'ticket'), 'rule killed ticket: want finish to go on', 'without it a rule for one form runs in the other (T-1306)'),
+    ('LIST-MERGED', 'if rule.only not in (None, form) or rule.merging and run.merged:' + '  # LIST-SKIP', 'if rule.only not in (None, form):  # LIST-SKIP',
+     lambda s, b: case_rule_killed(s, b, 'no ticket'), 'rule killed no ticket: want one merge', 'without it a rerun merges a landed lane again (T-1306)'),
+    ('LIST-DROP', 'run.drop()' + '  # LIST-DROP', 'pass  # LIST-DROP', lambda s, b: case_rule_added(s, b, 'no ticket'), 'rule merged no ticket', 'without it a stop after the merge leaves its tree (T-1306)'),
+    ('LIST-LOST', 'if self.scratch and self.scratch.exists():' + '  # LIST-LOST', 'if self.scratch:  # LIST-LOST', lambda s, b: case_rule_added(s, b, 'no ticket'),
+     'rule lost tree', 'without it a merge tree whose folder is lost is made again, which finish never did (T-1306)'),
+    ('LIST-ROOT', 'allow_root=no_ticket and allow_root)' + '  # LIST-ROOT', 'allow_root=allow_root)  # LIST-ROOT', case_rule_added, 'rule allow root',
+     'without it --allow-root lands a host-loaded root file the handoff does not name (T-1306)'),
+    ('MERGE-LEFT', 'run.drop()' + '  # MERGE-LEFT', 'pass  # MERGE-LEFT', lambda s, b: case_rule_killed(s, b, 'no ticket'), 'rule killed no ticket: want finish to go on',
+     'without it a finish killed after its merge blocks every later one (T-1306)'),
+    ('GATE-DROP', 'run.drop()' + '  # GATE-DROP', 'pass  # GATE-DROP', lambda s, b: case_rule_killed(s, b, 'no ticket'), 'rule killed no ticket: want one merge',
+     'without it a finish killed after the landing leaves the tree of its merge for good (T-1306)'),
+)
+
+
 MUTANTS_3 = (
     ('LIVE-OPEN', "if kind == 'live':" + '  # LIVE-OPEN', 'if False:  # LIVE-OPEN', case_live_lane, 'open live:',
      'without the live branch of open_lane a live lane does not open'),
@@ -1540,16 +1672,16 @@ MUTANTS_3 = (
      'without the staged marker guard finish --no-ticket commits a conflict marker in the lane'),
     ('MARKER-RANGE', 'hit = diff_markers(log)' + '  # MARKER-RANGE', 'hit = None  # MARKER-RANGE', case_finish_markers,
      'range marker landed', 'without the range marker guard a lane commit holding a conflict marker lands'),
-    ('MARKER-T-STAGED', "hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))" + '  # MARKER-T-STAGED',
-     'hit = None  # MARKER-T-STAGED', case_finish_markers_ticketed, 'ticketed staged marker committed',
+    ('MARKER-T-STAGED', "hit = diff_markers(git_text(tree, 'diff', '--cached', *DIFF_FLAGS))" + '  # MARKER-STAGED',
+     'hit = None  # MARKER-STAGED', case_finish_markers_ticketed, 'ticketed staged marker committed',
      'without the staged marker guard a ticketed finish commits a conflict marker in the lane (T-1186)'),
-    ('MARKER-T-RANGE', 'hit = diff_markers(log)' + '  # MARKER-T-RANGE', 'hit = None  # MARKER-T-RANGE',
+    ('MARKER-T-RANGE', 'hit = diff_markers(log)' + '  # MARKER-RANGE', 'hit = None  # MARKER-RANGE',
      case_finish_markers_ticketed, 'ticketed range marker: want exit 1 naming c.txt',
      'without the range marker guard a ticketed lane merge holding a conflict marker lands (T-1186)'),
-    ('STRAY-ROOT', "stray = stray_root(tree, into, folder / 'handoff.md')" + '  # STRAY-ROOT', 'stray = []  # STRAY-ROOT',
+    ('STRAY-ROOT', "stray = [] if run.allow_root else stray_root(run.tree, run.into, run.handoff)" + '  # STRAY-ROOT', 'stray = []  # STRAY-ROOT',
      case_finish_stray_root, 'stray root: want exit 1', 'without the scope guard finish commits and lands an unnamed .mcp.json'),
-    ('STRAY-ROOT-NT', "stray = [] if allow_root else stray_root(tree, into, None)" + '  # STRAY-ROOT-NT',
-     'stray = []  # STRAY-ROOT-NT', case_finish_no_ticket_stray, 'no-ticket stray root: want exit 1',
+    ('STRAY-ROOT-NT', "stray = [] if run.allow_root else stray_root(run.tree, run.into, run.handoff)" + '  # STRAY-ROOT',
+     'stray = []  # STRAY-ROOT', case_finish_no_ticket_stray, 'no-ticket stray root: want exit 1',
      'without the guard finish --no-ticket commits and lands an unnamed .mcp.json'),
     ('REUSE-FINISH', 'if got:' + '  # REUSE-FINISH', 'if False:  # REUSE-FINISH', case_finish_receipt, 'finish receipt same: want exit 0',
      'ignoring the receipt runs the land gate again on the tested tree (T-1269)'),
@@ -1690,3 +1822,10 @@ def register_selftest(script, base, cases, need, each_mutant):
              'a killed, silent or replaced gate and a main that moved run it again (T-1303)')
         need('once checks', case_once_checks(script, base), "the extra run with main's gate files stays and stands in for no normal run (T-1303)")
         each_mutant(ONCE_MUTANTS)
+
+    @cases(152)
+    def one_list():
+        need('rule added', case_rule_added(script, base),
+             'a made-up rule in the list stops finish with and without a ticket; one for a single form stops that form alone (T-1306)')
+        need('rule killed', case_rule_killed(script, base), 'finish killed after each rule goes on from there in both forms and lands the lane once (T-1306)')
+        each_mutant(LIST_MUTANTS)
