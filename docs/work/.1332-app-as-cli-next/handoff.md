@@ -3,7 +3,7 @@ id: T-1332
 issue: 705
 title: "dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments)"
 type: idea            # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L4             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -129,3 +129,9 @@ Q7 need:
   - Assumed:
 Not checked: (what you did not look at, or could not test)
 ```
+
+## Outcome
+
+2026-12-25 · lane: full L4 · verdict: closed by reason (Two answers read, plan accepted by the maintainer: docs/planning/dev-tools/app-as-cli.md. Work goes on in T-1333 (#706) and T-1334 (#707).) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
