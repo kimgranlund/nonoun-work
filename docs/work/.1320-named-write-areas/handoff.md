@@ -3,7 +3,7 @@ id: T-1320
 issue: 693
 title: "sdlc: a project names its write areas, and a ticket sees when it crosses them"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1306]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -51,3 +51,23 @@ The areas to describe, each with a suggested rule:
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lanes_tests/**`, `docs/planning/sdlc/write-areas.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md` (the line for `area:`)
+
+## Outcome
+
+2026-12-25 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 10cad23c9938
+- Changed: see commits
+- Commits: f9ed29e T-1320: proofs for a repository without area lines; 2f4f765 T-1320: a lane landed by fast-forward frees its area; 6e9d0ca T-1320: a project names its write areas, and one marked alone takes one writer; f30d4e4 T-1320: scope takes in the list of settings; 0c7b3c2 T-1320: record lane T-1320-t1320
+- Check: 1 `area:` lines are read; a bad line is named and opens nothing; without a line or the setting noth...: pass
+- Check: 2 An `alone` area refuses a second writer lane; `Shared:` and `shared_paths:` never count; a landed...: pass
+- Check: 3 First matching line wins and the docs say so; an unmatched path goes by files: pass
+- Check: 4 `open` prints the areas, adds one line for two or more, suggests a split when large, never refuse...: pass
+- Check: 5 `claim` applies criterion 2 the same way: pass
+- Check: 6 `list` shows the areas of each open writer lane: pass
+- Check: 7 `worktrees.md` holds the table and the rules: pass
+- Check: 8 One line in `write-areas.md`, no `area:` line in this repository's config, report proposes lines ...: pass
+- Check: 9 Each rule has a selftest case that fails without it: pass
+- Follow-up: note: .sdlc/runtime/tasks/1320-named-write-areas/1320-solo-L2.md:25 says... -> notes.md
+- Follow-up: decide: plugins/sdlc/references/worktrees.md:196 a lane merged by squash... -> notes.md
+- Follow-up: decide: plugins/sdlc/references/worktrees.md:196 a rebase-and-merge on a... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/lane_view.py:89 lanes.py list with a bad area... -> notes.md
+- Follow-up: decide: in attempt 2's bare-clone fixture, whose main worktree sorts after... -> notes.md

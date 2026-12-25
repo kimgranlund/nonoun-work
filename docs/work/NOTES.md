@@ -2219,3 +2219,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lane_landing.py:456 compares the report once, at the verdict step. A report rewritten later in the same finish, for example during the land gate, is not compared again; read in the code, not run. The verdict and the T-1287 commit pin are read at the same point.
 - note: plugins/sdlc/scripts/lane_landing.py:460 advises a new `prepare verifier` also for an attempt `record` had refused (exit 3) and whose report was then corrected; there, running `record` again is enough (T-1252).
 - note: plugins/sdlc/scripts/dispatch.py:2460 `settle-held` appends to a recorded fail report and does not update `result_sha256`, so recording that verifier again would exit 2 "differs"; read, not run. Finish compares only passing reports.
+
+## T-1320: sdlc: a project names its write areas, and a ticket sees when it crosses them (2026-12-25)
+
+- note: .sdlc/runtime/tasks/1320-named-write-areas/1320-solo-L2.md:25 says "45 planted faults"; the count predates the two new mutant rows.
+- decide: plugins/sdlc/references/worktrees.md:196 a lane merged by squash holds its areas until closed; criterion 2 makes no such exception.
+- decide: plugins/sdlc/references/worktrees.md:196 a rebase-and-merge on a host also leaves the target without the lane's commits, so that lane likely holds its areas until closed (read from the code by attempt 2, not run).
+- decide: plugins/sdlc/scripts/lane_view.py:89 `lanes.py list` with a bad `area:` line says nothing about it (carried from attempt 1, not rerun).
+- decide: in attempt 2's bare-clone fixture, whose main worktree sorts after the lane folders, a second `open` took `into lane/T-0001-n1`, so later landings on main did not release; the diff does not touch how main is chosen, and the base was not compared.

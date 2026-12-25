@@ -11,14 +11,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1316 | [1316-page-row-shows-the-preset-gutter](https://github.com/kimgranlund/nonoun-work/issues/689) | design: the containers table shows the preset's own page gutter | bug | L2 | P3 | none | 🔵 ready |
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🟡 claimed |
-| T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🟡 claimed (branch lane/T-1320-t1320) |
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🟡 claimed (branch lane/T-1326-t1326) |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 
-Closed: 1280 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1281 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -32,14 +31,13 @@ Closed: 1280 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 4
+- claimed: 3
   - T-1313 sdlc: a command that cannot run does not count as a test that failed first (1313-missing-command-is-not-red), claimed by nonoun-author 2026-12-24, branch lane/T-1313-t1313
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed), claimed by nonoun-author 2026-12-24
-  - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24, branch lane/T-1320-t1320
   - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker), claimed by nonoun-author 2026-12-24, branch lane/T-1326-t1326
 - paused: 0
 - blocked: 0
-- done: 1280
+- done: 1281
 - dropped: 31
 
 ## Open follow-ups
@@ -158,3 +156,7 @@ Closed: 1280 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/fanout.py:167-169 describes receipt reuse without the later-gate condition, so a user who sees a covered gate run again finds no reason in the help. (from T-1312: sdlc: a gate that builds is not skipped when a later gate still has to run (2026-12-24))
 - decide: plugins/sdlc/scripts/docs_check.py `alias_rule` reads line by line, so it warns inside an indented code block and a wrapped code span, while criterion 4 says it skips code blocks and spans; the docstring says so. (from T-1321: docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (2026-12-24))
 - decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and docs/references/maintainer-guide.md:24 say `steps.py lane` prints `fix`; an earlier run found the code returns `solo`, `lean` or `full`. This predates the change. (from T-1321: docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (2026-12-24))
+- decide: plugins/sdlc/references/worktrees.md:196 a lane merged by squash holds its areas until closed; criterion 2 makes no such exception. (from T-1320: sdlc: a project names its write areas, and a ticket sees when it crosses them (2026-12-25))
+- decide: plugins/sdlc/references/worktrees.md:196 a rebase-and-merge on a host also leaves the target without the lane's commits, so that lane likely holds its areas until closed (read from the code by attempt 2, not run). (from T-1320: sdlc: a project names its write areas, and a ticket sees when it crosses them (2026-12-25))
+- decide: plugins/sdlc/scripts/lane_view.py:89 `lanes.py list` with a bad `area:` line says nothing about it (carried from attempt 1, not rerun). (from T-1320: sdlc: a project names its write areas, and a ticket sees when it crosses them (2026-12-25))
+- decide: in attempt 2's bare-clone fixture, whose main worktree sorts after the lane folders, a second `open` took `into lane/T-0001-n1`, so later landings on main did not release; the diff does not touch how main is chosen, and the base was not compared. (from T-1320: sdlc: a project names its write areas, and a ticket sees when it crosses them (2026-12-25))
