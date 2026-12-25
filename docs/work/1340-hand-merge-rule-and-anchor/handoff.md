@@ -3,12 +3,13 @@ id: T-1340
 issue: 713
 title: "sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-25
+claimed_by: nonoun-author 2026-12-25
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
