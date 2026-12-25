@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
+| T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
 | T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1312 | [1312-receipt-skips-a-needed-build](https://github.com/kimgranlund/nonoun-work/issues/685) | sdlc: a gate that builds is not skipped when a later gate still has to run | bug | L1 | P2 | T-1303 | 🔵 ready |
@@ -29,8 +29,7 @@ Closed: 1274 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 18
-  - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
+- ready: 17
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
   - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict)
   - T-1312 sdlc: a gate that builds is not skipped when a later gate still has to run (1312-receipt-skips-a-needed-build)
@@ -48,7 +47,8 @@ Closed: 1274 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 0
+- claimed: 1
+  - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
 - done: 1274
