@@ -11,11 +11,11 @@ language: it is short. Then give it four things:
   old, new           two states that differ: change one item, keep one, remove one and add one
 Every file is in a temporary folder. Standard library only.
 """
+# Part 1: copy this, the imports included.
+
 import argparse, contextlib, hashlib, io, json, sys, tempfile
 from pathlib import Path
 
-
-# Part 1: copy this.
 
 class Stopped(Exception):
     """The program ended here."""
