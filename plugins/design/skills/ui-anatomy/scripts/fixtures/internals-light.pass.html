@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Light DOM: role, name and state through ElementInternals, relations as element references</title>
+<span id="caption">City</span>
+<x-field id="city" tabindex="0">Oslo</x-field>
+<x-options id="cities"><x-option id="oslo">Oslo</x-option></x-options>
+<script>
+  const find = (selector) => document.querySelector(selector)
+  customElements.define('x-option', class extends HTMLElement {
+    #internals = this.attachInternals()
+    connectedCallback() { this.#internals.role = 'option'; this.#internals.ariaSelected = 'true' }
+  })
+  customElements.define('x-options', class extends HTMLElement {
+    #internals = this.attachInternals()
+    connectedCallback() {
+      this.#internals.role = 'listbox'
+      this.#internals.ariaLabelledByElements = [find('#caption')]
+    }
+  })
+  customElements.define('x-field', class extends HTMLElement {
+    #internals = this.attachInternals()
+    connectedCallback() {
+      this.#internals.role = 'combobox'
+      this.#internals.ariaExpanded = 'true'
+      this.#internals.ariaLabelledByElements = [find('#caption')]
+      this.#internals.ariaActiveDescendantElement = find('#oslo')
+      this.ariaControlsElements = [find('#cities')]
+    }
+  })
+</script>

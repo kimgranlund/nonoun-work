@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Shadow DOM: a closed root whose input and list take their name from the page</title>
+<span id="caption">City</span>
+<x-city></x-city>
+<script>
+  customElements.define('x-options', class extends HTMLElement {
+    #internals = this.attachInternals()
+    connectedCallback() {
+      this.#internals.role = 'listbox'
+      this.#internals.ariaLabelledByElements = [document.querySelector('#caption')]
+    }
+  })
+  customElements.define('x-city', class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: 'closed' })
+      root.innerHTML = '<input role="combobox" aria-expanded="true"><x-options><div role="option" aria-selected="true">Oslo</div></x-options>'
+      const input = root.querySelector('input')
+      input.ariaLabelledByElements = [document.querySelector('#caption')]
+      input.ariaControlsElements = [root.querySelector('x-options')]
+      input.ariaActiveDescendantElement = root.querySelector('[role="option"]')
+    }
+  })
+</script>

@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>relation-target: the open menu has another id than the button says</title>
+<button id="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">More</button>
+<script>
+  const more = document.querySelector('#more')
+  more.addEventListener('click', () => {
+    more.insertAdjacentHTML('afterend', '<div role="menu" id="menu-7" aria-labelledby="more"><div role="menuitem" tabindex="-1">Copy</div></div>')
+    more.setAttribute('aria-expanded', 'true')
+  })
+</script>

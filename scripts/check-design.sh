@@ -62,6 +62,7 @@ ui-geometry|.|node scripts/check-narrow-panel.mjs
 ui-materials|.|node scripts/check.mjs
 ui-content|.|node scripts/check.mjs
 ui-interaction-dev|.|node --test
+ui-anatomy|.|node scripts/check-arguments.mjs
 ui-showcase-bento|.|node --test
 ui-iconographer|.|node --test evals/proof.test.mjs
 ui-style-frames|.|node --test evals/boards.test.mjs
@@ -98,6 +99,8 @@ SKIPS='wireframe-review/scripts/check-*.mjs|reads process.argv or loads Playwrig
 explore-variants/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 fill-worksheet/scripts/check.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-interaction-dev/scripts/check-inputs.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-anatomy/scripts/check-page.mjs|checks a page in a browser: needs a page and Playwright
+ui-anatomy/scripts/check-rules.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-content/scripts/check-examples-browser.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-geometry/scripts/check-fit-browser.mjs|browser check: needs a Playwright project (plugins/design/AGENTS.md › Checks)
 ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a page and Playwright
