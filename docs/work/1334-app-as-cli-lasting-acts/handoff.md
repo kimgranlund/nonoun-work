@@ -33,6 +33,6 @@ Plan: `docs/planning/dev-tools/app-as-cli.md`, accepted on 2026-12-25 from two a
 - [ ] 7. The page says that its examples come from editors. `SKILL.md` links it and stays under its size limit.
 
 ## Constraints
-- `SKILL.md` has 101 characters left. Move text to `references/` instead of dropping a rule.
+- `SKILL.md` has 55 characters left since T-1333 landed (17,944 of under 18,000). Move text to `references/` instead of dropping a rule.
 - Files: `plugins/dev-tools/skills/app-as-cli/references/lasting-acts.md`, `plugins/dev-tools/skills/app-as-cli/references/the-doors.md`, `plugins/dev-tools/skills/app-as-cli/references/policy-gate.md`, `plugins/dev-tools/skills/app-as-cli/references/protocols.md`, `plugins/dev-tools/skills/app-as-cli/references/registry.md`, `plugins/dev-tools/skills/app-as-cli/references/hardening.md`, `plugins/dev-tools/skills/app-as-cli/scripts/halfway_save_proof.py`, `plugins/dev-tools/skills/app-as-cli/SKILL.md`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`, `plugins/sdlc/scripts/check.sh`, `scripts/skill-independence.json`
