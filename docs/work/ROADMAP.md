@@ -6,22 +6,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🟡 claimed |
-| T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1332 | [1332-app-as-cli-next](https://github.com/kimgranlund/nonoun-work/issues/705) | dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 
-Closed: 1290 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1291 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
 - proposed: 1
   - T-1332 dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) (1332-app-as-cli-next)
 - ready: 0
-- claimed: 2
+- claimed: 1
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records), claimed by nonoun-author 2026-12-25
-  - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
-- done: 1290
+- done: 1291
 - dropped: 31
 
 ## Open follow-ups

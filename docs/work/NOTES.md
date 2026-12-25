@@ -2301,3 +2301,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: `.sdlc/config:20`: `gate_files:` does not name `plugins/design/skills/ui-anatomy/scripts/check-records.mjs` (`grep -c check-records .sdlc/config`: 0), while other design proofs are listed there.
 - note: `plugins/design/skills/ui-anatomy/scripts/parts-record.mjs:213`: a state of a record that holds in no look is a failure, so each of the kit's state ids will need a step in a states file when T-1328 moves them over.
 - note: the proof run waited 603 s for a slot of the gate queue (load 18 over the cap of 16, another session's `check.sh` admitted with 6 units) and outlived its tool call. It had ended, exit 0, before the next browser run started. `redck.py deviations` printed nothing; the criteria hold no `(red)` check. The tree was clean and at `8daf87c2b` before and after.
+
+## T-1331: sdlc: a landing without a ticket follows the rules it lacked by accident (2026-12-25)
+
+- note: plugins/sdlc/scripts/lane_landing.py `resolve_conflicts`: the order "union, then `lane_regenerate:`" is not in the builder's Rule proofs list; it has a case that fails without it (`union generated`, see #7).
+- note: plugins/sdlc/scripts/lane_landing.py `judged_commit`: by reading, no case goes red if the `^` anchor of the `Review sha:` pattern is removed; not run.
+- note: neighbor cases run here and green: `finish`, `one_list`, `one_run`, `verdict_pin`, `checks_c1_to_c13`; all 268 mutant rows still match exactly one line of the scripts.
+- note: `own_checks`, `loosened_checks`, `by_hand_checks` and `landing` did not finish here (my run was stopped after 16 minutes, time budget). The builder reports `check.sh --changed` with 92 jobs ok; `gate_receipt.py covers` found no receipt, so that is unverified.
+- note: the gate of `finish --no-ticket` now runs through `fanout.gate_argv`, so it no longer runs at nice 10 and it follows `SDLC_GATE_TIMEOUT`.
