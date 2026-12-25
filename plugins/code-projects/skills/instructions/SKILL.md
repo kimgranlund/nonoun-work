@@ -9,7 +9,7 @@ Use this skill to draft or tighten a project's standing instructions. These are 
 
 ## How to use it
 1. Read the project's source material, such as the first thread, existing docs or the repository. Pull out only what is durable: the architecture rules, the vocabulary, the visual direction, and the open decisions.
-2. Draft the instructions using the sections below. Fill in the project-specific parts and keep everything else generic. Aim for about one screen; cut anything a thread would do anyway.
+2. Draft the instructions using the sections below. Fill in the project-specific parts and keep everything else generic. Aim for about one screen; cut anything a thread would do anyway. Ask which owner threads apply (section 2).
 3. Show the draft to the person before applying it. Apply it only once they approve.
 4. Once approved, create the Project status page (section 15) before any build thread starts. Setup is not done without it.
 5. List open decisions explicitly as "Still open: ... Ask before assuming."
@@ -26,6 +26,7 @@ Use this skill to draft or tighten a project's standing instructions. These are 
 - Still open: the undecided forks. Ask before assuming either. When one is decided, move it to a "Decided" line and update the decision record in the same change, so no thread asks again.
 
 ### 2. Threads
+- Two kinds: a **goal thread** builds one thing and follows this section. An **owner thread** looks after one area, stays open and builds little; the rules below on one goal, goal titles and resolving do not apply to it. Which owners, their rules, and local checks instead of CI: [references/owner-threads.md](references/owner-threads.md).
 - Each thread has one goal, tied to one layer or deliverable. Title it by that goal: verb first, sentence case, 3 to 6 words ("Build the minimal Rust engine").
   - Name the layer or deliverable inside the goal ("Build the store's undo commands", not "Build undo"). No layer, lane or output prefixes: they spend the characters a thread list shows, and threads that span layers need made-up ones.
   - Put the key word in the first 20 characters, because phone lists cut titles short.
