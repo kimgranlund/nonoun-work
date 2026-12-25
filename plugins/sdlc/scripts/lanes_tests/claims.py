@@ -738,6 +738,10 @@ AREAS_MUTANTS = (  # T-1320
      'areas alone, files differ, open', 'without it a second writer opens in an area marked alone (T-1320)'),
     ('AREAS-SAY', "if ids and ctx.cfg['areas']:" + '  # AREAS-SAY', 'if False:  # AREAS-SAY', case_areas_open,
      'areas opened 1', 'without it open does not name the areas (T-1320)'),
+    ('AREAS-SAY-NONE', "if ids and ctx.cfg['areas']:" + '  # AREAS-SAY', 'if ids:  # AREAS-SAY', case_areas_bad,
+     'areas off 9', 'without the test open speaks of areas where no area: line is (T-1320)'),
+    ('LIST-AREAS-NONE', "held = read_claims(ctx) if ctx.cfg['areas'] else None" + '  # LIST-AREAS', 'held = read_claims(ctx)  # LIST-AREAS', case_areas_bad,
+     'areas off 9', 'without the test list rows carry areas where no area: line is (T-1320)'),
     ('LIST-AREAS', "held = read_claims(ctx) if ctx.cfg['areas'] else None" + '  # LIST-AREAS', 'held = None  # LIST-AREAS', case_areas_open,
      'areas list', 'without it list shows no areas (T-1320)'),
     ('AREAS-CLAIM', "refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want})" + '  # AREAS-CLAIM', 'pass  # AREAS-CLAIM',
@@ -888,7 +892,7 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('areas cross', case_areas_cross(script, base), 'a ticket that crosses areas opens with one line, with a split from L3 up (T-1320)')
         need('areas bad', case_areas_bad(script, base), 'a bad line opens nothing; without the setting or a line nothing is said of areas (T-1320)')
 
-    @cases(385)
+    @cases(410)
     def areas_mutants():
         each_mutant(AREAS_MUTANTS)
 
