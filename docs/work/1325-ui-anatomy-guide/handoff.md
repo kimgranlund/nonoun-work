@@ -3,11 +3,12 @@ id: T-1325
 issue: 698
 title: "design: ui-anatomy, the skill and its guide to the structure of a component"
 type: feature        # feature | bug | chore | spike | idea
-status: ready
+status: claimed
 size: L2
 priority: P2
 depends: []
 created: 2026-12-24
+claimed_by: nonoun-author 2026-12-24
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
