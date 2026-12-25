@@ -384,7 +384,7 @@ def cwd_user(path):
 
 def ignored_files(path):
     """(code, repo-relative path) of each untracked ('??') and ignored ('!!') file of a tree, ignored folders walked but
-    for the DISPOSABLE ones. A failed git status raises LaneError."""
+    for the DISPOSABLE ones (at any depth, the top too). A failed git status raises LaneError."""
     r = git(path, 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching')
     if r.returncode:
         raise LaneError(f'git status failed in {path}: {err(r)}')
@@ -394,6 +394,8 @@ def ignored_files(path):
             continue
         if code == '??' or not rel.endswith('/') or os.path.islink(os.path.join(path, rel.rstrip('/'))):
             yield code, rel.rstrip('/')
+            continue
+        if os.path.basename(rel.rstrip('/')) in DISPOSABLE:  # DISPOSABLE-FOLDER
             continue
         for root, dirs, files in os.walk(os.path.join(path, rel)):
             dirs[:] = [x for x in dirs if x not in DISPOSABLE]
