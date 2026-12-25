@@ -1,0 +1,32 @@
+{
+  "focus": "input",
+  "label": "input",
+  "form": "input",
+  "tabStops": "1",
+  "states": {
+    "open": { "part": "input", "source": "[aria-expanded=true]" },
+    "active": { "part": "input", "source": "[aria-activedescendant]" }
+  },
+  "parts": {
+    "root": {
+      "element": "div", "owner": "page", "role": null, "name": "none", "content": "none"
+    },
+    "label": {
+      "element": "label", "owner": "page", "role": null, "name": "none", "content": "text", "in": "root", "at": "start",
+      "relations": { "for": { "to": "input" } }
+    },
+    "input": {
+      "element": "input", "owner": "page", "role": "combobox", "name": "label", "content": "none", "in": "root", "at": "after label",
+      "attrs": { "aria-expanded": { "owner": "component" }, "autocomplete": { "value": "off" } },
+      "relations": { "aria-controls": { "to": "popup", "when": "open" }, "aria-activedescendant": { "to": "option", "when": "active" } }
+    },
+    "popup": {
+      "element": "ul", "owner": "page", "role": "listbox", "name": "aria-labelledby", "content": "none", "in": "root", "at": "end",
+      "relations": { "aria-labelledby": { "to": "label" } }
+    },
+    "option": {
+      "element": "li", "owner": "page", "role": "option", "name": "content", "content": "static", "in": "popup", "count": "1..",
+      "attrs": { "aria-selected": { "owner": "component" } }
+    }
+  }
+}

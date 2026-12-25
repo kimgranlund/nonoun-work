@@ -1,0 +1,12 @@
+{
+  "root": ".menu-box",
+  "parts": {
+    "trigger": { "selector": ".menu-button" },
+    "popup": { "selector": ".menu-list" },
+    "item": { "selector": ".menu-row" },
+    "line": { "selector": ".menu-line" },
+    "check": { "selector": ".menu-check" },
+    "set": { "selector": ".menu-set" },
+    "choice": { "selector": ".menu-choice" }
+  }
+}

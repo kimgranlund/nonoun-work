@@ -63,6 +63,7 @@ ui-materials|.|node scripts/check.mjs
 ui-content|.|node scripts/check.mjs
 ui-interaction-dev|.|node --test
 ui-anatomy|.|node scripts/check-arguments.mjs
+ui-anatomy|.|node scripts/check-records.mjs
 ui-showcase-bento|.|node --test
 ui-iconographer|.|node --test evals/proof.test.mjs
 ui-style-frames|.|node --test evals/boards.test.mjs

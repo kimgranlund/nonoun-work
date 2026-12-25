@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>View menu</title>
+<style>
+  .menu-check::before { content: '\2610  '; }
+  .menu-check[aria-checked=true]::before { content: '\2611  '; }
+</style>
+<!-- No data-part here: menu.map.json says which element is which part. -->
+<div class="menu-box">
+  <button class="menu-button" id="view" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu">View</button>
+  <div class="menu-list" id="view-menu" role="menu" aria-labelledby="view" hidden>
+    <div class="menu-row" role="menuitem" tabindex="-1">Zoom in</div>
+    <div class="menu-line" role="separator"></div>
+    <div class="menu-check" role="menuitemcheckbox" aria-checked="true" tabindex="-1">Ruler</div>
+    <div class="menu-set" role="group" aria-label="Theme">
+      <div class="menu-choice" role="menuitemradio" aria-checked="true" tabindex="-1">Light</div>
+      <div class="menu-choice" role="menuitemradio" aria-checked="false" tabindex="-1">Dark</div>
+    </div>
+  </div>
+</div>
+<script>
+  const button = document.querySelector('#view'), menu = document.querySelector('#view-menu')
+  button.addEventListener('click', () => {
+    menu.hidden = !menu.hidden
+    button.setAttribute('aria-expanded', !menu.hidden)
+    if (!menu.hidden) menu.querySelector('[role=menuitem]').focus()
+  })
+</script>
+</html>

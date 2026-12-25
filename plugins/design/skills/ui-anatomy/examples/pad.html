@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Filter pad</title>
+<style>
+  .plane { position: relative; width: 120px; height: 120px; border: 1px solid; }
+  .thumb { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: currentColor; }
+</style>
+<div data-part="root" role="group" aria-labelledby="filter">
+  <span data-part="caption" id="filter">Filter</span>
+  <div data-part="plane" class="plane" aria-hidden="true"><div data-part="thumb" class="thumb" style="left: 40px; top: 60px"></div></div>
+  <label data-part="x-label" for="cutoff">Cutoff</label>
+  <input data-part="x" id="cutoff" name="cutoff" type="range">
+  <label data-part="y-label" for="resonance">Resonance</label>
+  <input data-part="y" id="resonance" name="resonance" type="range">
+</div>
+</html>

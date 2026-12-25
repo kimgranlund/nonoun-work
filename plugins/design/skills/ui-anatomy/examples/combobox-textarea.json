@@ -1,0 +1,28 @@
+{
+  "focus": "input",
+  "label": "input",
+  "form": "input",
+  "tabStops": "1",
+  "states": {
+    "open": { "part": "input", "source": "[aria-controls]" }
+  },
+  "parts": {
+    "root": {
+      "element": "div", "owner": "page", "role": null, "name": "none", "content": "none"
+    },
+    "label": {
+      "element": "label", "owner": "page", "role": null, "name": "none", "content": "text", "in": "root", "at": "start",
+      "relations": { "for": { "to": "input" } }
+    },
+    "input": {
+      "element": "textarea", "owner": "page", "role": null, "name": "label", "content": "text", "in": "root", "at": "after label",
+      "relations": { "aria-controls": { "to": "popup", "when": "open" }, "aria-activedescendant": { "to": "option", "when": "open" } }
+    },
+    "popup": {
+      "element": "div", "owner": "component", "role": "listbox", "name": "aria-label", "content": "none", "in": "root", "at": "end", "when": "open"
+    },
+    "option": {
+      "element": "div", "owner": "component", "role": "option", "name": "content", "content": "static", "in": "popup", "count": "1.."
+    }
+  }
+}

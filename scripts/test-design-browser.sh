@@ -57,7 +57,7 @@ mkdir -p "$S/wireframe-review/scripts" "$S/ui-kit-inspector/scripts" "$S/ui-kit-
   "$S/ui-geometry/scripts" "$S/ui-frameworks/scripts" "$S/ui-materials/scripts" "$S/component-variants/scripts" "$S/ui-colors/scripts"
 for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs wireframe-review/scripts/check-review-patterns.mjs \
   ui-kit-inspector/examples/inspector-panel/examples/test.mjs ui-kit-inspector/scripts/check-jig.mjs ui-kit-inspector/scripts/check-token-inventory.mjs \
-  ui-interaction-dev/scripts/check-inputs.mjs ui-anatomy/scripts/check-rules.mjs ui-content/scripts/check-examples-browser.mjs ui-geometry/scripts/check-fit-browser.mjs \
+  ui-interaction-dev/scripts/check-inputs.mjs ui-anatomy/scripts/check-rules.mjs ui-anatomy/scripts/check-records.mjs ui-content/scripts/check-examples-browser.mjs ui-geometry/scripts/check-fit-browser.mjs \
   ui-frameworks/scripts/probe-hosts.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs; do
   cp "$T/stub.mjs" "$S/$f"
 done
@@ -168,6 +168,7 @@ gate --list | grep -v '^left out' | cut -f1 >"$T/ids"
 total=$(wc -l <"$T/ids" | tr -d ' ')
 check "--list ids are unique ($total)" '[ "$total" -gt 0 ] && [ -z "$(sort "$T/ids" | uniq -d)" ]'
 check "--list gives the same ids for the stub tree" 'cmp -s "$T/ids" "$T/ids.real"'
+check "--list holds the ui-anatomy proof of the records beside that of the rules (T-1327)" '[ "$(grep -cxE "ui-anatomy/check-(rules|records)" "$T/ids")" = 2 ]'
 check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
 check "full invocation exits 0 with one ok line per id" '[ $rc = 0 ] && [ "$(grep -c "^ok   " "$T/full.out")" = "$total" ]' "$T/full.out"

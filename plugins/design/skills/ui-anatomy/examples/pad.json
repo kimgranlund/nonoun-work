@@ -1,0 +1,38 @@
+{
+  "focus": "x y",
+  "label": "x y",
+  "form": "x y",
+  "tabStops": "2",
+  "parts": {
+    "root": {
+      "element": "div", "owner": "page", "role": "group", "name": "aria-labelledby", "content": "none",
+      "relations": { "aria-labelledby": { "to": "caption" } }
+    },
+    "caption": {
+      "element": "span", "owner": "page", "role": null, "name": "none", "content": "text", "in": "root", "at": "start"
+    },
+    "plane": {
+      "element": "div", "owner": "page", "role": null, "name": "none", "content": "none", "in": "root", "at": "after caption",
+      "attrs": { "aria-hidden": { "value": "true" } }
+    },
+    "thumb": {
+      "element": "div", "owner": "component", "role": null, "name": "none", "content": "none", "in": "plane"
+    },
+    "x-label": {
+      "element": "label", "owner": "page", "role": null, "name": "none", "content": "text", "in": "root",
+      "relations": { "for": { "to": "x" } }
+    },
+    "x": {
+      "element": "input", "owner": "page", "role": null, "name": "label", "content": "none", "in": "root", "at": "after x-label",
+      "attrs": { "type": { "value": "range" } }
+    },
+    "y-label": {
+      "element": "label", "owner": "page", "role": null, "name": "none", "content": "text", "in": "root",
+      "relations": { "for": { "to": "y" } }
+    },
+    "y": {
+      "element": "input", "owner": "page", "role": null, "name": "label", "content": "none", "in": "root", "at": "after y-label",
+      "attrs": { "type": { "value": "range" } }
+    }
+  }
+}

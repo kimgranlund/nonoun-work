@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>City</title>
+<div data-part="root">
+  <label data-part="label" id="city-label" for="city">City</label>
+  <input data-part="input" id="city" name="city" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cities">
+  <ul data-part="popup" id="cities" role="listbox" aria-labelledby="city-label" hidden>
+    <li data-part="option" id="city-1" role="option" aria-selected="false">Lisbon</li>
+    <li data-part="option" id="city-2" role="option" aria-selected="false">Oslo</li>
+  </ul>
+</div>
+<script>
+  const input = document.querySelector('#city'), popup = document.querySelector('#cities')
+  const show = (open) => { popup.hidden = !open; input.setAttribute('aria-expanded', open) }
+  input.addEventListener('click', () => show(true))
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { show(false); input.removeAttribute('aria-activedescendant') }
+    if (event.key === 'ArrowDown') { show(true); input.setAttribute('aria-activedescendant', 'city-1') }
+  })
+</script>
+</html>

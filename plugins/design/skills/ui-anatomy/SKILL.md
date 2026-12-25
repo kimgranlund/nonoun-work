@@ -1,11 +1,11 @@
 ---
 name: ui-anatomy
-description: Decide or review the structure of a UI component, in plain HTML, custom elements, React, Svelte or Solid; NOT its keys and events (ui-interaction-dev). Covers which element to use, who owns each part and attribute, which element holds focus, role, name, label and form value, relations by id, late or nested children, where state lives. Checks a rendered page for structural mistakes. NOT for lengths (ui-geometry), paint (ui-materials), words (ui-content) or building a kit (ui-frameworks).
+description: Decide or review the structure of a UI component, in plain HTML, custom elements, React, Svelte or Solid; NOT its keys and events (ui-interaction-dev). Covers which element to use, who owns each part and attribute, which element holds focus, role, name, label and form value, relations by id, late or nested children, where state lives. Checks a rendered page for structural mistakes, and compares it with a record of the component's parts. NOT for lengths (ui-geometry), paint (ui-materials), words (ui-content) or building a kit (ui-frameworks).
 ---
 
 # UI anatomy
 
-The structure of a component: its elements, who owns each one, and where role, name, focus, value and state live. Use it before you build a component and when you review one. It is a guide to decisions, with a checker for rendered pages.
+The structure of a component: its elements, who owns each one, and where role, name, focus, value and state live. Use it before you build a component and when you review one. It is a guide to decisions, with a checker for rendered pages and a format to write a structure down.
 
 Contents: [Route](#route) · [Words](#words) · [Procedure](#procedure) · [Neighbors](#neighbors) · [Sources](#sources)
 
@@ -29,6 +29,8 @@ Read the row whose question is open.
 | What changes in React, Svelte or Solid, and with server rendering? | [frameworks.md](references/frameworks.md) |
 | What does the mistake look like, and what is right? | [mistakes.md](references/mistakes.md) |
 | Which structural mistakes does this rendered page have? | [page-check.md](references/page-check.md), run `node scripts/check-page.mjs <project-with-playwright> <url>` |
+| How is the structure written down, so that a program can compare it with a page or another version? | [parts-record.md](references/parts-record.md), run `node scripts/compare-record.mjs <record.json> <project-with-playwright> <url>` |
+| How do I get a first record from a page that exists? | [parts-record.md](references/parts-record.md#a-first-record-from-a-page), run `node scripts/draft-record.mjs <project-with-playwright> <url>` |
 
 ## Words
 
@@ -40,6 +42,7 @@ Root, part, author attribute and managed attribute mean what they mean in `ui-fr
 | Part | A named element of a component, marked `data-part="<name>"`. The page may write it or the component may create it |
 | Author attribute | An attribute on the root that the component declares as its public API and that the person writing the markup sets: a variant, a value, or a state such as `disabled` |
 | Managed attribute | An attribute the component writes on its own root or parts after it starts: the role, `tabindex`, the ARIA states that mirror author attributes, and `data-*` states. The author does not write a managed state attribute. A `role`, a `tabindex` or a naming attribute the author did write is left as written |
+| Parts record | A JSON file with the parts of one component, their owners, roles and relations: [parts-record.md](references/parts-record.md) |
 | Page | Whoever writes the markup around and inside the component, by hand or through a framework |
 
 Three words have several meanings across projects. Here each has one:
@@ -59,6 +62,7 @@ Three words have several meanings across projects. Here each has one:
 5. Replace, wrap, move and nest the children once, and draw the list again with focus in it.
 6. Compare the result with the [seven mistakes](references/mistakes.md).
 7. In a review, report the element, the rule and the fix. Look at the rendered page with its popups open, not only at the source: [the checker](references/page-check.md) opens the states you name and reports what a program can see. Run axe-core too; the guide says what each covers.
+8. If the component is used in several places, has several versions or changes often, write a [parts record](references/parts-record.md) and compare it after each change.
 
 ## Neighbors
 

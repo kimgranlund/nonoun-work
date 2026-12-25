@@ -1,0 +1,28 @@
+{
+  "focus": "control",
+  "label": "control",
+  "form": "control",
+  "tabStops": "1",
+  "states": {
+    "invalid": { "part": "control", "source": "[aria-invalid=true]" }
+  },
+  "parts": {
+    "root": {
+      "element": "div", "owner": "page", "role": null, "name": "none", "content": "none"
+    },
+    "label": {
+      "element": "label", "owner": "page", "role": null, "name": "none", "content": "static", "in": "root", "at": "start",
+      "relations": { "for": { "to": "control" } }
+    },
+    "control": {
+      "element": "input select textarea", "owner": "page", "role": null, "name": "label", "content": "none", "in": "root", "at": "after label",
+      "relations": { "aria-describedby": { "to": "hint" }, "aria-errormessage": { "to": "error", "when": "invalid" } }
+    },
+    "error": {
+      "element": "p", "owner": "component", "role": null, "name": "none", "content": "text", "in": "root", "at": "after control", "when": "invalid"
+    },
+    "hint": {
+      "element": "p", "owner": "page", "role": null, "name": "none", "content": "static", "in": "root", "at": "end"
+    }
+  }
+}
