@@ -2248,3 +2248,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: `plugins/design/skills/ui-anatomy/references/page-check.md:92` the fully covered checks are one sentence under the table, not rows of it (carried from my first check)
 - note: `plugins/design/skills/ui-anatomy/scripts/check-rules.mjs:1` Firefox and WebKit sweeps were not run by me on this sha; the builder reports 258 cases, 0 bad in each, and my first check saw 230 cases, 0 bad in each on 165a561e8
 - note: `scripts/check-design.sh:65` `bash scripts/check-design.sh --changed main` was not run by me (no receipt for this tree; the script changed, so it selects every check). `bash scripts/check-design.sh --changed HEAD` ran the audit of check scripts with no skill selected: `skip ui-anatomy/scripts/check-rules.mjs (1)`, `design gate: 0 checks, 0 failed`, exit 0
+
+## T-1318: sdlc: recording a builder's run removes its scratch folder (2026-12-25)
+
+- note: plugins/sdlc/scripts/check.sh:62 the builder reported `check.sh --changed` red on `dispatch-2`. It did not reproduce: my `check.sh --changed 5b6e7634b` run ended rc 0, and `dispatch.py selftest` shards 1, 2 and 3 of 3 each passed alone. The gate call outran the 595 s tool cap and finished in the background; I waited for it.
+- note: plugins/sdlc/scripts/fanout.py:2472 `price_solo_row` calls `complete` without `first`, so if it ever prices a `solo_run.py` row before `dispatch.py record` does, the row is marked recorded and its folder stays. Read in the code, not run; a `fanout.py prep` lane gets no scratch folder.
