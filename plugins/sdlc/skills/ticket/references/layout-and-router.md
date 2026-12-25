@@ -14,11 +14,11 @@ A `ticket_store: github` line in `.sdlc/config` makes each ticket a GitHub issue
 
 ## Plain issues
 
-`source_issues: [612, 613]` in a ticket's front matter names the plain GitHub issues the ticket solves. `check` reports an entry that is not a number. After `claim` (also through `lanes.py open --claim`) each of them carries the label `status:claimed`; `release` and `close` take it off. `close` leaves the issues open and names the ones that still are. Only this one label changes, never another label, the title or the body. A closed issue, a pull request and an issue that is itself a ticket are not marked; a warning says so.
+`source_issues: [612, 613]` in a ticket's front matter names the plain GitHub issues the ticket solves. `check` reports an entry that is not a number. After `claim` (also through `lanes.py open --claim`) each of them carries the label `status:claimed`; `release` and `close` take it off, unless another claimed ticket names the issue too: then the label stays, a line says which ticket, and the last of them takes it off. `close` leaves the issues open and names the ones that still are. Only this one label changes, never another label, the title or the body. A closed issue, a pull request and an issue that is itself a ticket are not marked; a warning says so.
 
 - For work without a ticket: `mark 612 claimed` before you start, `mark 612 free` when it is done or dropped.
 - With tickets in files, SDLC does this only with an `issue_labels: on` line in `.sdlc/config`. Without it `mark` refuses, and claiming a ticket never calls `gh`. `ticket_store: github` needs no such line.
-- When GitHub refuses the label or cannot be reached, the claim, release or close still succeeds. One `warning:` line names the issue and the `mark` command to run later. A cloud thread gets the same line.
+- When GitHub refuses the label or cannot be reached, the claim, release or close still succeeds. One `warning:` line names the issue and the `mark` command to run later. A cloud thread gets the same line. `lanes.py open` and `finish` and `fanout.py land` print it too, with the line that names the issues still open.
 - `issues --claimed` lists the open issues that carry the label while no claimed ticket is or names them, as `#612 2026-12-24T10:00:00Z no ticket <title>`, with the time the label was set. An issue marked by hand is listed too, so check with its worker before you free it. It changes nothing.
 - When SDLC first makes the label in a repository, it gets the colour `fbca04` and the description "Being worked on now". An existing label keeps its own.
 

@@ -466,6 +466,16 @@ def script_run(argv, cwd):
     return subprocess.run([sys.executable, *argv], cwd=str(cwd), capture_output=True, text=True, stdin=subprocess.DEVNULL)
 
 
+TICKET_NOTE = r'(?:warning: |source issues still open: ).*'
+
+
+def ticket_notes(r, land=False):
+    """T-1330: the lines of a tickets.py claim, release or close that succeeded which its caller must show: each warning, and the source issues
+    still open. land: r is a fanout.py land, which prints those of the close it ran as events; its own warnings are not among them."""
+    event = r'\[fanout-[0-9a-f]+\] \[[^\]]*\] \S+ ' if land else ''
+    return re.findall(rf'(?m)^{event}({TICKET_NOTE})$', r.stdout or '')
+
+
 def script_why(r):
     """The outcome of a fanout.py run that failed: its refusal on stderr, else its last `[<run>] [<lane>] <id> <event>`
     line, else its last output line."""

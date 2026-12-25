@@ -33,6 +33,7 @@ SDLC tickets already follow this family. The front matter of the ticket template
 | `size:` | `size` | L1, L2, L3, L4 (L5 reserved); the ticket's level |
 | `priority:` | `priority` | P1, P2, P3 |
 | `depends:` | `depends` | list of `T-NNNN`, `file:<path>`, `cap:<name>` |
+| `source_issues:` | `source_issues` (optional) | list of plain GitHub issue numbers the ticket solves, like `[612, 613]`; each carries the label `status:claimed` while a claimed ticket names it |
 | `created:` | `created` | `YYYY-MM-DD` |
 | `area:`, `claimed_by:`, `paused_reason:` | optional properties | `claimed_by:` goes with status claimed, `paused_reason:` with status paused |
 

@@ -7,8 +7,8 @@ import wtroot  # same scripts/ dir: the worktree root, owner markers and the cra
 import plugin_min  # same scripts/ dir: the repo's minimum plugin version (T-0593)
 from lane_shared import (
     AGENTS, commit_new, Ctx, discover, err, flock, git, has_ref, HERE, host_of, KINDS, lane_of, LaneError, LOCAL_ID, out, owner_text, Path,
-    plain_under, porcelain, port_free, read_json, RECORD, resolve_into, result, samepath, script_run, script_why, short_branch, slug, TICKETS, under,
-    utcnow, worktrees)
+    plain_under, porcelain, port_free, read_json, RECORD, resolve_into, result, samepath, script_run, script_why, short_branch, slug, ticket_notes, TICKETS,
+    under, utcnow, worktrees)
 from lane_claims import area_refused, claims_meeting, held_claims, hold_claims, write_area
 from lane_closing import tool_files
 
@@ -65,8 +65,8 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   checked here`. With --claim [--by AGENT] (T-0800) the CLI open first runs tickets.py claim on each unclaimed local
   id in the main checkout and commits what it changed as `claim <ids>` (printed `claim: committed <sha> claim <ids>`;
   an id already claimed prints `claim: <id> already claimed`; a main tracking an upstream gets no commit, as T-0609,
-  unless a `lane_landing: local` config line says the repo lands locally, T-0804); a
-  failed claim stops before any lane is made. After a close by row 9 or pr merged, close prints `ticket still open: <id>` for each local
+  unless a `lane_landing: local` config line says the repo lands locally, T-0804),
+  then prints each warning of that claim (T-1330); a failed claim stops before any lane is made. After a close by row 9 or pr merged, close prints `ticket still open: <id>` for each local
   ticket of the record whose status is neither done nor dropped, read in the tree owning ticket-close (wtroot.owner_tree:
   the integration tree holding the lane's into branch, else main; main for a ticket that tree lacks, T-0769).
 
@@ -163,7 +163,7 @@ def claim_tickets(ids, root='.sdlc', by=None, cwd='.'):
         if r.returncode:
             return result(1, '\n'.join(lines + [f'claim: stopped: {t}: {script_why(r)}; no lane opened']))
         done.append(t)
-        lines.append(f'claim: {t} claimed')
+        lines += [f'claim: {t} claimed', *ticket_notes(r)]  # NOTES-CLAIM
     if done:
         msg = 'claim ' + ' '.join(done)
         upstream = pr_upstream(ctx)
@@ -182,6 +182,7 @@ def unclaim_tickets(ids, root='.sdlc', cwd='.'):
         r = script_run([str(HERE / 'tickets.py'), '--root', root, 'release', t], ctx.top)
         lines.append(f'claim: {t} not released: {script_why(r)}; run tickets.py release {t}' if r.returncode else
                      f'claim: {t} released, status ready: no lane opened')
+        lines += ticket_notes(r)  # NOTES-RELEASE
         done += [] if r.returncode else [t]
     if done and not pr_upstream(ctx):
         msg = 'release ' + ' '.join(done)

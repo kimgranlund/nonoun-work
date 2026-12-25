@@ -64,6 +64,14 @@
         "description": "T-NNNN, file:<path>, or cap:<name>"
       }
     },
+    "source_issues": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "The plain GitHub issues this ticket solves, e.g. [612, 613]. Each carries the label status:claimed while a claimed ticket names it."
+    },
     "created": {
       "type": "string",
       "format": "date"
