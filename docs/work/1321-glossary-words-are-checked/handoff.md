@@ -30,10 +30,11 @@ Many aliases in the column are ordinary words (`phase`, `mode`, `worker`, `rank`
 - [ ] 5. The report lists for every alias how often it occurs and how many of those are the retired meaning. Only an alias with no correct use elsewhere gets backticks. The places that use one are corrected in the same change, up to 30; with more, the alias stays advice and the report says so.
 - [ ] 6. Prose that says "lane" for the route is corrected in `docs/references/` and `docs/specs/sdlc/` only. No command, output, file name, agent, skill or managed block changes.
 - [ ] 7. Selftest cases cover a checked alias, an advice alias, a code span, a link target, a skipped folder and part of a longer word, and each fails when its rule is removed. `docs_check.py --root .` reports 0 errors.
+- [ ] 8. `plan_check.py`, which reads the same alias column, still finds an alias that now stands in backticks. A selftest case fails without the change.
 
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - Out of scope: moving the glossary to `vocabulary.json`, other plugins' `terms.json` files, and renaming a command.
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `docs/references/glossary.md`, `docs/specs/doc-standards/knowledge-ops.md`, `docs/specs/sdlc/**`, `plugins/sdlc/scripts/docs_check.py`
+- Files: `docs/references/glossary.md`, `docs/specs/doc-standards/knowledge-ops.md`, `docs/specs/sdlc/**`, `plugins/sdlc/scripts/docs_check.py`, `plugins/sdlc/scripts/plan_check.py`
 - Shared: `changelog.d/**`, `docs/references/**`
