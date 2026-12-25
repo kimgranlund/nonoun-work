@@ -8,11 +8,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🟡 claimed |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🟡 claimed |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
-| T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1332 | [1332-app-as-cli-next](https://github.com/kimgranlund/nonoun-work/issues/705) | dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 
-Closed: 1287 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1288 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -21,13 +20,12 @@ Closed: 1287 done, 31 dropped (git log or .NNNN-* folders)
 - ready: 2
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 3
+- claimed: 2
   - T-1315 sdlc: the packaging selftest and the agent list check run in the gates that need them (1315-packaging-checks-run-everywhere), claimed by nonoun-author 2026-12-25
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record), claimed by nonoun-author 2026-12-25
-  - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
-- done: 1287
+- done: 1288
 - dropped: 31
 
 ## Open follow-ups
@@ -160,3 +158,6 @@ Closed: 1287 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/lane_landing.py:669 a conflict marker or a loosened check in a commit made by hand in the finish tree is not looked for (builder's "Not built", confirmed by reading). (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
 - decide: plugins/sdlc/scripts/lane_landing.py:599 with `gate_files:` set a conflicting lane stops before a finish tree exists, and a merge made there by hand skips main's own checks (builder's claim, not run). (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
 - decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for presets with no gutter line the Page row still differs from `layout › grid` by rounding, unchanged from the base and kept by criterion 1's second sentence. It is not only `ladder` (12px against 11.25px at n 14), as the builder report suggests: `standard`, the default preset, prints 8px against 7.5px at n 12, and differs at 22 of 58 default and loose cases (36 of 87 with compact). Whether the Goal wants these equal too is a ticket decision. (from T-1316: design: the containers table shows the preset's own page gutter (2026-12-25))
+- decide: plugins/sdlc/scripts/tickets.py:3474: in the github store a claim, release or close that exits 0 can print `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr. It has no `warning:` prefix, so open, finish and land still drop it. Not from this change, and no label is involved. (from T-1330: sdlc: the claimed mark on a source issue is right, and a failed one is seen (2026-12-25))
+- decide: plugins/sdlc/scripts/tickets.py:2937: when the read of the other tickets itself fails, `held` is empty and the warning advises `tickets.py mark <n> free`, though another claimed ticket may name the issue. Read in the diff, not run. (from T-1330: sdlc: the claimed mark on a source issue is right, and a failed one is seen (2026-12-25))
+- decide: plugins/sdlc/scripts/tickets.py:2229: a release prints `; issue #1` at the end of an appended warning line (`warning: 0004-four: ... (another ticket; run tickets.py check); issue #1`), seen in the `source-shared` output. Not from this change; `ticket_notes` now shows that line as it is. (from T-1330: sdlc: the claimed mark on a source issue is right, and a failed one is seen (2026-12-25))

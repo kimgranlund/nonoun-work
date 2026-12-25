@@ -2273,3 +2273,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lane_closing.py:398: an ignore pattern such as `node_modules/*` makes git name each package folder, whose own name is not in `DISPOSABLE`, so those are still walked. This is read from the code, not run, and lies outside criterion 1.
 - note: the builder's `check.sh --changed` run (18 jobs ok) was not repeated and `gate_receipt.py covers` found no receipt for it, so that claim is unverified here; no criterion names it.
 - note: the run of shards 8, 24 and 29 passed the 595s Bash limit under load and the host moved it to background; its finished output was read before this verdict.
+
+## T-1330: sdlc: the claimed mark on a source issue is right, and a failed one is seen (2026-12-25)
+
+- decide: plugins/sdlc/scripts/tickets.py:3474: in the github store a claim, release or close that exits 0 can print `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr. It has no `warning:` prefix, so open, finish and land still drop it. Not from this change, and no label is involved.
+- note: plugins/sdlc/scripts/tickets.py:2901: the loop order of `claimed_sources` ("git reads a ref only for a ticket that names an issue") has no case; with the old order back `source-shared` stays green. It changes the count of git calls, not a result.
+- decide: plugins/sdlc/scripts/tickets.py:2937: when the read of the other tickets itself fails, `held` is empty and the warning advises `tickets.py mark <n> free`, though another claimed ticket may name the issue. Read in the diff, not run.
+- note: plugins/sdlc/scripts/lane_opening.py:185: an undone open also prints the notes of a release that failed (no exit code guard); no case runs a failed release, and criterion 1 names only exit 0.
+- decide: plugins/sdlc/scripts/tickets.py:2229: a release prints `; issue #1` at the end of an appended warning line (`warning: 0004-four: ... (another ticket; run tickets.py check); issue #1`), seen in the `source-shared` output. Not from this change; `ticket_notes` now shows that line as it is.
+- note: `check.sh --changed` did not run (the brief rules it out); the builder's one pool run was red on `packaging` before the size fix, and `check-packaging.py` is green at 501c26ddb.
