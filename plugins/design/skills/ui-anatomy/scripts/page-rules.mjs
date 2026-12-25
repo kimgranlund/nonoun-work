@@ -69,9 +69,21 @@ export function look(rules) {
     }
   }
   const says = (...texts) => texts.some((text) => text?.trim())
-  const text = (el) => says(el.textContent, label(el), el.title, el.alt, el.querySelector('img')?.alt)
-  const named = (el) => says(label(el), el.title) || relation(el, 'labelledby').found.some(text)
-    || (el.constructor.formAssociated && [...internals.get(el)?.labels ?? []].some(text)) // else reading labels throws
+  /** the text in a node, without that of `skip`: a label may hold the control it names */
+  const words = (node, skip) => node === skip ? '' : node.nodeType === Node.TEXT_NODE ? node.data : [...node.childNodes].map((n) => words(n, skip)).join('')
+  const text = (el, skip) => says(words(el, skip), label(el), el.title, el.alt, el.querySelector('img')?.alt)
+  const PART = { table: 'caption', fieldset: 'legend' }
+  /** the elements that name this one in HTML: a caption, a legend, label elements */
+  const naming = (el) => {
+    const part = [...el.children].find((n) => n.localName === PART[el.localName])
+    const custom = el.localName.includes('-')
+    const labels = custom ? el.constructor.formAssociated && internals.get(el)?.labels : el.labels // else reading labels throws
+    return [part, ...labels || []].filter((n) => shown.includes(n))
+  }
+  const named = (el) => says(label(el), el.getAttribute('title'))
+    || relation(el, 'labelledby').found.some((n) => text(n))
+    || naming(el).some((n) => text(n, el))
+    || (el instanceof SVGElement && [...el.children].some((n) => n.localName === 'title' && text(n)))
 
   // ---- naming an element: a Playwright selector, and its start tag ----
   const path = (el) => {

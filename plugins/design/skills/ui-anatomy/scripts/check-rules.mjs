@@ -91,7 +91,12 @@ const CASES = [
   ['relation-target', 'no active option while open', 0, [], '<button aria-expanded="true" aria-activedescendant="">x</button>'],
   ['relation-target', 'an empty description of a plain field', 0, [], '<input aria-describedby="">'],
   ['relation-target', 'an id in another tree', 1, ['#f'], '<button id="f" aria-expanded="true" aria-controls="inside">x</button><x-a><template shadowrootmode="open"><i id="inside">x</i></template></x-a>'],
-  ['relation-target', 'an element reference to the page', 1, [], '<button id="f" aria-expanded="true">x</button><i id="a">x</i><script>f.ariaControlsElements = [a]</script>'],
+  // each relation set as an element reference
+  ['relation-target', 'ariaControlsElements', 1, [], '<button id="f" aria-expanded="true">x</button><i id="a">x</i><script>f.ariaControlsElements = [a]</script>'],
+  ['relation-target', 'ariaOwnsElements', 1, [], '<button id="f" aria-expanded="true">x</button><i id="a">x</i><script>f.ariaOwnsElements = [a]</script>'],
+  ['relation-target', 'ariaLabelledByElements', 1, [], '<button id="f" aria-expanded="true">x</button><i id="a">x</i><script>f.ariaLabelledByElements = [a]</script>'],
+  ['relation-target', 'ariaDescribedByElements', 1, [], '<button id="f" aria-expanded="true">x</button><i id="a">x</i><script>f.ariaDescribedByElements = [a]</script>'],
+  ['relation-target', 'ariaActiveDescendantElement', 1, [], '<button id="f" aria-expanded="true">x</button><i id="a">x</i><script>f.ariaActiveDescendantElement = a</script>'],
   ['relation-target', 'an element reference into a shadow tree', 1, ['#f'], '<button id="f" aria-expanded="true">x</button><x-a id="a"><template shadowrootmode="open"><i>x</i></template></x-a><script>f.ariaControlsElements = [a.shadowRoot.firstChild]</script>'],
   ['relation-target', 'an ElementInternals reference to an element that is gone', 1, ['#f'], `<x-a id="f" aria-expanded="true">x</x-a><i id="a">x</i>${element('x-a', "i.ariaControlsElements = [document.querySelector('#a')]; document.querySelector('#a').remove()")}`],
 
@@ -113,6 +118,29 @@ const CASES = [
   ['popup-name', 'named by an icon button with title', 1, [], '<button id="b" title="More"></button><div role="menu" aria-labelledby="b">x</div>'],
   ['popup-name', 'named by a button with an image', 1, [], '<button id="b"><img alt="More"></button><div role="menu" aria-labelledby="b">x</div>'],
   ['popup-name', 'named by an image', 1, [], '<img id="b" alt="More"><div role="menu" aria-labelledby="b">x</div>'],
+  // popup-name: what HTML itself takes as a name, measured in Chromium's accessibility tree
+  ['popup-name', 'a table with a caption', 1, [], '<table role="grid"><caption>Sales</caption><tr><td>x</td></tr></table>'],
+  ['popup-name', 'a caption with an image', 1, [], '<table role="grid"><caption><img alt="Sales"></caption><tr><td>x</td></tr></table>'],
+  ['popup-name', 'an empty caption', 1, ['#a'], '<table role="grid" id="a"><caption> </caption><tr><td>x</td></tr></table>'],
+  ['popup-name', 'a hidden caption', 1, ['#a'], '<table role="grid" id="a"><caption hidden>Sales</caption><tr><td>x</td></tr></table>'],
+  ['popup-name', 'only the first caption counts', 1, ['#a'], '<table role="grid" id="a"><caption></caption><caption>Sales</caption><tr><td>x</td></tr></table>'],
+  ['popup-name', 'the caption of a table inside', 1, ['#a'], '<div role="grid" id="a"><table><caption>Sales</caption><tr><td>x</td></tr></table></div>'],
+  ['popup-name', 'a fieldset with a legend', 1, [], '<fieldset role="listbox"><legend>City</legend>x</fieldset>'],
+  ['popup-name', 'an empty legend', 1, ['#a'], '<fieldset role="listbox" id="a"><legend></legend>x</fieldset>'],
+  ['popup-name', 'a legend that is not a child', 1, ['#a'], '<fieldset role="listbox" id="a"><div><legend>City</legend></div>x</fieldset>'],
+  ['popup-name', 'a legend outside a fieldset', 1, ['#a'], '<div role="dialog" id="a"><legend>City</legend>x</div>'],
+  ['popup-name', 'a select with a label', 1, [], '<label for="a">City</label><select multiple role="listbox" id="a"><option>x</option></select>'],
+  ['popup-name', 'a select in its label', 1, [], '<label>City <select multiple role="listbox" id="a"><option>x</option></select></label>'],
+  ['popup-name', 'a select with an empty label', 1, ['#a'], '<label for="a"> </label><select multiple role="listbox" id="a"><option>x</option></select>'],
+  ['popup-name', 'a label that holds nothing but the select', 1, ['#a'], '<label><select multiple role="listbox" id="a"><option>x</option></select></label>'],
+  ['popup-name', 'a select with a hidden label', 1, ['#a'], '<label for="a" hidden>City</label><select multiple role="listbox" id="a"><option>x</option></select>'],
+  ['popup-name', 'an svg with a title element', 1, [], '<svg role="tree"><title>Files</title><text y="20">x</text></svg>'],
+  ['popup-name', 'an svg with an empty title element', 1, ['#a'], '<svg role="tree" id="a"><title> </title><text y="20">x</text></svg>'],
+  ['popup-name', 'an svg with a title attribute', 1, [], '<svg role="tree" title="Files"><text y="20">x</text></svg>'],
+  ['popup-name', 'a title element deeper in an svg', 1, ['#a'], '<svg role="tree" id="a"><g><title>Files</title><text y="20">x</text></g></svg>'],
+  ['popup-name', 'another element in an svg is no title', 1, ['#a'], '<svg role="tree" id="a"><desc>Files</desc><text y="20">x</text></svg>'],
+  ['popup-name', 'a title element in HTML', 1, ['#a'], '<div role="tree" id="a"><title>Files</title>x</div>'],
+  ['popup-name', 'a property named labels on a custom element', 1, ['#a'], '<p id="b">City</p><x-a role="listbox" id="a">x</x-a><script>a.labels = [b]</script>'],
   // what is hidden is not looked at
   ['popup-name', 'hidden in five ways', 0, [], '<div role="menu" hidden>x</div><div role="menu" style="visibility:hidden">x</div><div inert><div role="menu">x</div></div><div role="menu" aria-hidden="true">x</div><details><summary>x</summary><div role="menu">x</div></details>'],
 
@@ -184,6 +212,7 @@ const STATES = [
   ['a step on an element that comes later', 'popup-name', [{ name: 's', do: [{ click: '#late' }], shows: '#m' }], ['as loaded', 's'], [], [], '<div id="m" role="menu" title="x" hidden>x</div><script>setTimeout(() => { document.body.insertAdjacentHTML("beforeend", "<button id=late onclick=m.hidden=false>x</button>") }, 400)</script>'],
   ['a fill without a text empties the field', 'popup-name', [{ name: 's', do: [{ fill: '#i' }], shows: '#m' }], ['as loaded', 's'], [], [], '<input id="i" value="x" oninput="m.hidden = i.value"><div id="m" role="menu" title="x" hidden>x</div>'],
   ['a step that finds no element', 'popup-name', [{ name: 's', do: [{ click: '#gone' }], shows: 'body' }], ['as loaded'], [], ['state "s": "#gone" finds no element'], '<div role="menu" title="x">x</div>'],
+  ['a step that Playwright gives up, in one line', 'popup-name', [{ name: 's', do: [{ click: '#b' }], shows: 'body' }], ['as loaded'], [], ['state "s": locator.click: Timeout 1500ms exceeded.'], '<button id="b" hidden>x</button><div role="menu" title="x">x</div>'],
   ['a step that finds two', 'popup-name', [{ name: 's', do: [{ click: 'button' }], shows: 'body' }], ['as loaded'], [], ['state "s": "button" finds 2 elements'], '<button>1</button><button>2</button><div role="menu" title="x">x</div>'],
   ['a state that shows nothing', 'popup-name', [{ name: 's', do: [], shows: '#m' }], ['as loaded'], [], ['state "s": "#m" finds no visible element'], '<div id="m" hidden>x</div><div role="menu" title="x">x</div>'],
   ['a wait that ends without it', 'popup-name', [{ name: 's', do: [{ wait: '#m' }], shows: 'body' }], ['as loaded'], [], ['state "s": "#m" finds no visible element'], '<div role="menu" title="x">x</div>'],
@@ -278,6 +307,8 @@ try {
       expect(`${engine} four tab stops, three named`, four.findings[0].is, `4 tab stops in one toolbar: ${[1, 2, 3].map((n) => `html > body > div > b:nth-of-type(${n})`).join(', ')} and more`)
       const to = async (js) => (await run(page(`${T}<button id="o">o</button>`), 'focus-redraw', redraw('#g', '#b', js))).findings[0].is
       expect(`${engine} where focus went`, [await to('g.remove()'), await to('g.append(1); o.focus()')], ['focus was on #b and is on body after the redraw', 'focus was on #b and is on button#o after the redraw'])
+      const expected = async (html) => (await run(page(html), 'relation-target', [])).findings[0].expected
+      expect(`${engine} what a relation needs, open and not`, [await expected('<p aria-expanded="true" aria-describedby="gone">x</p>'), await expected('<p aria-describedby="gone">x</p>')], ['aria-describedby names elements that exist in the same tree while the popup is open', 'aria-describedby names elements that exist in the same tree'])
       for (const [rule, html, source] of SOURCES) expect(`${engine} ${rule}: its source for ${html}`, (await run(page(html), rule, [])).findings.map((found) => found.source), [source])
       const long = await run(page(`<div role="menu" id="a" data-x="${'y'.repeat(300)}">x</div>`), 'popup-name', [])
       expect(`${engine} a long start tag is cut`, long.findings[0].html.length, 160)
