@@ -7,6 +7,8 @@
                                           attempt completed and replaces its runs.jsonl row; an unchanged file exits 2 (T-1252)
                                           run again for a completed attempt whose resumed agent used more tokens: the same agent's row
                                           takes the higher cost, usage and duration, no second row; else exit 2 (T-1296)
+                                          a completed verifier whose report changed since record is priced the same way, then exit 2: the new
+                                          report is not recorded and a new verdict needs a new verifier run (T-1314)
   dispatch.py record --update <dispatch.json>   re-record a completed attempt whose agent was resumed by SendMessage and rewrote its
                                           report (a ui-designer changes-required review; builder, ui-designer and solo only): re-add the header, validate, store the new
                                           result_sha256, and for a builder rewrite end-sha so the verifier's Diff range ends at the fix;
@@ -2128,6 +2130,13 @@ def corrected(attempt, result):
     return bool(data.strip()) and hashlib.sha256(data).hexdigest() != attempt.get('result_sha256')
 
 
+def report_changed(attempt, result):
+    """True when the report file is no longer the bytes dispatch.py record stored for attempt (result_sha256, T-1314). An
+    old record with no sha and a report file that is gone say nothing."""
+    sha = attempt.get('result_sha256')
+    return bool(sha) and result.is_file() and hashlib.sha256(result.read_bytes()).hexdigest() != sha
+
+
 KEPT_COST = ('usage', 'cost_usd', 'cost_estimated', 'cost_basis', 'cost_reason', 'duration_ms', 'duration_source', 'resolved_model')
 
 
@@ -2200,7 +2209,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     An attempt this refused (exit 3) is recorded again once its report file changed (corrected, T-1252): a valid one closes it
     completed, an invalid one leaves it failed; refused_sha256 lists the refused reports, and its runs.jsonl row is replaced.
     A completed attempt recorded again for the same agent with more tokens reprices its row and exits 0 (T-1296); with no
-    higher cost it is refused (exit 2)."""
+    higher cost it is refused (exit 2). A completed verifier whose report differs from result_sha256 is repriced the same way,
+    then refused (exit 2): the new report is not recorded (report_changed, T-1314)."""
     import solo_run
     agent_id = solo_run.agent_of(agent_id, transcript)
     try:
@@ -2221,9 +2231,15 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     if attempt.get('attempt_id') != d['attempt_id']:
         raise Refuse(2, 'dispatch.py: %s belongs to another attempt than %s' % (attempt_path, dispatch_file))
     correcting = corrected(attempt, result)
-    if attempt.get('status') == 'completed' and reprice_row(d, attempt, agent_id, usage, duration_ms, transcript):
-        tree_changed(d, attempt)
-        return 0
+    if attempt.get('status') == 'completed':
+        repriced = reprice_row(d, attempt, agent_id, usage, duration_ms, transcript)
+        if repriced:
+            tree_changed(d, attempt)
+        if role == 'verifier' and report_changed(attempt, result):
+            raise Refuse(2, 'dispatch.py: the report %s differs from the one recorded in %s, so the new report is not recorded; a new verdict '
+                         'needs a new verifier run (dispatch.py prepare verifier)' % (result, attempt_path.name))
+        if repriced:
+            return 0
     if correcting:
         attempt['refused_sha256'] = attempt.get('refused_sha256', []) + [attempt.get('result_sha256')]
     elif attempt.get('status') == 'failed' and attempt.get('exit_code') == 3:
@@ -5449,6 +5465,69 @@ def selftest(spec=None, listing=False):
             rc = record(got['dispatch_file'], no_result=True)
         case('T-0426 a failed attempt also cleans its prefix and says cleaned: 1 tmp worktrees',
              rc == 1 and not Path(got['tmp_prefix']).exists() and 'cleaned: 1 tmp worktrees' in e.getvalue())
+
+    @cases(14)
+    def case_rewritten_verdict():
+        rb = mk(tmp / 'RW')
+        use = lambda n: {'subagent_tokens': n}
+
+        def again(got_, body=None, **kw):
+            if body is not None:
+                Path(got_['result']).write_text(body, encoding='utf-8')
+            e_ = io.StringIO()
+            with contextlib.redirect_stderr(e_), contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    return record(got_['dispatch_file'], **kw), e_.getvalue()
+                except Refuse as r_:
+                    return r_.rc, '\n'.join(r_.lines)
+
+        # T-1314: a completed verifier whose report was rewritten since record is not passed over in silence.
+        rewritten = BODY['verifier'] + '\nrewritten after record\n'
+
+        def recorded(name, role, attempt_drop=()):
+            put(rb / '.sdlc' / name / 'handoff.md')
+            got_ = go(rb, role, 'L1', '.sdlc/%s/handoff.md' % name, body=BODY[role], agent_id='ag-v', usage=use(1000), duration_ms=500)[1]
+            f_ = Path(got_['attempt_file'])
+            f_.write_text(json.dumps({k: v for k, v in json.loads(f_.read_text()).items() if k not in attempt_drop}))
+            return got_
+
+        def row_of(name):
+            return lines_of(rb / '.sdlc' / name)[0]
+        told = ('the new report is not recorded', 'a new verdict needs a new verifier run')
+        ch = recorded('ch1', 'verifier')
+        sha_was, cost_was = attempt_of(ch)['result_sha256'], row_of('ch1')['cost_usd']
+        rc6, err6 = again(ch, rewritten, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        case('T-1314: a rewritten verifier report and more tokens: the row takes the later cost, then exit 2 says the new report is not recorded: %r %r'
+             % (rc6, err6), rc6 == 2 and all(t_ in err6 for t_ in told) and row_of('ch1')['cost_usd'] > cost_was
+             and len(lines_of(rb / '.sdlc' / 'ch1')) == 1 and attempt_of(ch)['result_sha256'] == sha_was == row_of('ch1')['result_sha256'])
+        rc7, err7 = again(ch, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        case('T-1314: a rewritten verifier report with no higher cost says the same, not that there is nothing to record: %r %r' % (rc7, err7),
+             rc7 == 2 and all(t_ in err7 for t_ in told))
+        o_ = io.StringIO()
+        with clean_env(), cwd(rb), contextlib.redirect_stdout(o_), contextlib.redirect_stderr(io.StringIO()):
+            rc8 = main(['advance', '--agent-id', 'ag-v', '--tokens', '6000', ch['dispatch_file']])
+        case('T-1314: advance on a completed verifier with a rewritten report exits 2 and moves nothing on: %r %r' % (rc8, o_.getvalue()),
+             rc8 == 2 and 'next:' not in o_.getvalue() and 'stop:' not in o_.getvalue())
+        same = recorded('ch2', 'verifier')
+        rc9, err9 = again(same, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        rc10, err10 = again(same, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        case('T-1314: an unchanged verifier report is as before, exit 0 repriced, then exit 2 nothing to record: %r %r' % ((rc9, rc10), err10),
+             (rc9, rc10) == (0, 2) and 'nothing to record' in err10 and not any(t_ in err9 + err10 for t_ in told))
+        built = recorded('ch3', 'builder')
+        rc11, err11 = again(built, BODY['builder'] + '\nrewritten after record\n', agent_id='ag-v', usage=use(3000), duration_ms=900)
+        case('T-1314: a rewritten builder report is not refused, its row is repriced: %r %r' % (rc11, err11), rc11 == 0)
+        old_ = recorded('ch4', 'verifier', attempt_drop=('result_sha256',))
+        rc12, err12 = again(old_, rewritten, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        case('T-1314: an attempt recorded before result_sha256 was stored is as before: %r %r' % (rc12, err12), rc12 == 0)
+        gone = recorded('ch5', 'verifier')
+        Path(gone['result']).unlink()
+        rc13, err13 = again(gone, agent_id='ag-v', usage=use(3000), duration_ms=900)
+        case('T-1314: a report file that is gone is no new report: %r %r' % (rc13, err13), rc13 == 0)
+        put(rb / '.sdlc' / 'ch6' / 'handoff.md')
+        bad = go(rb, 'verifier', 'L1', '.sdlc/ch6/handoff.md', body='## Verdict\nnope\n', agent_id='ag-v')[1]
+        rc14, err14 = again(bad, BODY['verifier'], agent_id='ag-v')
+        case('T-1314: a refused report that was corrected is still recorded, exit 0: %r %r' % (rc14, err14),
+             rc14 == 0 and attempt_of(bad)['status'] == 'completed')
 
     @cases(93)
     def case_9_prune():

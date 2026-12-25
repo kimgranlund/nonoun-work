@@ -49,6 +49,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               step's newest verifier result must say pass instead, or the step be covered by a ## Skipped verifier entry, as close
               reads it (tickets.gated_verifiers, T-1004);
               anything else (fail, none, or invalid: a pass its own Criteria contradict, T-1228) stops before any commit or merge: finish never closes without a pass verdict.
+              A passing result that is not the bytes dispatch.py record stored in its attempt record (result_sha256, T-1314) stops it too:
+              `verdict: stopped: <folder>/<file> differs from the report dispatch.py record stored; ...`.
               With write_areas: on the pass counts only for the commit it judged (T-1287, moved_since): `verdict: stopped: pass (<file>)
               judged <sha12>, and <lane> changed since: <files>; ...` when the lane's content, uncommitted work and a merge of
               main included, differs from the review_sha in the dispatch record of the newest pass (of a chain ticket: the
@@ -451,6 +453,12 @@ def rule_verdict(run):
             return stop('verdict', f'{verdict or "no verifier result"}' + (f' ({os.path.basename(newest)})' if newest else '') +
                         '; nothing merged')
         passes, said = [newest], f'verdict: pass ({os.path.basename(newest)})'
+    import dispatch  # same scripts/ dir; local as in agent_flags
+    changed = [f'{Path(p).parent.name}/{Path(p).name}' for p in passes
+               if dispatch.report_changed(read_json(Path(p).with_suffix('.attempt.json')) or {}, Path(p))]  # REPORT-CHANGED
+    if changed:
+        return stop('verdict', f'{", ".join(changed)} differs from the report dispatch.py record stored; nothing committed or merged; '
+                               'verify again with a new dispatch.py prepare verifier')
     why = moved_since(d, (trel / slug).as_posix(), passes) if ctx.cfg['write_areas'] else None  # PIN-FINISH
     if why:  # T-1287: a pass counts only for the commit it judged
         return stop('verdict', f'{why}; nothing committed or merged')
