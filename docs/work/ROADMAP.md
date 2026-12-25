@@ -12,7 +12,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🟡 claimed |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🟡 claimed (branch lane/T-1320-t1320) |
-| T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🟡 claimed |
+| T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🟡 claimed (branch lane/T-1326-t1326) |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
@@ -36,7 +36,7 @@ Closed: 1280 done, 31 dropped (git log or .NNNN-* folders)
   - T-1313 sdlc: a command that cannot run does not count as a test that failed first (1313-missing-command-is-not-red), claimed by nonoun-author 2026-12-24, branch lane/T-1313-t1313
   - T-1318 sdlc: recording a builder's run removes its scratch folder (1318-solo-scratch-folder-is-removed), claimed by nonoun-author 2026-12-24
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24, branch lane/T-1320-t1320
-  - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker), claimed by nonoun-author 2026-12-24
+  - T-1326 design: ui-anatomy checks the structure of a rendered page without any setup (1326-ui-anatomy-checker), claimed by nonoun-author 2026-12-24, branch lane/T-1326-t1326
 - paused: 0
 - blocked: 0
 - done: 1280

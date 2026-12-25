@@ -9,11 +9,12 @@ import wtroot  # same scripts/ dir: the worktree root, owner markers and the cra
 from lane_shared import (
     AGENTS, Ctx, discover, git, has_ref, HERE, LaneError, local_tickets, out, Path, plain_under, read_json, RECORD, resolve_into, run, samepath,
     tmp_dirs, under)
-from lane_claims import lane_paths, read_claims
+from lane_claims import lane_areas, lane_paths, read_claims
 from lane_closing import evaluate, gh_pulls, landed, PROOF, tip_age
 
 USAGE = {'list': """\
   lanes.py list [--all] [--stale [--fail]] [--json]
+                                           with area: lines in .sdlc/config each open writer lane shows the areas it writes in (T-1320)
   lanes.py list --ready [--json]           one line per ready ref: ticket, lane, sha, path, and stale when the lane moved
   lanes.py list --overlap <path>...        `overlap <lane> <path>` per open plugin lane (not the current tree) whose diff
                                            from its base (committed, uncommitted, untracked) holds the path or a path under it,
@@ -85,6 +86,7 @@ def list_lanes(all_=False, stale=False, cwd='.'):
     ctx = Ctx(cwd)
     rows = []
     metas = local_tickets(ctx.top)
+    held = read_claims(ctx) if ctx.cfg['areas'] else None  # LIST-AREAS
     for d in discover(ctx):
         if not d['owner'] and not all_:
             continue
@@ -96,6 +98,8 @@ def list_lanes(all_=False, stale=False, cwd='.'):
         rows.append(dict(lane=d['lane'], path=d['path'], branch=d['branch'], kind=d['kind'], owner=d['owner'] or 'manual',
                          state=', '.join(st), states=st, description=desc, into=d['into'], tickets=d['tickets'],
                          port=d['port'], locked=d['locked'], exists=d['exists'], ticket=tid, verdict=verdict))
+        if held is not None:
+            rows[-1]['areas'] = lane_areas(ctx, held, d)
     return rows
 
 

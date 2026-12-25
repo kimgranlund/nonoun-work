@@ -254,7 +254,8 @@ def main(argv=None):
                 for r in rows:
                     print(f'{r["state"]:<16} {r["lane"]}  {r["branch"] or "(detached)"}  {r["path"]}' +
                           (f'  {r["description"]}' if r['description'] else '') +
-                          (f'  {r["ticket"]} verifier {r["verdict"] or "none"}' if r['ticket'] else ''))
+                          (f'  {r["ticket"]} verifier {r["verdict"] or "none"}' if r['ticket'] else '') +
+                          (f'  areas: {", ".join(r["areas"])}' if r.get('areas') else ''))
             return 1 if (a.stale and a.fail and rows) else 0
         if a.cmd == 'check':
             found, rc = check(warn=a.warn)
