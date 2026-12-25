@@ -75,4 +75,4 @@ A rule id such as `focus.one-stop` is a rule in `ui-interaction-dev`. This skill
 
 ## Sources
 
-A claim about a specification or a framework links to its primary source. ARIA links go to WAI-ARIA 1.2, HTML and DOM links to the living standards as read on 2026-12-24. "Measured" means also run on that day in Chromium 153, Firefox 155 and WebKit 26.6; it stands beside the source, not in its place. A rule without a link is a design rule of this skill.
+A claim about a specification or a framework links to its primary source. ARIA links go to WAI-ARIA 1.2 unless they say 1.3, HTML and DOM links to the living standards as read on 2026-12-24. "Measured" means also run on that day in Chromium 153, Firefox 155 and WebKit 26.6; it stands beside the source, not in its place. A rule without a link is a design rule of this skill.

@@ -34,7 +34,7 @@ A relation needs an id that is unique per instance and equal on server and clien
 
 | Framework | Source of the id | Note |
 |---|---|---|
-| React 19 | [`useId`](https://react.dev/reference/react/useId) | Several roots on a page need an `identifierPrefix`, the same on server and client. The format [changed within 19](https://react.dev/blog/2025/10/01/react-19-2#update-the-default-useid-prefix): `:r:` in 19.0, `«r»` in 19.1, `_r_` in 19.2. Never build or match such an id by hand |
+| React 19 | [`useId`](https://react.dev/reference/react/useId) | Several React apps on a page need an `identifierPrefix`, the same on server and client. The format [changed within 19](https://react.dev/blog/2025/10/01/react-19-2#update-the-default-useid-prefix): `:r:` in 19.0, `«r»` in 19.1, `_r_` in 19.2. Never build or match such an id by hand |
 | Svelte 5 | [`$props.id()`](https://svelte.dev/docs/svelte/$props#$props.id()) | From 5.20.0. One per component instance; add a suffix for each part |
 | Solid 1.9 | [`createUniqueId`](https://unpkg.com/solid-js@1.9.21/types/render/component.d.ts) | Outside hydration it is a [counter](https://unpkg.com/solid-js@1.9.21/dist/solid.js) |
 | Solid 2 | [`createUniqueId`](https://docs.solidjs.com/reference/solid-js/components-context/create-unique-id) | Call it in the component body, so that server and client agree |
@@ -45,8 +45,8 @@ Ids for relations are not keys. React [says so for `useId`](https://react.dev/re
 
 - React: reading and changing `children` with the `Children` methods is [uncommon and leads to fragile code](https://react.dev/reference/react/Children). A wrapped option is not found that way. Let each part register through context, or take the options as data.
 - Svelte 5: children are [snippets](https://svelte.dev/docs/svelte/snippet), which a component renders and does not search. Use context for the parts, or pass data and a snippet for one row.
-- Solid: [`children()`](https://docs.solidjs.com/reference/solid-js/components-context/children) resolves them once. Reading `props.children` in several places creates them several times.
-- In all three, a component does not change by script the attributes that the framework renders. The next render may put them back.
+- Solid 2: [`children()`](https://docs.solidjs.com/reference/solid-js/components-context/children) resolves them once. Reading `props.children` in several places creates them several times.
+- In all three, a component does not change by script the attributes that the framework renders: one attribute, one writer.
 
 ## Values
 

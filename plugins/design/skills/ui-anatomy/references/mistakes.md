@@ -28,7 +28,7 @@ Wrong: the input points to an active option, but has no combobox role and does n
 </div>
 ```
 
-Right: one combobox, on the element with focus, with its list and its state. Radios are native, so the browser brings the keys and the single tab stop ([source](element.md#focus-and-tab-stops)).
+Right: one combobox, on the element with focus, with its list and its state. Radios are native inputs with one `name`; [who then handles keys and tab stop](element.md#focus-and-tab-stops).
 
 ```html
 <label for="city">City</label>
@@ -165,7 +165,7 @@ Right: the row is a list item, and its two actions stand side by side.
 </ul>
 ```
 
-Rules: [what a part may contain](element.md#what-a-part-may-contain).
+Rules: [what a part may contain](element.md#what-a-part-may-contain), [name from content](element.md#what-each-element-carries).
 
 ## 6. A part whose allowed content nobody stated
 

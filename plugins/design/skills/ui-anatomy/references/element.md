@@ -33,7 +33,7 @@ Four jobs, and usually one element for all four: the one that takes focus.
 - When a root wraps a native input, `for` points to the input, not to the root.
 - A `label` that wraps its control names [the first labelable descendant](https://html.spec.whatwg.org/multipage/forms.html#labeled-control). A button placed before the input inside the label takes the name and the click.
 - A role whose name [comes from its content](https://www.w3.org/TR/accname-1.2/#comp_name_from_content) takes in its descendants. A "Delete" button inside an option becomes part of the option's name.
-- Resetting a form and pointing at an invalid field are behavior: `form.reset`, `form.visible-control`, `form.group-label`.
+- Resetting a form and pointing at an invalid field are behavior: `form.reset`, `form.visible-control`.
 
 ## Relations
 
@@ -48,7 +48,7 @@ Four jobs, and usually one element for all four: the one that takes focus.
 - An id is resolved [in the tree of the element that refers to it](https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#attr-associated-element). It does not reach into or out of a shadow tree: [shadow-dom.md](shadow-dom.md#relations).
 - An id is [unique in its tree](https://html.spec.whatwg.org/multipage/dom.html#the-id-attribute). A component that creates ids makes one per instance, and uses the author's id when the part already has one.
 - When a part is removed or replaced, the relation is written again or removed. A reference to an id that is gone [finds no element](https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#attr-associated-element), and nothing reports it.
-- A required parent or child is a relation too. An `option` [must be in or owned by a `listbox`](https://www.w3.org/TR/wai-aria-1.2/#option), a `menuitem` [by a `menu` or `menubar`](https://www.w3.org/TR/wai-aria-1.2/#menuitem).
+- A required parent or child is a relation too. An `option` [must be in or owned by a `listbox`, or a `group` within one](https://www.w3.org/TR/wai-aria-1.2/#option). A `menuitem` [belongs to a `menu` or `menubar`, also through a `group`](https://www.w3.org/TR/wai-aria-1.2/#menuitem).
 
 ## Focus and tab stops
 
@@ -59,7 +59,7 @@ Decide which element holds DOM focus. Which key moves it, and when, belongs to `
 | Single control | The control, not its wrapper | 1 |
 | Group with moving focus (tabs, toolbar, tree, menu) | The active item: `tabindex="0"`, all others `-1` | 1 |
 | Group with a fixed focus (combobox, some listboxes) | The input or container, with `aria-activedescendant` | 1, and the items have no `tabindex="0"` |
-| Native radios with one `name` | The checked radio, as in the [radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboard_interaction) | 1. The browser does it for one [radio button group](https://html.spec.whatwg.org/multipage/input.html#radio-button-group) |
+| Native radios with one `name` | The checked radio, as in the [radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboard_interaction) | 1. [Chromium's code](https://raw.githubusercontent.com/chromium/chromium/153.0.8010.12/third_party/blink/renderer/core/html/forms/radio_input_type.cc) does this for one [radio button group](https://html.spec.whatwg.org/multipage/input.html#radio-button-group), arrow keys included |
 | Plain list of rows with buttons | Each button | One per button. This is right when it has no composite role |
 
 - A composite is [one stop in the tab sequence](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_generalnav): `focus.one-stop`, `focus.cursor`.

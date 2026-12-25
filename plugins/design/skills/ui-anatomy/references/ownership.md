@@ -12,7 +12,7 @@ One fact has one writer. When two sides must write in the same place, the place 
 | Framework | The elements it renders, on behalf of the page | On every render | Scripts outside add no children between its children |
 | Component | Parts it makes itself: a marker, a status line, a hidden input | At any time | The page does not address them |
 
-Light DOM is the hard case: all three write into one list of children. Shadow DOM separates them, because the component's parts sit in another tree. In light DOM:
+Light DOM is the hard case: all three write into one list of children. Shadow DOM separates them, because the component's parts sit in [a tree of their own](https://dom.spec.whatwg.org/#concept-shadow-tree). In light DOM:
 
 - Mark each part with `data-part`, whoever wrote it. The component uses the part the page wrote and creates one only when it is missing.
 - The component puts its own parts at the start or the end of the root, never between the page's children.
@@ -84,11 +84,11 @@ For an attribute that holds a list, remember ids instead of the whole value: [mi
 </script>
 ```
 
-An event from the inner component bubbles to the outer one. Before acting, compare `event.target.closest(root.localName)` with the root.
+An event that bubbles [goes through the ancestors of its target](https://dom.spec.whatwg.org/#interface-event), so one from the inner component also reaches the outer one. Before acting, compare `event.target.closest(root.localName)` with the root.
 
 ## Identity across a redraw
 
-An element that is replaced by an equal one is a different element. Focus, text selection, scroll position, a running animation, an open popover and unsaved input go with the old one. When the focused element leaves the page, [focus falls back to the document](https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model).
+An element that is replaced by an equal one is a different element. Do not count on anything the old one held. When the focused element leaves the page, [focus falls back to the document](https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model).
 
 These stay the same element:
 
@@ -102,7 +102,7 @@ So:
 
 - Give each row a key from its data, never its position, and update the row in place.
 - Change text and attributes. Do not assign `innerHTML` or `outerHTML` over a part that can hold focus.
-- Moving a node by removing and inserting it also loses focus. [`moveBefore`](https://dom.spec.whatwg.org/#dom-parentnode-movebefore) keeps its state. Not every engine has it, so test for it first.
+- Moving a node by removing and inserting it also loses focus. [`moveBefore`](https://dom.spec.whatwg.org/#dom-parentnode-movebefore) keeps its state. Test for it first.
 - If a replacement cannot be avoided, where focus goes next is behavior: `focus.after-drop`, `focus.virtual-keep-focused`, `mode.focus-return`.
 
 ## State
@@ -111,5 +111,5 @@ So:
 - Choose the source once per state: the native control where there is one, else the author attribute or the property behind it, else the page (a controlled component).
 - When the page holds the value, the component asks for a change and shows what comes back. It does not keep a copy that can differ.
 - **Draft and accepted value are two states**, not one with a flag. The text in a combobox, a half-typed date and a color during a drag are drafts. The value the form submits is the accepted one. Say when a draft is accepted and what cancel restores: `overlay.draft-cancel`, `overlay.escape-unsent-edit`, `form.reset`.
-- Active and selected are two states as well. `aria-activedescendant` shows where the keyboard is, `aria-selected` what is chosen.
+- Active and selected are two states as well. `aria-activedescendant` [identifies the active element](https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant), `aria-selected` [the selected state](https://www.w3.org/TR/wai-aria-1.2/#aria-selected).
 - A state that can be computed (count, empty, invalid) is computed, not stored.
