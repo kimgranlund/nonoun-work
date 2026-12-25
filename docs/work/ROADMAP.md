@@ -5,7 +5,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
+| T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🟡 claimed |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
 | T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🔵 ready |
@@ -29,8 +29,7 @@ Closed: 1273 done, 31 dropped (git log or .NNNN-* folders)
 ## Stages
 
 - proposed: 0
-- ready: 18
-  - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path)
+- ready: 17
   - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads)
   - T-1309 code-projects: threads work from complete briefs, one writer by default, and proof before a merge (1309-projects-follow-the-spec)
   - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict)
@@ -48,7 +47,8 @@ Closed: 1273 done, 31 dropped (git log or .NNNN-* folders)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
-- claimed: 0
+- claimed: 1
+  - T-1306 sdlc: finish with and without a ticket is one landing path (1306-one-landing-path), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
 - done: 1273
