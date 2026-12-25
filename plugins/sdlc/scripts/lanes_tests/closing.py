@@ -1281,6 +1281,22 @@ def case_no_prune(script, base):
             if call.search(line) and not line.lstrip().startswith('#')]
 
 
+def case_ignored_disposable(script, base):
+    """T-1317: an ignored folder that is itself in DISPOSABLE yields nothing, at the top or deeper; a file of such a name,
+    an untracked folder and an ignored folder of another name are listed as before."""
+    t = Fixture(base, script, 'disposable')
+    t.commit('ignore', {'.gitignore': 'node_modules/\n__pycache__/\n.pytest_cache/\n.mypy_cache/\n.ruff_cache/\n.DS_Store\nbuild/\n'
+                                      '!/loose/__pycache__/\n!/vendor/__pycache__/\n', 'pkg/keep': 'k\n'})
+    t.write({'node_modules/a.js': 'x\n', 'pkg/node_modules/a.js': 'x\n', '__pycache__/a.pyc': 'x\n', '.pytest_cache/a': 'x\n',
+             '.mypy_cache/a': 'x\n', '.ruff_cache/a': 'x\n', '.DS_Store/a': 'x\n', 'pkg/.DS_Store': 'x\n', 'build/out.txt': 'x\n',
+             'loose/__pycache__/m.txt': 'x\n'})
+    t.g('init', '-q', str(t.top / 'vendor' / '__pycache__'))  # git names a nested repository as one '??' folder
+    t.write({'vendor/__pycache__/n.txt': 'x\n'})
+    got = sorted(load_script(script).ignored_files(str(t.top)))
+    want = [('!!', 'build/out.txt'), ('!!', 'pkg/.DS_Store'), ('??', 'loose/__pycache__/m.txt'), ('??', 'vendor/__pycache__')]
+    return [] if got == want else [f'disposable folders: want {want}, got {got}']
+
+
 def case_sdlc_variable(script, base):
     """T-1262: references/worktrees.md sets $SDLC, per host, before its first use, and each command finds the newest
     installed version."""
@@ -1404,6 +1420,8 @@ MUTANTS_3 = (
     ('HOST-GONE', "and landed_and_gone(top, o['path'], o['branch'], b):"
      + '  # HOST-GONE', 'and True:  # HOST-GONE', case_host_removed_unmerged, 'host removed unmerged',
      'without the ancestor test a removed host tree with unmerged work no longer holds the integration tree open'),
+    ('DISPOSABLE-FOLDER', "if os.path.basename(rel.rstrip('/')) in DISPOSABLE:" + '  # DISPOSABLE-FOLDER', 'if False:  # DISPOSABLE-FOLDER',
+     case_ignored_disposable, "('!!', 'node_modules/a.js')", 'without the folder test an ignored node_modules at the top is listed file by file (T-1317)'),
 )
 
 
@@ -1436,6 +1454,11 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('carry work root', case_carry_work_root(script, base),
              'under work_root: docs/work close carries the lane records of a docs/work ticket into main')
         print('ok: C6: every truth table row gives its outcome')
+
+    @cases(1)
+    def ignored_disposable():
+        need('ignored disposable', case_ignored_disposable(script, base),
+             'an ignored folder named in DISPOSABLE is not walked or listed, at the top or deeper; everything else is listed as before (T-1317)')
 
     @cases(126)
     def close_checks():
