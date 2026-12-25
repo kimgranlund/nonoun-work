@@ -30,7 +30,9 @@ The maintainer wrote a spec of context engineering for several agents and asked 
 
 The spec marks as untested whether a second writer saves time, and whether its scripts work with live agents. On protected checks the maintainer later decided, for SDLC, that a person approves only when a check loosens; adding or tightening one needs no approval.
 
-`instructions/SKILL.md` is near the packaging limit of 18,000 characters, so detail goes into a reference.
+`instructions/SKILL.md` is near the packaging limit of 18,000 characters, so detail goes into a reference. T-1308 left 45 characters: an addition has to move text into a reference first.
+
+Since T-1308 `references/owner-threads.md` quotes rules of sections 4, 5 and 12 in its part on local verification. When a quoted rule changes, its row changes with it. Two things its check noted, to settle here: section 2 says "A thread ends in something concrete" without saying that an owner thread is exempt, and owner-threads.md tells a project to keep separate knowledge files and, one line later, one word list.
 
 ## Acceptance criteria
 - [ ] 1. `code-projects/skills/instructions/references/agent-work.md` holds the eight rows above as rules a project can copy, one per line in plain words, each saying what enforces it: a script, a setting, a person, or nothing yet.
@@ -41,7 +43,8 @@ The spec marks as untested whether a second writer saves time, and whether its s
 - [ ] 6. `memory` says when to start fresh and what must be written down first. The milestone review keeps its rules, and a repeated mistake follows the four steps of the table.
 - [ ] 7. `dev-tools/skills/claude-code-projects/templates/handoff-prompt.md` has owned paths, a stop condition and the evidence to return, and its skill links the template by the same names. Nothing else of that skill changes.
 - [ ] 8. The reference says what the spec has not proved: that parallel writers save time or money.
-- [ ] 9. No rule is stated twice across the four `code-projects` skills; the others link to it. Every `SKILL.md` stays under the limit. `python3 scripts/check-packaging.py`, `python3 -B -m unittest discover -s plugins/code-projects/tests` and `python3 -B plugins/dev-tools/skills/claude-code-projects/scripts/test_templates.py` pass.
+- [ ] 9. Each rule that `owner-threads.md` quotes still stands word for word in `SKILL.md`, and the two notes of T-1308 above are settled.
+- [ ] 10. No rule is stated twice across the four `code-projects` skills; the others link to it. Every `SKILL.md` stays under the limit. `python3 scripts/check-packaging.py`, `python3 -B -m unittest discover -s plugins/code-projects/tests` and `python3 -B plugins/dev-tools/skills/claude-code-projects/scripts/test_templates.py` pass.
 
 ## Constraints
 - Starts after T-1308 (owner threads) has landed: both change `instructions/SKILL.md`.

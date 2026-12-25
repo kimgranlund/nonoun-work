@@ -31,4 +31,4 @@ Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answ
 
 ## Constraints
 - Files: `plugins/design/skills/ui-anatomy/**`, `plugins/design/AGENTS.md`
-- Shared: `plugins/design/changelog.d/**`
+- Shared: `plugins/design/changelog.d/**`, `scripts/context_review_probes.json` (its own probes only, which the packaging check asks of a new skill)
