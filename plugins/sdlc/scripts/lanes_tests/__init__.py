@@ -2,10 +2,11 @@
 
 `lanes.py selftest` calls run_tests(). Each area registers its cases in its own register_selftest. A new case goes there, with a table of
 planted faults in the same file: a text swap on a marked line, which stands once in lanes.py and the lane_*.py modules together. The three mutants_<n> cases run the rows of MUTANTS, MUTANTS_2 and MUTANTS_3 of every area. A case function
-stands in the file of its area; a registered case that checks several areas imports the others. The tests import the module `lanes`, a second
+stands in the file of its area; a registered case that checks several areas imports the others. Each case_* function has to be called from a
+registered case, or `lanes.py selftest`, with --list too, fails (T-1315). The tests import the module `lanes`, a second
 copy beside the running __main__, so run_tests() is here too: it catches the LaneError they raise.
 """
-import ast, importlib, os, sys, tempfile, time
+import ast, contextlib, importlib, io, os, sys, tempfile, time, types
 import lanes, shards
 from lanes import err, git, HERE, LaneError, Path
 
@@ -122,6 +123,61 @@ def case_modules(src):
                     if text not in lanes.__doc__]
 
 
+def unreached(registered, texts):
+    """The case_* functions of texts ({path: source}) that no function of registered calls, itself or through others. A table such as
+    MUTANTS is not followed: a row runs its case against a broken copy only (T-1315)."""
+    seen, todo = set(), list(registered)
+    while todo:
+        fn = todo.pop()
+        if fn not in seen:
+            seen.add(fn)
+            codes = [fn.__code__]
+            for code in codes:  # grows while it is read: the functions defined inside
+                codes += [c for c in code.co_consts if isinstance(c, types.CodeType)]
+                todo += [v for v in map(fn.__globals__.get, code.co_names) if isinstance(v, types.FunctionType)]
+    called = {(fn.__code__.co_filename, fn.__name__) for fn in seen}
+    return [f'{os.path.basename(path)}:{n.name}' for path, text in texts.items() for n in ast.parse(text).body
+            if isinstance(n, ast.FunctionDef) and n.name.startswith('case_') and (path, n.name) not in called]
+
+
+PLANTED = '''
+def case_direct(): pass
+def case_nested(): pass
+def case_table(): pass
+def spare(): pass
+def case_orphan(): pass
+def helper():
+    def inner():
+        case_nested()
+TABLE = (case_table,)
+def registered():
+    case_direct()
+    helper()
+    return TABLE
+'''
+
+
+def case_reach(script, src):
+    """T-1315: unreached() on a planted file, and the cases registered with no area, as with that loop gone, stop."""
+    made = {}
+    exec(compile(PLANTED, 'planted.py', 'exec'), made)
+    got = unreached([made['registered']], {'planted.py': PLANTED, 'other.py': 'def case_direct(): pass\n'})
+    want = ['planted.py:case_table', 'planted.py:case_orphan', 'other.py:case_direct']
+    fails = [] if got == want else [f'the planted files: want {want}, got {got}']
+    areas, said, stopped = AREAS[:], io.StringIO(), False
+    AREAS.clear()
+    try:
+        with contextlib.redirect_stderr(said):
+            run_selftest(script, src, None, shards.Cases('lanes'))
+    except SystemExit:
+        stopped = True
+    finally:
+        AREAS[:] = areas
+    if not stopped or 'FAIL: reach: no listed case calls ' not in said.getvalue():
+        fails.append(f'with no area registered nothing stopped: {said.getvalue()[-300:]!r}')
+    return fails
+
+
 def run_selftest(script, src, base, cases):
     """Register the selftest cases on cases (shards.Cases, T-0860); run_tests() runs them inside its sentinel check."""
     def need(label, fails, okline):
@@ -153,6 +209,7 @@ def run_selftest(script, src, base, cases):
     def modules():
         need('modules', case_modules(src), 'the lane_*.py modules import one way; lanes.py loads each, passes on the names other scripts take and shows every '
              'part of the usage text (T-1305)')
+        need('reach', case_reach(script, src), 'a case_* function that no registered case calls stops the selftest (T-1315)')
 
     @cases(402)
     def mutants_1():
@@ -165,3 +222,8 @@ def run_selftest(script, src, base, cases):
     @cases(384)
     def mutants_3():
         each_mutant(MUTANTS_3)
+
+    lost = unreached([fn for _, _, fn in cases.items], {str(p): p.read_text() for p in sorted(Path(__file__).parent.glob('*.py'))})
+    if lost:  # shards.py shows only the end of stderr
+        print(f'FAIL: reach: no listed case calls {len(lost)} case function(s): {", ".join(lost[:4])}', file=sys.stderr)
+        sys.exit(1)

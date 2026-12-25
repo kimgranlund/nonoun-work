@@ -32,6 +32,8 @@ Paths are relative to the repository top. The job map comes from check.sh itself
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
+  - scripts/lanes.py, or a lane_<area>.py: also the jobs of each .sh script in scripts/ whose embedded Python
+    imports lanes (T-1315: migrate-worktrees.sh)
   - a .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
@@ -133,6 +135,9 @@ class Selector:
         for rel in script_files(plugin):
             for mod in imported_names(os.path.join(plugin, rel)):
                 self.importers.setdefault(mod, []).append(rel)
+        # Shell scripts are read for `lanes` only: migrate-worktrees.sh imports it from embedded Python (T-1315).
+        self.shell_lanes = ['scripts/' + f for f in sorted(os.listdir(os.path.join(plugin, 'scripts')))
+                            if f.endswith('.sh') and 'lanes' in imported_names(os.path.join(plugin, 'scripts', f))]
 
     def owners(self, rel):
         """Jobs whose command names rel exactly."""
@@ -158,6 +163,8 @@ class Selector:
             return ALL
         rel = 'scripts/lanes.py' if fnmatch.fnmatch(rel, 'scripts/lane_*.py') else rel
         own = self.owners(rel)
+        if rel == 'scripts/lanes.py':
+            own += [n for sh in self.shell_lanes for n in self.owners(sh)]
         base, ext = os.path.splitext(os.path.basename(rel))
         if rel.startswith('scripts/') or '/scripts/' in rel:
             tests = TESTS_RE.match(rel)
@@ -450,13 +457,53 @@ def proof_cases(env):
                       (r.returncode, names, r.stderr)))
         # The packaging job (T-1233): no repository script beside the plugin, so the job is left out and the run says so.
         cases.append(('packaging: standalone sdlc skips the job and says so',
-                      'packaging' not in r.stdout.splitlines() and 'skip: packaging' in r.stdout and 'fleet_doctor' in names
+                      'packaging' not in r.stdout.splitlines() and 'packaging-selftest' not in r.stdout.splitlines()
+                      and 'skip: packaging' in r.stdout and 'fleet_doctor' in names
                       and 'release-fixture' in names, (r.returncode, r.stdout, r.stderr)))
         with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'a') as fh:
             fh.write('y\n')
         rc, out = changed_run(top)
         cases.append(('proofs: standalone sdlc, an unrelated edit checks nothing',
                       rc == 0 and 'nothing to check (base HEAD)' in out, (rc, out)))
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+
+    # T-1315: check.sh --changed in a repository with a packaging script (a stub that prints its arguments).
+    top = fixture(False)
+    try:
+        os.makedirs(os.path.join(top, 'scripts'))
+        with open(os.path.join(top, 'scripts', 'check-packaging.py'), 'w') as fh:
+            fh.write('import sys\nprint("stub packaging ran", sys.argv[1:])\n')
+        for args in (['add', '-A'], ['commit', '-qm', 'packaging', '--no-gpg-sign']):
+            subprocess.run(['git', '-C', top] + args, check=True, env=env, stdout=subprocess.DEVNULL)
+
+        def one_new_file(rel):
+            path = os.path.join(top, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'a') as fh:
+                fh.write('# new\n')
+            got = changed_run(top)
+            os.remove(path)
+            return got
+
+        for rel in ('plugins/design/agents/new.md', 'scripts/check_agent_access.py', 'scripts/agent-access.json'):
+            rc, out = one_new_file(rel)
+            cases.append(('packaging: a changed %s keeps the job' % rel,
+                          rc == 0 and 'changed: packaging (' in out and 'stub packaging ran []' in out, (rc, out)))
+        rc, out = one_new_file('plugins/sdlc/agents/new.md')  # an sdlc agent selects other jobs too, which this fixture lacks
+        cases.append(('packaging: a changed sdlc agent file keeps the job beside the others',
+                      'changed: packaging (' in out and 'stub packaging ran []' in out, (rc, out)))
+        for rel in ('plugins/design/agents.md', 'plugins/design/notes/agents/new.md', 'scripts/agent-access.json.orig',
+                    'scripts/check_agent_access.pyc'):
+            rc, out = one_new_file(rel)
+            cases.append(('packaging: %s checks nothing' % rel, rc == 0 and 'nothing to check (base HEAD)' in out,
+                          (rc, out)))
+        with open(os.path.join(top, 'scripts', 'check-packaging.py'), 'a') as fh:
+            fh.write('# edit\n')
+        rc, out = changed_run(top)
+        cases.append(('packaging: a changed check-packaging.py runs the check and its selftest',
+                      rc == 0 and 'changed: packaging packaging-selftest' in out and 'stub packaging ran []' in out
+                      and "stub packaging ran ['--selftest']" in out, (rc, out)))
     finally:
         shutil.rmtree(top, ignore_errors=True)
     return cases
@@ -491,6 +538,16 @@ def selftest():
         got = s.select([PREFIX + 'scripts/lane_%s.py' % f])
         check('lane_%s.py: the jobs of lanes.py, its importers\' too' % f, got == s.select([PREFIX + 'scripts/lanes.py'])
               and {'lanes-1', 'fanout-1', 'dispatch-1', 'solo_run', 'tickets', 'wtroot', 'check.py'} <= set(got) and len(got) < n_all, got)
+    for f in ('lanes', 'lane_claims', 'lane_closing', 'lane_landing', 'lane_opening', 'lane_ready', 'lane_shared', 'lane_view'):  # T-1315
+        got = s.select([PREFIX + 'scripts/%s.py' % f])
+        check('%s.py: migrate-worktrees, whose shell script imports lanes' % f, 'migrate-worktrees' in got, got)
+    check('the shell scripts read for lanes are .sh files', 'scripts/migrate-worktrees.sh' in s.shell_lanes
+          and 'scripts/fanout.py' not in s.shell_lanes, s.shell_lanes)
+    got = s.select([PREFIX + 'scripts/lanes.py'])
+    check('lanes.py: no job of a shell script that does not import lanes', 'run-selftest' not in got, got)
+    for f in ('lanes_tests/view', 'tickets', 'wtroot'):  # T-1315: a shell import counts for lanes.py and lane_*.py only
+        got = s.select([PREFIX + 'scripts/%s.py' % f])
+        check('%s.py: not migrate-worktrees' % f, 'migrate-worktrees' not in got, got)
     for f in ('cost_estimate', 'fanout', 'gate_receipt', 'loosened', 'order', 'results', 'roots', 'steps', 'wtroot'):  # T-1305
         got = s.select([PREFIX + 'scripts/%s.py' % f])
         check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, {'lanes-1', 'lanes-6'} <= set(got) and len(got) < n_all, got)
@@ -515,7 +572,8 @@ def selftest():
     check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
     check('hook: packaging too', 'packaging' in hook, hook)
     packaging = s.select(['scripts/check-packaging.py'])
-    check('the repository packaging script: its job only', packaging == ['packaging'], packaging)
+    check('the repository packaging script: its two jobs only', packaging == ['packaging', 'packaging-selftest'], packaging)
+    check('the packaging selftest is a fast job', s.tiers.get('packaging-selftest') == 'fast', s.tiers.get('packaging-selftest'))
     check('fixture and doctor scripts: their own jobs',
           'release-fixture' in s.select([PREFIX + 'scripts/release-fixture-selftest.py'])
           and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])

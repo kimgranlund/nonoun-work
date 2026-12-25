@@ -10,10 +10,11 @@ Usage: shards.py {check <check.sh> | selftest}
   Each run ends with `cases: K of N run (shard i/n)`.
   check     reads the `job` lines of <check.sh> that run `<script> selftest --shard i/n`. Per script: one n, the
             indices exactly 1..n, and the shards' `--list` names pairwise disjoint with their union equal to the
-            unsharded `--list`, so a dropped job line or a case in no shard fails. Prints one `shards:` line per
+            unsharded `--list`, so a dropped job line or a case in no shard fails, and so does a script whose
+            selftest registers no case. Prints one `shards:` line per
             script with the per-shard counts summing to the total; exit 1 on a miss, 2 on bad input.
   selftest  a fixture check.sh and a fixture script: the closure passes, a missing shard line, a pick that drops a
-            case, a duplicated case, and mixed n each fail (observed red); pack() puts every case in one shard.
+            case, a duplicated case, no case at all, and mixed n each fail (observed red); pack() puts every case in one shard.
 """
 import os
 import re
@@ -132,6 +133,8 @@ def check(check_sh, out=sys.stdout):
         except (ValueError, RuntimeError) as e:
             misses.append(f'{rel}: {e}')
             continue
+        if not full:
+            misses.append(f'{rel}: its selftest registers no case')
         ns = sorted({n for _, n in specs})
         idx = sorted(i for i, _ in specs)
         if len(ns) != 1:
@@ -169,7 +172,7 @@ sys.path.insert(0, {scripts!r})
 import shards
 def selftest(spec, listing):
     cases = shards.Cases('fake', spec)
-    for k, w in enumerate((5, 1, 3, 2, 4)):
+    for k, w in enumerate(() if os.environ.get('FAKE_NONE') else (5, 1, 3, 2, 4)):
         cases(w)(type(lambda: 0)((lambda: None).__code__, {{}}, 'c%d' % k))
     if os.environ.get('FAKE_DROP') and spec:
         keep = cases.picked
@@ -227,6 +230,9 @@ def selftest():
         rc, text = run(['1/2', '2/2'], FAKE_DUP='1')
         expect(f'negative control: a case in two shards fails, got rc={rc} {text!r}',
                rc == 1 and 'case c0 is in shard 1/2 and shard 2/2' in text)
+        rc, text = run(['1/2', '2/2'], FAKE_NONE='1')
+        expect(f'negative control: a selftest that registers no case fails, got rc={rc} {text!r}',
+               rc == 1 and 'scripts/fake.py: its selftest registers no case' in text)
         rc, text = run(['1/2', '2/3', '3/3'])
         expect(f'negative control: mixed n fails, got rc={rc} {text!r}', rc == 1 and 'mix n values [2, 3]' in text)
         p = subprocess.run([sys.executable, os.path.join(d, 'scripts', 'fake.py'), 'selftest', '--shard', '2/3'],
