@@ -2326,3 +2326,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/lane_landing.py:690 if `finish` is killed between `fanout.py land` and the write of `<lanes dir>/commits`, a land merge with a conflict reads as made by hand and a regenerated roadmap in it now stops the rerun (from the builder's report, not run by me).
 - note: plugins/sdlc/scripts/lanes_tests/landing.py the full `lanes.py selftest` shards, the `land_mutants` rows other than `LAND-GENERATED` and `check.sh --changed` were not run by me or the builder; no criterion names them. All 333 mutant rows have their marked line exactly once; `shards.py check`, `loosened.py signs` (no sign), `changelog.py check` and `git diff --check` were green.
+
+## T-1334: dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone (2026-12-25)
+
+- fix-now: plugins/dev-tools/skills/app-as-cli/scripts/halfway_save_proof.py:18 the "Part 1: copy this" marker sits below the imports at lines 14 and 15, so a copy of part 1 alone fails with `NameError`.
+- note: plugins/sdlc/scripts/check_select.py:364 `PROOFS` omits `halfway_save_proof`, so the selftest does not pin its deleted-proof case. Observed by hand in a throwaway worktree: the deleted proof is still selected and its job fails naming the path.
+- note: docs/references/sdlc-internals.md:272 lists the proofs without `halfway_save_proof.py`.
+- note: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md:35 and SKILL.md:41 relax two pieces of skill guidance (a line tool exception, no inverse required). Criterion 6 orders both, and no repo test or guard is changed by them.
+- note: the full `check.sh --changed bae191ec7` was not rerun here (no criterion names it, and no receipt covers it). Run instead: the `check_select` selftest, `shards.py check`, packaging, skill independence, `test_check_app.py` (33 OK), `docs_check.py` (0 errors) and `git diff --check`, all passing.

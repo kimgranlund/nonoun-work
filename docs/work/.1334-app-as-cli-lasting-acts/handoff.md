@@ -3,7 +3,7 @@ id: T-1334
 issue: 707
 title: "dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1333]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,21 @@ Plan: `docs/planning/dev-tools/app-as-cli.md`, accepted on 2026-12-25 from two a
 - `SKILL.md` has 55 characters left since T-1333 landed (17,944 of under 18,000). Move text to `references/` instead of dropping a rule.
 - Files: `plugins/dev-tools/skills/app-as-cli/references/lasting-acts.md`, `plugins/dev-tools/skills/app-as-cli/references/the-doors.md`, `plugins/dev-tools/skills/app-as-cli/references/policy-gate.md`, `plugins/dev-tools/skills/app-as-cli/references/protocols.md`, `plugins/dev-tools/skills/app-as-cli/references/registry.md`, `plugins/dev-tools/skills/app-as-cli/references/hardening.md`, `plugins/dev-tools/skills/app-as-cli/scripts/halfway_save_proof.py`, `plugins/dev-tools/skills/app-as-cli/SKILL.md`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`, `plugins/sdlc/scripts/check.sh`, `scripts/skill-independence.json`
+
+## Outcome
+
+2026-12-25 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: bae191ec7d7b
+- Changed: see commits
+- Commits: 727df85 T-1334: app-as-cli covers saves that stop halfway and acts that cannot be undone; ccab723 T-1334: record lane T-1334-t1334
+- Check: 1 A write of several files and a list of them: pass
+- Check: 2 A small test with a small example, red for list-first, copyable: pass
+- Check: 3 State beside the document: pass
+- Check: 4 Decide by what a call would remove or replace now, in a batch, later, with the clearing-first exa...: pass
+- Check: 5 Acts that cannot be undone or safely repeated: pass
+- Check: 6 A2 proof of undo, command line rule, two callers in one chat, tool count not measured: pass
+- Check: 7 Examples come from editors; `SKILL.md` links the page and stays under the limit: pass
+- Follow-up: fix-now: plugins/dev-tools/skills/app-as-cli/scripts/halfway_save_proof.py:1... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check_select.py:364 PROOFS omits... -> notes.md
+- Follow-up: note: docs/references/sdlc-internals.md:272 lists the proofs without... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/app-as-cli/references/policy-gate.md:35... -> notes.md
+- Follow-up: note: the full check.sh --changed bae191ec7 was not rerun here no... -> notes.md
