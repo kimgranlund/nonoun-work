@@ -9,9 +9,9 @@ import results  # same scripts/ dir: the verifier verdict
 import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
 import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
 from lane_shared import (
-    claim_path, commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
+    commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
     script_why, short_branch, snapshot, ticket_notes, under, worktrees)
-from lane_claims import claim_holds, claim_lines, unclaimed
+from lane_claims import claim_lines, unclaimed
 from lane_ready import changed_since, moved_since
 from lane_closing import archive_entries, carry_records, close_lane, identity_block, owner_root, tree_block
 
@@ -86,8 +86,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               open there stops first (rule_open_merge): `land: stopped: <tree> holds a merge ...` names the files still in conflict, or
               the command that commits it. With write_areas: on each commit there that finish did not make is checked before into moves
               (rule_by_hand): `finish tree: <sha7> changed <path>` per file beyond what git makes of the merge, each of which needs the lane's
-              claim; a merge that resolves a conflict changes only the files that were in conflict. The roadmap, lane_generated: files and
-              the ticket's records need none.
+              claim; a merge that resolves a conflict changes only the files that were in conflict, which holds for the roadmap and
+              lane_generated: files too (T-1340). In a commit that resolves none these two and the ticket's records need no claim.
   5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
               integration tree closes; the per-lane lanes dir goes. The gate of step 4 is not run again (T-1303) when it was green and
               only plain files in the ticket's folder and under lane_generated: changed since its merge, and the notes file by the section close adds for it: `settle: gate not run again:
@@ -214,12 +214,6 @@ def hand_changes(wt, commit):
     if r.returncode:  # HAND-READ
         raise LaneError(f'cannot read {commit[:7]}: {err(r)}')
     return {p for p in r.stdout.split('\0') if p}, conflicts, tree
-
-
-def regenerated(ctx, wt, path):
-    """T-1311: True for the roadmap, which each land writes again, and for a lane_generated: file."""
-    roadmap = tickets.layout_paths(Path(wt) / '.sdlc').roadmap.relative_to(wt).as_posix()
-    return path == roadmap or any(claim_holds(g, path) for g in map(claim_path, ctx.cfg['lane_generated']) if g)  # HAND-GENERATED
 
 
 HOST_ROOT = re.compile(r'(\.mcp\.json|AGENTS\.md|CLAUDE\.md|\.(claude|agents|codex)/.+)')  # T-0938: host-loaded at the root
@@ -681,7 +675,8 @@ def rule_land(run):
 
 def rule_by_hand(run):
     """T-1311: with write_areas: on, what a commit in the finish tree that finish did not make changes beyond its merge is printed and needs the
-    lane's claim. A resolved conflict changes only the files that were in conflict, claimed or not, and what a script regenerates."""
+    lane's claim, except the roadmap, which each land writes again, and what unclaimed() lets pass. A resolved conflict changes only the files that were in
+    conflict, claimed, generated (T-1340) or not."""
     ctx, d, integ, trel, slug = run.ctx, run.d, f'finish/{run.name}', run.trel, run.slug
     if not ctx.cfg['write_areas']:  # HAND-SETTING
         return 0
@@ -692,12 +687,12 @@ def rule_by_hand(run):
             paths, conflicts, merged = hand_changes(wt, c)
             for p in sorted(paths):
                 run.say(f'finish tree: {c[:7]} changed {p}' + (' (it was in conflict)' if p in conflicts else ''))
-            rest = {p for p in paths if not regenerated(ctx, wt, p)}  # HAND-REGENERATED
-            extra = sorted(rest - conflicts) if conflicts else []
+            extra = sorted(paths - conflicts) if conflicts else []
             if extra:  # HAND-CONFLICT
                 return run.stop('land', f'{c[:7]} in {wt} resolves a conflict in {", ".join(sorted(conflicts))} and also changes {", ".join(extra)}; put that back as the '
                                         f'merge gives it with `git -C {shlex.quote(str(wt))} restore --source {merged[:12]} --staged --worktree -- {shlex.join(extra)}`, '
                                         f'amend that commit, and make the change in the lane; {run.into} did not move')
+            rest = paths - {tickets.layout_paths(Path(wt) / '.sdlc').roadmap.relative_to(wt).as_posix()}  # HAND-ROADMAP
             for folder in (slug, f'.{slug}'):  # HAND-CLOSED: the close renames the ticket's folder
                 rest = set(unclaimed(ctx, run.lanes, d, (trel / folder).as_posix(), rest))
             loose |= rest
