@@ -80,7 +80,8 @@ land
   resets the merge) and forces the full gate class, T-0683; any other conflict is aborted as `merge conflict`: the parent asks the sub-agent, by name, to merge the integration branch on its side,
   then lands again), each --gate through gate_lock.py (a vacuous gate is `gate vacuous`, a red one resets the merge:
   `red: <gate> rc=<n> (log <path>)[: <last failing line>]`), `tickets.py close` (a solo lane closes with --reason after `steps.record_lane` writes the lane
-  record and the skipped planner and filer into skips.md) and the `close <id>` commit. Two outcomes come first and merge
+  record and the skipped planner and filer into skips.md), whose warnings and source issues still open are printed as events (T-1330), and
+  the `close <id>` commit. Two outcomes come first and merge
   nothing: `no changes` when the branch holds no commit the integration branch lacks (a stub that never committed),
   unless an earlier land's merge carried the branch tip and the ticket is still open on the integration branch (a
   second ticket of one lane, T-0721): that land closes it with no gate, its reason and Commit cell naming the merge,
@@ -546,6 +547,7 @@ import order  # same scripts/ dir: newest result file of a role
 import results  # same scripts/ dir: checked_verdict, the verdict a land acts on (T-1187)
 import wtroot  # same scripts/ dir: the worktree root under the main checkout (T-0550)
 import lanes  # same scripts/ dir: the lane lifecycle (open, close, sweep)
+from lane_shared import ticket_notes
 import plugin_min  # same scripts/ dir: the stale-install warning (T-0679) and refusal (T-0808)
 import shards  # same scripts/ dir: the selftest cases as check.sh shard jobs (T-0860)
 import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
@@ -2155,9 +2157,8 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
             if not ctx['rewrite_refs'] and '--rewrite-refs' in (p.stderr or '') + (p.stdout or ''):
                 why += '; fanout.py run --rewrite-refs rewrites them'
             return why, merge_sha[:7]
-        for line in p.stdout.splitlines():  # T-1230: close succeeds with the remote claim ref left behind
-            if line.startswith('warning: ') and 'refs/sdlc/claims/' in line:
-                say(ctx, lane, t.id, line)
+        for line in ticket_notes(p):  # T-1230, T-1330: what a close that succeeded could not do
+            say(ctx, lane, t.id, line)
         relp = rel.as_posix()
         changed = {path for _, path in porcelain(integ) - pre}
         extra = sorted(path for path in changed
@@ -5712,8 +5713,10 @@ def selftest(spec=None, listing=False):
         # case 23 (T-0285): land merges one sub-agent branch behind the locked merge, gates and close
         ld = tmp / 'land'
         sized_repo(ld, ['L1', 'L2', 'S', 'S', 'S', 'S', 'S', 'L2'], {'.gitignore': gi})
+        hl = ld / '.sdlc' / 't1' / 'handoff.md'
+        hl.write_text(hl.read_text(encoding='utf-8') + '\nSeen in /Users/' + 'x/seen.txt\n', encoding='utf-8')  # close warns about it (T-1330)
+        sh(ld, 'commit', '-qam', 'an absolute path')
         main_ld = sh(ld, 'rev-parse', 'main').stdout.strip()
-
 
         lanes_l, integ = tmp / 'land-lanes', 'fanout/l'
         pin = ('--integration', integ, '--lanes-dir', str(lanes_l), '--base', 'main')
@@ -5724,6 +5727,9 @@ def selftest(spec=None, listing=False):
         l1 = verb(ld, 'land', 'worktree-T-0001-solo', *pin, '--gate', 'test -e f1.txt')
         expect(f'case 23 land: a green gate merges and closes, got rc={l1.returncode} out={l1.stdout[-500:]!r} err={l1.stderr!r}',
                l1.returncode == 0 and '| t-0001-solo | T-0001 | merged |' in l1.stdout)
+        expect(f'case 23 land: a warning of the close is an event line, the rest of its output is not shown (T-1330), got {l1.stdout[-900:]!r}',
+               re.search(r'(?m)^\[fanout-[0-9a-f]+\] \[t-0001-solo\] T-0001 warning: t1/handoff\.md:\d+: absolute path', l1.stdout)
+               and 'follow-up ticket: none' not in l1.stdout)
         expect('case 23 land: the integration branch holds f1.txt and the ticket is done there, main is untouched',
                sh(ld, 'cat-file', '-e', f'{integ}:f1.txt').returncode == 0
                and re.search(r'^status: done\b', sh(ld, 'show', f'{integ}:.sdlc/t1/handoff.md').stdout, re.M)

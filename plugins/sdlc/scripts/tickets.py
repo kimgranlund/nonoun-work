@@ -13,8 +13,8 @@ the issue when absent; release and close update the issue (close writes the ## O
 before closing it); roadmap and check read the merged set of open ticket issues and local folders, plus each closed
 ticket issue no local folder holds, as a done or dropped entry. list prints one line per open ticket in either store.
 Plain issues (T-1322): a ticket may name the plain GitHub issues it solves in `source_issues: [612, 613]`. claim puts the
-label status:claimed on each, release and close take it off, and mark does the same for one issue without a ticket; a
-failure there is one `warning:` line and never stops the ticket. In the file store this needs an `issue_labels: on` line
+label status:claimed on each, release and close take it off unless another claimed ticket names the issue (T-1330), and
+mark does the same for one issue without a ticket; a failure there is one `warning:` line and never stops the ticket. In the file store this needs an `issue_labels: on` line
 in <root>/config, else no command calls gh for it.
 In a Claude Code cloud thread the proxy refuses every GitHub write (T-1013), so new writes a ticket draft instead
 (T-1048, below) and drafts --apply files it later from a local session.
@@ -2888,17 +2888,37 @@ def set_mark(root, issue, on):
     return True
 
 
+def claimed_sources(root, m):
+    """{issue number: [T-NNNN, ...]} (T-1330): the claimed tickets other than the one with meta m that name each plain
+    issue. In the file store a claim another worktree made shows only in its shared claim ref; in the github store the issue
+    decides, since a ref here outlives a release in another clone. May raise a gh failure."""
+    git = None if config_ticket_store(root) == 'github' else ref_git(root)
+    named = collections.defaultdict(list)
+    for _, x in ticket_set(root, layout_paths(root).tickets):
+        tid, state = str(x.get('id')), x.get('status')
+        if tid == m.get('id'):  # GitHub's list may still show it claimed
+            continue
+        if state == 'claimed' and x.get('claimed_by') or git and ref_read(git, CLAIM_REFS + tid)[0]:
+            for n in source_issues(x):
+                named[n].append(tid)
+    return named
+
+
 def label_sources(root, m, cmd):
-    """After claim, release or close of the ticket with meta m succeeded: status:claimed on each source issue, or off it.
-    Returns the lines to add to the output, each after a newline: the issues marked or freed, after a close the ones
-    still open, and one warning per issue that failed, with the mark command to run later. Never raises a gh failure."""
+    """After claim, release or close of the ticket with meta m succeeded: status:claimed on each source issue, or off it
+    unless another claimed ticket names the issue (T-1330). Returns the lines to add to the output, each after a newline:
+    the issues marked or freed, the ones that keep the label, after a close the ones still open, and one warning per issue that failed, with the mark command to run later. Never raises a gh failure."""
     if not labels_allowed(root):
         return ''
     import ticket_issues as ti
     on = cmd == 'claim'
-    done, still, warns = [], [], []
+    done, kept, still, warns, others = [], [], [], [], None
     for n in source_issues(m):
+        held = ''
         try:
+            if not on:
+                others = claimed_sources(root, m) if others is None else others
+                held = ', '.join(others.get(n, ()))
             it = issue_store(root).get(n)
             closed = it.get('state') != 'open'
             why = unmarkable(it) or ('is closed' if on and closed else None)
@@ -2907,12 +2927,18 @@ def label_sources(root, m, cmd):
                 continue
             if not closed:
                 still.append(f'#{n}')
+            if held:
+                kept.append(f'#{n} ({held})')
+                continue
             set_mark(root, it, on)
             done.append(f'#{n}')
         except Fail as e:
-            warns.append(f'warning: source issue #{n}: {" ".join(str(e).split())}; {ti.CLAIMED_LABEL} not '
-                         f'{"set" if on else "removed"}; run later: tickets.py mark {n} {"claimed" if on else "free"}')
+            warns.append(f'warning: source issue #{n}: {" ".join(str(e).split())}; {ti.CLAIMED_LABEL} '
+                         + (f'stays for {held}' if held else f'not {"set" if on else "removed"}; run later: '
+                            f'tickets.py mark {n} {"claimed" if on else "free"}'))
     out = [f'source issues {"marked" if on else "freed of"} {ti.CLAIMED_LABEL}: {", ".join(done)}'] if done else []
+    if kept:
+        out.append(f'source issues that keep {ti.CLAIMED_LABEL} for another claimed ticket: {", ".join(kept)}')
     if cmd == 'close' and still:
         out.append(f'source issues still open: {", ".join(still)}')
     return ''.join('\n' + x for x in out + warns)

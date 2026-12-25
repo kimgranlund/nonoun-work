@@ -1636,6 +1636,68 @@ def case_issue_store_claim_finish(script, base):
     return fails
 
 
+def case_ticket_notes(script, base, by_hand=False):
+    """T-1330: open and finish print each warning of the claim, release or close they ran, and the source issue still open, and no other line of it.
+    GitHub is a fake that refuses every change of a label. by_hand: an open that fails releases the ticket first, and the lane is merged by hand, so
+    finish closes the ticket itself."""
+    beside(script)
+    label = 'notes by hand' if by_hand else 'notes'
+    t = Fixture(base, script, label.replace(' ', '-'))
+    local = ('---\nid: T-0001\ntitle: "Note me"\ntype: feature\nstatus: ready\nsize: L1\npriority: P2\ndepends: []\n'
+             'created: 2026-10-15\nsource_issues: [7]\n---\n\n## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n')
+    env, gdir = issue_env(t, 'Note me', local, 'one')
+
+    def plain(*labels):
+        (gdir / 'issues.json').write_text(json.dumps([
+            {'number': 7, 'title': 'Plain', 'body': '', 'state': 'open', 'state_reason': None, 'labels': [{'name': n} for n in labels]}]))
+
+    plain(*['status:claimed'] * by_hand)
+    (gdir / 'fail-labels').touch()
+    config = 'ticket_folders: numbered\nissue_labels: on\nticket_repo: o/r\nland_gate: true || vitest\n'
+    t.commit('track .sdlc', {
+        '.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n', '.sdlc/0001-one/handoff.md': local, 'x.txt': 'x\n',
+        '.sdlc/config': config + 'write_areas: on\n' * by_hand})
+    fails = []
+
+    def told(what, o, n, state, still):
+        want = [f'warning: source issue #7: gh: label refused second line (HTTP 403); status:claimed not {"set" if state == "claimed" else "removed"}; '
+                f'run later: tickets.py mark 7 {state}'] * n
+        got = [l for l in o.splitlines() if l.startswith('warning: ')]
+        if got != want or ('\nsource issues still open: #7\n' in o) != still or re.search('0001-one: |follow-up ticket: none|source issues marked', o):
+            fails.append(f'{label} {what}: want {want}, still open {still} and nothing else of tickets.py, got: {o}')
+
+    opening = ('open', 'one', '--ticket', 'T-0001', '--kind', 'solo', '--claim', '--by', 'tester')
+    if by_hand:  # an open that fails after its claim releases the ticket again
+        hook = t.top / '.git' / 'hooks' / 'post-checkout'
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text('#!/bin/sh\nexit 1\n')
+        hook.chmod(0o755)
+        o = t.lanes(*opening, env=env)[1]
+        hook.unlink()
+        before, mark, after = o.partition('claim: T-0001 released')
+        told('claim undone', before, 0, 'claimed', False)
+        told('release', mark + after, 1, 'free', False)
+        t.commit('no write areas', {'.sdlc/config': config})
+    rc, o = t.lanes(*opening, env=env)
+    m = re.search(r'opened (\S+) at (.+?) \(branch (\S+),', o)
+    if rc or not m:
+        return fails + [f'{label}: open --claim wants exit 0, got {rc}: {o}']
+    told('claim', o, 1 - by_hand, 'claimed', False)
+    plain('status:claimed')
+    leaf, tree, b = m.group(1), Path(m.group(2)), m.group(3)
+    t.ok('worktree', 'unlock', str(tree))
+    t.work(tree, {'fin.txt': 'work\n'})
+    if by_hand:
+        t.merge(b)
+    rd = order.records_dir(tree / '.sdlc' / '0001-one', create=True)
+    (rd / 'verifier-L1.md').write_text(FIN_VERDICT.format('pass'))
+    rc, o = t.lanes('finish', leaf, env=env)
+    if rc or f'finish: {leaf} done' not in o or ('close: T-0001 done' in o) != by_hand:
+        return fails + [f'{label}: finish wants exit 0 and the ticket closed, got {rc}: {o}']
+    told('close', o, 1, 'free', True)
+    return fails
+
+
 def case_finish_replaced(script, base):
     """T-1305: the lane replaces every script in the main checkout finish runs from by one that stops when it is loaded: finish loads none and ends with the
     version it started with. With ticket_store: github, since the close step then loads the most."""
@@ -1999,6 +2061,21 @@ LATE_MUTANTS = (  # T-1305
      'without the early load of ticket_issues.py the close step of finish takes it from the version it just landed'),
 )
 
+NOTES_MUTANTS = (  # T-1330
+    ('NOTES-CLAIM', "lines += [f'claim: {t} claimed', *ticket_notes(r)]" + '  # NOTES-CLAIM', "lines += [f'claim: {t} claimed']  # NOTES-CLAIM", case_ticket_notes, 'notes claim',
+     'without it open drops the warning of a claim'),
+    ('NOTES-RELEASE', 'lines += [] if r.returncode else ticket_notes(r)' + '  # NOTES-RELEASE', 'pass  # NOTES-RELEASE', lambda s, b: case_ticket_notes(s, b, True),
+     'notes by hand release', 'without it an undone open drops the warning of the release'),
+    ('NOTES-LAND', 'for line in ticket_notes(r, land=True):' + '  # NOTES-LAND', 'for line in ():  # NOTES-LAND', case_ticket_notes, 'notes close',
+     'without it finish drops what the close of the land said'),
+    ('NOTES-CLOSE', 'for line in ticket_notes(r):' + '  # NOTES-CLOSE', 'for line in ():  # NOTES-CLOSE', lambda s, b: case_ticket_notes(s, b, True), 'notes by hand close',
+     'without it finish drops what its own close said'),
+    ('NOTES-OPEN-ISSUE', '(?:warning: |source issues ' + 'still open: ).*', '(?:warning: ).*', case_ticket_notes, 'notes close', 'without it nobody sees that a source issue is still open'),
+    ('NOTES-WARNING', '(?:warning: |source issues ' + 'still open: ).*', '(?:source issues still open: ).*', case_ticket_notes, 'notes claim', 'without it no warning is shown'),
+    ('NOTES-OTHER', "TICKET_NOTE = r'(?:warning: |source issues " + "still open: ).*'", "TICKET_NOTE = r'.*'", case_ticket_notes, 'notes claim', 'without it the whole output is shown'),
+    ('NOTES-EVENT', " if land else ''\n", " if False else ''\n", case_ticket_notes, 'notes close', 'without it finish shows the warnings of the land itself, not those of the close'),
+)
+
 REWRITTEN_MUTANTS = (  # T-1314
     ('REPORT-CHANGED', "if dispatch.report_changed(read_json(Path(p).with_suffix('.attempt.json')) or {}, Path(p))]" + '  # REPORT-CHANGED',
      'if False]  # REPORT-CHANGED', case_finish_rewritten, 'finish rewritten: want exit 1', 'without the check finish lands a report nobody recorded (T-1314)'),
@@ -2085,6 +2162,12 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('issue store', case_issue_store_claim_finish(script, base),
              'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
              'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
+
+    @cases(184)
+    def ticket_notes():
+        need('ticket notes', case_ticket_notes(script, base) + case_ticket_notes(script, base, True),
+             'open and finish print each warning of the tickets.py call they ran and the source issue still open, and nothing else of it (T-1330)')
+        each_mutant(NOTES_MUTANTS)
 
     @cases(40)
     def replaced():

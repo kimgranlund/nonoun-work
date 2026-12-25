@@ -637,7 +637,7 @@ CASES = ('new', 'list', 'push', 'push-guard', 'claim', 'claim-stale-mirror', 'cl
          'check-stale-block', 'migrate-dry', 'migrate-apply', 'migrate-rerun', 'unnumbered', 'hand-closed', 'cloud-refuse',
          'close-remote-plan', 'close-plan-conflict', 'close-local-edit', 'close-reservation-edit',
          'close-peer-reacquire', 'close-release-fail', 'close-remote-release', 'close-lost-post', 'release-claim-ref',
-         'close-claim-ref', 'claim-post', 'source-check', 'source-claim', 'source-files', 'source-warn', 'label-look',
+         'close-claim-ref', 'claim-post', 'source-check', 'source-claim', 'source-files', 'source-warn', 'source-shared', 'label-look',
          'mark', 'issues-claimed')
 
 # T-1322: one row per rule of the label status:claimed on plain issues. Its cases have their own fake remotes, so a copy
@@ -706,6 +706,42 @@ LABEL_MUTANTS = [
     ('source-warn', 'tickets.py',
      '{" ".join(str(e).split())}; {ti.',
      '{e}; {ti.'),
+    ('source-shared', 'tickets.py',  # T-1330, to the row of cee's claim
+     '            if held:\n',
+     '            if False:\n'),
+    ('source-shared', 'tickets.py',
+     "others.get(n, ()))",
+     "sorted({x for v in others.values() for x in v}))"),
+    ('source-shared', 'tickets.py',
+     "for _, x in ticket_set(root, layout_paths(root).tickets):\n        tid, state",
+     "for _, x in load(layout_paths(root).tickets):\n        tid, state"),
+    ('source-shared', 'tickets.py',
+     "        if tid == m.get('id'):  # GitHub's",
+     "        if False:  # GitHub's"),
+    ('source-shared', 'tickets.py',
+     "if state == 'claimed' and x.get('claimed_by') or git",
+     "if True or git"),
+    ('source-shared', 'tickets.py',
+     "if state == 'claimed' and x.get('claimed_by') or git",
+     "if state == 'claimed' or git"),
+    ('source-shared', 'tickets.py',
+     "if state == 'claimed' and x.get('claimed_by') or git",
+     "if x.get('claimed_by') or git"),
+    ('source-shared', 'tickets.py',
+     " or git and ref_read(git, CLAIM_REFS + tid)[0]:\n            for",
+     ":\n            for"),
+    ('source-shared', 'tickets.py',
+     "git = None if config_ticket_store(root) == 'github' else ref_git(root)\n    named",
+     "git = ref_git(root)\n    named"),
+    ('source-shared', 'tickets.py',
+     "f'stays for {held}' if held else ",
+     "'' if False else "),
+    ('source-shared', 'tickets.py',
+     '            if not on:\n                others',
+     '            if True:\n                others'),
+    ('source-shared', 'tickets.py',
+     '    if kept:\n',
+     '    if False:\n'),
     ('source-warn', 'tickets.py',
      'for x in v if ISSUE_NO_RE.fullmatch(x)]',
      'for x in v]'),
@@ -2022,6 +2058,66 @@ def run_cases(here, emit, only=None):
                 ok(run(R, 'close', '0001-one', '--reason', 'selftest work finished here'))
                 need(marked(rows) == left, (name, rows()))
         case('source-warn', c_source_warn)
+
+        def c_source_shared():  # T-1330: two tickets name one issue
+            keeps = 'source issues that keep status:claimed for another claimed ticket: '
+            work = 'selftest work finished here'
+            (R, Q), run, _, rows, ddir = side('ta', numbered=True)
+            for i, (name, src) in enumerate((('one', '[13, 14, 15]'), ('two', '[13]'), ('three', '[13, 15]'), ('four', '[14]'), ('five', '[15]')), 1):
+                ok(run(R, 'new', 'feature', name, name.title() + ' ticket'))
+                ready(R, f'000{i}-{name}')
+                sources(handoff(R, f'000{i}-{name}'), src)
+                ok(run(R, 'push', f'T-000{i}'))
+            plain(ddir, *((n, f'Plain {n}', [], {}) for n in (13, 14, 15)))
+            h = handoff(R, '0003-three')  # an old claimed_by line on a ready ticket is no claim
+            h.write_text(add_after(h.read_text(), 'created', 'claimed_by: old 2026-12-01'))
+            ok(run(R, 'push', 'T-0003'))
+
+            def four(old, new):  # by hand on GitHub: the label on a ticket nobody claimed
+                now = rows()
+                now[3]['labels'] = [{'name': new if x['name'] == old else x['name']} for x in now[3]['labels']]
+                (ddir / 'issues.json').write_text(json.dumps(now))
+            four('status:ready', 'status:claimed')
+            out = ok(run(R, 'claim', 'T-0001', '--by', 'bee'), 'marked status:claimed: #13, #14, #15')
+            ok(run(R, 'claim', 'T-0005', '--by', 'bee'))
+            ok(run(Q, 'release', 'T-0005'))  # in a second clone: the local claim ref of the first stays
+            took = ok(run(Q, 'claim', 'T-0002', '--by', 'cee'), 'marked status:claimed: #13')  # ready in the files of the first
+            code = ('import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import tickets; '
+                    "print(dict(tickets.claimed_sources(Path(sys.argv[2]), {'id': 'T-0001'})))")
+            p = subprocess.run([sys.executable, '-c', code, str(here), str(R)], cwd=str(R.parent),
+                               env=dict(env, FAKE_GH_DIR=str(ddir)), capture_output=True, text=True)
+            need(p.stdout.strip() == "{13: ['T-0002']}", (p.stdout, p.stderr))  # not itself, though it is claimed
+            need(keeps not in out + took and 'status: ready' in handoff(R, '0002-two').read_text(), out)
+            out = ok(run(R, 'release', 'T-0001'), 'freed of status:claimed: #14, #15\n', keeps + '#13 (T-0002)')
+            need([n for n in marked(rows) if n > 5] == [13] and 'warning: source' not in out, (marked(rows), out))
+            four('status:claimed', 'status:ready')
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            out = ok(run(Q, 'close', '0002-two', '--reason', work), keeps + '#13 (T-0001)', 'source issues still open: #13')
+            need([n for n in marked(rows) if n > 5] == [13, 14, 15] and 'freed' not in out, (marked(rows), out))
+            out = ok(run(R, 'close', '0001-one', '--reason', work), 'freed of status:claimed: #13, #14, #15')  # the last
+            need([n for n in marked(rows) if n > 5] == [] and keeps not in out, (marked(rows), out))
+            # the file store, with a claim made in another worktree: only its shared ref shows it here
+            R, run, rows, ddir, h = file_side('tb', 'issue_labels: on')
+            ok(run(R, 'new', 'feature', 'two', 'Two ticket'))
+            ready(R, '0002-two')
+            plain(ddir, (3, 'Plain three', [], {}))
+            for x in (h, handoff(R, '0002-two')):
+                sources(x, '[3]')
+            for a in (('add', '-A'), ('commit', '-qm', 'tickets'), ('worktree', 'add', '-q', '--detach', str(tmp / 'tb-wt'))):
+                subprocess.run(['git', '-C', str(R.parent), '-c', 'user.name=x', '-c', 'user.email=x@x', *a], check=True, env=env)
+            W = tmp / 'tb-wt' / R.name
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            ok(run(W, 'claim', 'T-0002', '--by', 'cee'))
+            (ddir / 'fail').touch()  # GitHub is down: never the advice to free it
+            out = ok(run(R, 'release', 'T-0001'), 'warning: source issue #3: ', 'status:claimed stays for T-0002')
+            need('run later' not in out, out)
+            (ddir / 'fail').unlink()
+            ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
+            ok(run(R, 'close', '0001-one', '--reason', work), keeps + '#3 (T-0002)')
+            need(marked(rows) == [3], rows())
+            ok(run(W, 'release', 'T-0002'), 'freed of status:claimed: #3')
+            need(marked(rows) == [], rows())
+        case('source-shared', c_source_shared)
 
         def c_label_look():
             look = {'name': 'status:claimed', 'color': 'fbca04', 'description': 'Being worked on now'}

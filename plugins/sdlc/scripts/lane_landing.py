@@ -10,7 +10,7 @@ import gate_receipt  # same scripts/ dir: a green run that covers the merged tre
 import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
 from lane_shared import (
     claim_path, commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
-    script_why, snapshot, under, worktrees)
+    script_why, snapshot, ticket_notes, under, worktrees)
 from lane_claims import claim_holds, claim_lines, unclaimed
 from lane_ready import moved_since
 from lane_closing import archive_entries, carry_records, close_lane, identity_block, owner_root, tree_block
@@ -96,7 +96,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               tree, the generated files resolved as a land does (fanout.merge_generated), and commits (T-0595).
   6. close    when the ticket in main is not done or dropped (a merge made by hand, a land stopped after its merge):
               carry the lane's records into main (carry_records), tickets.py close <slug> --rewrite-refs (the verdict
-              gate), and commit what it changed as `close <id>`.
+              gate), and commit what it changed as `close <id>`. Here and at land each warning of the close is printed, and the
+              source issues still open (T-1330).
   7. lane     close_lane (landed by ancestry), then commit what that close wrote in main as `<id>: lane <lane> closed`,
               a tracked path in an ignored directory included; a failed commit stops (T-0595).
   8. backup   only with --backup REMOTE/REF: git push REMOTE refs/heads/<into>:REF (refs/heads/ added to a bare REF)
@@ -209,12 +210,6 @@ def regenerated(ctx, wt, path):
     """T-1311: True for the roadmap, which each land writes again, and for a lane_generated: file."""
     roadmap = tickets.layout_paths(Path(wt) / '.sdlc').roadmap.relative_to(wt).as_posix()
     return path == roadmap or any(claim_holds(g, path) for g in map(claim_path, ctx.cfg['lane_generated']) if g)  # HAND-GENERATED
-
-
-def claim_ref_left(r):
-    """T-1230: the `warning:` lines of a tickets.py close (or a fanout.py land that ran one) that succeeded with the
-    remote claim ref left behind: the caller prints them, since they hold the recovery command."""
-    return re.findall(r'(?m)warning: .*refs/sdlc/claims/.*$', r.stdout or '')
 
 
 HOST_ROOT = re.compile(r'(\.mcp\.json|AGENTS\.md|CLAUDE\.md|\.(claude|agents|codex)/.+)')  # T-0938: host-loaded at the root
@@ -662,7 +657,7 @@ def rule_land(run):
     if r.returncode:
         return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # LAND-RED
     say(f'land: merged {b} into {integ}' + (f' (gate: {gate})' if gate else ' (no land_gate)'))
-    for line in claim_ref_left(r):  # the land closed the ticket
+    for line in ticket_notes(r, land=True):  # NOTES-LAND: the land closed the ticket
         say(line)
 
 
@@ -812,7 +807,7 @@ def rule_close(run):
     if sha is None:
         return stop('close', f'{tid} closed but the close commit failed: commit it as `close {tid}`')
     say(f'close: {tid} done' + (f' ({sha} close {tid})' if sha else ''))
-    for line in claim_ref_left(r):
+    for line in ticket_notes(r):  # NOTES-CLOSE
         say(line)
 
 
