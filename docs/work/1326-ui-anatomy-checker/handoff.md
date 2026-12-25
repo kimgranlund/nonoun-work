@@ -3,11 +3,12 @@ id: T-1326
 issue: 699
 title: "design: ui-anatomy checks the structure of a rendered page without any setup"
 type: feature        # feature | bug | chore | spike | idea
-status: ready
+status: claimed
 size: L2
 priority: P2
 depends: [T-1325]
 created: 2026-12-24
+claimed_by: nonoun-author 2026-12-24
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
