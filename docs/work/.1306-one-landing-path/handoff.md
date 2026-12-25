@@ -3,7 +3,7 @@ id: T-1306
 issue: 679
 title: "sdlc: finish with and without a ticket is one landing path"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1305]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,20 @@ Since T-1305 both functions live in `plugins/sdlc/scripts/lane_landing.py`, with
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-24 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 08f3506ac507
+- Changed: see commits
+- Commits: 5b8f156 T-1306: finish with and without a ticket walks one list of rules; 2741d07 T-1306: record lane T-1306-t1306
+- Check: 1 Table of every rule of both base paths, with which path has it and whether the lack is on purpose...: pass
+- Check: 2 Both forms run through one ordered list, and a one-form rule says so with the reason: pass
+- Check: 3 No rule is lost, existing cases pass unchanged, no planted fault is dropped: pass
+- Check: 4 Printed lines and exit codes stay as they are: pass
+- Check: 5 A case adds a made-up rule and sees it stop both forms: pass
+- Check: 6 An interrupted landing can be started again in both forms: pass
+- Check: 7 `fanout.py` commands and flags do not change and its full selftest passes: pass
+- Follow-up: decide: docs/references/sdlc-internals.md:189 the table records six rules... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lane_landing.py:301 run.merged is not set in... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lane_landing.py:298 the limit of --allow-root... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1306-one-landing-path/1306-solo-L3.md the... -> notes.md

@@ -2166,3 +2166,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: docs/work/1305-lanes-code-by-area/handoff.md:30 the lane's copy at the Review sha still has the older 8 criteria; I judged the 9 in the main checkout's handoff, as the brief names it.
 - decide: plugins/sdlc/scripts/check_select.py:168 a change to `lanes.py` or a `lane_*.py` file does not select the `migrate-worktrees` job under `--changed` (`select` on `lanes.py` lists it on neither base nor Review sha); the fast tier runs it.
 - note: plugins/sdlc/scripts/lane_shared.py:530 `who` sits in the shared module although its test is in `lanes_tests/view.py`; the report gives the reason.
+
+## T-1306: sdlc: finish with and without a ticket is one landing path (2026-12-24)
+
+- decide: docs/references/sdlc-internals.md:189 the table records six rules that one form lacks by accident (verdict tied to a commit, `merge_union:`, gate with no tests, slot wait told from red, red-gate log, `--backup` on a finished lane). None is added here, as criterion 3 requires.
+- note: plugins/sdlc/scripts/lane_landing.py:301 `run.merged` is not set in `Landing.__init__`, so a new `merging=True` rule placed above `rule_landed` would raise `AttributeError`.
+- note: plugins/sdlc/scripts/lane_landing.py:298 the limit of `--allow-root` to the no-ticket form sits in `finish_steps`, not on the `rule_scope` line of `RULES`.
+- note: .sdlc/runtime/tasks/1306-one-landing-path/1306-solo-L3.md the builder reports that a mistyped command of theirs emptied `/tmp/x`, a file that was not theirs.
