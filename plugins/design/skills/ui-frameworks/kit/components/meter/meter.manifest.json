@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "meter",
   "kind": "component",
   "family": "meter",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/meter/",
   "summary": "A value within a known range, such as disk use, shown as a filled track.",
-  "role": "meter",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "meter.parts.json",
   "attributes": {
     "value": {
       "type": "number",
@@ -28,10 +25,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -40,8 +36,6 @@
       "note": "The track."
     },
     "fill": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",

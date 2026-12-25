@@ -1,0 +1,33 @@
+{
+  "focus": "input",
+  "label": "input",
+  "form": "input",
+  "tabStops": "0..1",
+  "states": {
+    "invalid": {
+      "part": "root",
+      "source": "[invalid]"
+    },
+    "disabled": {
+      "part": "input",
+      "source": ":disabled"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-file-field",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "input": {
+      "element": "input",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "none",
+      "in": "root"
+    }
+  }
+}

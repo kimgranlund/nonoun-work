@@ -1,0 +1,43 @@
+{
+  "focus": "root",
+  "label": null,
+  "form": null,
+  "tabStops": "0..1",
+  "states": {
+    "checked": {
+      "part": "root",
+      "source": "[aria-checked=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-radio",
+      "owner": "page",
+      "role": "radio",
+      "name": "any",
+      "content": "static"
+    },
+    "well": {
+      "element": "::before",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root",
+      "count": "0..1"
+    },
+    "bead": {
+      "element": "::after",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root",
+      "count": "0..1"
+    }
+  }
+}

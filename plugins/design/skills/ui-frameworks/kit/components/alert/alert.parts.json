@@ -1,0 +1,24 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-alert",
+      "owner": "page",
+      "role": "alert",
+      "name": "none",
+      "content": "any"
+    },
+    "icon": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "root",
+      "at": "start",
+      "count": "0..1"
+    }
+  }
+}

@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "calendar",
   "kind": "component",
   "family": "calendar",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/",
   "summary": "One month of days in a grid, for choosing a date.",
-  "role": "group",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": true,
+  "record": "calendar.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -46,74 +43,38 @@
   "resets": [
     "value"
   ],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "selected",
-    "current",
-    "required",
-    "invalid",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A block as wide as seven day cells, from its tag alone, with the group role so that the author's name is announced. It creates everything inside itself and takes no focus."
     },
     "header": {
-      "kind": "element",
-      "tag": "div",
-      "at": "start",
       "material": null,
       "note": "A row of a control's height: the previous button, the title and the next button, which the calendar creates inside it."
     },
     "previous": {
-      "kind": "element",
-      "tag": "button",
-      "at": "start",
-      "lazy": true,
-      "attrs": {
-        "type": "button"
-      },
       "material": null,
       "note": "A native button the calendar creates first inside the header, named \"Previous month\". It shows the month before without moving focus or changing the value. At January 0001 it carries aria-disabled=\"true\"; while the calendar is disabled it is disabled. Never created at the root: it is lazy, and the calendar places it in the header."
     },
     "title": {
-      "kind": "element",
-      "tag": "span",
-      "at": "start",
-      "lazy": true,
       "material": null,
       "note": "The month and year shown, in the language of the page, between the two buttons. A polite live region, and the name of the grid."
     },
     "next": {
-      "kind": "element",
-      "tag": "button",
-      "at": "start",
-      "lazy": true,
-      "attrs": {
-        "type": "button"
-      },
       "material": null,
       "note": "A native button the calendar creates last inside the header, named \"Next month\". At December 9999 it carries aria-disabled=\"true\"."
     },
     "grid": {
-      "kind": "element",
-      "tag": "table",
-      "at": "end",
       "material": null,
+      "roleBy": "class",
       "note": "A table with the grid role, named by the title: a head row of weekday names, short with the long name as abbr, from the first day of the language's week, then the weeks of the month shown. It carries aria-required and aria-disabled for the calendar."
     },
     "day": {
-      "kind": "element",
-      "tag": "td",
-      "at": "end",
-      "lazy": true,
-      "attrs": {
-        "role": "gridcell"
-      },
       "material": null,
       "note": "One cell per day in the grid's body rows, holding the day number in the language's digits and named by the full date. A day of the month shown takes focus; the chosen day carries aria-selected=\"true\", today aria-current=\"date\", and a day outside min and max, or past 0001 to 9999, aria-disabled=\"true\". The days of the neighbouring months carry data-outside and take no focus."
     }

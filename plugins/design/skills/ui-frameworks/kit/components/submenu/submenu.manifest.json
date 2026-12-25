@@ -1,22 +1,18 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "submenu",
   "kind": "component",
   "family": "menu-button",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A menu item that opens another menu beside it.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "submenu.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A box around the item; it is the anchor its menu is placed against."
     }

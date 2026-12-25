@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "button",
   "kind": "component",
   "family": "button",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
   "summary": "Runs one action when activated, or submits or resets the form it belongs to.",
-  "role": "button",
-  "focus": "own",
-  "tabindex": 0,
-  "formAssociated": true,
+  "record": "button.parts.json",
   "attributes": {
     "variant": {
       "type": "enum",
@@ -48,15 +45,13 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "raised",
@@ -65,16 +60,6 @@
       "note": "primary: face solid; ghost: no part, the host is its shape (hosted control)"
     },
     "submit": {
-      "kind": "element",
-      "tag": "button",
-      "at": "end",
-      "lazy": true,
-      "attrs": {
-        "type": "submit",
-        "hidden": "",
-        "tabindex": "-1"
-      },
-      "when": "type is submit",
       "material": null,
       "note": "A hidden native submit button (D19). It makes this button the form's default button and its submitter."
     }

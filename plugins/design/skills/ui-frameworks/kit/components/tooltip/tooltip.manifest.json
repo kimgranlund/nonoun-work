@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tooltip",
   "kind": "component",
   "family": "tooltip",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
   "summary": "A short description that appears beside an element while the pointer rests on it or it has focus.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "tooltip.parts.json",
   "attributes": {
     "open": {
       "type": "boolean",
@@ -19,17 +16,13 @@
     }
   },
   "resets": [],
-  "states": [
-    "open"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "An inline box around the element it describes; it is the anchor the content is placed against."
     },
     "content": {
-      "kind": "author",
       "material": {
         "layer": "overlay",
         "relief": "ground",

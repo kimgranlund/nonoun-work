@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "menu",
   "kind": "component",
   "family": "menu-button",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A list of actions that opens over the page. It shows in the top layer while it has the open attribute.",
-  "role": "menu",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "menu.parts.json",
   "attributes": {
     "open": {
       "type": "boolean",
@@ -19,12 +16,9 @@
     }
   },
   "resets": [],
-  "states": [
-    "open"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "overlay",
         "relief": "ground",

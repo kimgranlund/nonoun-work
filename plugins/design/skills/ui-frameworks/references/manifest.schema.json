@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "manifest.schema.json",
-  "title": "Component manifest, schema 1",
-  "description": "One file per component, kit/components/<id>/<id>.manifest.json. It is the source of the component's contract (D13): the prop schema, the registry and the checks are generated from it or held against it. Rules: docs/specs/manifest.md. Checked by scripts/manifests.mjs, which reads this subset of JSON Schema: type, enum, const, required, properties, additionalProperties, propertyNames, items, pattern, minLength, minItems, uniqueItems and $ref.",
+  "title": "Component manifest, schema 2",
+  "description": "One file per component, kit/components/<id>/<id>.manifest.json. With the parts record it names it is the source of the component's contract (D13): the prop schema, the registry and the checks are generated from the two or held against them. The structure (role, focus, tabindex, form association, the states the markup shows, and each part's element, owner and place) is in the record only. Rules: docs/specs/manifest.md. Checked by scripts/manifests.mjs, which reads this subset of JSON Schema: type, enum, const, required, properties, additionalProperties, propertyNames, items, pattern, minLength, minItems, uniqueItems and $ref.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,13 +13,10 @@
     "stratum",
     "pattern",
     "summary",
-    "role",
-    "focus",
-    "tabindex",
-    "formAssociated",
+    "record",
     "attributes",
     "resets",
-    "states",
+    "interaction",
     "parts",
     "tokens",
     "behaviours",
@@ -33,7 +30,7 @@
       "type": "string"
     },
     "schema": {
-      "const": 1,
+      "const": 2,
       "description": "The version of this schema the manifest is written to."
     },
     "id": {
@@ -70,31 +67,10 @@
       "minLength": 20,
       "description": "Intent. What it is and what it is for."
     },
-    "role": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "Contract. The ARIA role the root gets when the author wrote none, or null."
-    },
-    "focus": {
-      "enum": [
-        "own",
-        "roving",
-        "none"
-      ],
-      "description": "Contract. own: the root is a Tab stop of its own. roving: a list gives it its tabindex. none: it never takes focus."
-    },
-    "tabindex": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "description": "Contract. The tabindex the root gets when focus is own; null otherwise."
-    },
-    "formAssociated": {
-      "type": "boolean",
-      "description": "Contract. The class extends UIFormElement."
+    "record": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*\\.parts\\.json$",
+      "description": "Contract. The parts record of the component, beside the manifest: its structure, in the format of scripts/peers/ui-anatomy/references/parts-record.schema.json."
     },
     "attributes": {
       "type": "object",
@@ -114,13 +90,13 @@
       "uniqueItems": true,
       "description": "Contract. The attributes a form reset restores."
     },
-    "states": {
+    "interaction": {
       "type": "array",
       "items": {
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Contract. Ids of the state matrix the recipe paints."
+      "description": "Paint. The states of the group interaction in the state matrix that the recipe paints. They say where the pointer, a key or the focus is, and no author sets them, so the parts record leaves them out. The other states are in the record."
     },
     "parts": {
       "type": "object",
@@ -133,7 +109,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/part"
       },
-      "description": "Contract. The root and the other parts. kind element: the component creates it. kind pseudo: the recipe draws it. kind author: the author writes it and marks it with data-part."
+      "description": "Paint. What the recipe paints of each part of the record, by the same names, and a note about it."
     },
     "tokens": {
       "type": "array",
@@ -241,11 +217,6 @@
         }
       },
       "description": "Provenance. Per target: planned, or built. built means the target's files exist and its tests pass."
-    },
-    "element": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Contract, for kind recipe: the native element the recipe is written for, such as a or table."
     }
   },
   "$defs": {
@@ -307,19 +278,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "kind",
         "material",
         "note"
       ],
       "properties": {
-        "kind": {
-          "enum": [
-            "root",
-            "element",
-            "pseudo",
-            "author"
-          ]
-        },
         "material": {
           "type": [
             "object",
@@ -352,33 +314,12 @@
           "type": "string",
           "minLength": 1
         },
-        "tag": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9]*$"
-        },
-        "at": {
+        "roleBy": {
           "enum": [
-            "start",
-            "end"
-          ]
-        },
-        "lazy": {
-          "type": "boolean"
-        },
-        "attrs": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "when": {
-          "type": "string"
-        },
-        "pseudo": {
-          "enum": [
-            "::before",
-            "::after"
-          ]
+            "class",
+            "author"
+          ],
+          "description": "Who gives the root, or a part the component creates, the role in the record when it does not come with the element: the class, later, or the author. <id>.props.js and the registry leave that role out."
         }
       }
     },

@@ -1,22 +1,18 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "menu-button",
   "kind": "component",
   "family": "menu-button",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/",
   "summary": "A button that opens a menu. It holds the button and the menu, and keeps them in step.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "menu-button.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "An inline box around the trigger. It is the anchor the menu is placed against, and paints nothing."
     }

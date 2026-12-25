@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "div",
+      "owner": "page",
+      "role": "group",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

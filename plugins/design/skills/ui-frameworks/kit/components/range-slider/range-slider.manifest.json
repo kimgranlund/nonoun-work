@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "range-slider",
   "kind": "component",
   "family": "range-slider",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/",
   "summary": "A low and a high value in one range, each with its own thumb.",
-  "role": "group",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": true,
+  "record": "range-slider.parts.json",
   "attributes": {
     "low": {
       "type": "number",
@@ -49,23 +46,13 @@
     "low",
     "high"
   ],
-  "states": [
-    "disabled"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "The hit area, with the track centred in it."
     },
     "low": {
-      "kind": "element",
-      "tag": "span",
-      "at": "end",
-      "attrs": {
-        "role": "slider",
-        "tabindex": "0"
-      },
       "material": {
         "layer": "base",
         "relief": "raised",
@@ -74,13 +61,6 @@
       "note": "The thumb of the low value: a slider that cannot pass the high one."
     },
     "high": {
-      "kind": "element",
-      "tag": "span",
-      "at": "end",
-      "attrs": {
-        "role": "slider",
-        "tabindex": "0"
-      },
       "material": {
         "layer": "base",
         "relief": "raised",
@@ -89,8 +69,6 @@
       "note": "The thumb of the high value: a slider that cannot pass the low one."
     },
     "track": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -99,8 +77,6 @@
       "note": "A recessed tray as tall as a thumb and fully rounded. The share between the two thumbs is solid."
     },
     "fill": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",

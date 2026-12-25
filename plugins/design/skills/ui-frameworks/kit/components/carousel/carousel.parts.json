@@ -1,0 +1,48 @@
+{
+  "focus": "previous next",
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-carousel",
+      "owner": "page",
+      "role": "region",
+      "name": "any",
+      "content": "any"
+    },
+    "slides": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root"
+    },
+    "previous": {
+      "element": "ui-button",
+      "owner": "page",
+      "role": "button",
+      "name": "any",
+      "content": "static",
+      "in": "root",
+      "relations": {
+        "aria-controls": {
+          "to": "slides"
+        }
+      }
+    },
+    "next": {
+      "element": "ui-button",
+      "owner": "page",
+      "role": "button",
+      "name": "any",
+      "content": "static",
+      "in": "root",
+      "relations": {
+        "aria-controls": {
+          "to": "slides"
+        }
+      }
+    }
+  }
+}

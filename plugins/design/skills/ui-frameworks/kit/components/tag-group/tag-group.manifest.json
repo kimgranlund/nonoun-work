@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tag-group",
   "kind": "component",
   "family": "tag-group",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
   "summary": "A set of tags the user can walk through and remove with the keyboard.",
-  "role": "group",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "tag-group.parts.json",
   "attributes": {
     "disabled": {
       "type": "boolean",
@@ -19,12 +16,9 @@
     }
   },
   "resets": [],
-  "states": [
-    "disabled"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A row of tags that wraps. One remove control at a time is its Tab stop."
     }

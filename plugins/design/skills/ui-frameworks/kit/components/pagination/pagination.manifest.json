@@ -1,34 +1,26 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "pagination",
   "kind": "recipe",
   "family": "pagination",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html",
   "summary": "Links to the pages of a long list: previous, next and page numbers.",
-  "element": "nav",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "pagination.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "current",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A nav with data-ui=\"pagination\" around a list of links, in a row."
     },
     "item": {
-      "kind": "author",
       "material": {
         "layer": "base",
         "relief": "ground",

@@ -1,0 +1,26 @@
+{
+  "focus": "root",
+  "label": null,
+  "form": null,
+  "states": {
+    "hidden": {
+      "part": "root",
+      "source": "[hidden]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-tab-panel",
+      "owner": "page",
+      "role": "tabpanel",
+      "name": "any",
+      "content": "any",
+      "attrs": {
+        "tabindex": {
+          "value": "0",
+          "owner": "component"
+        }
+      }
+    }
+  }
+}

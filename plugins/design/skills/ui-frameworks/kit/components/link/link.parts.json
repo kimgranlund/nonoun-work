@@ -1,0 +1,21 @@
+{
+  "focus": "root",
+  "label": null,
+  "form": null,
+  "tabStops": "1",
+  "states": {
+    "current": {
+      "part": "root",
+      "source": "[aria-current]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "a",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "static"
+    }
+  }
+}

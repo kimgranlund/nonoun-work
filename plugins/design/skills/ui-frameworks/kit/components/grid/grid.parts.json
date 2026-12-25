@@ -1,0 +1,32 @@
+{
+  "focus": "header",
+  "label": null,
+  "form": null,
+  "tabStops": "1",
+  "parts": {
+    "root": {
+      "element": "ui-grid",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "none"
+    },
+    "table": {
+      "element": "table",
+      "owner": "page",
+      "role": "grid",
+      "name": "any",
+      "content": "any",
+      "in": "root"
+    },
+    "header": {
+      "element": "th",
+      "owner": "page",
+      "role": null,
+      "name": "content",
+      "content": "any",
+      "in": "table",
+      "count": "0.."
+    }
+  }
+}

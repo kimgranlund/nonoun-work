@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "listbox",
   "kind": "component",
   "family": "listbox",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
   "summary": "A list from which one option, or several, can be chosen. It is a form control and one stop in the Tab order.",
-  "role": "listbox",
-  "focus": "own",
-  "tabindex": 0,
-  "formAssociated": true,
+  "record": "listbox.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -38,15 +35,11 @@
   "resets": [
     "value"
   ],
-  "states": [
-    "focus-visible",
-    "required",
-    "invalid",
-    "disabled"
+  "interaction": [
+    "focus-visible"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -55,8 +48,6 @@
       "note": "A frame padded like a menu, with its options stacked inside."
     },
     "thumb": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": null,
       "note": "The tint of the highlighted option, the row the keys point at, while the listbox has focus: the tint of a row under the pointer. It takes the box of the highlighted option, its anchor, and moves to the next one highlighted (C32); it scrolls with the options and is clipped to the frame. A selected option's own face covers it. Drawn as a pseudo-element, so it is in place before the elements are defined."
     }

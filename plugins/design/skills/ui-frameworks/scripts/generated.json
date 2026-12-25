@@ -18,6 +18,14 @@
     "scripts/peers/ui-colors/scripts/system/radix-colors.json": "plugins/design/skills/ui-colors/scripts/system/radix-colors.json",
     "scripts/peers/ui-geometry/scripts/derive.mjs": "plugins/design/skills/ui-geometry/scripts/derive.mjs",
     "scripts/peers/ui-geometry/references/archetypes.json": "plugins/design/skills/ui-geometry/references/archetypes.json",
-    "scripts/peers/ui-materials/references/fills.md": "plugins/design/skills/ui-materials/references/fills.md"
+    "scripts/peers/ui-materials/references/fills.md": "plugins/design/skills/ui-materials/references/fills.md",
+    "scripts/peers/ui-anatomy/references/parts-record.schema.json": "plugins/design/skills/ui-anatomy/references/parts-record.schema.json",
+    "scripts/peers/ui-anatomy/scripts/parts-record.mjs": "plugins/design/skills/ui-anatomy/scripts/parts-record.mjs",
+    "scripts/peers/ui-anatomy/scripts/parts-page.mjs": "plugins/design/skills/ui-anatomy/scripts/parts-page.mjs",
+    "scripts/peers/ui-anatomy/scripts/page-check.mjs": "plugins/design/skills/ui-anatomy/scripts/page-check.mjs",
+    "scripts/peers/ui-anatomy/scripts/page-rules.mjs": "plugins/design/skills/ui-anatomy/scripts/page-rules.mjs",
+    "scripts/peers/ui-anatomy/scripts/page-parts.mjs": "plugins/design/skills/ui-anatomy/scripts/page-parts.mjs",
+    "scripts/peers/ui-anatomy/scripts/compare-record.mjs": "plugins/design/skills/ui-anatomy/scripts/compare-record.mjs",
+    "scripts/peers/ui-anatomy/references/structure.md": "plugins/design/skills/ui-anatomy/SKILL.md and plugins/design/skills/ui-anatomy/references/parts-record.md"
   }
 }

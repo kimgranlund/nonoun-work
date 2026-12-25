@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "date-field",
   "kind": "component",
   "family": "date-field",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
   "summary": "A text field for a date the user can type, with a calendar to choose it from.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": true,
+  "record": "date-field.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -47,18 +44,12 @@
   "resets": [
     "value"
   ],
-  "states": [
+  "interaction": [
     "hover",
-    "focus-within",
-    "open",
-    "required",
-    "invalid",
-    "read-only",
-    "disabled"
+    "focus-within"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -67,23 +58,14 @@
       "note": "The field: a recessed box around the input and the control that opens the calendar. It is the anchor the popup is placed against."
     },
     "input": {
-      "kind": "author",
       "material": null,
       "note": "A native text input the author writes and marks with data-part=\"input\" (D14), with no name of its own. It shows the date in the page's language and takes what the user types. The field gives it the combobox role, aria-haspopup, aria-expanded, aria-controls, aria-required and aria-invalid, and disables it while the field is disabled."
     },
     "toggle": {
-      "kind": "element",
-      "tag": "span",
-      "at": "end",
-      "attrs": {
-        "role": "button",
-        "tabindex": "-1"
-      },
       "material": null,
       "note": "Opens and closes the calendar. Not a Tab stop: Alt+ArrowDown does the same. Named \"Choose a date\" unless the author names it; hidden while the input is read-only."
     },
     "popup": {
-      "kind": "author",
       "material": {
         "layer": "overlay",
         "relief": "raised",

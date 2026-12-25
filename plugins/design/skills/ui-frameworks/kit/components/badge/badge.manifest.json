@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "badge",
   "kind": "recipe",
   "family": "badge",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/informative/",
   "summary": "A short label or count beside something, such as New or 12.",
-  "element": "span",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "badge.parts.json",
   "attributes": {
     "variant": {
       "type": "enum",
@@ -28,10 +24,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "raised",

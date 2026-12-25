@@ -14,7 +14,7 @@ React was built first for the four families of the spike: button, checkbox, tabs
 |---|---|---|
 | button | `button` | `type` as the manifest's attribute; no hidden submit part, the native button submits |
 | checkbox | `label` | Holds a native `input type="checkbox"` marked `data-part="input"`, which takes focus and takes part in the form. The root mirrors its state. |
-| tabs, tab list, tab panel | `div` | With the role the manifest gives |
+| tabs, tab list, tab panel | `div` | With the role the parts record gives |
 | tab | `button` with `role="tab"` | |
 | menu button | `span` | |
 | menu | `div` with `role="menu"` and `popover` | |

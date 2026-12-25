@@ -1,0 +1,55 @@
+{
+  "focus": "bar",
+  "label": null,
+  "form": null,
+  "states": {
+    "vertical": {
+      "part": "root",
+      "source": "[orientation=vertical]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-splitter",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "none"
+    },
+    "start": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root"
+    },
+    "end": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root"
+    },
+    "bar": {
+      "element": "div",
+      "owner": "component",
+      "role": "separator",
+      "name": "any",
+      "content": "none",
+      "in": "root",
+      "at": "end",
+      "attrs": {
+        "tabindex": {
+          "value": "0"
+        }
+      },
+      "relations": {
+        "aria-controls": {
+          "to": "start"
+        }
+      }
+    }
+  }
+}

@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tab-list",
   "kind": "component",
   "family": "tabs",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
   "summary": "The row or column of tabs. It is one stop in the Tab order, and the arrow keys move among its tabs.",
-  "role": "tablist",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "tab-list.parts.json",
   "attributes": {
     "orientation": {
       "type": "enum",
@@ -24,12 +21,9 @@
     }
   },
   "resets": [],
-  "states": [
-    "vertical"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -38,8 +32,6 @@
       "note": "A tray: the same paint as a switch's off track."
     },
     "thumb": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "raised",

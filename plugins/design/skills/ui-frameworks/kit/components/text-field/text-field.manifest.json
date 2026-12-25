@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "text-field",
   "kind": "component",
   "family": "text-field",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/forms/",
   "summary": "One line of text entry: the kit's field around the browser's own input.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "text-field.parts.json",
   "attributes": {
     "disabled": {
       "type": "boolean",
@@ -19,16 +16,12 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
-    "focus-within",
-    "invalid",
-    "read-only",
-    "disabled"
+    "focus-within"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -37,7 +30,6 @@
       "note": "The field: a recessed box around the input, as tall as a control. A click on it focuses the input."
     },
     "input": {
-      "kind": "author",
       "material": null,
       "note": "A native input the author writes and marks with data-part=\"input\" (D14). It carries the name, the value, the type and every constraint, and takes part in the form by itself."
     }

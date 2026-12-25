@@ -1,0 +1,67 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    },
+    "described": {
+      "part": "panel",
+      "source": ":has([data-part=description])"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-dialog",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "none"
+    },
+    "panel": {
+      "element": "dialog",
+      "owner": "page",
+      "role": null,
+      "name": "aria-labelledby",
+      "content": "any",
+      "in": "root",
+      "relations": {
+        "aria-labelledby": {
+          "to": "title"
+        },
+        "aria-describedby": {
+          "to": "description",
+          "when": "described"
+        }
+      }
+    },
+    "title": {
+      "element": "h1 h2 h3 h4 h5 h6",
+      "owner": "page",
+      "role": null,
+      "name": "content",
+      "content": "static",
+      "in": "panel"
+    },
+    "description": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "panel",
+      "count": "0..1"
+    },
+    "actions": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "panel",
+      "count": "0..1"
+    }
+  }
+}

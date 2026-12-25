@@ -1,0 +1,20 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-tag-group",
+      "owner": "page",
+      "role": "group",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

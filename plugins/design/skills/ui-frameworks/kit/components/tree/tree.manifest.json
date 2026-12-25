@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tree",
   "kind": "component",
   "family": "tree",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/",
   "summary": "A list whose items can hold more items, which the user opens and closes. It is one stop in the Tab order.",
-  "role": "tree",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "tree.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -18,10 +15,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Stacks its items. It paints nothing."
     }

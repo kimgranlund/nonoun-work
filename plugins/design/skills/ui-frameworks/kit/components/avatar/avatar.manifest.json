@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "avatar",
   "kind": "recipe",
   "family": "avatar",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/",
   "summary": "A small picture or initials that stand for a person or a thing.",
-  "element": "span",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "avatar.parts.json",
   "attributes": {
     "size": {
       "type": "enum",
@@ -28,10 +24,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "raised",

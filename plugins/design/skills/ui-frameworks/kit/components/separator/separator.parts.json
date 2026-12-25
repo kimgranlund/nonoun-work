@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "hr",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "none"
+    }
+  }
+}

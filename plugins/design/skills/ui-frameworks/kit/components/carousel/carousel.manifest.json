@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "carousel",
   "kind": "component",
   "family": "carousel",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/",
   "summary": "A row of slides of which one shows at a time, with buttons to go to the next and the previous.",
-  "role": "region",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "carousel.parts.json",
   "attributes": {
     "value": {
       "type": "number",
@@ -19,25 +16,21 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Stacks the slides and the controls."
     },
     "slides": {
-      "kind": "author",
       "material": null,
       "note": "The element marked data-part=\"slides\" whose child elements are the slides. It scrolls sideways and snaps to a slide."
     },
     "previous": {
-      "kind": "author",
       "material": null,
       "note": "A button the author marks with data-part=\"previous\"."
     },
     "next": {
-      "kind": "author",
       "material": null,
       "note": "A button the author marks with data-part=\"next\"."
     }

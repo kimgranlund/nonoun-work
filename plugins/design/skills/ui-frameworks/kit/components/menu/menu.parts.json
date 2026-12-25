@@ -1,0 +1,20 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-menu",
+      "owner": "page",
+      "role": "menu",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

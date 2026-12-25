@@ -1,0 +1,39 @@
+{
+  "focus": "close",
+  "label": null,
+  "form": null,
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-toast",
+      "owner": "page",
+      "role": "status",
+      "name": "none",
+      "content": "any"
+    },
+    "icon": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "root",
+      "at": "start",
+      "count": "0..1"
+    },
+    "close": {
+      "element": "ui-button",
+      "owner": "page",
+      "role": "button",
+      "name": "any",
+      "content": "static",
+      "in": "root",
+      "count": "0..1"
+    }
+  }
+}

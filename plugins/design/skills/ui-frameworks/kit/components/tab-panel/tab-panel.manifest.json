@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tab-panel",
   "kind": "component",
   "family": "tabs",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
   "summary": "The content one tab shows.",
-  "role": "tabpanel",
-  "focus": "own",
-  "tabindex": 0,
-  "formAssociated": false,
+  "record": "tab-panel.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -18,13 +15,11 @@
     }
   },
   "resets": [],
-  "states": [
-    "focus-visible",
-    "hidden"
+  "interaction": [
+    "focus-visible"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Holds the author's content and paints nothing but its focus ring."
     }

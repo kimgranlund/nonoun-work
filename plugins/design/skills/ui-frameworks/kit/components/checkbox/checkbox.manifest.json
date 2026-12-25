@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "checkbox",
   "kind": "component",
   "family": "checkbox",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/",
   "summary": "A choice that is on, off, or partly on, and that a form submits when it is on.",
-  "role": "checkbox",
-  "focus": "own",
-  "tabindex": 0,
-  "formAssociated": true,
+  "record": "checkbox.parts.json",
   "attributes": {
     "checked": {
       "type": "boolean",
@@ -45,25 +42,17 @@
   "resets": [
     "checked"
   ],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "checked",
-    "indeterminate",
-    "required",
-    "invalid",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "The root holds the author's label text and draws no face and no focus ring of its own."
     },
     "mark": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",

@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-submenu",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    }
+  }
+}

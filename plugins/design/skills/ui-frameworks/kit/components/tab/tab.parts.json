@@ -1,0 +1,25 @@
+{
+  "focus": "root",
+  "label": null,
+  "form": null,
+  "tabStops": "0..1",
+  "states": {
+    "selected": {
+      "part": "root",
+      "source": "[aria-selected=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-tab",
+      "owner": "page",
+      "role": "tab",
+      "name": "any",
+      "content": "static"
+    }
+  }
+}

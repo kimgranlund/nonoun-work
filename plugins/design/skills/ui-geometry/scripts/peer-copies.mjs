@@ -74,6 +74,26 @@ function baseBlock() {
   return `<!-- ${mark(shown('design:ui-materials/references/fills.md')).slice(3, -1)} Only the CSS of its base block is here. -->\n\n## Base block\n\n${m[1]}`
 }
 
+const ANATOMY = 'design:ui-anatomy/SKILL.md', RECORD = 'design:ui-anatomy/references/parts-record.md'
+/**
+ * How ui-anatomy says the structure of a component: its four words for it, then what each field of a parts record means.
+ * Links into that skill become their text, because its other files are not here.
+ */
+function structureGuide() {
+  const words = ['Root', 'Part', 'Author attribute', 'Managed attribute'].map((word) => {
+    const row = read(ANATOMY).split('\n').find((line) => line.startsWith(`| ${word} |`))
+    if (!row) throw new Error(`${shown(ANATOMY)} no longer has the word ${word}`)
+    return row
+  })
+  const sections = ['Fields', 'Name and content'].map((title) => {
+    const m = new RegExp(`^## ${title}\\n[\\s\\S]*?(?=^## )`, 'm').exec(read(RECORD))
+    if (!m) throw new Error(`${shown(RECORD)} has no section ${title}`)
+    return m[0].trimEnd()
+  })
+  const text = `# Structure of a component\n\n## Words\n\n| Word | Meaning |\n|---|---|\n${words.join('\n')}\n\n${sections.join('\n\n')}\n`
+  return `<!-- ${mark(`the words in ${shown(ANATOMY)} and two sections of ${shown(RECORD)}`).slice(3, -1)} -->\n\n${text.replace(/\[([^\]]+)\]\((?!https:)[^)]+\)/g, '$1')}`
+}
+
 const chrome = () => mark('findChrome() in plugins/design/skills/ui-geometry/scripts/check-emit-browser.mjs and chromeFlags() in plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs') +
   "import { existsSync, readdirSync } from 'node:fs'\nimport { homedir } from 'node:os'\nimport { join } from 'node:path'\n\n" +
   exported('design:ui-geometry/scripts/check-emit-browser.mjs', 'findChrome') + '\n' + exported('design:ui-showcase-bento/scripts/check-fixtures.mjs', 'chromeFlags')
@@ -134,6 +154,10 @@ tree('design:ui-frameworks', 'scripts/peers/ui-colors/', 'design:ui-colors', ['s
   ...['LICENSE', 'package.json', 'alpha.js', 'anchors.js', 'config.js', 'contrast.js', 'correct.js', 'index.js', 'oklch.js', 'roles.js', 'showcase.js', 'runtime.json', 'radix-colors.json'].map((f) => `scripts/system/${f}`)])
 tree('design:ui-frameworks', 'scripts/peers/ui-geometry/', 'design:ui-geometry', ['scripts/derive.mjs', 'references/archetypes.json'])
 copy('design:ui-frameworks/scripts/peers/ui-materials/references/fills.md', 'design:ui-materials/references/fills.md', baseBlock)
+// The format of a parts record, its checker and the words for structure: their one home is ui-anatomy.
+tree('design:ui-frameworks', 'scripts/peers/ui-anatomy/', 'design:ui-anatomy', ['references/parts-record.schema.json',
+  ...['parts-record.mjs', 'parts-page.mjs', 'page-check.mjs', 'page-rules.mjs', 'page-parts.mjs', 'compare-record.mjs'].map((f) => `scripts/${f}`)])
+COPIES.push(['design:ui-frameworks/scripts/peers/ui-anatomy/references/structure.md', `${shown(ANATOMY)} and ${shown(RECORD)}`, structureGuide])
 tree('dev-tools:browser-extension-verify', '', 'dev-tools:chrome-extension', [
   ...['export-checks.mjs', 'export-checks.test.mjs', 'inspect-build.mjs', 'playwright-project.mjs', 'verify-frames.mjs', 'verify.mjs'].map((f) => `scripts/${f}`),
   ...['extension', 'frames'].flatMap((d) => readdirSync(at(`dev-tools:chrome-extension/examples/${d}`)).filter((f) => !f.startsWith('.')).sort().map((f) => `examples/${d}/${f}`))])

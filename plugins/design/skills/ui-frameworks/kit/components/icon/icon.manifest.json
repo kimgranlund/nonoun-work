@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "icon",
   "kind": "component",
   "family": "icon",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/decorative/",
   "summary": "One icon from the kit's set, drawn by CSS in the ink of whatever it sits in.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "icon.parts.json",
   "attributes": {
     "name": {
       "type": "string",
@@ -30,10 +27,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A mark: a square box painted in the ink through the icon as a mask."
     }

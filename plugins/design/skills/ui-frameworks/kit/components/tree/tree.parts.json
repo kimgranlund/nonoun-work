@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-tree",
+      "owner": "page",
+      "role": "tree",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

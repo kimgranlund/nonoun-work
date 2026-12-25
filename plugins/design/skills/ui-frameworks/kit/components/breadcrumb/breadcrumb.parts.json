@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-breadcrumb",
+      "owner": "page",
+      "role": "navigation",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

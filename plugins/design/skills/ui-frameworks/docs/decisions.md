@@ -991,3 +991,14 @@ Decided by the author on 2026-11-15 ("go"), after the explore page of the three 
 
 **The dialog reads the dialog depth (F-008).** The panel's padding is `--containers-frame-dialog-inset`, ui-geometry's dialog depth d_d = 1½ card depths (G-040), 18, 24 and 30px at compact, default and loose, in place of the page inset (16, 24, 32px), which F-004 had used because the depth was not a row. The body gap stays half the padding, which is no longer the panel inset row at compact and loose, so the rhythm test holds the padding to the depth and the gap to half of it.
 
+## D123 · The structure of a component is a parts record, in the format of ui-anatomy
+
+Built for ticket T-1328. `ui-anatomy` had a format for the structure of any component and the kit had its own fields for the same facts, so the two could disagree and only one could be compared with a page.
+
+Each component now has `<id>.parts.json`, a parts record, and its manifest names it under `record`. The manifest is at schema 2: `role`, `focus`, `tabindex`, `formAssociated`, `element` and the structural fields of `parts` are gone from it, and `states` is split. The states the markup shows are in the record; those of the group interaction stay in the manifest as `interaction`, because no attribute shows them. The words root, part, author attribute and managed attribute are defined by `ui-anatomy`.
+
+The format and its checker ship here as generated copies in `scripts/peers/ui-anatomy/`, so the kit works alone. The generators are unchanged: they read the manifest and the record joined, and the registry, the stylesheets, the props files and the React and Svelte targets came out the same.
+
+`node scripts/check-structure.mjs` holds the rules, and with a browser compares each component with its record. A record has one value per field, so a component whose root has another role in one variant is a listed finding there, not a second format.
+
+A kit made earlier is not changed by itself. The checks say in one message that `node scripts/move-structure.mjs --write` moves it.

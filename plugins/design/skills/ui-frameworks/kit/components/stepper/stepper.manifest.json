@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "stepper",
   "kind": "recipe",
   "family": "stepper",
   "stratum": "collections",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#aria-current",
   "summary": "The steps of a task in order, showing which are done and which one the user is on.",
-  "element": "ol",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "stepper.parts.json",
   "attributes": {
     "orientation": {
       "type": "enum",
@@ -35,18 +31,17 @@
     }
   },
   "resets": [],
-  "states": [
-    "current"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "An ol with data-ui=\"stepper\": its items in a row, each with a numbered mark, joined by a line."
     },
+    "item": {
+      "material": null,
+      "note": "Each step: a list item the author writes, with its marker and its label."
+    },
     "marker": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "raised",

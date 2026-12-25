@@ -22,7 +22,7 @@ A live row's `parts` are the manifest's parts that apply to the example. The but
 ## Anatomy and states
 
 - Measure each part on the live control at its own size, then enlarge a copy. A size read after the enlargement is the drawing's, not the control's.
-- Take the labels from the manifest: the parts by name, the tokens from its `tokens` list.
+- Take the labels from the kit: the parts by name from the parts record, the tokens from the manifest's `tokens` list.
 - Make the enlarged copy and every state picture `inert`, and call a picture frozen. A picture uses the state's `forced` attribute from [references/states.json](../../references/states.json), such as `data-hover`; the live control shows the real state.
 
 ## The check
@@ -38,8 +38,8 @@ Each problem is one line, `<id>/<target>: <mismatch>`. Only a row without a prob
 |---|---|
 | Every documented row has an example, and every example is documented | The two lists |
 | A live mount is the kit's shipped class, and has a size | The element's constructor against `<id>.class.js` |
-| Name and role | The browser's accessibility tree, against the row's `name` and the manifest's `role` |
-| Parts, states, key and event | Each is in the manifest; each part is in the DOM or drawn |
+| Name and role | The browser's accessibility tree, against the row's `name` and the role in the parts record |
+| Parts, states, key and event | Each is in the manifest or its parts record; each part is in the DOM or drawn |
 | Hover, focus, momentary press, persistent selection, disabled | A real pointer and real keys, the state's condition from the matrix, and a change in what is painted. A press ends when the key comes up; a selection outlasts focus |
 | Independent actions | The row's key gives one event on that row, none on another, and its own call alone |
 | A disabled control | A click, Enter and Space give no event and no call |

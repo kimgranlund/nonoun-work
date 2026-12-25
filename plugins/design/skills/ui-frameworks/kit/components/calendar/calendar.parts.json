@@ -1,0 +1,111 @@
+{
+  "focus": "previous next day",
+  "label": "root",
+  "form": "root",
+  "tabStops": "0..3",
+  "states": {
+    "selected": {
+      "part": "day",
+      "source": "[aria-selected=true]"
+    },
+    "current": {
+      "part": "day",
+      "source": "[aria-current=date]"
+    },
+    "required": {
+      "part": "grid",
+      "source": "[aria-required=true]"
+    },
+    "invalid": {
+      "part": "root",
+      "source": "[aria-invalid=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-calendar",
+      "owner": "page",
+      "role": "group",
+      "name": "any",
+      "content": "none"
+    },
+    "header": {
+      "element": "div",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root",
+      "at": "start"
+    },
+    "previous": {
+      "element": "button",
+      "owner": "component",
+      "role": null,
+      "name": "aria-label",
+      "content": "static",
+      "in": "header",
+      "at": "start",
+      "lazy": true,
+      "attrs": {
+        "type": {
+          "value": "button"
+        }
+      }
+    },
+    "title": {
+      "element": "span",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "text",
+      "in": "header",
+      "at": "start",
+      "lazy": true
+    },
+    "next": {
+      "element": "button",
+      "owner": "component",
+      "role": null,
+      "name": "aria-label",
+      "content": "static",
+      "in": "header",
+      "at": "start",
+      "lazy": true,
+      "attrs": {
+        "type": {
+          "value": "button"
+        }
+      }
+    },
+    "grid": {
+      "element": "table",
+      "owner": "component",
+      "role": "grid",
+      "name": "aria-labelledby",
+      "content": "static",
+      "in": "root",
+      "at": "end",
+      "relations": {
+        "aria-labelledby": {
+          "to": "title"
+        }
+      }
+    },
+    "day": {
+      "element": "td",
+      "owner": "component",
+      "role": "gridcell",
+      "name": "aria-label",
+      "content": "text",
+      "in": "grid",
+      "at": "end",
+      "count": "28..",
+      "lazy": true
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 A parts record is a JSON file with the structure of one component: its parts, who owns each one, where role, name, focus, label and form value sit. A program compares it with a rendered page or with another record. Paint, lengths, keys and events are not in it.
 
-Contents: [Example](#example) · [Fields](#fields) · [Name and content](#name-and-content) · [Compare with a page](#compare-with-a-page) · [Your own names](#your-own-names) · [Compare two records](#compare-two-records) · [A first record from a page](#a-first-record-from-a-page) · [Example records](#example-records) · [From a ui-frameworks manifest](#from-a-ui-frameworks-manifest) · [What it does not see](#what-it-does-not-see)
+Contents: [Example](#example) · [Fields](#fields) · [Name and content](#name-and-content) · [Compare with a page](#compare-with-a-page) · [Your own names](#your-own-names) · [Compare two records](#compare-two-records) · [A first record from a page](#a-first-record-from-a-page) · [Example records](#example-records) · [The kit of ui-frameworks](#the-kit-of-ui-frameworks) · [What it does not see](#what-it-does-not-see)
 
 ## Example
 
@@ -159,24 +159,14 @@ In `examples/`: a record, its page, its states if it has any, and for the menu a
 
 They are examples of the format, not finished components: the pages have only the script that opens a state.
 
-## From a ui-frameworks manifest
+## The kit of ui-frameworks
 
-Where each structural field of a component manifest of the skill `ui-frameworks` goes:
+Each component of the skill `ui-frameworks` has a record in this format, `<id>.parts.json`, and its manifest names it. That skill holds the table from the fields of an older manifest to these, and the command that moves them. Four things are particular to the kit:
 
-| Manifest | Record |
-|---|---|
-| `role` | `role` of `root` |
-| `focus` | `own`: `focus` is `root` and `tabStops` is `1`. `roving`: `focus` is `root` and `tabStops` is `0..1`. `none`: `focus` names other parts or is `null` |
-| `tabindex` | `attrs.tabindex` of `root`, with the owner `component`. `null`: no such entry |
-| `formAssociated` | `true`: `form` is `root`. `false`: it names another part or is `null` |
-| `states` | The keys of `states`. The part and the source are new: the manifest has only the id |
-| `parts.*.kind` | `root`: the part `root`. `author`: `owner` is `page`. `element`: `owner` is `component`. `pseudo`: `element` starts with `::` |
-| `parts.*.tag` | `element`. An `author` part has no tag in a manifest: write its tags, or `*` |
-| `parts.*.at` | `at` |
-| `parts.*.lazy` | `lazy` |
-| `parts.*.attrs` | `attrs`, but `role` goes to `role` |
-| `parts.*.when` | `when`, with a state for the condition. "type is submit" becomes a state on `root` with the source `[type=submit]`. It is not in the state matrix of the kit, so it can be told from the painted states |
-| `parts.*.pseudo` | `element` |
+- A root that a list gives its tabindex has `focus` on `root` and no `attrs.tabindex`. A root that is a tab stop by itself has it, with the owner `component`.
+- States that only a pointer or the keyboard brings about, such as hover, stay in the manifest. No attribute shows them.
+- A role that the component gives an element later, or that the page gives a plain one, is in the record like any other. The manifest marks it.
+- One role per part. An alert that is a `status` or an `alert` by its variant differs on one of the two; list that where you compare.
 
 ## What it does not see
 

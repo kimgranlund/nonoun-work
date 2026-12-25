@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "radio-group",
   "kind": "component",
   "family": "radio-group",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
   "summary": "A set of choices of which one can be chosen. It is one form control and one stop in the Tab order.",
-  "role": "radiogroup",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": true,
+  "record": "radio-group.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -54,21 +51,13 @@
   "resets": [
     "value"
   ],
-  "states": [
-    "required",
-    "invalid",
-    "disabled",
-    "horizontal"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Stacks its radios and paints nothing. Segmented, it is one recessed track as tall as a control, and gives its ink to the segments."
     },
     "thumb": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "raised",
