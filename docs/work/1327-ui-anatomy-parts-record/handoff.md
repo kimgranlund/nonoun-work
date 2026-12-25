@@ -3,11 +3,12 @@ id: T-1327
 issue: 700
 title: "design: ui-anatomy describes a component in a parts record and compares pages with it"
 type: feature        # feature | bug | chore | spike | idea
-status: ready
+status: claimed
 size: L2
 priority: P2
 depends: [T-1326]
 created: 2026-12-24
+claimed_by: nonoun-author 2026-12-25
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
