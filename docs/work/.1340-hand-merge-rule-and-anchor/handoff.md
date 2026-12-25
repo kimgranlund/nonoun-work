@@ -3,7 +3,7 @@ id: T-1340
 issue: 713
 title: "sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,16 @@ The verifier of T-1331 found, after its pass was recorded, that `case_judged` st
 ## Constraints
 - Files: `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/lanes.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-25 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 02a05d08ab72
+- Changed: see commits
+- Commits: 4de351a T-1340: finish holds a resolved conflict to its files, and a case holds the Review sha line; 5b06f60 T-1340: record lane T-1340-t1340
+- Check: 1 A resolved conflict that also changes a `lane_generated:` file or the roadmap not in conflict sto...: pass
+- Check: 2 A separate commit without a conflict may still change these files without a claim: pass
+- Check: 3 `references/worktrees.md` and the help text of `finish` say the same as the code: pass
+- Check: 4 A sha quoted mid-line after `Review sha:` counts as no such line, and the case is red without the...: pass
+- Check: 5 Each rule has a case that fails when the rule is removed: pass
+- Follow-up: decide: plugins/sdlc/scripts/lane_landing.py:690 if finish is killed... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lanes_tests/landing.py the full lanes.py... -> notes.md

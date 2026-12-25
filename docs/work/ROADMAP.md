@@ -7,13 +7,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 |---|---|---|---|---|---|---|---|
 | T-1334 | [1334-app-as-cli-lasting-acts](https://github.com/kimgranlund/nonoun-work/issues/707) | dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone | feature | L2 | P2 | T-1333 | 🟡 claimed |
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
-| T-1340 | [1340-hand-merge-rule-and-anchor](https://github.com/kimgranlund/nonoun-work/issues/713) | sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test | bug | L2 | P2 | none | 🟡 claimed |
 | T-1336 | [1336-settings-one-reader](https://github.com/kimgranlund/nonoun-work/issues/709) | sdlc: every script reads the project settings through one function | chore | L3 | P2 | T-1340 | 🔵 ready |
 | T-1337 | [1337-settings-in-agents-md](https://github.com/kimgranlund/nonoun-work/issues/710) | sdlc: project settings live in a block of AGENTS.md | feature | L3 | P2 | T-1336 | 🔵 ready |
 | T-1338 | [1338-state-folder-on-demand](https://github.com/kimgranlund/nonoun-work/issues/711) | sdlc: .sdlc holds no file in git and is made only when something is written | feature | L3 | P2 | T-1337 | 🔵 ready |
 | T-1339 | [1339-move-state](https://github.com/kimgranlund/nonoun-work/issues/712) | sdlc: onboard moves a project out of the .sdlc folder | feature | L2 | P2 | T-1338 | 🔵 ready |
 
-Closed: 1294 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1295 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -24,12 +23,11 @@ Closed: 1294 done, 31 dropped (git log or .NNNN-* folders)
   - T-1337 sdlc: project settings live in a block of AGENTS.md (1337-settings-in-agents-md)
   - T-1338 sdlc: .sdlc holds no file in git and is made only when something is written (1338-state-folder-on-demand)
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state)
-- claimed: 2
+- claimed: 1
   - T-1334 dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone (1334-app-as-cli-lasting-acts), claimed by nonoun-author 2026-12-25
-  - T-1340 sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (1340-hand-merge-rule-and-anchor), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
-- done: 1294
+- done: 1295
 - dropped: 31
 
 ## Open follow-ups
@@ -168,3 +166,4 @@ Closed: 1294 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/check.sh:172 the packaging rule is in the `--changed` block only, so `check.sh --rerun` still does not pick `packaging` for a changed agent or skill file (also in the builder's notes) (from T-1315: sdlc: the packaging selftest and the agent list check run in the gates that need them (2026-12-25))
 - decide: `.sdlc/config:20`: `gate_files:` does not name `plugins/design/skills/ui-anatomy/scripts/check-records.mjs` (`grep -c check-records .sdlc/config`: 0), while other design proofs are listed there. (from T-1327: design: ui-anatomy describes a component in a parts record and compares pages with it (2026-12-25))
 - decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123. (from T-1328: design: the structure of the kit components moves from ui-frameworks to parts records (2026-12-25))
+- decide: plugins/sdlc/scripts/lane_landing.py:690 if `finish` is killed between `fanout.py land` and the write of `<lanes dir>/commits`, a land merge with a conflict reads as made by hand and a regenerated roadmap in it now stops the rerun (from the builder's report, not run by me). (from T-1340: sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (2026-12-25))

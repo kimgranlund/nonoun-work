@@ -2321,3 +2321,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/dev-tools/skills/app-as-cli/scripts/check_app.py:321 `--prove` plants the undo faults in the first covered command only. On the faulty app with `card.remove` first, `an undo line that does not undo` says STAYS GREEN and exits 1, because that finding was there before. It errs toward fail, never toward pass.
 - note: docs/references/sdlc-internals.md:272 the list of proofs that judge only themselves does not name `test_check_app.py`.
 - note: the full `check.sh` was not run. A change to `check.sh` selects every job, `gate_receipt.py covers` found no receipt, and no criterion names it. The land gate runs it.
+
+## T-1340: sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (2026-12-25)
+
+- decide: plugins/sdlc/scripts/lane_landing.py:690 if `finish` is killed between `fanout.py land` and the write of `<lanes dir>/commits`, a land merge with a conflict reads as made by hand and a regenerated roadmap in it now stops the rerun (from the builder's report, not run by me).
+- note: plugins/sdlc/scripts/lanes_tests/landing.py the full `lanes.py selftest` shards, the `land_mutants` rows other than `LAND-GENERATED` and `check.sh --changed` were not run by me or the builder; no criterion names them. All 333 mutant rows have their marked line exactly once; `shards.py check`, `loosened.py signs` (no sign), `changelog.py check` and `git diff --check` were green.
