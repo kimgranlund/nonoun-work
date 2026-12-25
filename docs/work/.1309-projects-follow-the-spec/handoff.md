@@ -3,7 +3,7 @@ id: T-1309
 issue: 682
 title: "code-projects: threads work from complete briefs, one writer by default, and proof before a merge"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1308]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -56,3 +56,26 @@ Since T-1308 `references/owner-threads.md` quotes rules of sections 4, 5 and 12 
 - No GitHub writes, no CI, no paid calls, no installs. The spec is a private document: do not link or quote it.
 - Files: `plugins/code-projects/skills/**`, `plugins/code-projects/AGENTS.md`, `plugins/code-projects/README.md`, `plugins/dev-tools/skills/claude-code-projects/**`
 - Shared: `plugins/code-projects/CHANGELOG.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: d08dae44919c
+- Changed: see commits
+- Commits: 8786ff2 T-1309: project threads work from complete briefs, with one writer by default; 9e4c459 T-1309: record lane T-1309-t1309
+- Check: 1 agent-work.md holds the eight rows as copyable rules with an enforcer each: pass
+- Check: 2 brief and result templates, each with a filled example: pass
+- Check: 3 section 6, one writing thread by default: pass
+- Check: 4 sections 4 and 5, independent review of every change of behaviour: pass
+- Check: 5 section 5 protects tests, thresholds, golden files and check scripts: pass
+- Check: 6 memory, start fresh, and the four steps: pass
+- Check: 7 handoff prompt has owned paths, stop condition, evidence: pass
+- Check: 8 the reference says what is not proved: pass
+- Check: 9 quoted rules still word for word, and both T-1308 notes settled: pass
+- Check: 10 no rule stated twice across the four skills, sizes, three commands: pass
+- Follow-up: decide: plugins/code-projects/skills/memory/SKILL.md:53 hands unfinished... -> notes.md
+- Follow-up: decide: plugins/code-projects/skills/instructions/SKILL.md:61 the tiers can... -> notes.md
+- Follow-up: note: plugins/code-projects/skills/instructions/references/agent-work.md:... -> notes.md
+- Follow-up: note: plugins/code-projects/skills/instructions/references/owner-threads.... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1309-projects-follow-the-spec/1309-solo-L2.md... -> notes.md
+- Follow-up: note: plugins/code-projects/changelog.d/T-1309.md is outside the... -> notes.md
+- Follow-up: note: all 14 changed files are .md git diff --name-only filtered by grep... -> notes.md

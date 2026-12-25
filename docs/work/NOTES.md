@@ -2180,3 +2180,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/code-projects/changelog.d/T-1308.md` is not literally under the handoff's `changelog.d/**`; `check.sh --changed` listed it as the pending entry (`docs/references/maintainer-guide.md:96` gives the plugin changelog flag), with changelog-repo ok and 2 jobs ok.
 - decide: `plugins/code-projects/skills/instructions/references/owner-threads.md:135` says a project with the separate knowledge-stack files keeps them, while line 136 says to keep one word list; the handoff does not name this exception.
 - note: `plugins/code-projects/skills/instructions/SKILL.md:38` "A thread ends in something concrete" is not clearly covered by the owner exemption on line 29, which names one goal, goal titles and resolving.
+
+## T-1309: code-projects: threads work from complete briefs, one writer by default, and proof before a merge (2026-12-24)
+
+- decide: `plugins/code-projects/skills/memory/SKILL.md:53` hands unfinished work to a new thread with a brief, `skills/transfer/references/targets.md:59` with a pickup prompt; decide which one applies when, and link them.
+- decide: `plugins/code-projects/skills/instructions/SKILL.md:61` the tiers can name the builder's own model (an Opus-built workflow change goes to Opus, a Fable-built Deep fork to Fable), against "never the builder's model" at :58. The tiers predate this change.
+- note: `plugins/code-projects/skills/instructions/references/agent-work.md:17` says a script sends protected files to a reviewer; that holds only once a project has set up section 5's path list with those files in it.
+- note: `plugins/code-projects/skills/instructions/references/owner-threads.md:118` "One thread at a time writes contracts" repeats section 6 within the same skill; it predates this change.
+- note: `.sdlc/runtime/tasks/1309-projects-follow-the-spec/1309-solo-L2.md` has no command for criteria 1 to 9; they are prose and were checked here by reading the text at the review sha.
+- note: `plugins/code-projects/changelog.d/T-1309.md` is outside the handoff's literal Files and Shared lists; `.sdlc/config` shared_paths `plugins/*/changelog.d/**` covers it, so it is not listed as out of scope.
+- note: all 14 changed files are `.md` (`git diff --name-only` filtered by `grep -v '\.md$'` exits 1), which confirms the builder's "none" rule proof and that no test, guard or limit changed.
