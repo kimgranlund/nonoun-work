@@ -3,11 +3,12 @@ id: T-1328
 issue: 701
 title: "design: the structure of the kit components moves from ui-frameworks to parts records"
 type: feature        # feature | bug | chore | spike | idea
-status: ready
+status: claimed
 size: L3
 priority: P2
 depends: [T-1327]
 created: 2026-12-24
+claimed_by: nonoun-author 2026-12-25
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
