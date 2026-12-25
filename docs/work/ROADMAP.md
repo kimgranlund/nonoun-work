@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1315 | [1315-packaging-checks-run-everywhere](https://github.com/kimgranlund/nonoun-work/issues/688) | sdlc: the packaging selftest and the agent list check run in the gates that need them | chore | L1 | P2 | none | 🔵 ready |
 | T-1316 | [1316-page-row-shows-the-preset-gutter](https://github.com/kimgranlund/nonoun-work/issues/689) | design: the containers table shows the preset's own page gutter | bug | L2 | P3 | none | 🟡 claimed |
 | T-1317 | [1317-ignored-walk-skips-node-modules](https://github.com/kimgranlund/nonoun-work/issues/690) | sdlc: opening a lane does not walk an ignored node_modules at the top | bug | L1 | P3 | T-1306 | 🔵 ready |
@@ -15,7 +14,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1332 | [1332-app-as-cli-next](https://github.com/kimgranlund/nonoun-work/issues/705) | dev-tools: app-as-cli, what the next version keeps, adds and drops (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 
-Closed: 1284 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1285 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -27,13 +26,12 @@ Closed: 1284 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 3
-  - T-1311 sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (1311-finish-tree-after-a-conflict), claimed by nonoun-author 2026-12-25
+- claimed: 2
   - T-1316 design: the containers table shows the preset's own page gutter (1316-page-row-shows-the-preset-gutter), claimed by nonoun-author 2026-12-25
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record), claimed by nonoun-author 2026-12-25
 - paused: 0
 - blocked: 0
-- done: 1284
+- done: 1285
 - dropped: 31
 
 ## Open follow-ups
@@ -162,3 +160,6 @@ Closed: 1284 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/design/skills/ui-anatomy/scripts/page-rules.mjs:83` `<table role="grid" summary="Sales">` gets `FINDING popup-name: a grid without a name`, while Chromium 153 names it `grid "Sales"` (CDP name source `summary`). The HTML-AAM 1.0 steps for a table (fetched by me) name only `aria-label`, `aria-labelledby`, the first `caption` child and `title`; the guide says at `references/page-check.md:72` that `summary` is not read. Firefox and WebKit were not asked (from T-1326: design: ui-anatomy checks the structure of a rendered page without any setup (2026-12-25))
 - decide: `.sdlc/config:13` `gate_files:` names no ui-anatomy script (`grep -n ui-anatomy .sdlc/config`: no match), so `scripts/check-arguments.mjs`, the skill's row of the design gate, is not among the files main judges a lane by; the builder notes the same (from T-1326: design: ui-anatomy checks the structure of a rendered page without any setup (2026-12-25))
 - decide: `plugins/design/skills/ui-anatomy/references/page-check.md:92` the fully covered checks are one sentence under the table, not rows of it (carried from my first check) (from T-1326: design: ui-anatomy checks the structure of a rendered page without any setup (2026-12-25))
+- decide: plugins/sdlc/scripts/lane_landing.py:681 a commit that resolves a conflict may also change the roadmap or a `lane_generated:` file that was not in conflict; criterion 3 says only the files in conflict. Passed as regenerated merge output, which `worktrees.md` documents. (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
+- decide: plugins/sdlc/scripts/lane_landing.py:669 a conflict marker or a loosened check in a commit made by hand in the finish tree is not looked for (builder's "Not built", confirmed by reading). (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))
+- decide: plugins/sdlc/scripts/lane_landing.py:599 with `gate_files:` set a conflicting lane stops before a finish tree exists, and a merge made there by hand skips main's own checks (builder's claim, not run). (from T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25))

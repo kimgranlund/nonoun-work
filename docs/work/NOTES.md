@@ -2253,3 +2253,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/scripts/check.sh:62 the builder reported `check.sh --changed` red on `dispatch-2`. It did not reproduce: my `check.sh --changed 5b6e7634b` run ended rc 0, and `dispatch.py selftest` shards 1, 2 and 3 of 3 each passed alone. The gate call outran the 595 s tool cap and finished in the background; I waited for it.
 - note: plugins/sdlc/scripts/fanout.py:2472 `price_solo_row` calls `complete` without `first`, so if it ever prices a `solo_run.py` row before `dispatch.py record` does, the row is marked recorded and its folder stays. Read in the code, not run; a `fanout.py prep` lane gets no scratch folder.
+
+## T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25)
+
+- decide: plugins/sdlc/scripts/lane_landing.py:681 a commit that resolves a conflict may also change the roadmap or a `lane_generated:` file that was not in conflict; criterion 3 says only the files in conflict. Passed as regenerated merge output, which `worktrees.md` documents.
+- decide: plugins/sdlc/scripts/lane_landing.py:669 a conflict marker or a loosened check in a commit made by hand in the finish tree is not looked for (builder's "Not built", confirmed by reading).
+- decide: plugins/sdlc/scripts/lane_landing.py:599 with `gate_files:` set a conflicting lane stops before a finish tree exists, and a merge made there by hand skips main's own checks (builder's claim, not run).
+- note: plugins/sdlc/scripts/lane_landing.py:177 `noted` records every commit that appears while a land or settle runs, so a hand commit made during the gate would not be checked (by reading, not run).
+- note: plugins/sdlc/scripts/lane_landing.py:174 a failing `rev-list` reads as no commits, so `rule_by_hand` would check nothing (by reading; its refs are verified earlier).
+- note: plugins/sdlc/scripts/lane_landing.py:687 "amend that commit" does not fit when the resolving commit is no longer the tip of the finish tree (by reading).
+- note: `check.sh --changed` has no receipt for this tree and was not rerun; the builder's green run predates their last edits. `check.py`, `changelog.py check` and `git diff --check` ran clean here.
