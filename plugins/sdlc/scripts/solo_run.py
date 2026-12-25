@@ -1661,6 +1661,7 @@ def selftest():
                             cwd=str(sess), capture_output=True, text=True, timeout=60)
         expect('T-1318 record removes a folder under the scratch root of the tree the solo builds in, not the task folder repository',
                rp.returncode == 0 and not built.exists())
+        shutil.rmtree(wtroot.scratch_root(other), ignore_errors=True)
         expect('T-1271 the report check names the base and the tree the solo builds in',
                f' --base {other_head} --root {shlex.quote(real)}; ' in dc.get('prompt', ''))
         dn = cli()
